@@ -105,7 +105,9 @@ function Cell(props: { column: string; event: EventOut }) {
     case "citations":
       return (
         <td>
-          {e.uncited ? (
+          {e.system ? (
+            <span className="muted">system record</span>
+          ) : e.uncited ? (
             <span className="mark mark--unsupported">
               <Icon name="dr" />
               <b>no Evidence</b>

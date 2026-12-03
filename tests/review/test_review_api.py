@@ -211,4 +211,4 @@ def test_merge_preview_names_proposed_events_that_would_move(api: Api, incident:
         .get(f"/api/incidents/{incident}/observations/IP-001/merge-preview?into=IP-002")
         .json()
     )
-    assert {p["code"] for p in preview["proposed"]} == {"RL-001", "EVT-001"}
+    assert {p["code"] for p in preview["proposed"]} == {"RL-001", "EVT-002"}

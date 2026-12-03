@@ -30,6 +30,12 @@ from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation, Relationship
 from imladris.server.features.review.models import ReviewState
 
+KIND_OF: dict[LinkTarget, Kind] = {
+    LinkTarget.RELATIONSHIP: "relationship",
+    LinkTarget.FINDING: "finding",
+    LinkTarget.EVENT: "event",
+}
+
 NodeKey = tuple[Kind, uuid.UUID]
 ReviewStateSource = Callable[[Session, Incident], dict[NodeKey, ReviewState]]
 REVIEW_STATE_SOURCES: list[ReviewStateSource] = []
@@ -52,7 +58,7 @@ class Graph:
 
     codes: dict[NodeKey, str]
     labels: dict[NodeKey, str]
-    links: dict[uuid.UUID, list[Link]]  # Finding or Relationship id -> its Citations
+    links: dict[uuid.UUID, list[Link]]  # Finding, Relationship or Event id -> its Citations
     states: dict[NodeKey, ReviewState] = field(default_factory=dict)
     rejecters: dict[NodeKey, str] = field(default_factory=dict)  # claim -> who rejected it
     authors: dict[NodeKey, uuid.UUID] = field(default_factory=dict)  # claim -> Author principal
@@ -254,7 +260,7 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
             FindingLink.incident_id == incident.id, FindingLink.deleted_at.is_(None)
         )
     ):
-        kind: Kind = "relationship" if fl.target_type is LinkTarget.RELATIONSHIP else "finding"
+        kind = KIND_OF[fl.target_type]
         if (kind, fl.target_id) in codes:
             links.setdefault(fl.finding_id, []).append(
                 Link(kind, fl.target_id, fl.stance, fl.locator, fl.excerpt)

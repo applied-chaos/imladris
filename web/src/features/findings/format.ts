@@ -37,5 +37,11 @@ export function citesNoEvidence(root: SupportNode, code: string): boolean {
   return walk(root);
 }
 
-export const kindLabel = (kind: SupportNode["kind"]) =>
-  kind === "evidence" ? "Evidence" : kind === "relationship" ? "Relationship" : "Finding";
+const KIND_LABEL: Record<SupportNode["kind"], string> = {
+  evidence: "Evidence",
+  relationship: "Relationship",
+  finding: "Finding",
+  event: "Event",
+};
+
+export const kindLabel = (kind: SupportNode["kind"]) => KIND_LABEL[kind];

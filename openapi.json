@@ -270,6 +270,14 @@
         "title": "BulkAcceptIn",
         "type": "object"
       },
+      "ChangeKind": {
+        "enum": [
+          "advance",
+          "reopen"
+        ],
+        "title": "ChangeKind",
+        "type": "string"
+      },
       "CitationIn": {
         "properties": {
           "evidence": {
@@ -958,6 +966,11 @@
             "title": "Source Zone",
             "type": "string"
           },
+          "system": {
+            "description": "Recorded by imladris, e.g. an Incident Status change",
+            "title": "System",
+            "type": "boolean"
+          },
           "threat_actors": {
             "items": {
               "type": "string"
@@ -972,6 +985,7 @@
             "type": "string"
           },
           "uncited": {
+            "description": "No Evidence; never true for a system record",
             "title": "Uncited",
             "type": "boolean"
           },
@@ -1003,6 +1017,7 @@
           "recorded_at",
           "citation_count",
           "uncited",
+          "system",
           "review_state",
           "import_code",
           "citations"
@@ -1210,6 +1225,11 @@
             "title": "Source Zone",
             "type": "string"
           },
+          "system": {
+            "description": "Recorded by imladris, e.g. an Incident Status change",
+            "title": "System",
+            "type": "boolean"
+          },
           "threat_actors": {
             "items": {
               "type": "string"
@@ -1224,6 +1244,7 @@
             "type": "string"
           },
           "uncited": {
+            "description": "No Evidence; never true for a system record",
             "title": "Uncited",
             "type": "boolean"
           },
@@ -1255,6 +1276,7 @@
           "recorded_at",
           "citation_count",
           "uncited",
+          "system",
           "review_state",
           "import_code"
         ],
@@ -1886,8 +1908,8 @@
             "default": "supports"
           },
           "target": {
-            "description": "Code of Evidence, a Relationship or a Finding",
-            "pattern": "^(EV|RL|FD)-\\d+$",
+            "description": "Code of Evidence, a Relationship, an Event or a Finding",
+            "pattern": "^(EVT|EV|RL|FD)-\\d+$",
             "title": "Target",
             "type": "string"
           }
@@ -2797,6 +2819,71 @@
         "title": "IncidentStatus",
         "type": "string"
       },
+      "IncidentStatusOut": {
+        "properties": {
+          "changes": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/StatusChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "close_blocked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why Close Incident is unavailable, if it is",
+            "title": "Close Blocked"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null once closed"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/PhaseOut"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "read_only": {
+            "title": "Read Only",
+            "type": "boolean"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          }
+        },
+        "required": [
+          "status",
+          "since",
+          "next",
+          "read_only",
+          "close_blocked",
+          "phases",
+          "changes"
+        ],
+        "title": "IncidentStatusOut",
+        "type": "object"
+      },
       "IpAddressAttrs": {
         "additionalProperties": false,
         "properties": {
@@ -3536,6 +3623,45 @@
         "title": "ObservationRef",
         "type": "object"
       },
+      "PhaseOut": {
+        "properties": {
+          "reached_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until the phase is reached",
+            "title": "Reached At"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PhaseState"
+          },
+          "status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          }
+        },
+        "required": [
+          "status",
+          "state",
+          "reached_at"
+        ],
+        "title": "PhaseOut",
+        "type": "object"
+      },
+      "PhaseState": {
+        "enum": [
+          "done",
+          "current",
+          "next"
+        ],
+        "title": "PhaseState",
+        "type": "string"
+      },
       "Precision": {
         "enum": [
           "second",
@@ -3991,6 +4117,22 @@
         "title": "ReliantFinding",
         "type": "object"
       },
+      "ReopenIn": {
+        "properties": {
+          "note": {
+            "description": "Why the Incident is reopened",
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "ReopenIn",
+        "type": "object"
+      },
       "Resolution": {
         "enum": [
           "survivor",
@@ -4388,6 +4530,77 @@
         ],
         "title": "Stance",
         "type": "string"
+      },
+      "StatusChangeIn": {
+        "properties": {
+          "note": {
+            "description": "Recorded on the Timeline and in the audit",
+            "maxLength": 1500,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          },
+          "to": {
+            "$ref": "#/components/schemas/IncidentStatus",
+            "description": "The phase after the current one"
+          }
+        },
+        "required": [
+          "to",
+          "note"
+        ],
+        "title": "StatusChangeIn",
+        "type": "object"
+      },
+      "StatusChangeOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "event": {
+            "description": "Code of the Event on the Timeline",
+            "title": "Event",
+            "type": "string"
+          },
+          "from_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for the Incident opening"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "to_status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          }
+        },
+        "required": [
+          "event",
+          "at",
+          "from_status",
+          "to_status",
+          "kind",
+          "note",
+          "by"
+        ],
+        "title": "StatusChangeOut",
+        "type": "object"
       },
       "Storage": {
         "enum": [
@@ -5463,6 +5676,7 @@
     },
     "/api/incidents/{incident_code}/events/{event_code}": {
       "delete": {
+        "description": "Remove an Event recorded in error; refused while a Finding cites it.",
         "operationId": "delete_event_api_incidents__incident_code__events__event_code__delete",
         "parameters": [
           {
@@ -6707,7 +6921,7 @@
         ]
       },
       "post": {
-        "description": "State a Finding, optionally citing Evidence, Relationships and other Findings.",
+        "description": "State a Finding, optionally citing Evidence, Relationships, Events and other Findings.",
         "operationId": "create_finding_api_incidents__incident_code__findings_post",
         "parameters": [
           {
@@ -6942,7 +7156,7 @@
     },
     "/api/incidents/{incident_code}/findings/{finding_code}/citations": {
       "post": {
-        "description": "Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-), with a Stance.",
+        "description": "Cite Evidence (EV-), a Relationship (RL-), an Event (EVT-) or a Finding (FD-).",
         "operationId": "cite_for_finding_api_incidents__incident_code__findings__finding_code__citations_post",
         "parameters": [
           {
@@ -8959,6 +9173,171 @@
         "summary": "Reject Claim",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/status": {
+      "get": {
+        "description": "The Incident's phase, when each phase was reached and every change, newest first.",
+        "operationId": "get_status_api_incidents__incident_code__status_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Status",
+        "tags": [
+          "incident status"
+        ]
+      },
+      "post": {
+        "description": "Move the Incident to the next phase. A Lead only; each change becomes an Event.",
+        "operationId": "change_status_api_incidents__incident_code__status_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Change Status",
+        "tags": [
+          "incident status"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/status/reopen": {
+      "post": {
+        "description": "Reopen a closed Incident: its status returns to open and writes are allowed again.",
+        "operationId": "reopen_api_incidents__incident_code__status_reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReopenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IncidentStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reopen",
+        "tags": [
+          "incident status"
         ]
       }
     },

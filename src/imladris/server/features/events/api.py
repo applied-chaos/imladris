@@ -49,6 +49,8 @@ from imladris.server.features.events.service import (
     sync_links,
 )
 from imladris.server.features.evidence.api import _named
+from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
+from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.audit_masks import audit_mask
 from imladris.server.features.review.models import ReviewState
@@ -101,6 +103,32 @@ def _check_range(start: datetime, end: datetime | None) -> None:
         raise HTTPException(422, "end_time must not be before time")
 
 
+def _citing_findings(session: DbSession, event: Event) -> list[str]:
+    return list(
+        session.scalars(
+            sa.select(Finding.code)
+            .join(FindingLink, FindingLink.finding_id == Finding.id)
+            .where(
+                FindingLink.target_type == LinkTarget.EVENT,
+                FindingLink.target_id == event.id,
+                FindingLink.deleted_at.is_(None),
+                Finding.deleted_at.is_(None),
+            )
+            .order_by(Finding.code)
+        )
+    )
+
+
+def _ensure_changeable(session: DbSession, event: Event) -> None:
+    """An Incident Status Event is the record of that change, so it stays as written."""
+    if session.scalar(
+        sa.select(IncidentStatusChange.id).where(
+            IncidentStatusChange.event_id == event.id, IncidentStatusChange.deleted_at.is_(None)
+        )
+    ):
+        raise HTTPException(409, f"{event.code} records an Incident Status change and is fixed")
+
+
 @router.post("/events", status_code=201)
 def create_event(body: EventIn, access: AsAnalyst, session: DbSession) -> EventDetail:
     """Record an Event. An Agent's Events start `proposed`; a human's start `accepted`."""
@@ -145,6 +173,7 @@ def edit_event(
 ) -> EventDetail:
     """Change an Event. Accept or reject it through the review queue."""
     event = find_event(session, access.incident, event_code)
+    _ensure_changeable(session, event)
     changes = body.model_dump(
         exclude_unset=True, exclude={"observations", "threat_actors", "attack_patterns", "time"}
     )
@@ -169,7 +198,13 @@ def edit_event(
 
 @router.delete("/events/{event_code}", status_code=204)
 def delete_event(event_code: EventPath, access: AsAnalyst, session: DbSession) -> None:
-    find_event(session, access.incident, event_code).soft_delete()
+    """Remove an Event recorded in error; refused while a Finding cites it."""
+    event = find_event(session, access.incident, event_code)
+    _ensure_changeable(session, event)
+    citing = _citing_findings(session, event)
+    if citing:
+        raise HTTPException(409, f"Cited by {', '.join(citing)}; remove those Citations first")
+    event.soft_delete()
     session.commit()
 
 

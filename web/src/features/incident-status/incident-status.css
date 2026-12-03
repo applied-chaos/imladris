@@ -1,0 +1,94 @@
+.phase-steps {
+  display: flex;
+  gap: calc(var(--u) * 2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.phase-steps li {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--u);
+  padding: calc(var(--u) * 3) 0 0;
+  border-top: 2px solid var(--rule-strong);
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.phase-steps .step-name {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  font-weight: 700;
+  color: var(--muted);
+}
+.phase-steps svg {
+  width: 14px;
+  height: 14px;
+}
+.phase-steps .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.phase-steps .ring {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+.phase-steps li[data-state="done"] {
+  border-top-color: var(--supports);
+}
+.phase-steps li[data-state="done"] .step-name {
+  color: var(--supports);
+}
+.phase-steps li[aria-current="step"] {
+  border-top-color: var(--warn);
+}
+.phase-steps li[aria-current="step"] .step-name {
+  color: var(--text-strong);
+}
+.phase-steps .when {
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  letter-spacing: -0.04em;
+}
+.status-evt {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.status-evt li {
+  display: grid;
+  grid-template-columns: 72px 168px 1fr;
+  gap: calc(var(--u) * 3);
+  padding: calc(var(--u) * 3) calc(var(--u) * 2);
+  border-bottom: 1px solid var(--rule);
+  align-items: baseline;
+}
+.status-evt .note {
+  color: var(--text);
+}
+.status-evt .by {
+  color: var(--muted);
+  font-size: var(--t-sm);
+}
+.status-rules {
+  margin: 0;
+  padding-left: calc(var(--u) * 5);
+  color: var(--muted);
+  font-size: var(--t-xs);
+  display: flex;
+  flex-direction: column;
+  gap: var(--u);
+}
+.close-why {
+  display: block;
+  font-size: var(--t-xs);
+  color: var(--muted);
+  margin-top: var(--u);
+}
