@@ -452,8 +452,8 @@ export interface paths {
          * List Custody
          * @description The Chain of Custody, oldest first. Append-only.
          *
-         *     Members who are not named on Restricted Evidence see only `collected` and
-         *     `redaction_created` entries; `number` keeps its true position, so gaps show.
+         *     Members who are not named on Restricted Evidence see only `collected`, `redaction_created`
+         *     and `restriction_changed` entries; `number` keeps its true position, so gaps show.
          */
         get: operations["list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get"];
         put?: never;
@@ -524,14 +524,15 @@ export interface paths {
          * Restrict Evidence
          * @description Restrict the content to exactly these named members. Lead only; replaces any earlier list.
          *
-         *     Other members still see that the item exists and its hash. The Evidence row itself is not
-         *     changed; the change is recorded in the audit log.
+         *     A Lead who is not named may add themselves (ADR 0009); every change is a `restriction_changed`
+         *     entry in the Chain of Custody that all members can see, without the names. Other members still
+         *     see that the item exists and its hash. The Evidence row itself is not changed.
          */
         put: operations["restrict_evidence_api_incidents__incident_code__evidence__evidence_code__restriction_put"];
         post?: never;
         /**
          * Lift Restriction
-         * @description Make the content visible to every member again. Lead only.
+         * @description Make the content visible to every member again. Lead only; recorded in the custody chain.
          */
         delete: operations["lift_restriction_api_incidents__incident_code__evidence__evidence_code__restriction_delete"];
         options?: never;
@@ -1924,10 +1925,7 @@ export interface components {
             collected_at: string;
             /** Collected By */
             collected_by?: string | null;
-            /**
-             * Collection Method
-             * @default
-             */
+            /** Collection Method */
             collection_method: string;
             /**
              * Description
@@ -1941,10 +1939,7 @@ export interface components {
             file: string;
             /** Restricted To */
             restricted_to?: string[] | null;
-            /**
-             * Source System
-             * @default
-             */
+            /** Source System */
             source_system: string;
             /** Supersedes */
             supersedes?: string | null;
@@ -1969,10 +1964,7 @@ export interface components {
             collected_at: string;
             /** Collected By */
             collected_by?: string | null;
-            /**
-             * Collection Method
-             * @default
-             */
+            /** Collection Method */
             collection_method: string;
             /**
              * Description
@@ -1991,10 +1983,7 @@ export interface components {
              * @description SHA-256 the client computed; rejected if it does not match the bytes
              */
             sha256?: string | null;
-            /**
-             * Source System
-             * @default
-             */
+            /** Source System */
             source_system: string;
             /** Supersedes */
             supersedes?: string | null;
@@ -2269,7 +2258,7 @@ export interface components {
          * CustodyAction
          * @enum {string}
          */
-        CustodyAction: "collected" | "accessed" | "transferred" | "exported" | "verified" | "redaction_created";
+        CustodyAction: "collected" | "accessed" | "transferred" | "exported" | "verified" | "redaction_created" | "restriction_changed";
         /** CustodyEntryOut */
         CustodyEntryOut: {
             action: components["schemas"]["CustodyAction"];
@@ -2682,7 +2671,6 @@ export interface components {
             /**
              * Collection Method
              * @description How it was collected
-             * @default
              */
             collection_method: string;
             /**
@@ -2706,7 +2694,6 @@ export interface components {
             /**
              * Source System
              * @description Where it was taken from
-             * @default
              */
             source_system: string;
             /**

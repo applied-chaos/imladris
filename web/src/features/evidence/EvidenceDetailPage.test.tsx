@@ -3,15 +3,18 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../../app/http";
 import {
+  closestOf,
   evidence,
   fakeApi,
   type Handler,
   incident,
   member,
+  nth,
   renderAt,
   reply,
   restrictedEvidence,
 } from "../../test/harness";
+import type { EvidenceView } from "./api";
 
 const CUSTODY: Schemas["CustodyEntryOut"][] = [
   {
@@ -42,7 +45,7 @@ const PREVIEW: Schemas["Preview"] = {
 function serve(
   role: Schemas["Role"] = "analyst",
   extra: Record<string, Handler> = {},
-  item = evidence(),
+  item: EvidenceView = evidence(),
 ) {
   return fakeApi({
     "GET /incidents": () => [incident({ your_role: role })],
@@ -256,6 +259,22 @@ describe("SCR-EV-RESTRICTED Restricted Evidence you are not named on", () => {
     expect(api.calls.some((c) => c.path.endsWith("/content"))).toBe(false);
   });
 
+  it("shows the cited-by count as the mockup does, in the facts and in the metadata", async () => {
+    serveRestricted(restrictedEvidence({ cited_by: 2 }));
+    renderAt("/incidents/INC-0031/evidence/EV-027");
+
+    await screen.findByRole("heading", { name: "Content hidden: you are not a named member" });
+
+    const [fact] = screen.getAllByText("Cited by", { selector: "dt" });
+    expect(fact?.nextElementSibling).toHaveTextContent("2");
+    const meta = screen.getByRole("complementary", { name: "Metadata" });
+    expect(within(meta).getByText("2 records")).toBeVisible();
+    expect(screen.getByText(/Visible to you: .*cited-by count/)).toBeVisible();
+    expect(
+      screen.getByText(/Hidden from you: which Findings and Relationships cite it/),
+    ).toBeVisible();
+  });
+
   it("offers the redacted copy", async () => {
     serveRestricted();
     renderAt("/incidents/INC-0031/evidence/EV-027");
@@ -383,12 +402,10 @@ describe("SCR-EV-DETAIL Cited by and Cite", () => {
     serve("analyst", { [`GET ${path}/cited-by`]: () => ROWS }, evidence({ cited_by: 2 }));
     renderAt(path);
 
-    const section = (await screen.findByRole("heading", { name: "Cited by" })).closest(
-      "section",
-    ) as HTMLElement;
+    const section = closestOf(await screen.findByRole("heading", { name: "Cited by" }), "section");
     const rows = within(section).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(2);
-    expect(within(rows[0] as HTMLElement).getByRole("link", { name: "FD-007" })).toHaveAttribute(
+    expect(within(nth(rows, 0)).getByRole("link", { name: "FD-007" })).toHaveAttribute(
       "href",
       "/incidents/INC-0031/findings/FD-007",
     );
@@ -427,9 +444,9 @@ describe("SCR-EV-DETAIL Cited by and Cite", () => {
   });
 
   it("shows only the count on Restricted Evidence", async () => {
-    serve("analyst", {}, restrictedEvidence({ cited_by: 3 }) as never);
+    serve("analyst", {}, restrictedEvidence({ cited_by: 3 }));
     renderAt(path);
-    expect(await screen.findByText("Cited by", { selector: "dt" })).toBeInTheDocument();
+    expect(await screen.findAllByText("Cited by", { selector: "dt" })).not.toHaveLength(0);
     expect(screen.queryByRole("heading", { name: "Cited by" })).toBeNull();
   });
 });

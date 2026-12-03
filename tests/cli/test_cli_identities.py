@@ -19,7 +19,19 @@ def cli(api: Api, tmp_path: Path) -> Cli:
     bundle = tmp_path / "bundle.json"
     bundle.write_text(json.dumps(BUNDLE))
     assert "attack_pattern" in runner("j.okafor", "reference-data", "import", str(bundle))
-    runner("m.arden", "evidence", "add", "INC-0001", _log(tmp_path), "--title", "Log")
+    runner(
+        "m.arden",
+        "evidence",
+        "add",
+        "INC-0001",
+        _log(tmp_path),
+        "--title",
+        "Log",
+        "--source",
+        "fw-edge-02",
+        "--method",
+        "Exported from the console",
+    )
     return runner
 
 

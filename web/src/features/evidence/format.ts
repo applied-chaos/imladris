@@ -1,3 +1,5 @@
+import { sha256 } from "@noble/hashes/sha2.js";
+import { bytesToHex } from "@noble/hashes/utils.js";
 import type { Schemas } from "../../app/http";
 
 export type EvidenceType = Schemas["EvidenceType"];
@@ -19,50 +21,24 @@ export function formatSize(bytes: number): string {
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 }
 
-export const shortHash = (sha256: string) => `${sha256.slice(0, 6)}…${sha256.slice(-4)}`;
+/** Bytes hashed per step, so progress moves and a large file never sits in memory whole. */
+const HASH_CHUNK = 4 * 1024 * 1024;
 
-function offsetMs(instant: number, zone: string): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: zone,
-    hourCycle: "h23",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-  }).formatToParts(new Date(instant));
-  const n = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-  const local = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
-  return local - Math.floor(instant / 1000) * 1000;
-}
+export type HashOptions = {
+  onProgress?: (hashed: number, total: number) => void;
+  signal?: AbortSignal;
+};
 
-/** The instant at which the wall clock in `zone` reads `date` (YYYY-MM-DD) and `time` (HH:MM). */
-export function zonedToUtc(date: string, time: string, zone: string): Date | null {
-  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
-  const t = /^(\d{2}):(\d{2})$/.exec(time);
-  if (!d || !t) return null;
-  const [, y, mo, da] = d.map(Number);
-  const [, h, mi] = t.map(Number);
-  const wall = Date.UTC(y as number, (mo as number) - 1, da as number, h as number, mi as number);
-  const check = new Date(wall);
-  if (
-    check.getUTCFullYear() !== y ||
-    check.getUTCMonth() !== (mo as number) - 1 ||
-    check.getUTCDate() !== da ||
-    (h as number) > 23 ||
-    (mi as number) > 59
-  ) {
-    return null;
+/** Hex SHA-256 of a file, computed in the browser one chunk at a time. */
+export async function sha256Hex(file: Blob, options: HashOptions = {}): Promise<string> {
+  const hash = sha256.create();
+  for (let offset = 0; offset < file.size; offset += HASH_CHUNK) {
+    options.signal?.throwIfAborted();
+    hash.update(new Uint8Array(await file.slice(offset, offset + HASH_CHUNK).arrayBuffer()));
+    options.onProgress?.(Math.min(offset + HASH_CHUNK, file.size), file.size);
   }
-  const first = wall - offsetMs(wall, zone);
-  return new Date(wall - offsetMs(first, zone));
-}
-
-/** Hex SHA-256 of a file, computed in the browser. */
-export async function sha256Hex(file: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  options.signal?.throwIfAborted();
+  return bytesToHex(hash.digest());
 }
 
 const UNITS: Record<string, number> = {

@@ -57,6 +57,10 @@ def test_relationships_add_cite_list_and_json(
         str(evidence),
         "--title",
         "Log",
+        "--source",
+        "fw-edge-02",
+        "--method",
+        "Exported from the console",
         "--collected-at",
         "2026-11-29T01:12:00Z",
     )
@@ -121,6 +125,10 @@ def test_merge_preview_merge_list_and_unmerge(
         str(evidence),
         "--title",
         "Log",
+        "--source",
+        "fw-edge-02",
+        "--method",
+        "Exported from the console",
         "--collected-at",
         "2026-11-29T01:12:00Z",
     )

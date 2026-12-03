@@ -6,6 +6,8 @@ import pytest
 from cli_support import Cli
 from support import Api
 
+from imladris.cli.main import app
+
 LOG = b"2026-11-28T02:13:07Z ACCEPT user=svc_backup src=185.220.101.47\n"
 SHA = hashlib.sha256(LOG).hexdigest()
 
@@ -55,6 +57,13 @@ def test_cli_adds_evidence_hashing_the_file_locally(cli: Cli, logfile: Path) -> 
     assert entries[0]["hash_verified"] is True
 
 
+def test_cli_refuses_evidence_without_provenance(cli: Cli, logfile: Path) -> None:
+    result = cli.runner.invoke(app, ["evidence", "add", "INC-0001", str(logfile), "--title", "x"])
+
+    assert result.exit_code == 2
+    assert "--source" in result.output
+
+
 def test_cli_lists_and_shows_evidence(cli: Cli, logfile: Path) -> None:
     add(cli, logfile)
 
@@ -91,6 +100,10 @@ def test_cli_registers_a_large_item_by_hash(cli: Cli) -> None:
         "sealed drive 7",
         "--title",
         "Memory image",
+        "--source",
+        "fs-fin-01",
+        "--method",
+        "Disk or memory image",
         "--type",
         "file",
         "--collected-at",
@@ -185,6 +198,10 @@ def test_cli_creates_a_redaction_linked_to_the_original(
         str(redacted),
         "--title",
         "VPN log, redacted",
+        "--source",
+        "fw-edge-02",
+        "--method",
+        "Redacted by hand",
         "--type",
         "log_extract",
     )

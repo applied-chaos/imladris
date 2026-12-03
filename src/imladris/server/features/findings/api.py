@@ -1,5 +1,4 @@
 import uuid
-from collections import defaultdict
 from collections.abc import Collection
 from datetime import datetime
 from enum import StrEnum
@@ -17,7 +16,8 @@ from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation
 from imladris.server.features.events.models import Event
-from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
+from imladris.server.features.evidence.access import hidden_from
+from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.findings.schemas import (
     CitedBy,
@@ -69,19 +69,6 @@ def _count(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, int]
         .group_by(Finding.incident_id)
     )
     return {incident_id: n for incident_id, n in rows}
-
-
-def hidden_evidence(session: Session, access: IncidentAccess) -> set[uuid.UUID]:
-    """Evidence ids restricted to named members, other than the caller."""
-    named: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-    for evidence_id, principal_id in session.execute(
-        sa.select(EvidenceNamedMember.evidence_id, EvidenceNamedMember.principal_id).where(
-            EvidenceNamedMember.incident_id == access.incident.id,
-            EvidenceNamedMember.deleted_at.is_(None),
-        )
-    ):
-        named[evidence_id].add(principal_id)
-    return {e for e, who in named.items() if access.principal.id not in who}
 
 
 def _find(session: Session, incident: Incident, code: str) -> Finding:
@@ -194,7 +181,7 @@ def list_findings(
 
     `support=unsupported` lists the Findings whose chains do not all end in Evidence.
     """
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     summaries, _ = _summaries(session, access, _live_findings(session, access.incident), graph)
     summaries.sort(key=lambda s: s.updated_at, reverse=True)
     counts = FindingCounts(
@@ -288,7 +275,7 @@ def _citations(
 
 
 def _detail(session: Session, access: IncidentAccess, finding: Finding) -> FindingDetail:
-    hidden = hidden_evidence(session, access)
+    hidden = hidden_from(session, access)
     graph = load_graph(session, access.incident, hidden)
     [summary], supports = _summaries(session, access, [finding], graph)
     cited_by = [

@@ -66,12 +66,8 @@ def agent_role(
 def require_role(
     minimum: Role, *, even_if_closed: bool = False, token_scope: TokenScope = TokenScope.PROPOSE
 ) -> Callable[..., IncidentAccess]:
-    """Dependency: the caller must be a member of the Incident with at least `minimum`.
-
-    Non-members, Admins included, get 404 so an Incident's existence is not disclosed.
-    A closed Incident is read-only: Analyst and Lead endpoints answer 409 unless `even_if_closed`
-    (only Incident Status uses that, so a Lead can reopen).
-    """
+    """Dependency: a member with at least `minimum`; non-members get 404, so existence stays
+    hidden. A closed Incident is read-only for Analyst and Lead unless `even_if_closed`."""
 
     def dependency(
         request: Request,

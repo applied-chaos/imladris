@@ -25,6 +25,10 @@ def cli(api: Api, tmp_path: Path) -> Cli:
         str(log),
         "--title",
         "Log",
+        "--source",
+        "fw-edge-02",
+        "--method",
+        "Exported from the console",
         "--collected-at",
         "2026-11-29T01:12:00Z",
     )

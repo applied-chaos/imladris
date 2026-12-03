@@ -21,7 +21,8 @@ from imladris.server.features.events.service import (
     exportable_citations,
     skew_label,
 )
-from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
+from imladris.server.features.evidence.access import restricted_ids
+from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.findings.schemas import NodeKey
 from imladris.server.features.findings.support import Graph, evaluate, load_graph
 from imladris.server.features.incident_status.models import IncidentStatusChange
@@ -45,17 +46,6 @@ _LEFT_OUT = {
     "rejected": "Rejected by a Lead.",
     "refuted": "Refuting Citations outweigh the support.",
 }
-
-
-def restricted_evidence(session: Session, incident: Incident) -> set[uuid.UUID]:
-    return set(
-        session.scalars(
-            sa.select(EvidenceNamedMember.evidence_id).where(
-                EvidenceNamedMember.incident_id == incident.id,
-                EvidenceNamedMember.deleted_at.is_(None),
-            )
-        )
-    )
 
 
 class _Notes:
@@ -174,7 +164,7 @@ def _summary(incident: Incident, included: int, excluded: int) -> str:
 
 
 def build_report(session: Session, incident: Incident) -> ReportOut:
-    restricted = restricted_evidence(session, incident)
+    restricted = restricted_ids(session, incident.id)
     graph = load_graph(session, incident, restricted)
     evidence_by_id, evidence_by_code = _evidence_meta(session, incident, restricted)
     notes = _Notes()

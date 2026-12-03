@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from imladris.server.features.events.models import Event
 from imladris.server.features.events.service import event_views
+from imladris.server.features.evidence.access import restricted_ids
 from imladris.server.features.findings.models import Finding
 from imladris.server.features.findings.schemas import Kind
 from imladris.server.features.findings.support import Graph, Link, load_graph
@@ -20,7 +21,6 @@ from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.lookup import live
 from imladris.server.features.observations.models import Observation, Relationship
-from imladris.server.features.report.service import restricted_evidence
 from imladris.server.features.review.models import ReviewState
 from imladris.server.features.verdicts.models import Verdict
 
@@ -45,7 +45,7 @@ def _accepted(graph: Graph, kind: Kind, claim_id: uuid.UUID) -> bool:
 
 
 def build_bundle(session: Session, incident: Incident) -> BundleIn:
-    graph = load_graph(session, incident, restricted_evidence(session, incident))
+    graph = load_graph(session, incident, restricted_ids(session, incident.id))
     records: list[dict[str, Any]] = []
 
     observations = session.scalars(

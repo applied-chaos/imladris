@@ -93,6 +93,65 @@ describe("SCR-EV-UPLOAD Add Evidence", () => {
     expect(post?.body).toMatchObject({ file: expect.objectContaining({ name: "export.evtx" }) });
   });
 
+  it("shows hashing progress, and says so when the file cannot be read", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/evidence/new");
+    await screen.findByRole("heading", { name: "Add Evidence" });
+    const unreadable = new File(["abc"], "locked.evtx");
+    Object.defineProperty(unreadable, "slice", {
+      value: () => ({ arrayBuffer: () => Promise.reject(new Error("read failed")) }),
+    });
+
+    await userEvent.upload(screen.getByLabelText("File to upload"), unreadable);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Could not compute the SHA-256: read failed",
+    );
+    expect(screen.queryByText(/Computing SHA-256/)).toBeNull();
+    expect(screen.getByRole("progressbar", { name: "SHA-256 progress" })).toHaveAttribute(
+      "aria-valuenow",
+      "0",
+    );
+  });
+
+  it("ignores the result for a file you replaced while it was still hashing", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/evidence/new");
+    await screen.findByRole("heading", { name: "Add Evidence" });
+    let release: (bytes: ArrayBuffer) => void = () => undefined;
+    const slow = new File(["zzz"], "slow.evtx");
+    Object.defineProperty(slow, "slice", {
+      value: () => ({
+        arrayBuffer: () => new Promise<ArrayBuffer>((resolve) => (release = resolve)),
+      }),
+    });
+    const input = screen.getByLabelText("File to upload");
+
+    await userEvent.upload(input, slow);
+    await userEvent.upload(input, new File(["abc"], "fast.evtx"));
+    await screen.findByText(ABC_SHA);
+    release(new TextEncoder().encode("zzz").buffer);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.getByText(ABC_SHA)).toBeVisible();
+    expect(screen.getByText("fast.evtx")).toBeVisible();
+    expect(screen.queryByText("slow.evtx")).toBeNull();
+  });
+
+  it("will not save without a source system", async () => {
+    const api = serve();
+    renderAt("/incidents/INC-0031/evidence/new");
+    await screen.findByRole("heading", { name: "Add Evidence" });
+    await chooseFile();
+    await screen.findByText(ABC_SHA);
+    await userEvent.type(screen.getByLabelText("Title"), "Sysmon export");
+
+    await userEvent.click(screen.getByRole("button", { name: "Save Evidence" }));
+
+    expect(await screen.findByText("Enter the source system.")).toBeVisible();
+    expect(api.calls.some((c) => c.method === "POST")).toBe(false);
+  });
+
   it("reads the collection time in the chosen timezone and says what will be stored", async () => {
     const api = serve("analyst", {
       "POST /incidents/INC-0031/evidence": () => reply(201, evidence({ code: "EV-032" })),

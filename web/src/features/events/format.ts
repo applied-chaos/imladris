@@ -61,7 +61,3 @@ export function parseOffset(text: string): number | null {
   const seconds = Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
   return m[1] === "-" ? -seconds : seconds;
 }
-
-export function digest(sha: string): string {
-  return `sha256 ${sha.slice(0, 6)}…${sha.slice(-4)}`;
-}

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { utcMinutes } from "../../app/format";
+import { digest, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { useSession } from "../../app/session";
 import { Loading, Work } from "../../app/shell";
@@ -10,7 +10,7 @@ import { AddEventForm } from "./AddEventForm";
 import { type ExportFormat, useExports, useExportTimeline, useTimeline } from "./api";
 import { FilterPanel } from "./FilterPanel";
 import { activeChips, toFilterBody } from "./filters";
-import { clock, digest, utcDay } from "./format";
+import { clock, utcDay } from "./format";
 import { TimelineBlock } from "./TimelineTable";
 import { useTimelineState } from "./useTimelineState";
 import "./events.css";

@@ -9,6 +9,7 @@ from imladris.server.features.evidence.models import CustodyAction, EvidenceType
 Sha256 = Annotated[str, StringConstraints(pattern=SHA256_PATTERN, to_lower=True)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 EvidenceCode = Annotated[str, StringConstraints(pattern=r"^EV-\d+$")]
+Provenance = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
 
 
 class EvidenceMeta(BaseModel):
@@ -17,8 +18,8 @@ class EvidenceMeta(BaseModel):
     title: Title
     type: EvidenceType
     description: str = Field(default="", max_length=10_000)
-    source_system: str = Field(default="", max_length=500, description="Where it was taken from")
-    collection_method: str = Field(default="", max_length=500, description="How it was collected")
+    source_system: Provenance = Field(description="Where it was taken from")
+    collection_method: Provenance = Field(description="How it was collected")
     collected_at: AwareDatetime
     collected_by: str | None = Field(
         default=None, description="Username of the collector; defaults to the caller"
