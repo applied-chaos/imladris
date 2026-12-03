@@ -56,3 +56,23 @@ def test_review_list_show_accept_and_reject(cli: Cli, api: Api) -> None:
     assert "0 proposed" in cli("m.arden", "review", "list", "INC-0001")
     failure = cli.fails("m.arden", "review", "reject", "INC-0001", "FD-001", "--reason", " ")
     assert "reason" in failure.lower()
+
+
+def test_review_takes_an_agents_observation_and_shows_its_state(cli: Cli, api: Api) -> None:
+    token = json.loads(
+        cli("j.okafor", "--json", "agents", "issue", "INC-0001", "agent:triage-bot", "--days", "5")
+    )["token"]
+    response = as_agent(api, token).post(
+        "/api/incidents/INC-0001/observations", json={"kind": "host", "name": "wks-fin-14"}
+    )
+    assert response.status_code == 201
+
+    listing = cli("m.arden", "review", "list", "INC-0001", "--kind", "observation")
+    assert "HO-001" in listing
+    assert "n/a" in listing
+    assert "proposed" in cli("m.arden", "observations", "show", "INC-0001", "HO-001")
+    assert "proposed" in cli("m.arden", "observations", "list", "INC-0001")
+
+    cli("m.arden", "review", "accept", "INC-0001", "HO-001")
+
+    assert "accepted" in cli("m.arden", "observations", "show", "INC-0001", "HO-001")

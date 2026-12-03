@@ -21,7 +21,13 @@ const BATCH: Schemas["ImportDetail"] = {
   rolled_back_at: null,
   rolled_back_by: null,
   counts: [
-    { type: "observation", records: 1, created: 1, matched: 0, review: null },
+    {
+      type: "observation",
+      records: 1,
+      created: 1,
+      matched: 0,
+      review: { proposed: 1, accepted: 0, rejected: 0 },
+    },
     {
       type: "event",
       records: 2,
@@ -50,7 +56,7 @@ const RECORDS: Schemas["ImportRecordsOut"] = {
       record: "wks-fin-14",
       outcome: "created",
       warnings: [],
-      review_state: null,
+      review_state: "proposed",
       tombstoned: false,
     },
     {
@@ -119,7 +125,9 @@ describe("SCR-IMPORT Import detail", () => {
     const counts = screen.getByRole("heading", { name: "Records by type" }).closest("section");
     if (!counts) throw new Error("no counts");
     expect(within(counts).getByText("2 proposed")).toBeVisible();
-    expect(within(counts).getByText("n/a")).toBeVisible();
+    const observations = within(counts).getByRole("row", { name: /Observations/ });
+    expect(within(observations).getByText("1 proposed")).toBeVisible();
+    expect(within(observations).getByText("0 accepted · 0 rejected")).toBeVisible();
     expect(screen.getByRole("button", { name: "Show 1 Event" })).toBeVisible();
     expect(screen.getByText(/Warnings do not block acceptance/)).toBeVisible();
   });

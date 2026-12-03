@@ -90,6 +90,7 @@ def build_bundle(session: Session, incident: Incident) -> BundleIn:
                 "id": local[o.id],
                 "data": data,
                 "citations": cites[(ClaimType.OBSERVATION, o.id)],
+                "review_state": _state(graph, "observation", o.id),
             }
         )
 
@@ -105,6 +106,7 @@ def build_bundle(session: Session, incident: Incident) -> BundleIn:
                     "offset_seconds": skew.offset_seconds,
                     "note": skew.note,
                     "citations": cites[(ClaimType.CLOCK_SKEW, skew.id)],
+                    "review_state": _state(graph, "clock_skew", skew.id),
                 }
             )
 

@@ -115,6 +115,8 @@ class ObservationRef(BaseModel):
 
 
 class SkewOut(BaseModel):
+    code: str
+    review_state: ReviewState
     host: ObservationRef
     offset_seconds: int
     label: str = Field(description="For example +3m12s")

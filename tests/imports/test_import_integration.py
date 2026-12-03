@@ -32,12 +32,14 @@ def test_review_queue_shows_the_import_and_filters_by_it(api: Api, incident: str
     none = queue(api, incident, **{"import": "none"})
 
     assert {i["code"]: i["import_code"] for i in everything["items"]} == {
+        "HO-001": code,
+        "IP-001": code,
         "RL-001": code,
         "EVT-002": code,
     }
-    assert everything["imports"] == [{"code": code, "count": 2}]
+    assert everything["imports"] == [{"code": code, "count": 4}]
     assert everything["without_import"] == 0
-    assert {i["code"] for i in from_import["items"]} == {"RL-001", "EVT-002"}
+    assert {i["code"] for i in from_import["items"]} == {"HO-001", "IP-001", "RL-001", "EVT-002"}
     assert none["items"] == []
 
 
@@ -55,10 +57,10 @@ def test_queue_import_filter_separates_agent_claims_from_other_sources(
     none = queue(api, incident, **{"import": "none"})
     everything = queue(api, incident)
 
-    assert [i["code"] for i in from_import["items"]] == ["EVT-002"]
+    assert sorted(i["code"] for i in from_import["items"]) == ["EVT-002", "HO-001"]
     assert [i["code"] for i in none["items"]] == ["FD-001"]
     assert none["items"][0]["import_code"] is None
-    assert everything["imports"] == [{"code": code, "count": 1}]
+    assert everything["imports"] == [{"code": code, "count": 2}]
     assert everything["without_import"] == 1
 
 
@@ -74,7 +76,7 @@ def test_observation_says_which_import_created_it(api: Api, incident: str) -> No
         "code": code,
         "author": "agent:edr-import",
         "author_kind": "agent",
-        "review_state": "accepted",
+        "review_state": "proposed",
     }
     assert by_hand["source_import"] is None
 

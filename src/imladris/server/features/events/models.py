@@ -75,6 +75,7 @@ class ClockSkew(Base, Record):
     id: Mapped[uuid.UUID] = uuid_pk()
     incident_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("incident.id"))
     host_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("observation.id"))
+    code: Mapped[str]
     offset_seconds: Mapped[int]
     note: Mapped[str] = mapped_column(default="")
 

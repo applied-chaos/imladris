@@ -23,6 +23,8 @@ const KIND_LABEL: Record<SupportNode["kind"], string> = {
   event: "Event",
   verdict: "Verdict",
   reference_link: "Reference Data link",
+  observation: "Observation",
+  clock_skew: "Clock Skew",
 };
 
 export const supportKindLabel = (kind: SupportNode["kind"]) => KIND_LABEL[kind];

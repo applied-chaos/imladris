@@ -27,7 +27,9 @@ class ClaimOut(BaseModel):
     author: str
     author_kind: PrincipalKind
     review_state: ReviewState
-    support: SupportState
+    support: SupportState | None = Field(
+        description="Null for Observations and Clock Skews: Evidence is not needed to accept them"
+    )
     counted_links: int = Field(description="Supporting Citations that count toward support")
     confidence: int | None
     confidence_label: Confidence | None
@@ -75,5 +77,5 @@ class ClaimDetail(ClaimOut):
     reviewed_at: datetime | None
     reason: str
     citations: list[ClaimCitation]
-    support_detail: SupportOut
+    support_detail: SupportOut | None
     relied_on_by: list[ReliantFinding]

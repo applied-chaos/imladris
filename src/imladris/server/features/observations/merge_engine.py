@@ -13,6 +13,7 @@ from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.lookup import ensure_key_free
+from imladris.server.features.observations.merge_parts.proposals import proposed_among
 from imladris.server.features.observations.merge_registry import (
     MergePair,
     ProposedClaims,
@@ -34,6 +35,7 @@ from imladris.server.features.observations.schemas import (
     ObservationIn,
     Resolution,
 )
+from imladris.server.features.review.models import ReviewKind
 
 
 def moves(pair: MergePair) -> list[MergeMoveOut]:
@@ -49,7 +51,9 @@ def moves(pair: MergePair) -> list[MergeMoveOut]:
 
 
 def proposed_moves(pair: MergePair) -> ProposedClaims:
-    return [m for p in applicable(Kind(pair.absorbed.kind)) for m in p.proposed(pair)]
+    """Proposed claims whose content ends up on the survivor, the absorbed Observation included."""
+    own = proposed_among(pair.session, ReviewKind.OBSERVATION, [pair.absorbed])
+    return own + [m for p in applicable(Kind(pair.absorbed.kind)) for m in p.proposed(pair)]
 
 
 def _empty(value: object) -> bool:

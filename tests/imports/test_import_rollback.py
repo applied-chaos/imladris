@@ -172,9 +172,7 @@ def test_restore_refuses_a_key_taken_since_the_rollback(api: Api, incident: str)
     assert refused.status_code == 409
 
 
-def test_agent_import_lands_claims_as_proposed_and_observations_as_recorded(
-    api: Api, incident: str
-) -> None:
+def test_agent_import_lands_every_record_as_proposed(api: Api, incident: str) -> None:
     ev = str(upload(api, incident, content=b"a")["code"])
     client = importer(api, incident)
     body = bundle(host(), ip(), {**comms(), "citations": [{"evidence": ev}]}, event())
@@ -187,7 +185,7 @@ def test_agent_import_lands_claims_as_proposed_and_observations_as_recorded(
     assert batch["author_issuer"] == "j.okafor"
     assert batch["review_state"] == "proposed"
     by_type = {c["type"]: c for c in batch["counts"]}
-    assert by_type["observation"]["review"] is None
+    assert by_type["observation"]["review"] == {"proposed": 2, "accepted": 0, "rejected": 0}
     assert by_type["relationship"]["review"] == {"proposed": 1, "accepted": 0, "rejected": 0}
     assert by_type["event"]["review"] == {"proposed": 1, "accepted": 0, "rejected": 0}
     rel = listing(api, incident, "relationships")[0]
@@ -258,7 +256,7 @@ def test_accept_all_valid_accepts_supported_claims_and_reports_the_rest(
 
     assert result.status_code == 200, result.text
     out = result.json()
-    assert sorted(out["accepted"]) == ["EVT-002", "FD-001", "RL-001"]
+    assert sorted(out["accepted"]) == ["EVT-002", "FD-001", "HO-001", "IP-001", "RL-001"]
     assert [s["code"] for s in out["skipped"]] == ["EVT-003"]
     detail = listing(api, incident, f"imports/{code}")
     assert detail["review_state"] == "proposed"
@@ -268,7 +266,7 @@ def test_accept_all_valid_accepts_supported_claims_and_reports_the_rest(
     }
     assert states["RL-001"] == "accepted"
     assert states["EVT-003"] == "proposed"
-    assert states["HO-001"] is None
+    assert states["HO-001"] == "accepted"
 
 
 def test_records_filter_by_type_and_review_state(api: Api, incident: str) -> None:
@@ -281,7 +279,7 @@ def test_records_filter_by_type_and_review_state(api: Api, incident: str) -> Non
 
     assert [r["code"] for r in events["items"]] == ["EVT-002"]
     assert events["items"][0]["record"] == "Scheduled task created"
-    assert {r["code"] for r in proposed["items"]} == {"RL-001", "EVT-002"}
+    assert {r["code"] for r in proposed["items"]} == {"HO-001", "IP-001", "RL-001", "EVT-002"}
     assert (page["total"], len(page["items"])) == (4, 2)
 
 

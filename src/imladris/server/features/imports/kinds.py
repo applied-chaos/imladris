@@ -18,19 +18,23 @@ from imladris.server.features.verdicts.models import Verdict
 class RecordKind:
     model: type[Record]
     claim_type: ClaimType
-    review_kind: ReviewKind | None = None
-    node_kind: NodeKind | None = None
+    review_kind: ReviewKind
+    node_kind: NodeKind
 
 
 KINDS: dict[RecordType, RecordKind] = {
-    RecordType.OBSERVATION: RecordKind(Observation, ClaimType.OBSERVATION),
+    RecordType.OBSERVATION: RecordKind(
+        Observation, ClaimType.OBSERVATION, ReviewKind.OBSERVATION, "observation"
+    ),
     RecordType.RELATIONSHIP: RecordKind(
         Relationship, ClaimType.RELATIONSHIP, ReviewKind.RELATIONSHIP, "relationship"
     ),
     RecordType.EVENT: RecordKind(Event, ClaimType.EVENT, ReviewKind.EVENT, "event"),
     RecordType.FINDING: RecordKind(Finding, ClaimType.FINDING, ReviewKind.FINDING, "finding"),
     RecordType.VERDICT: RecordKind(Verdict, ClaimType.VERDICT, ReviewKind.VERDICT, "verdict"),
-    RecordType.CLOCK_SKEW: RecordKind(ClockSkew, ClaimType.CLOCK_SKEW),
+    RecordType.CLOCK_SKEW: RecordKind(
+        ClockSkew, ClaimType.CLOCK_SKEW, ReviewKind.CLOCK_SKEW, "clock_skew"
+    ),
     RecordType.REFERENCE_LINK: RecordKind(
         ReferenceLink, ClaimType.REFERENCE_LINK, ReviewKind.REFERENCE_LINK, "reference_link"
     ),

@@ -48,7 +48,6 @@ export function AuthorMark(props: { name: string; kind: "human" | "agent" }) {
 
 function ReviewCell(props: { counts: ImportDetail["counts"][number] }) {
   const r = props.counts.review;
-  if (!r) return <span className="muted">n/a</span>;
   return (
     <>
       <span className="review review--proposed">{r.proposed} proposed</span>{" "}
@@ -292,10 +291,8 @@ function RecordRow(props: {
       <td>
         {r.tombstoned ? (
           <span className="muted">rolled back</span>
-        ) : r.review_state ? (
-          <span className={`review review--${r.review_state}`}>{r.review_state}</span>
         ) : (
-          <span className="muted">n/a</span>
+          <span className={`review review--${r.review_state}`}>{r.review_state}</span>
         )}
       </td>
       {props.rolledBack && (
@@ -431,7 +428,7 @@ function Detail(props: { code: string; batch: ImportDetail; canWrite: boolean })
   const [open, setOpen] = useState(false);
   const { acceptValid } = useImportActions(code, batch.code);
   const rolledBack = batch.rolled_back_at !== null;
-  const proposed = batch.counts.reduce((n, c) => n + (c.review?.proposed ?? 0), 0);
+  const proposed = batch.counts.reduce((n, c) => n + c.review.proposed, 0);
 
   const showWarning = (type: RecordType, warning: string) => {
     setFilters({ ...filters, type, warning });

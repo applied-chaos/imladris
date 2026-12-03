@@ -230,7 +230,7 @@ def set_clock_skew(
 ) -> SkewOut:
     """Record the Clock Skew of a Host, backed by Evidence. It replaces the Host's earlier skew."""
     host_id = _host(session, access, host_code)
-    replace_clock_skew(session, access.incident, host_id, body)
+    replace_clock_skew(session, access.incident, access.principal, host_id, body)
     session.commit()
     return skews(session, access.incident)[host_id]
 

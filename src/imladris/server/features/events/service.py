@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import Principal, usernames
+from imladris.server.auth import Principal, PrincipalKind, usernames
 from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.service import add_citation, citations_for
@@ -45,6 +45,7 @@ from imladris.server.features.reference_data.models import (
 from imladris.server.features.reference_data.service import find_item
 from imladris.server.features.reference_data.sources import NAMERS, SOURCES, Source, SourceName
 from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
+from imladris.server.features.review.states import claim_states
 
 
 def skew_label(seconds: int) -> str:
@@ -182,17 +183,25 @@ def _sync_attack_patterns(
             add_link(session, incident, source, LinkType.USES, item)
 
 
-def skews(session: Session, incident: Incident) -> dict[uuid.UUID, SkewOut]:
-    """Live Clock Skew per Host id, with the Evidence that backs it."""
+def skews(
+    session: Session, incident: Incident, *, accepted_only: bool = False
+) -> dict[uuid.UUID, SkewOut]:
+    """Live Clock Skew per Host id, with the Evidence that backs it.
+
+    `accepted_only` leaves out proposed and rejected skews: only an accepted one shifts times."""
     rows = session.execute(
         sa.select(ClockSkew, Observation, Principal.username)
         .join(Observation, Observation.id == ClockSkew.host_id)
         .join(Principal, Principal.id == ClockSkew.created_by)
         .where(ClockSkew.incident_id == incident.id, ClockSkew.deleted_at.is_(None))
     ).all()
+    states = claim_states(session, ReviewKind.CLOCK_SKEW, [s.id for s, _, _ in rows])
+    rows = [r for r in rows if not accepted_only or states[r[0].id] is ReviewState.ACCEPTED]
     cited = citations_for(session, ClaimType.CLOCK_SKEW, [s.id for s, _, _ in rows])
     return {
         s.host_id: SkewOut(
+            code=s.code,
+            review_state=states[s.id],
             host=ObservationRef(code=host.code, kind=host.kind, name=host.name),
             offset_seconds=s.offset_seconds,
             label=skew_label(s.offset_seconds),
@@ -267,7 +276,7 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
             )
         )
     )
-    skew_by_host = skews(session, incident)
+    skew_by_host = skews(session, incident, accepted_only=True)
     patterns: dict[uuid.UUID, list[tuple[ReferenceLink, str]]] = defaultdict(list)
     for ref_link, ext in session.execute(
         sa.select(ReferenceLink, ReferenceItem.external_id)
@@ -489,16 +498,28 @@ def check_range(start: datetime, end: datetime | None) -> None:
 
 
 def replace_clock_skew(
-    session: Session, incident: Incident, host_id: uuid.UUID, body: SkewIn
+    session: Session, incident: Incident, principal: Principal, host_id: uuid.UUID, body: SkewIn
 ) -> ClockSkew:
-    for old in session.scalars(
-        sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
+    live = list(
+        session.scalars(
+            sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
+        )
+    )
+    if principal.kind is PrincipalKind.AGENT and any(
+        s == ReviewState.ACCEPTED
+        for s in claim_states(session, ReviewKind.CLOCK_SKEW, [o.id for o in live]).values()
     ):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "The Host has an accepted Clock Skew; a person has to replace it",
+        )
+    for old in live:
         old.soft_delete()
     session.flush()
     skew = ClockSkew(
         incident_id=incident.id,
         host_id=host_id,
+        code=next_code(session, "CS", incident_id=incident.id),
         offset_seconds=body.offset_seconds,
         note=body.note,
     )

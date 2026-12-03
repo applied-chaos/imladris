@@ -24,6 +24,8 @@ def test_agent_claims_start_proposed_and_human_claims_accepted(api: Api, inciden
         "event": 0,
         "verdict": 0,
         "reference_link": 0,
+        "observation": 0,
+        "clock_skew": 0,
     }
     assert q["agents"] == [{"name": "agent:triage-bot", "count": 2}]
 

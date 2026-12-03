@@ -562,6 +562,14 @@ export function ObservationDetailPage() {
         <div className="head-text">
           <h1>
             <span className="code">{detail.code}</span> {detail.name}
+            {detail.review_state !== "accepted" && (
+              <>
+                {" "}
+                <span className={`review review--${detail.review_state}`}>
+                  {detail.review_state}
+                </span>
+              </>
+            )}
           </h1>
         </div>
         {canEdit && !detail.merged_into && (

@@ -1,5 +1,7 @@
 """Support: does every chain of a claim's supporting Citations end in Evidence?
 A proposed link is shown but not counted, and the judged claim counts as accepted for the walk.
+A claim is also about Observations (a Relationship's ends, a Verdict's subject): one that is
+rejected breaks a chain through the claim, one that is proposed leaves the claim uncounted.
 """
 
 import uuid
@@ -55,9 +57,18 @@ class Graph:
     states: dict[NodeKey, ReviewState] = field(default_factory=dict)
     rejecters: dict[NodeKey, str] = field(default_factory=dict)  # claim -> who rejected it
     authors: dict[NodeKey, uuid.UUID] = field(default_factory=dict)  # claim -> Author principal
+    needs: dict[uuid.UUID, list[NodeKey]] = field(default_factory=dict)
 
     def state(self, key: NodeKey) -> ReviewState:
         return self.states.get(key, ReviewState.ACCEPTED)
+
+    def blocker(self, claim_id: uuid.UUID) -> NodeKey | None:
+        """The Observation a claim is about that stops it counting: rejected before proposed."""
+        unaccepted = [
+            n for n in self.needs.get(claim_id, []) if self.state(n) is not ReviewState.ACCEPTED
+        ]
+        unaccepted.sort(key=lambda n: self.state(n) is not ReviewState.REJECTED)
+        return unaccepted[0] if unaccepted else None
 
 
 @dataclass
@@ -67,6 +78,7 @@ class _Node:
     ok: bool
     end: Problem | str | None
     children: list["_Node"]
+    needs: list["_Node"] = field(default_factory=list)
 
 
 def _walk(graph: Graph, key: NodeKey, stack: tuple[uuid.UUID, ...], root: bool = False) -> _Node:
@@ -78,6 +90,11 @@ def _walk(graph: Graph, key: NodeKey, stack: tuple[uuid.UUID, ...], root: bool =
         return _Node(key, True, False, Problem.REJECTED, [])
     if state is ReviewState.PROPOSED:
         return _Node(key, False, False, Problem.PROPOSED, [])
+    blocker = graph.blocker(ident)
+    rejected = blocker is not None and graph.state(blocker) is ReviewState.REJECTED
+    if blocker is not None and not root:
+        problem = Problem.REJECTED if rejected else Problem.PROPOSED
+        return _Node(key, rejected, False, None, [], [_Node(blocker, rejected, False, problem, [])])
     if ident in stack:
         return _Node(key, True, False, Problem.CYCLE, [])
     children = [
@@ -86,9 +103,10 @@ def _walk(graph: Graph, key: NodeKey, stack: tuple[uuid.UUID, ...], root: bool =
         if link.stance is Stance.SUPPORTS
     ]
     counted = [c for c in children if c.counted]
+    needs = [_Node(blocker, True, False, Problem.REJECTED, [])] if blocker and rejected else []
     if not counted:
-        return _Node(key, True, False, Problem.NO_EVIDENCE, children)
-    return _Node(key, True, all(c.ok for c in counted), None, children)
+        return _Node(key, True, False, Problem.NO_EVIDENCE, children, needs)
+    return _Node(key, True, all(c.ok for c in counted) and not needs, None, children, needs)
 
 
 def _describe(graph: Graph, path: list[NodeKey], kind: Problem) -> str:
@@ -109,7 +127,7 @@ def _problems(
     graph: Graph, node: _Node, path: list[NodeKey], root_ok: bool
 ) -> list[SupportProblem]:
     path = [*path, node.key]
-    if node.end == "evidence" or (node.end is None and not node.children):
+    if node.end == "evidence" or (node.end is None and not node.children and not node.needs):
         return []
     out: list[SupportProblem] = []
     if isinstance(node.end, Problem):
@@ -122,7 +140,7 @@ def _problems(
                 detail=_describe(graph, path, node.end),
             )
         )
-    for child in node.children:
+    for child in [*node.children, *node.needs]:
         out.extend(_problems(graph, child, path, root_ok))
     return out
 
@@ -135,7 +153,7 @@ def _tree(graph: Graph, node: _Node) -> SupportNode:
         label=graph.labels.get(node.key, ""),
         counted=node.counted,
         end=end,
-        children=[_tree(graph, c) for c in node.children],
+        children=[_tree(graph, c) for c in [*node.children, *node.needs]],
     )
 
 
@@ -154,6 +172,10 @@ def reliant_findings(graph: Graph, key: NodeKey) -> list[uuid.UUID]:
             for holder, links in graph.links.items()
             for link in links
             if link.target in frontier and link.stance is Stance.SUPPORTS
+        } | {
+            holder
+            for holder, needed in graph.needs.items()
+            if any(n[1] in frontier for n in needed)
         }
         frontier = found - reliant - {claim_id}
         reliant |= found
@@ -173,6 +195,7 @@ def evaluate_claim(graph: Graph, root_key: NodeKey) -> SupportOut:
         for link in graph.links.get(claim_id, [])
         if link.stance is Stance.REFUTES
         and graph.state((link.kind, link.target)) is ReviewState.ACCEPTED
+        and graph.blocker(link.target) is None
     ]
     refuted = bool(refuted_by) and len(refuted_by) >= counted_links
     problems = _problems(graph, root, [], root.ok)
@@ -200,6 +223,7 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
     labels: dict[NodeKey, str] = {}
     links: dict[uuid.UUID, list[Link]] = {}
     authors: dict[NodeKey, uuid.UUID] = {}
+    needs: dict[uuid.UUID, list[NodeKey]] = {}
 
     for f in session.scalars(
         sa.select(Finding).where(Finding.incident_id == incident.id, Finding.deleted_at.is_(None))
@@ -217,6 +241,7 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
         codes[("relationship", r.id)] = r.code
         labels[("relationship", r.id)] = f"{src} {r.type} {tgt}"
         authors[("relationship", r.id)] = r.created_by
+        needs[r.id] = [("observation", r.source_id), ("observation", r.target_id)]
     for ev in session.scalars(
         sa.select(Event).where(Event.incident_id == incident.id, Event.deleted_at.is_(None))
     ):
@@ -231,6 +256,7 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
         codes[("verdict", v.id)] = v.code
         labels[("verdict", v.id)] = f"{name} is {v.verdict}"
         authors[("verdict", v.id)] = v.created_by
+        needs[v.id] = [("observation", v.observation_id)]
     for link, ref_name in session.execute(
         sa.select(ReferenceLink, ReferenceItem.name)
         .join(ReferenceItem, ReferenceItem.id == ReferenceLink.reference_id)
@@ -239,6 +265,13 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
         codes[("reference_link", link.id)] = link.code
         labels[("reference_link", link.id)] = f"{link.type} {ref_name}"
         authors[("reference_link", link.id)] = link.created_by
+    for o in session.execute(
+        sa.select(Observation.id, Observation.code, Observation.name).where(
+            Observation.id.in_({i for n in needs.values() for _, i in n})
+        )
+    ):
+        codes[("observation", o.id)] = o.code
+        labels[("observation", o.id)] = o.name
     for e in session.execute(
         sa.select(Evidence.id, Evidence.code, Evidence.title).where(
             Evidence.incident_id == incident.id, Evidence.deleted_at.is_(None)
@@ -291,4 +324,5 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
         graph_states(session, incident),
         graph_rejecters(session, incident),
         authors,
+        needs,
     )

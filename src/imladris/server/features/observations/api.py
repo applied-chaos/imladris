@@ -65,6 +65,7 @@ from imladris.server.features.observations.service import (
 )
 from imladris.server.features.observations.vocabulary import RELATIONSHIP_TYPES
 from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
+from imladris.server.features.review.states import claim_states
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["observations"])
 
@@ -85,13 +86,15 @@ def _updated(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, datetime
 
 def _out(session: Session, items: list[Observation]) -> list[ObservationOut]:
     ids = [o.id for o in items]
-    names = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
+    people = {
+        pid: (name, kind)
+        for pid, name, kind in session.execute(
+            sa.select(Principal.id, Principal.username, Principal.kind).where(
                 Principal.id.in_({o.created_by for o in items})
             )
-        ).all()
-    )
+        )
+    }
+    states = claim_states(session, ReviewKind.OBSERVATION, ids)
     updated = _updated(session, ids)
     sources = source_imports(session, items[0].incident_id, ids) if items else {}
     targets = {o.merged_into_id: o.merged_into_id for o in items if o.merged_into_id is not None}
@@ -114,7 +117,9 @@ def _out(session: Session, items: list[Observation]) -> list[ObservationOut]:
             kind=Kind(o.kind),
             name=o.name,
             attributes=o.attributes,
-            created_by=names[o.created_by],
+            created_by=people[o.created_by][0],
+            author_kind=people[o.created_by][1],
+            review_state=states[o.id],
             created_at=o.created_at,
             updated_at=updated.get(o.id, o.created_at),
             relationships=counts.get(o.id, 0),

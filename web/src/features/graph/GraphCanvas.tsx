@@ -219,7 +219,9 @@ export function GraphCanvas(props: {
         return (
           <g key={n.code}>
             <g
-              className={sel ? "g-node sel" : "g-node"}
+              className={["g-node", sel && "sel", n.review_state === "proposed" && "proposed"]
+                .filter(Boolean)
+                .join(" ")}
               transform={`translate(${p.x} ${p.y})`}
               role="button"
               tabIndex={0}

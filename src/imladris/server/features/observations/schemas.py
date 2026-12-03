@@ -346,6 +346,8 @@ class ObservationOut(BaseModel):
     name: str
     attributes: Attributes
     created_by: str
+    author_kind: PrincipalKind
+    review_state: ReviewState
     created_at: datetime
     updated_at: datetime
     relationships: int

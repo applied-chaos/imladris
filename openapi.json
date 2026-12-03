@@ -559,7 +559,9 @@
               "finding",
               "event",
               "verdict",
-              "reference_link"
+              "reference_link",
+              "observation",
+              "clock_skew"
             ],
             "title": "Kind",
             "type": "string"
@@ -707,10 +709,25 @@
             "title": "Reviewed By"
           },
           "support": {
-            "$ref": "#/components/schemas/SupportState"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupportState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for Observations and Clock Skews: Evidence is not needed to accept them"
           },
           "support_detail": {
-            "$ref": "#/components/schemas/SupportOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupportOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -804,7 +821,15 @@
             "$ref": "#/components/schemas/ReviewState"
           },
           "support": {
-            "$ref": "#/components/schemas/SupportState"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SupportState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for Observations and Clock Skews: Evidence is not needed to accept them"
           }
         },
         "required": [
@@ -2483,7 +2508,9 @@
               "finding",
               "event",
               "verdict",
-              "reference_link"
+              "reference_link",
+              "observation",
+              "clock_skew"
             ],
             "title": "Kind",
             "type": "string"
@@ -3118,6 +3145,9 @@
       },
       "GraphNode": {
         "properties": {
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -3139,6 +3169,10 @@
             "title": "Name",
             "type": "string"
           },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState",
+            "description": "`proposed` nodes are drawn dashed"
+          },
           "verdicts": {
             "default": [],
             "description": "Live Verdicts on the Observation",
@@ -3153,6 +3187,8 @@
           "code",
           "kind",
           "name",
+          "author_kind",
+          "review_state",
           "depth",
           "hidden_neighbours"
         ],
@@ -3715,15 +3751,7 @@
             "type": "string"
           },
           "review_state": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReviewState"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Null for Observations"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "tombstoned": {
             "description": "Rolled back and not restored",
@@ -4763,6 +4791,9 @@
             "title": "Attributes",
             "type": "object"
           },
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "citations": {
             "description": "Evidence cited for the Observation itself",
             "items": {
@@ -4821,6 +4852,9 @@
             "title": "Relationships",
             "type": "integer"
           },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
           "source_import": {
             "anyOf": [
               {
@@ -4844,6 +4878,8 @@
           "name",
           "attributes",
           "created_by",
+          "author_kind",
+          "review_state",
           "created_at",
           "updated_at",
           "relationships",
@@ -4913,6 +4949,9 @@
             "title": "Attributes",
             "type": "object"
           },
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -4949,6 +4988,9 @@
             "title": "Relationships",
             "type": "integer"
           },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
           "source_import": {
             "anyOf": [
               {
@@ -4972,6 +5014,8 @@
           "name",
           "attributes",
           "created_by",
+          "author_kind",
+          "review_state",
           "created_at",
           "updated_at",
           "relationships"
@@ -6292,7 +6336,9 @@
               "finding",
               "event",
               "verdict",
-              "reference_link"
+              "reference_link",
+              "observation",
+              "clock_skew"
             ],
             "title": "Kind",
             "type": "string"
@@ -7269,7 +7315,9 @@
           "relationship",
           "event",
           "verdict",
-          "reference_link"
+          "reference_link",
+          "observation",
+          "clock_skew"
         ],
         "title": "ReviewKind",
         "type": "string"
@@ -7557,6 +7605,10 @@
       },
       "SkewOut": {
         "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
           "evidence": {
             "items": {
               "type": "string"
@@ -7588,9 +7640,14 @@
           "recorded_by": {
             "title": "Recorded By",
             "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
           }
         },
         "required": [
+          "code",
+          "review_state",
           "host",
           "offset_seconds",
           "label",
@@ -7794,7 +7851,9 @@
               "finding",
               "event",
               "verdict",
-              "reference_link"
+              "reference_link",
+              "observation",
+              "clock_skew"
             ],
             "title": "Kind",
             "type": "string"
@@ -8420,15 +8479,8 @@
             "type": "integer"
           },
           "review": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReviewCounts"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Review State of the created records; null for Observations, which are not claims"
+            "$ref": "#/components/schemas/ReviewCounts",
+            "description": "Review State of the records this Import created"
           },
           "type": {
             "$ref": "#/components/schemas/RecordType"
@@ -11137,7 +11189,7 @@
     },
     "/api/incidents/{incident_code}/graph": {
       "get": {
-        "description": "The Relationship neighbourhood of an Observation, `depth` hops out, with filters.\n\nRejected Relationships are never drawn.",
+        "description": "The Relationship neighbourhood of an Observation, `depth` hops out, with filters.\n\nRejected Observations and Relationships are never drawn; each Observation carries its\nReview State.",
         "operationId": "relationship_graph_api_incidents__incident_code__graph_get",
         "parameters": [
           {
@@ -11254,14 +11306,14 @@
             }
           },
           {
-            "description": "`accepted` hides proposed Relationships",
+            "description": "`accepted` hides proposed Observations and Relationships",
             "in": "query",
             "name": "review_state",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/ReviewFilter",
               "default": "include_proposed",
-              "description": "`accepted` hides proposed Relationships"
+              "description": "`accepted` hides proposed Observations and Relationships"
             }
           }
         ],

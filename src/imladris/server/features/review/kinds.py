@@ -32,7 +32,7 @@ class Claim:
 def load_claims(session: Session, incident: Incident, code: str | None = None) -> list[Claim]:
     out: list[Claim] = []
     for kind, descriptor in REVIEWABLE.items():
-        if code is not None and descriptor.prefix != code.partition("-")[0]:
+        if code is not None and code.partition("-")[0] not in descriptor.prefixes:
             continue
         ids = descriptor.ids(session, incident.id, code)
         out.extend(

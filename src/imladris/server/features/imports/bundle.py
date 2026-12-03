@@ -24,8 +24,8 @@ from imladris.server.features.reference_data.models import LinkType
 from imladris.server.features.review.models import ReviewState
 from imladris.server.features.verdicts.models import VerdictValue
 
-BUNDLE_VERSION = "1.2"
-SUPPORTED_VERSIONS = frozenset({"1.0", BUNDLE_VERSION})
+BUNDLE_VERSION = "1.3"
+SUPPORTED_VERSIONS = frozenset({"1.0", "1.2", BUNDLE_VERSION})
 
 BundleId = NewType("BundleId", str)
 
@@ -56,10 +56,14 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class _Claim(_Strict):
+    review_state: Reviewed = ReviewState.ACCEPTED
+
+
 OBSERVATION_REFERENCES = ("host", "target")
 
 
-class ObservationRecord(_Strict):
+class ObservationRecord(_Claim):
     type: Literal["observation"]
     id: LocalId
     data: dict[str, Any] = Field(
@@ -72,10 +76,6 @@ class ObservationRecord(_Strict):
 
     def references(self) -> dict[str, str]:
         return {k: v for k in OBSERVATION_REFERENCES if isinstance(v := self.data.get(k), str)}
-
-
-class _Claim(_Strict):
-    review_state: Reviewed = ReviewState.ACCEPTED
 
 
 class RelationshipRecord(_Claim):
@@ -131,7 +131,7 @@ class VerdictRecord(_Claim):
     citations: list[CitationIn] = Field(min_length=1)
 
 
-class ClockSkewRecord(_Strict):
+class ClockSkewRecord(_Claim):
     type: Literal["clock_skew"]
     id: LocalId
     host: Ref = Field(description="A Host record id or code")

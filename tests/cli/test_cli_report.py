@@ -6,6 +6,8 @@ from cli_support import Cli
 from report_support import scenario
 from support import Api
 
+from imladris.server.features.imports.bundle import BUNDLE_VERSION
+
 
 def test_show_export_and_approve_the_report(api: Api, incident: str, tmp_path: Path) -> None:
     scenario(api, incident)
@@ -27,7 +29,7 @@ def test_show_export_and_approve_the_report(api: Api, incident: str, tmp_path: P
     bundle = tmp_path / "incident.json"
     cli.fails("m.arden", "report", "export", incident, "--format", "json", "--output", str(bundle))
     cli("j.okafor", "report", "export", incident, "--format", "json", "--output", str(bundle))
-    assert json.loads(bundle.read_text())["bundle_version"] == "1.2"
+    assert json.loads(bundle.read_text())["bundle_version"] == BUNDLE_VERSION
 
     cli.fails("m.arden", "report", "approve", incident)
     assert "approved v1" in cli("j.okafor", "report", "approve", incident)

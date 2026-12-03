@@ -114,7 +114,7 @@ Producing a new item of **Evidence** from an original with sensitive content rem
 _Avoid_: Masking, sanitising
 
 **Review State**:
-Whether a claim made by an **Author** has been checked: `proposed`, `accepted` or `rejected`. Claims made by an agent start `proposed`; claims made by a human start `accepted`.
+Whether a claim made by an **Author** has been checked: `proposed`, `accepted` or `rejected`. Claims made by an agent start `proposed`; claims made by a human start `accepted`. Every record an agent creates is a claim, **Observations** and **Clock Skews** included. A person can accept an Observation or Clock Skew without a **Citation**; the other claims need to be Supported.
 
 **Author**:
 The authenticated human or agent that created or changed a record. Every record has one.
@@ -152,7 +152,7 @@ Something that happened at a point or span of time during an **Incident**, with 
 _Avoid_: Log entry, activity, action
 
 **Clock Skew**:
-A correction applied to times recorded by a particular **Host**, itself backed by **Evidence**.
+A correction applied to times recorded by a particular **Host**, itself backed by **Evidence**. Only an accepted Clock Skew shifts times.
 _Avoid_: Drift, offset
 
 **Timeline**:

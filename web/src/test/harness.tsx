@@ -169,6 +169,8 @@ export function observation(
     name: "fs-fin-01",
     attributes: { name: "fs-fin-01", os: "Windows Server 2019", host_type: "virtual" },
     created_by: "m.arden",
+    author_kind: "human",
+    review_state: "accepted",
     created_at: "2026-11-28T02:40:00Z",
     updated_at: "2026-12-02T17:08:00Z",
     relationships: 0,
@@ -201,6 +203,8 @@ export function relationship(
 
 export function skewOut(overrides: Partial<Schemas["SkewOut"]> = {}): Schemas["SkewOut"] {
   return {
+    code: "CS-001",
+    review_state: "accepted",
     host: { code: "HO-003", kind: "host", name: "fs-fin-01" },
     offset_seconds: 192,
     label: "+3m12s",
