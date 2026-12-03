@@ -1,0 +1,75 @@
+from enum import StrEnum
+from typing import Annotated, Any
+
+import typer
+
+from imladris.cli.output import State, emit
+
+LABELS = {"none": 0, "low": 15, "med": 50, "high": 85}
+
+
+class Stance(StrEnum):
+    SUPPORTS = "supports"
+    REFUTES = "refutes"
+
+
+def parse_confidence(value: str) -> int:
+    if value in LABELS:
+        return LABELS[value]
+    if value.isdigit() and int(value) <= 100:
+        return int(value)
+    raise typer.BadParameter("none, low, med, high or a number from 0 to 100")
+
+
+Confidence = Annotated[
+    int | None,
+    typer.Option(
+        parser=parse_confidence, metavar="TEXT", help="none, low, med, high or a STIX number 0-100"
+    ),
+]
+StanceOption = Annotated[Stance, typer.Option(help="supports or refutes")]
+Locator = Annotated[str, typer.Option(help="Line range, offset or record id")]
+Excerpt = Annotated[str, typer.Option(help="Quoted text from the cited record")]
+
+
+def incident_path(code: str, segment: str) -> str:
+    return f"/incidents/{code}/{segment}"
+
+
+def citations(items: list[str] | None, stance: Stance = Stance.SUPPORTS) -> list[dict[str, Any]]:
+    """Parse repeated EV or EV:locator options into Citation bodies."""
+    out: list[dict[str, Any]] = []
+    for item in items or []:
+        evidence, _, locator = item.partition(":")
+        out.append({"evidence": evidence, "stance": stance.value, "locator": locator})
+    return out
+
+
+def citation_body(
+    cited_field: str, target: str, stance: Stance, locator: str, excerpt: str
+) -> dict[str, str]:
+    return {cited_field: target, "stance": stance.value, "locator": locator, "excerpt": excerpt}
+
+
+def cite_record(
+    st: State,
+    path: str,
+    owner: str,
+    key: str,
+    target: str,
+    stance: Stance,
+    locator: str,
+    excerpt: str,
+) -> None:
+    made = st.api.post(path, citation_body(key, target, stance, locator, excerpt))
+    emit(st, made, lambda c: f"{owner} now cites {c[key]} ({c['stance']})")
+
+
+def remove_record(st: State, path: str, code: str) -> None:
+    st.api.delete(path)
+    emit(st, {"deleted": code}, lambda _: f"Removed {code}")
+
+
+def withdraw_citation(st: State, path: str, citation_id: str) -> None:
+    st.api.delete(path)
+    emit(st, {"withdrawn": citation_id}, lambda _: f"Withdrew Citation {citation_id}")

@@ -1,2 +1,13 @@
 .grill/
 .visual-companion/
+.venv/
+__pycache__/
+*.pyc
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+web/node_modules/
+web/dist/
+web/coverage/
+.env
+*.tsbuildinfo

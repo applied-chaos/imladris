@@ -1,0 +1,734 @@
+{
+  "$defs": {
+    "CitationIn": {
+      "properties": {
+        "evidence": {
+          "description": "Code of the Evidence in this Incident",
+          "pattern": "^EV-\\d+$",
+          "title": "Evidence",
+          "type": "string"
+        },
+        "excerpt": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "locator": {
+          "default": "",
+          "description": "Line range, offset or record id",
+          "maxLength": 500,
+          "title": "Locator",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the Evidence bytes. When given, the Evidence is found by hash and the code only breaks a tie; no match refuses the Citation.",
+          "title": "Sha256"
+        },
+        "stance": {
+          "$ref": "#/$defs/Stance",
+          "default": "supports"
+        }
+      },
+      "required": [
+        "evidence"
+      ],
+      "title": "CitationIn",
+      "type": "object"
+    },
+    "ClockSkewRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "description": "Evidence backing the skew",
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        },
+        "host": {
+          "description": "A Host record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Note",
+          "type": "string"
+        },
+        "offset_seconds": {
+          "maximum": 604800,
+          "minimum": -604800,
+          "title": "Offset Seconds",
+          "type": "integer"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "type": {
+          "const": "clock_skew",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "host",
+        "offset_seconds",
+        "citations"
+      ],
+      "title": "ClockSkewRecord",
+      "type": "object"
+    },
+    "EventKind": {
+      "enum": [
+        "authentication",
+        "execution",
+        "network",
+        "file",
+        "other"
+      ],
+      "title": "EventKind",
+      "type": "string"
+    },
+    "EventRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_patterns": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Attack Patterns",
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "description": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "end_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for a range",
+          "title": "End Time"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EventKind",
+          "default": "other"
+        },
+        "observations": {
+          "description": "Observation ids or codes",
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Observations",
+          "type": "array"
+        },
+        "original_timestamp": {
+          "default": "",
+          "description": "As found in the source",
+          "maxLength": 200,
+          "title": "Original Timestamp",
+          "type": "string"
+        },
+        "precision": {
+          "$ref": "#/$defs/Precision",
+          "default": "second"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "source_zone": {
+          "default": "UTC",
+          "title": "Source Zone",
+          "type": "string"
+        },
+        "threat_actors": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Threat Actors",
+          "type": "array"
+        },
+        "time": {
+          "description": "When it happened, UTC, as the source clock recorded it",
+          "format": "date-time",
+          "title": "Time",
+          "type": "string"
+        },
+        "type": {
+          "const": "event",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "time",
+        "type",
+        "id"
+      ],
+      "title": "EventRecord",
+      "type": "object"
+    },
+    "FindingCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "excerpt": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "locator": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Locator",
+          "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the Evidence when the target is an EV- code",
+          "title": "Sha256"
+        },
+        "stance": {
+          "$ref": "#/$defs/Stance",
+          "default": "supports"
+        },
+        "target": {
+          "description": "A Relationship, Event or Finding record id, or the code of any record (EV-, RL-, EVT-, FD-) already in the Incident",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "FindingCitation",
+      "type": "object"
+    },
+    "FindingRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FindingCitation"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "narrative": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Narrative",
+          "type": "string"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "statement": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        },
+        "type": {
+          "const": "finding",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "statement"
+      ],
+      "title": "FindingRecord",
+      "type": "object"
+    },
+    "LinkType": {
+      "enum": [
+        "uses",
+        "attributed-to"
+      ],
+      "title": "LinkType",
+      "type": "string"
+    },
+    "ObservationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "description": "Evidence cited for the Observation itself",
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "data": {
+          "additionalProperties": true,
+          "description": "Attributes exactly as POST /observations accepts them, `kind` included. `host` (Service, File) and `target` (Exposure) may name another record by its id.",
+          "title": "Data",
+          "type": "object"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "type": {
+          "const": "observation",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ],
+      "title": "ObservationRecord",
+      "type": "object"
+    },
+    "Precision": {
+      "enum": [
+        "second",
+        "minute",
+        "hour",
+        "day"
+      ],
+      "title": "Precision",
+      "type": "string"
+    },
+    "ReferenceLinkRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "link_type": {
+          "$ref": "#/$defs/LinkType"
+        },
+        "reference": {
+          "description": "A REF- code or ATT&CK id in Reference Data",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "source": {
+          "description": "An Observation, Event or Finding record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "const": "reference_link",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "link_type",
+        "source",
+        "reference"
+      ],
+      "title": "ReferenceLinkRecord",
+      "type": "object"
+    },
+    "RelationshipRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "relationship_type": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Relationship Type",
+          "type": "string"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "source": {
+          "description": "An Observation record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "start_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Time"
+        },
+        "stop_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop Time"
+        },
+        "target": {
+          "description": "An Observation record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "const": "relationship",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "relationship_type",
+        "source",
+        "target"
+      ],
+      "title": "RelationshipRecord",
+      "type": "object"
+    },
+    "ReviewState": {
+      "enum": [
+        "accepted",
+        "proposed",
+        "rejected"
+      ],
+      "title": "ReviewState",
+      "type": "string"
+    },
+    "Stance": {
+      "enum": [
+        "supports",
+        "refutes"
+      ],
+      "title": "Stance",
+      "type": "string"
+    },
+    "VerdictRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "observation": {
+          "description": "An Observation record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Observation",
+          "type": "string"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "type": {
+          "const": "verdict",
+          "title": "Type",
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/VerdictValue"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "observation",
+        "verdict",
+        "citations"
+      ],
+      "title": "VerdictRecord",
+      "type": "object"
+    },
+    "VerdictValue": {
+      "enum": [
+        "malicious",
+        "suspicious",
+        "benign",
+        "unknown"
+      ],
+      "title": "VerdictValue",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An Import Bundle. Evidence bytes are uploaded separately; a bundle cites Evidence by\ncode and SHA-256.",
+  "properties": {
+    "bundle_version": {
+      "description": "Currently 1.3",
+      "title": "Bundle Version",
+      "type": "string"
+    },
+    "records": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "clock_skew": "#/$defs/ClockSkewRecord",
+            "event": "#/$defs/EventRecord",
+            "finding": "#/$defs/FindingRecord",
+            "observation": "#/$defs/ObservationRecord",
+            "reference_link": "#/$defs/ReferenceLinkRecord",
+            "relationship": "#/$defs/RelationshipRecord",
+            "verdict": "#/$defs/VerdictRecord"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ObservationRecord"
+          },
+          {
+            "$ref": "#/$defs/RelationshipRecord"
+          },
+          {
+            "$ref": "#/$defs/EventRecord"
+          },
+          {
+            "$ref": "#/$defs/FindingRecord"
+          },
+          {
+            "$ref": "#/$defs/VerdictRecord"
+          },
+          {
+            "$ref": "#/$defs/ClockSkewRecord"
+          },
+          {
+            "$ref": "#/$defs/ReferenceLinkRecord"
+          }
+        ]
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "source": {
+      "description": "Where the data came from, for example `EDR export` or `nmap scan`",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "bundle_version",
+    "source",
+    "records"
+  ],
+  "title": "BundleIn",
+  "type": "object"
+}

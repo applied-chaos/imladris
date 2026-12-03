@@ -1,0 +1,433 @@
+from enum import StrEnum
+from typing import Annotated, Any
+
+import typer
+
+from imladris.cli.client import fail
+from imladris.cli.options import (
+    Excerpt,
+    Locator,
+    Stance,
+    StanceOption,
+    citation_body,
+    cite_record,
+    incident_path,
+    parse_confidence,
+    withdraw_citation,
+)
+from imladris.cli.output import emit, state, table, utc
+
+app = typer.Typer(
+    name="observations",
+    help="Observations: Hosts, IP Addresses, Domain Names, Networks, Services and Files",
+    no_args_is_help=True,
+)
+
+
+class Kind(StrEnum):
+    HOST = "host"
+    IP = "ip"
+    DOMAIN = "domain"
+    NETWORK = "network"
+    SERVICE = "service"
+    FILE = "file"
+    USER_ACCOUNT = "user-account"
+    IDENTITY = "identity"
+    THREAT_ACTOR = "threat-actor"
+    EXPOSURE = "exposure"
+
+
+class ApiKind(StrEnum):
+    HOST = "host"
+    IP_ADDRESS = "ip_address"
+    DOMAIN_NAME = "domain_name"
+    NETWORK = "network"
+    SERVICE = "service"
+    FILE = "file"
+    USER_ACCOUNT = "user_account"
+    IDENTITY = "identity"
+    THREAT_ACTOR = "threat_actor"
+    EXPOSURE = "exposure"
+
+
+_API_KIND = {
+    Kind.HOST: "host",
+    Kind.IP: "ip_address",
+    Kind.DOMAIN: "domain_name",
+    Kind.NETWORK: "network",
+    Kind.SERVICE: "service",
+    Kind.FILE: "file",
+    Kind.USER_ACCOUNT: "user_account",
+    Kind.IDENTITY: "identity",
+    Kind.THREAT_ACTOR: "threat_actor",
+    Kind.EXPOSURE: "exposure",
+}
+_VALUE_FIELD = {
+    Kind.HOST: "name",
+    Kind.IP: "address",
+    Kind.DOMAIN: "name",
+    Kind.NETWORK: "cidr",
+    Kind.FILE: "name",
+    Kind.USER_ACCOUNT: "login",
+    Kind.IDENTITY: "name",
+    Kind.THREAT_ACTOR: "name",
+    Kind.EXPOSURE: "target",
+}
+
+OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
+HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
+OnHost = Annotated[str | None, typer.Option("--host", help="Service or File: code of its Host")]
+Product = Annotated[str | None, typer.Option(help="Service: product")]
+Version = Annotated[str | None, typer.Option(help="Service: version")]
+Path = Annotated[str | None, typer.Option("--path", help="File: path")]
+Sha256 = Annotated[str | None, typer.Option(help="File: SHA-256")]
+Size = Annotated[int | None, typer.Option(help="File: size in bytes")]
+AccountType = Annotated[
+    str | None, typer.Option(help="User Account: STIX account-type, e.g. windows-domain")
+]
+IdentityClass = Annotated[
+    str | None, typer.Option(help="Identity: individual, group, system, organization, ...")
+]
+ActorTypes = Annotated[
+    list[str] | None, typer.Option("--threat-actor-type", help="Threat Actor: type; repeatable")
+]
+Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
+Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
+ExposureStatus = Annotated[
+    str | None,
+    typer.Option("--status", help="Exposure: suspected, confirmed, exploited, remediated"),
+]
+ExposureConfidence = Annotated[
+    int | None,
+    typer.Option(
+        "--confidence",
+        parser=parse_confidence,
+        metavar="TEXT",
+        help="Exposure: none, low, med, high or 0-100",
+    ),
+]
+
+
+def _fields(**options: Any) -> dict[str, Any]:
+    return {k: v for k, v in options.items() if v is not None}
+
+
+def _render_list(items: list[dict[str, Any]]) -> str:
+    rows = [
+        (o["code"], o["kind"], o["name"], o["relationships"], o["created_by"], o["review_state"])
+        for o in items
+    ]
+    return table(rows, ["CODE", "KIND", "NAME", "RELATIONSHIPS", "RECORDED BY", "REVIEW STATE"])
+
+
+def _relationship_rows(items: list[dict[str, Any]], side: str) -> list[tuple[Any, ...]]:
+    other = "target" if side == "outgoing" else "source"
+    return [
+        (
+            r["code"],
+            side,
+            r["type"],
+            f"{r[other]['code']} {r[other]['name']}",
+            _window(r),
+            r["confidence_label"] or "-",
+            len(r["citations"]),
+        )
+        for r in items
+    ]
+
+
+def _window(r: dict[str, Any]) -> str:
+    if not (r["start_time"] or r["stop_time"]):
+        return "-"
+    start = utc(r["start_time"]) if r["start_time"] else "..."
+    stop = utc(r["stop_time"]) if r["stop_time"] else "now"
+    return f"{start} to {stop}"
+
+
+def _render_one(o: dict[str, Any]) -> str:
+    lines = [("Observation", f"{o['code']}  {o['name']}"), ("Kind", o["kind"])]
+    lines += [(k, str(v)) for k, v in o["attributes"].items() if v not in (None, "")]
+    lines += [("Recorded", f"{utc(o['created_at'])} by {o['created_by']}")]
+    lines += [("Review State", o["review_state"])]
+    text = "\n".join(f"{k:<14}{v}" for k, v in lines)
+    rows = _relationship_rows(o["outgoing"], "outgoing") + _relationship_rows(
+        o["incoming"], "incoming"
+    )
+    if rows:
+        text += "\n\n" + table(
+            rows,
+            ["CODE", "DIRECTION", "TYPE", "OTHER RECORD", "TIME RANGE", "CONFIDENCE", "CITATIONS"],
+        )
+    cites = o.get("citations") or []
+    if cites:
+        text += "\n\n" + table(
+            [(c["id"], c["evidence"], c["stance"], c["locator"] or "-") for c in cites],
+            ["CITATION", "EVIDENCE", "STANCE", "LOCATOR"],
+        )
+    return text
+
+
+def _base(code: str) -> str:
+    return incident_path(code, "observations")
+
+
+@app.command("list")
+def list_(
+    ctx: typer.Context,
+    code: str,
+    kind: Annotated[ApiKind | None, typer.Option()] = None,
+    q: Annotated[str | None, typer.Option(help="Match code, name or key")] = None,
+) -> None:
+    """List an Incident's Observations in the order they were recorded."""
+    st = state(ctx)
+    params = {k: v for k, v in {"kind": kind, "q": q}.items() if v}
+    emit(st, st.api.get(_base(code), params=params), _render_list)
+
+
+@app.command()
+def show(ctx: typer.Context, code: str, observation: str) -> None:
+    """Show an Observation's attributes and Relationships."""
+    st = state(ctx)
+    emit(st, st.api.get(f"{_base(code)}/{observation}"), _render_one)
+
+
+@app.command()
+def add(
+    ctx: typer.Context,
+    code: str,
+    kind: Annotated[Kind, typer.Argument(help="What was seen")],
+    value: Annotated[
+        str,
+        typer.Argument(
+            help="Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name"
+        ),
+    ],
+    os: OS = None,
+    host_type: HostType = None,
+    on_host: OnHost = None,
+    product: Product = None,
+    version: Version = None,
+    path: Path = None,
+    sha256: Sha256 = None,
+    size_bytes: Size = None,
+    account_type: AccountType = None,
+    identity_class: IdentityClass = None,
+    threat_actor_types: ActorTypes = None,
+    cve: Cve = None,
+    weakness: Weakness = None,
+    exposure_status: ExposureStatus = None,
+    confidence: ExposureConfidence = None,
+) -> None:
+    """Record an Observation. Natural keys are unique within the Incident.
+
+    VALUE is the login of a User Account, the name of an Identity or Threat Actor, or the
+    code of the Host or Service an Exposure affects."""
+    st = state(ctx)
+    body: dict[str, Any] = {"kind": _API_KIND[kind]}
+    if kind is Kind.SERVICE:
+        port, _, protocol = value.partition("/")
+        if not port.isdigit() or not protocol:
+            fail("A Service is given as port/protocol, for example 445/tcp")
+        body |= {"port": int(port), "protocol": protocol}
+    else:
+        body[_VALUE_FIELD[kind]] = value
+    body |= _fields(
+        os=os,
+        host_type=host_type,
+        host=on_host,
+        product=product,
+        version=version,
+        path=path,
+        sha256=sha256,
+        size_bytes=size_bytes,
+        account_type=account_type,
+        identity_class=identity_class,
+        threat_actor_types=threat_actor_types,
+        vulnerability=cve,
+        weakness=weakness,
+        status=exposure_status,
+        confidence=confidence,
+    )
+    created = st.api.post(_base(code), body)
+    emit(st, created, lambda o: f"Recorded {o['code']} {o['name']}")
+
+
+@app.command()
+def edit(
+    ctx: typer.Context,
+    code: str,
+    observation: str,
+    name: Annotated[str | None, typer.Option(help="Host, Domain Name or File name")] = None,
+    os: OS = None,
+    host_type: HostType = None,
+    on_host: OnHost = None,
+    product: Product = None,
+    version: Version = None,
+    path: Path = None,
+    sha256: Sha256 = None,
+    size_bytes: Size = None,
+    login: Annotated[str | None, typer.Option(help="User Account: login")] = None,
+    account_type: AccountType = None,
+    identity_class: IdentityClass = None,
+    threat_actor_types: ActorTypes = None,
+    target: Annotated[str | None, typer.Option(help="Exposure: Host or Service code")] = None,
+    cve: Cve = None,
+    weakness: Weakness = None,
+    exposure_status: ExposureStatus = None,
+    confidence: ExposureConfidence = None,
+) -> None:
+    """Change attributes; earlier values stay in the audit log."""
+    st = state(ctx)
+    body = _fields(
+        name=name,
+        os=os,
+        host_type=host_type,
+        host=on_host,
+        product=product,
+        version=version,
+        path=path,
+        sha256=sha256,
+        size_bytes=size_bytes,
+        login=login,
+        account_type=account_type,
+        identity_class=identity_class,
+        threat_actor_types=threat_actor_types,
+        target=target,
+        vulnerability=cve,
+        weakness=weakness,
+        status=exposure_status,
+        confidence=confidence,
+    )
+    if not body:
+        fail("Nothing to change")
+    updated = st.api.patch(f"{_base(code)}/{observation}", body)
+    emit(st, updated, lambda o: f"Updated {o['code']} {o['name']}")
+
+
+@app.command()
+def cite(
+    ctx: typer.Context,
+    code: str,
+    observation: str,
+    evidence: str,
+    stance: StanceOption = Stance.SUPPORTS,
+    locator: Locator = "",
+    excerpt: Excerpt = "",
+) -> None:
+    """Cite Evidence for an Observation itself, such as the Evidence behind an Exposure."""
+    cite_record(
+        state(ctx),
+        f"{_base(code)}/{observation}/citations",
+        observation,
+        "evidence",
+        evidence,
+        stance,
+        locator,
+        excerpt,
+    )
+
+
+@app.command()
+def uncite(ctx: typer.Context, code: str, observation: str, citation_id: str) -> None:
+    """Withdraw a Citation added in error; it stays in the audit log."""
+    withdraw_citation(
+        state(ctx), f"{_base(code)}/{observation}/citations/{citation_id}", citation_id
+    )
+
+
+def _render_preview(p: dict[str, Any]) -> str:
+    s, a = p["survivor"], p["absorbed"]
+    head = f"{a['code']} {a['name']} would be absorbed by {s['code']} {s['name']}"
+    fields = table(
+        [(f["field"], f["survivor"] or "-", f["absorbed"] or "-", f["state"]) for f in p["fields"]],
+        ["FIELD", s["code"], a["code"], "STATE"],
+    )
+    moves = ", ".join(f"{m['count']} {m['label']}" for m in p["moves"])
+    return f"{head}\n\n{fields}\n\nMoves to {s['code']}: {moves}"
+
+
+def _keep(values: list[str] | None) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for value in values or []:
+        field, _, choice = value.partition("=")
+        if choice not in ("survivor", "absorbed", "both"):
+            fail("--keep is FIELD=survivor, FIELD=absorbed or FIELD=both")
+        out[field] = choice
+    return out
+
+
+@app.command()
+def merge(
+    ctx: typer.Context,
+    code: str,
+    observation: Annotated[str, typer.Argument(help="Code of the duplicate that is absorbed")],
+    into: Annotated[str, typer.Option(help="Code of the Observation that survives")],
+    preview: Annotated[bool, typer.Option(help="Compare only; record nothing")] = False,
+    keep: Annotated[
+        list[str] | None,
+        typer.Option(help="FIELD=survivor|absorbed|both for each conflict; repeatable"),
+    ] = None,
+    cite: Annotated[
+        list[str] | None,
+        typer.Option(help="Evidence code for the duplicate-of claim; repeatable, at least one"),
+    ] = None,
+    locator: Annotated[str, typer.Option(help="Line range, offset or record id")] = "",
+    excerpt: Annotated[str, typer.Option(help="Quoted text from the Evidence")] = "",
+) -> None:
+    """Merge a duplicate into another Observation. Reversible with `unmerge`."""
+    st = state(ctx)
+    if preview:
+        data = st.api.get(f"{_base(code)}/{observation}/merge-preview", params={"into": into})
+        emit(st, data, _render_preview)
+        return
+    if not cite:
+        fail("A Merge needs at least one --cite Evidence code")
+    body = {
+        "into": into,
+        "resolutions": _keep(keep),
+        "citations": [
+            citation_body("evidence", ev, Stance.SUPPORTS, locator, excerpt) for ev in cite
+        ],
+    }
+    done = st.api.post(f"{_base(code)}/{observation}/merge", body)
+    emit(
+        st,
+        done,
+        lambda m: (
+            f"Merged {m['absorbed']} into {m['survivor']['code']}; "
+            f"recorded {m['duplicate_of']['code']} duplicate-of (merge {m['id']})"
+        ),
+    )
+
+
+@app.command()
+def merges(ctx: typer.Context, code: str, observation: str) -> None:
+    """List the Merges an Observation took part in."""
+    st = state(ctx)
+    items = st.api.get(f"{_base(code)}/{observation}/merges")
+    emit(
+        st,
+        items,
+        lambda rows: table(
+            [
+                (
+                    m["id"],
+                    m["absorbed"],
+                    m["survivor"],
+                    m["duplicate_of"],
+                    f"{m['merged_by']} {utc(m['merged_at'])}",
+                    "reversed" if m["reversed"] else "active",
+                )
+                for m in rows
+            ],
+            ["ID", "ABSORBED", "SURVIVOR", "DUPLICATE-OF", "MERGED", "STATE"],
+        ),
+    )
+
+
+@app.command()
+def unmerge(ctx: typer.Context, code: str, merge_id: str) -> None:
+    """Reverse a Merge: restore the absorbed Observation and everything that moved."""
+    st = state(ctx)
+    done = st.api.post(f"/incidents/{code}/merges/{merge_id}/reverse", {})
+    emit(st, done, lambda m: f"Reversed: {m['absorbed']} is separate from {m['survivor']} again")

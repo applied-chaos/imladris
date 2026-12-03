@@ -59,6 +59,10 @@ Whether a **Citation** `supports` or `refutes` the claim it is attached to.
 A **Finding** is Supported when every chain of its citations ends in **Evidence**, with no cycle and no unsupported or rejected link along the way.
 _Avoid_: Proven, verified
 
+**Refuted**:
+A claim is Refuted when it has at least one counted refuting **Citation** and at least as many as counted supporting ones. A refuting Citation counts when it points at **Evidence** or an accepted record; one that points at a rejected record never counts, and one that points at a proposed record waits until it is accepted. Refuted outranks Unsupported and Supported.
+_Avoid_: Disproved, debunked
+
 **Import**:
 One batch of records loaded into an **Incident** by a single **Author** from a single source, reviewable and reversible as a unit.
 _Avoid_: Upload, ingest, sync
@@ -110,7 +114,7 @@ Producing a new item of **Evidence** from an original with sensitive content rem
 _Avoid_: Masking, sanitising
 
 **Review State**:
-Whether a claim made by an **Author** has been checked: `proposed`, `accepted` or `rejected`. Claims made by an agent start `proposed`; claims made by a human start `accepted`.
+Whether a claim made by an **Author** has been checked: `proposed`, `accepted` or `rejected`. Claims made by an agent start `proposed`; claims made by a human start `accepted`. Every record an agent creates is a claim, **Observations** and **Clock Skews** included. A person can accept an Observation or Clock Skew without a **Citation**; the other claims need to be Supported.
 
 **Author**:
 The authenticated human or agent that created or changed a record. Every record has one.
@@ -148,7 +152,7 @@ Something that happened at a point or span of time during an **Incident**, with 
 _Avoid_: Log entry, activity, action
 
 **Clock Skew**:
-A correction applied to times recorded by a particular **Host**, itself backed by **Evidence**.
+A correction applied to times recorded by a particular **Host**, itself backed by **Evidence**. Only an accepted Clock Skew shifts times.
 _Avoid_: Drift, offset
 
 **Timeline**:
