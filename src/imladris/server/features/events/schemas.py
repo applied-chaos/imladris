@@ -143,7 +143,8 @@ class EventOut(BaseModel):
     author: str
     recorded_at: datetime
     citation_count: int
-    uncited: bool
+    uncited: bool = Field(description="No Evidence; never true for a system record")
+    system: bool = Field(description="Recorded by imladris, e.g. an Incident Status change")
     review_state: ReviewState
     import_code: str | None
 

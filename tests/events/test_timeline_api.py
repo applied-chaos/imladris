@@ -63,7 +63,7 @@ def test_ordered_by_skew_applied_time_with_counts(api: Api, incident: str, world
     tl = timeline(api, incident)
     # 02:25:48 + 3m12s = 02:29:00 and 02:27:00 + 3m12s = 02:30:12
     assert codes(tl) == ["EVT-002", "EVT-004", "EVT-003"]
-    assert (tl["total"], tl["matched"], tl["uncited"]) == (4, 4, 3)
+    assert (tl["total"], tl["matched"], tl["uncited"]) == (4, 4, 2)
     assert tl["columns"][0]["key"] == "time"
 
 

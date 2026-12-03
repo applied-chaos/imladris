@@ -966,6 +966,11 @@
             "title": "Source Zone",
             "type": "string"
           },
+          "system": {
+            "description": "Recorded by imladris, e.g. an Incident Status change",
+            "title": "System",
+            "type": "boolean"
+          },
           "threat_actors": {
             "items": {
               "type": "string"
@@ -980,6 +985,7 @@
             "type": "string"
           },
           "uncited": {
+            "description": "No Evidence; never true for a system record",
             "title": "Uncited",
             "type": "boolean"
           },
@@ -1011,6 +1017,7 @@
           "recorded_at",
           "citation_count",
           "uncited",
+          "system",
           "review_state",
           "import_code",
           "citations"
@@ -1218,6 +1225,11 @@
             "title": "Source Zone",
             "type": "string"
           },
+          "system": {
+            "description": "Recorded by imladris, e.g. an Incident Status change",
+            "title": "System",
+            "type": "boolean"
+          },
           "threat_actors": {
             "items": {
               "type": "string"
@@ -1232,6 +1244,7 @@
             "type": "string"
           },
           "uncited": {
+            "description": "No Evidence; never true for a system record",
             "title": "Uncited",
             "type": "boolean"
           },
@@ -1263,6 +1276,7 @@
           "recorded_at",
           "citation_count",
           "uncited",
+          "system",
           "review_state",
           "import_code"
         ],

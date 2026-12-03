@@ -1536,6 +1536,11 @@ export interface components {
             skew: components["schemas"]["SkewOut"] | null;
             /** Source Zone */
             source_zone: string;
+            /**
+             * System
+             * @description Recorded by imladris, e.g. an Incident Status change
+             */
+            system: boolean;
             /** Threat Actors */
             threat_actors: string[];
             /**
@@ -1544,7 +1549,10 @@ export interface components {
              * @description Skew applied
              */
             time: string;
-            /** Uncited */
+            /**
+             * Uncited
+             * @description No Evidence; never true for a system record
+             */
             uncited: boolean;
             /** User Accounts */
             user_accounts: components["schemas"]["ObservationRef"][];
@@ -1635,6 +1643,11 @@ export interface components {
             skew: components["schemas"]["SkewOut"] | null;
             /** Source Zone */
             source_zone: string;
+            /**
+             * System
+             * @description Recorded by imladris, e.g. an Incident Status change
+             */
+            system: boolean;
             /** Threat Actors */
             threat_actors: string[];
             /**
@@ -1643,7 +1656,10 @@ export interface components {
              * @description Skew applied
              */
             time: string;
-            /** Uncited */
+            /**
+             * Uncited
+             * @description No Evidence; never true for a system record
+             */
             uncited: boolean;
             /** User Accounts */
             user_accounts: components["schemas"]["ObservationRef"][];

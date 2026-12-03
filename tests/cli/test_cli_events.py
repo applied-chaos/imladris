@@ -69,7 +69,7 @@ def test_events_clock_skew_and_timeline(cli: Cli) -> None:
     assert "EV-001" in shown
 
     tl = cli("m.arden", "timeline", "show", "INC-0001", "--citations", "without")
-    assert "2 of 3 Events" in tl
+    assert "1 of 3 Events" in tl
     assert "EVT-003" in tl
     assert "EVT-002" not in tl
     data = json.loads(cli("m.arden", "--json", "timeline", "show", "INC-0001", "--host", "HO-001"))

@@ -28,6 +28,7 @@ from imladris.server.features.events.schemas import (
 )
 from imladris.server.features.evidence.api import _named
 from imladris.server.features.evidence.models import Evidence
+from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import IncidentAccess
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation
@@ -175,6 +176,13 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
             )
         ).all()
     )
+    system = set(
+        session.scalars(
+            sa.select(IncidentStatusChange.event_id).where(
+                IncidentStatusChange.event_id.in_(ids), IncidentStatusChange.deleted_at.is_(None)
+            )
+        )
+    )
     skew_by_host = skews(session, incident)
     out: list[EventOut] = []
     for e in events:
@@ -205,7 +213,8 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
                 author=authors[e.created_by],
                 recorded_at=e.recorded_at,
                 citation_count=n,
-                uncited=n == 0,
+                uncited=n == 0 and e.id not in system,
+                system=e.id in system,
                 review_state=states.get(e.id, ReviewState.ACCEPTED),
                 import_code=e.import_code,
             )
@@ -239,7 +248,8 @@ def _matches(e: EventOut, f: TimelineFilter, start: datetime | None, end: dateti
     if f.author and e.author != f.author:
         return False
     return not (
-        (f.citations == "cites" and e.uncited) or (f.citations == "without" and not e.uncited)
+        (f.citations == "cites" and e.citation_count == 0)
+        or (f.citations == "without" and not e.uncited)
     )
 
 

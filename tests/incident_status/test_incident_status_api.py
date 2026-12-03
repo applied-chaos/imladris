@@ -217,3 +217,20 @@ def test_status_event_sits_among_other_events_by_time(api: Api, incident: str) -
     move(api, incident, "contained")
     rows = api.as_("m.arden").get(f"/api/incidents/{incident}/timeline").json()["events"]
     assert [r["code"] for r in rows] == ["EVT-002", "EVT-001", "EVT-003"]
+
+
+def test_status_events_are_system_records_not_uncited_claims(api: Api, incident: str) -> None:
+    move(api, incident, "contained")
+    base = f"/api/incidents/{incident}/timeline"
+    timeline = api.as_("m.arden").get(base).json()
+    assert (timeline["total"], timeline["uncited"]) == (2, 0)
+    assert all(e["system"] and not e["uncited"] for e in timeline["events"])
+
+    own = event(api, incident)
+    timeline = api.as_("m.arden").get(base).json()
+    assert (timeline["total"], timeline["uncited"]) == (3, 1)
+    assert next(e for e in timeline["events"] if e["code"] == own["code"])["system"] is False
+    without = api.as_("m.arden").get(base, params={"citations": "without"}).json()
+    assert [e["code"] for e in without["events"]] == [own["code"]]
+    cites = api.as_("m.arden").get(base, params={"citations": "cites"}).json()
+    assert cites["events"] == []
