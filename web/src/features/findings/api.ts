@@ -130,6 +130,16 @@ export function useUnlinkAttackPattern(code: string, fd: string) {
   });
 }
 
+export function useEventChoices(code: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["incidents", code, "timeline", "event-choices"] as const,
+    queryFn: () => http<Schemas["TimelineOut"]>("GET", `/incidents/${code}/timeline`),
+    select: (timeline) =>
+      timeline.events.map((e) => ({ code: e.code, description: e.description })),
+  });
+}
+
 export type ClaimDetail = Schemas["ClaimDetail"];
 
 export function useReliance(code: string, fd: string, enabled: boolean) {

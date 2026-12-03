@@ -1,7 +1,10 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, useContext } from "react";
 import { Link, NavLink } from "react-router";
 import { globalNav } from "./features";
 import { useSession } from "./session";
+
+/** A notice shown at the top of every page's main column, e.g. that the Incident is read-only. */
+export const NoticeContext = createContext<ReactNode>(null);
 
 export function Frame(props: {
   railLabel: string;
@@ -51,10 +54,12 @@ export function Work(props: {
   status: ReactNode;
   mainClassName?: string;
 }) {
+  const notice = useContext(NoticeContext);
   return (
     <>
       <div className={props.aside ? "work work--aside" : "work"}>
         <main className={props.mainClassName ? `main ${props.mainClassName}` : "main"}>
+          {notice}
           {props.children}
         </main>
         {props.aside}

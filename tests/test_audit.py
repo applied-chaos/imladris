@@ -35,6 +35,8 @@ def test_every_change_is_audited_with_author_time_and_before_after(api: Api, inc
     assert [(e["author"], e["entity_type"], e["action"]) for e in log] == [
         ("j.okafor", "membership", "delete"),
         ("j.okafor", "membership", "update"),
+        ("j.okafor", "incident_status_change", "create"),
+        ("j.okafor", "event", "create"),
         ("j.okafor", "membership", "create"),
         ("j.okafor", "membership", "create"),
         ("j.okafor", "incident", "create"),

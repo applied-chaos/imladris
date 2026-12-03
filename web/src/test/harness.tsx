@@ -220,6 +220,7 @@ export function eventOut(overrides: Partial<Schemas["EventOut"]> = {}): Schemas[
     attack_patterns: [],
     citation_count: 1,
     uncited: false,
+    system: false,
     skew: skewOut(),
     ...overrides,
   };

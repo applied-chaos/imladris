@@ -63,24 +63,24 @@ def test_events_clock_skew_and_timeline(cli: Cli) -> None:
         "--attack-pattern",
         "T1021.001",
     )
-    assert "EVT-001" in out
+    assert "EVT-002" in out
     cli("m.arden", "events", "add", "INC-0001", "2026-11-28T03:00:00Z", "Second, uncited")
-    shown = cli("m.arden", "events", "show", "INC-0001", "EVT-001")
+    shown = cli("m.arden", "events", "show", "INC-0001", "EVT-002")
     assert "+3m12s" in shown
     assert "02:29" in shown
     assert "EV-001" in shown
 
     tl = cli("m.arden", "timeline", "show", "INC-0001", "--citations", "without")
-    assert "1 of 2 Events" in tl
-    assert "EVT-002" in tl
-    assert "EVT-001" not in tl
+    assert "1 of 3 Events" in tl
+    assert "EVT-003" in tl
+    assert "EVT-002" not in tl
     data = json.loads(cli("m.arden", "--json", "timeline", "show", "INC-0001", "--host", "HO-001"))
-    assert [e["code"] for e in data["events"]] == ["EVT-001"]
+    assert [e["code"] for e in data["events"]] == ["EVT-002"]
 
-    cli("m.arden", "events", "edit", "INC-0001", "EVT-002", "--description", "Renamed")
+    cli("m.arden", "events", "edit", "INC-0001", "EVT-003", "--description", "Renamed")
     assert "Renamed" in cli("m.arden", "timeline", "show", "INC-0001", "--columns", "description")
-    cli("m.arden", "events", "delete", "INC-0001", "EVT-002")
-    assert "1 of 1 Events" in cli("m.arden", "timeline", "show", "INC-0001")
+    cli("m.arden", "events", "delete", "INC-0001", "EVT-003")
+    assert "2 of 2 Events" in cli("m.arden", "timeline", "show", "INC-0001")
     cli("m.arden", "clock-skew", "clear", "INC-0001", "HO-001")
 
 
@@ -155,3 +155,24 @@ def test_clock_skew_offset_forms(cli: Cli) -> None:
     assert "Cannot read" in cli.fails(
         "m.arden", "clock-skew", "set", "INC-0001", "HO-001", "--offset=soon", "--cite", "EV-001"
     )
+
+
+def test_incident_status_and_cited_events(cli: Cli) -> None:
+    cli("m.arden", "events", "add", "INC-0001", "2026-11-28T02:25:48Z", "Logon", "--cite", "EV-001")
+    cli("m.arden", "findings", "add", "INC-0001", "Initial access")
+    assert "now cites EVT-002" in cli(
+        "m.arden", "findings", "cite", "INC-0001", "FD-001", "EVT-002"
+    )
+    shown = cli("j.okafor", "incident-status", "show", "INC-0001")
+    assert "open" in shown
+    assert "next: contained" in shown
+    out = cli(
+        "j.okafor", "incident-status", "set", "INC-0001", "contained", "--note", "Host isolated"
+    )
+    assert "now contained" in out
+    assert "Host isolated" in cli("j.okafor", "incident-status", "show", "INC-0001")
+    assert "Incident Status changed" in cli("j.okafor", "timeline", "show", "INC-0001")
+    for phase in ("eradicated", "recovered", "closed"):
+        cli("j.okafor", "incident-status", "set", "INC-0001", phase, "--note", "done")
+    assert "read-only" in cli("j.okafor", "incident-status", "show", "INC-0001")
+    assert "reopened" in cli("j.okafor", "incident-status", "reopen", "INC-0001", "--note", "Again")

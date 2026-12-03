@@ -172,12 +172,12 @@ def cite(
     ctx: typer.Context,
     code: str,
     finding: str,
-    target: Annotated[str, typer.Argument(help="EV-, RL- or FD- code")],
+    target: Annotated[str, typer.Argument(help="EV-, RL-, EVT- or FD- code")],
     stance: Stance = "supports",
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
-    """Cite Evidence, a Relationship or another Finding."""
+    """Cite Evidence, a Relationship, an Event or another Finding."""
     st = state(ctx)
     body = {"target": target, "stance": stance, "locator": locator, "excerpt": excerpt}
     made = st.api.post(f"{_base(code)}/{finding}/citations", body)

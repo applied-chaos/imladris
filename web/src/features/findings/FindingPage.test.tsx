@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../../app/http";
 import {
+  eventOut,
   evidence,
   fakeApi,
   finding,
@@ -341,6 +342,38 @@ describe("SCR-FD-REFUTED Finding: refuted by a Citation", () => {
 });
 
 describe("Finding actions", () => {
+  it("adds a Citation to an Event", async () => {
+    const api = serve(UNSUPPORTED, "analyst", {
+      "GET /incidents/INC-0031/evidence": () => [],
+      "GET /incidents/INC-0031/relationships": () => [],
+      "GET /incidents/INC-0031/findings": () => ({
+        items: [],
+        counts: { all: 0, supported: 0, unsupported: 0, refuted: 0, cycle: 0 },
+      }),
+      "GET /incidents/INC-0031/timeline": () => ({
+        total: 1,
+        matched: 1,
+        uncited: 0,
+        columns: [],
+        available_columns: [],
+        events: [eventOut({ code: "EVT-007", description: "svc_backup logs on over SMB" })],
+      }),
+      "POST /incidents/INC-0031/findings/FD-009/citations": () =>
+        reply(201, citation({ target: "EVT-007", kind: "event" })),
+    });
+    renderAt(at("FD-009"));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Add Citation" }));
+    await userEvent.selectOptions(
+      screen.getByLabelText("Cite"),
+      await screen.findByRole("option", { name: "EVT-007 svc_backup logs on over SMB" }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Save Citation" }));
+
+    await screen.findByRole("button", { name: "Add Citation" });
+    expect(api.calls.find((c) => c.method === "POST")?.body).toMatchObject({ target: "EVT-007" });
+  });
+
   it("adds a Citation to Evidence, a Relationship or a Finding", async () => {
     const api = serve(UNSUPPORTED, "analyst", {
       "GET /incidents/INC-0031/evidence": () => [

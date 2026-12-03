@@ -59,37 +59,38 @@ def timeline(api: Api, incident: str, **params: Any) -> dict[str, Any]:
 
 
 def codes(tl: dict[str, Any]) -> list[str]:
-    return [e["code"] for e in tl["events"]]
+    """Event codes, without EVT-001, the Event written when the Incident opened."""
+    return [e["code"] for e in tl["events"] if e["code"] != "EVT-001"]
 
 
 def test_ordered_by_skew_applied_time_with_counts(api: Api, incident: str, world: object) -> None:
     tl = timeline(api, incident)
     # 02:25:48 + 3m12s = 02:29:00 and 02:27:00 + 3m12s = 02:30:12
-    assert codes(tl) == ["EVT-001", "EVT-003", "EVT-002"]
-    assert (tl["total"], tl["matched"], tl["uncited"]) == (3, 3, 2)
+    assert codes(tl) == ["EVT-002", "EVT-004", "EVT-003"]
+    assert (tl["total"], tl["matched"], tl["uncited"]) == (4, 4, 2)
     assert tl["columns"][0]["key"] == "time"
 
 
 def test_filters(api: Api, incident: str, world: dict[str, str]) -> None:
-    assert codes(timeline(api, incident, host=world["ho2"])) == ["EVT-002"]
-    assert codes(timeline(api, incident, kind="execution")) == ["EVT-002"]
-    assert codes(timeline(api, incident, text="rclone")) == ["EVT-002"]
-    assert codes(timeline(api, incident, author="j.okafor")) == ["EVT-002"]
-    assert codes(timeline(api, incident, threat_actor="ta-001")) == ["EVT-002"]
-    assert codes(timeline(api, incident, attack_pattern="T1021")) == ["EVT-001"]
-    assert codes(timeline(api, incident, citations="cites")) == ["EVT-001"]
-    assert codes(timeline(api, incident, citations="without")) == ["EVT-003", "EVT-002"]
+    assert codes(timeline(api, incident, host=world["ho2"])) == ["EVT-003"]
+    assert codes(timeline(api, incident, kind="execution")) == ["EVT-003"]
+    assert codes(timeline(api, incident, text="rclone")) == ["EVT-003"]
+    assert codes(timeline(api, incident, author="j.okafor")) == ["EVT-003"]
+    assert codes(timeline(api, incident, threat_actor="ta-001")) == ["EVT-003"]
+    assert codes(timeline(api, incident, attack_pattern="T1021")) == ["EVT-002"]
+    assert codes(timeline(api, incident, citations="cites")) == ["EVT-002"]
+    assert codes(timeline(api, incident, citations="without")) == ["EVT-004", "EVT-003"]
     assert timeline(api, incident, review_state="proposed")["matched"] == 0
     both = timeline(api, incident, review_state=["accepted", "proposed"])
-    assert both["matched"] == 3
-    assert timeline(api, incident, host=world["ho1"])["total"] == 3
+    assert both["matched"] == 4
+    assert timeline(api, incident, host=world["ho1"])["total"] == 4
 
 
 def test_time_range_uses_skew_applied_time(api: Api, incident: str, world: object) -> None:
-    # EVT-001 is 02:25:48 recorded but 02:29:00 after skew
+    # EVT-002 is 02:25:48 recorded but 02:29:00 after skew
     assert codes(
         timeline(api, incident, **{"from": "2026-11-28T02:28:00Z", "to": "2026-11-28T02:29:30Z"})
-    ) == ["EVT-001"]
+    ) == ["EVT-002"]
     assert (
         codes(
             timeline(
@@ -99,7 +100,7 @@ def test_time_range_uses_skew_applied_time(api: Api, incident: str, world: objec
         == []
     )
     # a range Event overlapping the window matches
-    assert "EVT-003" in codes(timeline(api, incident, **{"from": "2026-11-28T02:35:00Z"}))
+    assert "EVT-004" in codes(timeline(api, incident, **{"from": "2026-11-28T02:35:00Z"}))
 
 
 def test_columns_time_always_first_and_validated(api: Api, incident: str, world: object) -> None:
@@ -200,9 +201,9 @@ def test_csv_neutralises_formulas_and_adds_original_times(api: Api, incident: st
 def test_json_export_has_full_records(api: Api, incident: str, world: dict[str, str]) -> None:
     doc = export(api, incident, "json", columns=["description"]).json()
     assert doc["incident"]["code"] == incident
-    assert doc["matched"] == 3
+    assert doc["matched"] == 4
     first = doc["events"][0]
-    assert first["code"] == "EVT-001"
+    assert first["code"] == "EVT-002"
     assert first["recorded_time"] == "2026-11-28T02:25:48Z"
     assert first["clock_skew"]["offset_seconds"] == 192
     assert first["citations"][0]["evidence"] == world["ev"]
@@ -218,7 +219,7 @@ def test_proposed_events_can_be_left_out(api: Api, incident: str, world: object)
     assert made.status_code == 201
     all_rows = export(api, incident, "csv").text.count("EVT-")
     some = export(api, incident, "csv", include_proposed=False).text.count("EVT-")
-    assert (all_rows, some) == (4, 3)
+    assert (all_rows, some) == (5, 4)
 
 
 def test_stix_bundle(api: Api, incident: str, world: dict[str, str]) -> None:
@@ -228,7 +229,7 @@ def test_stix_bundle(api: Api, incident: str, world: dict[str, str]) -> None:
     assert bundle["type"] == "bundle"
     assert bundle["id"].startswith("bundle--")
     kinds = [o["type"] for o in bundle["objects"]]
-    assert kinds.count("x-imladris-event") == 3
+    assert kinds.count("x-imladris-event") == 4
     assert {"incident", "identity", "threat-actor", "attack-pattern", "relationship"} <= set(kinds)
     ids = [o["id"] for o in bundle["objects"]]
     assert len(ids) == len(set(ids))
@@ -239,7 +240,7 @@ def test_stix_bundle(api: Api, incident: str, world: dict[str, str]) -> None:
         if k in o
     }
     assert refs <= set(ids)
-    ev = next(o for o in bundle["objects"] if o.get("name") == "EVT-001")
+    ev = next(o for o in bundle["objects"] if o.get("name") == "EVT-002")
     assert ev["first_observed"] == "2026-11-28T02:29:00Z"
     assert ev["x_imladris_clock_skew_seconds"] == 192
 

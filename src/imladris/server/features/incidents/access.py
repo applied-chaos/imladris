@@ -14,7 +14,7 @@ from imladris.server.auth import (
     agent_grant,
 )
 from imladris.server.features.agents.models import AgentTokenIncident
-from imladris.server.features.incidents.models import Incident, Membership, Role
+from imladris.server.features.incidents.models import Incident, IncidentStatus, Membership, Role
 
 
 @dataclass(frozen=True)
@@ -50,10 +50,12 @@ def agent_role(session: DbSession, request: Request, incident: Incident) -> Role
     return Role.ANALYST if TokenScope.PROPOSE in grant.scopes else Role.VIEWER
 
 
-def require_role(minimum: Role) -> Callable[..., IncidentAccess]:
+def require_role(minimum: Role, *, even_if_closed: bool = False) -> Callable[..., IncidentAccess]:
     """Dependency: the caller must be a member of the Incident with at least `minimum`.
 
     Non-members, Admins included, get 404 so an Incident's existence is not disclosed.
+    A closed Incident is read-only: Analyst and Lead endpoints answer 409 unless `even_if_closed`
+    (only Incident Status uses that, so a Lead can reopen).
     """
 
     def dependency(
@@ -76,6 +78,15 @@ def require_role(minimum: Role) -> Callable[..., IncidentAccess]:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Incident not found")
         if not role.at_least(minimum):
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires the {minimum} role")
+        if (
+            minimum.at_least(Role.ANALYST)
+            and incident.status is IncidentStatus.CLOSED
+            and not even_if_closed
+        ):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                "The Incident is closed and read-only. A Lead can reopen it.",
+            )
         return IncidentAccess(incident, principal, role)
 
     return dependency
@@ -84,3 +95,4 @@ def require_role(minimum: Role) -> Callable[..., IncidentAccess]:
 AsViewer = Annotated[IncidentAccess, Depends(require_role(Role.VIEWER))]
 AsAnalyst = Annotated[IncidentAccess, Depends(require_role(Role.ANALYST))]
 AsLead = Annotated[IncidentAccess, Depends(require_role(Role.LEAD))]
+LeadEvenIfClosed = Annotated[IncidentAccess, Depends(require_role(Role.LEAD, even_if_closed=True))]

@@ -14,6 +14,7 @@ class LinkTarget(enum.StrEnum):
 
     RELATIONSHIP = "relationship"
     FINDING = "finding"
+    EVENT = "event"
 
 
 class Finding(Base, Record):
@@ -29,7 +30,7 @@ class Finding(Base, Record):
 
 
 class FindingLink(Base, Record):
-    """A Finding's Citation of a Relationship or another Finding."""
+    """A Finding's Citation of a Relationship, an Event or another Finding."""
 
     __tablename__ = "finding_link"
     __audit_incident_attr__ = "incident_id"

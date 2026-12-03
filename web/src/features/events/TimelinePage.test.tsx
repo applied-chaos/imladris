@@ -135,6 +135,28 @@ describe("SCR-TIMELINE", () => {
     expect(screen.getByText("4 of 140 Events · 1 without Evidence")).toBeInTheDocument();
   });
 
+  it("labels a status Event a system record, not an Event without Evidence", async () => {
+    fakeApi({
+      "GET /incidents/INC-0031": () => incident(),
+      "GET /incidents/INC-0031/timeline": () =>
+        timeline(DEFAULT, [
+          eventOut({
+            code: "EVT-001",
+            description: "Incident Status set: none → open. Incident opened",
+            citation_count: 0,
+            uncited: false,
+            system: true,
+          }),
+        ]),
+      "GET /incidents/INC-0031/timeline/filters": () => [],
+      "GET /incidents/INC-0031/observations": () => OBSERVATIONS,
+    });
+    renderAt("/incidents/INC-0031/timeline");
+    const row = (await screen.findByText("EVT-001")).closest("tr") as HTMLElement;
+    expect(within(row).getByText("system record")).toBeInTheDocument();
+    expect(within(row).queryByText("no Evidence")).not.toBeInTheDocument();
+  });
+
   it("groups by day and compresses long gaps", async () => {
     serve();
     renderAt("/incidents/INC-0031/timeline");

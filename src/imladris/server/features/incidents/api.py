@@ -8,10 +8,11 @@ from sqlalchemy.orm import Session, aliased
 from imladris.server.audit import AuditEntry
 from imladris.server.auth import CurrentPrincipal, DbSession, Principal, PrincipalKind
 from imladris.server.codes import next_code
+from imladris.server.features.incident_status.service import record_change
 from imladris.server.features.incidents.access import AsLead, AsViewer
 from imladris.server.features.incidents.audit_masks import apply_masks, masked
 from imladris.server.features.incidents.counters import count_all, incident_counter
-from imladris.server.features.incidents.models import Incident, Membership, Role
+from imladris.server.features.incidents.models import Incident, IncidentStatus, Membership, Role
 from imladris.server.features.incidents.schemas import (
     AuditEntryOut,
     IncidentCreate,
@@ -125,6 +126,15 @@ def create_incident(
     session.flush()
     for member in body.members:
         _add_member(session, incident, member)
+    record_change(
+        session,
+        incident,
+        None,
+        IncidentStatus.OPEN,
+        "Incident opened",
+        "set",
+        at=incident.created_at,
+    )
     session.commit()
     return _incident_out(session, [(incident, Role.LEAD)])[0]
 
