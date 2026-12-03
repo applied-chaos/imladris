@@ -19,18 +19,20 @@ from imladris.server.features.citations.service import (
 from imladris.server.features.imports.service import source_imports
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer
 from imladris.server.features.incidents.models import Incident
+from imladris.server.features.observations.history import ObservationHistoryOut, observation_history
 from imladris.server.features.observations.lookup import (
     ensure_key_free,
     find_observation,
-    live,
+    live_observations,
 )
-from imladris.server.features.observations.merge import (
+from imladris.server.features.observations.merge_engine import (
     moves,
     perform_merge,
     preview_fields,
     proposed_moves,
     reverse_merge,
 )
+from imladris.server.features.observations.merge_registry import MergePair
 from imladris.server.features.observations.models import (
     CODE_PREFIX,
     Kind,
@@ -197,7 +199,7 @@ def list_observations(
     q: Annotated[str | None, Query(description="Matches the code, name or natural key")] = None,
 ) -> list[ObservationOut]:
     """Observations in the Incident, in the order they were recorded."""
-    query = sa.select(Observation).where(*live(access.incident))
+    query = sa.select(Observation).where(*live_observations(access.incident))
     if kind is not None:
         query = query.where(Observation.kind == kind)
     if q:
@@ -450,6 +452,20 @@ def _merge_records(session: Session, items: list[ObservationMerge]) -> list[Merg
     ]
 
 
+@router.get("/observations/{code}/history")
+def history(
+    code: ObservationPath,
+    access: AsViewer,
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: Annotated[int | None, Query(ge=1, description="`next_cursor` of the last page")] = None,
+) -> ObservationHistoryOut:
+    """Audit log rows for this Observation and the Relationships, Citations, Merges and Reviews
+    that touch it, newest first."""
+    observation = find_observation(session, access.incident, code, tombstones=True)
+    return observation_history(session, access, observation, limit=limit, cursor=cursor)
+
+
 @router.get("/observations/{code}/merge-preview")
 def preview_merge(
     code: ObservationPath,
@@ -461,15 +477,16 @@ def preview_merge(
     absorbed = find_observation(session, access.incident, code)
     survivor = _merge_target(session, access.incident, into)
     fields = preview_fields(survivor, absorbed)
+    pair = MergePair(session, access.incident, absorbed, survivor)
     out = _out(session, [survivor, absorbed])
     return MergePreviewOut(
         survivor=out[0],
         absorbed=out[1],
         fields=fields,
-        moves=moves(session, absorbed, survivor),
+        moves=moves(pair),
         proposed=[
             ProposedMove(code=c, author=who.username, author_kind=who.kind)
-            for c, who in proposed_moves(session, absorbed, survivor)
+            for c, who in proposed_moves(pair)
         ],
     )
 
@@ -489,7 +506,7 @@ def merge_observation(
     Relationships to the survivor and leave a tombstone. Reversible."""
     absorbed = find_observation(session, access.incident, code)
     survivor = _merge_target(session, access.incident, body.into)
-    count = moves(session, absorbed, survivor)
+    count = moves(MergePair(session, access.incident, absorbed, survivor, body.citations))
     record, duplicate = perform_merge(session, access.incident, absorbed, survivor, body)
     session.commit()
     return MergeOut(
@@ -530,6 +547,6 @@ def unmerge(merge_id: uuid.UUID, access: AsAnalyst, session: DbSession) -> Merge
     )
     if record is None:
         raise HTTPException(404, "Merge not found")
-    reverse_merge(session, access.incident, record, access.principal)
+    reverse_merge(session, access.incident, record)
     session.commit()
     return _merge_records(session, [record])[0]

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from imladris.server.features.findings.models import Finding
 from imladris.server.features.incidents.models import Incident
-from imladris.server.features.observations.lookup import live
+from imladris.server.features.observations.lookup import live_observations
 from imladris.server.features.observations.models import Kind, Observation
 from imladris.server.features.reference_data.models import LinkType, RefKind, SourceType
 
@@ -31,7 +31,9 @@ Resolver = Callable[[Session, Incident, str], Source | None]
 
 
 def _observation(session: Session, incident: Incident, code: str) -> Source | None:
-    found = session.scalar(sa.select(Observation).where(*live(incident), Observation.code == code))
+    found = session.scalar(
+        sa.select(Observation).where(*live_observations(incident), Observation.code == code)
+    )
     if found is None:
         return None
     return Source(SourceType.OBSERVATION, found.id, found.code, found.name, Kind(found.kind))

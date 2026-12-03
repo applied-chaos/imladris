@@ -1,8 +1,9 @@
 import uuid
 from collections.abc import Collection
+from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session, aliased
 
 from imladris.server.audit import AuditEntry
@@ -222,7 +223,9 @@ def remove_member(username: str, access: AsLead, session: DbSession) -> Response
 
 
 @router.get("/{incident_code}/audit")
-def list_audit(access: AsViewer, session: DbSession, limit: int = 200) -> list[AuditEntryOut]:
+def list_audit(
+    access: AsViewer, session: DbSession, limit: Annotated[int, Query(ge=1, le=1000)] = 200
+) -> list[AuditEntryOut]:
     """The Incident's audit log, newest first."""
     rows = list(
         session.execute(
@@ -230,7 +233,7 @@ def list_audit(access: AsViewer, session: DbSession, limit: int = 200) -> list[A
             .join(Principal, Principal.id == AuditEntry.author_id)
             .where(AuditEntry.incident_id == access.incident.id)
             .order_by(AuditEntry.id.desc())
-            .limit(min(limit, 1000))
+            .limit(limit)
         )
     )
     cut = apply_masks(session, access, [e for e, _ in rows])

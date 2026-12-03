@@ -13,7 +13,7 @@ def feature_names() -> list[str]:
     return sorted(m.name for m in pkgutil.iter_modules(__path__) if m.ispkg)
 
 
-def _optional(module: str) -> ModuleType | None:
+def optional_module(module: str) -> ModuleType | None:
     try:
         return importlib.import_module(module)
     except ModuleNotFoundError as exc:
@@ -24,20 +24,28 @@ def _optional(module: str) -> ModuleType | None:
 
 def load_models() -> None:
     for name in feature_names():
-        _optional(f"{__name__}.{name}.models")
+        optional_module(f"{__name__}.{name}.models")
+
+
+def feature_modules(name: str) -> Iterator[ModuleType]:
+    """The `<feature>.<name>` module of every feature that has one."""
+    for feature in feature_names():
+        module = optional_module(f"{__name__}.{feature}.{name}")
+        if module is not None:
+            yield module
 
 
 def install_hooks() -> None:
     """Call `install()` in each feature's optional `hooks` module; safe to repeat."""
     for name in feature_names():
-        hooks = _optional(f"{__name__}.{name}.hooks")
+        hooks = optional_module(f"{__name__}.{name}.hooks")
         if hooks is not None:
             hooks.install()
 
 
 def routers() -> Iterator[APIRouter]:
     for name in feature_names():
-        api = _optional(f"{__name__}.{name}.api")
+        api = optional_module(f"{__name__}.{name}.api")
         if api is not None:
             yield api.router
 

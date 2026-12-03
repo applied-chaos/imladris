@@ -22,7 +22,7 @@ from imladris.server.features.findings.support import Graph, Link, load_graph
 from imladris.server.features.imports.bundle import BUNDLE_VERSION, OBSERVATION_REFERENCES, BundleIn
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.models import Incident
-from imladris.server.features.observations.lookup import live
+from imladris.server.features.observations.lookup import live_observations
 from imladris.server.features.observations.models import Observation, Relationship
 from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink, SourceType
 from imladris.server.features.verdicts.models import Verdict
@@ -75,7 +75,7 @@ def build_bundle(session: Session, incident: Incident) -> BundleIn:
     mine = Relationship.incident_id == incident.id
 
     observations = session.scalars(
-        sa.select(Observation).where(*live(incident)).order_by(Observation.code)
+        sa.select(Observation).where(*live_observations(incident)).order_by(Observation.code)
     ).all()
     local = {o.id: f"obs:{o.code}" for o in observations}
     by_code = {o.code: f"obs:{o.code}" for o in observations}

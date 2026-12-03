@@ -11,7 +11,6 @@ from imladris.server.auth import DbSession, Principal
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation, remove_citation
-from imladris.server.features.events import merge as _merge  # noqa: F401  registers Events with Merge
 from imladris.server.features.events.exports import RENDERERS, ExportContext
 from imladris.server.features.events.models import (
     ClockSkew,

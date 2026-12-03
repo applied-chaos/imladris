@@ -20,6 +20,7 @@ export interface CitationDraft {
 }
 
 export interface RelationshipDraft {
+  key: string;
   type: string;
   other: ObservationOut;
   direction: "outgoing" | "incoming";
@@ -90,7 +91,16 @@ export function RelationshipFields(props: {
       return setError("The end of the time range is before its start.");
     if (citations.some((c) => !c.evidence))
       return setError("Choose the Evidence each Citation points to.");
-    props.onAdd({ type, other, direction, start, stop, confidence, citations });
+    props.onAdd({
+      key: crypto.randomUUID(),
+      type,
+      other,
+      direction,
+      start,
+      stop,
+      confidence,
+      citations,
+    });
     setType("");
     setOtherText("");
     setStart("");
@@ -187,8 +197,7 @@ export function RelationshipFields(props: {
       </div>
 
       {citations.map((c, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity until saved
-        <div className="cite" key={i}>
+        <div className="cite" key={c.key}>
           <div className="field">
             <label htmlFor={`${uid}-ev${i}`}>Evidence</label>
             <select

@@ -3280,6 +3280,29 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HistoryChange": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "HistoryChange",
+        "type": "object"
+      },
       "HistoryEntry": {
         "properties": {
           "action": {
@@ -3307,6 +3330,50 @@
           "entity"
         ],
         "title": "HistoryEntry",
+        "type": "object"
+      },
+      "HistoryEntryOut": {
+        "properties": {
+          "action": {
+            "description": "created, edited, merged, unmerged, moved, reversed ...",
+            "title": "Action",
+            "type": "string"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "id": {
+            "description": "Audit log id; stable, so usable as a key",
+            "title": "Id",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "subject": {
+            "description": "What changed, e.g. `Observation HO-001`",
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at",
+          "author",
+          "subject",
+          "action",
+          "changes"
+        ],
+        "title": "HistoryEntryOut",
         "type": "object"
       },
       "HistoryOut": {
@@ -4353,6 +4420,24 @@
         "title": "MemberOut",
         "type": "object"
       },
+      "MergeCollisionOut": {
+        "properties": {
+          "absorbed": {
+            "title": "Absorbed",
+            "type": "string"
+          },
+          "survivor": {
+            "title": "Survivor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "absorbed",
+          "survivor"
+        ],
+        "title": "MergeCollisionOut",
+        "type": "object"
+      },
       "MergeFieldOut": {
         "properties": {
           "absorbed": {
@@ -4448,6 +4533,15 @@
       },
       "MergeMoveOut": {
         "properties": {
+          "collisions": {
+            "default": [],
+            "description": "Records that already exist on the survivor and merge into it",
+            "items": {
+              "$ref": "#/components/schemas/MergeCollisionOut"
+            },
+            "title": "Collisions",
+            "type": "array"
+          },
           "count": {
             "title": "Count",
             "type": "integer"
@@ -4750,6 +4844,40 @@
           "citations"
         ],
         "title": "ObservationDetail",
+        "type": "object"
+      },
+      "ObservationHistoryOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `cursor` for the next page",
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "entries",
+          "next_cursor"
+        ],
+        "title": "ObservationHistoryOut",
         "type": "object"
       },
       "ObservationOut": {
@@ -9101,6 +9229,8 @@
             "required": false,
             "schema": {
               "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
               "title": "Limit",
               "type": "integer"
             }
@@ -12650,6 +12780,96 @@
           }
         ],
         "summary": "Uncite For Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/history": {
+      "get": {
+        "description": "Audit log rows for this Observation and the Relationships, Citations, Merges and Reviews\nthat touch it, newest first.",
+        "operationId": "history_api_incidents__incident_code__observations__code__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`next_cursor` of the last page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` of the last page",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "History",
         "tags": [
           "observations"
         ]

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../../app/http";
 import { useSession } from "../../app/session";
 
@@ -11,7 +11,8 @@ export type MergePreview = Schemas["MergePreviewOut"];
 export type MergeIn = Schemas["MergeIn"];
 export type MergeOut = Schemas["MergeOut"];
 export type MergeRecord = Schemas["MergeRecordOut"];
-export type AuditEntryOut = Schemas["AuditEntryOut"];
+export type HistoryEntry = Schemas["HistoryEntryOut"];
+export type EventOut = Schemas["EventOut"];
 export type VerdictOut = Schemas["VerdictOut"];
 export type VerdictIn = Schemas["VerdictIn"];
 export type ReferenceList = Schemas["ReferenceList"];
@@ -30,7 +31,8 @@ export const observationKeys = {
     ["incidents", code, "observations", obs, "merge-preview", into] as const,
   merges: (code: string, obs: string) =>
     ["incidents", code, "observations", obs, "merges"] as const,
-  audit: (code: string) => ["incidents", code, "audit", "observations"] as const,
+  history: (code: string, obs: string) =>
+    ["incidents", code, "observations", obs, "history"] as const,
 };
 
 export function useObservations(code: string) {
@@ -49,18 +51,27 @@ export function useObservation(code: string, obs: string) {
   });
 }
 
-export function useLinkedEvents(code: string, obs: string) {
+export function useObservationEvents<T = EventOut[]>(
+  code: string,
+  obs: string,
+  select?: (events: EventOut[]) => T,
+) {
   const { http } = useSession();
   return useQuery({
     queryKey: [...observationKeys.one(code, obs), "events"],
     queryFn: async () => {
-      const out = await http<{ events: { code: string }[] }>(
+      const out = await http<Schemas["TimelineOut"]>(
         "GET",
-        `${base(code)}/timeline?observation=${encodeURIComponent(obs)}&columns=event`,
+        `${base(code)}/timeline?observation=${encodeURIComponent(obs)}`,
       );
-      return out.events.map((e) => e.code);
+      return out.events;
     },
+    ...(select ? { select } : {}),
   });
+}
+
+export function useLinkedEvents(code: string, obs: string) {
+  return useObservationEvents(code, obs, (events) => events.map((e) => e.code));
 }
 
 export function useRelationshipTypes(code: string) {
@@ -72,18 +83,17 @@ export function useRelationshipTypes(code: string) {
   });
 }
 
-export function useObservationHistory(code: string, obs: string, enabled: boolean) {
+export function useObservationHistory(code: string, obs: string) {
   const { http } = useSession();
-  return useQuery({
-    queryKey: [...observationKeys.audit(code), obs],
-    queryFn: async () => {
-      const entries = await http<AuditEntryOut[]>("GET", `${base(code)}/audit`);
-      return entries.filter(
-        (e) =>
-          e.entity_type === "observation" && (e.after as { code?: string } | null)?.code === obs,
-      );
-    },
-    enabled,
+  return useInfiniteQuery({
+    queryKey: observationKeys.history(code, obs),
+    initialPageParam: null as number | null,
+    queryFn: ({ pageParam }) =>
+      http<Schemas["ObservationHistoryOut"]>(
+        "GET",
+        `${base(code)}/observations/${obs}/history?limit=50${pageParam === null ? "" : `&cursor=${pageParam}`}`,
+      ),
+    getNextPageParam: (last) => last.next_cursor,
   });
 }
 

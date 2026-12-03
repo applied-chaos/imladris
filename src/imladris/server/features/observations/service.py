@@ -6,7 +6,7 @@ from imladris.server.codes import next_code
 from imladris.server.features.citations.models import ClaimType
 from imladris.server.features.citations.service import add_citation
 from imladris.server.features.incidents.models import Incident
-from imladris.server.features.observations.lookup import ensure_key_free, live
+from imladris.server.features.observations.lookup import ensure_key_free, live_observations
 from imladris.server.features.observations.models import (
     CODE_PREFIX,
     Kind,
@@ -25,7 +25,9 @@ from imladris.server.features.reference_data.models import ReferenceItem, RefKin
 def check_host(session: Session, incident: Incident, code: str | None) -> None:
     if code is None:
         return
-    host = session.scalar(sa.select(Observation).where(*live(incident), Observation.code == code))
+    host = session.scalar(
+        sa.select(Observation).where(*live_observations(incident), Observation.code == code)
+    )
     if host is None or host.kind != Kind.HOST:
         raise HTTPException(422, f"{code} is not a Host in this Incident")
 
@@ -34,7 +36,7 @@ def check_exposure(session: Session, incident: Incident, attrs: object) -> None:
     if not isinstance(attrs, ExposureAttrs):
         return
     target = session.scalar(
-        sa.select(Observation).where(*live(incident), Observation.code == attrs.target)
+        sa.select(Observation).where(*live_observations(incident), Observation.code == attrs.target)
     )
     if target is None or target.kind not in (Kind.HOST, Kind.SERVICE):
         raise HTTPException(422, f"{attrs.target} is not a Host or Service in this Incident")
@@ -75,7 +77,7 @@ def record_relationship(session: Session, incident: Incident, body: Relationship
         o.code: o
         for o in session.scalars(
             sa.select(Observation).where(
-                *live(incident), Observation.code.in_([body.source, body.target])
+                *live_observations(incident), Observation.code.in_([body.source, body.target])
             )
         )
     }

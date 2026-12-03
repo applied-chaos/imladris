@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { evidence, fakeApi, incident, observation, renderAt, reply } from "../../test/harness";
+import { evidence, fakeApi, incident, nth, observation, renderAt, reply } from "../../test/harness";
 
 const TYPES = [
   { name: "assigned-to", description: "", pairs: [["ip_address", "host"]] },
@@ -176,16 +176,11 @@ describe("SCR-RECORD-FORM Exposure", () => {
     expect(await screen.findByText("REF-VU-0796")).toBeVisible();
     await userEvent.click(screen.getByRole("radio", { name: "confirmed" }));
     await userEvent.click(
-      within(screen.getAllByRole("radiogroup", { name: "Confidence" })[0] as HTMLElement).getByRole(
-        "radio",
-        {
-          name: "high",
-        },
-      ),
+      within(nth(screen.getAllByRole("radiogroup", { name: "Confidence" }), 0)).getByRole("radio", {
+        name: "high",
+      }),
     );
-    await userEvent.click(
-      screen.getAllByRole("button", { name: "Add Citation" })[0] as HTMLElement,
-    );
+    await userEvent.click(nth(screen.getAllByRole("button", { name: "Add Citation" }), 0));
     await userEvent.selectOptions(screen.getByLabelText("Evidence"), "EV-031");
     await userEvent.type(screen.getByLabelText("Locator"), "record 18842, EventID 3");
     await userEvent.click(screen.getByRole("button", { name: "Create Exposure" }));
