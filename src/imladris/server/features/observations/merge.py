@@ -30,6 +30,8 @@ from imladris.server.features.observations.schemas import (
     ObservationIn,
     Resolution,
 )
+from imladris.server.features.reference_data.models import ReferenceLink, SourceType
+from imladris.server.features.verdicts.models import Verdict
 
 
 @dataclass(frozen=True)
@@ -149,6 +151,110 @@ def _restore_references(session: Session, absorbed: Observation, stored: Any) ->
         _redirect(session, observation, absorbed.code)
 
 
+def _exposures(session: Session, absorbed: Observation) -> list[Observation]:
+    return list(
+        session.scalars(
+            sa.select(Observation)
+            .where(
+                Observation.incident_id == absorbed.incident_id,
+                Observation.deleted_at.is_(None),
+                Observation.merged_into_id.is_(None),
+                Observation.kind == Kind.EXPOSURE,
+                Observation.attributes["target"].as_string() == absorbed.code,
+            )
+            .order_by(Observation.code)
+        )
+    )
+
+
+def _count_exposures(session: Session, absorbed: Observation, survivor: Observation) -> int:
+    return len(_exposures(session, absorbed))
+
+
+def _retarget(session: Session, exposure: Observation, target: str) -> None:
+    incident = session.get_one(Incident, exposure.incident_id)
+    _apply(session, incident, exposure, {**exposure.attributes, "target": target})
+
+
+def _move_exposures(session: Session, absorbed: Observation, survivor: Observation) -> Any:
+    moved = _exposures(session, absorbed)
+    for exposure in moved:
+        _retarget(session, exposure, survivor.code)
+    return [str(o.id) for o in moved]
+
+
+def _restore_exposures(session: Session, absorbed: Observation, stored: Any) -> None:
+    for oid in stored:
+        _retarget(session, session.get_one(Observation, uuid.UUID(oid)), absorbed.code)
+
+
+def _live_verdicts(session: Session, observation: Observation) -> list[Verdict]:
+    return list(
+        session.scalars(
+            sa.select(Verdict)
+            .where(Verdict.observation_id == observation.id, Verdict.deleted_at.is_(None))
+            .order_by(Verdict.code)
+        )
+    )
+
+
+def _count_verdicts(session: Session, absorbed: Observation, survivor: Observation) -> int:
+    return len(_live_verdicts(session, absorbed))
+
+
+def _move_verdicts(session: Session, absorbed: Observation, survivor: Observation) -> Any:
+    moved = _live_verdicts(session, absorbed)
+    for verdict in moved:
+        verdict.observation_id = survivor.id
+    return [str(v.id) for v in moved]
+
+
+def _restore_verdicts(session: Session, absorbed: Observation, stored: Any) -> None:
+    for vid in stored:
+        session.get_one(Verdict, uuid.UUID(vid)).observation_id = absorbed.id
+
+
+def _live_links(session: Session, observation: Observation) -> list[ReferenceLink]:
+    return list(
+        session.scalars(
+            sa.select(ReferenceLink)
+            .where(
+                ReferenceLink.source_type == SourceType.OBSERVATION,
+                ReferenceLink.source_id == observation.id,
+                ReferenceLink.deleted_at.is_(None),
+            )
+            .order_by(ReferenceLink.code)
+        )
+    )
+
+
+def _count_links(session: Session, absorbed: Observation, survivor: Observation) -> int:
+    return len(_live_links(session, absorbed))
+
+
+def _move_links(session: Session, absorbed: Observation, survivor: Observation) -> Any:
+    have = {(x.type, x.reference_id) for x in _live_links(session, survivor)}
+    moved: list[str] = []
+    dropped: list[str] = []
+    for link in _live_links(session, absorbed):
+        if (link.type, link.reference_id) in have:
+            link.soft_delete()
+            dropped.append(str(link.id))
+        else:
+            link.source_id = survivor.id
+            moved.append(str(link.id))
+    return {"moved": moved, "dropped": dropped}
+
+
+def _restore_links(session: Session, absorbed: Observation, stored: Any) -> None:
+    for lid in stored["moved"]:
+        session.get_one(ReferenceLink, uuid.UUID(lid)).source_id = absorbed.id
+    for lid in stored["dropped"]:
+        link = session.get_one(ReferenceLink, uuid.UUID(lid))
+        link.deleted_at = None
+        link.deleted_by = None
+
+
 PARTICIPANTS: list[Participant] = [
     Participant(
         "relationships",
@@ -165,6 +271,23 @@ PARTICIPANTS: list[Participant] = [
         _count_references,
         _move_references,
         _restore_references,
+    ),
+    Participant(
+        "exposures",
+        "Exposures",
+        frozenset({Kind.HOST, Kind.SERVICE}),
+        _count_exposures,
+        _move_exposures,
+        _restore_exposures,
+    ),
+    Participant("verdicts", "Verdicts", None, _count_verdicts, _move_verdicts, _restore_verdicts),
+    Participant(
+        "reference_links",
+        "Links to Reference Data",
+        frozenset({Kind.THREAT_ACTOR}),
+        _count_links,
+        _move_links,
+        _restore_links,
     ),
     Participant(
         "citations",

@@ -146,6 +146,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/cite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cite
+         * @description Cite this item for an existing claim: a Relationship, Finding, Verdict, Observation or
+         *     Reference Data link, by its code.
+         */
+        post: operations["cite_api_incidents__incident_code__evidence__evidence_code__cite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/cited-by": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cited By
+         * @description The claims in this Incident that cite the item, with Stance, locator and Review State.
+         *     Restricted Evidence: only named members (the list pages show a count).
+         */
+        get: operations["cited_by_api_incidents__incident_code__evidence__evidence_code__cited_by_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/evidence/{evidence_code}/content": {
         parameters: {
             query?: never;
@@ -471,7 +513,8 @@ export interface paths {
         put?: never;
         /**
          * Create Observation
-         * @description Record a Host, IP Address, Domain Name, Network, Service or File seen in this Incident.
+         * @description Record something seen in this Incident: a Host, IP Address, Domain Name, Network, Service,
+         *     File, User Account, Identity, Threat Actor or Exposure.
          */
         post: operations["create_observation_api_incidents__incident_code__observations_post"];
         delete?: never;
@@ -502,6 +545,46 @@ export interface paths {
          * @description Change an Observation's attributes; the previous values stay in the audit log.
          */
         patch: operations["edit_observation_api_incidents__incident_code__observations__code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cite For Observation
+         * @description Cite Evidence for an Observation itself, for example the Evidence behind an Exposure.
+         */
+        post: operations["cite_for_observation_api_incidents__incident_code__observations__code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Uncite For Observation
+         * @description Withdraw a Citation added in error; it stays in the audit log.
+         */
+        delete: operations["uncite_for_observation_api_incidents__incident_code__observations__code__citations__citation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/incidents/{incident_code}/observations/{code}/merge": {
@@ -560,6 +643,109 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/verdicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Verdict
+         * @description Declare an Observation malicious, suspicious, benign or unknown. A Verdict is a claim:
+         *     it needs a supporting Citation, and an agent's starts proposed (ADR 0003, 0006).
+         */
+        post: operations["add_verdict_api_incidents__incident_code__observations__code__verdicts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/reference-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Links
+         * @description Links from this Incident's records to Reference Data, optionally for one record or item.
+         */
+        get: operations["list_links_api_incidents__incident_code__reference_links_get"];
+        put?: never;
+        /**
+         * Create Link
+         * @description Record that a Threat Actor is `attributed-to` an Intrusion Set, or that a Threat Actor,
+         *     Event or Finding `uses` an Attack Pattern. A claim with its own Citations and Review State.
+         */
+        post: operations["create_link_api_incidents__incident_code__reference_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/reference-links/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Link
+         * @description Remove a link recorded in error; it stays in the audit log.
+         */
+        delete: operations["delete_link_api_incidents__incident_code__reference_links__code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/reference-links/{code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cite Link
+         * @description Cite an item of Evidence for a link.
+         */
+        post: operations["cite_link_api_incidents__incident_code__reference_links__code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/reference-links/{code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Uncite Link */
+        delete: operations["uncite_link_api_incidents__incident_code__reference_links__code__citations__citation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -670,6 +856,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/verdicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Verdicts
+         * @description Verdicts in the Incident, optionally for one Observation, value or Review State.
+         */
+        get: operations["list_verdicts_api_incidents__incident_code__verdicts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/verdicts/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Verdict */
+        get: operations["get_verdict_api_incidents__incident_code__verdicts__code__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Withdraw Verdict
+         * @description Withdraw a Verdict recorded in error; it stays in the audit log.
+         */
+        delete: operations["withdraw_verdict_api_incidents__incident_code__verdicts__code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/verdicts/{code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cite For Verdict
+         * @description Cite an item of Evidence for a Verdict.
+         */
+        post: operations["cite_for_verdict_api_incidents__incident_code__verdicts__code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/verdicts/{code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Uncite For Verdict
+         * @description Withdraw a Citation; the last supporting one cannot go while the Verdict stands.
+         */
+        delete: operations["uncite_for_verdict_api_incidents__incident_code__verdicts__code__citations__citation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -704,6 +971,96 @@ export interface paths {
         get: operations["search_principals_api_principals_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-data": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reference Data
+         * @description Shared Reference Data of one kind, with the size of every kind for the tabs.
+         */
+        get: operations["list_reference_data_api_reference_data_get"];
+        put?: never;
+        /**
+         * Create Reference Item
+         * @description Add an item; Leads and Admins only.
+         */
+        post: operations["create_reference_item_api_reference_data_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-data/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Bundle
+         * @description Load an offline STIX 2.1 bundle (MITRE ATT&CK, CVEs). Idempotent. Leads and Admins.
+         */
+        post: operations["import_bundle_api_reference_data_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-data/{ref}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Reference Item
+         * @description One item with what it uses, where your Incidents link to it, and its history.
+         *     Incidents you cannot open are a count only.
+         */
+        get: operations["get_reference_item_api_reference_data__ref__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Reference Item
+         * @description Change a name, description or attributes; the old values stay in the history.
+         */
+        patch: operations["edit_reference_item_api_reference_data__ref__patch"];
+        trace?: never;
+    };
+    "/api/reference-data/{ref}/relations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Relation
+         * @description State that an Intrusion Set or Threat Actor `uses` an Attack Pattern, or that a Threat
+         *     Actor is `attributed-to` an Intrusion Set.
+         */
+        post: operations["add_relation_api_reference_data__ref__relations_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -772,6 +1129,14 @@ export interface components {
             /** Title */
             title: string;
             type: components["schemas"]["EvidenceType"];
+        };
+        /** Body_import_bundle_api_reference_data_import_post */
+        Body_import_bundle_api_reference_data_import_post: {
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
         };
         /** Body_upload_evidence_api_incidents__incident_code__evidence_post */
         Body_upload_evidence_api_incidents__incident_code__evidence_post: {
@@ -858,6 +1223,32 @@ export interface components {
             id: string;
             /** Locator */
             locator: string;
+            /**
+             * Restricted
+             * @description Restricted Evidence the caller is not named on; details are blank
+             * @default false
+             */
+            restricted: boolean;
+            stance: components["schemas"]["Stance"];
+        };
+        /** CiteIn */
+        CiteIn: {
+            /**
+             * Claim
+             * @description Code of the claim that cites this Evidence
+             */
+            claim: string;
+            /**
+             * Excerpt
+             * @default
+             */
+            excerpt: string;
+            /**
+             * Locator
+             * @default
+             */
+            locator: string;
+            /** @default supports */
             stance: components["schemas"]["Stance"];
         };
         /** CitedBy */
@@ -868,6 +1259,31 @@ export interface components {
             /** Statement */
             statement: string;
         };
+        /** CitedByOut */
+        CitedByOut: {
+            /** Citation Id */
+            citation_id: string;
+            /** Cited By */
+            cited_by: string;
+            /**
+             * Claim
+             * @description Code of the claim: FD-007, RL-033, VD-002, EX-001
+             */
+            claim: string;
+            claim_type: components["schemas"]["ClaimType"];
+            /** Locator */
+            locator: string;
+            review_state: components["schemas"]["ReviewState"];
+            stance: components["schemas"]["Stance"];
+            /** Summary */
+            summary: string;
+        };
+        /**
+         * ClaimType
+         * @description Kinds of record that can cite Evidence; later features add members and widen the CHECK.
+         * @enum {string}
+         */
+        ClaimType: "relationship" | "finding" | "observation" | "verdict" | "reference_link";
         /** ClientConfig */
         ClientConfig: {
             /** Oidc Audience */
@@ -943,6 +1359,11 @@ export interface components {
          * @description An item as seen by someone who may see its content.
          */
         EvidenceOut: {
+            /**
+             * Cited By
+             * @description Live Citations of this item by claims in the Incident
+             */
+            cited_by: number;
             /** Code */
             code: string;
             /**
@@ -1059,6 +1480,62 @@ export interface components {
          * @enum {string}
          */
         EvidenceType: "file" | "log_extract" | "command_output" | "screenshot" | "written_observation";
+        /** ExposureAttrs */
+        ExposureAttrs: {
+            /**
+             * Confidence
+             * @description STIX 0-100
+             */
+            confidence?: number | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "exposure";
+            /** @default suspected */
+            status: components["schemas"]["ExposureStatus"];
+            /**
+             * Target
+             * @description Code of the Host or Service that is affected
+             */
+            target: string;
+            /**
+             * Vulnerability
+             * @description CVE id of a Vulnerability in Reference Data
+             */
+            vulnerability?: string | null;
+            /**
+             * Weakness
+             * @description A weakness described in the Analyst's own words, instead of a Vulnerability
+             * @default
+             */
+            weakness: string;
+        };
+        /**
+         * ExposureStatus
+         * @enum {string}
+         */
+        ExposureStatus: "suspected" | "confirmed" | "exploited" | "remediated";
+        /** ExternalReference */
+        ExternalReference: {
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External Id
+             * @default
+             */
+            external_id: string;
+            /** Source */
+            source: string;
+            /**
+             * Url
+             * @default
+             */
+            url: string;
+        };
         /**
          * FieldState
          * @enum {string}
@@ -1322,6 +1799,12 @@ export interface components {
             kind: components["schemas"]["Kind"];
             /** Name */
             name: string;
+            /**
+             * Verdicts
+             * @description Live Verdicts on the Observation
+             * @default []
+             */
+            verdicts: components["schemas"]["GraphVerdict"][];
         };
         /** GraphOut */
         GraphOut: {
@@ -1346,6 +1829,20 @@ export interface components {
             /** Total Observations */
             total_observations: number;
         };
+        /** GraphVerdict */
+        GraphVerdict: {
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** Created By Agent */
+            created_by_agent: boolean;
+            review_state: components["schemas"]["ReviewState"];
+            verdict: components["schemas"]["VerdictValue"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1364,6 +1861,18 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+        };
+        /** HistoryOut */
+        HistoryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Text */
+            text: string;
         };
         /** HostAttrs */
         HostAttrs: {
@@ -1391,6 +1900,37 @@ export interface components {
          * @enum {string}
          */
         HostType: "physical" | "virtual" | "container" | "cloud";
+        /** IdentityAttrs */
+        IdentityAttrs: {
+            /** @default unspecified */
+            identity_class: components["schemas"]["IdentityClass"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "identity";
+            /** Name */
+            name: string;
+        };
+        /**
+         * IdentityClass
+         * @enum {string}
+         */
+        IdentityClass: "individual" | "group" | "system" | "organization" | "class" | "unspecified";
+        /** ImportOut */
+        ImportOut: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped
+             * @description Objects ignored: revoked, deprecated or of another type
+             */
+            skipped: number;
+            /** Source */
+            source: string;
+        };
         /** IncidentCreate */
         IncidentCreate: {
             /**
@@ -1405,6 +1945,24 @@ export interface components {
             summary: string;
             /** Title */
             title: string;
+        };
+        /** IncidentLinkOut */
+        IncidentLinkOut: {
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** Incident */
+            incident: string;
+            /** Link */
+            link: string;
+            review_state: components["schemas"]["ReviewState"];
+            /** Source */
+            source: string;
+            /** Source Name */
+            source_name: string;
+            type: components["schemas"]["LinkType"];
         };
         /** IncidentOut */
         IncidentOut: {
@@ -1456,7 +2014,68 @@ export interface components {
          * Kind
          * @enum {string}
          */
-        Kind: "host" | "ip_address" | "domain_name" | "network" | "service" | "file";
+        Kind: "host" | "ip_address" | "domain_name" | "network" | "service" | "file" | "user_account" | "identity" | "threat_actor" | "exposure";
+        /** LinkIn */
+        LinkIn: {
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["CitationIn"][];
+            /**
+             * Confidence
+             * @description STIX 0-100
+             */
+            confidence?: number | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * Reference
+             * @description REF- code or ATT&CK id
+             */
+            reference: string;
+            /**
+             * Source
+             * @description Code of the Observation, Finding or Event
+             */
+            source: string;
+            type: components["schemas"]["LinkType"];
+        };
+        /** LinkOut */
+        LinkOut: {
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Description */
+            description: string;
+            reference: components["schemas"]["ReferenceRelated"];
+            review_state: components["schemas"]["ReviewState"];
+            /** Source */
+            source: string;
+            /** Source Name */
+            source_name: string;
+            source_type: components["schemas"]["SourceType"];
+            type: components["schemas"]["LinkType"];
+        };
+        /**
+         * LinkType
+         * @enum {string}
+         */
+        LinkType: "uses" | "attributed-to";
         /** MemberIn */
         MemberIn: {
             role: components["schemas"]["Role"];
@@ -1481,12 +2100,12 @@ export interface components {
         /** MergeFieldOut */
         MergeFieldOut: {
             /** Absorbed */
-            absorbed: string | number | null;
+            absorbed: string | number | string[] | null;
             /** Field */
             field: string;
             state: components["schemas"]["FieldState"];
             /** Survivor */
-            survivor: string | number | null;
+            survivor: string | number | string[] | null;
         };
         /** MergeIn */
         MergeIn: {
@@ -1585,8 +2204,13 @@ export interface components {
         ObservationDetail: {
             /** Attributes */
             attributes: {
-                [key: string]: string | number | null;
+                [key: string]: string | number | string[] | null;
             };
+            /**
+             * Citations
+             * @description Evidence cited for the Observation itself
+             */
+            citations: components["schemas"]["CitationOut"][];
             /** Code */
             code: string;
             /**
@@ -1620,7 +2244,7 @@ export interface components {
         ObservationOut: {
             /** Attributes */
             attributes: {
-                [key: string]: string | number | null;
+                [key: string]: string | number | string[] | null;
             };
             /** Code */
             code: string;
@@ -1652,17 +2276,24 @@ export interface components {
          * @description Fields to change; any field the Observation's kind does not have is rejected.
          */
         ObservationPatch: {
+            /** Account Type */
+            account_type?: string | null;
             /** Address */
             address?: string | null;
             /** Cidr */
             cidr?: string | null;
+            /** Confidence */
+            confidence?: number | null;
             /** First Seen */
             first_seen?: string | null;
             /** Host */
             host?: string | null;
             host_type?: components["schemas"]["HostType"] | null;
+            identity_class?: components["schemas"]["IdentityClass"] | null;
             /** Last Seen */
             last_seen?: string | null;
+            /** Login */
+            login?: string | null;
             /** Md5 */
             md5?: string | null;
             /** Name */
@@ -1682,8 +2313,17 @@ export interface components {
             sha256?: string | null;
             /** Size Bytes */
             size_bytes?: number | null;
+            status?: components["schemas"]["ExposureStatus"] | null;
+            /** Target */
+            target?: string | null;
+            /** Threat Actor Types */
+            threat_actor_types?: components["schemas"]["ThreatActorType"][] | null;
             /** Version */
             version?: string | null;
+            /** Vulnerability */
+            vulnerability?: string | null;
+            /** Weakness */
+            weakness?: string | null;
         };
         /** Preview */
         Preview: {
@@ -1724,6 +2364,165 @@ export interface components {
          * @enum {string}
          */
         Protocol: "tcp" | "udp";
+        /**
+         * RefAttributes
+         * @description Per-kind facts; a field that does not apply to the item's kind is rejected.
+         */
+        RefAttributes: {
+            /** Aliases */
+            aliases?: string[] | null;
+            /** Cvss Score */
+            cvss_score?: number | null;
+            /** External References */
+            external_references?: components["schemas"]["ExternalReference"][] | null;
+            /** Motivation */
+            motivation?: string | null;
+            /** Platforms */
+            platforms?: string[] | null;
+            /** Products */
+            products?: string[] | null;
+            /** Published */
+            published?: string | null;
+            /** Tactics */
+            tactics?: string[] | null;
+            /** Threat Actor Types */
+            threat_actor_types?: string[] | null;
+        };
+        /**
+         * RefKind
+         * @enum {string}
+         */
+        RefKind: "threat_actor" | "intrusion_set" | "attack_pattern" | "vulnerability";
+        /** ReferenceDetail */
+        ReferenceDetail: {
+            /**
+             * Attack Patterns
+             * @description Attack Patterns this item `uses`
+             */
+            attack_patterns: number;
+            /** Attributed To */
+            attributed_to: components["schemas"]["ReferenceRelated"][];
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Code */
+            code: string;
+            /** Created By */
+            created_by: string;
+            /** Description */
+            description: string;
+            /** External Id */
+            external_id: string | null;
+            /**
+             * Hidden Incidents
+             * @description Incidents the caller cannot open; a count only
+             */
+            hidden_incidents: number;
+            /** History */
+            history: components["schemas"]["HistoryOut"][];
+            /**
+             * Incidents
+             * @description Incidents the caller can open that link to this item
+             */
+            incidents: number;
+            kind: components["schemas"]["RefKind"];
+            /** Linked In */
+            linked_in: components["schemas"]["IncidentLinkOut"][];
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Used By */
+            used_by: components["schemas"]["ReferenceRelated"][];
+            /** Uses */
+            uses: components["schemas"]["ReferenceRelated"][];
+        };
+        /** ReferenceIn */
+        ReferenceIn: {
+            /** @default {} */
+            attributes: components["schemas"]["RefAttributes"];
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * External Id
+             * @description ATT&CK id (T1110.003) or CVE id; required for those kinds
+             */
+            external_id?: string | null;
+            kind: components["schemas"]["RefKind"];
+            /** Name */
+            name: string;
+        };
+        /** ReferenceList */
+        ReferenceList: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["ReferenceOut"][];
+            last_sync: components["schemas"]["SyncOut"] | null;
+            /** Total */
+            total: number;
+        };
+        /** ReferenceOut */
+        ReferenceOut: {
+            /**
+             * Attack Patterns
+             * @description Attack Patterns this item `uses`
+             */
+            attack_patterns: number;
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            /** Code */
+            code: string;
+            /** Created By */
+            created_by: string;
+            /** Description */
+            description: string;
+            /** External Id */
+            external_id: string | null;
+            /**
+             * Incidents
+             * @description Incidents the caller can open that link to this item
+             */
+            incidents: number;
+            kind: components["schemas"]["RefKind"];
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ReferencePatch */
+        ReferencePatch: {
+            /** @description Fields given replace the stored values; others are kept */
+            attributes?: components["schemas"]["RefAttributes"] | null;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name?: string | null;
+        };
+        /** ReferenceRelated */
+        ReferenceRelated: {
+            /** Code */
+            code: string;
+            /** External Id */
+            external_id: string | null;
+            kind: components["schemas"]["RefKind"];
+            /** Name */
+            name: string;
+        };
         /** Refutation */
         Refutation: {
             /** Code */
@@ -1735,6 +2534,12 @@ export interface components {
             kind: "evidence" | "relationship" | "finding";
             /** Label */
             label: string;
+        };
+        /** RelatedIn */
+        RelatedIn: {
+            /** Target */
+            target: string;
+            type: components["schemas"]["LinkType"];
         };
         /** RelationshipIn */
         RelationshipIn: {
@@ -1824,6 +2629,11 @@ export interface components {
          * @description A Restricted item as seen by a member who is not named: it exists, and its hash.
          */
         RestrictedEvidenceOut: {
+            /**
+             * Cited By
+             * @description Live Citations of this item by claims in the Incident
+             */
+            cited_by: number;
             /** Code */
             code: string;
             /**
@@ -1875,6 +2685,11 @@ export interface components {
             named_members: string[];
         };
         /**
+         * ReviewState
+         * @enum {string}
+         */
+        ReviewState: "proposed" | "accepted" | "rejected";
+        /**
          * Role
          * @enum {string}
          */
@@ -1909,6 +2724,11 @@ export interface components {
              */
             version: string;
         };
+        /**
+         * SourceType
+         * @enum {string}
+         */
+        SourceType: "observation" | "finding" | "event";
         /**
          * Stance
          * @enum {string}
@@ -1979,6 +2799,55 @@ export interface components {
          * @enum {string}
          */
         SupportState: "supported" | "unsupported" | "refuted";
+        /** SyncOut */
+        SyncOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Source */
+            source: string;
+        };
+        /** ThreatActorAttrs */
+        ThreatActorAttrs: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "threat_actor";
+            /** Name */
+            name: string;
+            /**
+             * Threat Actor Types
+             * @default []
+             */
+            threat_actor_types: components["schemas"]["ThreatActorType"][];
+        };
+        /**
+         * ThreatActorType
+         * @enum {string}
+         */
+        ThreatActorType: "activist" | "competitor" | "crime-syndicate" | "criminal" | "hacker" | "insider-accidental" | "insider-disgruntled" | "nation-state" | "sensationalist" | "spy" | "terrorist" | "unknown";
+        /** UserAccountAttrs */
+        UserAccountAttrs: {
+            /**
+             * Account Type
+             * @description STIX account-type-ov value, for example windows-domain, unix, ssh
+             */
+            account_type: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "user_account";
+            /** Login */
+            login: string;
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -1992,6 +2861,50 @@ export interface components {
             /** Error Type */
             type: string;
         };
+        /** VerdictIn */
+        VerdictIn: {
+            /**
+             * Citations
+             * @description Evidence; at least one must support the Verdict
+             */
+            citations: components["schemas"]["CitationIn"][];
+            /**
+             * Confidence
+             * @description STIX 0-100
+             */
+            confidence?: number | null;
+            verdict: components["schemas"]["VerdictValue"];
+        };
+        /** VerdictOut */
+        VerdictOut: {
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Created By Agent */
+            created_by_agent: boolean;
+            /** Observation */
+            observation: string;
+            /** Observation Name */
+            observation_name: string;
+            review_state: components["schemas"]["ReviewState"];
+            verdict: components["schemas"]["VerdictValue"];
+        };
+        /**
+         * VerdictValue
+         * @enum {string}
+         */
+        VerdictValue: "malicious" | "suspicious" | "benign" | "unknown";
         /** Verification */
         Verification: {
             /**
@@ -2273,6 +3186,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_api_incidents__incident_code__evidence__evidence_code__cite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CiteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitedByOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cited_by_api_incidents__incident_code__evidence__evidence_code__cited_by_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitedByOut"][];
                 };
             };
             /** @description Validation Error */
@@ -3040,7 +4021,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["HostAttrs"] | components["schemas"]["IpAddressAttrs"] | components["schemas"]["DomainNameAttrs"] | components["schemas"]["NetworkAttrs"] | components["schemas"]["ServiceAttrs"] | components["schemas"]["FileAttrs"];
+                "application/json": components["schemas"]["HostAttrs"] | components["schemas"]["IpAddressAttrs"] | components["schemas"]["DomainNameAttrs"] | components["schemas"]["NetworkAttrs"] | components["schemas"]["ServiceAttrs"] | components["schemas"]["FileAttrs"] | components["schemas"]["UserAccountAttrs"] | components["schemas"]["IdentityAttrs"] | components["schemas"]["ThreatActorAttrs"] | components["schemas"]["ExposureAttrs"];
             };
         };
         responses: {
@@ -3120,6 +4101,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ObservationOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_for_observation_api_incidents__incident_code__observations__code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_for_observation_api_incidents__incident_code__observations__code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3223,6 +4271,209 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MergeRecordOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_verdict_api_incidents__incident_code__observations__code__verdicts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerdictIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerdictOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_api_incidents__incident_code__reference_links_get: {
+        parameters: {
+            query?: {
+                source?: string | null;
+                /** @description REF- code or ATT&CK id */
+                reference?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_link_api_incidents__incident_code__reference_links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_link_api_incidents__incident_code__reference_links__code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_link_api_incidents__incident_code__reference_links__code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_link_api_incidents__incident_code__reference_links__code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3463,6 +4714,170 @@ export interface operations {
             };
         };
     };
+    list_verdicts_api_incidents__incident_code__verdicts_get: {
+        parameters: {
+            query?: {
+                observation?: string | null;
+                verdict?: components["schemas"]["VerdictValue"] | null;
+                review_state?: components["schemas"]["ReviewState"] | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerdictOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_verdict_api_incidents__incident_code__verdicts__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VerdictOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_verdict_api_incidents__incident_code__verdicts__code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_for_verdict_api_incidents__incident_code__verdicts__code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_for_verdict_api_incidents__incident_code__verdicts__code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_api_me_get: {
         parameters: {
             query?: never;
@@ -3501,6 +4916,208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PrincipalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reference_data_api_reference_data_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["RefKind"];
+                /** @description Matches code, name, id or alias */
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_reference_item_api_reference_data_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferenceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_bundle_api_reference_data_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_bundle_api_reference_data_import_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_reference_item_api_reference_data__ref__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_reference_item_api_reference_data__ref__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReferencePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_relation_api_reference_data__ref__relations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelatedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReferenceDetail"];
                 };
             };
             /** @description Validation Error */

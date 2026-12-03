@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import DbSession, Principal
+from imladris.server.auth import DbSession, Principal, PrincipalKind
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
 from imladris.server.features.graph.schemas import (
@@ -15,10 +15,12 @@ from imladris.server.features.graph.schemas import (
     GraphEdge,
     GraphNode,
     GraphOut,
+    GraphVerdict,
 )
 from imladris.server.features.incidents.access import AsViewer, IncidentAccess
 from imladris.server.features.observations.models import Kind, Observation, Relationship
 from imladris.server.features.observations.schemas import confidence_label
+from imladris.server.features.verdicts.models import Verdict
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["graph"])
 
@@ -68,6 +70,29 @@ def _citations(
                 stance=c.stance,
                 locator="" if hidden else c.locator,
                 excerpt="" if hidden else c.excerpt,
+            )
+        )
+    return out
+
+
+def _verdicts(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, list[GraphVerdict]]:
+    out: dict[uuid.UUID, list[GraphVerdict]] = {}
+    rows = session.execute(
+        sa.select(Verdict, Principal.username, Principal.kind)
+        .join(Principal, Principal.id == Verdict.created_by)
+        .where(Verdict.observation_id.in_(ids), Verdict.deleted_at.is_(None))
+        .order_by(Verdict.code)
+    )
+    for v, who, kind in rows:
+        out.setdefault(v.observation_id, []).append(
+            GraphVerdict(
+                code=v.code,
+                verdict=v.verdict,
+                review_state=v.review_state,
+                confidence=v.confidence,
+                confidence_label=confidence_label(v.confidence),
+                created_by=who,
+                created_by_agent=kind == PrincipalKind.AGENT,
             )
         )
     return out
@@ -141,6 +166,7 @@ def relationship_graph(
         ).all()
     )
     cites = _citations(session, access, edges)
+    verdicts = _verdicts(session, list(depths))
     ordered = sorted(depths, key=lambda i: (depths[i], observations[i].code))
     return GraphOut(
         root=root,
@@ -152,6 +178,7 @@ def relationship_graph(
                 name=observations[i].name,
                 depth=depths[i],
                 hidden_neighbours=len(adjacent[i] - depths.keys()),
+                verdicts=verdicts.get(i, []),
             )
             for i in ordered
         ],

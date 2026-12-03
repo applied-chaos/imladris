@@ -25,3 +25,7 @@ class CitationOut(BaseModel):
     excerpt: str
     cited_by: str
     cited_at: datetime
+    restricted: bool = Field(
+        default=False,
+        description="Restricted Evidence the caller is not named on; details are blank",
+    )

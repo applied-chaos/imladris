@@ -18,6 +18,9 @@ class ClaimType(enum.StrEnum):
 
     RELATIONSHIP = "relationship"
     FINDING = "finding"
+    OBSERVATION = "observation"
+    VERDICT = "verdict"
+    REFERENCE_LINK = "reference_link"
 
 
 class Citation(Base, Record):

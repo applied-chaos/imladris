@@ -14,6 +14,7 @@ from imladris.server.audit import AuditEntry, utcnow
 from imladris.server.auth import DbSession, Principal, PrincipalKind
 from imladris.server.blobs import BlobStore, hash_stream
 from imladris.server.codes import next_code
+from imladris.server.features.citations.models import Citation
 from imladris.server.features.evidence.models import (
     CustodyAction,
     CustodyEntry,
@@ -169,6 +170,13 @@ def _out(session: Session, access: IncidentAccess, items: list[Evidence]) -> lis
             .group_by(CustodyEntry.evidence_id)
         ).all()
     )
+    cited = dict(
+        session.execute(
+            sa.select(Citation.evidence_id, sa.func.count())
+            .where(Citation.evidence_id.in_(ids), Citation.deleted_at.is_(None))
+            .group_by(Citation.evidence_id)
+        ).all()
+    )
     linked = {e.supersedes_id for e in items if e.supersedes_id} | {
         e.redacted_from_id for e in items if e.redacted_from_id
     }
@@ -190,6 +198,7 @@ def _out(session: Session, access: IncidentAccess, items: list[Evidence]) -> lis
             "redacted_from": codes[e.redacted_from_id] if e.redacted_from_id else None,
             "redacted_copies": copies.get(e.id, []),
             "custody_entries": custody.get(e.id, 0),
+            "cited_by": cited.get(e.id, 0),
         }
         who = named.get(e.id, {})
         if e.id in named and access.principal.id not in who:
