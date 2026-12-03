@@ -53,11 +53,32 @@ const detail = {
   history: [{ at: "2026-12-02T23:10:00Z", by: "j.okafor", text: "changed attributes" }],
 };
 
-function api(extra: Record<string, () => unknown> = {}) {
+type Access = { can_edit: boolean; can_propose: boolean };
+const EDITOR: Access = { can_edit: true, can_propose: false };
+const PROPOSER: Access = { can_edit: false, can_propose: true };
+const READER: Access = { can_edit: false, can_propose: false };
+
+const proposal = {
+  id: "11111111-1111-1111-1111-111111111111",
+  action: "create",
+  state: "proposed",
+  kind: "intrusion_set",
+  name: "Salt Orchard",
+  reference: null,
+  change: { kind: "intrusion_set", name: "Salt Orchard" },
+  proposed_by: "m.arden",
+  proposed_at: "2026-12-03T09:00:00Z",
+  reviewed_by: null,
+  reason: "",
+};
+
+function api(extra: Record<string, () => unknown> = {}, access: Access = EDITOR) {
+  const withAccess = <T extends object>(list: T) => ({ ...list, ...access });
   return fakeApi({
+    "GET /reference-data/proposals": () => [],
     "GET /reference-data": ({ url }) =>
       url.searchParams.get("kind") === "attack_pattern"
-        ? {
+        ? withAccess({
             items: [
               {
                 ...heron,
@@ -71,8 +92,8 @@ function api(extra: Record<string, () => unknown> = {}) {
             total: 1,
             counts,
             last_sync: lastSync,
-          }
-        : { items: [heron], total: 1, counts, last_sync: lastSync },
+          })
+        : withAccess({ items: [heron], total: 1, counts, last_sync: lastSync }),
     "GET /reference-data/REF-IS-03": () => detail,
     ...extra,
   });
@@ -84,7 +105,8 @@ describe("SCR-REFDATA", () => {
     renderAt("/reference-data");
     expect(await screen.findByRole("link", { name: "Grey Heron" })).toBeTruthy();
     expect(screen.getByText(/Shared across all Incidents/)).toBeTruthy();
-    expect(screen.getByText(/Analysts can read it/)).toBeTruthy();
+    expect(screen.getByText(/Analysts propose changes; a Lead or Admin reviews them/)).toBeTruthy();
+    expect(screen.getByText("You are a Lead, so your edits apply directly.")).toBeTruthy();
     const tabs = screen.getByRole("navigation", { name: "Reference Data sections" });
     expect(within(tabs).getByRole("link", { name: /Vulnerabilities/ }).textContent).toContain(
       "1,284",
@@ -147,5 +169,79 @@ describe("SCR-REFDATA", () => {
         target: "T1567.002",
       }),
     );
+  });
+
+  it("says proposals until reviewed to Analysts and offers no Add button to readers", async () => {
+    api({}, PROPOSER);
+    renderAt("/reference-data");
+    expect(
+      await screen.findByText("Your changes are proposals until a Lead or Admin accepts them."),
+    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Propose Intrusion Set" })).toBeTruthy();
+    cleanup();
+    api({}, READER);
+    renderAt("/reference-data");
+    expect(await screen.findByText("You can read Reference Data.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^(Add|Propose) Intrusion Set/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Proposed changes" })).toBeNull();
+  });
+
+  it("an Analyst's form posts a proposal and confirms it", async () => {
+    const fake = api({ "POST /reference-data/proposals": () => reply(201, proposal) }, PROPOSER);
+    renderAt("/reference-data");
+    await userEvent.click(await screen.findByRole("button", { name: "Propose Intrusion Set" }));
+    await userEvent.type(screen.getByLabelText("Name"), "Salt Orchard");
+    await userEvent.click(
+      within(screen.getByRole("form", { name: "Add Intrusion Set" })).getByRole("button", {
+        name: "Propose Intrusion Set",
+      }),
+    );
+    expect(await screen.findByText(/Proposed: Salt Orchard/)).toBeTruthy();
+    expect(fake.calls.find((c) => c.method === "POST")?.body).toMatchObject({
+      action: "create",
+      create: { kind: "intrusion_set", name: "Salt Orchard" },
+    });
+  });
+
+  it("lists proposed changes for a Lead, who accepts or rejects with a reason", async () => {
+    const fake = api({
+      "GET /reference-data/proposals": () => [proposal],
+      "POST /reference-data/proposals/11111111-1111-1111-1111-111111111111/accept": () =>
+        reply(200, { ...proposal, state: "accepted" }),
+      "POST /reference-data/proposals/11111111-1111-1111-1111-111111111111/reject": () =>
+        reply(200, { ...proposal, state: "rejected", reason: "Unsourced" }),
+    });
+    renderAt("/reference-data");
+    const section = await screen.findByRole("region", { name: "Proposed changes" });
+    expect(within(section).getByText("Salt Orchard")).toBeTruthy();
+    expect(within(section).getByText("m.arden")).toBeTruthy();
+    await userEvent.click(within(section).getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(fake.calls.some((c) => c.path.endsWith("/accept"))).toBe(true));
+    await userEvent.click(within(section).getByRole("button", { name: "Reject" }));
+    await userEvent.click(within(section).getByRole("button", { name: "Reject" }));
+    expect((await within(section).findByRole("alert")).textContent).toContain("reason");
+    await userEvent.type(within(section).getByLabelText("Reason for rejecting"), "Unsourced");
+    await userEvent.click(within(section).getByRole("button", { name: "Reject" }));
+    await waitFor(() =>
+      expect(fake.calls.find((c) => c.path.endsWith("/reject"))?.body).toEqual({
+        reason: "Unsourced",
+      }),
+    );
+  });
+
+  it("shows an Analyst their own proposals with the outcome and reason", async () => {
+    api(
+      {
+        "GET /reference-data/proposals": () => [
+          { ...proposal, state: "rejected", reviewed_by: "j.okafor", reason: "Unsourced" },
+        ],
+      },
+      PROPOSER,
+    );
+    renderAt("/reference-data");
+    const section = await screen.findByRole("region", { name: "Proposed changes" });
+    expect(within(section).getByText("rejected")).toBeTruthy();
+    expect(within(section).getByText(/Unsourced/)).toBeTruthy();
+    expect(within(section).queryByRole("button", { name: "Accept" })).toBeNull();
   });
 });

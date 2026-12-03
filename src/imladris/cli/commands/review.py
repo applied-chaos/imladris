@@ -49,7 +49,9 @@ def _render_claim(c: dict[str, Any]) -> str:
 def list_(
     ctx: typer.Context,
     code: str,
-    kind: Annotated[str | None, typer.Option(help="finding or relationship")] = None,
+    kind: Annotated[
+        str | None, typer.Option(help="finding, relationship, event, verdict or reference_link")
+    ] = None,
     agent: Annotated[str | None, typer.Option(help="Only this Agent's claims")] = None,
 ) -> None:
     """List proposed claims awaiting review."""

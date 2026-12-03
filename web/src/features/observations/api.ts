@@ -175,7 +175,6 @@ export function useAddVerdict(code: string, obs: string) {
   });
 }
 
-/** Search shared Reference Data of one kind. */
 export function useReferenceSearch(kind: string, q: string, enabled = true) {
   const { http } = useSession();
   return useQuery({

@@ -9,8 +9,11 @@ import {
   type RefKind,
   useAddUses,
   useCreateReference,
+  useProposals,
+  useProposeCreate,
   useReferenceItem,
   useReferenceList,
+  useReviewProposal,
 } from "./api";
 import "./reference-data.css";
 
@@ -115,13 +118,17 @@ const HEADS: Record<RefKind, { label: string; num?: boolean }[]> = {
 function AddForm({
   kind,
   singular,
+  propose,
   onDone,
 }: {
   kind: RefKind;
   singular: string;
+  propose: boolean;
   onDone: () => void;
 }) {
   const create = useCreateReference();
+  const proposeCreate = useProposeCreate();
+  const [proposed, setProposed] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [externalId, setExternalId] = useState("");
   const [description, setDescription] = useState("");
@@ -142,13 +149,19 @@ function AddForm({
       .filter(Boolean);
     if (actor && split.length) attributes.aliases = split;
     try {
-      await create.mutateAsync({
+      const body = {
         kind,
         name: name.trim() || externalId.trim(),
         ...(needsId ? { external_id: externalId.trim() } : {}),
         description,
         attributes,
-      });
+      };
+      if (propose) {
+        const made = await proposeCreate.mutateAsync(body);
+        setProposed(made.name);
+        return;
+      }
+      await create.mutateAsync(body);
       onDone();
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "Could not save");
@@ -217,15 +230,132 @@ function AddForm({
           <span>{problem}</span>
         </div>
       )}
+      {proposed && (
+        <p className="hint" role="status">
+          <span className="review review--proposed">proposed</span> Proposed: {proposed}. A Lead or
+          Admin will review it.
+        </p>
+      )}
       <div className="actions">
-        <button className="btn btn--primary" type="submit" disabled={create.isPending}>
-          Create {singular}
+        <button
+          className="btn btn--primary"
+          type="submit"
+          disabled={create.isPending || proposeCreate.isPending || proposed !== null}
+        >
+          {propose ? "Propose" : "Create"} {singular}
         </button>
         <button className="btn" type="button" onClick={onDone}>
-          Cancel
+          {proposed ? "Close" : "Cancel"}
         </button>
       </div>
     </form>
+  );
+}
+
+function ProposalsSection({ editor }: { editor: boolean }) {
+  const { data = [] } = useProposals(true);
+  const review = useReviewProposal();
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [reason, setReason] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  if (data.length === 0) return null;
+
+  async function reject(id: string) {
+    if (!reason.trim()) {
+      setProblem("Give a reason for rejecting.");
+      return;
+    }
+    setProblem(null);
+    try {
+      await review.mutateAsync({ id, reject: reason.trim() });
+      setRejecting(null);
+      setReason("");
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : "Could not reject");
+    }
+  }
+
+  return (
+    <section className="section" aria-labelledby="pc-h">
+      <div className="section-head">
+        <h2 id="pc-h">Proposed changes</h2>
+        <span className="muted" style={{ marginLeft: "auto" }}>
+          {data.filter((p) => p.state === "proposed").length} awaiting review
+        </span>
+      </div>
+      <table className="table">
+        <thead>
+          <tr>
+            <th scope="col">Change</th>
+            <th scope="col">Item</th>
+            <th scope="col">Proposed by</th>
+            <th scope="col">State</th>
+            <th scope="col">
+              <span className="sr">Review</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((p) => (
+            <tr key={p.id} className={p.state === "proposed" ? "is-proposed" : undefined}>
+              <td>{p.action === "create" ? "Add" : "Edit"}</td>
+              <td>
+                {p.reference && <span className="code">{p.reference} </span>}
+                {p.name} <span className="muted">{p.kind.replace("_", " ")}</span>
+              </td>
+              <td>{p.proposed_by}</td>
+              <td>
+                <span className={p.state === "proposed" ? "review review--proposed" : "review"}>
+                  {p.state}
+                </span>
+                {p.reviewed_by && <span className="muted"> by {p.reviewed_by}</span>}
+                {p.reason && <span className="muted"> · {p.reason}</span>}
+              </td>
+              <td>
+                {editor && p.state === "proposed" && (
+                  <>
+                    <button
+                      className="btn btn--sm"
+                      type="button"
+                      onClick={() => review.mutate({ id: p.id })}
+                    >
+                      Accept
+                    </button>{" "}
+                    {rejecting === p.id ? (
+                      <>
+                        <input
+                          className="input"
+                          aria-label="Reason for rejecting"
+                          value={reason}
+                          onChange={(e) => setReason(e.target.value)}
+                        />{" "}
+                        <button className="btn btn--sm" type="button" onClick={() => reject(p.id)}>
+                          Reject
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        className="btn btn--sm"
+                        type="button"
+                        onClick={() => setRejecting(p.id)}
+                      >
+                        Reject
+                      </button>
+                    )}
+                  </>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {problem && (
+        <div className="inline-warn" role="alert">
+          <Icon name="i-warn" />
+          <span>{problem}</span>
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -458,6 +588,8 @@ export function ReferenceDataPage() {
   const meta = SINGULAR[kind];
   const counts = data?.counts;
   const sync = data?.last_sync;
+  const editor = data?.can_edit ?? false;
+  const proposer = data?.can_propose ?? false;
 
   return (
     <Frame
@@ -508,12 +640,14 @@ export function ReferenceDataPage() {
           <div className="head-text">
             <h1>{meta.plural}</h1>
           </div>
-          <div className="head-actions">
-            <button className="btn btn--primary" type="button" onClick={() => setAdding(true)}>
-              <Icon name="i-plus" />
-              Add {meta.singular}
-            </button>
-          </div>
+          {(editor || proposer) && (
+            <div className="head-actions">
+              <button className="btn btn--primary" type="button" onClick={() => setAdding(true)}>
+                <Icon name="i-plus" />
+                {proposer ? "Propose" : "Add"} {meta.singular}
+              </button>
+            </div>
+          )}
         </div>
 
         <div className="callout">
@@ -521,12 +655,27 @@ export function ReferenceDataPage() {
           <div>
             <strong>Shared across all Incidents, not scoped to one.</strong>{" "}
             <span className="muted">
-              Leads and Admins add and edit Reference Data. Analysts can read it.
+              Leads and Admins add and edit Reference Data. Analysts propose changes; a Lead or
+              Admin reviews them.
+            </span>{" "}
+            <span className="muted">
+              {editor
+                ? "You are a Lead, so your edits apply directly."
+                : proposer
+                  ? "Your changes are proposals until a Lead or Admin accepts them."
+                  : "You can read Reference Data."}
             </span>
           </div>
         </div>
 
-        {adding && <AddForm kind={kind} singular={meta.singular} onDone={() => setAdding(false)} />}
+        {adding && (
+          <AddForm
+            kind={kind}
+            singular={meta.singular}
+            propose={proposer}
+            onDone={() => setAdding(false)}
+          />
+        )}
 
         <section className="section" aria-labelledby="rd-tab">
           <nav className="tabs" aria-label="Reference Data sections">
@@ -610,6 +759,7 @@ export function ReferenceDataPage() {
             </div>
           )}
         </section>
+        {(editor || proposer) && <ProposalsSection editor={editor} />}
       </Work>
     </Frame>
   );

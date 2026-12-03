@@ -7,6 +7,7 @@ export type ReferenceList = Schemas["ReferenceList"];
 export type ReferenceOut = Schemas["ReferenceOut"];
 export type ReferenceDetail = Schemas["ReferenceDetail"];
 export type ReferenceIn = Schemas["ReferenceIn"];
+export type ProposalOut = Schemas["ProposalOut"];
 
 const keys = {
   all: ["reference-data"] as const,
@@ -51,6 +52,39 @@ export function useAddUses(code: string) {
         type: "uses",
         target,
       }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
+  });
+}
+
+export function useProposals(enabled: boolean) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: [...keys.all, "proposals"] as const,
+    queryFn: () => http<ProposalOut[]>("GET", "/reference-data/proposals"),
+    enabled,
+  });
+}
+
+export function useProposeCreate() {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (create: ReferenceIn) =>
+      http<ProposalOut>("POST", "/reference-data/proposals", { action: "create", create }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
+  });
+}
+
+export function useReviewProposal() {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { id: string; reject?: string }) =>
+      v.reject === undefined
+        ? http<ProposalOut>("POST", `/reference-data/proposals/${v.id}/accept`)
+        : http<ProposalOut>("POST", `/reference-data/proposals/${v.id}/reject`, {
+            reason: v.reject,
+          }),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
   });
 }

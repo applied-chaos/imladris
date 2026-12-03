@@ -58,7 +58,9 @@ export function VerdictList(props: {
             <span className="muted">
               {v.citations.map((c) => (
                 <span key={c.id} style={{ marginRight: "calc(var(--u) * 3)" }}>
-                  <Icon name={c.stance} />
+                  <span className={`mark mark--${c.stance}`}>
+                    <Icon name={c.stance} />
+                  </span>{" "}
                   <Link className="code" to={`${props.evidenceBase}/${c.evidence}`}>
                     {c.evidence}
                   </Link>
@@ -116,7 +118,10 @@ export function AddVerdictAside(props: {
           {props.obs.code}
         </span>
       </div>
-      <p className="hint">A Verdict is a claim with its own Citations.</p>
+      <p className="rule">
+        <span className="code">{props.obs.code}</span> {props.obs.name} already exists. A Verdict is
+        a claim with its own Citations.
+      </p>
       {proposedByAgents.map((v) => (
         <p className="hint" key={v.code}>
           <Icon name="i-agent" /> {v.created_by} has a <Review state="proposed" /> {v.verdict}{" "}

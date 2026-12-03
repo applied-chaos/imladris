@@ -152,7 +152,6 @@ def load_bundle(session: Session, bundle: object, origin: str) -> tuple[dict[str
     """Upsert every usable object; safe to run again with the same or a newer bundle.
 
     Returns counts of items created or changed by kind and the number of objects skipped.
-    The caller must have set the Author and commits.
     """
     objects = _parse(bundle)
     by_stix: dict[str, ReferenceItem] = {}

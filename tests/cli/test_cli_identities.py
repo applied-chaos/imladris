@@ -157,3 +157,73 @@ def test_load_reference_loads_a_bundle_straight_into_the_database(
     bad = tmp_path / "bad.json"
     bad.write_text('{"type": "report"}')
     assert runner.invoke(server_cli, ["load-reference", str(bad)]).exit_code == 1
+
+
+def test_analysts_propose_reference_data_and_leads_review(cli: Cli) -> None:
+    hint = cli.fails("m.arden", "reference-data", "add", "intrusion_set", "Salt Orchard")
+    assert "reference-data propose" in hint
+    assert "reference-data propose" in cli.fails(
+        "m.arden", "reference-data", "edit", "REF-IS-01", "--description", "x"
+    )
+
+    added = cli(
+        "m.arden",
+        "reference-data",
+        "propose",
+        "add",
+        "intrusion_set",
+        "Salt Orchard",
+        "--motivation",
+        "Financial",
+    )
+    assert "Proposed." in added
+    cli("m.arden", "reference-data", "propose", "edit", "REF-IS-01", "--description", "Sprays VPNs")
+    mine = cli("m.arden", "reference-data", "proposals", "--state", "proposed")
+    assert "Salt Orchard" in mine
+    ids = [line.split()[0] for line in mine.splitlines()[1:] if line.strip()]
+    assert len(ids) == 2
+
+    seen = cli("j.okafor", "reference-data", "proposals")
+    assert "m.arden" in seen
+    create_id = next(
+        line.split()[0] for line in seen.splitlines() if "create" in line and "Salt Orchard" in line
+    )
+    edit_id = next(i for i in ids if i != create_id)
+    assert "Accepted." in cli("j.okafor", "reference-data", "accept", create_id)
+    assert "Salt Orchard" in cli("m.arden", "reference-data", "list", "intrusion_set")
+    rejected = cli("j.okafor", "reference-data", "reject", edit_id, "--reason", "Unsourced")
+    assert "Rejected." in rejected
+    assert "Unsourced" in rejected
+
+
+def test_review_and_listings_show_verdicts_and_links_from_agents(cli: Cli, api: Api) -> None:
+    from review_support import agent_client
+
+    obs(cli, "threat-actor", "Unknown")
+    obs(cli, "ip", "185.220.101.47")
+    agent = agent_client(api, "INC-0001")
+    assert (
+        agent.post(
+            "/api/incidents/INC-0001/observations/IP-001/verdicts",
+            json={"verdict": "malicious", "citations": [{"evidence": "EV-001"}]},
+        ).status_code
+        == 201
+    )
+    assert (
+        agent.post(
+            "/api/incidents/INC-0001/reference-links",
+            json={"type": "attributed-to", "source": "TA-001", "reference": "REF-IS-01"},
+        ).status_code
+        == 201
+    )
+    queue = cli("m.arden", "review", "list", "INC-0001")
+    assert "VD-001" in queue
+    assert "verdict" in queue
+    assert "reference_link" in queue
+    assert "proposed" in cli("m.arden", "verdicts", "list", "INC-0001")
+    assert "proposed" in cli("m.arden", "reference-links", "list", "INC-0001")
+    assert "VD-001" in cli("m.arden", "review", "show", "INC-0001", "VD-001")
+    assert "accepted" in cli("m.arden", "review", "accept", "INC-0001", "VD-001")
+    assert "accepted" in cli("m.arden", "verdicts", "list", "INC-0001")
+    assert "RL-001" in cli("m.arden", "review", "show", "INC-0001", "RL-001")
+    assert "rejected" in cli("m.arden", "review", "reject", "INC-0001", "RL-001", "--reason", "No")

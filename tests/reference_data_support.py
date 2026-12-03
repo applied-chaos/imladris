@@ -69,7 +69,6 @@ def load(api: Api, user: str = "j.okafor", bundle: dict[str, Any] | None = None)
 
 
 def load_patterns(api: Api, *ids: str) -> None:
-    """Add Attack Patterns with these ATT&CK ids to Reference Data."""
     objects = [
         {
             "type": "attack-pattern",

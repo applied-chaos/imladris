@@ -188,6 +188,7 @@
 }
 .g .g-verdict.proposed path {
   stroke: var(--proposed);
+}
 .g .g-edge.proposed {
   stroke: var(--proposed);
   stroke-dasharray: 5 4;
