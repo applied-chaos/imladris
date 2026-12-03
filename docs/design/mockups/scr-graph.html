@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relationship graph · INC-0031 · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<style>
+.g { width: 100%; display: block; }
+.g text { font-family: var(--mono); font-size: 12px; fill: var(--text); letter-spacing: -0.04em; }
+.g .ring { fill: none; stroke: var(--plot); stroke-width: 1; }
+.g .g-node { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
+.g .g-node text { stroke: none; }
+.g .g-node.sel { stroke: var(--text-strong); stroke-width: 2.25; fill: var(--panel-2); }
+.g .g-node.dim { opacity: .8; }
+.g .selring { fill: none; stroke: var(--text-strong); stroke-width: 1; stroke-dasharray: 2 3; }
+.g .nc { font-weight: 700; fill: var(--text-strong); }
+.g .nn { fill: var(--text); }
+.g .nv { font-weight: 700; fill: currentColor; }
+.g .g-edge { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+.g .g-edge.proposed { stroke: var(--proposed); stroke-dasharray: 5 4; }
+.g .g-el { fill: var(--muted); paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round; }
+.g .g-el.proposed { fill: var(--proposed); }
+.aside .g .g-el { stroke: var(--panel); }
+.main--canvas { padding: 0; gap: 0; overflow: hidden; }
+.tool { display: flex; flex-direction: column; gap: calc(var(--u) * 2); padding: calc(var(--u) * 3) calc(var(--u) * 6); border-bottom: 1px solid var(--rule); background: var(--ground); }
+.tool-row { display: flex; align-items: center; gap: calc(var(--u) * 5); flex-wrap: wrap; }
+.tool .field { flex-direction: row; align-items: center; gap: calc(var(--u) * 2); }
+.tool .select { width: auto; min-width: 150px; }
+.tool input[type="range"] { width: 120px; accent-color: var(--text); }
+.tool .grp { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.canvas .sum { position: absolute; left: calc(var(--u) * 4); top: calc(var(--u) * 3); font-size: var(--t-xs); color: var(--muted); font-family: var(--mono); letter-spacing: -0.04em; }
+.canvas { position: relative; flex: 1; min-height: 0; background: var(--inset); }
+.canvas .g { height: 100%; }
+.zoom { position: absolute; left: calc(var(--u) * 4); bottom: calc(var(--u) * 3); display: flex; align-items: center; gap: calc(var(--u) * 2); background: var(--panel); border: 1px solid var(--rule); border-radius: var(--radius); padding: calc(var(--u) * 1) calc(var(--u) * 2); }
+.keybox { display: grid; grid-template-columns: repeat(3, auto); gap: calc(var(--u) * 2) calc(var(--u) * 3); font-size: var(--t-xs); justify-content: space-between; }
+.keybox span { white-space: nowrap; display: inline-flex; align-items: center; gap: calc(var(--u) * 2); }
+.keybox svg { width: 24px; height: 18px; overflow: visible; flex-shrink: 0; }
+.keybox svg { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
+.g .g-edge.sel { stroke: var(--text-strong); stroke-width: 2.5; }
+.g .g-halo { fill: none; stroke: var(--text-strong); stroke-width: 9; opacity: .22; stroke-linecap: round; }
+.g .g-el.sel { fill: var(--text-strong); font-weight: 700; }
+.g .g-exp circle { fill: var(--panel-2); stroke: var(--text); stroke-width: 1.25; }
+.g .g-exp path { fill: none; stroke: var(--text-strong); stroke-width: 1.5; stroke-linecap: round; }
+.g .g-exp text { font-size: var(--t-xs); fill: var(--text); }
+.depth { display: flex; align-items: center; gap: calc(var(--u) * 2); }
+.depth .chips { flex-wrap: nowrap; }
+.depth .count-line { white-space: nowrap; font-size: var(--t-xs); color: var(--muted); font-family: var(--mono); letter-spacing: -0.04em; }
+.cites td { vertical-align: top; }
+.rel { display: flex; flex-direction: column; gap: 0; margin: 0; padding: 0; list-style: none; }
+.rel li { display: flex; flex-direction: column; gap: 2px; padding: calc(var(--u) * 3) 0; border-bottom: 1px solid var(--rule); }
+.rel li.is-proposed { background: var(--proposed-wash); padding-inline: calc(var(--u) * 2); }
+.rel .line { display: flex; gap: calc(var(--u) * 3); align-items: baseline; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="app app--aside">
+  <aside class="rail" aria-label="Incident navigation">
+    <a class="wordmark" href="scr-incident-list.html">imladris</a>
+    <button class="switcher" type="button" aria-haspopup="listbox">
+      <span class="code">INC-0031</span>
+      <strong>Finance file-server intrusion</strong>
+      <span class="status status--contained">contained</span>
+    </button>
+    <nav class="nav">
+      <a href="#">Overview</a>
+      <a href="scr-observation.html" aria-current="page">Observations</a>
+      <a href="scr-evidence-list.html">Evidence</a>
+      <a href="scr-finding-supported.html">Findings</a>
+      <a href="scr-timeline.html">Timeline</a>
+      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="6 proposed">6</span></a>
+      <a href="scr-import.html">Imports</a>
+      <a href="scr-report.html">Report</a>
+      <a href="scr-incident-members.html">Members</a>
+      <a href="scr-incident-status.html">Incident Status</a>
+    </nav>
+    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
+    <p class="rail-foot">Synthetic sample data</p>
+  </aside>
+
+  <header class="top">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="#">Observations</a><span aria-hidden="true">/</span><span aria-current="page">Graph</span></nav>
+    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
+    <span class="who">j.okafor <span class="muted">Lead</span></span>
+  </header>
+
+  <div class="work">
+    <main class="main main--canvas">
+      <div class="tool" role="toolbar" aria-label="Graph controls">
+        <div class="tool-row">
+          <div class="field"><label for="f-type">Relationship type</label>
+            <select class="select" id="f-type"><option>All types (8)</option><option>assigned-to</option><option>authenticated-as</option><option>communicates-with</option><option>found-on</option><option>logged-on-to</option><option>member-of</option><option>owns</option><option>resolves-to</option></select></div>
+          <div class="grp" role="group" aria-label="Review State"><span class="label">Review State</span>
+            <button class="chip" type="button" aria-pressed="false">Accepted only</button>
+            <button class="chip" type="button" aria-pressed="true">Include proposed</button></div>
+          <button class="chip" type="button" aria-pressed="true"><svg aria-hidden="true" style="width:12px;height:12px"><use href="assets/symbols.svg#i-check"/></svg>Show Verdicts</button>
+        </div>
+        <div class="tool-row">
+          <div class="grp" role="group" aria-label="Time range"><span class="label">Time range</span>
+            <input type="range" aria-label="From" min="0" max="100" value="12"><span class="mono muted">2026-11-27</span>
+            <input type="range" aria-label="To" min="0" max="100" value="100"><span class="mono muted">now</span></div>
+          <div class="field"><label for="f-lay">Layout</label>
+            <select class="select" id="f-lay"><option>Force-directed</option><option>Layered</option><option>Radial from selected</option></select></div>
+        </div>
+        <div class="tool-row">
+          <div class="depth" role="group" aria-label="Neighbourhood depth"><span class="label">Depth</span>
+            <div class="chips">
+              <button class="chip" type="button" aria-pressed="false">1 hop</button>
+              <button class="chip" type="button" aria-pressed="true">2 hops</button>
+              <button class="chip" type="button" aria-pressed="false">3 hops</button>
+            </div>
+            <span class="count-line">11 nodes · 3 hops adds 6 · + expands a node</span></div>
+        </div>
+      </div>
+      <div class="canvas">
+        <svg class="g" viewBox="0 0 820 700" preserveAspectRatio="xMidYMid meet" role="img" aria-labelledby="g-desc">
+<desc id="g-desc">Relationship graph for INC-0031: 11 Observations and 8 Relationships. Relationship RL-038, HO-003 communicates-with IP-012, is selected and drawn heavier. RL-038 and RL-041 are proposed and drawn dashed. IP-012 has a malicious Verdict. HO-005, HO-008 and NW-001 carry a plus badge: select one to expand a hop.</desc>
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1 10 5 0 9Z" fill="#9aa3ad"/></marker>
+<marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1 10 5 0 9Z" fill="#b8a7d9"/></marker>
+<g id="n-host"><rect x="-16" y="-12" width="32" height="24" rx="2"/><path fill="none" d="M-16 -4H16"/></g>
+<g id="n-ip"><circle r="14"/></g>
+<g id="n-domain-name"><rect x="-20" y="-9" width="40" height="18" rx="9"/></g>
+<g id="n-user-account"><path d="M-8-14H8L16 0 8 14H-8L-16 0Z"/></g>
+<g id="n-file"><path d="M-11-15H4L11-8V15H-11Z"/><path fill="none" d="M4-15V-8H11"/></g>
+<g id="n-network"><ellipse rx="20" ry="12"/><ellipse rx="10" ry="5"/></g>
+<g id="n-identity"><circle cy="-6" r="6"/><path d="M-12 14a12 10 0 0 1 24 0Z"/></g>
+</defs>
+<g class="rings"><circle class="ring" cx="330" cy="255" r="90"/><circle class="ring" cx="330" cy="255" r="180"/><circle class="ring" cx="330" cy="255" r="270"/><circle class="ring" cx="330" cy="255" r="360"/></g>
+<path class="g-edge" d="M139 132L309 241" marker-end="url(#arr)"/>
+<text class="g-el" x="268" y="183" text-anchor="middle">authenticated-as</text>
+<path class="g-edge" d="M349 267L559 397" marker-end="url(#arr)"/>
+<text class="g-el" x="468" y="320" text-anchor="middle">logged-on-to</text>
+<path class="g-edge" d="M598 237L583 385" marker-end="url(#arr)"/>
+<text class="g-el" x="542" y="311" text-anchor="middle">assigned-to</text>
+<path class="g-edge" d="M650 120L612 193" marker-end="url(#arr)"/>
+<text class="g-el" x="583" y="156" text-anchor="middle">resolves-to</text>
+<path class="g-edge" d="M618 227L709 286" marker-end="url(#arr)"/>
+<text class="g-el" x="672" y="247" text-anchor="middle">member-of</text>
+<path class="g-edge" d="M368 553L559 424" marker-end="url(#arr)"/>
+<text class="g-el" x="444" y="498" text-anchor="middle">found-on</text>
+<path class="g-halo" d="M573 389Q480 130 145 121"/>
+<path class="g-edge proposed sel" d="M573 389Q480 130 145 121" marker-end="url(#arr-p)"/>
+<text class="g-el proposed sel" x="425" y="204" text-anchor="middle">RL-038 communicates-with</text>
+<path class="g-edge proposed" d="M710 595L582 595" marker-end="url(#arr-p)"/>
+<text class="g-el proposed" x="646" y="585" text-anchor="middle">owns</text>
+<g class="g-node" transform="translate(120 120)"><use href="#n-ip"/><text class="nc" x="0" y="38" text-anchor="middle">IP-012</text><text class="nn" x="0" y="52" text-anchor="middle">185.220.101.47</text><g transform="translate(-39 59)" style="color:var(--refutes)"><use href="assets/symbols.svg#i-warn" width="14" height="14" x="0" y="0" fill="none"/><text class="nv" x="18" y="11">malicious</text></g></g>
+<g class="g-node" transform="translate(330 255)"><use href="#n-user-account"/><text class="nc" x="0" y="38" text-anchor="middle">UA-002</text><text class="nn" x="0" y="52" text-anchor="middle">CORP\svc_backup</text></g>
+<g class="g-node" transform="translate(580 410)"><use href="#n-host"/><text class="nc" x="0" y="38" text-anchor="middle">HO-003</text><text class="nn" x="0" y="52" text-anchor="middle">fs-fin-01</text></g>
+<g class="g-node" transform="translate(600 215)"><use href="#n-ip"/><text class="nc" x="-24" y="-2" text-anchor="end">IP-014</text><text class="nn" x="-24" y="12" text-anchor="end">10.20.4.11</text></g>
+<g class="g-node" transform="translate(660 100)"><use href="#n-domain-name"/><text class="nc" x="0" y="-36" text-anchor="middle">DN-004</text><text class="nn" x="0" y="-22" text-anchor="middle">fs-fin-01.corp.example</text></g>
+<g class="g-node" transform="translate(730 300)"><use href="#n-network"/><text class="nc" x="0" y="38" text-anchor="middle">NW-001</text><text class="nn" x="0" y="52" text-anchor="middle">10.20.4.0/24</text></g>
+<g class="g-node" transform="translate(350 565)"><use href="#n-file"/><text class="nc" x="0" y="38" text-anchor="middle">FI-021</text><text class="nn" x="0" y="52" text-anchor="middle">rclone.exe</text><g transform="translate(-74 59)" style="color:var(--proposed)"><use href="assets/symbols.svg#i-warn" width="14" height="14" x="0" y="0" fill="none"/><text class="nv" x="18" y="11">malicious · proposed</text></g></g>
+<g class="g-node" transform="translate(560 595)"><use href="#n-user-account"/><text class="nc" x="0" y="38" text-anchor="middle">UA-006</text><text class="nn" x="0" y="52" text-anchor="middle">CORP\a.wren</text></g>
+<g class="g-node" transform="translate(735 595)"><use href="#n-identity"/><text class="nc" x="0" y="38" text-anchor="middle">ID-001</text><text class="nn" x="0" y="52" text-anchor="middle">Alex Wren</text></g>
+<g class="g-node dim" transform="translate(100 360)"><use href="#n-host"/><text class="nc" x="0" y="38" text-anchor="middle">HO-005</text><text class="nn" x="0" y="52" text-anchor="middle">vpn-gw-01</text></g>
+<g class="g-node dim" transform="translate(100 500)"><use href="#n-host"/><text class="nc" x="0" y="38" text-anchor="middle">HO-008</text><text class="nn" x="0" y="52" text-anchor="middle">wks-fin-14</text></g>
+<g class="g-exp" transform="translate(122 346)" role="button" aria-label="Expand HO-005 by one hop, adds 2 nodes"><circle r="9"/><path d="M-4 0H4M0-4V4"/><text x="14" y="4">+2</text></g>
+<g class="g-exp" transform="translate(122 486)" role="button" aria-label="Expand HO-008 by one hop, adds 1 node"><circle r="9"/><path d="M-4 0H4M0-4V4"/><text x="14" y="4">+1</text></g>
+<g class="g-exp" transform="translate(752 288)" role="button" aria-label="Expand NW-001 by one hop, adds 3 nodes"><circle r="9"/><path d="M-4 0H4M0-4V4"/><text x="14" y="4">+3</text></g>
+</svg>
+        <div class="zoom" role="group" aria-label="Zoom"><button class="btn btn--sm" type="button">Out</button><span class="mono">100%</span><button class="btn btn--sm" type="button">In</button><button class="btn btn--sm" type="button">Fit</button></div>
+        <span class="sum">11 of 88 Observations · 8 Relationships · 2 proposed</span>
+      </div>
+    </main>
+
+    <aside class="aside" aria-labelledby="sel-h">
+      <div class="section-head"><h2 id="sel-h">Selected Relationship</h2><span class="muted" style="margin-left:auto">1 of 8</span></div>
+      <div class="panel">
+        <div class="panel-head"><span class="code">RL-038</span><strong class="mono">communicates-with</strong><span class="review review--proposed" style="margin-left:auto">proposed</span></div>
+        <div class="panel-body section">
+          <p style="margin:0;color:var(--text-strong)"><span class="code">HO-003</span> fs-fin-01 &rarr; <span class="code">IP-012</span> 185.220.101.47</p>
+          <dl class="legend" style="grid-template-columns:auto 1fr">
+            <dt>Review State</dt><dd><span class="review review--proposed">proposed</span> <span class="muted">not counted until accepted</span></dd>
+            <dt>Confidence</dt><dd><span class="confidence" data-level="med"><i aria-hidden="true"><b></b></i>med</span></dd>
+            <dt>Author</dt><dd><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:triage-bot</span></dd>
+          </dl>
+          <div class="chips"><a class="btn btn--sm" href="scr-review-queue.html">Review RL-038</a><button class="btn btn--sm" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Citation</button></div>
+        </div>
+      </div>
+      <section class="section" aria-labelledby="cit-h">
+        <div class="section-head"><h2 id="cit-h">Citations</h2><span class="muted" style="margin-left:auto">2</span></div>
+        <table class="table cites" aria-label="Citations of RL-038">
+          <thead><tr><th scope="col">Stance</th><th scope="col">Evidence</th><th scope="col">Locator</th></tr></thead>
+          <tbody>
+            <tr><td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td><td><a class="code" href="scr-evidence-detail.html">EV-031</a><span class="excerpt">Sysmon EVTX export</span></td><td class="mono">record 21377<span class="excerpt">NetworkConnect to 185.220.101.47:443</span></td></tr>
+            <tr><td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td><td><a class="code" href="scr-evidence-detail.html">EV-025</a><span class="excerpt">fs-fin-01 memory image</span></td><td class="mono">netscan, pid 5120<span class="excerpt">open socket to 185.220.101.47</span></td></tr>
+          </tbody>
+        </table>
+      </section>
+      <section class="section" aria-labelledby="ends-h">
+        <div class="section-head"><h2 id="ends-h">Endpoints</h2></div>
+        <p class="muted" style="margin:0;font-size:var(--t-sm)"><a class="code" href="scr-observation.html">HO-003</a> Host · <a class="code" href="scr-observation.html">IP-012</a> IP Address, malicious Verdict</p>
+      </section>
+      <section class="section" aria-labelledby="key-h">
+        <div class="section-head"><h2 id="key-h">Key</h2></div>
+        <div class="keybox" aria-label="Node types"><span><svg viewBox="-20 -16 40 32" aria-hidden="true"><use href="#n-host"/></svg>Host</span><span><svg viewBox="-20 -16 40 32" aria-hidden="true"><use href="#n-ip"/></svg>IP Address</span><span><svg viewBox="-20 -16 40 32" aria-hidden="true"><use href="#n-domain-name"/></svg>Domain Name</span><span><svg viewBox="-20 -16 40 32" aria-hidden="true"><use href="#n-user-account"/></svg>User Account</span><span><svg viewBox="-20 -16 40 32" aria-hidden="true"><use href="#n-file"/></svg>File</span><span><svg viewBox="-20 -16 40 32" aria-hidden="true"><use href="#n-network"/></svg>Network</span><span><svg viewBox="-20 -16 40 32" aria-hidden="true"><use href="#n-identity"/></svg>Identity</span></div>
+      </section>
+      <section class="section" aria-labelledby="vv-h">
+        <div class="section-head"><h2 id="vv-h">Verdicts in view</h2><span class="muted" style="margin-left:auto">2</span></div>
+        <ul class="rel">
+          <li><div class="line"><span class="code">IP-012</span><span class="mark mark--refuted"><svg aria-hidden="true"><use href="assets/symbols.svg#i-warn"/></svg>malicious</span><span class="review">accepted</span><span class="confidence" data-level="high"><i aria-hidden="true"><b></b></i>high</span></div></li>
+          <li class="is-proposed"><div class="line"><span class="code">FI-021</span><span class="mark mark--proposed"><svg aria-hidden="true"><use href="assets/symbols.svg#i-warn"/></svg>malicious</span><span class="review review--proposed">proposed</span></div><span class="muted"><svg aria-hidden="true" style="width:12px;height:12px;vertical-align:-2px"><use href="assets/symbols.svg#i-agent"/></svg> agent:triage-bot</span></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="status-line" aria-live="polite"><b>RL-038</b><span>Relationship · HO-003 communicates-with IP-012</span><span>2 Citations</span><span class="end">graph view is read-only · layout not saved</span></footer>
+</div>
+<span class="mock-id">SCR-GRAPH</span>
+</body>
+</html>

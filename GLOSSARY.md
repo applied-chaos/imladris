@@ -9,7 +9,7 @@ A single security investigation and the boundary for everything observed during 
 _Avoid_: Case, ticket, investigation
 
 **Observation**:
-Any record that describes what was seen during one **Incident** (a host, an IP address, an account, an event). Observations belong to exactly one **Incident** and may be wrong.
+Any record that describes what was seen during one **Incident** (a **Host**, an **IP Address**, a **User Account**, an **Event**). Observations belong to exactly one **Incident** and may be wrong.
 _Avoid_: Inventory item, artefact
 
 **Incident Status**:
@@ -21,12 +21,12 @@ A document generated from accepted **Findings** and the **Timeline**, with every
 _Avoid_: Write-up, summary
 
 **Reference Data**:
-Facts that hold regardless of any **Incident**, such as a **CVE**, an **ATT&CK Technique** or a known **Threat Actor**, shared across all Incidents.
+Facts that hold regardless of any **Incident**, such as a **Vulnerability**, an **Attack Pattern**, an **Intrusion Set** or a known **Threat Actor**, shared across all Incidents.
 _Avoid_: Global inventory, master data
 
-**ATT&CK Technique**:
-A MITRE ATT&CK tactic or technique held as **Reference Data**, which **Events** and **Findings** are linked to through a **Relationship**.
-_Avoid_: TTP, tag
+**Attack Pattern**:
+A way adversaries attempt to compromise targets, such as a MITRE ATT&CK technique, held as **Reference Data**, which **Events** and **Findings** are linked to through a **Relationship**.
+_Avoid_: ATT&CK Technique, TTP, tag
 
 **Retention Period**:
 How long an **Incident**'s data is kept after it is closed, set by a **Lead**.
@@ -90,15 +90,15 @@ _Avoid_: Bot, automation, integration
 A person who manages system settings, with no automatic access to any **Incident**.
 
 **Relationship**:
-A typed, directed link between two records (for example an IP address that `resolves_to` a host), drawn from a fixed vocabulary, which can cite **Evidence** and carries a **Confidence**.
+A typed, directed link between two records (for example a **Domain Name** that `resolves-to` an **IP Address**), drawn from a fixed vocabulary of STIX relationship types plus our own, which can cite **Evidence** and carries a **Confidence**.
 _Avoid_: Link, edge, association
 
 **Confidence**:
-How strongly the **Author** of a **Finding**, **Relationship** or **Verdict** believes it holds: `low`, `moderate` or `high`.
+How strongly the **Author** of a **Finding**, **Relationship** or **Verdict** believes it holds, from 0 to 100, shown as `none`, `low`, `med` or `high`.
 _Avoid_: Certainty, score, probability
 
 **Merge**:
-Recognising that two **Observations** describe the same thing: a `same_as` **Relationship** with **Citations** is recorded and one record absorbs the other. Reversible.
+Recognising that two **Observations** describe the same thing: a `duplicate-of` **Relationship** with **Citations** is recorded and one record absorbs the other. Reversible.
 _Avoid_: Dedupe, combine, link
 
 **Restricted Evidence**:
@@ -123,11 +123,11 @@ A machine seen in an **Incident**: physical, virtual, container or cloud instanc
 _Avoid_: Asset, device, server, endpoint
 
 **IP Address**:
-An address seen in an **Incident**. It is tied to a **Host** only through a time-bound **Relationship**, never as a property of the Host.
+An IPv4 or IPv6 address seen in an **Incident**. It is tied to a **Host** only through a time-bound **Relationship**, never as a property of the Host.
 
-**Hostname**:
-A DNS or NetBIOS name seen in an **Incident**, tied to an **IP Address** or **Host** through a time-bound **Relationship**.
-_Avoid_: Domain, FQDN (as the term)
+**Domain Name**:
+A DNS name seen in an **Incident**, tied to an **IP Address** through a time-bound `resolves-to` **Relationship**.
+_Avoid_: Hostname, FQDN (as the term)
 
 **Network**:
 An address range (CIDR) seen in an **Incident**, which **IP Addresses** can be members of.
@@ -152,29 +152,33 @@ A correction applied to times recorded by a particular **Host**, itself backed b
 _Avoid_: Drift, offset
 
 **Timeline**:
-An ordered view of **Events**, with **Clock Skew** applied, filtered by criteria such as **Review State**, **Host** or time range. Never edited directly.
+An ordered view of **Events**, with **Clock Skew** applied, filtered by criteria such as **Review State**, **Host**, **User Account** or time range. Never edited directly.
 _Avoid_: Chronology, sequence of events
 
 ## People and identities
 
 **Threat Actor**:
-The adversary behind an **Incident**, whether a named group or an unidentified attacker.
+An individual, group or organisation believed to act with malicious intent in an **Incident**, whether named or unidentified.
 _Avoid_: Actor, attacker, adversary
 
-**Account**:
-An identity on a system (such as `DOMAIN\svc_backup` or `root`), which may be legitimate, compromised or created by a **Threat Actor**.
-_Avoid_: User, actor, identity
+**Intrusion Set**:
+A named, long-running set of adversarial behaviour and resources believed to be run by one organisation, held as **Reference Data**, to which a **Threat Actor** can be `attributed-to`.
+_Avoid_: APT, group, campaign
 
-**Person**:
-A real human, such as an employee or contractor, who may own one or more **Accounts**.
-_Avoid_: User, actor
+**User Account**:
+An account on a system or service (such as `CORP\svc_backup` or `root`), which may be legitimate, compromised or created by a **Threat Actor**.
+_Avoid_: Account (alone), user, login
+
+**Identity**:
+A real individual, group or organisation, such as an employee or the victim company, which may own **User Accounts**.
+_Avoid_: Person, user, actor
 
 ## Weaknesses
 
-**CVE**:
-A public identifier for a weakness in a product version, held as **Reference Data**.
-_Avoid_: Vulnerability
+**Vulnerability**:
+A known weakness in a product version, usually identified by a CVE id, held as **Reference Data**.
+_Avoid_: CVE (as the term), vuln
 
 **Exposure**:
-An **Observation** that a particular asset or service is affected by a **CVE** or another described weakness, with a status of `suspected`, `confirmed`, `exploited` or `remediated`.
-_Avoid_: Vulnerability, vuln instance
+An **Observation** that a particular **Host** or **Service** is affected by a **Vulnerability** or another described weakness, with a status of `suspected`, `confirmed`, `exploited` or `remediated`.
+_Avoid_: Vulnerability instance, vuln

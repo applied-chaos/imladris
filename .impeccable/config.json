@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/mockups/scr-evidence-detail.html"
+        ],
+        "createdAt": "2026-12-03T04:06:28.619Z",
+        "reason": "agent judgement: log preview rows highlight full width by design; cell padding insets the text"
+      }
+    ]
+  }
+}

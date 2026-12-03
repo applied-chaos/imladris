@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Report preview · INC-0031 · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<style>
+  .toolbar { display: flex; align-items: center; gap: calc(var(--u) * 3); flex-wrap: wrap; }
+  .toolbar .lock { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); height: 26px; padding: 0 calc(var(--u) * 3); border: 1px solid var(--rule-strong); border-radius: 13px; font-size: var(--t-xs); color: var(--text-strong); }
+  .toolbar .lock svg { width: 12px; height: 12px; }
+  .toolbar .sp { margin-left: auto; display: flex; gap: calc(var(--u) * 2); align-items: center; }
+  .toolbar .only { font-size: var(--t-xs); color: var(--muted); }
+
+  .paper { width: 100%; max-width: 794px; min-height: 1056px; margin: 0 auto; padding: 56px 60px 40px; background: var(--inset); color: var(--text); border: 1px solid var(--rule-strong); border-radius: 2px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); display: flex; flex-direction: column; gap: 20px; font-size: 12.5px; line-height: 1.5; }
+  .paper h1 { font-size: 24px; line-height: 1.25; }
+  .paper h2 { font-size: 15px; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--rule-strong); }
+  .paper p { max-width: none; }
+  .paper .meta { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 24px; margin: 12px 0 0; padding: 10px 0; border-block: 1px solid var(--rule-strong); }
+  .paper .meta dt { font-size: 11px; color: var(--muted); }
+  .paper .meta dd { margin: 0; color: var(--text-strong); }
+  .paper .meta .pend { color: var(--text); font-style: italic; }
+  .paper ol.fx { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .paper .fx .code { margin-right: 6px; }
+  .paper sup { font-size: 10px; line-height: 0; font-family: var(--mono); }
+  .paper sup a { color: var(--action); text-decoration: none; padding: 0 1px; }
+  .paper .ref-refutes a { color: var(--refutes); }
+  .paper .table th, .paper .table td { padding: 5px 8px; font-size: 12px; }
+  .paper .mono { white-space: nowrap; }
+  .paper .noev { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; color: var(--text); font-style: italic; }
+  .paper .noev svg { width: 12px; height: 12px; color: var(--warn); }
+  .foot { margin-top: auto; border-top: 1px solid var(--text); padding-top: 8px; font-size: 11px; line-height: 1.45; }
+  .foot ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+  .foot li { display: grid; grid-template-columns: 14px 54px 1fr auto; gap: 8px; align-items: baseline; }
+  .foot .hash { font-size: 11px; }
+  .foot .st { color: var(--refutes); font-weight: 700; }
+  .pageno { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); font-family: var(--mono); }
+
+  .checks { display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+  .checks .callout { font-size: var(--t-sm); }
+
+  @page { size: A4; margin: 0; }
+  @media print {
+    html, body { background: #fff; }
+    .app { display: block; height: auto; }
+    .rail, .top, .status-line, .aside, .toolbar, .mock-id { display: none !important; }
+    .work { display: block; }
+    .main { display: block; overflow: visible; padding: 0; }
+    .paper { width: 210mm; max-width: none; min-height: 297mm; margin: 0; border: 0; box-shadow: none; padding: 18mm 18mm 14mm; break-inside: auto; }
+  }
+  .toolbar .sp { flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="app app--aside">
+  <aside class="rail" aria-label="Incident navigation">
+    <a class="wordmark" href="scr-incident-list.html">imladris</a>
+    <button class="switcher" type="button" aria-haspopup="listbox">
+      <span class="code">INC-0031</span>
+      <strong>Finance file-server intrusion</strong>
+      <span class="status status--contained">contained</span>
+    </button>
+    <nav class="nav">
+      <a href="#">Overview</a>
+      <a href="scr-observation.html">Observations</a>
+      <a href="scr-evidence-list.html">Evidence</a>
+      <a href="scr-finding-supported.html">Findings</a>
+      <a href="scr-timeline.html">Timeline</a>
+      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="6 proposed">6</span></a>
+      <a href="scr-import.html">Imports</a>
+      <a href="scr-report.html" aria-current="page">Report</a>
+      <a href="scr-incident-members.html">Members</a>
+      <a href="scr-incident-status.html">Incident Status</a>
+    </nav>
+    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
+    <p class="rail-foot">Synthetic sample data</p>
+  </aside>
+
+  <header class="top">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="#">Report</a><span aria-hidden="true">/</span><span aria-current="page">draft 3</span></nav>
+    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
+    <span class="who">j.okafor <span class="muted">Lead</span></span>
+  </header>
+
+  <div class="work">
+    <main class="main">
+      <div class="toolbar" role="toolbar" aria-label="Report actions">
+        <span class="lock"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>Accepted claims only <b>on</b></span>
+        <div class="sp">
+          <button class="btn" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-print"/></svg>Print</button>
+          <button class="btn" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-down"/></svg>Export PDF</button>
+          <button class="btn" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-down"/></svg>Export Markdown</button>
+          <button class="btn" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-down"/></svg>Export JSON</button>
+          <button class="btn btn--primary" type="button" title="Lead only"><svg aria-hidden="true"><use href="assets/symbols.svg#i-check"/></svg>Approve Report</button>
+        </div>
+      </div>
+
+      <article class="paper" data-theme="light" aria-label="Incident Report, draft 3, page 1">
+        <header>
+          <h1>Incident Report: Finance file-server intrusion</h1>
+          <dl class="meta">
+            <div><dt>Incident</dt><dd><span class="code">INC-0031</span></dd></div>
+            <div><dt>Incident Status</dt><dd><span class="status status--contained">contained</span></dd></div>
+            <div><dt>Report version</dt><dd>draft 3</dd></div>
+            <div><dt>Opened</dt><dd class="mono">2026-11-28 09:20 UTC by j.okafor</dd></div>
+            <div><dt>Contained</dt><dd class="mono">2026-11-30 11:05 UTC</dd></div>
+            <div><dt>Approved by</dt><dd class="pend">pending Lead</dd></div>
+          </dl>
+        </header>
+
+        <section aria-labelledby="p-sum">
+          <h2 id="p-sum">Executive summary</h2>
+          <p>Between 27 and 28 November 2026 an external actor at 185.220.101.47 sprayed passwords against the VPN gateway, signed in as the service account <code>svc_backup</code>, and reached the finance file server fs-fin-01 over RDP. The tool rclone.exe was then placed on the server. The Incident was opened at 09:20 UTC on 28 November and contained on 30 November. Three Findings are accepted and supported by Evidence; one Finding about data transfer is not yet supported and is left out of this draft.</p>
+        </section>
+
+        <section aria-labelledby="p-fd">
+          <h2 id="p-fd">Findings</h2>
+          <ol class="fx">
+            <li><span class="code">FD-007</span>Initial access was via the VPN account svc_backup after a password spray.<sup><a href="#fn1">1</a>,<a href="#fn2">2</a></sup><sup class="ref-refutes"><a href="#fn3" aria-label="Footnote 3, refutes">3</a></sup></li>
+            <li><span class="code">FD-006</span>The Threat Actor opened an RDP session to fs-fin-01 as svc_backup at 02:31 UTC on 28 November.<sup><a href="#fn4">4</a></sup></li>
+            <li><span class="code">FD-008</span>The tool rclone.exe was created on fs-fin-01 at 02:48 UTC on 28 November.<sup><a href="#fn4">4</a>,<a href="#fn5">5</a></sup></li>
+          </ol>
+        </section>
+
+        <section aria-labelledby="p-tl">
+          <h2 id="p-tl">Timeline excerpt</h2>
+          <table class="table">
+            <thead><tr><th scope="col" class="num">Time (UTC)</th><th scope="col">Event</th><th scope="col">Description</th><th scope="col">Host</th><th scope="col">Citations</th></tr></thead>
+            <tbody>
+              <tr><td class="num">2026-11-28 02:13</td><td class="code">EVT-104</td><td>VPN sign-in as svc_backup</td><td class="mono">vpn-gw-01</td><td><sup><a href="#fn1">1</a>,<a href="#fn2">2</a></sup></td></tr>
+              <tr><td class="num">2026-11-28 02:31</td><td class="code">EVT-107</td><td>RDP svc_backup to fs-fin-01 <span class="muted">(Clock Skew +3m12s applied)</span></td><td class="mono">fs-fin-01</td><td><sup><a href="#fn4">4</a></sup></td></tr>
+              <tr><td class="num">2026-11-28 02:48</td><td class="code">EVT-110</td><td>rclone.exe created</td><td class="mono">fs-fin-01</td><td><sup><a href="#fn4">4</a>,<a href="#fn5">5</a></sup></td></tr>
+              <tr><td class="num">2026-11-28 03:05–03:52</td><td class="code">EVT-113</td><td>4.2 GB outbound to 185.220.101.47 <span class="muted">(47 min)</span></td><td class="mono">fs-fin-01</td><td><span class="noev"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg>no Evidence</span></td></tr>
+            </tbody>
+          </table>
+        </section>
+
+        <footer class="foot" aria-label="Footnotes">
+          <ol>
+            <li id="fn1"><span class="mono">1</span><span class="code">EV-014</span><span>vpn-auth.log, lines 2211–2240 <span class="muted">(supports FD-007)</span></span><span class="hash">sha256 9f3c4b…e21a</span></li>
+            <li id="fn2"><span class="mono">2</span><span class="code">EV-019</span><span>entra-signins.json, record 7f3a91 <span class="muted">(supports FD-007)</span></span><span class="hash">sha256 c71d02…08b4</span></li>
+            <li id="fn3"><span class="mono">3</span><span class="code">EV-022</span><span>helpdesk-export.csv, row 88 <span class="st">refutes FD-007:</span> password rotated 2026-11-26 16:40</span><span class="hash">sha256 4be019…77c2</span></li>
+            <li id="fn4"><span class="mono">4</span><span class="code">EV-031</span><span>fs-fin-01 Sysmon EVTX export, records 18190–18204</span><span class="hash">sha256 a7e2d9…3c10</span></li>
+            <li id="fn5"><span class="mono">5</span><span class="code">EV-030</span><span>rclone.exe, collected copy</span><span class="hash">sha256 5e2b9c…41fd</span></li>
+          </ol>
+          <div class="pageno" style="margin-top:10px"><span>INC-0031 · Incident Report · draft 3</span><span>Page 1 of 2</span></div>
+        </footer>
+      </article>
+    </main>
+
+    <aside class="aside" aria-labelledby="chk-h">
+      <div class="section-head"><h2 id="chk-h">Report checks</h2><span class="code muted" style="margin-left:auto">draft 3</span></div>
+      <div class="checks">
+        <div class="callout callout--warn">
+          <svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#dr"/></svg>
+          <div><strong><span class="code">FD-009</span> excluded: Unsupported.</strong> <span class="muted">It cites EVT-113, which cites no Evidence, and RL-038, which is still proposed.</span> <a href="scr-finding-supported.html">Open FD-009</a></div>
+        </div>
+        <div class="callout callout--refutes">
+          <svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#cocked"/></svg>
+          <div><strong><span class="code">FD-007</span> has 1 refuting Citation.</strong> <span class="muted">EV-022 is listed as footnote 3 so readers see it.</span> <a href="scr-finding-supported.html">Open FD-007</a></div>
+        </div>
+        <div class="callout callout--warn">
+          <svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#dr"/></svg>
+          <div><strong>2 Events without Evidence.</strong> <span class="muted">EVT-113 is flagged in the excerpt; EVT-118 is not in the excerpt.</span> <a href="scr-timeline.html">Open Timeline</a></div>
+        </div>
+        <div class="callout callout--proposed">
+          <svg aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#proposed"/></svg>
+          <div><strong><span class="code">FD-004</span> excluded: proposed.</strong> <span class="muted">Left out until a human accepts it.</span> <a href="scr-review-queue.html">Open Review queue</a></div>
+        </div>
+      </div>
+      <dl class="legend" style="grid-template-columns:auto 1fr">
+        <dt>Version</dt><dd>draft 3</dd>
+        <dt>Approved by</dt><dd>pending Lead</dd>
+        <dt>Included</dt><dd>3 Findings, 4 Events, 5 Citations</dd>
+      </dl>
+    </aside>
+  </div>
+
+  <footer class="status-line" aria-live="polite"><b>Report draft 3</b><span>3 Findings included · 2 excluded</span><span>5 footnotes</span><span class="end">approval pending Lead</span></footer>
+</div>
+<span class="mock-id">SCR-REPORT</span>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Evidence · INC-0031 · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<style>
+  .mode { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 3); }
+  .mode label { display: flex; align-items: flex-start; gap: calc(var(--u) * 3); padding: calc(var(--u) * 3) calc(var(--u) * 4); border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); cursor: pointer; }
+  .mode label:has(input:checked) { border-color: var(--text-strong); background: var(--panel-2); }
+  .mode input { accent-color: var(--action); margin: 3px 0 0; }
+  .mode strong { display: block; color: var(--text-strong); }
+  .register { border: 0; padding: 0; margin: 0; min-width: 0; opacity: .6; }
+  .form { display: flex; flex-direction: column; gap: calc(var(--u) * 6); max-width: 880px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 4) calc(var(--u) * 6); }
+  .span2 { grid-column: 1 / -1; }
+  .fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 4); min-width: 0; }
+  .fieldset > legend { padding: 0; margin-bottom: calc(var(--u) * 3); font-size: var(--t-lg); font-weight: 700; color: var(--text-strong); }
+  .drop { display: flex; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 4); border: 1px dashed var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
+  .drop > svg { width: 24px; height: 24px; color: var(--muted); flex-shrink: 0; }
+  .drop .file { display: flex; flex-direction: column; gap: var(--u); min-width: 0; flex: 1; }
+  .meter { height: 6px; background: var(--panel-2); border-radius: 3px; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 100%; background: var(--supports); }
+  .hashline { display: flex; align-items: center; gap: calc(var(--u) * 2); font-size: var(--t-xs); }
+  .hashline svg { width: 14px; height: 14px; color: var(--supports); }
+  .hashline .hash { color: var(--text); white-space: normal; word-break: break-all; }
+  .switch { display: flex; align-items: flex-start; gap: calc(var(--u) * 3); }
+  .switch input { accent-color: var(--action); width: 16px; height: 16px; margin: 2px 0 0; }
+  .switch label { display: flex; flex-direction: column; gap: var(--u); font-size: var(--t-md); color: var(--text-strong); font-weight: 700; }
+  .switch .hint { font-weight: 400; font-size: var(--t-xs); color: var(--muted); }
+  .picker { display: flex; flex-direction: column; gap: calc(var(--u) * 2); padding: calc(var(--u) * 3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--inset); }
+  .tz { display: grid; grid-template-columns: 1fr 1fr 160px; gap: calc(var(--u) * 2); }
+  .actions { display: flex; gap: calc(var(--u) * 2); padding-top: calc(var(--u) * 4); border-top: 1px solid var(--rule); }
+  .inline-warn { display: flex; gap: calc(var(--u) * 2); align-items: flex-start; font-size: var(--t-sm); color: var(--text); padding: calc(var(--u) * 2) calc(var(--u) * 3); border: 1px solid var(--warn); border-radius: var(--radius); }
+  .inline-warn svg { width: 14px; height: 14px; color: var(--warn); margin-top: 3px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail" aria-label="Incident navigation">
+    <a class="wordmark" href="scr-incident-list.html">imladris</a>
+    <button class="switcher" type="button" aria-haspopup="listbox">
+      <span class="code">INC-0031</span>
+      <strong>Finance file-server intrusion</strong>
+      <span class="status status--contained">contained</span>
+    </button>
+    <nav class="nav">
+      <a href="#">Overview</a>
+      <a href="scr-observation.html">Observations</a>
+      <a href="scr-evidence-list.html" aria-current="page">Evidence</a>
+      <a href="scr-finding-supported.html">Findings</a>
+      <a href="scr-timeline.html">Timeline</a>
+      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="6 proposed">6</span></a>
+      <a href="scr-import.html">Imports</a>
+      <a href="scr-report.html">Report</a>
+      <a href="scr-incident-members.html">Members</a>
+      <a href="scr-incident-status.html">Incident Status</a>
+    </nav>
+    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
+    <p class="rail-foot">Synthetic sample data</p>
+  </aside>
+
+  <header class="top">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="scr-evidence-list.html">Evidence</a><span aria-hidden="true">/</span><span aria-current="page">Add Evidence</span></nav>
+    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
+    <span class="who">m.arden <span class="muted">Analyst</span></span>
+  </header>
+
+  <div class="work">
+    <main class="main">
+      <div class="head">
+        <div class="head-text">
+          <h1>Add Evidence</h1>
+        </div>
+      </div>
+
+      <div class="callout callout--warn">
+        <svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#i-lock"/></svg>
+        <div><strong>Evidence is immutable after saving.</strong> <span class="muted">You cannot edit its file, hash, provenance or title. To correct a mistake, add new Evidence and mark it as superseding this one. The original stays on record.</span></div>
+      </div>
+
+      <form class="form" aria-label="Add Evidence">
+        <fieldset class="fieldset">
+          <legend>Source</legend>
+          <div class="mode" role="radiogroup" aria-label="How to add the item">
+            <label><input type="radio" name="mode" checked><span><strong>Upload file</strong><span class="hint">The file is hashed in your browser and stored with the Incident.</span></span></label>
+            <label><input type="radio" name="mode"><span><strong>Register by hash</strong><span class="hint">For large items such as <span class="code">EV-025</span> (16 GB memory image). Nothing is uploaded; the hash and external location are recorded.</span></span></label>
+          </div>
+          <div class="drop">
+            <svg aria-hidden="true"><use href="assets/symbols.svg#i-file"/></svg>
+            <div class="file">
+              <div><strong class="mono" style="color:var(--text-strong)">fs-fin-01-sysmon.evtx</strong> <span class="muted">48.2 MB</span></div>
+              <div class="meter" role="progressbar" aria-label="SHA-256 progress" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+              <div class="hashline"><svg aria-hidden="true"><use href="assets/symbols.svg#i-check"/></svg><span>SHA-256 computed in your browser, 48.2 of 48.2 MB</span></div>
+              <div class="hashline"><span class="muted">sha256</span><span class="hash">e83b17a4c09d52f6b17e0a93dc4458f1a60b72e9d3c85f14b0a7e69d216a6a40</span></div>
+            </div>
+            <button class="btn" type="button">Choose another file</button>
+          </div>
+          <div class="inline-warn" role="alert">
+            <svg aria-hidden="true"><use href="assets/symbols.svg#i-warn"/></svg>
+            <span><strong>Same sha256 as <a class="code" href="#">EV-031</a> already in this Incident.</strong> <span class="muted">Saving adds a second copy. Cancel, or mark it as superseding EV-031 below.</span></span>
+          </div>
+        </fieldset>
+
+        <fieldset class="register" disabled aria-label="Register by hash fields">
+          <legend class="sr">Register by hash</legend>
+          <div class="grid2">
+            <div class="field span2">
+              <label for="r-hash">SHA-256</label>
+              <input class="input mono" id="r-hash" type="text" placeholder="64 hex characters">
+            </div>
+            <div class="field">
+              <label for="r-size">Size</label>
+              <input class="input mono" id="r-size" type="text" placeholder="e.g. 16 GB">
+            </div>
+            <div class="field">
+              <label for="r-loc">External location</label>
+              <input class="input mono" id="r-loc" type="text" placeholder="evidence-store/INC-0031/EV-025 or sealed drive label">
+            </div>
+          </div>
+          <span class="hint">Used instead of the file above when Register by hash is selected. Provenance below is the same.</span>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>Provenance</legend>
+          <div class="grid2">
+            <div class="field">
+              <label for="src">Source system</label>
+              <input class="input" id="src" value="fs-fin-01 (Windows Server 2019)">
+              <span class="hint">Where this was taken from.</span>
+            </div>
+            <div class="field">
+              <label for="method">Collection method</label>
+              <select class="select" id="method"><option>Exported with wevtutil epl</option><option>Disk or memory image</option><option>Log export from appliance</option><option>Screen capture</option><option>Other (describe below)</option></select>
+            </div>
+            <div class="field span2">
+              <span class="label" id="when-l">Collected at</span>
+              <div class="tz" role="group" aria-labelledby="when-l">
+                <input class="input mono" value="2026-11-30" aria-label="Date">
+                <input class="input mono" value="19:45" aria-label="Time">
+                <select class="select" aria-label="Timezone"><option>UTC</option><option>Europe/London</option><option>America/New_York</option></select>
+              </div>
+              <span class="hint">Stored as 2026-11-30 19:45 UTC.</span>
+            </div>
+            <div class="field">
+              <label for="by">Collected by</label>
+              <input class="input" id="by" value="m.arden" readonly>
+              <span class="hint">Defaults to you, the Author. Change it if someone else collected this.</span>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>Description</legend>
+          <div class="grid2">
+            <div class="field">
+              <label for="type">Type</label>
+              <select class="select" id="type"><option>file</option><option>log extract</option><option>command output</option><option>screenshot</option><option>written observation</option></select>
+            </div>
+            <div class="field">
+              <label for="title">Title</label>
+              <input class="input" id="title" value="fs-fin-01 Sysmon EVTX export">
+            </div>
+            <div class="field span2">
+              <label for="desc">Description</label>
+              <textarea class="textarea" id="desc">Full Microsoft-Windows-Sysmon/Operational channel from fs-fin-01, exported 2026-11-30 after containment. Covers 2026-11-27 to 2026-11-30.</textarea>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="fieldset">
+          <legend>Access and supersession</legend>
+          <div class="switch">
+            <input type="checkbox" id="restricted" role="switch" checked>
+            <label for="restricted">Restricted<span class="hint">Only the named members below see the title and content. Other members see that it exists and its hash.</span></label>
+          </div>
+          <div class="picker">
+            <span class="label" id="named-l">Named members</span>
+            <div class="chips" role="group" aria-labelledby="named-l">
+              <span class="chip" aria-pressed="true"><svg aria-hidden="true" width="12" height="12"><use href="assets/symbols.svg#i-user"/></svg>m.arden <span class="muted">you</span></span>
+              <button class="chip" type="button" aria-pressed="true"><svg aria-hidden="true" width="12" height="12"><use href="assets/symbols.svg#i-user"/></svg>j.okafor <span class="x">Remove</span></button>
+            </div>
+            <div class="field">
+              <label class="sr" for="add-member">Add named member</label>
+              <select class="select" id="add-member"><option>Add a named member</option><option>s.patel (Analyst)</option><option>r.lindqvist (Viewer)</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="supersedes">Supersedes <span class="muted" style="font-weight:400">optional</span></label>
+            <select class="select" id="supersedes"><option>None</option><option>EV-031 fs-fin-01 Sysmon EVTX export</option><option>EV-017 fs-fin-01 Sysmon partial extract (already superseded)</option></select>
+            <span class="hint">The older item stays visible and is marked superseded.</span>
+          </div>
+        </fieldset>
+
+        <div class="actions">
+          <button class="btn btn--primary" type="submit">Save Evidence</button>
+          <a class="btn" href="scr-evidence-list.html">Cancel</a>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <footer class="status-line" aria-live="polite"><b>New Evidence</b><span>sha256 e83b17a4c09d52f6…216a6a40</span><span>hashed locally, nothing saved yet</span><span class="end">duplicate of EV-031</span></footer>
+</div>
+<span class="mock-id">SCR-EV-UPLOAD</span>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FD-009 · Finding · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<style>
+.cit td:nth-child(3) { max-width: 22ch; }
+.cit .excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1359px) { .cit th:last-child, .cit td:last-child { display: none; } }
+.chain { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(var(--u) * 3); }
+.chain li { display: grid; grid-template-columns: 1fr auto; gap: calc(var(--u) * 1) calc(var(--u) * 4); align-items: center; padding-top: calc(var(--u) * 3); border-top: 1px solid var(--muted); }
+.chain li:first-child { border-top: 0; padding-top: 0; }
+.chain .path { font-family: var(--mono); font-size: var(--t-sm); color: var(--text-strong); letter-spacing: -0.04em; grid-column: 1 / 3; }
+.chain .path .gap { color: var(--warn); }
+.chain .why { color: var(--text); }
+.nohash { display: inline-flex; gap: var(--u); align-items: center; color: var(--warn); font-size: var(--t-xs); }
+.nohash svg { width: 12px; height: 12px; }
+
+.rule { margin: 0; font-size: var(--t-md); color: var(--text-strong); }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: calc(var(--u) * 3); padding-left: calc(var(--u) * 4); }
+.tree li { position: relative; padding: calc(var(--u) * 1) 0; }
+.tree ul > li::before { content: ""; position: absolute; left: calc(var(--u) * -4); top: 0; bottom: 0; border-left: 1px solid var(--muted); }
+.tree ul > li:last-child::before { bottom: auto; height: calc(var(--u) * 5); }
+.tree ul > li::after { content: ""; position: absolute; left: calc(var(--u) * -4); top: calc(var(--u) * 5); width: calc(var(--u) * 3); border-top: 1px solid var(--muted); }
+.tree li.is-proposed::after { border-top-style: dashed; border-color: var(--proposed); }
+.tree li.is-muted { opacity: .8; }
+.node { display: flex; flex-wrap: wrap; align-items: center; gap: 2px calc(var(--u) * 2); padding: calc(var(--u) * 1.5) calc(var(--u) * 2); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--inset); color: var(--text); text-decoration: none; }
+.node:hover { border-color: var(--rule-strong); }
+.node .kind { font-size: var(--t-xs); color: var(--muted); }
+.node .lbl { flex-basis: 100%; font-size: var(--t-sm); }
+.node.is-proposed { border-style: dashed; border-color: var(--proposed); background: var(--proposed-wash); }
+.node.is-selected { border-color: var(--action); background: var(--panel-2); box-shadow: 0 0 0 1px var(--action); }
+.node--root .lbl { color: var(--text-strong); font-weight: 700; }
+.end { display: flex; align-items: center; gap: calc(var(--u) * 1.5); margin: calc(var(--u) * 1) 0 0 calc(var(--u) * 2); font-size: var(--t-xs); font-weight: 700; }
+.end svg { width: 14px; height: 14px; flex-shrink: 0; }
+.end--ok { color: var(--supports); } .end--open { color: var(--warn); } .end--prop { color: var(--proposed); } .end--ref, .end--refd { color: var(--refutes); }
+.tree--flat ul { margin: 0; padding: 0; }
+.tree--flat li::before, .tree--flat li::after { display: none; }
+.grp { margin: 0; font-size: var(--t-sm); color: var(--text-strong); }
+.grp .muted { font-weight: 400; }
+.how { font-size: var(--t-sm); }
+.how summary { cursor: pointer; color: var(--text-strong); }
+.how ul { margin: calc(var(--u) * 2) 0; padding-left: calc(var(--u) * 4); display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
+.how svg { width: 14px; height: 14px; vertical-align: -2px; }
+.how p { margin: calc(var(--u) * 2) 0; }
+div.end dd { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="app app--aside">
+  <aside class="rail" aria-label="Incident navigation">
+    <a class="wordmark" href="scr-incident-list.html">imladris</a>
+    <button class="switcher" type="button" aria-haspopup="listbox">
+      <span class="code">INC-0031</span>
+      <strong>Finance file-server intrusion</strong>
+      <span class="status status--contained">contained</span>
+    </button>
+    <nav class="nav">
+      <a href="#">Overview</a>
+      <a href="scr-observation.html">Observations</a>
+      <a href="scr-evidence-list.html">Evidence</a>
+      <a href="scr-finding-supported.html" aria-current="page">Findings</a>
+      <a href="scr-timeline.html">Timeline</a>
+      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="6 proposed">6</span></a>
+      <a href="scr-import.html">Imports</a>
+      <a href="scr-report.html">Report</a>
+      <a href="scr-incident-members.html">Members</a>
+      <a href="scr-incident-status.html">Incident Status</a>
+    </nav>
+    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
+    <p class="rail-foot">Synthetic sample data</p>
+  </aside>
+
+  <header class="top">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="#">Findings</a><span aria-hidden="true">/</span><span aria-current="page">FD-009</span></nav>
+    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
+    <span class="who">j.okafor <span class="muted">Lead</span></span>
+  </header>
+
+  <div class="work">
+    <main class="main">
+      <div class="head">
+        <div class="head-text">
+          <h1><span class="code">FD-009</span> Data was exfiltrated with rclone to 185.220.101.47</h1>
+        </div>
+        <div class="head-actions">
+          <button class="btn" type="button">Edit statement</button>
+          <button class="btn btn--primary" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Citation</button>
+        </div>
+      </div>
+
+      <dl class="facts">
+        <div><dt>Support</dt><dd><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg>Unsupported</span></dd></div>
+        <div><dt>Confidence</dt><dd><span class="confidence" data-level="med"><i aria-hidden="true"><b></b></i>med</span></dd></div>
+        <div><dt>Review State</dt><dd><span class="review">accepted</span></dd></div>
+        <div><dt>Author</dt><dd>m.arden</dd></div>
+        <div class="end"><dt>Updated</dt><dd class="mono">2026-12-02 19:26 UTC</dd></div>
+      </dl>
+
+      <p>Between 03:05 and 03:52 UTC on 28 November, 4.2 GB left <code>fs-fin-01</code> for <code>185.220.101.47</code>. <code>rclone.exe</code> was created on the same host at 02:48 UTC, under the <code>svc_backup</code> session opened at 02:31 UTC.</p>
+
+      <div class="callout callout--warn">
+        <svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#dr"/></svg>
+        <div class="section">
+          <div><strong>Unsupported: 2 chains do not end in Evidence.</strong> <span class="muted">A Finding is Supported only when every chain ends in Evidence, with no proposed or rejected link. The Report cannot include FD-009 until both are fixed.</span></div>
+          <ol class="chain">
+            <li>
+              <span class="path">FD-009 → EVT-113 → <span class="gap">no Evidence</span></span>
+              <span class="why">EVT-113 (4.2 GB outbound, 03:05–03:52) cites no Evidence, so the chain stops at an Event.</span>
+              <button class="btn btn--sm" type="button">Cite Evidence on EVT-113</button>
+            </li>
+            <li>
+              <span class="path">FD-009 → RL-038 <span class="gap">(proposed)</span> → EV-031</span>
+              <span class="why">RL-038 (HO-003 communicates-with IP-012) was proposed by agent:triage-bot and is not counted until a human accepts it.</span>
+              <button class="btn btn--sm" type="button">Review RL-038</button>
+            </li>
+          </ol>
+          <ol class="chain">
+            <li>
+              <span class="path"><span class="gap">Cycle</span>: FD-012 → FD-013 → FD-012</span>
+              <span class="why">Elsewhere in INC-0031, FD-012 and FD-013 cite each other and never reach Evidence. Not part of FD-009, shown so it is not missed.</span>
+              <a class="btn btn--sm" href="scr-finding-list.html">4 unsupported Findings in INC-0031</a>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="cit">
+        <nav class="tabs" aria-label="Finding sections">
+          <a href="#" aria-current="page" id="cit">Citations<span class="n">2</span></a>
+          <a href="#">Cited by<span class="n">0</span></a>
+          <a href="#">History<span class="n">3</span></a>
+        </nav>
+        <table class="table cit">
+          <thead><tr><th scope="col">Code</th><th scope="col">Stance</th><th scope="col">Target and locator</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num">sha256</th></tr></thead>
+          <tbody>
+            <tr aria-selected="true">
+              <td class="code">EVT-113</td>
+              <td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td>
+              <td>Event <span class="muted">outbound transfer, span</span><span class="excerpt" title="2026-11-28 03:05 → 03:52 UTC · 4.2 GB to 185.220.101.47">2026-11-28 03:05 → 03:52 UTC · 4.2 GB to 185.220.101.47</span></td>
+              <td><span class="review">accepted</span></td><td>m.arden</td>
+              <td class="num"><span class="nohash"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg>cites no Evidence</span></td>
+            </tr>
+            <tr class="is-proposed">
+              <td class="code">RL-038</td>
+              <td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td>
+              <td>Relationship <code>fs-fin-01</code> communicates-with <code>185.220.101.47</code><span class="excerpt" title="cites EV-031 · Confidence med · not counted until accepted">cites EV-031 · Confidence med · not counted until accepted</span></td>
+              <td><span class="review review--proposed">proposed</span></td><td><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:triage-bot</span></td>
+              <td class="num"><button class="btn btn--sm" type="button">Review</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <aside class="aside" aria-labelledby="plot-h">
+      <div class="section-head"><h2 id="plot-h">Support chain</h2><span class="code muted" style="margin-left:auto">FD-009</span></div>
+      <p class="rule">Supported: every supporting Citation traces back to Evidence. Proposed links don't count. <a href="#how-support">How support works</a></p>
+      <div class="tree" role="group" aria-labelledby="plot-h">
+        <a class="node node--root" href="#"><span class="code">FD-009</span><span class="kind">Finding</span><span class="lbl">Data exfiltrated with rclone to 185.220.101.47</span></a>
+        <p class="end end--open"><svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#dr"/></svg>Unsupported: 0 of 2 chains end in Evidence</p>
+        <ul><li><a class="node is-selected" href="#" aria-current="true"><span class="code">EVT-113</span><span class="kind">Event</span><span class="lbl">4.2 GB outbound, 03:05–03:52</span></a><p class="end end--open"><svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#dr"/></svg>no Evidence: Event cites none</p></li><li class="is-proposed"><a class="node is-proposed" href="#"><span class="code">RL-038</span><span class="kind">Relationship</span><span class="review review--proposed">proposed</span><span class="lbl">HO-003 communicates-with IP-012</span></a><p class="end end--prop"><svg aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#proposed"/></svg>proposed, not counted</p><ul><li class="is-muted"><a class="node" href="#"><span class="code">EV-031</span><span class="kind">Evidence</span><span class="lbl">fs-fin-01 Sysmon EVTX export</span></a><p class="end end--prop"><svg aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#proposed"/></svg>behind a proposed link</p></li></ul></li></ul>
+      </div>
+      <h3 class="grp">Refutes <span class="muted">shown, doesn't break support</span></h3>
+      <p class="muted" style="margin:0;font-size:var(--t-sm)">No Citation refutes FD-009.</p>
+      <details class="how" id="how-support">
+        <summary>How support works</summary>
+        <p>A Finding is Supported when every chain of supporting Citations ends in Evidence.</p>
+        <ul>
+          <li><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#fix"/></svg> <strong>Ends in Evidence.</strong> The chain reaches an item of Evidence and counts.</li>
+          <li><svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#dr"/></svg> <strong>No Evidence.</strong> A Relationship, Event or Finding on the chain cites none, so the Finding is Unsupported.</li>
+          <li><svg aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#proposed"/></svg> <strong>Proposed.</strong> A link still awaiting review is dashed and not counted until accepted.</li>
+        </ul>
+        <p><svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#refutes"/></svg> Refutes are listed apart. They don't break support, but answer them before the Report.</p>
+      </details>
+      <script>addEventListener("hashchange",()=>{if(location.hash==="#how-support")document.getElementById("how-support").open=true})</script>
+      <div class="panel">
+        <div class="panel-head"><span class="code">EVT-113</span><span class="muted">selected</span></div>
+        <div class="panel-body section">
+          <p>4.2 GB outbound to 185.220.101.47</p>
+          <dl class="legend" style="grid-template-columns:auto 1fr">
+            <dt>Span</dt><dd class="mono">2026-11-28 03:05 → 03:52 UTC</dd>
+            <dt>Host</dt><dd>HO-003 fs-fin-01 <span class="muted">Clock Skew +3m12s applied</span></dd>
+            <dt>Evidence</dt><dd style="color:var(--warn)">none cited</dd>
+          </dl>
+          <div><button class="btn btn--sm" type="button">Cite Evidence on EVT-113</button></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="status-line" aria-live="polite"><b>EVT-113</b><span>Event · 4.2 GB outbound</span><span>Evidence cited: 0</span><span class="end">unsupported · 2 chains open</span></footer>
+</div>
+<span class="mock-id">SCR-FD-UNSUPPORTED</span>
+</body>
+</html>

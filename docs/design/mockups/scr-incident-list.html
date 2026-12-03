@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incidents · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<style>
+.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .th-sort { color: inherit; text-decoration: none; }
+  .th-sort:hover { color: var(--text-strong); text-decoration: underline; }
+  .filters { display: flex; align-items: center; gap: calc(var(--u) * 3); flex-wrap: wrap; }
+  .chip .n { font-family: var(--mono); color: var(--muted); }
+  .member-row { display: grid; grid-template-columns: 1fr 112px 32px; gap: calc(var(--u) * 2); align-items: center; }
+  .member-row .btn { padding: 0; justify-content: center; width: 32px; }
+  .field .select[disabled] { color: var(--muted); border-style: dashed; cursor: not-allowed; }
+</style>
+</head>
+<body>
+<div class="app app--aside">
+  <aside class="rail" aria-label="Navigation">
+    <a class="wordmark" href="scr-incident-list.html">imladris</a>
+    <nav class="nav">
+      <a href="scr-incident-list.html" aria-current="page">Incidents</a>
+    </nav>
+    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
+    <p class="rail-foot">Synthetic sample data</p>
+  </aside>
+
+  <header class="top">
+    <nav class="crumbs" aria-label="Breadcrumb"><span aria-current="page">Incidents</span></nav>
+    <div class="search"><input class="input" type="search" placeholder="Search Incidents by code or title" aria-label="Search Incidents"></div>
+    <span class="who">j.okafor <span class="muted">Lead</span></span>
+  </header>
+
+  <div class="work">
+    <main class="main">
+      <div class="head">
+        <div class="head-text">
+          <h1>Incidents</h1>
+          <p class="muted">Incidents you are a member of. Admins see no Incident unless added.</p>
+        </div>
+      </div>
+
+      <div class="filters" role="group" aria-label="Filter by Incident Status">
+        <span class="label">Incident Status</span>
+        <div class="chips">
+          <button class="chip" type="button" aria-pressed="true">all <span class="n">4</span></button>
+          <button class="chip" type="button" aria-pressed="false">open <span class="n">1</span></button>
+          <button class="chip" type="button" aria-pressed="false">contained <span class="n">1</span></button>
+          <button class="chip" type="button" aria-pressed="false">eradicated <span class="n">0</span></button>
+          <button class="chip" type="button" aria-pressed="false">recovered <span class="n">1</span></button>
+          <button class="chip" type="button" aria-pressed="false">closed <span class="n">1</span></button>
+        </div>
+      </div>
+
+      <table class="table">
+        <caption class="sr">Incidents you are a member of, sorted by last activity, newest first</caption>
+        <thead>
+          <tr>
+            <th scope="col"><a class="th-sort" href="#">Code</a></th>
+            <th scope="col"><a class="th-sort" href="#">Title</a></th>
+            <th scope="col"><a class="th-sort" href="#">Incident Status</a></th>
+            <th scope="col"><a class="th-sort" href="#">Your role</a></th>
+            <th scope="col" class="num" aria-sort="descending"><a class="th-sort" href="#">Last activity</a></th>
+            <th scope="col" class="num"><a class="th-sort" href="#">Members</a></th>
+            <th scope="col" class="num"><a class="th-sort" href="#">Findings</a></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="code">INC-0032</td>
+            <td><a href="#">Suspicious OAuth consent grants</a></td>
+            <td><span class="status status--open">open</span></td>
+            <td>Analyst</td>
+            <td class="num">2026-12-03 08:47 UTC</td>
+            <td class="num">3</td>
+            <td class="num">2</td>
+          </tr>
+          <tr aria-selected="true">
+            <td class="code">INC-0031</td>
+            <td><a href="scr-incident-members.html">Finance file-server intrusion</a></td>
+            <td><span class="status status--contained">contained</span></td>
+            <td>Lead</td>
+            <td class="num">2026-12-02 23:41 UTC</td>
+            <td class="num">4</td>
+            <td class="num">9</td>
+          </tr>
+          <tr>
+            <td class="code">INC-0029</td>
+            <td><a href="#">Exposed storage bucket</a></td>
+            <td><span class="status status--recovered">recovered</span></td>
+            <td>Viewer</td>
+            <td class="num">2026-11-25 16:10 UTC</td>
+            <td class="num">3</td>
+            <td class="num">5</td>
+          </tr>
+          <tr>
+            <td class="code">INC-0030</td>
+            <td><a href="#">Payroll phishing wave</a> <span class="mark muted"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>read-only</span></td>
+            <td><span class="status status--closed">closed</span></td>
+            <td>Lead</td>
+            <td class="num">2026-11-20 17:32 UTC</td>
+            <td class="num">4</td>
+            <td class="num">6</td>
+          </tr>
+        </tbody>
+      </table>
+      <p class="muted" style="font-size:var(--t-sm)">4 of 4 Incidents shown. INC-0030 is closed and read-only; its Retention Period is 2 years.</p>
+    </main>
+
+    <aside class="aside" aria-labelledby="new-h">
+      <div class="section-head"><h2 id="new-h">New Incident</h2></div>
+      <form class="section" novalidate>
+        <div class="field">
+          <label for="f-title">Title</label>
+          <input class="input" id="f-title" type="text" aria-invalid="true" aria-describedby="f-title-err" placeholder="Short name for the investigation">
+          <span class="error" id="f-title-err"><svg aria-hidden="true" style="width:12px;height:12px;vertical-align:-1px;margin-right:4px"><use href="assets/symbols.svg#i-warn"/></svg>Title is required</span>
+        </div>
+        <div class="field">
+          <label for="f-sum">Summary</label>
+          <textarea class="textarea" id="f-sum" placeholder="What was reported, and by whom"></textarea>
+        </div>
+        <fieldset class="section" style="border:0;padding:0;margin:0;min-width:0">
+          <legend class="label" style="padding:0;margin-bottom:var(--u)">Initial members</legend>
+          <div class="member-row">
+            <input class="input" type="text" value="j.okafor" aria-label="Member 1" readonly>
+            <select class="select" aria-label="Role of member 1"><option>Lead</option><option>Analyst</option><option>Viewer</option></select>
+            <span></span>
+          </div>
+          <div class="member-row">
+            <input class="input" type="text" placeholder="Member" aria-label="Member 2">
+            <select class="select" aria-label="Role of member 2"><option>Analyst</option><option>Lead</option><option>Viewer</option></select>
+            <button class="btn" type="button" aria-label="Remove member 2"><svg aria-hidden="true"><use href="assets/symbols.svg#i-x"/></svg></button>
+          </div>
+          <div><button class="btn btn--quiet btn--sm" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add member</button></div>
+          <span class="muted" style="font-size:var(--t-xs)">You are added as Lead. Agents get tokens after creation.</span>
+        </fieldset>
+        <div class="field">
+          <label for="f-ret">Retention Period</label>
+          <select class="select" id="f-ret" disabled aria-describedby="f-ret-hint"><option>Not set</option></select>
+          <span class="hint" id="f-ret-hint">Set by a Lead after close.</span>
+        </div>
+        <div style="display:flex;gap:calc(var(--u)*2)">
+          <button class="btn btn--primary" type="submit">Create Incident</button>
+          <button class="btn" type="reset">Clear</button>
+        </div>
+      </form>
+      <p class="muted" style="font-size:var(--t-xs)">New Incidents start with Incident Status <span class="status status--open" style="vertical-align:middle">open</span>. Admins see no Incident unless added as a member.</p>
+    </aside>
+  </div>
+
+  <footer class="status-line" aria-live="polite"><b>INC-0031</b><span>Finance file-server intrusion</span><span>contained since 2026-11-30 11:05 UTC</span><span class="end">4 Incidents · 1 error in form</span></footer>
+</div>
+<span class="mock-id">SCR-INC-LIST</span>
+</body>
+</html>

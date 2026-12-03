@@ -1,0 +1,556 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-03T00:00:00+00:00",
+  "title": "Design System: imladris",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Night Chart",
+        "tonalRamp": [
+          "#1c2531",
+          "#2d435d",
+          "#3a608d",
+          "#477dbd",
+          "#7b9dc7",
+          "#aabdd5",
+          "#ced8e3",
+          "#eff2f5"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Raised Panel",
+        "tonalRamp": [
+          "#1d2530",
+          "#30435a",
+          "#3f6088",
+          "#4e7db6",
+          "#7f9dc2",
+          "#acbdd2",
+          "#cfd8e2",
+          "#f0f2f5"
+        ]
+      },
+      "panel-2": {
+        "role": "neutral",
+        "displayName": "Panel Lift",
+        "tonalRamp": [
+          "#1d252f",
+          "#314359",
+          "#416086",
+          "#507eb4",
+          "#819ec1",
+          "#adbed1",
+          "#d0d8e2",
+          "#f0f2f5"
+        ]
+      },
+      "inset": {
+        "role": "neutral",
+        "displayName": "Well",
+        "tonalRamp": [
+          "#1b2631",
+          "#2d435d",
+          "#3a618d",
+          "#467fbe",
+          "#7a9ec7",
+          "#aabed5",
+          "#ced8e4",
+          "#eff2f5"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Chart Paper",
+        "tonalRamp": [
+          "#2c2821",
+          "#514939",
+          "#786b4f",
+          "#a08d65",
+          "#b4a88e",
+          "#cac3b5",
+          "#dedbd3",
+          "#f4f3f1"
+        ]
+      },
+      "text-strong": {
+        "role": "neutral",
+        "displayName": "Bright Paper",
+        "tonalRamp": [
+          "#2f291e",
+          "#584b31",
+          "#856f42",
+          "#b29252",
+          "#c0ab81",
+          "#d1c5ae",
+          "#e1dcd0",
+          "#f5f3f0"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Faded Pencil",
+        "tonalRamp": [
+          "#242629",
+          "#40454a",
+          "#5a636c",
+          "#75818f",
+          "#98a0a9",
+          "#bbbfc4",
+          "#d6d9db",
+          "#f2f2f3"
+        ]
+      },
+      "action": {
+        "role": "primary",
+        "displayName": "Lantern Amber",
+        "tonalRamp": [
+          "#382a15",
+          "#6c4e1d",
+          "#a8731f",
+          "#e49821",
+          "#e0af62",
+          "#e2c79c",
+          "#eaddc7",
+          "#f7f3ee"
+        ]
+      },
+      "action-hover": {
+        "role": "primary",
+        "displayName": "Bright Lantern",
+        "tonalRamp": [
+          "#392b13",
+          "#70501a",
+          "#ae7619",
+          "#ec9d18",
+          "#e5b25c",
+          "#e6c999",
+          "#ecdec6",
+          "#f7f4ed"
+        ]
+      },
+      "supports": {
+        "role": "secondary",
+        "displayName": "Chart Teal",
+        "tonalRamp": [
+          "#202c2d",
+          "#365254",
+          "#4a797d",
+          "#5ea2a7",
+          "#89b5b8",
+          "#b2cbcc",
+          "#d2dedf",
+          "#f1f4f4"
+        ]
+      },
+      "refutes": {
+        "role": "secondary",
+        "displayName": "Chart Red",
+        "tonalRamp": [
+          "#371916",
+          "#6a2720",
+          "#a43023",
+          "#de3926",
+          "#dc7165",
+          "#e1a59e",
+          "#e9ccc8",
+          "#f7efee"
+        ]
+      },
+      "proposed": {
+        "role": "secondary",
+        "displayName": "Pencil Lavender",
+        "tonalRamp": [
+          "#231d2f",
+          "#3f3159",
+          "#584186",
+          "#7251b3",
+          "#9781c0",
+          "#baaed1",
+          "#d6d0e2",
+          "#f2f0f5"
+        ]
+      },
+      "warn": {
+        "role": "secondary",
+        "displayName": "Chart Blue",
+        "tonalRamp": [
+          "#1b2432",
+          "#243c60",
+          "#2a5492",
+          "#2b6aca",
+          "#528be0",
+          "#8dafe2",
+          "#c4d3e9",
+          "#eef1f6"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline"
+      },
+      "rule-strong": {
+        "role": "neutral",
+        "displayName": "Hard Hairline"
+      },
+      "plot": {
+        "role": "neutral",
+        "displayName": "Graph Ring"
+      },
+      "action-ink": {
+        "role": "primary",
+        "displayName": "Amber Ink"
+      },
+      "supports-wash": {
+        "role": "secondary",
+        "displayName": "Teal Wash"
+      },
+      "refutes-wash": {
+        "role": "secondary",
+        "displayName": "Red Wash"
+      },
+      "proposed-wash": {
+        "role": "secondary",
+        "displayName": "Lavender Wash"
+      },
+      "ground-day": {
+        "role": "neutral",
+        "displayName": "Night Chart (day)"
+      },
+      "panel-day": {
+        "role": "neutral",
+        "displayName": "Raised Panel (day)"
+      },
+      "panel-2-day": {
+        "role": "neutral",
+        "displayName": "Panel Lift (day)"
+      },
+      "inset-day": {
+        "role": "neutral",
+        "displayName": "Well (day)"
+      },
+      "text-day": {
+        "role": "neutral",
+        "displayName": "Chart Paper (day)"
+      },
+      "text-strong-day": {
+        "role": "neutral",
+        "displayName": "Bright Paper (day)"
+      },
+      "muted-day": {
+        "role": "neutral",
+        "displayName": "Faded Pencil (day)"
+      },
+      "action-day": {
+        "role": "primary",
+        "displayName": "Lantern Amber (day)"
+      },
+      "action-hover-day": {
+        "role": "primary",
+        "displayName": "Bright Lantern (day)"
+      },
+      "supports-day": {
+        "role": "secondary",
+        "displayName": "Chart Teal (day)"
+      },
+      "refutes-day": {
+        "role": "secondary",
+        "displayName": "Chart Red (day)"
+      },
+      "proposed-day": {
+        "role": "secondary",
+        "displayName": "Pencil Lavender (day)"
+      },
+      "warn-day": {
+        "role": "secondary",
+        "displayName": "Chart Blue (day)"
+      },
+      "rule-day": {
+        "role": "neutral",
+        "displayName": "Hairline (day)"
+      },
+      "rule-strong-day": {
+        "role": "neutral",
+        "displayName": "Hard Hairline (day)"
+      },
+      "plot-day": {
+        "role": "neutral",
+        "displayName": "Graph Ring (day)"
+      },
+      "action-ink-day": {
+        "role": "primary",
+        "displayName": "Amber Ink (day)"
+      },
+      "supports-wash-day": {
+        "role": "secondary",
+        "displayName": "Teal Wash (day)"
+      },
+      "refutes-wash-day": {
+        "role": "secondary",
+        "displayName": "Red Wash (day)"
+      },
+      "proposed-wash-day": {
+        "role": "secondary",
+        "displayName": "Lavender Wash (day)"
+      }
+    },
+    "typographyMeta": {
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "imladris, lower case, rail top."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title, once per screen."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section headings and fieldset legends."
+      },
+      "title-sm": {
+        "displayName": "Title small",
+        "purpose": "Panel and subsection heads."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "All running UI text; paragraphs capped at 72ch."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Breadcrumbs, user line, secondary rows."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, column headers, fact labels; sentence case, muted."
+      },
+      "code": {
+        "displayName": "Code",
+        "purpose": "Stable record codes, never wrapped."
+      },
+      "mono-xs": {
+        "displayName": "Mono small",
+        "purpose": "Hashes, excerpts, status line, counts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 8px 24px rgba(0,0,0,.45)",
+        "purpose": "Popovers that overlay content (Columns popover)."
+      },
+      {
+        "name": "sheet",
+        "value": "0 8px 24px rgba(0,0,0,.35)",
+        "purpose": "On-screen report paper; removed in print."
+      },
+      {
+        "name": "selection-ring",
+        "value": "0 0 0 1px #e9a944",
+        "purpose": "Selected support-tree node."
+      },
+      {
+        "name": "current-ring",
+        "value": "inset 0 0 0 1px rgba(220,213,198,0.24)",
+        "purpose": "Current rail nav item."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control",
+        "value": "160ms ease-out",
+        "purpose": "Button background and border changes."
+      },
+      {
+        "name": "shimmer",
+        "value": "1.4s ease-out infinite",
+        "purpose": "Skeleton loading rows."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "none",
+        "purpose": "All animation and transition off under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "claim-table-compact",
+        "value": "max-width: 1359px",
+        "purpose": "Claim tables drop secondary columns: sha256 on Finding Citations tables; Kind and Import on SCR-REVIEW."
+      }
+    ],
+    "focusRing": "2px solid action, 2px offset",
+    "fonts": {
+      "files": [
+        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-next-latin.woff2",
+        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-next-latin-ext.woff2",
+        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-mono-latin.woff2",
+        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-mono-latin-ext.woff2"
+      ],
+      "weights": "200 800 variable"
+    },
+    "icons": {
+      "sprite": "docs/design/mockups/assets/symbols.svg",
+      "sortIndicator": "i-sort-asc / i-sort-desc path data as a 12px currentColor CSS mask on th[aria-sort]"
+    },
+    "positioning": "main and aside are position: relative so popovers anchor to their scrolling region."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one amber action per view, top of the main area.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Accept Finding</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:hover{background:#1a2a3d;border-color:#9aa3ad}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-btn-primary{background:#e9a944;border-color:#e9a944;color:#1b1204}.ds-btn-primary:hover{background:#f3bd62;border-color:#f3bd62}"
+    },
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Bordered secondary action.",
+      "html": "<button class=\"ds-btn\">Add Citation</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:hover{background:#1a2a3d;border-color:#9aa3ad}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Recoverable destructive action such as Reject or Roll back Import.",
+      "html": "<button class=\"ds-btn ds-btn-danger\">Reject</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:hover{background:#1a2a3d;border-color:#9aa3ad}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-btn-danger{border-color:#ea7a6d;color:#ea7a6d}.ds-btn-danger:hover{background:rgba(212,87,74,.14);border-color:#ea7a6d}"
+    },
+    {
+      "name": "Purge Button",
+      "kind": "button",
+      "refersTo": "button-purge",
+      "description": "The one irreversible hard delete: filled red, Admin only, enabled only once the typed record code matches.",
+      "html": "<button class=\"ds-btn ds-btn-purge\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>Purge INC-0019</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-btn-purge{background:#ea7a6d;border-color:#ea7a6d;color:#0c1622}.ds-btn-purge:hover{background:rgba(212,87,74,.14);color:#ea7a6d;border-color:#ea7a6d}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "32px well-coloured input with label above.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Record code</span><input class=\"ds-input\" placeholder=\"EV-014\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;width:240px;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;}.ds-label{font-size:.75rem;font-weight:700;color:#9aa3ad}.ds-input{height:32px;padding:0 12px;background:#09111a;color:#f1ebdf;border:1px solid rgba(220,213,198,.24);border-radius:3px;font:inherit;font-size:.875rem}.ds-input::placeholder{color:#9aa3ad}.ds-input:hover{border-color:#9aa3ad}.ds-input:focus-visible{outline:2px solid #e9a944;outline-offset:2px}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-pressed",
+      "description": "Active filter chip with facet, bold value and remove icon.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\" aria-label=\"Remove filter Review State: accepted\">Review State: <b>accepted</b> <span class=\"ds-x\"><svg viewBox=\"0 0 24 24\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></span></button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid rgba(220,213,198,.24);border-radius:13px;font-size:.75rem;color:#dcd5c6;background:transparent;cursor:pointer;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;}.ds-chip[aria-pressed=true]{background:#1a2a3d;color:#f1ebdf;border-color:#dcd5c6}.ds-chip b{color:#f1ebdf}.ds-x{color:#9aa3ad;display:inline-flex}.ds-chip:focus-visible{outline:2px solid #e9a944;outline-offset:2px}"
+    },
+    {
+      "name": "Rail Navigation",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Incident nav with current item and the proposed-count pill.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\">Findings</a><a href=\"#\" aria-current=\"page\">Timeline</a><a href=\"#\">Review queue <span class=\"ds-count\">6</span></a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:208px;padding:8px;background:#142131;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-size:.875rem}.ds-nav a{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:3px;color:#dcd5c6;text-decoration:none}.ds-nav a:hover{background:#1a2a3d;color:#f1ebdf}.ds-nav a[aria-current=page]{background:#1a2a3d;color:#f1ebdf;font-weight:700;box-shadow:inset 0 0 0 1px rgba(220,213,198,.24)}.ds-nav a:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-count{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;letter-spacing:-0.04em;font-size:.75rem;min-width:22px;padding:0 6px;border-radius:10px;background:rgba(184,167,217,.12);color:#b8a7d9;border:1px dashed #b8a7d9;text-align:center}"
+    },
+    {
+      "name": "Domain Marks",
+      "kind": "custom",
+      "refersTo": "review-proposed",
+      "description": "Plotting-symbol state glyphs, always with a word.",
+      "html": "<div class=\"ds-marks\"><span class=\"ds-mark\" style=\"color:#5fa3a8\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"8\" cy=\"8\" r=\"1.75\" fill=\"currentColor\"/></svg>Supported</span><span class=\"ds-mark\" style=\"color:#7fa8e8\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M2 10a6 6 0 0 1 12 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M1 10h14\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>unsupported</span><span class=\"ds-mark\" style=\"color:#ea7a6d\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M8 2.5 14 13.5H2Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/></svg>refuted</span><span class=\"ds-mark\" style=\"color:#b8a7d9\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"2.5 2.2\"/></svg>proposed</span><span class=\"ds-review\">proposed</span></div>",
+      "css": ".ds-marks{display:flex;gap:16px;align-items:center;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-size:.8125rem}.ds-mark{display:inline-flex;align-items:center;gap:6px}.ds-review{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font-size:.75rem;font-weight:700;border:1px dashed #b8a7d9;color:#b8a7d9;background:rgba(184,167,217,.12)}"
+    },
+    {
+      "name": "Support Tree",
+      "kind": "custom",
+      "refersTo": "panel",
+      "description": "Signature: Citations followed down to Evidence, each branch closed by an end marker.",
+      "html": "<ul class=\"ds-tree\"><li><span class=\"ds-node ds-root\"><span class=\"ds-kind\">Finding</span> <b class=\"ds-code\">FD-007</b><span class=\"ds-lbl\">rclone exfiltration from fs-fin-01</span></span><ul><li><span class=\"ds-node\"><span class=\"ds-kind\">Evidence</span> <b class=\"ds-code\">EV-031</b><span class=\"ds-lbl\">Sysmon EVTX export</span></span><div class=\"ds-end\" style=\"color:#5fa3a8\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"8\" cy=\"8\" r=\"1.75\" fill=\"currentColor\"/></svg>ends in Evidence</div></li><li class=\"is-proposed\"><span class=\"ds-node ds-prop\"><span class=\"ds-kind\">Event</span> <b class=\"ds-code\">EVT-113</b><span class=\"ds-lbl\">Outbound transfer</span></span><div class=\"ds-end\" style=\"color:#b8a7d9\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"2.5 2.2\"/></svg>proposed link</div></li></ul></li></ul>",
+      "css": ".ds-tree,.ds-tree ul{list-style:none;margin:0;padding:0;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-size:.875rem;color:#dcd5c6;width:320px}.ds-tree ul{margin-left:12px;padding-left:16px}.ds-tree li{position:relative;padding:4px 0}.ds-tree ul>li::before{content:'';position:absolute;left:-16px;top:0;bottom:0;border-left:1px solid #9aa3ad}.ds-tree ul>li:last-child::before{bottom:auto;height:20px}.ds-tree ul>li::after{content:'';position:absolute;left:-16px;top:20px;width:12px;border-top:1px solid #9aa3ad}.ds-tree li.is-proposed::after{border-top-style:dashed;border-color:#b8a7d9}.ds-node{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 8px;border:1px solid rgba(220,213,198,.12);border-radius:3px;background:#09111a}.ds-node:hover{border-color:rgba(220,213,198,.24)}.ds-prop{border-style:dashed;border-color:#b8a7d9;background:rgba(184,167,217,.12)}.ds-root{border-color:#e9a944;box-shadow:0 0 0 1px #e9a944;background:#1a2a3d}.ds-root .ds-lbl{color:#f1ebdf;font-weight:700}.ds-kind{font-size:.75rem;color:#9aa3ad}.ds-code{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;letter-spacing:-0.04em;color:#f1ebdf}.ds-lbl{flex-basis:100%;font-size:.8125rem}.ds-end{display:flex;align-items:center;gap:6px;margin:4px 0 0 8px;font-size:.75rem;font-weight:700}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Night Watch",
+    "overview": "**Creative North Star: \"Night Watch\"**\n\nimladris is a navigator's chart table at night. The ground is dark chart blue, text is warm chart paper, and every claim is traced like a position: a Finding's Citations are followed down a plain support tree until each branch ends in Evidence, marked with a fix (circle and dot), or does not, marked with an open dead-reckoning half-circle. Refutation is a cocked-hat triangle; a `proposed` claim is a dashed ring. These plotting marks are the system's signature and always travel with a word.\n\nScreens are dense, calm and keyboard-first, built for hours in a dim incident room. One shell holds everything: left rail, top bar, main work area, an optional 380px right panel for the support tree or Export panel, and a live monospace status line along the bottom. Amber is reserved for what can be acted on; teal, red, lavender and chart blue carry Stance, Review State and support state. Depth is tonal (ground, panel, inset), separated by pencil-weight hairlines, not shadows.\n\nNight is the default theme. A light \"day\" theme exists for daytime work and is what the Incident Report and Timeline export render in, because they print.",
+    "keyCharacteristics": [
+      "Night-adapted dark default, warm paper text, light theme for day and print.",
+      "Amber on actionable elements only; state colour always paired with a glyph and a word.",
+      "Plotting-symbol state glyphs (fix, dead reckoning, cocked hat, dashed ring) drawn in SVG.",
+      "Stable record codes (EV-014, HO-003, FD-007) in bold mono wherever a record is named.",
+      "Times, hashes and counts in tabular mono, right-aligned, including time columns.",
+      "4px grid; 32px controls; 40px table rows; hairline rules for structure."
+    ],
+    "rules": [
+      {
+        "name": "The Lantern Rule",
+        "body": "Amber marks only what the user can act on: primary buttons, links, focus, selection, form-control accents. A static label, decoration or warning is never amber; caution is chart blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Red Hand Rule",
+        "body": "A destructive action is chart red, never amber: amber invites action, red warns about it. Reversible or recoverable destruction (Reject, Roll back Import, revoke) is the outlined Danger button. The filled red Purge button is reserved for the one irreversible hard delete, sits apart from the main work column, and stays disabled until the user types the record code exactly, with the reason stated beside it.",
+        "section": "colors"
+      },
+      {
+        "name": "The Glyph-and-Word Rule",
+        "body": "Stance, Review State, Verdict and support state each render as glyph + word in their hue. Colour is the third signal, never the only one.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dashed Means Unchecked Rule",
+        "body": "A dashed border, dashed edge or dashed ring means `proposed`. Solid lines mean accepted or system-owned. A dashed outline in chart blue (Restricted Evidence) or `rule-strong` (empty state, drop zone, time gap) marks absence, never acceptance.",
+        "section": "colors"
+      },
+      {
+        "name": "The Copyable-Is-Mono Rule",
+        "body": "If an analyst might copy, compare or sort it (record code, hash, timestamp, count, account, path), it is mono with tabular figures; numbers and time columns in tables are right-aligned, header included.",
+        "section": "typography"
+      },
+      {
+        "name": "The Code-On-The-Title Rule",
+        "body": "A record screen's h1 leads with the record's code in bold mono (`FD-007 Initial access was via…`). There is no separate id line or kicker above or below the title.",
+        "section": "typography"
+      },
+      {
+        "name": "The Sentence Case Rule",
+        "body": "Labels and headers are sentence case. The only text transform in the system is the lowercase Incident Status token, which matches the stored value.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Shell Rule",
+        "body": "Every Incident screen uses the same rail, top bar and status line. The status line always reads out the record under the pointer or in focus, in mono.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat Until It Floats Rule",
+        "body": "Panels, cards, tables and callouts never take a drop shadow. Only an element that overlays other content gets Float.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do pair every state colour with its SVG glyph and a word (The Glyph-and-Word Rule).",
+      "Do keep amber for actionable elements only, one primary button per view (The Lantern Rule).",
+      "Do render record codes in bold mono text-strong, and times, hashes and counts in tabular mono, right-aligned in tables.",
+      "Do use dashed lines to mean `proposed` and nothing else in lavender.",
+      "Do build depth from ground, panel and inset with 1px hairlines; reserve Float for overlays.",
+      "Do draw icons and state glyphs from `assets/symbols.svg`: 1.75-stroke UI icons on 24px, 1.5-stroke plotting marks on 16px.",
+      "Do show support as the plain tree; follow Citations until they end in Evidence.",
+      "Do use chart blue (`warn`) for caution and incompleteness; keep amber for actions.",
+      "Do put a record's mono code on its h1 line.",
+      "Do render printable surfaces (report, Timeline export) in the day theme.",
+      "Do make destructive actions red: outlined Danger for recoverable ones, filled Purge only for the irreversible hard delete behind typed confirmation (The Red Hand Rule)."
+    ],
+    "donts": [
+      "Don't show Stance, Review State, Verdict or support state by colour alone.",
+      "Don't use amber for decoration, headings or static labels.",
+      "Don't draw the support chain as a bearing plot or radial diagram; it was rejected as hard to read and removed from every screen.",
+      "Don't put a drop shadow on a resting panel, card, table or callout, and don't nest panels.",
+      "Don't put a kicker, eyebrow or id line above or below a page title; the code goes on the h1 line and labels are sentence case.",
+      "Don't use Unicode characters as icons; use the SVG symbols.",
+      "Don't set `action-day` text on `panel-2-day`; it falls below 4.5:1 (4.32).",
+      "Don't use amber for warnings, Restricted Evidence or unsupported state.",
+      "Don't colour a destructive action amber, and don't fill a red button for anything short of Purge.",
+      "Don't load fonts, icons or scripts from external hosts; everything is self-hosted."
+    ]
+  }
+}
