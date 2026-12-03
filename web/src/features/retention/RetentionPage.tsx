@@ -349,6 +349,7 @@ export function RetentionPage() {
   const selected =
     rows.find((r) => r.code === picked && r.purge !== "purged")?.code ??
     rows.find((r) => r.purge === "eligible")?.code;
+  const { data: preview } = usePreview(selected);
   const count = (state: ClosedIncident["purge"]) =>
     (overview?.closed ?? []).filter((r) => r.purge === state).length;
 
@@ -388,6 +389,14 @@ export function RetentionPage() {
           overview ? (
             <>
               {selected && <b>{selected}</b>}
+              {preview && (
+                <>
+                  <span>{preview.eligible ? "eligible for Purge" : "not yet eligible"}</span>
+                  <span>
+                    {preview.evidence_items} Evidence, {formatSize(preview.evidence_bytes)}
+                  </span>
+                </>
+              )}
               <span className="end">
                 {count("eligible")} eligible · {count("not_yet")} not yet · {count("purged")} purged
               </span>
