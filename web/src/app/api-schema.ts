@@ -1294,7 +1294,7 @@ export interface components {
             reason: string;
             /** Relied On By */
             relied_on_by: components["schemas"]["ReliantFinding"][];
-            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             /** Reviewed At */
             reviewed_at: string | null;
             /** Reviewed By */
@@ -1325,7 +1325,7 @@ export interface components {
              * Format: date-time
              */
             proposed_at: string;
-            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             support: components["schemas"]["SupportState"];
         };
         /** ClientConfig */
@@ -1480,7 +1480,7 @@ export interface components {
              * @description As the source clock recorded it, no skew
              */
             recorded_time: string;
-            review_state: components["schemas"]["imladris__server__features__events__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             skew: components["schemas"]["SkewOut"] | null;
             /** Source Zone */
             source_zone: string;
@@ -1579,7 +1579,7 @@ export interface components {
              * @description As the source clock recorded it, no skew
              */
             recorded_time: string;
-            review_state: components["schemas"]["imladris__server__features__events__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             skew: components["schemas"]["SkewOut"] | null;
             /** Source Zone */
             source_zone: string;
@@ -1611,7 +1611,7 @@ export interface components {
             original_timestamp?: string | null;
             precision?: components["schemas"]["Precision"] | null;
             /** @description Lead only; a human decides proposed claims */
-            review_state?: components["schemas"]["ReviewState-Input"] | null;
+            review_state?: components["schemas"]["ReviewState"] | null;
             /** Source Zone */
             source_zone?: string | null;
             /** Threat Actors */
@@ -1749,7 +1749,7 @@ export interface components {
         ExportIn: {
             /** Columns */
             columns?: string[];
-            filters?: components["schemas"]["TimelineFilter-Input"];
+            filters?: components["schemas"]["TimelineFilter"];
             format: components["schemas"]["ExportFormat"];
             /**
              * Include Citations
@@ -1889,7 +1889,7 @@ export interface components {
              */
             restricted: boolean;
             /** @description Of the cited claim; Evidence is always accepted */
-            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             /** Sha256 */
             sha256: string | null;
             stance: components["schemas"]["Stance"];
@@ -1929,7 +1929,7 @@ export interface components {
             narrative: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
-            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -1991,7 +1991,7 @@ export interface components {
             created_by: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
-            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -2039,7 +2039,7 @@ export interface components {
             /** Description */
             description: string;
             /** @description `proposed` edges are drawn dashed */
-            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             /** Source */
             source: string;
             /** Start Time */
@@ -2570,7 +2570,7 @@ export interface components {
             created_by: string;
             /** Description */
             description: string;
-            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
+            review_state: components["schemas"]["ReviewState"];
             source: components["schemas"]["RelationshipRef"];
             /** Start Time */
             start_time: string | null;
@@ -2694,7 +2694,7 @@ export interface components {
          * ReviewState
          * @enum {string}
          */
-        "ReviewState-Input": "proposed" | "accepted" | "rejected";
+        ReviewState: "accepted" | "proposed" | "rejected";
         /**
          * Role
          * @enum {string}
@@ -2708,7 +2708,7 @@ export interface components {
         SavedFilterIn: {
             /** Columns */
             columns?: string[];
-            filters?: components["schemas"]["TimelineFilter-Input"];
+            filters?: components["schemas"]["TimelineFilter"];
             /** Name */
             name: string;
         };
@@ -2716,7 +2716,7 @@ export interface components {
         SavedFilterOut: {
             /** Columns */
             columns: string[];
-            filters: components["schemas"]["TimelineFilter-Output"];
+            filters: components["schemas"]["TimelineFilter"];
             /**
              * Id
              * Format: uuid
@@ -2869,7 +2869,7 @@ export interface components {
          */
         SupportState: "supported" | "unsupported" | "refuted";
         /** TimelineFilter */
-        "TimelineFilter-Input": {
+        TimelineFilter: {
             /**
              * Attack Pattern
              * @default
@@ -2895,55 +2895,7 @@ export interface components {
              */
             observation?: string[];
             /** Review State */
-            review_state?: components["schemas"]["ReviewState-Input"][];
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-            /**
-             * Threat Actor
-             * @default
-             */
-            threat_actor: string;
-            /**
-             * Time From
-             * @description Skew-applied, UTC
-             */
-            time_from?: string | null;
-            /** Time To */
-            time_to?: string | null;
-            /** User Account */
-            user_account?: string[];
-        };
-        /** TimelineFilter */
-        "TimelineFilter-Output": {
-            /**
-             * Attack Pattern
-             * @default
-             */
-            attack_pattern: string;
-            /**
-             * Author
-             * @default
-             */
-            author: string;
-            /**
-             * Citations
-             * @default all
-             * @enum {string}
-             */
-            citations: "all" | "cites" | "without";
-            /** Host */
-            host?: string[];
-            kind?: components["schemas"]["EventKind"] | null;
-            /**
-             * Observation
-             * @description Linked to any of these Observations
-             */
-            observation?: string[];
-            /** Review State */
-            review_state?: components["schemas"]["imladris__server__features__events__models__ReviewState"][];
+            review_state?: components["schemas"]["ReviewState"][];
             /**
              * Text
              * @default
@@ -3112,16 +3064,6 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
-        /**
-         * ReviewState
-         * @enum {string}
-         */
-        imladris__server__features__events__models__ReviewState: "proposed" | "accepted" | "rejected";
-        /**
-         * ReviewState
-         * @enum {string}
-         */
-        imladris__server__features__review__models__ReviewState: "accepted" | "proposed" | "rejected";
     };
     responses: never;
     parameters: never;
@@ -5185,7 +5127,7 @@ export interface operations {
         parameters: {
             query?: {
                 columns?: string[] | null;
-                review_state?: components["schemas"]["ReviewState-Input"][] | null;
+                review_state?: components["schemas"]["ReviewState"][] | null;
                 host?: string[] | null;
                 user_account?: string[] | null;
                 from?: string | null;

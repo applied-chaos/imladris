@@ -19,7 +19,6 @@ from imladris.server.features.events.models import (
     ClockSkew,
     Event,
     EventKind,
-    ReviewState,
     SavedFilter,
     TimelineExport,
 )
@@ -53,6 +52,7 @@ from imladris.server.features.evidence.api import _named
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.audit_masks import audit_mask
 from imladris.server.features.incidents.models import Role
+from imladris.server.features.review.models import ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["events"])
 

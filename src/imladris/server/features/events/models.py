@@ -9,6 +9,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from imladris.server.audit import Record, utcnow
 from imladris.server.db import Base, text_enum, uuid_pk
+from imladris.server.features.review.models import ReviewState
 
 
 class EventKind(enum.StrEnum):
@@ -24,12 +25,6 @@ class Precision(enum.StrEnum):
     MINUTE = "minute"
     HOUR = "hour"
     DAY = "day"
-
-
-class ReviewState(enum.StrEnum):
-    PROPOSED = "proposed"
-    ACCEPTED = "accepted"
-    REJECTED = "rejected"
 
 
 class RefType(enum.StrEnum):

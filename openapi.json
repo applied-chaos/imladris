@@ -497,7 +497,7 @@
             "type": "array"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__review__models__ReviewState"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "reviewed_at": {
             "anyOf": [
@@ -604,7 +604,7 @@
             "type": "string"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__review__models__ReviewState"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "support": {
             "$ref": "#/components/schemas/SupportState"
@@ -941,7 +941,7 @@
             "type": "string"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__events__models__ReviewState"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "skew": {
             "anyOf": [
@@ -1193,7 +1193,7 @@
             "type": "string"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__events__models__ReviewState"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "skew": {
             "anyOf": [
@@ -1353,7 +1353,7 @@
           "review_state": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ReviewState-Input"
+                "$ref": "#/components/schemas/ReviewState"
               },
               {
                 "type": "null"
@@ -1708,7 +1708,7 @@
             "type": "array"
           },
           "filters": {
-            "$ref": "#/components/schemas/TimelineFilter-Input"
+            "$ref": "#/components/schemas/TimelineFilter"
           },
           "format": {
             "$ref": "#/components/schemas/ExportFormat"
@@ -1964,7 +1964,7 @@
             "type": "boolean"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__review__models__ReviewState",
+            "$ref": "#/components/schemas/ReviewState",
             "description": "Of the cited claim; Evidence is always accepted"
           },
           "sha256": {
@@ -2106,7 +2106,7 @@
             "type": "array"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__review__models__ReviewState"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "state": {
             "$ref": "#/components/schemas/SupportState"
@@ -2310,7 +2310,7 @@
             "type": "array"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__review__models__ReviewState"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "state": {
             "$ref": "#/components/schemas/SupportState"
@@ -2453,7 +2453,7 @@
             "type": "string"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__review__models__ReviewState",
+            "$ref": "#/components/schemas/ReviewState",
             "description": "`proposed` edges are drawn dashed"
           },
           "source": {
@@ -3859,7 +3859,7 @@
             "type": "string"
           },
           "review_state": {
-            "$ref": "#/components/schemas/imladris__server__features__review__models__ReviewState"
+            "$ref": "#/components/schemas/ReviewState"
           },
           "source": {
             "$ref": "#/components/schemas/RelationshipRef"
@@ -4161,10 +4161,10 @@
         "title": "ReviewKind",
         "type": "string"
       },
-      "ReviewState-Input": {
+      "ReviewState": {
         "enum": [
-          "proposed",
           "accepted",
+          "proposed",
           "rejected"
         ],
         "title": "ReviewState",
@@ -4201,7 +4201,7 @@
             "type": "array"
           },
           "filters": {
-            "$ref": "#/components/schemas/TimelineFilter-Input"
+            "$ref": "#/components/schemas/TimelineFilter"
           },
           "name": {
             "maxLength": 100,
@@ -4226,7 +4226,7 @@
             "type": "array"
           },
           "filters": {
-            "$ref": "#/components/schemas/TimelineFilter-Output"
+            "$ref": "#/components/schemas/TimelineFilter"
           },
           "id": {
             "format": "uuid",
@@ -4555,7 +4555,7 @@
         "title": "SupportState",
         "type": "string"
       },
-      "TimelineFilter-Input": {
+      "TimelineFilter": {
         "properties": {
           "attack_pattern": {
             "default": "",
@@ -4606,110 +4606,7 @@
           },
           "review_state": {
             "items": {
-              "$ref": "#/components/schemas/ReviewState-Input"
-            },
-            "title": "Review State",
-            "type": "array"
-          },
-          "text": {
-            "default": "",
-            "title": "Text",
-            "type": "string"
-          },
-          "threat_actor": {
-            "default": "",
-            "title": "Threat Actor",
-            "type": "string"
-          },
-          "time_from": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Skew-applied, UTC",
-            "title": "Time From"
-          },
-          "time_to": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Time To"
-          },
-          "user_account": {
-            "items": {
-              "pattern": "^[A-Z]{2}-\\d+$",
-              "type": "string"
-            },
-            "title": "User Account",
-            "type": "array"
-          }
-        },
-        "title": "TimelineFilter",
-        "type": "object"
-      },
-      "TimelineFilter-Output": {
-        "properties": {
-          "attack_pattern": {
-            "default": "",
-            "title": "Attack Pattern",
-            "type": "string"
-          },
-          "author": {
-            "default": "",
-            "title": "Author",
-            "type": "string"
-          },
-          "citations": {
-            "default": "all",
-            "enum": [
-              "all",
-              "cites",
-              "without"
-            ],
-            "title": "Citations",
-            "type": "string"
-          },
-          "host": {
-            "items": {
-              "pattern": "^[A-Z]{2}-\\d+$",
-              "type": "string"
-            },
-            "title": "Host",
-            "type": "array"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/EventKind"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "observation": {
-            "description": "Linked to any of these Observations",
-            "items": {
-              "pattern": "^[A-Z]{2}-\\d+$",
-              "type": "string"
-            },
-            "title": "Observation",
-            "type": "array"
-          },
-          "review_state": {
-            "items": {
-              "$ref": "#/components/schemas/imladris__server__features__events__models__ReviewState"
+              "$ref": "#/components/schemas/ReviewState"
             },
             "title": "Review State",
             "type": "array"
@@ -5072,24 +4969,6 @@
         ],
         "title": "Verification",
         "type": "object"
-      },
-      "imladris__server__features__events__models__ReviewState": {
-        "enum": [
-          "proposed",
-          "accepted",
-          "rejected"
-        ],
-        "title": "ReviewState",
-        "type": "string"
-      },
-      "imladris__server__features__review__models__ReviewState": {
-        "enum": [
-          "accepted",
-          "proposed",
-          "rejected"
-        ],
-        "title": "ReviewState",
-        "type": "string"
       }
     },
     "securitySchemes": {
@@ -9131,7 +9010,7 @@
               "anyOf": [
                 {
                   "items": {
-                    "$ref": "#/components/schemas/ReviewState-Input"
+                    "$ref": "#/components/schemas/ReviewState"
                   },
                   "type": "array"
                 },
