@@ -94,3 +94,11 @@
   text-decoration: line-through;
   color: var(--muted);
 }
+
+/* findings.css styles a global .end for support chains; the facts row needs the design-system one */
+.facts--wrap .end {
+  display: block;
+  margin: 0 0 0 auto;
+  font-size: inherit;
+  font-weight: inherit;
+}

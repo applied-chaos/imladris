@@ -27,6 +27,7 @@ from imladris.server.features.imports.schemas import (
     RollbackPreview,
 )
 from imladris.server.features.imports.service import (
+    ORDER,
     REVIEW_KIND,
     as_summary,
     describe,
@@ -204,7 +205,7 @@ def preview_rollback(
     batch = _find(session, access, code)
     rows = records_of(session, [batch.id])
     made = rollback.created(rows)
-    counts = {t: n for t in RecordType if (n := sum(1 for r in made if r.record_type is t))}
+    counts = {t: n for t in ORDER if (n := sum(1 for r in made if r.record_type is t))}
     return RollbackPreview(
         code=batch.code,
         counts=counts,

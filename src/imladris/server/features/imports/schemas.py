@@ -33,6 +33,12 @@ class WarningGroup(BaseModel):
     type: RecordType
 
 
+class Duplicate(BaseModel):
+    code: str = Field(description="The Observation this Import created")
+    of: str = Field(description="The existing Observation it likely duplicates")
+    value: str
+
+
 class ImportSummary(BaseModel):
     code: str
     source: str
@@ -58,6 +64,9 @@ class ImportSummary(BaseModel):
 class ImportDetail(ImportSummary):
     counts: list[TypeCount]
     validation_warnings: list[WarningGroup]
+    duplicates: list[Duplicate] = Field(
+        description="Likely duplicates of existing Observations; open Merge to resolve"
+    )
 
 
 class ImportResult(BaseModel):

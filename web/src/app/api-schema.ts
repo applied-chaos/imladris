@@ -2251,6 +2251,21 @@ export interface components {
              */
             name: string;
         };
+        /** Duplicate */
+        Duplicate: {
+            /**
+             * Code
+             * @description The Observation this Import created
+             */
+            code: string;
+            /**
+             * Of
+             * @description The existing Observation it likely duplicates
+             */
+            of: string;
+            /** Value */
+            value: string;
+        };
         /** EventCitationOut */
         EventCitationOut: {
             /**
@@ -3132,6 +3147,11 @@ export interface components {
             counts: components["schemas"]["TypeCount"][];
             /** Created */
             created: number;
+            /**
+             * Duplicates
+             * @description Likely duplicates of existing Observations; open Merge to resolve
+             */
+            duplicates: components["schemas"]["Duplicate"][];
             /** Matched */
             matched: number;
             /**

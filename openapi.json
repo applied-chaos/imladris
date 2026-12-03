@@ -1104,6 +1104,31 @@
         "title": "DomainNameAttrs",
         "type": "object"
       },
+      "Duplicate": {
+        "properties": {
+          "code": {
+            "description": "The Observation this Import created",
+            "title": "Code",
+            "type": "string"
+          },
+          "of": {
+            "description": "The existing Observation it likely duplicates",
+            "title": "Of",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "of",
+          "value"
+        ],
+        "title": "Duplicate",
+        "type": "object"
+      },
       "EventCitationOut": {
         "properties": {
           "cited_at": {
@@ -3331,6 +3356,14 @@
             "title": "Created",
             "type": "integer"
           },
+          "duplicates": {
+            "description": "Likely duplicates of existing Observations; open Merge to resolve",
+            "items": {
+              "$ref": "#/components/schemas/Duplicate"
+            },
+            "title": "Duplicates",
+            "type": "array"
+          },
           "matched": {
             "title": "Matched",
             "type": "integer"
@@ -3409,7 +3442,8 @@
           "rolled_back_at",
           "rolled_back_by",
           "counts",
-          "validation_warnings"
+          "validation_warnings",
+          "duplicates"
         ],
         "title": "ImportDetail",
         "type": "object"

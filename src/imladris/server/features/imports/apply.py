@@ -31,11 +31,17 @@ from imladris.server.features.imports.bundle import (
     RelationshipRecord,
     VerdictRecord,
 )
-from imladris.server.features.imports.models import ImportBatch, ImportRecord, Outcome, RecordType
+from imladris.server.features.imports.models import (
+    DUPLICATE_PREFIX,
+    ImportBatch,
+    ImportRecord,
+    Outcome,
+    RecordType,
+)
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.api import record_observation, record_relationship
-from imladris.server.features.observations.lookup import find_observation
-from imladris.server.features.observations.models import Observation, Relationship
+from imladris.server.features.observations.lookup import find_observation, live
+from imladris.server.features.observations.models import Kind, Observation, Relationship
 from imladris.server.features.observations.schemas import ObservationIn, RelationshipIn
 from imladris.server.features.verdicts.api import record_verdict
 from imladris.server.features.verdicts.models import Verdict
@@ -44,6 +50,13 @@ from imladris.server.features.verdicts.schemas import VerdictIn
 _CODE = re.compile(r"^[A-Z]{2,3}-\d+$")
 _OBSERVATIONS = TypeAdapter(ObservationIn)
 _REFERENCES = ("host", "target")
+_LOOSE_KINDS = {Kind.HOST, Kind.DOMAIN_NAME, Kind.USER_ACCOUNT, Kind.IDENTITY, Kind.THREAT_ACTOR}
+
+
+def _loose(kind: str, name: str) -> str:
+    """Hosts are the same machine with or without a domain suffix."""
+    folded = name.strip().lower()
+    return folded.split(".")[0] if kind == Kind.HOST else folded
 
 
 @dataclass(frozen=True)
@@ -198,7 +211,29 @@ class Applier:
             self._note(record.id, RecordType.OBSERVATION, found.id, found.code, Outcome.MATCHED)
             return
         created = record_observation(self.session, self.incident, body)
-        self._note(record.id, RecordType.OBSERVATION, created.id, created.code, Outcome.CREATED)
+        twin = self._likely_duplicate(created)
+        self._note(
+            record.id,
+            RecordType.OBSERVATION,
+            created.id,
+            created.code,
+            Outcome.CREATED,
+            [f"{DUPLICATE_PREFIX}{twin}"] if twin else [],
+        )
+
+    def _likely_duplicate(self, new: Observation) -> str | None:
+        """Another live Observation of the same kind that names the same thing, so Merge may fit."""
+        if new.kind not in _LOOSE_KINDS:
+            return None
+        wanted = _loose(new.kind, new.name)
+        for other in self.session.scalars(
+            sa.select(Observation)
+            .where(*live(self.incident), Observation.kind == new.kind, Observation.id != new.id)
+            .order_by(Observation.code)
+        ):
+            if _loose(other.kind, other.name) == wanted:
+                return other.code
+        return None
 
     def _observation_id(self, code: str) -> uuid.UUID:
         return find_observation(self.session, self.incident, code).id

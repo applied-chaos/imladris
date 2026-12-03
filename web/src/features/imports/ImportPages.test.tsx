@@ -38,6 +38,7 @@ const BATCH: Schemas["ImportDetail"] = {
     },
   ],
   validation_warnings: [{ message: "minute precision", count: 1, type: "event" }],
+  duplicates: [{ code: "IP-019", of: "IP-014", value: "10.20.4.11" }],
 };
 
 const RECORDS: Schemas["ImportRecordsOut"] = {
@@ -121,6 +122,20 @@ describe("SCR-IMPORT Import detail", () => {
     expect(within(counts).getByText("n/a")).toBeVisible();
     expect(screen.getByRole("button", { name: "Show 1 Event" })).toBeVisible();
     expect(screen.getByText(/Warnings do not block acceptance/)).toBeVisible();
+  });
+
+  it("suggests a Merge for a likely duplicate Observation", async () => {
+    serve();
+    renderAt(`${PATH}/IM-009`);
+
+    const link = await screen.findByRole("link", { name: "Open Merge flow" });
+
+    expect(link).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/observations/IP-019/merge?into=IP-014",
+    );
+    const callout = link.closest(".callout");
+    expect(callout).toHaveTextContent("IP-019 duplicates IP-014 (10.20.4.11). Suggest Merge.");
   });
 
   it("lists records and filters them from a warning", async () => {

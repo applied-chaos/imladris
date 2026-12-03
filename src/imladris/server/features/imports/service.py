@@ -13,8 +13,15 @@ from imladris.server.features.events.models import Event
 from imladris.server.features.findings.models import Finding
 from imladris.server.features.findings.schemas import Kind
 from imladris.server.features.findings.support import NodeKey
-from imladris.server.features.imports.models import ImportBatch, ImportRecord, Outcome, RecordType
+from imladris.server.features.imports.models import (
+    DUPLICATE_PREFIX,
+    ImportBatch,
+    ImportRecord,
+    Outcome,
+    RecordType,
+)
 from imladris.server.features.imports.schemas import (
+    Duplicate,
     ImportDetail,
     ImportRecordOut,
     ImportSummary,
@@ -42,7 +49,13 @@ REVIEW_KIND: dict[RecordType, ReviewKind] = {
     RecordType.FINDING: ReviewKind.FINDING,
     RecordType.VERDICT: ReviewKind.VERDICT,
 }
-ORDER = list(RecordType)
+ORDER = [
+    RecordType.OBSERVATION,
+    RecordType.EVENT,
+    RecordType.RELATIONSHIP,
+    RecordType.FINDING,
+    RecordType.VERDICT,
+]
 _NODE_KIND: dict[RecordType, Kind] = {
     RecordType.RELATIONSHIP: "relationship",
     RecordType.EVENT: "event",
@@ -233,8 +246,18 @@ def summaries(session: Session, batches: list[ImportBatch]) -> list[ImportDetail
                 )
             )
         warned: Counter[tuple[str, RecordType]] = Counter(
-            (w, r.record_type) for r in mine for w in r.warnings
+            (w, r.record_type)
+            for r in mine
+            for w in r.warnings
+            if not w.startswith(DUPLICATE_PREFIX)
         )
+        twins = [
+            (r, w.removeprefix(DUPLICATE_PREFIX))
+            for r in mine
+            for w in r.warnings
+            if w.startswith(DUPLICATE_PREFIX)
+        ]
+        values = describe(session, [r for r, _ in twins])
         author, kind, issuer = people[b.created_by]
         proposed = any(
             states[r.record_id] is ReviewState.PROPOSED
@@ -255,10 +278,14 @@ def summaries(session: Session, batches: list[ImportBatch]) -> list[ImportDetail
                 records=len(mine),
                 created=sum(c.created for c in counts),
                 matched=sum(c.matched for c in counts),
-                warnings=sum(warned.values()),
+                warnings=sum(warned.values()) + len(twins),
                 rolled_back_at=b.rolled_back_at,
                 rolled_back_by=people[b.rolled_back_by][0] if b.rolled_back_by else None,
                 counts=counts,
+                duplicates=[
+                    Duplicate(code=r.code, of=of, value=values.get(r.record_id, ""))
+                    for r, of in twins
+                ],
                 validation_warnings=[
                     WarningGroup(message=m, count=n, type=t) for (m, t), n in sorted(warned.items())
                 ],

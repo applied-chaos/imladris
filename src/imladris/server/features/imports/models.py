@@ -9,6 +9,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from imladris.server.audit import Record
 from imladris.server.db import Base, text_enum, uuid_pk
 
+DUPLICATE_PREFIX = "duplicates "
+
 
 class RecordType(enum.StrEnum):
     OBSERVATION = "observation"

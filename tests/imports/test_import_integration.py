@@ -90,3 +90,35 @@ def test_merge_preview_carries_the_source_import_of_both_records(api: Api, incid
     assert preview["survivor"]["source_import"]["author"] == "j.okafor"
     assert preview["absorbed"]["source_import"]["code"] == "IM-002"
     assert preview["absorbed"]["source_import"]["author_kind"] == "agent"
+
+
+def test_import_warns_about_observations_that_likely_duplicate_existing_ones(
+    api: Api, incident: str
+) -> None:
+    create(api, incident, {"kind": "host", "name": "wks-fin-14"})
+    create(api, incident, {"kind": "domain_name", "name": "evil.example"})
+
+    batch = load(
+        api,
+        incident,
+        bundle(
+            host("a", "WKS-FIN-14.corp.local"),
+            host("b", "fs-fin-02"),
+            {
+                "type": "observation",
+                "id": "d",
+                "data": {"kind": "domain_name", "name": "Evil.Example."},
+            },
+        ),
+    )["batch"]
+
+    shown = listing(api, incident, f"imports/{batch['code']}")
+    assert [(d["code"], d["of"], d["value"]) for d in shown["duplicates"]] == [
+        ("HO-002", "HO-001", "WKS-FIN-14.corp.local")
+    ]
+    assert shown["warnings"] == 1
+    records = listing(api, incident, f"imports/{batch['code']}/records?warnings_only=true")
+    assert [(r["code"], r["warnings"]) for r in records["items"]] == [
+        ("HO-002", ["duplicates HO-001"])
+    ]
+    assert batch["created"] == 2

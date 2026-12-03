@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
@@ -92,6 +92,7 @@ function Counts(props: { batch: ImportDetail }) {
 
 function Warnings(props: {
   batch: ImportDetail;
+  incident: string;
   show: (type: RecordType, warning: string) => void;
 }) {
   const { batch } = props;
@@ -100,10 +101,26 @@ function Warnings(props: {
       <div className="section-head">
         <h2 id="warn-h">Validation warnings</h2>
         <span className="muted mono" style={{ marginLeft: "auto" }}>
-          {batch.validation_warnings.length}
+          {batch.validation_warnings.length + batch.duplicates.length}
         </span>
       </div>
       <div className="warns">
+        {batch.duplicates.map((d) => (
+          <div className="callout callout--warn" key={d.code}>
+            <Icon name="i-warn" style={{ color: "var(--warn)" }} />
+            <div>
+              <span className="code">{d.code}</span> duplicates <span className="code">{d.of}</span>{" "}
+              ({d.value}). Suggest Merge.
+            </div>
+            <Link
+              className="btn btn--sm"
+              to={`/incidents/${props.incident}/observations/${d.code}/merge?into=${d.of}`}
+            >
+              <Icon name="i-merge" />
+              Open Merge flow
+            </Link>
+          </div>
+        ))}
         {batch.validation_warnings.map((w) => (
           <div className="callout callout--warn" key={`${w.type}-${w.message}`}>
             <Icon name="i-warn" style={{ color: "var(--warn)" }} />
@@ -136,7 +153,7 @@ function Rollback(props: { code: string; batch: ImportDetail; onCancel: () => vo
   const ready = typed.trim() === batch.code;
   const breakdown = preview
     ? (Object.entries(preview.counts) as [RecordType, number][])
-        .map(([t, n]) => `${n} ${TYPE_PLURAL[t]}`)
+        .map(([t, n]) => `${n} ${n === 1 ? TYPE_LABEL[t] : TYPE_PLURAL[t]}`)
         .join(", ")
     : "";
   return (
@@ -423,7 +440,11 @@ function Detail(props: { code: string; batch: ImportDetail; canWrite: boolean })
         <>
           <b>{batch.code}</b>
           <span>
-            {plural(batch.records, "record")} · {plural(batch.warnings, "validation warning")}
+            {plural(batch.records, "record")} ·{" "}
+            {plural(
+              batch.validation_warnings.length + batch.duplicates.length,
+              "validation warning",
+            )}
           </span>
           <span>received {utcMinutes(batch.received_at)}</span>
           <span className="end">
@@ -525,7 +546,7 @@ function Detail(props: { code: string; batch: ImportDetail; canWrite: boolean })
 
       <div className="split">
         <Counts batch={batch} />
-        <Warnings batch={batch} show={showWarning} />
+        <Warnings batch={batch} incident={props.code} show={showWarning} />
       </div>
 
       {open && !rolledBack && (
