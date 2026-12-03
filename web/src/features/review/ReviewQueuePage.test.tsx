@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../app/http";
-import { fakeApi, incident, renderAt, reply } from "../../test/harness";
+import { fakeApi, incident, nth, renderAt, reply } from "../../test/harness";
 
 type Claim = Schemas["ClaimOut"];
 
@@ -125,6 +125,23 @@ function serve(role: Schemas["Role"] = "lead", queue = QUEUE) {
 }
 
 describe("SCR-REVIEW review queue", () => {
+  it("offers a chip per kind that has claims, with readable labels", async () => {
+    serve("lead", {
+      ...QUEUE,
+      counts: { all: 4, finding: 1, relationship: 2, verdict: 0, event: 0, reference_link: 1 },
+    });
+    renderAt("/incidents/INC-0031/review");
+
+    await screen.findByRole("heading", { name: "4 proposed claims to review" });
+    const kinds = within(screen.getByRole("group", { name: "Claim kind" }));
+    expect(kinds.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "All 4",
+      "Finding 1",
+      "Relationship 2",
+      "Reference link 1",
+    ]);
+  });
+
   it("lists proposed claims with kind, author, support, confidence and age", async () => {
     serve();
     renderAt("/incidents/INC-0031/review");
@@ -334,7 +351,7 @@ describe("SCR-REVIEW review queue", () => {
       "GET /incidents": () => [incident()],
       "GET /incidents/INC-0031": () => incident(),
       "GET /incidents/INC-0031/review": () => QUEUE,
-      "GET /incidents/INC-0031/review/FD-004": () => detail(ITEMS[0] as Claim),
+      "GET /incidents/INC-0031/review/FD-004": () => detail(nth(ITEMS, 0)),
       "POST /incidents/INC-0031/review/FD-004/accept": () =>
         reply(403, { detail: "Agents cannot review" }),
     });

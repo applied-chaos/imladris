@@ -30,6 +30,7 @@ from imladris.server.features.findings.schemas import (
     FindingPatch,
     FindingSummary,
     HistoryEntry,
+    NodeKey,
     Problem,
     SupportOut,
     SupportState,
@@ -37,7 +38,6 @@ from imladris.server.features.findings.schemas import (
 from imladris.server.features.findings.support import (
     KIND_OF,
     Graph,
-    NodeKey,
     evaluate,
     load_graph,
 )

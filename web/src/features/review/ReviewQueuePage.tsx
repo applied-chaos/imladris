@@ -6,17 +6,25 @@ import { Loading, Work } from "../../app/shell";
 import { ConfidenceBadge } from "../findings/marks";
 import { SupportTree } from "../findings/SupportChain";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
-import { type ClaimOut, useClaim, useQueue, useReviewActions } from "./api";
+import { type ClaimKind, type ClaimOut, useClaim, useQueue, useReviewActions } from "./api";
 import "./review.css";
 
 type Support = ClaimOut["support"];
 
-const KIND_LABEL: Record<string, string> = {
+const KIND_LABEL: Record<ClaimKind, string> = {
   finding: "Finding",
   relationship: "Relationship",
   verdict: "Verdict",
   event: "Event",
+  reference_link: "Reference link",
 };
+const KIND_ORDER: readonly ClaimKind[] = [
+  "finding",
+  "relationship",
+  "verdict",
+  "event",
+  "reference_link",
+];
 const SUPPORT: Record<Support, { icon: IconName; label: string }> = {
   supported: { icon: "fix", label: "Supported" },
   unsupported: { icon: "dr", label: "Unsupported" },
@@ -27,7 +35,7 @@ function age(iso: string): string {
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
 }
 
-const kindLabel = (kind: string) => KIND_LABEL[kind] ?? kind;
+const kindLabel = (kind: ClaimKind) => KIND_LABEL[kind];
 const short = (name: string) => name.replace(/^agent:/, "");
 
 function Author(props: { claim: Pick<ClaimOut, "author" | "author_kind">; full?: boolean }) {
@@ -294,7 +302,7 @@ export function ReviewQueuePage() {
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const counts = all?.counts ?? { all: 0 };
+  const counts: Record<string, number> = all?.counts ?? { all: 0 };
   const shownError =
     localError ?? (accept.error ?? reject.error ?? acceptMany.error)?.message ?? null;
 
@@ -356,15 +364,23 @@ export function ReviewQueuePage() {
             Claim kind
           </span>
           <div className="chips" role="group" aria-labelledby="kind-l">
-            {Object.entries(counts).map(([key, n]) => (
+            <button
+              className="chip"
+              type="button"
+              aria-pressed={kind === ""}
+              onClick={() => setKind("")}
+            >
+              All <span className="mono">{counts.all}</span>
+            </button>
+            {KIND_ORDER.filter((k) => (counts[k] ?? 0) > 0 || k === kind).map((k) => (
               <button
-                key={key}
+                key={k}
                 className="chip"
                 type="button"
-                aria-pressed={(key === "all" ? "" : key) === kind}
-                onClick={() => setKind(key === "all" ? "" : key)}
+                aria-pressed={k === kind}
+                onClick={() => setKind(k)}
               >
-                {key === "all" ? "All" : kindLabel(key)} <span className="mono">{n}</span>
+                {kindLabel(k)} <span className="mono">{counts[k] ?? 0}</span>
               </button>
             ))}
           </div>

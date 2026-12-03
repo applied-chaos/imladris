@@ -170,6 +170,8 @@ export interface paths {
         /**
          * Issue Token
          * @description Issue a bearer token for an Agent. The token is returned once and cannot be read again.
+         *
+         *     Any human Analyst or Lead may issue one, for Incidents where they are at least an Analyst.
          */
         post: operations["issue_token_api_incidents__incident_code__agent_tokens_post"];
         delete?: never;
@@ -191,6 +193,8 @@ export interface paths {
         /**
          * Revoke Token
          * @description Withdraw the token from this Incident; when no Incident remains it is revoked outright.
+         *
+         *     A Lead can withdraw any token; an Analyst only tokens they issued.
          */
         delete: operations["revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete"];
         options?: never;
@@ -1391,6 +1395,8 @@ export interface paths {
         /**
          * Accept Claim
          * @description Accept a proposed claim, or reverse a rejection. Agents cannot review.
+         *
+         *     Refused with 409 if the claim is not Supported, as for bulk accept.
          */
         post: operations["accept_claim_api_incidents__incident_code__review__code__accept_post"];
         delete?: never;
@@ -2201,7 +2207,7 @@ export interface components {
         };
         /**
          * ClaimType
-         * @description Kinds of record that can cite Evidence; later features add members and widen the CHECK.
+         * @description Kinds of record that can cite Evidence; the registry in `claims.py` covers every member.
          * @enum {string}
          */
         ClaimType: "relationship" | "event" | "clock_skew" | "finding" | "observation" | "verdict" | "reference_link";
@@ -4631,7 +4637,7 @@ export interface components {
         };
         /**
          * ReviewKind
-         * @description Kinds of claim that have a Review State; later features add members and widen the CHECK.
+         * @description Claim kinds with a Review State; each is also a `ClaimType` (a test pins this).
          * @enum {string}
          */
         ReviewKind: "finding" | "relationship" | "event" | "verdict" | "reference_link";

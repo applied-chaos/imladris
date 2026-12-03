@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from imladris.server.features.events.models import Event
 from imladris.server.features.events.service import event_views
 from imladris.server.features.findings.models import Finding
-from imladris.server.features.findings.support import Graph, Link, NodeKey, load_graph
+from imladris.server.features.findings.schemas import Kind
+from imladris.server.features.findings.support import Graph, Link, load_graph
 from imladris.server.features.imports.bundle import BUNDLE_VERSION, BundleIn
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.models import Incident
@@ -39,9 +40,8 @@ def _cites(graph: Graph, claim_id: uuid.UUID) -> list[dict[str, Any]]:
     ]
 
 
-def _accepted(graph: Graph, kind: str, claim_id: uuid.UUID) -> bool:
-    key: NodeKey = (kind, claim_id)  # type: ignore[assignment]
-    return graph.state(key) is ReviewState.ACCEPTED
+def _accepted(graph: Graph, kind: Kind, claim_id: uuid.UUID) -> bool:
+    return graph.state((kind, claim_id)) is ReviewState.ACCEPTED
 
 
 def build_bundle(session: Session, incident: Incident) -> BundleIn:

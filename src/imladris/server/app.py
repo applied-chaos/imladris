@@ -52,6 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         )
 
     features.load_models()
+    features.install_hooks()
     for router in features.routers():
         api.include_router(router)
     app.include_router(api)

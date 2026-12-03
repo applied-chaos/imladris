@@ -1,8 +1,8 @@
 import uuid
 
 from imladris.server.features.citations.models import Stance
-from imladris.server.features.findings.schemas import Problem
-from imladris.server.features.findings.support import Graph, Link, NodeKey, evaluate
+from imladris.server.features.findings.schemas import NodeKey, Problem, SupportState
+from imladris.server.features.findings.support import Graph, Link, evaluate
 from imladris.server.features.review.models import ReviewState
 
 
@@ -66,3 +66,45 @@ def test_only_proposed_links_leave_it_unsupported_and_say_why() -> None:
     out = evaluate(g, fd)
     assert out.supported is False
     assert {p.kind for p in out.problems} == {Problem.NO_EVIDENCE, Problem.PROPOSED}
+
+
+def refuted_graph(refuter: ReviewState) -> tuple[Graph, uuid.UUID]:
+    """FD-001 is supported by EV-001 and refuted by RL-002, which has the given Review State."""
+    fd, rl, ev = ids(3)
+    g = Graph(
+        codes={
+            ("finding", fd): "FD-001",
+            ("relationship", rl): "RL-002",
+            ("evidence", ev): "EV-001",
+        },
+        labels={},
+        links={
+            fd: [
+                Link("evidence", ev, Stance.SUPPORTS),
+                Link("relationship", rl, Stance.REFUTES),
+            ]
+        },
+        states={("relationship", rl): refuter},
+    )
+    return g, fd
+
+
+def test_accepted_refuter_outweighing_the_support_refutes() -> None:
+    g, fd = refuted_graph(ReviewState.ACCEPTED)
+    out = evaluate(g, fd)
+    assert out.state is SupportState.REFUTED
+    assert [r.code for r in out.refuted_by] == ["RL-002"]
+
+
+def test_rejected_refuter_does_not_refute() -> None:
+    g, fd = refuted_graph(ReviewState.REJECTED)
+    out = evaluate(g, fd)
+    assert out.state is SupportState.SUPPORTED
+    assert out.refuted_by == []
+
+
+def test_proposed_refuter_is_not_counted() -> None:
+    g, fd = refuted_graph(ReviewState.PROPOSED)
+    out = evaluate(g, fd)
+    assert out.state is SupportState.SUPPORTED
+    assert out.refuted_by == []

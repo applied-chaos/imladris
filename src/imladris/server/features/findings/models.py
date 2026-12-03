@@ -30,7 +30,7 @@ class Finding(Base, Record):
 
 
 class FindingLink(Base, Record):
-    """A Finding's Citation of a Relationship, an Event or another Finding."""
+    """Cites a record that is not Evidence, so `target_id` has no foreign key."""
 
     __tablename__ = "finding_link"
     __audit_incident_attr__ = "incident_id"

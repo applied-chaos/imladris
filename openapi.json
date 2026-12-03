@@ -804,7 +804,7 @@
         "type": "object"
       },
       "ClaimType": {
-        "description": "Kinds of record that can cite Evidence; later features add members and widen the CHECK.",
+        "description": "Kinds of record that can cite Evidence; the registry in `claims.py` covers every member.",
         "enum": [
           "relationship",
           "event",
@@ -7088,7 +7088,7 @@
         "type": "object"
       },
       "ReviewKind": {
-        "description": "Kinds of claim that have a Review State; later features add members and widen the CHECK.",
+        "description": "Claim kinds with a Review State; each is also a `ClaimType` (a test pins this).",
         "enum": [
           "finding",
           "relationship",
@@ -8932,7 +8932,7 @@
         ]
       },
       "post": {
-        "description": "Issue a bearer token for an Agent. The token is returned once and cannot be read again.",
+        "description": "Issue a bearer token for an Agent. The token is returned once and cannot be read again.\n\nAny human Analyst or Lead may issue one, for Incidents where they are at least an Analyst.",
         "operationId": "issue_token_api_incidents__incident_code__agent_tokens_post",
         "parameters": [
           {
@@ -8991,7 +8991,7 @@
     },
     "/api/incidents/{incident_code}/agent-tokens/{token_id}": {
       "delete": {
-        "description": "Withdraw the token from this Incident; when no Incident remains it is revoked outright.",
+        "description": "Withdraw the token from this Incident; when no Incident remains it is revoked outright.\n\nA Lead can withdraw any token; an Analyst only tokens they issued.",
         "operationId": "revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete",
         "parameters": [
           {
@@ -14018,7 +14018,7 @@
     },
     "/api/incidents/{incident_code}/review/{code}/accept": {
       "post": {
-        "description": "Accept a proposed claim, or reverse a rejection. Agents cannot review.",
+        "description": "Accept a proposed claim, or reverse a rejection. Agents cannot review.\n\nRefused with 409 if the claim is not Supported, as for bulk accept.",
         "operationId": "accept_claim_api_incidents__incident_code__review__code__accept_post",
         "parameters": [
           {

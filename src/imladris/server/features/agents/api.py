@@ -3,7 +3,7 @@ from datetime import timedelta
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path, status
+from fastapi import APIRouter, Depends, HTTPException, Path, status
 from sqlalchemy.orm import Session, aliased
 
 from imladris.server.audit import utcnow
@@ -21,13 +21,23 @@ from imladris.server.auth import (
 from imladris.server.features.agents.models import AgentTokenIncident
 from imladris.server.features.agents.schemas import TokenIssue, TokenIssued, TokenOut
 from imladris.server.features.incidents.access import (
-    AsLead,
+    AsAnalyst,
     AsViewer,
+    IncidentAccess,
     active_membership,
 )
 from imladris.server.features.incidents.models import Incident, Role
 
 router = APIRouter(prefix="/incidents/{incident_code}/agent-tokens", tags=["agents"])
+
+
+def as_issuer(access: AsAnalyst) -> IncidentAccess:
+    if access.principal.kind is PrincipalKind.AGENT:
+        raise HTTPException(403, "Agents cannot issue or revoke tokens")
+    return access
+
+
+AsIssuer = Annotated[IncidentAccess, Depends(as_issuer)]
 
 
 def _views(session: Session, token_ids: list[uuid.UUID]) -> list[TokenOut]:
@@ -93,8 +103,10 @@ def _agent_identity(session: Session, name: str) -> Principal:
 
 
 @router.post("", status_code=201)
-def issue_token(body: TokenIssue, access: AsLead, session: DbSession) -> TokenIssued:
-    """Issue a bearer token for an Agent. The token is returned once and cannot be read again."""
+def issue_token(body: TokenIssue, access: AsIssuer, session: DbSession) -> TokenIssued:
+    """Issue a bearer token for an Agent. The token is returned once and cannot be read again.
+
+    Any human Analyst or Lead may issue one, for Incidents where they are at least an Analyst."""
     now = utcnow()
     if body.expires_at <= now:
         raise HTTPException(
@@ -114,8 +126,8 @@ def issue_token(body: TokenIssue, access: AsLead, session: DbSession) -> TokenIs
         membership = active_membership(session, other, access.principal) if other else None
         if other is None or membership is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, f"Incident {code} not found")
-        if membership.role is not Role.LEAD:
-            raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires the lead role in {code}")
+        if not membership.role.at_least(Role.ANALYST):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires the analyst role in {code}")
         incidents.append(other)
     agent = _agent_identity(session, body.agent)
     token, digest = new_token()
@@ -138,9 +150,11 @@ def issue_token(body: TokenIssue, access: AsLead, session: DbSession) -> TokenIs
 
 @router.delete("/{token_id}", status_code=204)
 def revoke_token(
-    token_id: Annotated[uuid.UUID, Path()], access: AsLead, session: DbSession
+    token_id: Annotated[uuid.UUID, Path()], access: AsIssuer, session: DbSession
 ) -> None:
-    """Withdraw the token from this Incident; when no Incident remains it is revoked outright."""
+    """Withdraw the token from this Incident; when no Incident remains it is revoked outright.
+
+    A Lead can withdraw any token; an Analyst only tokens they issued."""
     link = session.scalar(
         sa.select(AgentTokenIncident)
         .join(AgentToken, AgentToken.id == AgentTokenIncident.token_id)
@@ -153,6 +167,12 @@ def revoke_token(
     )
     if link is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Token not found")
+    if access.role is not Role.LEAD and session.get_one(AgentToken, token_id).created_by != (
+        access.principal.id
+    ):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Only a Lead or the issuer can revoke this token"
+        )
     link.soft_delete()
     session.flush()
     remaining = session.scalar(

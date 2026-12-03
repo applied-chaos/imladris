@@ -75,17 +75,65 @@ def test_read_scope_alone_cannot_write(api: Api, incident: str) -> None:
     )
 
 
-def test_only_a_lead_issues_and_expiry_is_bounded(api: Api, incident: str) -> None:
+def test_analysts_issue_tokens_viewers_cannot_and_expiry_is_bounded(
+    api: Api, incident: str
+) -> None:
     body = {"agent": "agent:triage-bot", "expires_at": in_days(30)}
     url = f"/api/incidents/{incident}/agent-tokens"
 
-    assert api.as_("m.arden").post(url, json=body).status_code == 403
+    assert api.as_("r.lindqvist").post(url, json=body).status_code == 403
+    assert api.as_("m.arden").post(url, json=body).status_code == 201
     too_long = api.as_("j.okafor").post(url, json={**body, "expires_at": in_days(91)})
     assert too_long.status_code == 422
     past = api.as_("j.okafor").post(url, json={**body, "expires_at": in_days(-1)})
     assert past.status_code == 422
     bad_name = api.as_("j.okafor").post(url, json={**body, "agent": "triage bot"})
     assert bad_name.status_code == 422
+
+
+def test_an_agent_cannot_issue_tokens(api: Api, incident: str) -> None:
+    t = issue_token(api, incident)
+    agent = as_agent(api, t["token"])
+
+    denied = agent.post(
+        f"/api/incidents/{incident}/agent-tokens",
+        json={"agent": "agent:other", "expires_at": in_days(5)},
+    )
+
+    assert denied.status_code == 403
+
+
+def test_an_analyst_spans_only_incidents_where_they_are_at_least_analyst(
+    api: Api, incident: str
+) -> None:
+    def second_incident(title: str, role: str) -> dict[str, str]:
+        made = api.as_("j.okafor").post(
+            "/api/incidents",
+            json={"title": title, "members": [{"username": "m.arden", "role": role}]},
+        )
+        out: dict[str, str] = made.json()
+        return out
+
+    analyst_in = second_incident("Second", "analyst")
+    viewer_in = second_incident("Third", "viewer")
+    url = f"/api/incidents/{incident}/agent-tokens"
+    body = {"agent": "agent:triage-bot", "expires_at": in_days(30)}
+
+    ok = api.as_("m.arden").post(url, json={**body, "incidents": [analyst_in["code"]]})
+    refused = api.as_("m.arden").post(url, json={**body, "incidents": [viewer_in["code"]]})
+
+    assert ok.status_code == 201, ok.text
+    assert refused.status_code == 403
+
+
+def test_an_analyst_revokes_their_own_tokens_but_not_a_leads(api: Api, incident: str) -> None:
+    mine = issue_token(api, incident, user="m.arden", agent="agent:mine")
+    leads = issue_token(api, incident, agent="agent:leads")
+    base = f"/api/incidents/{incident}/agent-tokens"
+
+    assert api.as_("m.arden").delete(f"{base}/{leads['id']}").status_code == 403
+    assert api.as_("m.arden").delete(f"{base}/{mine['id']}").status_code == 204
+    assert api.as_("j.okafor").delete(f"{base}/{leads['id']}").status_code == 204
 
 
 def test_revoked_and_expired_tokens_stop_working(
