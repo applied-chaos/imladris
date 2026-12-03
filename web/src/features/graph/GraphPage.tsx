@@ -4,11 +4,10 @@ import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import { kindLabel } from "../observations/format";
+import { AddCitation } from "./AddCitation";
 import { type GraphEdge, type GraphNode, type GraphQuery, useGraph } from "./api";
 import { GraphCanvas, SHAPE_DEFS } from "./GraphCanvas";
 import { type LayoutName, layout } from "./layout";
-import "../observations/observations.css";
-import { AddCitation } from "./AddCitation";
 import "./graph.css";
 
 const DEPTHS = [1, 2, 3] as const;

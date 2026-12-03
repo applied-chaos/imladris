@@ -1,59 +1,61 @@
-.table th.num,
-.table td.num {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.scope-note {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-}
-.scope-note svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-.nw {
-  white-space: nowrap;
-}
-.aside {
-  padding-bottom: calc(var(--u) * 12);
-}
-.model-note {
-  margin: 0;
-  font-size: var(--t-sm);
-  color: var(--muted);
-}
-.refs,
-.tlist {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 2);
-  font-size: var(--t-sm);
-}
-.refs li,
-.tlist li {
-  display: flex;
-  gap: calc(var(--u) * 3);
-  align-items: baseline;
-}
-.detail-sec {
-  display: flex;
-  flex-direction: column;
-  gap: calc(var(--u) * 3);
-}
-.detail-sec h3 {
-  font-size: var(--t-sm);
-}
-.linkbtn {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--link, inherit);
-  text-decoration: underline;
-  cursor: pointer;
-  font: inherit;
+:where(.f-reference-data) {
+  .table th.num,
+  .table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .scope-note {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 3);
+  }
+  .scope-note svg {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .nw {
+    white-space: nowrap;
+  }
+  .aside {
+    padding-bottom: calc(var(--u) * 12);
+  }
+  .model-note {
+    margin: 0;
+    font-size: var(--t-sm);
+    color: var(--muted);
+  }
+  .refs,
+  .tlist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 2);
+    font-size: var(--t-sm);
+  }
+  .refs li,
+  .tlist li {
+    display: flex;
+    gap: calc(var(--u) * 3);
+    align-items: baseline;
+  }
+  .detail-sec {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--u) * 3);
+  }
+  .detail-sec h3 {
+    font-size: var(--t-sm);
+  }
+  .linkbtn {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--link, inherit);
+    text-decoration: underline;
+    cursor: pointer;
+    font: inherit;
+  }
 }

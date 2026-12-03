@@ -1,93 +1,95 @@
-.review-page .rule {
-  margin: 0;
-  font-size: var(--t-md);
-  color: var(--text-strong);
-}
-.review-page .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: calc(var(--u) * 4);
-}
-.review-page .filters .field {
-  min-width: 0;
-}
-.review-page .filters .select {
-  width: 168px;
-}
-.review-page .bulk {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 3);
-  padding: calc(var(--u) * 2) calc(var(--u) * 3);
-  border: 1px solid var(--rule-strong);
-  border-radius: var(--radius);
-  background: var(--panel);
-}
-.review-page .bulk .why {
-  display: inline-flex;
-  align-items: center;
-  gap: calc(var(--u) * 2);
-  font-size: var(--t-xs);
-  color: var(--warn);
-}
-.review-page .bulk .why svg {
-  width: 14px;
-  height: 14px;
-}
-.review-page .table input[type="checkbox"] {
-  accent-color: var(--action);
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-}
-.review-page .table .claim {
-  max-width: 34ch;
-  color: var(--text-strong);
-}
-.review-page .table td,
-.review-page .table th {
-  padding-inline: calc(var(--u) * 1.5);
-}
-.review-page .table tbody tr {
-  cursor: pointer;
-}
-.review-page .hints {
-  display: flex;
-  flex-wrap: wrap;
-  gap: calc(var(--u) * 3);
-  font-size: var(--t-xs);
-  color: var(--muted);
-}
-.review-page .hints span {
-  display: inline-flex;
-  gap: var(--u);
-  align-items: center;
-}
-.review-aside .reliance {
-  color: var(--warn);
-}
-.review-aside .reliance svg {
-  width: 14px;
-  height: 14px;
-  vertical-align: -2px;
-  margin-right: var(--u);
-}
-.review-aside .actions {
-  display: flex;
-  gap: calc(var(--u) * 2);
-}
-.review-aside .actions .btn {
-  flex: 1;
-  justify-content: center;
-}
-.review-aside .rule {
-  margin: 0;
-  font-size: var(--t-md);
-  color: var(--text-strong);
-}
-@media (max-width: 1359px) {
-  .review-page table[aria-label="Proposed claims"] :is(th, td):is(:nth-child(3), :nth-child(6)) {
-    display: none;
+:where(.f-review) {
+  .review-page .rule {
+    margin: 0;
+    font-size: var(--t-md);
+    color: var(--text-strong);
+  }
+  .review-page .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: calc(var(--u) * 4);
+  }
+  .review-page .filters .field {
+    min-width: 0;
+  }
+  .review-page .filters .select {
+    width: 168px;
+  }
+  .review-page .bulk {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--u) * 3);
+    padding: calc(var(--u) * 2) calc(var(--u) * 3);
+    border: 1px solid var(--rule-strong);
+    border-radius: var(--radius);
+    background: var(--panel);
+  }
+  .review-page .bulk .why {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--u) * 2);
+    font-size: var(--t-xs);
+    color: var(--warn);
+  }
+  .review-page .bulk .why svg {
+    width: 14px;
+    height: 14px;
+  }
+  .review-page .table input[type="checkbox"] {
+    accent-color: var(--action);
+    width: 16px;
+    height: 16px;
+    margin: 2px 0 0;
+  }
+  .review-page .table .claim {
+    max-width: 34ch;
+    color: var(--text-strong);
+  }
+  .review-page .table td,
+  .review-page .table th {
+    padding-inline: calc(var(--u) * 1.5);
+  }
+  .review-page .table tbody tr {
+    cursor: pointer;
+  }
+  .review-page .hints {
+    display: flex;
+    flex-wrap: wrap;
+    gap: calc(var(--u) * 3);
+    font-size: var(--t-xs);
+    color: var(--muted);
+  }
+  .review-page .hints span {
+    display: inline-flex;
+    gap: var(--u);
+    align-items: center;
+  }
+  .review-aside .reliance {
+    color: var(--warn);
+  }
+  .review-aside .reliance svg {
+    width: 14px;
+    height: 14px;
+    vertical-align: -2px;
+    margin-right: var(--u);
+  }
+  .review-aside .actions {
+    display: flex;
+    gap: calc(var(--u) * 2);
+  }
+  .review-aside .actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .review-aside .rule {
+    margin: 0;
+    font-size: var(--t-md);
+    color: var(--text-strong);
+  }
+  @media (max-width: 1359px) {
+    .review-page table[aria-label="Proposed claims"] :is(th, td):is(:nth-child(3), :nth-child(6)) {
+      display: none;
+    }
   }
 }

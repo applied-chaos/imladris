@@ -19,7 +19,7 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function Steps(props: { phases: Phase[] }) {
   return (
     <nav aria-label="Incident Status phases">
-      <ol className="phase-steps">
+      <ol className="stepper">
         {props.phases.map((p) => (
           <li
             key={p.status}

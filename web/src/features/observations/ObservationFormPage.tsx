@@ -21,7 +21,6 @@ import {
   RelationshipFields,
   toRelationshipIn,
 } from "./RelationshipFields";
-import "../evidence/evidence.css";
 import "./observations.css";
 
 const protocolOf = (text: string | undefined): "tcp" | "udp" => (text === "udp" ? "udp" : "tcp");

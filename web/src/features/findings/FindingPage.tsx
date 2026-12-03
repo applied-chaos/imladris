@@ -26,7 +26,6 @@ import { CONFIDENCE_CHOICES, CONFIDENCE_VALUE, type ConfidenceChoice, choiceOf }
 import { AuthorMark, ConfidenceBadge, ReviewMark, StanceMark, SupportMark } from "./marks";
 import { SupportChain } from "./SupportChain";
 import { citesNoEvidence, findNode } from "./support-tree";
-import "../evidence/evidence.css";
 import "./findings.css";
 
 type Tab = "citations" | "cited-by" | "history";
