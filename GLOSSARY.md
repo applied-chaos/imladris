@@ -1,0 +1,180 @@
+# Incident Case Record
+
+A shared record of an IT security incident, filled in by analysts and agents, in which every conclusion can be traced back to the evidence that supports it.
+
+## Case
+
+**Incident**:
+A single security investigation and the boundary for everything observed during it. Access is granted per Incident.
+_Avoid_: Case, ticket, investigation
+
+**Observation**:
+Any record that describes what was seen during one **Incident** (a host, an IP address, an account, an event). Observations belong to exactly one **Incident** and may be wrong.
+_Avoid_: Inventory item, artefact
+
+**Incident Status**:
+The response phase an **Incident** is in: `open`, `contained`, `eradicated`, `recovered` or `closed`. Each change is recorded as an **Event**; a closed Incident is read-only until reopened by a **Lead**.
+_Avoid_: State, stage
+
+**Incident Report**:
+A document generated from accepted **Findings** and the **Timeline**, with every statement footnoted to its **Citations**.
+_Avoid_: Write-up, summary
+
+**Reference Data**:
+Facts that hold regardless of any **Incident**, such as a **CVE**, an **ATT&CK Technique** or a known **Threat Actor**, shared across all Incidents.
+_Avoid_: Global inventory, master data
+
+**ATT&CK Technique**:
+A MITRE ATT&CK tactic or technique held as **Reference Data**, which **Events** and **Findings** are linked to through a **Relationship**.
+_Avoid_: TTP, tag
+
+**Retention Period**:
+How long an **Incident**'s data is kept after it is closed, set by a **Lead**.
+
+**Purge**:
+The **Admin**-approved removal of an **Incident**'s data once its **Retention Period** has expired, leaving only a tombstone. The only true deletion in the system.
+_Avoid_: Delete, archive
+
+## Proof
+
+**Evidence**:
+An immutable item collected during an **Incident** (a file, log extract, command output, screenshot or written observation), identified by its hash and its provenance. Never edited, only superseded.
+_Avoid_: Artefact, attachment, proof
+
+**Chain of Custody**:
+The append-only history of who collected, accessed or transferred an item of **Evidence**, and when.
+
+**Finding**:
+A stated conclusion about an **Incident** that cites the **Evidence**, **Events**, **Relationships** or other Findings supporting it. A Finding with no **Citations** is allowed but is flagged as unsupported.
+_Avoid_: Conclusion, hypothesis, note
+
+**Citation**:
+A pointer from a claim to an item of **Evidence**, optionally narrowed by a locator (line range, offset, record id) and an excerpt, with a **Stance**.
+_Avoid_: Reference, source, link
+
+**Stance**:
+Whether a **Citation** `supports` or `refutes` the claim it is attached to.
+
+**Supported**:
+A **Finding** is Supported when every chain of its citations ends in **Evidence**, with no cycle and no unsupported or rejected link along the way.
+_Avoid_: Proven, verified
+
+**Import**:
+One batch of records loaded into an **Incident** by a single **Author** from a single source, reviewable and reversible as a unit.
+_Avoid_: Upload, ingest, sync
+
+**Import Bundle**:
+The single versioned format in which an **Import** is submitted. Source-specific parsers produce Import Bundles; the system accepts nothing else for bulk loading.
+_Avoid_: Payload, dump
+
+**Verdict**:
+A claim that an **Observation** is `malicious`, `suspicious`, `benign` or `unknown`, with its own **Author**, **Review State** and **Citations**.
+_Avoid_: Indicator, IOC, tag, classification
+
+## Roles
+
+**Viewer**:
+A member of an **Incident** who can read it but change nothing.
+
+**Analyst**:
+A member of an **Incident** who can add and change its records and accept or reject `proposed` claims.
+
+**Lead**:
+An **Analyst** who also manages membership, changes **Incident Status** and approves the **Incident Report**.
+
+**Agent**:
+A non-human **Author** acting under a token issued by a human, whose claims start `proposed` and which cannot review.
+_Avoid_: Bot, automation, integration
+
+**Admin**:
+A person who manages system settings, with no automatic access to any **Incident**.
+
+**Relationship**:
+A typed, directed link between two records (for example an IP address that `resolves_to` a host), drawn from a fixed vocabulary, which can cite **Evidence** and carries a **Confidence**.
+_Avoid_: Link, edge, association
+
+**Confidence**:
+How strongly the **Author** of a **Finding**, **Relationship** or **Verdict** believes it holds: `low`, `moderate` or `high`.
+_Avoid_: Certainty, score, probability
+
+**Merge**:
+Recognising that two **Observations** describe the same thing: a `same_as` **Relationship** with **Citations** is recorded and one record absorbs the other. Reversible.
+_Avoid_: Dedupe, combine, link
+
+**Restricted Evidence**:
+**Evidence** whose content only named members of the **Incident** may see; other members see only that it exists and its hash.
+_Avoid_: Confidential, private, classified
+
+**Redaction**:
+Producing a new item of **Evidence** from an original with sensitive content removed. The original is never altered.
+_Avoid_: Masking, sanitising
+
+**Review State**:
+Whether a claim made by an **Author** has been checked: `proposed`, `accepted` or `rejected`. Claims made by an agent start `proposed`; claims made by a human start `accepted`.
+
+**Author**:
+The authenticated human or agent that created or changed a record. Every record has one.
+_Avoid_: User, owner
+
+## Assets
+
+**Host**:
+A machine seen in an **Incident**: physical, virtual, container or cloud instance.
+_Avoid_: Asset, device, server, endpoint
+
+**IP Address**:
+An address seen in an **Incident**. It is tied to a **Host** only through a time-bound **Relationship**, never as a property of the Host.
+
+**Hostname**:
+A DNS or NetBIOS name seen in an **Incident**, tied to an **IP Address** or **Host** through a time-bound **Relationship**.
+_Avoid_: Domain, FQDN (as the term)
+
+**Network**:
+An address range (CIDR) seen in an **Incident**, which **IP Addresses** can be members of.
+_Avoid_: Subnet, VLAN
+
+**Service**:
+Something listening on a **Host**, identified by protocol and port, optionally with product and version. A port is part of a Service, not a record of its own.
+_Avoid_: Port, listener
+
+**File**:
+A file seen on a **Host** or in a source, identified by its hashes, path and Host. Distinct from **Evidence**: a collected copy of a File is Evidence linked to it.
+_Avoid_: Artefact, sample, binary
+
+## Time
+
+**Event**:
+Something that happened at a point or span of time during an **Incident**, with its time precision and the original timestamp as recorded. Expected to cite **Evidence**; flagged when it does not.
+_Avoid_: Log entry, activity, action
+
+**Clock Skew**:
+A correction applied to times recorded by a particular **Host**, itself backed by **Evidence**.
+_Avoid_: Drift, offset
+
+**Timeline**:
+An ordered view of **Events**, with **Clock Skew** applied, filtered by criteria such as **Review State**, **Host** or time range. Never edited directly.
+_Avoid_: Chronology, sequence of events
+
+## People and identities
+
+**Threat Actor**:
+The adversary behind an **Incident**, whether a named group or an unidentified attacker.
+_Avoid_: Actor, attacker, adversary
+
+**Account**:
+An identity on a system (such as `DOMAIN\svc_backup` or `root`), which may be legitimate, compromised or created by a **Threat Actor**.
+_Avoid_: User, actor, identity
+
+**Person**:
+A real human, such as an employee or contractor, who may own one or more **Accounts**.
+_Avoid_: User, actor
+
+## Weaknesses
+
+**CVE**:
+A public identifier for a weakness in a product version, held as **Reference Data**.
+_Avoid_: Vulnerability
+
+**Exposure**:
+An **Observation** that a particular asset or service is affected by a **CVE** or another described weakness, with a status of `suspected`, `confirmed`, `exploited` or `remediated`.
+_Avoid_: Vulnerability, vuln instance
