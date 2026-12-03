@@ -173,6 +173,46 @@ const UNSUPPORTED: FindingDetail = finding({
   },
 });
 
+const WITH_PROPOSED: FindingDetail = finding({
+  ...UNSUPPORTED,
+  support: {
+    ...UNSUPPORTED.support,
+    problems: [
+      {
+        kind: "no_evidence",
+        path: ["FD-009", "EVT-113"],
+        detail: "no Evidence: EVT-113 cites none",
+      },
+      {
+        kind: "proposed",
+        path: ["FD-009", "RL-038"],
+        detail: "proposed link: RL-038, not counted until accepted",
+      },
+    ],
+    tree: {
+      ...UNSUPPORTED.support.tree,
+      children: [
+        {
+          code: "EVT-113",
+          kind: "event",
+          label: "4.2 GB outbound",
+          counted: true,
+          end: "no_evidence",
+          children: [],
+        },
+        {
+          code: "RL-038",
+          kind: "relationship",
+          label: "HO-003 communicates-with IP-012",
+          counted: false,
+          end: "proposed",
+          children: [],
+        },
+      ],
+    },
+  },
+});
+
 const REFUTED: FindingDetail = finding({
   code: "FD-011",
   statement: "Initial access exploited CVE-2024-3400",
@@ -325,6 +365,23 @@ describe("SCR-FD-UNSUPPORTED Finding: Unsupported, with broken chains listed", (
     expect(within(aside).getByText("No Citation refutes FD-009.")).toBeVisible();
     const rows = within(screen.getByRole("table", { name: "Citations" })).getAllByRole("row");
     expect(rows[1]).toHaveTextContent("cites no Evidence");
+  });
+});
+
+describe("SCR-FD-UNSUPPORTED proposed chains", () => {
+  it("counts proposed chains in the panel and offers a Review button for them", async () => {
+    const api = serve(WITH_PROPOSED);
+    renderAt(at("FD-009"));
+
+    const aside = closestTo(await screen.findByRole("heading", { name: "Support chain" }), "aside");
+    expect(within(aside).getByText("Unsupported: 0 of 2 chains end in Evidence")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Review RL-038" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/review?claim=RL-038",
+    );
+    await userEvent.click(within(aside).getByRole("button", { name: /RL-038/ }));
+    expect(await screen.findByText("selected")).toBeVisible();
+    expect(api.calls.filter((c) => c.path.includes("/evidence"))).toEqual([]);
   });
 });
 

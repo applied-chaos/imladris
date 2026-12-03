@@ -46,4 +46,4 @@ const KIND_LABEL: Record<SupportNode["kind"], string> = {
   reference_link: "Reference Data link",
 };
 
-export const kindLabel = (kind: SupportNode["kind"]) => KIND_LABEL[kind];
+export const supportKindLabel = (kind: SupportNode["kind"]) => KIND_LABEL[kind];

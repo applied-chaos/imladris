@@ -115,6 +115,14 @@ function Callouts(props: {
                       )}
                     </span>
                     <span className="why">{p.detail}</span>
+                    {p.kind === "proposed" && last.startsWith("RL-") && props.canEdit && (
+                      <Link
+                        className="btn btn--sm"
+                        to={`${props.base.replace(/\/findings$/, "")}/review?claim=${last}`}
+                      >
+                        Review {last}
+                      </Link>
+                    )}
                     {p.kind === "no_evidence" &&
                       props.canEdit &&
                       (last === detail.code ? (
@@ -705,7 +713,7 @@ function SelectedPanel(props: { detail: FindingDetail; code: string; selected: s
   const kind = node?.kind ?? refutation?.kind ?? "evidence";
   const label = node?.label ?? refutation?.label ?? "";
   const cited = detail.citations.find((c) => c.target === selected);
-  const { data: evidence } = useEvidence(props.code, kind === "evidence" ? selected : "");
+  const { data: evidence } = useEvidence(props.code, selected, kind === "evidence");
   const evidenceBase = `/incidents/${props.code}/evidence/${selected}`;
   return (
     <div className="panel">
