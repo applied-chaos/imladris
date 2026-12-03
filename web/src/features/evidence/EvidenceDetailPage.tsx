@@ -3,15 +3,19 @@ import { Link, useParams } from "react-router";
 import { utcMinutes } from "../../app/format";
 import { ApiError } from "../../app/http";
 import { Icon, type IconName } from "../../app/icon";
+import { useSession } from "../../app/session";
 import { Loading, Work } from "../../app/shell";
+import { useMembers } from "../incidents/api";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import {
   type CustodyEntryOut,
   type EvidenceOut,
+  type RestrictedEvidenceOut,
   useCustody,
   useDownload,
   useEvidence,
   usePreview,
+  useRestrict,
 } from "./api";
 import { formatSize, shortHash, typeLabel } from "./format";
 import "./evidence.css";
@@ -24,7 +28,20 @@ const ACTION_ICON: Record<CustodyEntryOut["action"], IconName> = {
   transferred: "i-link",
   exported: "i-link",
   verified: "i-check",
+  redaction_created: "i-eye-off",
 };
+
+function hiddenRows(entries: CustodyEntryOut[], total: number) {
+  const seen = new Set(entries.map((e) => e.number));
+  const gaps: { from: number; to: number }[] = [];
+  for (let n = 1; n <= total; n++) {
+    if (seen.has(n)) continue;
+    const last = gaps.at(-1);
+    if (last && last.to === n - 1) last.to = n;
+    else gaps.push({ from: n, to: n });
+  }
+  return gaps;
+}
 
 function CodeLinks(props: { base: string; codes: string[] }) {
   return props.codes.map((code, i) => (
@@ -115,13 +132,20 @@ function ContentPreview(props: { code: string; item: EvidenceOut }) {
   );
 }
 
-function Custody(props: { entries: CustodyEntryOut[] }) {
+function Custody(props: { entries: CustodyEntryOut[]; total: number; restricted: boolean }) {
+  const gaps = props.restricted ? hiddenRows(props.entries, props.total) : [];
+  const rows = [
+    ...props.entries.map((e) => ({ at: e.number, entry: e, gap: null })),
+    ...gaps.map((g) => ({ at: g.from, entry: null, gap: g })),
+  ].sort((a, b) => a.at - b.at);
   return (
     <section className="section" aria-labelledby="coc-h">
       <div className="section-head">
         <h2 id="coc-h">Chain of Custody</h2>
         <span className="muted" style={{ fontSize: "var(--t-sm)" }}>
-          Append-only. Entries cannot be edited or removed.
+          {props.restricted
+            ? "Append-only. Entries by or about named members are hidden."
+            : "Append-only. Entries cannot be edited or removed."}
         </span>
       </div>
       <table className="table" aria-labelledby="coc-h">
@@ -139,28 +163,44 @@ function Custody(props: { entries: CustodyEntryOut[] }) {
           </tr>
         </thead>
         <tbody>
-          {props.entries.map((e) => (
-            <tr key={e.number}>
-              <td className="num muted">{e.number}</td>
-              <td className="num">{utcMinutes(e.occurred_at)}</td>
-              <td>
-                <span className="mark">
-                  <Icon name={ACTION_ICON[e.action]} />
-                  {e.action}
-                </span>
-              </td>
-              <td>{e.by}</td>
-              <td>
-                {e.detail}
-                {e.hash_verified && (
-                  <span className="mark mark--supports" style={{ marginLeft: "var(--u)" }}>
-                    <Icon name="i-check" />
-                    {e.action === "collected" ? "hash verified on upload" : "hash verified"}
+          {rows.map(({ entry: e, gap }) =>
+            gap ? (
+              <tr key={`gap-${gap.from}`}>
+                <td className="num muted">
+                  {gap.from === gap.to ? gap.from : `${gap.from} to ${gap.to}`}
+                </td>
+                <td className="num muted">hidden</td>
+                <td colSpan={3} className="muted">
+                  <span className="mark">
+                    <Icon name="i-lock" />
+                    {gap.to - gap.from + 1} {gap.to === gap.from ? "entry" : "entries"} visible to
+                    named members only
                   </span>
-                )}
-              </td>
-            </tr>
-          ))}
+                </td>
+              </tr>
+            ) : e ? (
+              <tr key={e.number}>
+                <td className="num muted">{e.number}</td>
+                <td className="num">{utcMinutes(e.occurred_at)}</td>
+                <td>
+                  <span className="mark">
+                    <Icon name={ACTION_ICON[e.action]} />
+                    {e.action.replace("_", " ")}
+                  </span>
+                </td>
+                <td>{e.by}</td>
+                <td>
+                  {e.detail}
+                  {e.hash_verified && (
+                    <span className="mark mark--supports" style={{ marginLeft: "var(--u)" }}>
+                      <Icon name="i-check" />
+                      {e.action === "collected" ? "hash verified on upload" : "hash verified"}
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ) : null,
+          )}
         </tbody>
       </table>
     </section>
@@ -216,6 +256,24 @@ function Metadata(props: { item: EvidenceOut; base: string; verifiedAt: string |
         <dd>{item.collected_by}</dd>
         <dt>Saved by</dt>
         <dd>{item.saved_by} (Author)</dd>
+        {(item.redacted_from || item.redacted_copies.length > 0) && (
+          <>
+            <dt>Redaction</dt>
+            <dd>
+              {item.redacted_from && (
+                <>
+                  redacted from <CodeLinks base={base} codes={[item.redacted_from]} />
+                </>
+              )}
+              {item.redacted_from && item.redacted_copies.length > 0 && "; "}
+              {item.redacted_copies.length > 0 && (
+                <>
+                  redacted copy <CodeLinks base={base} codes={item.redacted_copies} />
+                </>
+              )}
+            </dd>
+          </>
+        )}
         <dt>Supersession</dt>
         {supersession.length > 0 ? (
           <dd>
@@ -245,6 +303,216 @@ function Metadata(props: { item: EvidenceOut; base: string; verifiedAt: string |
   );
 }
 
+function AccessControl(props: { code: string; evidence: string; named: string[] }) {
+  const { data: members = [] } = useMembers(props.code);
+  const restrict = useRestrict(props.code, props.evidence);
+  const { me } = useSession();
+  const [named, setNamed] = useState(props.named.length > 0 ? props.named : [me.username]);
+  const restricted = props.named.length > 0;
+  const toggle = (username: string) =>
+    setNamed((now) =>
+      now.includes(username) ? now.filter((u) => u !== username) : [...now, username],
+    );
+  return (
+    <section className="section" aria-labelledby="acc-h">
+      <div className="section-head">
+        <h2 id="acc-h">Access</h2>
+        <span className="muted" style={{ fontSize: "var(--t-sm)" }}>
+          Lead only. Other members still see the code and hash.
+        </span>
+      </div>
+      <div className="picker">
+        <fieldset className="chips" style={{ border: 0, padding: 0, margin: 0 }}>
+          <legend className="label">Named members</legend>
+          {members.map((m) => (
+            <label key={m.username} className="check">
+              <input
+                type="checkbox"
+                checked={named.includes(m.username)}
+                onChange={() => toggle(m.username)}
+              />
+              {m.username}
+            </label>
+          ))}
+        </fieldset>
+        <div className="actions">
+          <button
+            className="btn"
+            type="button"
+            disabled={named.length === 0 || restrict.isPending}
+            onClick={() => restrict.mutate(named)}
+          >
+            <Icon name="i-lock" />
+            Restrict to named members
+          </button>
+          {restricted && (
+            <button
+              className="btn"
+              type="button"
+              disabled={restrict.isPending}
+              onClick={() => restrict.mutate(null)}
+            >
+              Lift restriction
+            </button>
+          )}
+        </div>
+        {restrict.error && (
+          <span className="error" role="alert">
+            {restrict.error.message}
+          </span>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function RestrictedDetail(props: {
+  item: RestrictedEvidenceOut;
+  custody: CustodyEntryOut[];
+  code: string;
+  lead: boolean;
+}) {
+  const { item, custody, code } = props;
+  const base = `/incidents/${code}/evidence`;
+  const status = (
+    <>
+      <b>{item.code}</b>
+      <span>sha256 {shortHash(item.sha256)}</span>
+      <span>
+        collected {utcMinutes(item.collected_at)} by {item.collected_by}
+      </span>
+      <span className="end">Restricted · content hidden</span>
+    </>
+  );
+  return (
+    <Work
+      status={status}
+      aside={
+        <aside className="aside" aria-labelledby="meta-h">
+          <div className="section-head">
+            <h2 id="meta-h">Metadata</h2>
+            <span className="code muted" style={{ marginLeft: "auto" }}>
+              {item.code}
+            </span>
+          </div>
+          <dl className="meta">
+            <dt>sha256</dt>
+            <dd className="hash">{item.sha256}</dd>
+            <dt>Size</dt>
+            <dd className="mono">
+              {item.size_bytes.toLocaleString("en-GB")} bytes ({formatSize(item.size_bytes)})
+            </dd>
+            <dt>Collected at</dt>
+            <dd className="mono">{utcMinutes(item.collected_at)}</dd>
+            <dt>Collected by</dt>
+            <dd>{item.collected_by}</dd>
+            <dt>Who can grant access</dt>
+            <dd>Ask a Lead: {item.leads.join(", ")}</dd>
+          </dl>
+          <div className="callout callout--warn">
+            <Icon name="i-lock" style={{ color: "var(--warn)" }} />
+            <div>
+              <strong>Hash is public to members.</strong>{" "}
+              <span className="muted">
+                You can compare it against an external copy without opening the content.
+              </span>
+            </div>
+          </div>
+        </aside>
+      }
+    >
+      <div className="head">
+        <div className="head-text">
+          <h1>
+            <span className="code">{item.code}</span> Restricted Evidence
+          </h1>
+        </div>
+        <div className="head-actions">
+          <button
+            className="btn"
+            type="button"
+            disabled
+            aria-disabled="true"
+            title="Only named members can download Restricted Evidence"
+          >
+            <Icon name="i-lock" />
+            Download
+          </button>
+        </div>
+      </div>
+
+      <dl className="facts">
+        <div>
+          <dt>Access</dt>
+          <dd>
+            <span className="mark mark--restricted">
+              <Icon name="i-lock" />
+              Restricted
+            </span>
+          </dd>
+        </div>
+        <div>
+          <dt>Size</dt>
+          <dd className="mono">{formatSize(item.size_bytes)}</dd>
+        </div>
+        <div>
+          <dt>Collected by</dt>
+          <dd>{item.collected_by}</dd>
+        </div>
+        <div className="end">
+          <dt>Collected</dt>
+          <dd className="mono">{utcMinutes(item.collected_at)}</dd>
+        </div>
+      </dl>
+
+      <section className="locked" aria-labelledby="lock-h">
+        <Icon name="i-lock" />
+        <h2 id="lock-h">Content hidden: you are not a named member</h2>
+        <p className="muted">
+          A Lead restricted this Evidence to named members of {code}. You are a member of the
+          Incident, so you can see that it exists and verify its hash, but not what it is.
+        </p>
+        <ul>
+          <li>Hidden from you: title, filename, type, description, source, content and preview.</li>
+        </ul>
+        <p className="visible">
+          Visible to you: code, sha256, size, collected at and by, and the Chain of Custody entries
+          listed below.
+        </p>
+        <div className="chips">
+          <span className="mark">
+            <Icon name="i-user" style={{ color: "var(--muted)" }} />
+            To request access, ask a Lead:{" "}
+            <strong className="mono" style={{ color: "var(--text-strong)" }}>
+              {item.leads.join(", ")}
+            </strong>
+          </span>
+        </div>
+      </section>
+
+      {item.redacted_copies.map((copy) => (
+        <div className="copy" key={copy}>
+          <Icon name="i-link" style={{ color: "var(--supports)" }} />
+          <div className="text">
+            <span>
+              <span className="code">{copy}</span> is the redacted copy of this item (
+              <code>redacted-from {item.code}</code>).
+            </span>
+            <span className="muted">Sensitive content removed. You can open it.</span>
+          </div>
+          <Link className="btn" to={`${base}/${copy}`}>
+            Open {copy}
+          </Link>
+        </div>
+      ))}
+
+      {props.lead && <AccessControl code={code} evidence={item.code} named={item.named_members} />}
+
+      <Custody entries={custody} total={item.custody_entries} restricted />
+    </Work>
+  );
+}
+
 export function EvidenceDetailPage() {
   const incident = useCurrentIncident();
   const ev = useParams().evidenceCode ?? "";
@@ -267,6 +535,17 @@ export function EvidenceDetailPage() {
           <Loading what="Evidence" />
         )}
       </Work>
+    );
+  }
+
+  if (item.view === "restricted") {
+    return (
+      <RestrictedDetail
+        item={item}
+        custody={custody}
+        code={incident.code}
+        lead={incident.your_role === "lead"}
+      />
     );
   }
 
@@ -311,6 +590,12 @@ export function EvidenceDetailPage() {
             </button>
           )}
           {incident.your_role !== "viewer" && (
+            <Link className="btn" to={`${base}/${item.code}/redact`}>
+              <Icon name="i-eye-off" />
+              Create Redaction
+            </Link>
+          )}
+          {incident.your_role !== "viewer" && (
             <Link className="btn" to={`${base}/new?supersedes=${item.code}`}>
               <Icon name="i-undo" />
               Supersede
@@ -325,6 +610,17 @@ export function EvidenceDetailPage() {
       )}
 
       <dl className="facts">
+        {item.restricted && (
+          <div>
+            <dt>Access</dt>
+            <dd>
+              <span className="mark mark--restricted">
+                <Icon name="i-lock" />
+                Restricted
+              </span>
+            </dd>
+          </div>
+        )}
         <div>
           <dt>Type</dt>
           <dd>{typeLabel(item.type)}</dd>
@@ -353,11 +649,17 @@ export function EvidenceDetailPage() {
         </div>
       </div>
 
+      {item.restricted && <p className="muted">Named members: {item.named_members.join(", ")}</p>}
+
       <section className="section" aria-labelledby="prev-h">
         <ContentPreview code={incident.code} item={item} />
       </section>
 
-      <Custody entries={custody} />
+      {incident.your_role === "lead" && (
+        <AccessControl code={incident.code} evidence={item.code} named={item.named_members} />
+      )}
+
+      <Custody entries={custody} total={item.custody_entries} restricted={false} />
     </Work>
   );
 }

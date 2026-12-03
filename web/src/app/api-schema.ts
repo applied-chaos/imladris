@@ -176,6 +176,9 @@ export interface paths {
         /**
          * List Custody
          * @description The Chain of Custody, oldest first. Append-only.
+         *
+         *     Members who are not named on Restricted Evidence see only `collected` and
+         *     `redaction_created` entries; `number` keeps its true position, so gaps show.
          */
         get: operations["list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get"];
         put?: never;
@@ -205,6 +208,57 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/redactions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Redaction
+         * @description Upload a copy with sensitive content removed as a new item, linked `redacted_from`.
+         *
+         *     The original is not changed; its Chain of Custody gains a `redaction_created` entry. Only
+         *     someone who may see the original's content can do this. The copy is not restricted unless
+         *     `restricted_to` says so.
+         */
+        post: operations["create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/restriction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Restrict Evidence
+         * @description Restrict the content to exactly these named members. Lead only; replaces any earlier list.
+         *
+         *     Other members still see that the item exists and its hash. The Evidence row itself is not
+         *     changed; the change is recorded in the audit log.
+         */
+        put: operations["restrict_evidence_api_incidents__incident_code__evidence__evidence_code__restriction_put"];
+        post?: never;
+        /**
+         * Lift Restriction
+         * @description Make the content visible to every member again. Lead only.
+         */
+        delete: operations["lift_restriction_api_incidents__incident_code__evidence__evidence_code__restriction_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -332,6 +386,43 @@ export interface components {
              */
             occurred_at: string;
         };
+        /** Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post */
+        Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Collected By */
+            collected_by?: string | null;
+            /**
+             * Collection Method
+             * @default
+             */
+            collection_method: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /** Restricted To */
+            restricted_to?: string[] | null;
+            /**
+             * Source System
+             * @default
+             */
+            source_system: string;
+            /** Supersedes */
+            supersedes?: string | null;
+            /** Title */
+            title: string;
+            type: components["schemas"]["EvidenceType"];
+        };
         /** Body_upload_evidence_api_incidents__incident_code__evidence_post */
         Body_upload_evidence_api_incidents__incident_code__evidence_post: {
             /**
@@ -356,6 +447,8 @@ export interface components {
              * Format: binary
              */
             file: string;
+            /** Restricted To */
+            restricted_to?: string[] | null;
             /**
              * Sha256
              * @description SHA-256 the client computed; rejected if it does not match the bytes
@@ -385,7 +478,7 @@ export interface components {
          * CustodyAction
          * @enum {string}
          */
-        CustodyAction: "collected" | "accessed" | "transferred" | "exported" | "verified";
+        CustodyAction: "collected" | "accessed" | "transferred" | "exported" | "verified" | "redaction_created";
         /** CustodyEntryOut */
         CustodyEntryOut: {
             action: components["schemas"]["CustodyAction"];
@@ -424,7 +517,10 @@ export interface components {
              */
             sha256?: string | null;
         };
-        /** EvidenceOut */
+        /**
+         * EvidenceOut
+         * @description An item as seen by someone who may see its content.
+         */
         EvidenceOut: {
             /** Code */
             code: string;
@@ -446,6 +542,17 @@ export interface components {
             /** Filename */
             filename: string | null;
             /**
+             * Named Members
+             * @description Empty unless the item is restricted
+             */
+            named_members: string[];
+            /** Redacted Copies */
+            redacted_copies: string[];
+            /** Redacted From */
+            redacted_from: string | null;
+            /** Restricted */
+            restricted: boolean;
+            /**
              * Saved At
              * Format: date-time
              */
@@ -466,6 +573,11 @@ export interface components {
             /** Title */
             title: string;
             type: components["schemas"]["EvidenceType"];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "full";
         };
         /**
          * EvidenceRegister
@@ -497,6 +609,11 @@ export interface components {
             external_location: string;
             /** Filename */
             filename?: string | null;
+            /**
+             * Restricted To
+             * @description Usernames of the named members who may see the content. Empty: not restricted. The person saving it and the collector are always named.
+             */
+            restricted_to?: string[];
             /** Sha256 */
             sha256: string;
             /** Size Bytes */
@@ -623,6 +740,61 @@ export interface components {
             kind: components["schemas"]["PrincipalKind"];
             /** Username */
             username: string;
+        };
+        /**
+         * RestrictedEvidenceOut
+         * @description A Restricted item as seen by a member who is not named: it exists, and its hash.
+         */
+        RestrictedEvidenceOut: {
+            /** Code */
+            code: string;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Collected By */
+            collected_by: string;
+            /** Custody Entries */
+            custody_entries: number;
+            /**
+             * Leads
+             * @description Leads of the Incident, who can grant access
+             */
+            leads: string[];
+            /**
+             * Named Members
+             * @description Filled in only for a Lead, who manages access
+             */
+            named_members: string[];
+            /** Redacted Copies */
+            redacted_copies: string[];
+            /** Redacted From */
+            redacted_from: string | null;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Superseded By */
+            superseded_by: string[];
+            /** Supersedes */
+            supersedes: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            view: "restricted";
+        };
+        /**
+         * Restriction
+         * @description Who may see a Restricted item's content.
+         */
+        Restriction: {
+            /**
+             * Named Members
+             * @description Usernames; each must be a member of the Incident
+             */
+            named_members: string[];
         };
         /**
          * Role
@@ -829,7 +1001,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EvidenceOut"][];
+                    "application/json": (components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"])[];
                 };
             };
             /** @description Validation Error */
@@ -864,7 +1036,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EvidenceOut"];
+                    "application/json": components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"];
                 };
             };
             /** @description Validation Error */
@@ -899,7 +1071,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EvidenceOut"];
+                    "application/json": components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"];
                 };
             };
             /** @description Validation Error */
@@ -931,7 +1103,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["EvidenceOut"];
+                    "application/json": components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"];
                 };
             };
             /** @description Validation Error */
@@ -1065,6 +1237,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restrict_evidence_api_incidents__incident_code__evidence__evidence_code__restriction_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Restriction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lift_restriction_api_incidents__incident_code__evidence__evidence_code__restriction_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"] | components["schemas"]["RestrictedEvidenceOut"];
                 };
             };
             /** @description Validation Error */

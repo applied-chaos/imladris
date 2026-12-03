@@ -114,7 +114,33 @@ export function evidence(overrides: Partial<Schemas["EvidenceOut"]> = {}): Schem
     saved_at: "2026-11-29T01:13:00Z",
     supersedes: null,
     superseded_by: [],
+    redacted_from: null,
+    redacted_copies: [],
     custody_entries: 1,
+    view: "full",
+    restricted: false,
+    named_members: [],
+    ...overrides,
+  };
+}
+
+export function restrictedEvidence(
+  overrides: Partial<Schemas["RestrictedEvidenceOut"]> = {},
+): Schemas["RestrictedEvidenceOut"] {
+  return {
+    view: "restricted",
+    code: "EV-027",
+    sha256: "5b8e21f4c07a93d61e4b7a02d88f3c15a6290e7b43d1c5f892ab06e37fc90d4e",
+    size_bytes: 1_153_024,
+    collected_at: "2026-11-30T14:30:00Z",
+    collected_by: "j.okafor",
+    supersedes: null,
+    superseded_by: [],
+    redacted_from: null,
+    redacted_copies: [],
+    custody_entries: 4,
+    leads: ["j.okafor"],
+    named_members: [],
     ...overrides,
   };
 }

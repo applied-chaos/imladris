@@ -3,6 +3,8 @@ import type { Schemas } from "../../app/http";
 import { useSession } from "../../app/session";
 
 export type EvidenceOut = Schemas["EvidenceOut"];
+export type RestrictedEvidenceOut = Schemas["RestrictedEvidenceOut"];
+export type EvidenceView = EvidenceOut | RestrictedEvidenceOut;
 export type CustodyEntryOut = Schemas["CustodyEntryOut"];
 export type Preview = Schemas["Preview"];
 
@@ -20,7 +22,7 @@ export function useEvidenceList(code: string) {
   const { http } = useSession();
   return useQuery({
     queryKey: evidenceKeys.list(code),
-    queryFn: () => http<EvidenceOut[]>("GET", base(code)),
+    queryFn: () => http<EvidenceView[]>("GET", base(code)),
   });
 }
 
@@ -28,7 +30,7 @@ export function useEvidence(code: string, ev: string) {
   const { http } = useSession();
   return useQuery({
     queryKey: evidenceKeys.one(code, ev),
-    queryFn: () => http<EvidenceOut>("GET", `${base(code)}/${ev}`),
+    queryFn: () => http<EvidenceView>("GET", `${base(code)}/${ev}`),
   });
 }
 
@@ -71,7 +73,7 @@ export function useAddEvidence(code: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (body: FormData | Schemas["EvidenceRegister"]) =>
-      http<EvidenceOut>(
+      http<EvidenceView>(
         "POST",
         body instanceof FormData ? base(code) : `${base(code)}/register`,
         body,
@@ -94,5 +96,27 @@ export function useDownload(code: string, ev: string) {
       URL.revokeObjectURL(url);
     },
     onSuccess: () => client.invalidateQueries({ queryKey: evidenceKeys.custody(code, ev) }),
+  });
+}
+
+export function useRestrict(code: string, ev: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (named: string[] | null) =>
+      named
+        ? http<EvidenceView>("PUT", `${base(code)}/${ev}/restriction`, { named_members: named })
+        : http<EvidenceView>("DELETE", `${base(code)}/${ev}/restriction`),
+    onSuccess: () => client.invalidateQueries({ queryKey: evidenceKeys.list(code) }),
+  });
+}
+
+export function useRedact(code: string, ev: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: FormData) =>
+      http<EvidenceView>("POST", `${base(code)}/${ev}/redactions`, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: evidenceKeys.list(code) }),
   });
 }

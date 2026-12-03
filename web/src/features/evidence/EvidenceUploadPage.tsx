@@ -6,6 +6,7 @@ import { useSession } from "../../app/session";
 import { Work } from "../../app/shell";
 import { useMembers } from "../incidents/api";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
+import { type AccessChoice, AccessFields, OPEN, restrictedTo } from "./AccessFields";
 import { useAddEvidence, useEvidenceList } from "./api";
 import {
   EVIDENCE_TYPES,
@@ -134,6 +135,7 @@ export function EvidenceUploadPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [supersedes, setSupersedes] = useState(params.get("supersedes") ?? "");
+  const [access, setAccess] = useState<AccessChoice>(OPEN);
   const [errors, setErrors] = useState<string[]>([]);
 
   const choose = async (chosen: File) => {
@@ -185,6 +187,7 @@ export function EvidenceUploadPage() {
       body = new FormData();
       for (const [key, value] of Object.entries({ ...meta, sha256: hash })) body.append(key, value);
       if (supersedes) body.append("supersedes", supersedes);
+      for (const name of restrictedTo(access, me.username)) body.append("restricted_to", name);
       body.append("file", file);
     } else {
       body = {
@@ -193,6 +196,7 @@ export function EvidenceUploadPage() {
         size_bytes: size ?? 0,
         external_location: regLocation.trim(),
         ...(supersedes ? { supersedes } : {}),
+        ...(access.restricted ? { restricted_to: restrictedTo(access, me.username) } : {}),
       };
     }
     add.mutate(body as Parameters<typeof add.mutate>[0], {
@@ -460,7 +464,8 @@ export function EvidenceUploadPage() {
         </fieldset>
 
         <fieldset className="fieldset">
-          <legend>Supersession</legend>
+          <legend>Access and supersession</legend>
+          <AccessFields choice={access} onChange={setAccess} members={members} me={me.username} />
           <div className="field">
             <label htmlFor="supersedes">
               Supersedes{" "}
@@ -477,7 +482,7 @@ export function EvidenceUploadPage() {
               <option value="">None</option>
               {items.map((i) => (
                 <option key={i.code} value={i.code}>
-                  {i.code} {i.title}
+                  {i.code} {i.view === "full" ? i.title : "Restricted Evidence"}
                   {i.superseded_by.length > 0 ? " (already superseded)" : ""}
                 </option>
               ))}

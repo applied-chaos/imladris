@@ -2,6 +2,7 @@ import type { Feature } from "../../app/features";
 import type { RouteHandle } from "../incidents/IncidentLayout";
 import { EvidenceDetailPage } from "./EvidenceDetailPage";
 import { EvidenceListPage } from "./EvidenceListPage";
+import { EvidenceRedactPage } from "./EvidenceRedactPage";
 import { EvidenceUploadPage } from "./EvidenceUploadPage";
 
 export const feature: Feature = {
@@ -11,6 +12,11 @@ export const feature: Feature = {
       path: "evidence/new",
       element: <EvidenceUploadPage />,
       handle: { crumb: "Add Evidence" } satisfies RouteHandle,
+    },
+    {
+      path: "evidence/:evidenceCode/redact",
+      element: <EvidenceRedactPage />,
+      handle: { crumb: "Create Redaction" } satisfies RouteHandle,
     },
     {
       path: "evidence/:evidenceCode",
