@@ -3,6 +3,7 @@ from typing import Any
 from evidence_support import upload
 from findings_support import finding
 from imports_support import bundle, comms, event, host, importer, ip, listing, load, send
+from merge_support import merge
 from support import Api
 
 
@@ -282,3 +283,29 @@ def test_records_filter_by_type_and_review_state(api: Api, incident: str) -> Non
     assert events["items"][0]["record"] == "Scheduled task created"
     assert {r["code"] for r in proposed["items"]} == {"RL-001", "EVT-002"}
     assert (page["total"], len(page["items"])) == (4, 2)
+
+
+def test_import_of_a_merged_away_key_matches_the_survivor_and_rollback_spares_it(
+    api: Api, incident: str
+) -> None:
+    ev = str(upload(api, incident, content=b"a\nb\n")["code"])
+    load(api, incident, bundle(host("a", "wks-a"), host("b", "wks-b"), host("c", "wks-c")))
+    for absorbed, into in (("HO-003", "HO-002"), ("HO-002", "HO-001")):
+        done = merge(
+            api,
+            incident,
+            absorbed,
+            into,
+            resolutions={"name": "survivor"},
+            citations=[{"evidence": ev}],
+        )
+        assert done.status_code in (200, 201), done.text
+
+    result = load(api, incident, bundle(host("x", "wks-b"), host("y", "wks-c")))
+
+    batch = result["batch"]
+    assert (batch["created"], batch["matched"]) == (0, 2)
+    shown = listing(api, incident, f"imports/{batch['code']}/records")
+    assert {r["code"] for r in shown["items"]} == {"HO-001"}
+    roll_back(api, incident, result["batch"]["code"])
+    assert [o["code"] for o in listing(api, incident, "observations")] == ["HO-001"]
