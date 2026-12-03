@@ -66,7 +66,7 @@ export function LocalGraph(props: { detail: ObservationDetail }) {
             markerHeight="8"
             orient="auto"
           >
-            <path d="M0 1 10 5 0 9Z" fill="#9aa3ad" />
+            <path className="arrow-head" d="M0 1 10 5 0 9Z" />
           </marker>
           <marker
             id="arr-p"
@@ -77,7 +77,7 @@ export function LocalGraph(props: { detail: ObservationDetail }) {
             markerHeight="8"
             orient="auto"
           >
-            <path d="M0 1 10 5 0 9Z" fill="#b8a7d9" />
+            <path className="arrow-head arrow-head--proposed" d="M0 1 10 5 0 9Z" />
           </marker>
           <g id="n-host">
             <rect x="-16" y="-12" width="32" height="24" rx="2" />

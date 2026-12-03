@@ -52,6 +52,12 @@
   stroke: var(--muted);
   stroke-width: 1.25;
 }
+.g .arrow-head {
+  fill: var(--muted);
+}
+.g .arrow-head--proposed {
+  fill: var(--proposed);
+}
 .g .g-edge.proposed {
   stroke: var(--proposed);
   stroke-dasharray: 5 4;

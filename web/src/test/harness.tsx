@@ -105,6 +105,7 @@ export function member(overrides: Partial<Schemas["MemberOut"]> = {}): Schemas["
     role: "analyst",
     added_by: "j.okafor",
     added_at: "2026-11-28T09:24:00Z",
+    restricted_evidence: [],
     ...overrides,
   };
 }

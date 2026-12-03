@@ -13,7 +13,8 @@ from imladris.server.features.evidence.schemas import EvidenceView, Restriction
 from imladris.server.features.evidence.views import evidence_views, find_evidence
 from imladris.server.features.incidents.access import AsLead, IncidentAccess, active_membership
 from imladris.server.features.incidents.departures import on_member_removed
-from imladris.server.features.incidents.models import Incident
+from imladris.server.features.incidents.member_access import restricted_names_source
+from imladris.server.features.incidents.models import Incident, Role
 
 router = APIRouter()
 
@@ -128,3 +129,23 @@ def lift_restriction(
         )
     session.commit()
     return evidence_views(session, access, [evidence])[0]
+
+
+@restricted_names_source
+def _restricted_names(session: Session, access: IncidentAccess) -> dict[str, list[str]]:
+    rows = session.execute(
+        sa.select(Principal.username, Evidence.code)
+        .join(EvidenceNamedMember, EvidenceNamedMember.principal_id == Principal.id)
+        .join(Evidence, Evidence.id == EvidenceNamedMember.evidence_id)
+        .where(
+            EvidenceNamedMember.incident_id == access.incident.id,
+            EvidenceNamedMember.deleted_at.is_(None),
+            Evidence.deleted_at.is_(None),
+        )
+        .order_by(Evidence.code)
+    )
+    names: dict[str, list[str]] = {}
+    for username, code in rows:
+        if access.role is Role.LEAD or username == access.principal.username:
+            names.setdefault(username, []).append(code)
+    return names

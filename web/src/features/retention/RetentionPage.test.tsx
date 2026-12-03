@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../app/http";
-import { fakeApi, ME, renderAt, reply } from "../../test/harness";
+import { closestOf, fakeApi, ME, renderAt, reply } from "../../test/harness";
 
 const ADMIN = { ...ME, username: "k.mensah", is_admin: true };
 
@@ -100,7 +100,7 @@ describe("SCR-RETENTION Retention and Purge", () => {
     renderAt("/admin/retention", { me: ADMIN });
 
     const table = within(await screen.findByRole("table"));
-    const row = (code: string) => table.getByText(code).closest("tr") as HTMLElement;
+    const row = (code: string) => closestOf(table.getByText(code), "tr");
     expect(within(row("INC-0030")).getByText("not yet")).toBeVisible();
     expect(within(row("INC-0019")).getByText("eligible")).toBeVisible();
     expect(within(row("INC-0012")).getByText("purged")).toBeVisible();

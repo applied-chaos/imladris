@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../../app/http";
+import type { RetentionYears } from "../../app/retention";
 import { useSession } from "../../app/session";
 
 export type Overview = Schemas["RetentionOverviewOut"];
 export type ClosedIncident = Schemas["ClosedIncidentOut"];
 export type Tombstone = Schemas["TombstoneOut"];
 export type PurgePreview = Schemas["PurgePreviewOut"];
-export type Years = Schemas["DefaultIn"]["years"];
 
 const base = "/admin/retention";
 const overviewKey = ["admin", "retention"] as const;
@@ -24,7 +24,7 @@ export function useSetDefault() {
   const { http } = useSession();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (years: Years) => http<Overview>("PUT", `${base}/default`, { years }),
+    mutationFn: (years: RetentionYears) => http<Overview>("PUT", `${base}/default`, { years }),
     onSuccess: (data) => client.setQueryData(overviewKey, data),
   });
 }

@@ -89,17 +89,18 @@ export function IncidentSearch(props: { code: string }) {
         onKeyDown={onKeyDown}
       />
       {showList && (
-        <ul
+        <div
           className="incident-search-results"
           id={listId}
           role="listbox"
           aria-label="Search results"
         >
           {hits.map((hit, i) => (
-            <li
+            <div
               key={`${hit.kind}-${hit.code}`}
               id={`${listId}-${i}`}
               role="option"
+              tabIndex={-1}
               aria-selected={i === active}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -110,14 +111,12 @@ export function IncidentSearch(props: { code: string }) {
               <span className="kind">{KIND_LABEL[hit.kind]}</span>
               <span className="code">{hit.code}</span>
               {hit.title && <span>{hit.title}</span>}
-            </li>
+            </div>
           ))}
           {settled && hits.length === 0 && (
-            <li className="empty-row" role="presentation">
-              No matches in this Incident
-            </li>
+            <div className="empty-row">No matches in this Incident</div>
           )}
-        </ul>
+        </div>
       )}
     </div>
   );

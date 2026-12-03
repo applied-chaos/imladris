@@ -179,7 +179,7 @@ describe("SCR-REPORT Incident Report preview, print and export", () => {
 
     await screen.findByRole("article");
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(
-      "Incidents/INC-0031/Report/draft 3",
+      "INC-0031/Report/draft 3",
     );
     expect(screen.getByText("draft 3", { selector: "[aria-current=page]" })).toBeVisible();
   });

@@ -22,16 +22,10 @@ import {
   useUncite,
   useUnlinkAttackPattern,
 } from "./api";
-import {
-  CONFIDENCE_CHOICES,
-  CONFIDENCE_VALUE,
-  type ConfidenceChoice,
-  choiceOf,
-  citesNoEvidence,
-  findNode,
-} from "./format";
+import { CONFIDENCE_CHOICES, CONFIDENCE_VALUE, type ConfidenceChoice, choiceOf } from "./format";
 import { AuthorMark, ConfidenceBadge, ReviewMark, StanceMark, SupportMark } from "./marks";
 import { SupportChain } from "./SupportChain";
+import { citesNoEvidence, findNode } from "./support-tree";
 import "../evidence/evidence.css";
 import "./findings.css";
 
@@ -114,6 +108,14 @@ function Callouts(props: {
                       )}
                     </span>
                     <span className="why">{p.detail}</span>
+                    {p.kind === "proposed" && last.startsWith("RL-") && props.canEdit && (
+                      <Link
+                        className="btn btn--sm"
+                        to={`${props.base.replace(/\/findings$/, "")}/review?claim=${last}`}
+                      >
+                        Review {last}
+                      </Link>
+                    )}
                     {p.kind === "no_evidence" &&
                       props.canEdit &&
                       (last === detail.code ? (
@@ -278,7 +280,9 @@ function AttackPatterns(props: { code: string; finding: string; canEdit: boolean
         <span className="muted mono">{links.length}</span>
       </div>
       {links.length === 0 ? (
-        <p className="muted">No Attack Pattern linked. A link says this Finding `uses` it.</p>
+        <p className="muted">
+          No Attack Pattern related. A <code>uses</code> Relationship says this Finding shows it.
+        </p>
       ) : (
         <table className="table" aria-label="Attack Patterns">
           <thead>
@@ -325,7 +329,7 @@ function AttackPatterns(props: { code: string; finding: string; canEdit: boolean
       )}
       {props.canEdit && (
         <div className="field">
-          <label htmlFor="ap-q">Link an Attack Pattern</label>
+          <label htmlFor="ap-q">Relate an Attack Pattern</label>
           <input
             className="input"
             id="ap-q"
@@ -702,7 +706,7 @@ function SelectedPanel(props: { detail: FindingDetail; code: string; selected: s
   const kind = node?.kind ?? refutation?.kind ?? "evidence";
   const label = node?.label ?? refutation?.label ?? "";
   const cited = detail.citations.find((c) => c.target === selected);
-  const { data: evidence } = useEvidence(props.code, kind === "evidence" ? selected : "");
+  const { data: evidence } = useEvidence(props.code, selected, kind === "evidence");
   const evidenceBase = `/incidents/${props.code}/evidence/${selected}`;
   return (
     <div className="panel">

@@ -15,7 +15,7 @@
   max-height: 60vh;
   overflow: auto;
 }
-.incident-search-results li {
+.incident-search-results [role="option"] {
   display: flex;
   gap: calc(var(--u) * 2);
   align-items: baseline;
@@ -23,7 +23,7 @@
   cursor: pointer;
   font-size: var(--t-sm);
 }
-.incident-search-results li[aria-selected="true"] {
+.incident-search-results [role="option"][aria-selected="true"] {
   background: var(--rule);
 }
 .incident-search-results .kind {

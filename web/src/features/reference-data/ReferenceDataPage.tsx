@@ -1,35 +1,45 @@
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
+import type { Schemas } from "../../app/http";
 import { Icon } from "../../app/icon";
+import { useSession } from "../../app/session";
 import { Frame, Loading, Work } from "../../app/shell";
 import {
   type ReferenceDetail,
   type ReferenceOut,
+  type ReferencePatch,
   type RefKind,
   useAddUses,
   useCreateReference,
+  useEditReference,
   useProposals,
   useProposeCreate,
+  useProposeEdit,
   useReferenceItem,
   useReferenceList,
   useReviewProposal,
 } from "./api";
 import "./reference-data.css";
 
-const KINDS: { kind: RefKind; plural: string; singular: string }[] = [
-  { kind: "threat_actor", plural: "Threat Actors", singular: "Threat Actor" },
-  { kind: "intrusion_set", plural: "Intrusion Sets", singular: "Intrusion Set" },
-  { kind: "attack_pattern", plural: "Attack Patterns", singular: "Attack Pattern" },
-  { kind: "vulnerability", plural: "Vulnerabilities", singular: "Vulnerability" },
-];
-
-const SINGULAR = Object.fromEntries(KINDS.map((k) => [k.kind, k])) as Record<
-  RefKind,
-  (typeof KINDS)[number]
->;
+const SINGULAR: Record<RefKind, { kind: RefKind; plural: string; singular: string }> = {
+  threat_actor: { kind: "threat_actor", plural: "Threat Actors", singular: "Threat Actor" },
+  intrusion_set: { kind: "intrusion_set", plural: "Intrusion Sets", singular: "Intrusion Set" },
+  attack_pattern: { kind: "attack_pattern", plural: "Attack Patterns", singular: "Attack Pattern" },
+  vulnerability: { kind: "vulnerability", plural: "Vulnerabilities", singular: "Vulnerability" },
+};
+const KINDS = (["threat_actor", "intrusion_set", "attack_pattern", "vulnerability"] as const).map(
+  (k) => SINGULAR[k],
+);
 
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+function externalReferences(v: unknown): Schemas["ExternalReference"][] {
+  if (!Array.isArray(v)) return [];
+  return v.filter(
+    (r): r is Schemas["ExternalReference"] =>
+      typeof r === "object" && r !== null && "source" in r && typeof r.source === "string",
+  );
+}
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
 const NONE = <span className="muted">none recorded</span>;
 const stamp = { fontSize: "var(--t-xs)" };
@@ -401,15 +411,149 @@ function AddPattern({ code }: { code: string }) {
   );
 }
 
-function Detail({ item }: { item: ReferenceDetail }) {
+function EditItem({
+  item,
+  singular,
+  propose,
+  onDone,
+}: {
+  item: ReferenceDetail;
+  singular: string;
+  propose: boolean;
+  onDone: () => void;
+}) {
+  const edit = useEditReference(item.code);
+  const proposeEdit = useProposeEdit(item.code);
+  const actor = item.kind === "intrusion_set" || item.kind === "threat_actor";
+  const named = item.kind !== "vulnerability";
+  const was = {
+    name: item.name,
+    description: item.description,
+    aliases: list(item.attributes.aliases).join(", "),
+    motivation: text(item.attributes.motivation),
+  };
+  const [name, setName] = useState(was.name);
+  const [description, setDescription] = useState(was.description);
+  const [aliases, setAliases] = useState(was.aliases);
+  const [motivation, setMotivation] = useState(was.motivation);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [proposed, setProposed] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setProblem(null);
+    const attributes: ReferencePatch["attributes"] = {};
+    if (actor && aliases !== was.aliases) {
+      attributes.aliases = aliases
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+    if (actor && motivation !== was.motivation) attributes.motivation = motivation.trim();
+    const patch: ReferencePatch = {
+      ...(named && name.trim() !== was.name ? { name: name.trim() } : {}),
+      ...(description !== was.description ? { description } : {}),
+      ...(Object.keys(attributes).length > 0 ? { attributes } : {}),
+    };
+    try {
+      if (propose) {
+        await proposeEdit.mutateAsync(patch);
+        setProposed(true);
+        return;
+      }
+      await edit.mutateAsync(patch);
+      onDone();
+    } catch (err) {
+      setProblem(err instanceof Error ? err.message : "Could not save");
+    }
+  }
+
+  return (
+    <form className="form form--aside" aria-label={`Edit ${singular}`} onSubmit={submit}>
+      {named && (
+        <div className="field">
+          <label htmlFor="rd-e-name">Name</label>
+          <input
+            className="input"
+            id="rd-e-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </div>
+      )}
+      {actor && (
+        <>
+          <div className="field">
+            <label htmlFor="rd-e-alias">Aliases</label>
+            <input
+              className="input"
+              id="rd-e-alias"
+              placeholder="Comma separated"
+              value={aliases}
+              onChange={(e) => setAliases(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="rd-e-mot">Motivation</label>
+            <input
+              className="input"
+              id="rd-e-mot"
+              value={motivation}
+              onChange={(e) => setMotivation(e.target.value)}
+            />
+          </div>
+        </>
+      )}
+      <div className="field">
+        <label htmlFor="rd-e-desc">Description</label>
+        <textarea
+          className="textarea"
+          id="rd-e-desc"
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
+      {problem && (
+        <div className="inline-warn" role="alert">
+          <Icon name="i-warn" />
+          <span>{problem}</span>
+        </div>
+      )}
+      {proposed && (
+        <p className="hint" role="status">
+          <span className="review review--proposed">proposed</span> A Lead or Admin will review it.
+        </p>
+      )}
+      <div className="actions">
+        <button
+          className="btn btn--primary btn--sm"
+          type="submit"
+          disabled={edit.isPending || proposeEdit.isPending || proposed}
+        >
+          {propose ? "Propose changes" : "Save changes"}
+        </button>
+        <button className="btn btn--sm" type="button" onClick={onDone}>
+          {proposed ? "Close" : "Cancel"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Detail({
+  item,
+  editor,
+  proposer,
+}: {
+  item: ReferenceDetail;
+  editor: boolean;
+  proposer: boolean;
+}) {
   const a = item.attributes;
   const actor = item.kind === "intrusion_set" || item.kind === "threat_actor";
-  const refs = (Array.isArray(a.external_references) ? a.external_references : []) as {
-    source: string;
-    external_id?: string;
-    url?: string;
-    description?: string;
-  }[];
+  const refs = externalReferences(a.external_references);
+  const [editing, setEditing] = useState(false);
+  const singular = SINGULAR[item.kind].singular;
   return (
     <>
       <div className="section-head">
@@ -418,6 +562,21 @@ function Detail({ item }: { item: ReferenceDetail }) {
           {item.code}
         </span>
       </div>
+      {(editor || proposer) &&
+        (editing ? (
+          <EditItem
+            item={item}
+            singular={singular}
+            propose={!editor}
+            onDone={() => setEditing(false)}
+          />
+        ) : (
+          <div>
+            <button className="btn btn--sm" type="button" onClick={() => setEditing(true)}>
+              {editor ? `Edit ${singular}` : "Propose edit"}
+            </button>
+          </div>
+        ))}
       {actor && (
         <p className="model-note">
           In an Incident, the Threat Actor is recorded as an Observation <code>attributed-to</code>{" "}
@@ -590,10 +749,13 @@ export function ReferenceDataPage() {
   const sync = data?.last_sync;
   const editor = data?.can_edit ?? false;
   const proposer = data?.can_propose ?? false;
+  const { me } = useSession();
+  const role = me.is_admin ? "Admin" : editor ? "Lead" : proposer ? "Analyst" : undefined;
 
   return (
     <Frame
       railLabel="Navigation"
+      {...(role ? { role } : {})}
       rail={
         <nav className="nav">
           <Link to="/">Incidents</Link>
@@ -623,7 +785,7 @@ export function ReferenceDataPage() {
         aside={
           selected && detail ? (
             <aside className="aside" aria-labelledby="det-h">
-              <Detail item={detail} />
+              <Detail key={detail.code} item={detail} editor={editor} proposer={proposer} />
             </aside>
           ) : undefined
         }

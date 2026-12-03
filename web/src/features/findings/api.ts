@@ -1,6 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../../app/http";
 import { useSession } from "../../app/session";
+import { eventKeys } from "../events/api";
+import { incidentKeys } from "../incidents/api";
+import { observationKeys } from "../observations/api";
+import { referenceKeys } from "../reference-data/api";
+import { reviewKeys } from "../review/api";
 
 export type FindingDetail = Schemas["FindingDetail"];
 export type FindingSummary = Schemas["FindingSummary"];
@@ -76,7 +81,7 @@ export function useUncite(code: string, fd: string) {
 export function useRelationships(code: string) {
   const { http } = useSession();
   return useQuery({
-    queryKey: ["incidents", code, "relationships", "list"] as const,
+    queryKey: observationKeys.relationships(code),
     queryFn: () => http<Schemas["RelationshipOut"][]>("GET", `/incidents/${code}/relationships`),
   });
 }
@@ -96,7 +101,7 @@ export function useAttackLinks(code: string, fd: string) {
 export function useAttackPatternSearch(q: string) {
   const { http } = useSession();
   return useQuery({
-    queryKey: ["reference-data", "attack_pattern", "search", q] as const,
+    queryKey: referenceKeys.search("attack_pattern", q),
     queryFn: () =>
       http<Schemas["ReferenceList"]>(
         "GET",
@@ -133,7 +138,7 @@ export function useUnlinkAttackPattern(code: string, fd: string) {
 export function useEventChoices(code: string) {
   const { http } = useSession();
   return useQuery({
-    queryKey: ["incidents", code, "timeline", "event-choices"] as const,
+    queryKey: [...eventKeys.timeline(code), "event-choices"] as const,
     queryFn: () => http<Schemas["TimelineOut"]>("GET", `/incidents/${code}/timeline`),
     select: (timeline) =>
       timeline.events.map((e) => ({ code: e.code, description: e.description })),
@@ -145,7 +150,7 @@ export type ClaimDetail = Schemas["ClaimDetail"];
 export function useReliance(code: string, fd: string, enabled: boolean) {
   const { http } = useSession();
   return useQuery({
-    queryKey: ["incidents", code, "review", "claim", fd] as const,
+    queryKey: reviewKeys.claim(code, fd),
     queryFn: () => http<ClaimDetail>("GET", `/incidents/${code}/review/${fd}`),
     enabled,
   });
@@ -157,6 +162,6 @@ export function useRejectFinding(code: string, fd: string) {
   return useMutation({
     mutationFn: (reason: string) =>
       http<ClaimDetail>("POST", `/incidents/${code}/review/${fd}/reject`, { reason }),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: incidentKeys.one(code) }),
   });
 }

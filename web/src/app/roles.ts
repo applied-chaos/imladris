@@ -18,3 +18,7 @@ export const INCIDENT_STATUSES: readonly IncidentStatus[] = [
   "recovered",
   "closed",
 ];
+
+export function parseRole(value: string): Role | null {
+  return ROLES.find((r) => r === value) ?? null;
+}
