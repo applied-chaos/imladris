@@ -67,7 +67,6 @@ export function useCreateIncident() {
   });
 }
 
-/** Membership changes: add, change role, remove. Each refreshes the Incident's queries. */
 export function useMembership(code: string) {
   const { http } = useSession();
   const client = useQueryClient();

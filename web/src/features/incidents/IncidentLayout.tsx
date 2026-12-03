@@ -9,7 +9,6 @@ import "./incidents.css";
 
 const IncidentContext = createContext<IncidentOut | null>(null);
 
-/** The Incident in the current route, including the caller's role in it. */
 export function useCurrentIncident(): IncidentOut {
   const incident = useContext(IncidentContext);
   if (!incident) throw new Error("useCurrentIncident outside an Incident route");

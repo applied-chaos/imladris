@@ -1,7 +1,6 @@
 import { useId } from "react";
 import { usePrincipalSearch } from "./api";
 
-/** Username input suggesting humans who have signed in. */
 export function MemberPicker(props: {
   value: string;
   onChange: (value: string) => void;

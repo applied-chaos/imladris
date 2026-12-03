@@ -11,8 +11,6 @@ from imladris.server.features.incidents.models import Incident, Membership, Role
 
 @dataclass(frozen=True)
 class IncidentAccess:
-    """The caller's standing in one Incident, resolved from `{incident_code}` in the path."""
-
     incident: Incident
     principal: Principal
     role: Role

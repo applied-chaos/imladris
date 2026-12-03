@@ -55,7 +55,6 @@ type AuthState =
   | { kind: "error"; message: string }
   | ({ kind: "ready" } & Ready);
 
-/** Signs the human in through the OIDC provider (authorisation code + PKCE) before rendering. */
 export function AuthGate(props: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ kind: "loading" });
 

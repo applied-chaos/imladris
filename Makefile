@@ -24,7 +24,6 @@ fmt:
 	uv run ruff check --fix .
 	cd web && npx biome check --write .
 
-# Regenerate the published OpenAPI spec and the web UI's types from it.
 openapi:
 	uv run python -m imladris.server.openapi > openapi.json
 	cd web && npm run -s gen:api

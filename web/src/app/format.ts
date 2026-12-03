@@ -1,7 +1,6 @@
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Times are shown in UTC, minute precision: 2026-12-03 08:47 UTC. */
-export function utc(iso: string): string {
+export function utcMinutes(iso: string): string {
   const d = new Date(iso);
   return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(
     d.getUTCHours(),

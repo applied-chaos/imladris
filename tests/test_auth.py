@@ -1,5 +1,7 @@
+from collections.abc import Callable
+
 import pytest
-from support import Api
+from support import Api, Idp
 
 
 def test_requests_without_a_token_are_refused(api: Api) -> None:
@@ -10,18 +12,16 @@ def test_requests_without_a_token_are_refused(api: Api) -> None:
 
 
 @pytest.mark.parametrize(
-    "token_args",
+    "mint",
     [
-        {"issuer": "https://elsewhere.test"},
-        {"audience": "another-app"},
-        {"expires_in": -60},
+        lambda idp: idp.token("j.okafor", issuer="https://elsewhere.test"),
+        lambda idp: idp.token("j.okafor", audience="another-app"),
+        lambda idp: idp.token("j.okafor", expires_in=-60),
     ],
     ids=["wrong issuer", "wrong audience", "expired"],
 )
-def test_tokens_not_issued_for_imladris_are_refused(
-    api: Api, token_args: dict[str, object]
-) -> None:
-    token = api.idp.token("j.okafor", **token_args)  # type: ignore[arg-type]
+def test_tokens_not_issued_for_imladris_are_refused(api: Api, mint: Callable[[Idp], str]) -> None:
+    token = mint(api.idp)
 
     response = api.client.get("/api/me", headers={"Authorization": f"Bearer {token}"})
 

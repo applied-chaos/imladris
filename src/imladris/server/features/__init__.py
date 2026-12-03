@@ -1,7 +1,4 @@
-"""Feature modules. Each subpackage may provide `models`, `api` (with `router`) and `migrations/`.
-
-They are discovered at start-up; adding a feature never requires editing a shared registry.
-"""
+"""Feature packages, discovered at start-up; each may hold models, api.router, migrations/."""
 
 import importlib
 import pkgutil

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
-import { plural, utc } from "../../app/format";
+import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { INCIDENT_STATUSES, type IncidentStatus, ROLE_LABEL } from "../../app/roles";
 import { Frame, Loading, Work } from "../../app/shell";
@@ -202,7 +202,7 @@ export function IncidentListPage() {
                       <span className={`status status--${i.status}`}>{i.status}</span>
                     </td>
                     <td>{ROLE_LABEL[i.your_role]}</td>
-                    <td className="num">{utc(i.last_activity_at)}</td>
+                    <td className="num">{utcMinutes(i.last_activity_at)}</td>
                     <td className="num">{i.counts.members ?? 0}</td>
                     {showFindings && <td className="num">{i.counts.findings ?? 0}</td>}
                   </tr>

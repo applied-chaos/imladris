@@ -1,4 +1,3 @@
-/* Product additions to the design system in /static/imladris.css. */
 .work--aside {
   grid-template-columns: 1fr var(--aside);
 }

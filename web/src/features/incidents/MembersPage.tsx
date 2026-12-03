@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from "react";
-import { plural, utc } from "../../app/format";
+import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { ROLE_LABEL, ROLES, type Role } from "../../app/roles";
 import { useSession } from "../../app/session";
@@ -112,7 +112,7 @@ function MemberRow(props: { member: MemberOut; isLead: boolean; lastLead: boolea
         {member.added_by}
         {opened && <span className="muted"> (opened Incident)</span>}
       </td>
-      <td className="num">{utc(member.added_at)}</td>
+      <td className="num">{utcMinutes(member.added_at)}</td>
       {isLead && (
         <td className="num">
           {locked ? (
@@ -183,7 +183,7 @@ export function MembersPage() {
       <span>{plural(leads.length, "Lead")}</span>
       {latest && (
         <span className="end">
-          last change {utc(latest.occurred_at)} by {latest.author}
+          last change {utcMinutes(latest.occurred_at)} by {latest.author}
         </span>
       )}
     </>

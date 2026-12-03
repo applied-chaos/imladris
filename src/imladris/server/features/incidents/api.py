@@ -171,9 +171,12 @@ def _membership_of(session: Session, incident: Incident, username: str) -> Membe
     raise HTTPException(status.HTTP_404_NOT_FOUND, f"{username} is not a member")
 
 
-def _ensure_another_lead(session: Session, incident: Incident, leaving: Membership) -> None:
-    # Serialise membership changes so two Leads cannot demote each other concurrently.
+def _serialise_membership_changes(session: Session, incident: Incident) -> None:
     session.execute(sa.select(Incident.id).where(Incident.id == incident.id).with_for_update())
+
+
+def _ensure_another_lead(session: Session, incident: Incident, leaving: Membership) -> None:
+    _serialise_membership_changes(session, incident)
     leads = [m for m in _memberships(session, incident) if m.role is Role.LEAD]
     if leads == [leaving]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Last Lead. Make another member Lead first.")

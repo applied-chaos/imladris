@@ -1,10 +1,4 @@
-"""Append-only audit of every change to every record (ADR 0002).
-
-Models opt in by inheriting `Audited` (or `Record`, which adds Author and
-tombstone columns). Session events then write one `audit_log` row per
-inserted, updated, soft-deleted or restored object in the same transaction,
-so a change cannot be committed without its audit entry.
-"""
+"""Append-only audit of every change to every record (ADR 0002), written in the same flush."""
 
 import enum
 import uuid
@@ -30,7 +24,6 @@ def utcnow() -> datetime:
 
 
 def set_author(session: Session, principal_id: uuid.UUID) -> None:
-    """Name the Author of every change flushed by this session from now on."""
     session.info[_AUTHOR_KEY] = principal_id
 
 
@@ -40,17 +33,13 @@ def current_author(session: Session) -> uuid.UUID | None:
 
 
 class Audited:
-    """Mixin: changes are audited and hard deletes are refused."""
-
-    # Name of the attribute holding the owning Incident's id, if any.
+    __tablename__: str
     __audit_incident_attr__: ClassVar[str | None] = None
 
     id: Mapped[uuid.UUID]
 
 
 class Record(Audited):
-    """Audited record with an Author and a soft-delete tombstone."""
-
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     created_by: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("principal.id"))
     deleted_at: Mapped[datetime | None] = mapped_column(default=None)
@@ -156,7 +145,7 @@ def _after_flush(session: Session, _ctx: object) -> None:
             "occurred_at": now,
             "author_id": author,
             "incident_id": _incident_id(obj),
-            "entity_type": type(obj).__tablename__,  # type: ignore[attr-defined]
+            "entity_type": type(obj).__tablename__,
             "entity_id": obj.id,
             "action": action,
             "before": before,

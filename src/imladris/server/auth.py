@@ -48,8 +48,6 @@ class Claims:
 
 
 class OidcVerifier:
-    """Verifies OIDC access tokens (JWTs) against the issuer's signing keys."""
-
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
 
@@ -130,7 +128,6 @@ def current_principal(
     session: Annotated[Session, Depends(get_session)],
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
 ) -> Principal:
-    """Authenticate the caller and make them the Author of this request's changes."""
     unauthorised = HTTPException(
         status.HTTP_401_UNAUTHORIZED,
         "Sign in required",

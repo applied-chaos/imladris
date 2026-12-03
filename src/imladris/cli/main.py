@@ -20,9 +20,12 @@ def root(
     ctx.obj.as_json = as_json
 
 
-# Each module in imladris.cli.commands exposes `app`, a named Typer group.
-for _module in sorted(pkgutil.iter_modules(commands.__path__), key=lambda m: m.name):
-    app.add_typer(importlib.import_module(f"{commands.__name__}.{_module.name}").app)
+def _register_command_groups() -> None:
+    for module in sorted(pkgutil.iter_modules(commands.__path__), key=lambda m: m.name):
+        app.add_typer(importlib.import_module(f"{commands.__name__}.{module.name}").app)
+
+
+_register_command_groups()
 
 
 def main() -> None:

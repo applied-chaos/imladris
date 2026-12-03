@@ -62,8 +62,6 @@ class HttpClient(Protocol):
 
 @dataclass
 class Api:
-    """Thin wrapper over the HTTP API; the CLI holds no logic the API does not enforce."""
-
     http: HttpClient
 
     def request(self, method: str, path: str, **kwargs: Any) -> Any:

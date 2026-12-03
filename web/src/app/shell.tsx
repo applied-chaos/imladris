@@ -3,7 +3,6 @@ import { Link, NavLink } from "react-router";
 import { globalNav } from "./features";
 import { useSession } from "./session";
 
-/** The application grid: rail, top bar, then the page's <Work> (work area and status line). */
 export function Frame(props: {
   railLabel: string;
   rail: ReactNode;
