@@ -1,3 +1,4 @@
+from agents_support import as_agent, issue_token
 from events_support import event, evidence, host, skew
 from support import Api
 
@@ -32,16 +33,11 @@ def test_event_validation(api: Api, incident: str) -> None:
 
 
 def test_agent_events_start_proposed(api: Api, incident: str) -> None:
-    import sqlalchemy as sa
-
-    from imladris.server.config import Settings
-
-    engine = sa.create_engine(api.client.app.state.settings.database_url)  # type: ignore[attr-defined]
-    with engine.begin() as conn:
-        conn.execute(sa.text("UPDATE principal SET kind = 'agent' WHERE username = 'm.arden'"))
-    engine.dispose()
-    assert event(api, incident)["review_state"] == "proposed"
-    assert isinstance(api.client.app.state.settings, Settings)  # type: ignore[attr-defined]
+    agent = as_agent(api, issue_token(api, incident)["token"])
+    payload = {"description": "svc_backup authenticates over SMB", "time": "2026-11-28T02:25:48Z"}
+    made = agent.post(f"/api/incidents/{incident}/events", json=payload)
+    assert made.status_code == 201, made.text
+    assert made.json()["review_state"] == "proposed"
 
 
 def test_only_a_lead_sets_review_state(api: Api, incident: str) -> None:
