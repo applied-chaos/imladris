@@ -272,3 +272,53 @@ def test_merge_and_unmerge_are_audited(api: Api, world: str) -> None:
         if e["entity_type"] == "observation" and (e["after"] or {}).get("code") == "IP-002"
     ]
     assert len(tomb) == 3
+
+
+def _hosts_with_services(api: Api, world: str) -> None:
+    create(api, world, {**HOST, "name": "fs-fin-02"})
+    create(api, world, {"kind": "service", "protocol": "tcp", "port": 445, "host": "HO-002"})
+    create(api, world, {"kind": "file", "path": "C:\\tools\\a.exe", "host": "HO-002"})
+
+
+def test_host_merge_redirects_services_and_files_and_unmerge_undoes_it(
+    api: Api, world: str
+) -> None:
+    _hosts_with_services(api, world)
+    res = {"name": "survivor"}
+    response = merge(api, world, "HO-002", "HO-001", resolutions=res)
+    assert response.status_code == 201, response.text
+    assert {m["name"]: m["count"] for m in response.json()["moves"]}["references"] == 2
+
+    service = get(api, world, "/observations/SV-001").json()
+    file = get(api, world, "/observations/FI-001").json()
+    assert service["attributes"]["host"] == "HO-001"
+    assert file["attributes"]["host"] == "HO-001"
+    edit = api.as_("m.arden").patch(
+        f"/api/incidents/{world}/observations/SV-001", json={"product": "smb"}
+    )
+    assert edit.status_code == 200, edit.text
+
+    [entry] = get(api, world, "/observations/HO-001/merges").json()
+    assert (
+        api.as_("m.arden").post(f"/api/incidents/{world}/merges/{entry['id']}/reverse").status_code
+        == 200
+    )
+    assert get(api, world, "/observations/SV-001").json()["attributes"]["host"] == "HO-002"
+    assert get(api, world, "/observations/FI-001").json()["attributes"]["host"] == "HO-002"
+    again = api.as_("m.arden").post(
+        f"/api/incidents/{world}/observations",
+        json={"kind": "service", "protocol": "tcp", "port": 445, "host": "HO-002"},
+    )
+    assert again.status_code == 409
+
+
+def test_host_merge_refused_when_a_redirected_service_would_duplicate_one(
+    api: Api, world: str
+) -> None:
+    _hosts_with_services(api, world)
+    create(api, world, {"kind": "service", "protocol": "tcp", "port": 445, "host": "HO-001"})
+    response = merge(api, world, "HO-002", "HO-001", resolutions={"name": "survivor"})
+    assert response.status_code == 409
+    assert "SV-" in response.text
+    assert get(api, world, "/observations/HO-002").json()["merged_into"] is None
+    assert get(api, world, "/observations/SV-001").json()["attributes"]["host"] == "HO-002"

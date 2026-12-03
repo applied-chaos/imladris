@@ -42,6 +42,7 @@ class Participant:
 
     name: str
     label: str
+    kinds: frozenset[Kind] | None
     count: Callable[[Session, Observation, Observation], int]
     move: Callable[[Session, Observation, Observation], Any]
     restore: Callable[[Session, Observation, Any], None]
@@ -110,17 +111,65 @@ def _restore_relationships(session: Session, absorbed: Observation, stored: Any)
         rel.deleted_by = None
 
 
+def _referrers(session: Session, absorbed: Observation) -> list[Observation]:
+    return list(
+        session.scalars(
+            sa.select(Observation)
+            .where(
+                Observation.incident_id == absorbed.incident_id,
+                Observation.deleted_at.is_(None),
+                Observation.merged_into_id.is_(None),
+                Observation.kind.in_([Kind.SERVICE, Kind.FILE]),
+                Observation.attributes["host"].as_string() == absorbed.code,
+            )
+            .order_by(Observation.code)
+        )
+    )
+
+
+def _count_references(session: Session, absorbed: Observation, survivor: Observation) -> int:
+    return len(_referrers(session, absorbed))
+
+
+def _redirect(session: Session, observation: Observation, host: str) -> None:
+    incident = session.get_one(Incident, observation.incident_id)
+    _apply(session, incident, observation, {**observation.attributes, "host": host})
+
+
+def _move_references(session: Session, absorbed: Observation, survivor: Observation) -> Any:
+    moved = _referrers(session, absorbed)
+    for observation in moved:
+        _redirect(session, observation, survivor.code)
+    return [str(o.id) for o in moved]
+
+
+def _restore_references(session: Session, absorbed: Observation, stored: Any) -> None:
+    for oid in stored:
+        observation = session.get_one(Observation, uuid.UUID(oid))
+        _redirect(session, observation, absorbed.code)
+
+
 PARTICIPANTS: list[Participant] = [
     Participant(
         "relationships",
         "Relationships",
+        None,
         _count_relationships,
         _move_relationships,
         _restore_relationships,
     ),
     Participant(
+        "references",
+        "Services and Files on the Host",
+        frozenset({Kind.HOST}),
+        _count_references,
+        _move_references,
+        _restore_references,
+    ),
+    Participant(
         "citations",
         "Citations",
+        None,
         _count_citations,
         lambda session, absorbed, survivor: None,
         lambda session, absorbed, stored: None,
@@ -128,10 +177,14 @@ PARTICIPANTS: list[Participant] = [
 ]
 
 
+def _applicable(kind: Kind) -> list[Participant]:
+    return [p for p in PARTICIPANTS if p.kinds is None or kind in p.kinds]
+
+
 def moves(session: Session, absorbed: Observation, survivor: Observation) -> list[MergeMoveOut]:
     return [
         MergeMoveOut(name=p.name, label=p.label, count=p.count(session, absorbed, survivor))
-        for p in PARTICIPANTS
+        for p in _applicable(Kind(absorbed.kind))
     ]
 
 
@@ -229,7 +282,7 @@ def perform_merge(
     absorbed.merged_into_id = survivor.id
     session.flush()
     _apply(session, incident, survivor, merged_attrs)
-    stored = {p.name: p.move(session, absorbed, survivor) for p in PARTICIPANTS}
+    stored = {p.name: p.move(session, absorbed, survivor) for p in _applicable(Kind(absorbed.kind))}
 
     duplicate = Relationship(
         incident_id=incident.id,
@@ -265,7 +318,7 @@ def reverse_merge(
     if survivor.merged_into_id is not None:
         raise HTTPException(409, "Reverse the later Merge of the surviving record first")
 
-    for p in PARTICIPANTS:
+    for p in _applicable(Kind(absorbed.kind)):
         p.restore(session, absorbed, record.moved[p.name])
     duplicate = session.get_one(Relationship, record.duplicate_of_id)
     duplicate.soft_delete()
