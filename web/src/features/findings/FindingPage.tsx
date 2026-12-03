@@ -279,7 +279,9 @@ function AttackPatterns(props: { code: string; finding: string; canEdit: boolean
         <span className="muted mono">{links.length}</span>
       </div>
       {links.length === 0 ? (
-        <p className="muted">No Attack Pattern linked. A link says this Finding `uses` it.</p>
+        <p className="muted">
+          No Attack Pattern related. A <code>uses</code> Relationship says this Finding shows it.
+        </p>
       ) : (
         <table className="table" aria-label="Attack Patterns">
           <thead>
@@ -326,7 +328,7 @@ function AttackPatterns(props: { code: string; finding: string; canEdit: boolean
       )}
       {props.canEdit && (
         <div className="field">
-          <label htmlFor="ap-q">Link an Attack Pattern</label>
+          <label htmlFor="ap-q">Relate an Attack Pattern</label>
           <input
             className="input"
             id="ap-q"

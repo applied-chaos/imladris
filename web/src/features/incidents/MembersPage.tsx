@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
+import { RoleSelect } from "../../app/RoleSelect";
 import { ROLE_LABEL, ROLES, type Role } from "../../app/roles";
 import { useSession } from "../../app/session";
 import { Loading, Work } from "../../app/shell";
@@ -54,18 +55,7 @@ function AddMemberForm(props: { code: string }) {
         </div>
         <div className="field">
           <label htmlFor="a-role">Role</label>
-          <select
-            className="select"
-            id="a-role"
-            value={role}
-            onChange={(e) => setRole(e.target.value as Role)}
-          >
-            {ADD_ROLE_OPTIONS.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </select>
+          <RoleSelect id="a-role" value={role} options={ADD_ROLE_OPTIONS} onChange={setRole} />
         </div>
         <div>
           <button className="btn btn--primary" type="submit" disabled={add.isPending}>
@@ -313,22 +303,15 @@ function MemberRow(props: { member: MemberOut; isLead: boolean; lastLead: boolea
       </td>
       <td>
         {isLead ? (
-          <select
+          <RoleSelect
             className="select select--sm"
             aria-label={`Role of ${member.username}`}
             disabled={locked || changeRole.isPending}
             aria-describedby={locked ? whyId : undefined}
             value={member.role}
-            onChange={(e) =>
-              changeRole.mutate({ username: member.username, role: e.target.value as Role })
-            }
-          >
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </select>
+            options={ROLES}
+            onChange={(r) => changeRole.mutate({ username: member.username, role: r })}
+          />
         ) : (
           ROLE_LABEL[member.role]
         )}

@@ -1,7 +1,8 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { Icon } from "../../app/icon";
-import { ROLE_LABEL, type Role } from "../../app/roles";
+import { RoleSelect } from "../../app/RoleSelect";
+import type { Role } from "../../app/roles";
 import { useSession } from "../../app/session";
 import { useCreateIncident } from "./api";
 import { MemberPicker } from "./MemberPicker";
@@ -128,18 +129,12 @@ export function NewIncidentForm(props: { onErrors: (count: number) => void }) {
                   value={row.username}
                   onChange={(username) => update(row.key, { username })}
                 />
-                <select
-                  className="select"
+                <RoleSelect
                   aria-label={`Role of member ${n}`}
                   value={row.role}
-                  onChange={(e) => update(row.key, { role: e.target.value as Role })}
-                >
-                  {INITIAL_ROLE_OPTIONS.map((r) => (
-                    <option key={r} value={r}>
-                      {ROLE_LABEL[r]}
-                    </option>
-                  ))}
-                </select>
+                  options={INITIAL_ROLE_OPTIONS}
+                  onChange={(role) => update(row.key, { role })}
+                />
                 <button
                   className="btn"
                   type="button"

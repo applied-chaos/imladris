@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../app/http";
-import { fakeApi, incident, renderAt, reply } from "../../test/harness";
+import { fakeApi, incident, nth, renderAt, reply } from "../../test/harness";
 
 type Claim = Schemas["ClaimOut"];
 
@@ -334,7 +334,7 @@ describe("SCR-REVIEW review queue", () => {
       "GET /incidents": () => [incident()],
       "GET /incidents/INC-0031": () => incident(),
       "GET /incidents/INC-0031/review": () => QUEUE,
-      "GET /incidents/INC-0031/review/FD-004": () => detail(ITEMS[0] as Claim),
+      "GET /incidents/INC-0031/review/FD-004": () => detail(nth(ITEMS, 0)),
       "POST /incidents/INC-0031/review/FD-004/accept": () =>
         reply(403, { detail: "Agents cannot review" }),
     });

@@ -432,7 +432,10 @@ export function GraphPage() {
               className="select"
               id="f-lay"
               value={arrangement}
-              onChange={(e) => setArrangement(e.target.value as LayoutName)}
+              onChange={(e) => {
+                const next = LAYOUTS.find((l) => l.id === e.target.value);
+                if (next) setArrangement(next.id);
+              }}
             >
               {LAYOUTS.map((l) => (
                 <option key={l.id} value={l.id}>

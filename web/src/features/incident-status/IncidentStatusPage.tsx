@@ -1,13 +1,12 @@
 import { type FormEvent, useId, useState } from "react";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
+import { parseRetentionYears, RETENTION_YEARS, type RetentionYears } from "../../app/retention";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident, useIsLead } from "../incidents/IncidentLayout";
 import {
   type IncidentStatusOut,
   type Phase,
-  RETENTION_YEARS,
-  type RetentionYears,
   type StatusChange,
   useChangeStatus,
   useIncidentStatus,
@@ -185,7 +184,10 @@ function ChangeForm(props: { code: string; status: IncidentStatusOut }) {
               id={`${uid}-years`}
               aria-describedby={`${uid}-years-hint`}
               value={years}
-              onChange={(e) => setYears(Number(e.target.value) as RetentionYears)}
+              onChange={(e) => {
+                const next = parseRetentionYears(e.target.value);
+                if (next) setYears(next);
+              }}
             >
               {RETENTION_YEARS.map((n) => (
                 <option key={n} value={n}>

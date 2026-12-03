@@ -21,6 +21,10 @@ export interface RouteHandle {
   crumb?: string | ((params: Params) => string);
 }
 
+function isRouteHandle(handle: unknown): handle is RouteHandle {
+  return typeof handle === "object" && handle !== null;
+}
+
 const IncidentContext = createContext<IncidentOut | null>(null);
 
 const CrumbSuffixContext = createContext<(label: string | null) => void>(() => {});
@@ -112,7 +116,7 @@ export function IncidentLayout() {
   const { data: incident, error } = useIncident(code);
   const [suffix, setSuffix] = useState<string | null>(null);
   const matched = useMatches().flatMap((m) => {
-    const crumb = (m.handle as RouteHandle | undefined)?.crumb;
+    const crumb = isRouteHandle(m.handle) ? m.handle.crumb : undefined;
     if (!crumb) return [];
     return [typeof crumb === "function" ? crumb(m.params) : crumb];
   });

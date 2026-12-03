@@ -3,11 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../../app/http";
 import {
+  closestTo,
   eventOut,
   evidence,
   fakeApi,
   finding,
   incident,
+  nth,
   relationship,
   renderAt,
   reply,
@@ -225,7 +227,7 @@ describe("SCR-FD-SUPPORTED Finding: Supported, with support chain", () => {
         name: /FD-007 Initial access was via the VPN account svc_backup/,
       }),
     ).toBeVisible();
-    const facts = screen.getByText("Support").closest("dl") as HTMLElement;
+    const facts = closestTo(screen.getByText("Support"), "dl");
     expect(within(facts).getByText("Supported")).toBeVisible();
     expect(within(facts).getByText("high")).toBeVisible();
     expect(within(facts).getByText("j.okafor")).toBeVisible();
@@ -250,9 +252,10 @@ describe("SCR-FD-SUPPORTED Finding: Supported, with support chain", () => {
     expect(evidenceRow?.[1]).toHaveTextContent("supports");
     expect(evidenceRow?.[2]).toHaveTextContent("vpn-auth.log lines 2211–2240");
     expect(evidenceRow?.[2]).toHaveTextContent("ACCEPT user=svc_backup");
-    expect(
-      within(evidenceRow?.[2] as HTMLElement).getByRole("link", { name: "vpn-auth.log" }),
-    ).toHaveAttribute("href", "/incidents/INC-0031/evidence/EV-014");
+    expect(within(nth(evidenceRow, 2)).getByRole("link", { name: "vpn-auth.log" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/evidence/EV-014",
+    );
     expect(evidenceRow?.[3]).toHaveTextContent("accepted");
     expect(evidenceRow?.[4]).toHaveTextContent("j.okafor");
     expect(evidenceRow?.[5]).toHaveTextContent("9f3c4b…e21a");
@@ -267,9 +270,7 @@ describe("SCR-FD-SUPPORTED Finding: Supported, with support chain", () => {
     serve(SUPPORTED);
     renderAt(at("FD-007"));
 
-    const aside = (await screen.findByRole("heading", { name: "Support chain" })).closest(
-      "aside",
-    ) as HTMLElement;
+    const aside = closestTo(await screen.findByRole("heading", { name: "Support chain" }), "aside");
     expect(
       within(aside).getByText("Supported: 2 counted chains, all end in Evidence"),
     ).toBeVisible();
@@ -282,7 +283,7 @@ describe("SCR-FD-SUPPORTED Finding: Supported, with support chain", () => {
     serve(SUPPORTED);
     renderAt(at("FD-007"));
 
-    const panel = (await screen.findByText("selected")).closest(".panel") as HTMLElement;
+    const panel = closestTo(await screen.findByText("selected"), ".panel");
     expect(await within(panel).findByText(/3 entries/)).toBeVisible();
     expect(within(panel).getByText("fw-edge-02 syslog export")).toBeVisible();
     expect(within(panel).getByRole("link", { name: "view Chain of Custody" })).toHaveAttribute(
@@ -318,9 +319,7 @@ describe("SCR-FD-UNSUPPORTED Finding: Unsupported, with broken chains listed", (
     expect(first).toHaveTextContent("FD-009 → RL-038 → no Evidence");
     expect(first).toHaveTextContent("no Evidence: RL-038 cites none that supports it");
     expect(second).toHaveTextContent("Cycle: FD-009 → FD-012 → FD-009");
-    const aside = screen
-      .getByRole("heading", { name: "Support chain" })
-      .closest("aside") as HTMLElement;
+    const aside = closestTo(screen.getByRole("heading", { name: "Support chain" }), "aside");
     expect(within(aside).getByText("Unsupported: 0 of 1 chains end in Evidence")).toBeVisible();
     expect(within(aside).getByText("no Evidence")).toBeVisible();
     expect(within(aside).getByText("No Citation refutes FD-009.")).toBeVisible();
@@ -335,7 +334,7 @@ describe("SCR-FD-REFUTED Finding: refuted by a Citation", () => {
     renderAt(at("FD-011"));
 
     expect(await screen.findByText("EV-033 refutes this Finding.")).toBeVisible();
-    const facts = screen.getByText("Support").closest("dl") as HTMLElement;
+    const facts = closestTo(screen.getByText("Support"), "dl");
     expect(within(facts).getByText("Refuted")).toBeVisible();
     expect(screen.getByRole("link", { name: /^Citations/ })).toHaveTextContent("2");
   });
@@ -479,7 +478,7 @@ describe("Finding actions", () => {
       }),
     );
     renderAt(at("FD-007"));
-    const row = (await screen.findAllByRole("row"))[1] as HTMLElement;
+    const row = nth(await screen.findAllByRole("row"), 1);
     expect(within(row).getByText("Restricted Evidence")).toBeVisible();
     expect(within(row).queryByRole("link")).toBeNull();
   });
@@ -515,7 +514,7 @@ describe("Finding: Attack Patterns", () => {
     created_by: "agent:triage-bot",
     created_at: "2026-12-02T10:00:00Z",
     citations: [],
-  } as Schemas["LinkOut"];
+  } satisfies Schemas["LinkOut"];
   const REF = {
     code: "REF-AP-0002",
     kind: "attack_pattern",
@@ -553,7 +552,7 @@ describe("Finding: Attack Patterns", () => {
     renderAt(at("FD-007"));
     const user = userEvent.setup();
 
-    await user.type(await screen.findByLabelText("Link an Attack Pattern"), "exfil");
+    await user.type(await screen.findByLabelText("Relate an Attack Pattern"), "exfil");
     await user.click(await screen.findByRole("button", { name: "Link T1567.002" }));
     await vi.waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
     expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
@@ -567,7 +566,7 @@ describe("Finding: Attack Patterns", () => {
     serve(SUPPORTED, "viewer", { "GET /incidents/INC-0031/reference-links": () => [] });
     renderAt(at("FD-007"));
     await screen.findByRole("heading", { name: "Attack Patterns" });
-    expect(screen.queryByLabelText("Link an Attack Pattern")).toBeNull();
+    expect(screen.queryByLabelText("Relate an Attack Pattern")).toBeNull();
   });
 
   describe("SCR-FD proposed links and rejecting a Finding", () => {
@@ -591,9 +590,12 @@ describe("Finding: Attack Patterns", () => {
       renderAt(at("FD-007"));
 
       await screen.findByRole("heading", { level: 1 });
-      const row = within(screen.getByRole("table", { name: "Citations" }))
-        .getByRole("button", { name: "FD-004" })
-        .closest("tr") as HTMLElement;
+      const row = closestTo(
+        within(screen.getByRole("table", { name: "Citations" })).getByRole("button", {
+          name: "FD-004",
+        }),
+        "tr",
+      );
       expect(row).toHaveClass("is-proposed");
       expect(within(row).getByText("proposed")).toHaveClass("review--proposed");
       expect(within(row).getByText("agent:triage-bot")).toBeVisible();
@@ -631,7 +633,7 @@ describe("Finding: Attack Patterns", () => {
       await waitFor(() =>
         expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ reason: "Wrong host" }),
       );
-      const facts = (await screen.findByText("Support")).closest("dl") as HTMLElement;
+      const facts = closestTo(await screen.findByText("Support"), "dl");
       await waitFor(() => expect(within(facts).getByText("rejected")).toBeVisible());
     });
 

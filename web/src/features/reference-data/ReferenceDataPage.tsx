@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
+import type { Schemas } from "../../app/http";
 import { Icon } from "../../app/icon";
 import { Frame, Loading, Work } from "../../app/shell";
 import {
@@ -17,19 +18,24 @@ import {
 } from "./api";
 import "./reference-data.css";
 
-const KINDS: { kind: RefKind; plural: string; singular: string }[] = [
-  { kind: "threat_actor", plural: "Threat Actors", singular: "Threat Actor" },
-  { kind: "intrusion_set", plural: "Intrusion Sets", singular: "Intrusion Set" },
-  { kind: "attack_pattern", plural: "Attack Patterns", singular: "Attack Pattern" },
-  { kind: "vulnerability", plural: "Vulnerabilities", singular: "Vulnerability" },
-];
-
-const SINGULAR = Object.fromEntries(KINDS.map((k) => [k.kind, k])) as Record<
-  RefKind,
-  (typeof KINDS)[number]
->;
+const SINGULAR: Record<RefKind, { kind: RefKind; plural: string; singular: string }> = {
+  threat_actor: { kind: "threat_actor", plural: "Threat Actors", singular: "Threat Actor" },
+  intrusion_set: { kind: "intrusion_set", plural: "Intrusion Sets", singular: "Intrusion Set" },
+  attack_pattern: { kind: "attack_pattern", plural: "Attack Patterns", singular: "Attack Pattern" },
+  vulnerability: { kind: "vulnerability", plural: "Vulnerabilities", singular: "Vulnerability" },
+};
+const KINDS = (["threat_actor", "intrusion_set", "attack_pattern", "vulnerability"] as const).map(
+  (k) => SINGULAR[k],
+);
 
 const list = (v: unknown): string[] => (Array.isArray(v) ? v.map(String) : []);
+function externalReferences(v: unknown): Schemas["ExternalReference"][] {
+  if (!Array.isArray(v)) return [];
+  return v.filter(
+    (r): r is Schemas["ExternalReference"] =>
+      typeof r === "object" && r !== null && "source" in r && typeof r.source === "string",
+  );
+}
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
 const NONE = <span className="muted">none recorded</span>;
 const stamp = { fontSize: "var(--t-xs)" };
@@ -404,12 +410,7 @@ function AddPattern({ code }: { code: string }) {
 function Detail({ item }: { item: ReferenceDetail }) {
   const a = item.attributes;
   const actor = item.kind === "intrusion_set" || item.kind === "threat_actor";
-  const refs = (Array.isArray(a.external_references) ? a.external_references : []) as {
-    source: string;
-    external_id?: string;
-    url?: string;
-    description?: string;
-  }[];
+  const refs = externalReferences(a.external_references);
   return (
     <>
       <div className="section-head">

@@ -20,6 +20,13 @@ export function nth<T>(items: ArrayLike<T> | null | undefined, i: number): T {
   return item;
 }
 
+/** The nearest ancestor of `el` matching `selector`, failing the test when there is none. */
+export function closestTo(el: Element, selector: string): HTMLElement {
+  const found = el.closest(selector);
+  if (!(found instanceof HTMLElement)) throw new Error(`no ancestor matching ${selector}`);
+  return found;
+}
+
 /** A non-200 response, e.g. `reply(404, { detail: "Incident not found" })`. */
 export const reply = (status: number, body?: unknown) => new Reply(status, body);
 

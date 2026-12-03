@@ -73,6 +73,12 @@ function layered(root: string, nodes: string[], links: Link[]): Map<string, Poin
   return out;
 }
 
+function must(points: Map<string, Point>, name: string): Point {
+  const p = points.get(name);
+  if (!p) throw new Error(`no position for ${name}`);
+  return p;
+}
+
 function force(root: string, nodes: string[], links: Link[]): Map<string, Point> {
   const pos = radial(root, nodes, links);
   const names = [...nodes].sort();
@@ -82,15 +88,15 @@ function force(root: string, nodes: string[], links: Link[]): Map<string, Point>
     for (const a of names) {
       for (const b of names) {
         if (a >= b) continue;
-        const pa = pos.get(a) as Point;
-        const pb = pos.get(b) as Point;
+        const pa = must(pos, a);
+        const pb = must(pos, b);
         const dx = pa.x - pb.x || 0.01;
         const dy = pa.y - pb.y || 0.01;
         const d2 = Math.max(dx * dx + dy * dy, 100);
         const f = 9000 / d2;
         const d = Math.sqrt(d2);
-        const fa = push.get(a) as Point;
-        const fb = push.get(b) as Point;
+        const fa = must(push, a);
+        const fb = must(push, b);
         fa.x += (dx / d) * f;
         fa.y += (dy / d) * f;
         fb.x -= (dx / d) * f;
@@ -98,22 +104,22 @@ function force(root: string, nodes: string[], links: Link[]): Map<string, Point>
       }
     }
     for (const l of links) {
-      const pa = pos.get(l.source) as Point;
-      const pb = pos.get(l.target) as Point;
+      const pa = must(pos, l.source);
+      const pb = must(pos, l.target);
       const dx = pb.x - pa.x;
       const dy = pb.y - pa.y;
       const d = Math.hypot(dx, dy) || 1;
       const f = (d - 150) * 0.02;
-      const fa = push.get(l.source) as Point;
-      const fb = push.get(l.target) as Point;
+      const fa = must(push, l.source);
+      const fb = must(push, l.target);
       fa.x += (dx / d) * f;
       fa.y += (dy / d) * f;
       fb.x -= (dx / d) * f;
       fb.y -= (dy / d) * f;
     }
     for (const n of names) {
-      const p = pos.get(n) as Point;
-      const f = push.get(n) as Point;
+      const p = must(pos, n);
+      const f = must(push, n);
       p.x += Math.max(-20, Math.min(20, f.x)) * cool;
       p.y += Math.max(-20, Math.min(20, f.y)) * cool;
     }

@@ -126,7 +126,7 @@ export function GraphCanvas(props: {
           markerHeight="8"
           orient="auto"
         >
-          <path d="M0 1 10 5 0 9Z" fill="#9aa3ad" />
+          <path className="arrow-head" d="M0 1 10 5 0 9Z" />
         </marker>
         <marker
           id="arr-p"
@@ -137,7 +137,7 @@ export function GraphCanvas(props: {
           markerHeight="8"
           orient="auto"
         >
-          <path d="M0 1 10 5 0 9Z" fill="#b8a7d9" />
+          <path className="arrow-head arrow-head--proposed" d="M0 1 10 5 0 9Z" />
         </marker>
         {SHAPE_DEFS}
       </defs>

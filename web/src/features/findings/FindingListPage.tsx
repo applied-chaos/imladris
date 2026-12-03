@@ -63,7 +63,7 @@ export function FindingListPage() {
       {data && data.counts.all === 0 && (
         <div className="empty">
           <h3>No Findings yet</h3>
-          <p>State a conclusion and cite the Evidence, Relationships or Findings behind it.</p>
+          <p>State what you found and cite the Evidence, Relationships or Findings behind it.</p>
         </div>
       )}
       {data && data.counts.all > 0 && (
