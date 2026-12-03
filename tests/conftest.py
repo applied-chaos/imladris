@@ -63,3 +63,21 @@ def settings(database_url: str, idp: Idp, tmp_path: Path) -> Settings:
 def api(settings: Settings, idp: Idp) -> Iterator[Api]:
     with TestClient(create_app(settings)) as client:
         yield Api(client, idp)
+
+
+@pytest.fixture
+def incident(api: Api) -> str:
+    """INC-0001: j.okafor Lead, m.arden Analyst, r.lindqvist Viewer."""
+    api.sign_in("m.arden", "r.lindqvist", "k.mensah")
+    response = api.as_("j.okafor").post(
+        "/api/incidents",
+        json={
+            "title": "Finance file-server intrusion",
+            "members": [
+                {"username": "m.arden", "role": "analyst"},
+                {"username": "r.lindqvist", "role": "viewer"},
+            ],
+        },
+    )
+    code: str = response.json()["code"]
+    return code
