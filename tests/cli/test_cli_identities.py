@@ -89,7 +89,7 @@ def test_verdicts_lifecycle(cli: Cli) -> None:
     assert "accepted" in shown
     filtered = cli("m.arden", "verdicts", "list", "INC-0001", "--verdict", "benign")
     assert "VD-001" not in filtered
-    assert "Withdrew" in cli("m.arden", "verdicts", "delete", "INC-0001", "VD-001")
+    assert "Removed" in cli("m.arden", "verdicts", "delete", "INC-0001", "VD-001")
 
 
 def test_reference_data_and_links(cli: Cli) -> None:

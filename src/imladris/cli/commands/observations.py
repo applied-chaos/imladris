@@ -8,7 +8,12 @@ from imladris.cli.options import (
     Excerpt,
     Locator,
     Stance,
-    confidence_value,
+    StanceOption,
+    citation_body,
+    cite_record,
+    incident_path,
+    parse_confidence,
+    withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
 
@@ -93,7 +98,13 @@ ExposureStatus = Annotated[
     typer.Option("--status", help="Exposure: suspected, confirmed, exploited, remediated"),
 ]
 ExposureConfidence = Annotated[
-    str | None, typer.Option("--confidence", help="Exposure: none, low, med, high or 0-100")
+    int | None,
+    typer.Option(
+        "--confidence",
+        parser=parse_confidence,
+        metavar="TEXT",
+        help="Exposure: none, low, med, high or 0-100",
+    ),
 ]
 
 
@@ -153,7 +164,7 @@ def _render_one(o: dict[str, Any]) -> str:
 
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/observations"
+    return incident_path(code, "observations")
 
 
 @app.command("list")
@@ -231,7 +242,7 @@ def add(
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
-        confidence=confidence_value(confidence),
+        confidence=confidence,
     )
     created = st.api.post(_base(code), body)
     emit(st, created, lambda o: f"Recorded {o['code']} {o['name']}")
@@ -281,7 +292,7 @@ def edit(
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
-        confidence=confidence_value(confidence),
+        confidence=confidence,
     )
     if not body:
         fail("Nothing to change")
@@ -295,23 +306,29 @@ def cite(
     code: str,
     observation: str,
     evidence: str,
-    stance: Stance = "supports",
+    stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
     """Cite Evidence for an Observation itself, such as the Evidence behind an Exposure."""
-    st = state(ctx)
-    body = {"evidence": evidence, "stance": stance, "locator": locator, "excerpt": excerpt}
-    made = st.api.post(f"{_base(code)}/{observation}/citations", body)
-    emit(st, made, lambda c: f"{observation} now cites {c['evidence']} ({c['stance']})")
+    cite_record(
+        state(ctx),
+        f"{_base(code)}/{observation}/citations",
+        observation,
+        "evidence",
+        evidence,
+        stance,
+        locator,
+        excerpt,
+    )
 
 
 @app.command()
 def uncite(ctx: typer.Context, code: str, observation: str, citation_id: str) -> None:
     """Withdraw a Citation added in error; it stays in the audit log."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{observation}/citations/{citation_id}")
-    emit(st, {"withdrawn": citation_id}, lambda _: f"Withdrew Citation {citation_id}")
+    withdraw_citation(
+        state(ctx), f"{_base(code)}/{observation}/citations/{citation_id}", citation_id
+    )
 
 
 def _render_preview(p: dict[str, Any]) -> str:
@@ -365,8 +382,7 @@ def merge(
         "into": into,
         "resolutions": _keep(keep),
         "citations": [
-            {"evidence": ev, "stance": "supports", "locator": locator, "excerpt": excerpt}
-            for ev in cite
+            citation_body("evidence", ev, Stance.SUPPORTS, locator, excerpt) for ev in cite
         ],
     }
     done = st.api.post(f"{_base(code)}/{observation}/merge", body)

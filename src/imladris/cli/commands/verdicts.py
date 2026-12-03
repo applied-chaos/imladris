@@ -8,8 +8,12 @@ from imladris.cli.options import (
     Excerpt,
     Locator,
     Stance,
+    StanceOption,
     citations,
-    confidence_value,
+    cite_record,
+    incident_path,
+    remove_record,
+    withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
 
@@ -21,7 +25,7 @@ app = typer.Typer(
 
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/verdicts"
+    return incident_path(code, "verdicts")
 
 
 def _render_list(items: list[dict[str, Any]]) -> str:
@@ -83,7 +87,7 @@ def add(
         fail("A Verdict needs at least one --cite Evidence code")
     body = {
         "verdict": verdict,
-        "confidence": confidence_value(confidence),
+        "confidence": confidence,
         "citations": citations(cite),
     }
     made = st.api.post(f"/incidents/{code}/observations/{observation}/verdicts", body)
@@ -128,9 +132,7 @@ def show(ctx: typer.Context, code: str, verdict: str) -> None:
 @app.command()
 def delete(ctx: typer.Context, code: str, verdict: str) -> None:
     """Withdraw a Verdict recorded in error; it stays in the audit log."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{verdict}")
-    emit(st, {"deleted": verdict}, lambda _: f"Withdrew {verdict}")
+    remove_record(state(ctx), f"{_base(code)}/{verdict}", verdict)
 
 
 @app.command()
@@ -139,20 +141,24 @@ def cite(
     code: str,
     verdict: str,
     evidence: str,
-    stance: Stance = "supports",
+    stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
     """Cite an item of Evidence for a Verdict."""
-    st = state(ctx)
-    body = {"evidence": evidence, "stance": stance, "locator": locator, "excerpt": excerpt}
-    made = st.api.post(f"{_base(code)}/{verdict}/citations", body)
-    emit(st, made, lambda c: f"{verdict} now cites {c['evidence']} ({c['stance']})")
+    cite_record(
+        state(ctx),
+        f"{_base(code)}/{verdict}/citations",
+        verdict,
+        "evidence",
+        evidence,
+        stance,
+        locator,
+        excerpt,
+    )
 
 
 @app.command()
 def uncite(ctx: typer.Context, code: str, verdict: str, citation_id: str) -> None:
     """Withdraw a Citation; the last supporting one cannot go."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{verdict}/citations/{citation_id}")
-    emit(st, {"withdrawn": citation_id}, lambda _: f"Withdrew Citation {citation_id}")
+    withdraw_citation(state(ctx), f"{_base(code)}/{verdict}/citations/{citation_id}", citation_id)

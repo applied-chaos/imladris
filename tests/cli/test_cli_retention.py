@@ -20,9 +20,16 @@ def test_lead_closes_with_a_period_and_an_admin_previews_and_purges(
     for phase in ("contained", "eradicated", "recovered"):
         cli("j.okafor", "incident-status", "set", "INC-0001", phase, "--note", "done")
     closed = cli(
-        "j.okafor", "incident-status", "set", "INC-0001", "closed", "--note", "Done",
-        "--retention-years", "3",
-    )  # fmt: skip
+        "j.okafor",
+        "incident-status",
+        "set",
+        "INC-0001",
+        "closed",
+        "--note",
+        "Done",
+        "--retention-years",
+        "3",
+    )
     assert "closed" in closed
     assert "Retention Period 3 years" in cli("j.okafor", "incident-status", "show", "INC-0001")
 
