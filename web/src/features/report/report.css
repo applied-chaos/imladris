@@ -1,0 +1,216 @@
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 3);
+  flex-wrap: wrap;
+}
+.toolbar .lock {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  height: 26px;
+  padding: 0 calc(var(--u) * 3);
+  border: 1px solid var(--rule-strong);
+  border-radius: 13px;
+  font-size: var(--t-xs);
+  color: var(--text-strong);
+}
+.toolbar .lock svg {
+  width: 12px;
+  height: 12px;
+}
+.toolbar .sp {
+  margin-left: auto;
+  display: flex;
+  gap: calc(var(--u) * 2);
+  align-items: center;
+}
+.toolbar .only {
+  font-size: var(--t-xs);
+  color: var(--muted);
+}
+
+.paper {
+  width: 100%;
+  max-width: 794px;
+  min-height: 1056px;
+  margin: 0 auto;
+  padding: 56px 60px 40px;
+  background: var(--inset);
+  color: var(--text);
+  border: 1px solid var(--rule-strong);
+  border-radius: 2px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.paper h1 {
+  font-size: 24px;
+  line-height: 1.25;
+}
+.paper h2 {
+  font-size: 15px;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--rule-strong);
+}
+.paper p {
+  max-width: none;
+}
+.paper .meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px 24px;
+  margin: 12px 0 0;
+  padding: 10px 0;
+  border-block: 1px solid var(--rule-strong);
+}
+.paper .meta dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.paper .meta dd {
+  margin: 0;
+  color: var(--text-strong);
+}
+.paper .meta .pend {
+  color: var(--text);
+  font-style: italic;
+}
+.paper ol.fx {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.paper .fx .code {
+  margin-right: 6px;
+}
+.paper sup {
+  font-size: 10px;
+  line-height: 0;
+  font-family: var(--mono);
+}
+.paper sup a {
+  color: var(--action);
+  text-decoration: none;
+  padding: 0 1px;
+}
+.paper .ref-refutes a {
+  color: var(--refutes);
+}
+.paper .table th,
+.paper .table td {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.paper .mono {
+  white-space: nowrap;
+}
+.paper .noev {
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-style: italic;
+}
+.paper .noev svg {
+  width: 12px;
+  height: 12px;
+  color: var(--warn);
+}
+.foot {
+  margin-top: auto;
+  border-top: 1px solid var(--text);
+  padding-top: 8px;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.foot ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.foot li {
+  display: grid;
+  grid-template-columns: 14px 54px 1fr auto;
+  gap: 8px;
+  align-items: baseline;
+}
+.foot .hash {
+  font-size: 11px;
+}
+.foot .st {
+  color: var(--refutes);
+  font-weight: 700;
+}
+.pageno {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.checks {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 2);
+}
+.checks .callout {
+  font-size: var(--t-sm);
+}
+
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  html,
+  body {
+    background: #fff;
+  }
+  .app {
+    display: block;
+    height: auto;
+  }
+  .rail,
+  .top,
+  .status-line,
+  .aside,
+  .toolbar,
+  .mock-id {
+    /* biome-ignore lint/complexity/noImportantStyles: print must beat the shell's own display rules */
+    display: none !important;
+  }
+  .work {
+    display: block;
+  }
+  .main {
+    display: block;
+    overflow: visible;
+    padding: 0;
+  }
+  .paper {
+    width: 210mm;
+    max-width: none;
+    min-height: 297mm;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    padding: 18mm 18mm 14mm;
+    break-inside: auto;
+  }
+}
+.toolbar .sp {
+  flex-wrap: wrap;
+}

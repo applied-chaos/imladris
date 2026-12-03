@@ -12,6 +12,7 @@ export type IconName =
   | "i-link"
   | "i-lock"
   | "i-merge"
+  | "i-print"
   | "i-plus"
   | "i-search"
   | "i-undo"
