@@ -229,7 +229,7 @@ describe("SCR-RECORD-FORM Exposure", () => {
     expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
       kind: "exposure",
       target: "HO-003",
-      status: "suspected",
+      status: "confirmed",
       weakness: "SMB signing is off",
     });
   });

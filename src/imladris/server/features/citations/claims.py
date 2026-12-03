@@ -32,15 +32,17 @@ class ClaimKind:
     describe: Callable[[Session, Collection[uuid.UUID]], dict[uuid.UUID, ClaimInfo]]
 
 
-def _by_code(model: type, incident_id: uuid.UUID, code: str, session: Session) -> uuid.UUID | None:
-    found: uuid.UUID | None = session.scalar(
-        sa.select(model.id).where(  # type: ignore[attr-defined]
-            model.incident_id == incident_id,  # type: ignore[attr-defined]
-            model.code == code,  # type: ignore[attr-defined]
-            model.deleted_at.is_(None),  # type: ignore[attr-defined]
+Claim = type[Finding] | type[Verdict] | type[Relationship] | type[ReferenceLink] | type[Observation]
+
+
+def _by_code(model: Claim, incident_id: uuid.UUID, code: str, session: Session) -> uuid.UUID | None:
+    return session.scalar(
+        sa.select(model.id).where(
+            model.incident_id == incident_id,
+            model.code == code,
+            model.deleted_at.is_(None),
         )
     )
-    return found
 
 
 def _relationships(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:

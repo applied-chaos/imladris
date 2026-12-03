@@ -1,7 +1,7 @@
 """Load an offline STIX 2.1 bundle (MITRE ATT&CK, or a CVE bundle) into Reference Data."""
 
 import re
-from typing import Any
+from typing import Any, NamedTuple
 
 import sqlalchemy as sa
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -74,8 +74,13 @@ def _external_id(obj: _Object, *sources: str) -> str | None:
     return None
 
 
-def _values(obj: _Object, kind: RefKind) -> tuple[str, str | None, dict[str, Any]] | None:
-    """(natural key, external id, attributes) or None when the object is unusable."""
+class _Values(NamedTuple):
+    natural_key: str
+    external_id: str | None
+    attributes: dict[str, Any]
+
+
+def _values(obj: _Object, kind: RefKind) -> _Values | None:
     refs = [
         {
             "source": r.source_name,
@@ -91,7 +96,7 @@ def _values(obj: _Object, kind: RefKind) -> tuple[str, str | None, dict[str, Any
             if ext is None or not _ATTACK_ID.match(ext):
                 return None
             tactics = [p.phase_name for p in obj.kill_chain_phases]
-            return (
+            return _Values(
                 ext,
                 ext,
                 {"tactics": tactics, "platforms": obj.platforms, "external_references": refs},
@@ -100,11 +105,11 @@ def _values(obj: _Object, kind: RefKind) -> tuple[str, str | None, dict[str, Any
             ext = (_external_id(obj, "cve") or obj.name).upper()
             if not _CVE_ID.match(ext):
                 return None
-            return ext, ext, {"external_references": refs}
+            return _Values(ext, ext, {"external_references": refs})
         case RefKind.INTRUSION_SET:
             if not obj.name:
                 return None
-            return (
+            return _Values(
                 obj.name.lower(),
                 _external_id(obj, "mitre-attack"),
                 {
@@ -116,7 +121,7 @@ def _values(obj: _Object, kind: RefKind) -> tuple[str, str | None, dict[str, Any
         case RefKind.THREAT_ACTOR:
             if not obj.name:
                 return None
-            return (
+            return _Values(
                 obj.name.lower(),
                 None,
                 {

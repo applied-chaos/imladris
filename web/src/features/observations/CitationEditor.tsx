@@ -3,8 +3,11 @@ import { Icon } from "../../app/icon";
 import type { EvidenceView } from "../evidence/api";
 import type { CitationDraft } from "./RelationshipFields";
 
+let nextKey = 0;
+
 export function emptyCitation(): CitationDraft {
-  return { evidence: "", stance: "supports", locator: "", excerpt: "" };
+  nextKey += 1;
+  return { key: nextKey, evidence: "", stance: "supports", locator: "", excerpt: "" };
 }
 
 export function toCitationIn(c: CitationDraft) {
@@ -59,8 +62,7 @@ export function CitationEditor(props: {
   return (
     <>
       {citations.map((c, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows have no identity until saved
-        <div className={aside ? "cite cite--aside" : "cite"} key={i}>
+        <div className={aside ? "cite cite--aside" : "cite"} key={c.key}>
           {aside ? (
             <>
               <select

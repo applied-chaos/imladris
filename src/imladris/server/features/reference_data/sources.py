@@ -7,6 +7,7 @@ Observations and Findings are resolved here. The Events feature registers its ow
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from typing import NamedTuple
 
 import sqlalchemy as sa
 from fastapi import HTTPException
@@ -49,14 +50,19 @@ def _finding(session: Session, incident: Incident, code: str) -> Source | None:
     )
 
 
-Namer = Callable[[Session, list[uuid.UUID]], dict[uuid.UUID, tuple[str, str]]]
+class SourceName(NamedTuple):
+    code: str
+    name: str
 
 
-def _finding_names(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, tuple[str, str]]:
+Namer = Callable[[Session, list[uuid.UUID]], dict[uuid.UUID, SourceName]]
+
+
+def _finding_names(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, SourceName]:
     rows = session.execute(
         sa.select(Finding.id, Finding.code, Finding.statement).where(Finding.id.in_(ids))
     )
-    return {i: (code, statement) for i, code, statement in rows}
+    return {i: SourceName(code, statement) for i, code, statement in rows}
 
 
 NAMERS: dict[SourceType, Namer] = {SourceType.FINDING: _finding_names}

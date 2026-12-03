@@ -72,7 +72,6 @@ def load(api: Api, user: str = "j.okafor", bundle: dict[str, Any] | None = None)
 
 
 def make_agent(settings: Settings, username: str) -> None:
-    """Turn a signed-in principal into an agent."""
     engine = sa.create_engine(settings.database_url)
     with engine.begin() as conn:
         conn.execute(

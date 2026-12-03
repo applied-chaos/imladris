@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Icon } from "../../app/icon";
 import type { EvidenceView } from "../evidence/api";
 import type { ObservationOut, RelationshipIn, RelationshipTypeOut } from "./api";
+import { emptyCitation } from "./CitationEditor";
 import {
   CONFIDENCE_LABELS,
   CONFIDENCE_VALUE,
@@ -11,6 +12,7 @@ import {
 } from "./format";
 
 export interface CitationDraft {
+  key: number;
   evidence: string;
   stance: "supports" | "refutes";
   locator: string;
@@ -248,12 +250,7 @@ export function RelationshipFields(props: {
         <button
           className="btn btn--sm"
           type="button"
-          onClick={() =>
-            setCitations([
-              ...citations,
-              { evidence: "", stance: "supports", locator: "", excerpt: "" },
-            ])
-          }
+          onClick={() => setCitations([...citations, emptyCitation()])}
         >
           <Icon name="i-plus" />
           Add Citation

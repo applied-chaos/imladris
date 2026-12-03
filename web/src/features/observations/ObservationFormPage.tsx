@@ -71,7 +71,7 @@ function build(kind: Kind, f: Fields): ObservationBody {
       return {
         kind,
         target: f.target ?? "",
-        status: f.status || "suspected",
+        status: f.status || "confirmed",
         ...(f.confidence ? { confidence: CONFIDENCE_VALUE[f.confidence as ConfidenceLabel] } : {}),
         ...(weakness
           ? { weakness: f.weakness?.trim() ?? "" }

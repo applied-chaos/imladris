@@ -42,6 +42,7 @@ from imladris.server.features.reference_data.service import (
     to_out,
     visible_incidents,
 )
+from imladris.server.features.reference_data.sources import SourceName
 
 router = APIRouter(tags=["reference-data"])
 router.include_router(links.router)
@@ -249,10 +250,10 @@ def _detail(session: Session, principal: Principal, item: ReferenceItem) -> Refe
             )
         ).all()
     )
-    names: dict[object, tuple[str, str]] = {}
+    names: dict[object, SourceName] = {}
     for x in shown:
         o = session.get(Observation, x.source_id) if x.source_type == "observation" else None
-        names[x.id] = (o.code, o.name) if o else (x.source_type.value, "")
+        names[x.id] = SourceName(o.code, o.name) if o else SourceName(x.source_type.value, "")
     base = to_out(session, principal, [item])[0]
     return ReferenceDetail(
         **base.model_dump(),

@@ -26,6 +26,7 @@ from imladris.server.features.reference_data.models import (
 )
 from imladris.server.features.reference_data.schemas import LinkIn, LinkOut
 from imladris.server.features.reference_data.service import find_item, related
+from imladris.server.features.reference_data.sources import SourceName
 from imladris.server.review import initial_review_state
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["reference-data"])
@@ -34,12 +35,11 @@ LinkPath = Annotated[str, Path(pattern=r"^RL-\d+$")]
 
 def _source_names(
     session: Session, incident: Incident, links: list[ReferenceLink]
-) -> dict[uuid.UUID, tuple[str, str]]:
-    """source id -> (code, name) for each link's source record."""
-    out: dict[uuid.UUID, tuple[str, str]] = {}
+) -> dict[uuid.UUID, SourceName]:
+    out: dict[uuid.UUID, SourceName] = {}
     obs = [x.source_id for x in links if x.source_type == SourceType.OBSERVATION]
     for o in session.scalars(sa.select(Observation).where(Observation.id.in_(obs))):
-        out[o.id] = (o.code, o.name)
+        out[o.id] = SourceName(o.code, o.name)
     for kind, resolver in sources.NAMERS.items():
         ids = [x.source_id for x in links if x.source_type == kind]
         if ids:

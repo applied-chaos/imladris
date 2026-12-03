@@ -161,7 +161,7 @@ export function ExposureFields(props: {
               <input
                 type="radio"
                 name="status"
-                checked={(fields.status ?? "suspected") === s}
+                checked={(fields.status ?? "confirmed") === s}
                 onChange={() => set("status", s)}
               />
               <span>{s}</span>
