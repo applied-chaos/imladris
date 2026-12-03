@@ -21,7 +21,8 @@ function describe(detail: unknown, fallback: string): string {
   return fallback;
 }
 
-export type FetchBlob = (path: string) => Promise<Blob>;
+/** A body turns the request into a JSON POST (file exports); otherwise it is a GET. */
+export type FetchBlob = (path: string, body?: unknown) => Promise<Blob>;
 
 async function failure(response: Response): Promise<ApiError> {
   const text = await response.text();
@@ -58,8 +59,16 @@ export function makeHttp(token: () => string | null): Http {
 }
 
 export function makeFetchBlob(token: () => string | null): FetchBlob {
-  return async (path) => {
-    const response = await fetch(`/api${path}`, { headers: authorised(token) });
+  return async (path, body) => {
+    const init: RequestInit =
+      body === undefined
+        ? { headers: authorised(token) }
+        : {
+            method: "POST",
+            headers: authorised(token, { "Content-Type": "application/json" }),
+            body: JSON.stringify(body),
+          };
+    const response = await fetch(`/api${path}`, init);
     if (!response.ok) throw await failure(response);
     return response.blob();
   };

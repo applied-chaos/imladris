@@ -63,6 +63,7 @@ function serve(role: Schemas["Role"] = "analyst", extra: Parameters<typeof fakeA
       observation(FILE),
     ],
     "GET /incidents/INC-0031/relationship-types": () => TYPES,
+    "GET /incidents/INC-0031/clock-skews": () => [],
     "GET /incidents/INC-0031/evidence": () => [
       evidence({ code: "EV-031", title: "Sysmon export" }),
     ],

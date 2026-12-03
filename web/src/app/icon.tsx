@@ -1,9 +1,11 @@
 export type IconName =
   | "i-agent"
   | "i-check"
+  | "i-clock"
   | "i-chevron"
   | "i-down"
   | "i-eye-off"
+  | "i-filter"
   | "i-file"
   | "i-graph"
   | "i-link"
@@ -14,6 +16,8 @@ export type IconName =
   | "i-user"
   | "i-warn"
   | "i-x"
+  | "dr"
+  | "fix"
   | "refutes"
   | "supports";
 

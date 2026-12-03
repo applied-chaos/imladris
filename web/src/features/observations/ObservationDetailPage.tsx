@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 import { utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
+import { ClockSkewSection } from "../events/ClockSkewSection";
 import { useEvidenceList } from "../evidence/api";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import {
@@ -391,6 +392,9 @@ export function ObservationDetailPage() {
               ))}
             </dl>
           </section>
+          {detail.kind === "host" && (
+            <ClockSkewSection incident={incident.code} host={detail.code} canEdit={canEdit} />
+          )}
         </div>
       )}
 
