@@ -7,6 +7,7 @@ import re
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 from fpdf import FPDF
@@ -263,51 +264,50 @@ def render_stix(ctx: ExportContext, tl: TimelineOut) -> Rendered:
     )
 
 
-def _latin(text: str) -> str:
-    return text.encode("latin-1", "replace").decode("latin-1")
+FONTS = Path(__file__).parent / "fonts"
 
 
 def render_pdf(ctx: ExportContext, tl: TimelineOut) -> Rendered:
     """Printable report on light paper: the shown columns, then Citations as footnotes."""
     keys = [c.key for c in tl.columns]
     pdf = FPDF(orientation="L", format="A4")
+    pdf.add_font("DejaVu", "", str(FONTS / "DejaVuSans.ttf"))
+    pdf.add_font("DejaVu", "B", str(FONTS / "DejaVuSans-Bold.ttf"))
     pdf.set_creation_date(ctx.generated_at)
     pdf.set_compression(False)
     pdf.set_title(f"{ctx.incident_code} Timeline")
     pdf.set_auto_page_break(True, margin=15)
     pdf.add_page()
-    pdf.set_font("Helvetica", "B", 16)
-    pdf.cell(0, 9, _latin(f"{ctx.incident_code} Timeline"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-    pdf.set_font("Helvetica", "", 8)
+    pdf.set_font("DejaVu", "B", 16)
+    pdf.cell(0, 9, f"{ctx.incident_code} Timeline", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.set_font("DejaVu", "", 8)
     pdf.multi_cell(
         0,
         4,
-        _latin(
-            f"Generated {_plain(ctx.generated_at)[:16]} UTC by {ctx.generated_by}. "
-            f"Times are UTC with Clock Skew applied. {tl.matched} of {tl.total} Events, "
-            f"{tl.uncited} without Evidence."
-        ),
+        f"Generated {_plain(ctx.generated_at)[:16]} UTC by {ctx.generated_by}. "
+        f"Times are UTC with Clock Skew applied. {tl.matched} of {tl.total} Events, "
+        f"{tl.uncited} without Evidence.",
         new_x=XPos.LMARGIN,
         new_y=YPos.NEXT,
     )
-    pdf.multi_cell(0, 4, _latin(f"Filter: {ctx.filter_text}"), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+    pdf.multi_cell(0, 4, f"Filter: {ctx.filter_text}", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(3)
     headers = [COLUMNS[k] for k in keys] + (
         _ORIGINAL_HEADERS[2:] if ctx.options.include_original else []
     )
-    pdf.set_font("Helvetica", "", 7)
+    pdf.set_font("DejaVu", "", 7)
     with pdf.table(first_row_as_headings=True, line_height=4, text_align="LEFT") as table:
-        table.row([_latin(h) for h in headers])
+        table.row([h for h in headers])
         for e in tl.events:
             cells = [_cell(ctx, e, k) for k in keys]
             if ctx.options.include_original:
                 cells += _original(e)[2:]
-            table.row([_latin(c) for c in cells])
+            table.row([c for c in cells])
     if ctx.options.include_citations:
         pdf.ln(4)
-        pdf.set_font("Helvetica", "B", 10)
+        pdf.set_font("DejaVu", "B", 10)
         pdf.cell(0, 6, "Citations", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
-        pdf.set_font("Helvetica", "", 7)
+        pdf.set_font("DejaVu", "", 7)
         for e in tl.events:
             for c in ctx.citations.get(e.code, []):
                 line = f"{e.code}: {c['evidence']} sha256 {c['sha256']}"
@@ -315,7 +315,7 @@ def render_pdf(ctx: ExportContext, tl: TimelineOut) -> Rendered:
                     line += f", {c['locator']}"
                 if c["excerpt"]:
                     line += f": {c['excerpt']}"
-                pdf.multi_cell(0, 3.5, _latin(line), new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+                pdf.multi_cell(0, 3.5, line, new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     return Rendered(bytes(pdf.output()), "application/pdf", "pdf")
 
 

@@ -13,6 +13,7 @@ from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation, remove_citation
+from imladris.server.features.events import merge as _merge  # noqa: F401  registers Events with Merge
 from imladris.server.features.events.exports import RENDERERS, ExportContext
 from imladris.server.features.events.models import (
     ClockSkew,
@@ -283,6 +284,7 @@ def _query_filter(
     attack_pattern: str = "",
     author: str = "",
     citations: str = "all",
+    observation: Annotated[list[str] | None, Query()] = None,
 ) -> TimelineFilter:
     return TimelineFilter.model_validate(
         {
@@ -297,6 +299,7 @@ def _query_filter(
             "attack_pattern": attack_pattern,
             "author": author,
             "citations": citations,
+            "observation": observation or [],
         }
     )
 

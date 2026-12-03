@@ -56,6 +56,40 @@
 .hosts .chip {
   height: 24px;
 }
+.hosts {
+  position: relative;
+}
+.pickmenu {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  min-width: 220px;
+  max-height: 240px;
+  overflow: auto;
+  margin: 2px 0 0;
+  padding: var(--u) 0;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  font-size: var(--t-sm);
+}
+.pickmenu li {
+  padding: 0 calc(var(--u) * 3);
+}
+.pickmenu button {
+  all: unset;
+  display: block;
+  width: 100%;
+  padding: calc(var(--u) * 1.5) 0;
+  cursor: pointer;
+  color: var(--text-strong);
+}
+.pickmenu button:hover,
+.pickmenu button:focus-visible {
+  background: var(--inset);
+}
 .hosts .chip svg {
   width: 10px;
   height: 10px;

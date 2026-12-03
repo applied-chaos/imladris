@@ -210,6 +210,8 @@ def _matches(e: EventOut, f: TimelineFilter, start: datetime | None, end: dateti
         return False
     if f.user_account and not {a.code for a in e.user_accounts} & set(f.user_account):
         return False
+    if f.observation and not {o.code for o in e.observations} & set(f.observation):
+        return False
     if start and (e.end_time or e.time) < start:
         return False
     if end and e.time > end:

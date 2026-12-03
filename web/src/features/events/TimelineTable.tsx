@@ -2,12 +2,12 @@ import { useState } from "react";
 import { utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import type { EventOut, TimelineOut } from "./api";
-import { moveColumn } from "./filters";
+import { moveColumn, popoverOrder } from "./filters";
 import {
   duration,
   GAP_MINUTES,
   minutesBetween,
-  originalClock,
+  recordedClock,
   skewTitle,
   timeSpan,
   utcDay,
@@ -39,7 +39,7 @@ function TimeCell(props: { event: EventOut }) {
         </span>
       )}
       <span className="t">{timeSpan(event)}</span>
-      {event.skew && <span className="orig">was {originalClock(event.original_timestamp)}</span>}
+      {event.skew && <span className="orig">was {recordedClock(event.recorded_time)}</span>}
       {end && (
         <span
           className="spanline"
@@ -198,7 +198,10 @@ function ColumnsPopover(props: {
 }) {
   const { data, visible } = props;
   const label = (key: string) => data.available_columns.find((c) => c.key === key)?.label ?? key;
-  const hidden = data.available_columns.map((c) => c.key).filter((k) => !visible.includes(k));
+  const order = popoverOrder(
+    data.available_columns.map((c) => c.key),
+    visible,
+  );
   const [dragging, setDragging] = useState<string | null>(null);
 
   function drop(onto: string) {
@@ -215,7 +218,7 @@ function ColumnsPopover(props: {
         Columns <span>Drag to reorder</span>
       </div>
       <ul>
-        {[...visible, ...hidden].map((key) => {
+        {order.map((key) => {
           const on = visible.includes(key);
           const fixed = key === "time";
           return (
@@ -247,7 +250,7 @@ function ColumnsPopover(props: {
                 checked={on}
                 disabled={fixed}
                 onChange={() =>
-                  props.onChange(on ? visible.filter((k) => k !== key) : [...visible, key])
+                  props.onChange(order.filter((k) => (k === key ? !on : visible.includes(k))))
                 }
               />
               <label htmlFor={`c-${key}`}>{label(key)}</label>

@@ -260,3 +260,20 @@ export function moveColumn(columns: string[], key: string, by: -1 | 1): string[]
   next.splice(to, 0, key);
   return next;
 }
+
+/**
+ * The order the Columns popover lists every column: the visible ones in their chosen order, each
+ * hidden one kept just after the column that precedes it in the standard order.
+ */
+export function popoverOrder(standard: string[], visible: string[]): string[] {
+  const order = [...visible];
+  standard.forEach((key, i) => {
+    if (order.includes(key)) return;
+    const before = standard
+      .slice(0, i)
+      .reverse()
+      .find((k) => order.includes(k));
+    order.splice(before ? order.indexOf(before) + 1 : 0, 0, key);
+  });
+  return order;
+}

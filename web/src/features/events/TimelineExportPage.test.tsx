@@ -63,6 +63,21 @@ describe("SCR-TIMELINE-EXPORT", () => {
     );
   });
 
+  it("has the same working filter bar as the Timeline", async () => {
+    serve();
+    const user = userEvent.setup();
+    renderAt(URL_WITH_FILTER);
+    await screen.findByRole("heading", { name: "2 of 140 Events" });
+    const bar = screen.getByRole("form", { name: "Timeline filters" });
+    expect(within(bar).getByRole("button", { name: "Remove Host HO-003" })).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "User Account" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Saved filters" })).toBeInTheDocument();
+    await user.type(within(bar).getByLabelText("Text"), "rclone");
+    expect(
+      await screen.findByRole("button", { name: "Remove filter Text: rclone" }),
+    ).toBeInTheDocument();
+  });
+
   it("previews the report from the first Events", async () => {
     serve();
     renderAt(URL_WITH_FILTER);

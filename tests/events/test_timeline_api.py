@@ -5,6 +5,7 @@ from typing import Any
 
 import pytest
 from events_support import event, evidence, host, skew
+from pypdf import PdfReader
 from support import Api
 
 
@@ -238,6 +239,10 @@ def test_stix_bundle(api: Api, incident: str, world: dict[str, str]) -> None:
     assert ev["x_imladris_clock_skew_seconds"] == 192
 
 
+def pdf_text(pdf: bytes) -> str:
+    return "".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
+
+
 def test_pdf_export(api: Api, incident: str, world: object) -> None:
     response = export(api, incident, "pdf", columns=["description", "host", "citations"])
     assert response.content.startswith(b"%PDF")
@@ -268,5 +273,14 @@ def test_restricted_excerpts_are_never_exported(api: Api, incident: str) -> None
     cites = {c["evidence"]: c for c in doc["events"][0]["citations"]}
     assert len(cites[secret]["sha256"]) == 64
     assert cites[open_ev]["excerpt"] == "open excerpt"
-    for fmt in ("stix", "pdf"):
-        assert b"open excerpt" in export(api, incident, fmt).content, fmt
+    assert b"open excerpt" in export(api, incident, "stix").content
+    assert "open excerpt" in pdf_text(export(api, incident, "pdf").content)
+
+
+def test_pdf_renders_non_latin1_text(api: Api, incident: str) -> None:
+    text = "Вход svc_backup → Έλεγχος żółć ≥ 3 “quoted” €"
+    event(api, incident, description=text)
+    pdf = export(api, incident, "pdf", columns=["description"]).content
+    got = pdf_text(pdf)
+    assert text in got.replace("\n", " ")
+    assert "?" not in got.replace(" ", "")

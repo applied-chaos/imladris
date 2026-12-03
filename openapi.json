@@ -4145,6 +4145,15 @@
               }
             ]
           },
+          "observation": {
+            "description": "Linked to any of these Observations",
+            "items": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "type": "string"
+            },
+            "title": "Observation",
+            "type": "array"
+          },
           "review_state": {
             "items": {
               "$ref": "#/components/schemas/ReviewState"
@@ -7986,6 +7995,25 @@
               "default": "all",
               "title": "Citations",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "observation",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Observation"
             }
           }
         ],

@@ -29,7 +29,8 @@ const EVENTS = [
     time: "2026-11-28T03:05:00Z",
     end_time: "2026-11-28T03:52:00Z",
     precision: "minute",
-    original_timestamp: "2026-11-28 03:01:48",
+    original_timestamp: "",
+    recorded_time: "2026-11-28T03:01:48Z",
     author: "s.patel",
     citation_count: 0,
     uncited: true,
@@ -126,6 +127,7 @@ describe("SCR-TIMELINE", () => {
     expect(within(row).getByText("1 Citation")).toBeInTheDocument();
     const span = within(table).getByText("EVT-113").closest("tr") as HTMLElement;
     expect(within(span).getByText("03:05–03:52")).toBeInTheDocument();
+    expect(within(span).getByText("was 03:01:48")).toBeInTheDocument();
     expect(within(span).getByText("47 min")).toBeInTheDocument();
     expect(within(span).getByText("no Evidence")).toBeInTheDocument();
     const noSkew = within(table).getByText("EVT-125").closest("tr") as HTMLElement;
@@ -192,10 +194,30 @@ describe("SCR-TIMELINE", () => {
     const user = userEvent.setup();
     renderAt("/incidents/INC-0031/timeline");
     await screen.findByText("EVT-106");
-    await user.selectOptions(screen.getByLabelText("Add Host filter"), "HO-003");
+    const bar = screen.getByRole("form", { name: "Timeline filters" });
+    await user.click(within(bar).getByRole("button", { name: "Host" }));
+    await user.click(screen.getByRole("button", { name: /HO-003 fs-fin-01/ }));
     expect(
       await screen.findByRole("button", { name: "Remove filter Host: HO-003 fs-fin-01" }),
     ).toBeInTheDocument();
+    expect(within(bar).getByRole("button", { name: "Remove Host HO-003" })).toBeInTheDocument();
+    await user.click(within(bar).getByRole("button", { name: "Remove Host HO-003" }));
+    expect(screen.queryByText(/Active filters/)).not.toBeInTheDocument();
+  });
+
+  it("offers + User Account like + Host, and says so when there is none to add", async () => {
+    serve();
+    const user = userEvent.setup();
+    renderAt("/incidents/INC-0031/timeline");
+    await screen.findByText("EVT-106");
+    const bar = screen.getByRole("form", { name: "Timeline filters" });
+    await user.click(within(bar).getByRole("button", { name: "User Account" }));
+    await user.click(screen.getByRole("button", { name: /UA-002/ }));
+    expect(
+      await screen.findByRole("button", { name: /Remove filter User Account: UA-002/ }),
+    ).toBeInTheDocument();
+    await user.click(within(bar).getByRole("button", { name: "User Account" }));
+    expect(screen.getByText("None to add")).toBeInTheDocument();
   });
 
   it("shows, hides and reorders columns; Time is always first and cannot be hidden", async () => {
@@ -207,15 +229,39 @@ describe("SCR-TIMELINE", () => {
     await user.click(screen.getByRole("button", { name: "Columns" }));
     const dialog = screen.getByRole("dialog", { name: "Columns" });
     expect(within(dialog).getByRole("checkbox", { name: "Time" })).toBeDisabled();
+    expect(
+      within(dialog)
+        .getAllByRole("checkbox")
+        .map((c) => c.id),
+    ).toEqual(COLUMNS.map((c) => `c-${c.key}`));
     await user.click(within(dialog).getByRole("checkbox", { name: "Precision" }));
     await user.click(within(dialog).getByRole("checkbox", { name: "Author" }));
     await screen.findByRole("columnheader", { name: "Author" });
     expect(heads()).not.toContain("Precision");
     expect(heads()[1]).toMatch(/^Time/);
     within(dialog).getByRole("button", { name: "Drag to reorder Author" }).focus();
-    for (let i = 0; i < 4; i++) await user.keyboard("{ArrowUp}");
+    for (let i = 0; i < 2; i++) await user.keyboard("{ArrowUp}");
     await screen.findByText("7 of 13 columns shown");
     expect(heads().slice(2, 5)).toEqual(["Event", "Author", "Description"]);
+    expect(
+      within(dialog)
+        .getAllByRole("checkbox")
+        .map((c) => c.id.slice(2)),
+    ).toEqual([
+      "time",
+      "precision",
+      "event",
+      "author",
+      "recorded_at",
+      "description",
+      "host",
+      "user_account",
+      "threat_actor",
+      "attack_pattern",
+      "citations",
+      "review_state",
+      "import",
+    ]);
     await user.click(within(dialog).getByRole("button", { name: "Reset to default" }));
     await screen.findByRole("columnheader", { name: "Precision" });
     expect(heads()).not.toContain("Author");

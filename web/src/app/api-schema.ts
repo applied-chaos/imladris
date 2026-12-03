@@ -2575,6 +2575,11 @@ export interface components {
             /** Host */
             host?: string[];
             kind?: components["schemas"]["EventKind"] | null;
+            /**
+             * Observation
+             * @description Linked to any of these Observations
+             */
+            observation?: string[];
             /** Review State */
             review_state?: components["schemas"]["ReviewState"][];
             /**
@@ -4449,6 +4454,7 @@ export interface operations {
                 attack_pattern?: string;
                 author?: string;
                 citations?: string;
+                observation?: string[] | null;
             };
             header?: never;
             path: {

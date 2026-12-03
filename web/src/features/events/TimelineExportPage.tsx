@@ -6,7 +6,9 @@ import { useSession } from "../../app/session";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import { useObservations } from "../observations/api";
+import { AddEventForm } from "./AddEventForm";
 import { type ExportFormat, useExports, useExportTimeline, useTimeline } from "./api";
+import { FilterPanel } from "./FilterPanel";
 import { activeChips, toFilterBody } from "./filters";
 import { clock, digest, utcDay } from "./format";
 import { TimelineBlock } from "./TimelineTable";
@@ -51,6 +53,8 @@ export function TimelineExportPage() {
   const { data: exports = [] } = useExports(code);
   const exportTimeline = useExportTimeline(code);
   const [format, setFormat] = useState<ExportFormat>("pdf");
+  const [adding, setAdding] = useState(false);
+  const canWrite = incident.your_role !== "viewer";
   const [original, setOriginal] = useState(false);
   const [citations, setCitations] = useState(true);
   const [proposed, setProposed] = useState(true);
@@ -242,7 +246,23 @@ export function TimelineExportPage() {
         <div className="head-text">
           <h1>{data ? `${data.matched} of ${data.total} Events` : "Export Timeline"}</h1>
         </div>
+        <div className="head-actions">
+          <Link className="btn" to={`/incidents/${code}/timeline${timelineSearch}`}>
+            <Icon name="i-down" />
+            Export
+          </Link>
+          {canWrite && (
+            <button className="btn" type="button" onClick={() => setAdding(!adding)}>
+              <Icon name="i-plus" />
+              Add Event
+            </button>
+          )}
+        </div>
       </div>
+
+      {adding && <AddEventForm incident={code} onDone={() => setAdding(false)} />}
+
+      <FilterPanel incident={code} canWrite={canWrite} state={state} />
 
       {timeline.error && (
         <div className="inline-warn" role="alert">

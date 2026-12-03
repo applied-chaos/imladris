@@ -39,10 +39,10 @@ export function duration(minutes: number, style: "span" | "gap"): string {
   return `${hours}h ${pad(mins)}m`;
 }
 
-/** The time of day as the source recorded it, or the whole string if it is not a date-time. */
-export function originalClock(original: string): string {
-  const m = /^\d{4}-\d{2}-\d{2}[ T](.+)$/.exec(original);
-  return m ? (m[1] ?? original) : original;
+/** Time of day the source clock recorded, with seconds, before Clock Skew was applied. */
+export function recordedClock(iso: string): string {
+  const d = new Date(iso);
+  return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
 export function skewTitle(skew: Schemas["SkewOut"]): string {

@@ -181,6 +181,9 @@ class TimelineFilter(BaseModel):
     attack_pattern: str = ""
     author: str = ""
     citations: Literal["all", "cites", "without"] = "all"
+    observation: list[ObservationCode] = Field(
+        default_factory=list, description="Linked to any of these Observations"
+    )
 
 
 class SavedFilterIn(BaseModel):
