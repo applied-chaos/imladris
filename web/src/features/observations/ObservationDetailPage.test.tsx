@@ -64,6 +64,7 @@ function serve(role: Schemas["Role"] = "analyst", extra: Parameters<typeof fakeA
     ],
     "GET /incidents/INC-0031/relationship-types": () => TYPES,
     "GET /incidents/INC-0031/clock-skews": () => [],
+    "GET /incidents/INC-0031/observations/HO-003/merges": () => [],
     "GET /incidents/INC-0031/evidence": () => [
       evidence({ code: "EV-031", title: "Sysmon export" }),
     ],
@@ -199,5 +200,68 @@ describe("SCR-OBS-DETAIL Observation record", () => {
     });
     renderAt("/incidents/INC-0031/observations/HO-003");
     expect(await screen.findByRole("alert")).toHaveTextContent("Observation not found");
+  });
+
+  it("links to the Merge flow for Analysts only", async () => {
+    serve("analyst");
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    expect(await screen.findByRole("link", { name: "Merge" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/observations/HO-003/merge",
+    );
+  });
+
+  it("gives Viewers no Merge link", async () => {
+    serve("viewer");
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    await screen.findByRole("heading", { name: /fs-fin-01/ });
+    expect(screen.queryByRole("link", { name: "Merge" })).toBeNull();
+  });
+
+  it("shows a Merge tombstone with a pointer to the survivor and no editing", async () => {
+    serve("analyst", {
+      "GET /incidents/INC-0031/observations/HO-003": () => ({
+        ...DETAIL,
+        merged_into: "HO-009",
+      }),
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    const note = await screen.findByRole("status", { name: "Merged" });
+    expect(within(note).getByRole("link", { name: "HO-009" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/observations/HO-009",
+    );
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Merge" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add Relationship" })).toBeNull();
+  });
+
+  it("lists Merges in History and unmerges an active one", async () => {
+    const record = {
+      id: "m1",
+      survivor: "HO-003",
+      absorbed: "HO-009",
+      duplicate_of: "RL-046",
+      merged_by: "m.arden",
+      merged_at: "2026-12-02T18:00:00Z",
+      reversed: false,
+      reversed_by: null,
+      reversed_at: null,
+    };
+    const api = serve("analyst", {
+      "GET /incidents/INC-0031/audit": () => [],
+      "GET /incidents/INC-0031/observations/HO-003/merges": () => [record],
+      "POST /incidents/INC-0031/merges/m1/reverse": () => ({ ...record, reversed: true }),
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    await userEvent.click(await screen.findByRole("link", { name: /History/ }));
+    const table = await screen.findByRole("table", { name: "Merges of HO-003" });
+    expect(within(table).getByText(/HO-009 into HO-003/)).toBeVisible();
+    await userEvent.click(within(table).getByRole("button", { name: "Unmerge HO-009" }));
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.method === "POST" && c.path.endsWith("/m1/reverse"))).toBe(
+        true,
+      ),
+    );
   });
 });

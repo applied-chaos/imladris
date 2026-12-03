@@ -220,3 +220,41 @@ export function eventOut(overrides: Partial<Schemas["EventOut"]> = {}): Schemas[
     ...overrides,
   };
 }
+
+export function finding(
+  overrides: Partial<Schemas["FindingDetail"]> = {},
+): Schemas["FindingDetail"] {
+  return {
+    code: "FD-007",
+    statement: "Initial access was via the VPN account svc_backup after a password spray",
+    narrative: "",
+    confidence: 85,
+    confidence_label: "high",
+    state: "supported",
+    supported: true,
+    problems: [],
+    why: null,
+    created_by: "j.okafor",
+    updated_at: "2026-12-02T23:41:00Z",
+    citations: [],
+    cited_by: [],
+    history: [],
+    support: {
+      state: "supported",
+      supported: true,
+      refuted: false,
+      counted_links: 0,
+      problems: [],
+      refuted_by: [],
+      tree: {
+        code: overrides.code ?? "FD-007",
+        kind: "finding",
+        label: "",
+        counted: true,
+        end: null,
+        children: [],
+      },
+    },
+    ...overrides,
+  };
+}

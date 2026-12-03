@@ -5,7 +5,7 @@ from alembic import op
 revision = "events_0001"
 down_revision = None
 branch_labels = ("events",)
-depends_on = ("incidents_0001", "observations_0001", "evidence_0001", "citations_0002")
+depends_on = ("incidents_0001", "observations_0001", "evidence_0001", "citations_0003")
 
 _AUDIT = """
             created_at timestamptz NOT NULL,

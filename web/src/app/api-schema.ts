@@ -377,6 +377,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Findings
+         * @description Findings in the Incident, newest first, with how well each is supported.
+         *
+         *     `support=unsupported` lists the Findings whose chains do not all end in Evidence.
+         */
+        get: operations["list_findings_api_incidents__incident_code__findings_get"];
+        put?: never;
+        /**
+         * Create Finding
+         * @description State a Finding, optionally citing Evidence, Relationships and other Findings.
+         */
+        post: operations["create_finding_api_incidents__incident_code__findings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/findings/{finding_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Finding
+         * @description A Finding with its Citations, support chain, the Findings citing it and its history.
+         */
+        get: operations["get_finding_api_incidents__incident_code__findings__finding_code__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Finding
+         * @description Remove a Finding recorded in error; it stays in the audit log.
+         *
+         *     Refused while another Finding cites it.
+         */
+        delete: operations["delete_finding_api_incidents__incident_code__findings__finding_code__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit Finding
+         * @description Change the statement, narrative or Confidence; send `confidence: null` to clear it.
+         */
+        patch: operations["edit_finding_api_incidents__incident_code__findings__finding_code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/findings/{finding_code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cite For Finding
+         * @description Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-), with a Stance.
+         */
+        post: operations["cite_for_finding_api_incidents__incident_code__findings__finding_code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/findings/{finding_code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Uncite For Finding
+         * @description Withdraw a Citation added in error; it stays in the audit log.
+         */
+        delete: operations["uncite_for_finding_api_incidents__incident_code__findings__finding_code__citations__citation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/graph": {
         parameters: {
             query?: never;
@@ -455,6 +551,26 @@ export interface paths {
         patch: operations["change_role_api_incidents__incident_code__members__username__patch"];
         trace?: never;
     };
+    "/api/incidents/{incident_code}/merges/{merge_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unmerge
+         * @description Reverse a Merge: restore the absorbed Observation and everything that moved.
+         */
+        post: operations["unmerge_api_incidents__incident_code__merges__merge_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/observations": {
         parameters: {
             query?: never;
@@ -501,6 +617,67 @@ export interface paths {
          * @description Change an Observation's attributes; the previous values stay in the audit log.
          */
         patch: operations["edit_observation_api_incidents__incident_code__observations__code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Observation
+         * @description Merge this Observation into another: record `duplicate-of` with Citations, move its
+         *     Relationships to the survivor and leave a tombstone. Reversible.
+         */
+        post: operations["merge_observation_api_incidents__incident_code__observations__code__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Merge
+         * @description Compare two Observations and count what a Merge of `code` into `into` would move.
+         */
+        get: operations["preview_merge_api_incidents__incident_code__observations__code__merge_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/merges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Merges
+         * @description Merges this Observation took part in, as survivor or absorbed, newest first.
+         */
+        get: operations["list_merges_api_incidents__incident_code__observations__code__merges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/incidents/{incident_code}/relationship-types": {
@@ -899,6 +1076,14 @@ export interface components {
             /** Locator */
             locator: string;
             stance: components["schemas"]["Stance"];
+        };
+        /** CitedBy */
+        CitedBy: {
+            /** Code */
+            code: string;
+            stance: components["schemas"]["Stance"];
+            /** Statement */
+            statement: string;
         };
         /** ClientConfig */
         ClientConfig: {
@@ -1362,6 +1547,11 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
+        /**
+         * FieldState
+         * @enum {string}
+         */
+        FieldState: "identical" | "survivor_only" | "absorbed_only" | "conflict";
         /** FileAttrs */
         FileAttrs: {
             /**
@@ -1392,6 +1582,173 @@ export interface components {
             sha256?: string | null;
             /** Size Bytes */
             size_bytes?: number | null;
+        };
+        /** FindingCitationIn */
+        FindingCitationIn: {
+            /**
+             * Excerpt
+             * @default
+             */
+            excerpt: string;
+            /**
+             * Locator
+             * @description Line range, offset or record id
+             * @default
+             */
+            locator: string;
+            /** @default supports */
+            stance: components["schemas"]["Stance"];
+            /**
+             * Target
+             * @description Code of Evidence, a Relationship or a Finding
+             */
+            target: string;
+        };
+        /** FindingCitationOut */
+        FindingCitationOut: {
+            /**
+             * Cited At
+             * Format: date-time
+             */
+            cited_at: string;
+            /** Cited By */
+            cited_by: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding";
+            /** Label */
+            label: string;
+            /** Locator */
+            locator: string;
+            /**
+             * Note
+             * @description What the target itself rests on, e.g. 'cites EV-014'
+             */
+            note: string;
+            /**
+             * Restricted
+             * @description Evidence the caller is not named on: details withheld
+             */
+            restricted: boolean;
+            /** Sha256 */
+            sha256: string | null;
+            stance: components["schemas"]["Stance"];
+            /** Target */
+            target: string;
+        };
+        /** FindingCounts */
+        FindingCounts: {
+            /** All */
+            all: number;
+            /** Cycle */
+            cycle: number;
+            /** Refuted */
+            refuted: number;
+            /** Supported */
+            supported: number;
+            /** Unsupported */
+            unsupported: number;
+        };
+        /** FindingDetail */
+        FindingDetail: {
+            /** Citations */
+            citations: components["schemas"]["FindingCitationOut"][];
+            /** Cited By */
+            cited_by: components["schemas"]["CitedBy"][];
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** History */
+            history: components["schemas"]["HistoryEntry"][];
+            /** Narrative */
+            narrative: string;
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+            state: components["schemas"]["SupportState"];
+            /** Statement */
+            statement: string;
+            support: components["schemas"]["SupportOut"];
+            /** Supported */
+            supported: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Why */
+            why: string | null;
+        };
+        /** FindingIn */
+        FindingIn: {
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["FindingCitationIn"][];
+            /**
+             * Confidence
+             * @description STIX 0-100
+             */
+            confidence?: number | null;
+            /**
+             * Narrative
+             * @default
+             */
+            narrative: string;
+            /** Statement */
+            statement: string;
+        };
+        /** FindingList */
+        FindingList: {
+            counts: components["schemas"]["FindingCounts"];
+            /** Items */
+            items: components["schemas"]["FindingSummary"][];
+        };
+        /** FindingPatch */
+        FindingPatch: {
+            /** Confidence */
+            confidence?: number | null;
+            /** Narrative */
+            narrative?: string | null;
+            /** Statement */
+            statement?: string | null;
+        };
+        /** FindingSummary */
+        FindingSummary: {
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+            state: components["schemas"]["SupportState"];
+            /** Statement */
+            statement: string;
+            /** Supported */
+            supported: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Why */
+            why: string | null;
         };
         /** GraphCitation */
         GraphCitation: {
@@ -1481,6 +1838,20 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryEntry */
+        HistoryEntry: {
+            /** Action */
+            action: string;
+            /** Author */
+            author: string;
+            /** Entity */
+            entity: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
         };
         /** HostAttrs */
         HostAttrs: {
@@ -1595,6 +1966,96 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** MergeFieldOut */
+        MergeFieldOut: {
+            /** Absorbed */
+            absorbed: string | number | null;
+            /** Field */
+            field: string;
+            state: components["schemas"]["FieldState"];
+            /** Survivor */
+            survivor: string | number | null;
+        };
+        /** MergeIn */
+        MergeIn: {
+            /**
+             * Citations
+             * @description Evidence for the duplicate-of Relationship; all must support
+             */
+            citations: components["schemas"]["CitationIn"][];
+            /**
+             * Into
+             * @description Code of the Observation that survives
+             */
+            into: string;
+            /**
+             * Resolutions
+             * @description Which value to keep for each conflicting field
+             * @default {}
+             */
+            resolutions: {
+                [key: string]: components["schemas"]["Resolution"];
+            };
+        };
+        /** MergeMoveOut */
+        MergeMoveOut: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+        };
+        /** MergeOut */
+        MergeOut: {
+            /** Absorbed */
+            absorbed: string;
+            duplicate_of: components["schemas"]["RelationshipOut"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Moves */
+            moves: components["schemas"]["MergeMoveOut"][];
+            survivor: components["schemas"]["ObservationOut"];
+        };
+        /** MergePreviewOut */
+        MergePreviewOut: {
+            absorbed: components["schemas"]["ObservationOut"];
+            /** Fields */
+            fields: components["schemas"]["MergeFieldOut"][];
+            /** Moves */
+            moves: components["schemas"]["MergeMoveOut"][];
+            survivor: components["schemas"]["ObservationOut"];
+        };
+        /** MergeRecordOut */
+        MergeRecordOut: {
+            /** Absorbed */
+            absorbed: string;
+            /** Duplicate Of */
+            duplicate_of: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Merged At
+             * Format: date-time
+             */
+            merged_at: string;
+            /** Merged By */
+            merged_by: string;
+            /** Reversed */
+            reversed: boolean;
+            /** Reversed At */
+            reversed_at: string | null;
+            /** Reversed By */
+            reversed_by: string | null;
+            /** Survivor */
+            survivor: string;
+        };
         /** NetworkAttrs */
         NetworkAttrs: {
             /**
@@ -1626,6 +2087,11 @@ export interface components {
             /** Incoming */
             incoming: components["schemas"]["RelationshipOut"][];
             kind: components["schemas"]["Kind"];
+            /**
+             * Merged Into
+             * @description Code of the surviving Observation if this is a Merge tombstone
+             */
+            merged_into?: string | null;
             /** Name */
             name: string;
             /** Outgoing */
@@ -1654,6 +2120,11 @@ export interface components {
             /** Created By */
             created_by: string;
             kind: components["schemas"]["Kind"];
+            /**
+             * Merged Into
+             * @description Code of the surviving Observation if this is a Merge tombstone
+             */
+            merged_into?: string | null;
             /** Name */
             name: string;
             /** Relationships */
@@ -1746,10 +2217,27 @@ export interface components {
             username: string;
         };
         /**
+         * Problem
+         * @enum {string}
+         */
+        Problem: "no_evidence" | "cycle" | "rejected" | "proposed";
+        /**
          * Protocol
          * @enum {string}
          */
         Protocol: "tcp" | "udp";
+        /** Refutation */
+        Refutation: {
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding";
+            /** Label */
+            label: string;
+        };
         /** RelationshipIn */
         RelationshipIn: {
             /**
@@ -1828,6 +2316,11 @@ export interface components {
                 components["schemas"]["Kind"]
             ][] | null;
         };
+        /**
+         * Resolution
+         * @enum {string}
+         */
+        Resolution: "survivor" | "absorbed" | "both";
         /**
          * RestrictedEvidenceOut
          * @description A Restricted item as seen by a member who is not named: it exists, and its hash.
@@ -2001,6 +2494,66 @@ export interface components {
          * @enum {string}
          */
         Storage: "stored" | "external";
+        /**
+         * SupportFilter
+         * @enum {string}
+         */
+        SupportFilter: "all" | "supported" | "unsupported" | "refuted" | "cycle";
+        /** SupportNode */
+        SupportNode: {
+            /**
+             * Children
+             * @default []
+             */
+            children: components["schemas"]["SupportNode"][];
+            /** Code */
+            code: string;
+            /** Counted */
+            counted: boolean;
+            /**
+             * End
+             * @description How this branch ends; null when it continues into children
+             */
+            end: components["schemas"]["Problem"] | "evidence" | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding";
+            /** Label */
+            label: string;
+        };
+        /** SupportOut */
+        SupportOut: {
+            /** Counted Links */
+            counted_links: number;
+            /** Problems */
+            problems: components["schemas"]["SupportProblem"][];
+            /** Refuted */
+            refuted: boolean;
+            /** Refuted By */
+            refuted_by: components["schemas"]["Refutation"][];
+            state: components["schemas"]["SupportState"];
+            /**
+             * Supported
+             * @description True only when every counted chain ends in Evidence
+             */
+            supported: boolean;
+            tree: components["schemas"]["SupportNode"];
+        };
+        /** SupportProblem */
+        SupportProblem: {
+            /** Detail */
+            detail: string;
+            kind: components["schemas"]["Problem"];
+            /** Path */
+            path: string[];
+        };
+        /**
+         * SupportState
+         * @enum {string}
+         */
+        SupportState: "supported" | "unsupported" | "refuted";
         /** TimelineFilter */
         TimelineFilter: {
             /**
@@ -2875,6 +3428,239 @@ export interface operations {
             };
         };
     };
+    list_findings_api_incidents__incident_code__findings_get: {
+        parameters: {
+            query?: {
+                support?: components["schemas"]["SupportFilter"];
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_finding_api_incidents__incident_code__findings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_finding_api_incidents__incident_code__findings__finding_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_finding_api_incidents__incident_code__findings__finding_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_finding_api_incidents__incident_code__findings__finding_code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_for_finding_api_incidents__incident_code__findings__finding_code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingCitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingCitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_for_finding_api_incidents__incident_code__findings__finding_code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     relationship_graph_api_incidents__incident_code__graph_get: {
         parameters: {
             query: {
@@ -3147,6 +3933,38 @@ export interface operations {
             };
         };
     };
+    unmerge_api_incidents__incident_code__merges__merge_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merge_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_observations_api_incidents__incident_code__observations_get: {
         parameters: {
             query?: {
@@ -3272,6 +4090,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_observation_api_incidents__incident_code__observations__code__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_merge_api_incidents__incident_code__observations__code__merge_preview_get: {
+        parameters: {
+            query: {
+                /** @description Surviving Observation */
+                into: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_merges_api_incidents__incident_code__observations__code__merges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRecordOut"][];
                 };
             };
             /** @description Validation Error */

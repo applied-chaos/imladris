@@ -25,6 +25,7 @@ function serve(role: Schemas["Role"], skews: Schemas["SkewOut"][]) {
       evidence({ code: "EV-031", title: "Sysmon export" }),
     ],
     "GET /incidents/INC-0031/clock-skews": () => skews,
+    "GET /incidents/INC-0031/observations/HO-003/merges": () => [],
     "PUT /incidents/INC-0031/hosts/HO-003/clock-skew": () => reply(200, skewOut()),
     "DELETE /incidents/INC-0031/hosts/HO-003/clock-skew": () => reply(204),
   });

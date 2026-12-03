@@ -8,8 +8,10 @@ export type IconName =
   | "i-filter"
   | "i-file"
   | "i-graph"
+  | "fix"
   | "i-link"
   | "i-lock"
+  | "i-merge"
   | "i-plus"
   | "i-search"
   | "i-undo"
@@ -17,7 +19,8 @@ export type IconName =
   | "i-warn"
   | "i-x"
   | "dr"
-  | "fix"
+  | "cocked"
+  | "proposed"
   | "refutes"
   | "supports";
 

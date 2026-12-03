@@ -43,6 +43,9 @@ class Observation(Base, Record):
     natural_key: Mapped[str]
     name: Mapped[str]
     attributes: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    merged_into_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.ForeignKey("observation.id"), default=None
+    )
 
 
 class Relationship(Base, Record):
@@ -59,3 +62,22 @@ class Relationship(Base, Record):
     stop_time: Mapped[datetime | None]
     confidence: Mapped[int | None]
     description: Mapped[str] = mapped_column(default="")
+
+
+class ObservationMerge(Base, Record):
+    """One Merge: `absorbed` became a tombstone pointing at `survivor`. Reversed, never deleted."""
+
+    __tablename__ = "observation_merge"
+    __audit_incident_attr__ = "incident_id"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    incident_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("incident.id"))
+    survivor_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("observation.id"))
+    absorbed_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("observation.id"))
+    duplicate_of_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("relationship.id"))
+    changed: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    moved: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    reversed_at: Mapped[datetime | None] = mapped_column(default=None)
+    reversed_by: Mapped[uuid.UUID | None] = mapped_column(
+        sa.ForeignKey("principal.id"), default=None
+    )

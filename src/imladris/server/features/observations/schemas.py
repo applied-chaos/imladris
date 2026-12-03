@@ -1,5 +1,6 @@
 import ipaddress
 import re
+import uuid
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Literal
@@ -210,6 +211,9 @@ class ObservationOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     relationships: int
+    merged_into: str | None = Field(
+        default=None, description="Code of the surviving Observation if this is a Merge tombstone"
+    )
 
 
 class RelationshipTypeOut(BaseModel):
@@ -279,3 +283,66 @@ class RelationshipOut(BaseModel):
 class ObservationDetail(ObservationOut):
     outgoing: list[RelationshipOut]
     incoming: list[RelationshipOut]
+
+
+class Resolution(StrEnum):
+    SURVIVOR = "survivor"
+    ABSORBED = "absorbed"
+    BOTH = "both"
+
+
+class FieldState(StrEnum):
+    IDENTICAL = "identical"
+    SURVIVOR_ONLY = "survivor_only"
+    ABSORBED_ONLY = "absorbed_only"
+    CONFLICT = "conflict"
+
+
+class MergeIn(BaseModel):
+    into: ObservationCode = Field(description="Code of the Observation that survives")
+    resolutions: dict[str, Resolution] = Field(
+        default={}, description="Which value to keep for each conflicting field"
+    )
+    citations: list[CitationIn] = Field(
+        min_length=1, description="Evidence for the duplicate-of Relationship; all must support"
+    )
+
+
+class MergeFieldOut(BaseModel):
+    field: str
+    survivor: str | int | None
+    absorbed: str | int | None
+    state: FieldState
+
+
+class MergeMoveOut(BaseModel):
+    name: str
+    label: str
+    count: int
+
+
+class MergePreviewOut(BaseModel):
+    survivor: ObservationOut
+    absorbed: ObservationOut
+    fields: list[MergeFieldOut]
+    moves: list[MergeMoveOut]
+
+
+class MergeOut(BaseModel):
+    id: uuid.UUID
+    absorbed: str
+    survivor: ObservationOut
+    duplicate_of: RelationshipOut
+    moves: list[MergeMoveOut]
+
+
+class MergeRecordOut(BaseModel):
+    id: uuid.UUID
+    survivor: str
+    absorbed: str
+    duplicate_of: str
+    merged_by: str
+    merged_at: datetime
+    reversed: bool
+    reversed_by: str | None
+    reversed_at: datetime | None
