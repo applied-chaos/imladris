@@ -134,6 +134,12 @@ export function FindingListPage() {
               ))}
             </tbody>
           </table>
+          {data.counts.cycle > 0 && (
+            <p className="ovl">
+              Unsupported includes the {data.counts.cycle} Findings in a cycle. A Finding that
+              depends on itself through other Findings never ends in Evidence.
+            </p>
+          )}
         </>
       )}
     </Work>
