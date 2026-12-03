@@ -738,6 +738,16 @@
         "title": "EvidenceType",
         "type": "string"
       },
+      "FieldState": {
+        "enum": [
+          "identical",
+          "survivor_only",
+          "absorbed_only",
+          "conflict"
+        ],
+        "title": "FieldState",
+        "type": "string"
+      },
       "FileAttrs": {
         "additionalProperties": false,
         "properties": {
@@ -1087,6 +1097,247 @@
         "title": "MemberOut",
         "type": "object"
       },
+      "MergeFieldOut": {
+        "properties": {
+          "absorbed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absorbed"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FieldState"
+          },
+          "survivor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survivor"
+          }
+        },
+        "required": [
+          "field",
+          "survivor",
+          "absorbed",
+          "state"
+        ],
+        "title": "MergeFieldOut",
+        "type": "object"
+      },
+      "MergeIn": {
+        "properties": {
+          "citations": {
+            "description": "Evidence for the duplicate-of Relationship; all must support",
+            "items": {
+              "$ref": "#/components/schemas/CitationIn"
+            },
+            "minItems": 1,
+            "title": "Citations",
+            "type": "array"
+          },
+          "into": {
+            "description": "Code of the Observation that survives",
+            "pattern": "^[A-Z]{2}-\\d+$",
+            "title": "Into",
+            "type": "string"
+          },
+          "resolutions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Resolution"
+            },
+            "default": {},
+            "description": "Which value to keep for each conflicting field",
+            "title": "Resolutions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "into",
+          "citations"
+        ],
+        "title": "MergeIn",
+        "type": "object"
+      },
+      "MergeMoveOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "count"
+        ],
+        "title": "MergeMoveOut",
+        "type": "object"
+      },
+      "MergeOut": {
+        "properties": {
+          "absorbed": {
+            "title": "Absorbed",
+            "type": "string"
+          },
+          "duplicate_of": {
+            "$ref": "#/components/schemas/RelationshipOut"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MergeMoveOut"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "survivor": {
+            "$ref": "#/components/schemas/ObservationOut"
+          }
+        },
+        "required": [
+          "id",
+          "absorbed",
+          "survivor",
+          "duplicate_of",
+          "moves"
+        ],
+        "title": "MergeOut",
+        "type": "object"
+      },
+      "MergePreviewOut": {
+        "properties": {
+          "absorbed": {
+            "$ref": "#/components/schemas/ObservationOut"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/MergeFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MergeMoveOut"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "survivor": {
+            "$ref": "#/components/schemas/ObservationOut"
+          }
+        },
+        "required": [
+          "survivor",
+          "absorbed",
+          "fields",
+          "moves"
+        ],
+        "title": "MergePreviewOut",
+        "type": "object"
+      },
+      "MergeRecordOut": {
+        "properties": {
+          "absorbed": {
+            "title": "Absorbed",
+            "type": "string"
+          },
+          "duplicate_of": {
+            "title": "Duplicate Of",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "merged_at": {
+            "format": "date-time",
+            "title": "Merged At",
+            "type": "string"
+          },
+          "merged_by": {
+            "title": "Merged By",
+            "type": "string"
+          },
+          "reversed": {
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "reversed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed At"
+          },
+          "reversed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed By"
+          },
+          "survivor": {
+            "title": "Survivor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "survivor",
+          "absorbed",
+          "duplicate_of",
+          "merged_by",
+          "merged_at",
+          "reversed",
+          "reversed_by",
+          "reversed_at"
+        ],
+        "title": "MergeRecordOut",
+        "type": "object"
+      },
       "NetworkAttrs": {
         "additionalProperties": false,
         "properties": {
@@ -1149,6 +1400,18 @@
           },
           "kind": {
             "$ref": "#/components/schemas/Kind"
+          },
+          "merged_into": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the surviving Observation if this is a Merge tombstone",
+            "title": "Merged Into"
           },
           "name": {
             "title": "Name",
@@ -1220,6 +1483,18 @@
           },
           "kind": {
             "$ref": "#/components/schemas/Kind"
+          },
+          "merged_into": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the surviving Observation if this is a Merge tombstone",
+            "title": "Merged Into"
           },
           "name": {
             "title": "Name",
@@ -1768,6 +2043,15 @@
         ],
         "title": "RelationshipTypeOut",
         "type": "object"
+      },
+      "Resolution": {
+        "enum": [
+          "survivor",
+          "absorbed",
+          "both"
+        ],
+        "title": "Resolution",
+        "type": "string"
       },
       "RestrictedEvidenceOut": {
         "description": "A Restricted item as seen by a member who is not named: it exists, and its hash.",
@@ -3384,6 +3668,65 @@
         ]
       }
     },
+    "/api/incidents/{incident_code}/merges/{merge_id}/reverse": {
+      "post": {
+        "description": "Reverse a Merge: restore the absorbed Observation and everything that moved.",
+        "operationId": "unmerge_api_incidents__incident_code__merges__merge_id__reverse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "merge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Merge Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unmerge",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
     "/api/incidents/{incident_code}/observations": {
       "get": {
         "description": "Observations in the Incident, in the order they were recorded.",
@@ -3680,6 +4023,209 @@
           }
         ],
         "summary": "Edit Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/merge": {
+      "post": {
+        "description": "Merge this Observation into another: record `duplicate-of` with Citations, move its\nRelationships to the survivor and leave a tombstone. Reversible.",
+        "operationId": "merge_observation_api_incidents__incident_code__observations__code__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Merge Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/merge-preview": {
+      "get": {
+        "description": "Compare two Observations and count what a Merge of `code` into `into` would move.",
+        "operationId": "preview_merge_api_incidents__incident_code__observations__code__merge_preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Surviving Observation",
+            "in": "query",
+            "name": "into",
+            "required": true,
+            "schema": {
+              "description": "Surviving Observation",
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Into",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Merge",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/merges": {
+      "get": {
+        "description": "Merges this Observation took part in, as survivor or absorbed, newest first.",
+        "operationId": "list_merges_api_incidents__incident_code__observations__code__merges_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MergeRecordOut"
+                  },
+                  "title": "Response List Merges Api Incidents  Incident Code  Observations  Code  Merges Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Merges",
         "tags": [
           "observations"
         ]
