@@ -10,10 +10,12 @@ import {
   type RelationshipOut,
   useCreateRelationship,
   useEditObservation,
+  useMerges,
   useObservation,
   useObservationHistory,
   useObservations,
   useRelationshipTypes,
+  useUnmerge,
 } from "./api";
 import { attributeRows, kindLabel, timeRange } from "./format";
 import { type Fields, KindFields } from "./KindFields";
@@ -172,7 +174,68 @@ function CitationsTab(props: { detail: ObservationDetail; evidenceBase: string }
   );
 }
 
-function HistoryTab(props: { code: string; obs: string }) {
+function MergesTable(props: { code: string; obs: string; canEdit: boolean }) {
+  const { data = [] } = useMerges(props.code, props.obs);
+  const unmerge = useUnmerge(props.code);
+  if (data.length === 0) return null;
+  return (
+    <>
+      <h3>Merges</h3>
+      <table className="table">
+        <caption className="sr">Merges of {props.obs}</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="num">
+              When (UTC)
+            </th>
+            <th scope="col">Author</th>
+            <th scope="col">Merge</th>
+            <th scope="col">State</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((m) => (
+            <tr key={m.id}>
+              <td className="num">{utcMinutes(m.merged_at)}</td>
+              <td>{m.merged_by}</td>
+              <td>
+                {m.absorbed} into {m.survivor}, recorded as{" "}
+                <span className="code">{m.duplicate_of}</span>
+              </td>
+              <td>
+                {m.reversed ? (
+                  <span className="muted">reversed by {m.reversed_by}</span>
+                ) : (
+                  props.canEdit &&
+                  m.survivor === props.obs && (
+                    <button
+                      className="btn btn--sm"
+                      type="button"
+                      aria-label={`Unmerge ${m.absorbed}`}
+                      disabled={unmerge.isPending}
+                      onClick={() => unmerge.mutate(m.id)}
+                    >
+                      <Icon name="i-undo" />
+                      Unmerge
+                    </button>
+                  )
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {unmerge.error && (
+        <div className="inline-warn" role="alert">
+          <Icon name="i-warn" />
+          <span>{unmerge.error.message}</span>
+        </div>
+      )}
+    </>
+  );
+}
+
+function HistoryTab(props: { code: string; obs: string; canEdit: boolean }) {
   const { data, error } = useObservationHistory(props.code, props.obs, true);
   if (error)
     return (
@@ -182,27 +245,30 @@ function HistoryTab(props: { code: string; obs: string }) {
     );
   if (!data) return <Loading what="history" />;
   return (
-    <table className="table">
-      <caption className="sr">History of {props.obs}</caption>
-      <thead>
-        <tr>
-          <th scope="col" className="num">
-            When (UTC)
-          </th>
-          <th scope="col">Author</th>
-          <th scope="col">Change</th>
-        </tr>
-      </thead>
-      <tbody>
-        {data.map((e) => (
-          <tr key={`${e.occurred_at}-${e.action}`}>
-            <td className="num">{utcMinutes(e.occurred_at)}</td>
-            <td>{e.author}</td>
-            <td>{e.action}</td>
+    <>
+      <table className="table">
+        <caption className="sr">History of {props.obs}</caption>
+        <thead>
+          <tr>
+            <th scope="col" className="num">
+              When (UTC)
+            </th>
+            <th scope="col">Author</th>
+            <th scope="col">Change</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {data.map((e) => (
+            <tr key={`${e.occurred_at}-${e.action}`}>
+              <td className="num">{utcMinutes(e.occurred_at)}</td>
+              <td>{e.author}</td>
+              <td>{e.action}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <MergesTable code={props.code} obs={props.obs} canEdit={props.canEdit} />
+    </>
   );
 }
 
@@ -333,11 +399,15 @@ export function ObservationDetailPage() {
             <span className="code">{detail.code}</span> {detail.name}
           </h1>
         </div>
-        {canEdit && (
+        {canEdit && !detail.merged_into && (
           <div className="head-actions">
             <button className="btn" type="button" onClick={() => setEditing(!editing)}>
               Edit
             </button>
+            <Link className="btn" to={`${base}/${detail.code}/merge`}>
+              <Icon name="i-merge" />
+              Merge
+            </Link>
             <button
               className="btn btn--primary"
               type="button"
@@ -352,6 +422,22 @@ export function ObservationDetailPage() {
           </div>
         )}
       </div>
+
+      {detail.merged_into && (
+        <div className="callout" role="status" aria-label="Merged">
+          <Icon name="i-merge" />
+          <div>
+            <strong>Merged.</strong>{" "}
+            <span className="muted">
+              {detail.code} is a tombstone: it keeps its code and points to the surviving{" "}
+            </span>
+            <Link className="code" to={`${base}/${detail.merged_into}`}>
+              {detail.merged_into}
+            </Link>
+            .
+          </div>
+        </div>
+      )}
 
       <dl className="facts">
         <div>
@@ -434,7 +520,9 @@ export function ObservationDetailPage() {
         {tab === "citations" && (
           <CitationsTab detail={detail} evidenceBase={`/incidents/${incident.code}/evidence`} />
         )}
-        {tab === "history" && <HistoryTab code={incident.code} obs={detail.code} />}
+        {tab === "history" && (
+          <HistoryTab code={incident.code} obs={detail.code} canEdit={canEdit} />
+        )}
       </section>
     </Work>
   );
