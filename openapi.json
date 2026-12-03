@@ -56,6 +56,87 @@
         "title": "AuditEntryOut",
         "type": "object"
       },
+      "Body_upload_evidence_api_incidents__incident_code__evidence_post": {
+        "properties": {
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "collected_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected By"
+          },
+          "collection_method": {
+            "default": "",
+            "title": "Collection Method",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 the client computed; rejected if it does not match the bytes",
+            "title": "Sha256"
+          },
+          "source_system": {
+            "default": "",
+            "title": "Source System",
+            "type": "string"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "pattern": "^EV-\\d+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/EvidenceType"
+          }
+        },
+        "required": [
+          "file",
+          "title",
+          "type",
+          "collected_at"
+        ],
+        "title": "Body_upload_evidence_api_incidents__incident_code__evidence_post",
+        "type": "object"
+      },
       "ClientConfig": {
         "properties": {
           "oidc_audience": {
@@ -78,6 +159,326 @@
         ],
         "title": "ClientConfig",
         "type": "object"
+      },
+      "CustodyAction": {
+        "enum": [
+          "collected",
+          "accessed",
+          "transferred",
+          "exported",
+          "verified"
+        ],
+        "title": "CustodyAction",
+        "type": "string"
+      },
+      "CustodyEntryOut": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/CustodyAction"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "hash_verified": {
+            "title": "Hash Verified",
+            "type": "boolean"
+          },
+          "number": {
+            "description": "Position in this item's Chain of Custody, from 1",
+            "title": "Number",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "occurred_at",
+          "action",
+          "by",
+          "detail",
+          "hash_verified"
+        ],
+        "title": "CustodyEntryOut",
+        "type": "object"
+      },
+      "CustodyRecord": {
+        "description": "A transfer or export of an item, appended to its Chain of Custody.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/CustodyAction",
+            "description": "`transferred` or `exported`"
+          },
+          "detail": {
+            "description": "Reason, recipient or route",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Detail",
+            "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hash of the copy handed over; the server checks it matches",
+            "title": "Sha256"
+          }
+        },
+        "required": [
+          "action",
+          "detail"
+        ],
+        "title": "CustodyRecord",
+        "type": "object"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "collected_by": {
+            "title": "Collected By",
+            "type": "string"
+          },
+          "collection_method": {
+            "title": "Collection Method",
+            "type": "string"
+          },
+          "custody_entries": {
+            "title": "Custody Entries",
+            "type": "integer"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "external_location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Location"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "saved_at": {
+            "format": "date-time",
+            "title": "Saved At",
+            "type": "string"
+          },
+          "saved_by": {
+            "title": "Saved By",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source_system": {
+            "title": "Source System",
+            "type": "string"
+          },
+          "storage": {
+            "$ref": "#/components/schemas/Storage"
+          },
+          "superseded_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Superseded By",
+            "type": "array"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/EvidenceType"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "type",
+          "description",
+          "filename",
+          "sha256",
+          "size_bytes",
+          "storage",
+          "external_location",
+          "source_system",
+          "collection_method",
+          "collected_at",
+          "collected_by",
+          "saved_by",
+          "saved_at",
+          "supersedes",
+          "superseded_by",
+          "custody_entries"
+        ],
+        "title": "EvidenceOut",
+        "type": "object"
+      },
+      "EvidenceRegister": {
+        "description": "Register a large item by hash and external location, without uploading it.",
+        "properties": {
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "collected_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Username of the collector; defaults to the caller",
+            "title": "Collected By"
+          },
+          "collection_method": {
+            "default": "",
+            "description": "How it was collected",
+            "maxLength": 500,
+            "title": "Collection Method",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 10000,
+            "title": "Description",
+            "type": "string"
+          },
+          "external_location": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "External Location",
+            "type": "string"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "source_system": {
+            "default": "",
+            "description": "Where it was taken from",
+            "maxLength": 500,
+            "title": "Source System",
+            "type": "string"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "pattern": "^EV-\\d+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the Evidence in this Incident that this item replaces",
+            "title": "Supersedes"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/EvidenceType"
+          }
+        },
+        "required": [
+          "title",
+          "type",
+          "collected_at",
+          "sha256",
+          "size_bytes",
+          "external_location"
+        ],
+        "title": "EvidenceRegister",
+        "type": "object"
+      },
+      "EvidenceType": {
+        "enum": [
+          "file",
+          "log_extract",
+          "command_output",
+          "screenshot",
+          "written_observation"
+        ],
+        "title": "EvidenceType",
+        "type": "string"
       },
       "HTTPValidationError": {
         "properties": {
@@ -236,6 +637,45 @@
         "title": "MemberOut",
         "type": "object"
       },
+      "Preview": {
+        "properties": {
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "start": {
+            "description": "Number of the first line returned, from 1",
+            "title": "Start",
+            "type": "integer"
+          },
+          "total_lines": {
+            "title": "Total Lines",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "filename",
+          "start",
+          "lines",
+          "total_lines"
+        ],
+        "title": "Preview",
+        "type": "object"
+      },
       "PrincipalKind": {
         "enum": [
           "human",
@@ -292,6 +732,14 @@
         "title": "RoleChange",
         "type": "object"
       },
+      "Storage": {
+        "enum": [
+          "stored",
+          "external"
+        ],
+        "title": "Storage",
+        "type": "string"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -330,6 +778,30 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "Verification": {
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "boolean"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sha256",
+          "matches",
+          "checked_at"
+        ],
+        "title": "Verification",
         "type": "object"
       }
     },
@@ -553,6 +1025,592 @@
         "summary": "List Audit",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence": {
+      "get": {
+        "description": "Evidence in the Incident, newest code first.",
+        "operationId": "list_evidence_api_incidents__incident_code__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EvidenceType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "collected_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Collected By"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EvidenceOut"
+                  },
+                  "title": "Response List Evidence Api Incidents  Incident Code  Evidence Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Evidence",
+        "tags": [
+          "evidence"
+        ]
+      },
+      "post": {
+        "description": "Upload a file. Bytes are stored by SHA-256, so identical content is held once.",
+        "operationId": "upload_evidence_api_incidents__incident_code__evidence_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_evidence_api_incidents__incident_code__evidence_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/register": {
+      "post": {
+        "description": "Record a large item by hash and external location without uploading it.",
+        "operationId": "register_evidence_api_incidents__incident_code__evidence_register_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceRegister"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Register Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}": {
+      "get": {
+        "operationId": "get_evidence_api_incidents__incident_code__evidence__evidence_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/content": {
+      "get": {
+        "description": "Download the original bytes. Appends an `accessed` entry to the Chain of Custody.",
+        "operationId": "download_evidence_api_incidents__incident_code__evidence__evidence_code__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/custody": {
+      "get": {
+        "description": "The Chain of Custody, oldest first. Append-only.",
+        "operationId": "list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustodyEntryOut"
+                  },
+                  "title": "Response List Custody Api Incidents  Incident Code  Evidence  Evidence Code  Custody Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Custody",
+        "tags": [
+          "evidence"
+        ]
+      },
+      "post": {
+        "description": "Record that the item was transferred or exported.",
+        "operationId": "record_custody_api_incidents__incident_code__evidence__evidence_code__custody_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustodyRecord"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CustodyEntryOut"
+                  },
+                  "title": "Response Record Custody Api Incidents  Incident Code  Evidence  Evidence Code  Custody Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Record Custody",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/preview": {
+      "get": {
+        "description": "Text lines of the content. Appends an `accessed` entry to the Chain of Custody.",
+        "operationId": "preview_evidence_api_incidents__incident_code__evidence__evidence_code__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Start",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Count",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/verify": {
+      "post": {
+        "description": "Re-hash the stored bytes and compare with the recorded SHA-256; appends a custody entry.",
+        "operationId": "verify_evidence_api_incidents__incident_code__evidence__evidence_code__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Verification"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Verify Evidence",
+        "tags": [
+          "evidence"
         ]
       }
     },

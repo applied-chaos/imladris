@@ -1,5 +1,6 @@
 import uuid
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
@@ -46,8 +47,9 @@ def idp() -> Idp:
 
 
 @pytest.fixture
-def settings(database_url: str, idp: Idp) -> Settings:
+def settings(database_url: str, idp: Idp, tmp_path: Path) -> Settings:
     return Settings(
+        blob_store_url=f"file:{tmp_path / 'blobs'}",
         database_url=database_url,
         oidc_issuer=ISSUER,
         oidc_audience=AUDIENCE,

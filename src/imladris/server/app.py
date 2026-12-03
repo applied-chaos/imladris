@@ -6,6 +6,7 @@ from pydantic import BaseModel
 
 from imladris.server import features
 from imladris.server.auth import OidcVerifier
+from imladris.server.blobs import make_blob_store
 from imladris.server.config import Settings
 from imladris.server.db import make_sessionmaker
 
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.sessionmaker = sessions
     app.state.verifier = OidcVerifier(settings)
+    app.state.blobs = make_blob_store(settings)
 
     api = APIRouter(prefix="/api")
 

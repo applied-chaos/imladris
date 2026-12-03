@@ -20,3 +20,10 @@ class Settings(BaseSettings):
     oidc_admin_group: str = Field(
         default="imladris-admins", description="Group whose members are Admins"
     )
+    blob_store_url: str = Field(
+        default="file:var/evidence",
+        description="Evidence content store: `file:<directory>` or `s3://<bucket>[/<prefix>]`",
+    )
+    blob_store_s3_endpoint: str | None = Field(
+        default=None, description="Endpoint URL of an S3-compatible service such as MinIO"
+    )
