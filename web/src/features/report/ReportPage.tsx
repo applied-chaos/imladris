@@ -355,7 +355,8 @@ export function ReportPage() {
               key={x.format}
               className="btn"
               type="button"
-              disabled={exporter.isPending}
+              title={x.format === "json" && !isLead ? "Lead only" : undefined}
+              disabled={exporter.isPending || (x.format === "json" && !isLead)}
               onClick={() => exporter.mutate(x.format)}
             >
               <Icon name="i-down" />

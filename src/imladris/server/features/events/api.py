@@ -1,16 +1,13 @@
 import hashlib
 import uuid
-from datetime import datetime
 from typing import Annotated
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import AwareDatetime
-from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry, utcnow
 from imladris.server.auth import DbSession, Principal
-from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation, remove_citation
@@ -42,11 +39,14 @@ from imladris.server.features.events.schemas import (
 from imladris.server.features.events.service import (
     _event_links,
     build_timeline,
+    check_range,
     citation_views,
     event_views,
     exportable_citations,
     find_event,
     observation_by_code,
+    record_clock_skew,
+    record_event,
     skews,
     sync_links,
 )
@@ -55,7 +55,6 @@ from imladris.server.features.findings.models import Finding, FindingLink, LinkT
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.audit_masks import audit_mask
-from imladris.server.features.incidents.models import Incident
 from imladris.server.features.reference_data.links import remove_link
 from imladris.server.features.review.models import ReviewState
 
@@ -98,11 +97,6 @@ def _detail(session: DbSession, access: IncidentAccess, event: Event) -> EventDe
     return EventDetail(**view.model_dump(), citations=cites)
 
 
-def _check_range(start: datetime, end: datetime | None) -> None:
-    if end is not None and end < start:
-        raise HTTPException(422, "end_time must not be before time")
-
-
 def _citing_findings(session: DbSession, event: Event) -> list[str]:
     return list(
         session.scalars(
@@ -127,35 +121,6 @@ def _ensure_changeable(session: DbSession, event: Event) -> None:
         )
     ):
         raise HTTPException(409, f"{event.code} records an Incident Status change and is fixed")
-
-
-def record_event(session: Session, incident: Incident, body: EventIn) -> Event:
-    _check_range(body.time, body.end_time)
-    event = Event(
-        incident_id=incident.id,
-        code=next_code(session, "EVT", incident_id=incident.id),
-        kind=body.kind,
-        description=body.description,
-        starts_at=body.time,
-        ends_at=body.end_time,
-        precision=body.precision,
-        original_timestamp=body.original_timestamp,
-        source_zone=body.source_zone,
-    )
-    session.add(event)
-    session.flush()
-    sync_links(
-        session,
-        incident,
-        event,
-        observations=body.observations,
-        threat_actors=body.threat_actors,
-        attack_patterns=body.attack_patterns,
-    )
-    for citation in body.citations:
-        add_citation(session, incident, ClaimType.EVENT, event.id, citation)
-    session.flush()
-    return event
 
 
 @router.post("/events", status_code=201)
@@ -187,7 +152,7 @@ def edit_event(
         setattr(event, {"end_time": "ends_at"}.get(field, field), value)
     if body.time is not None:
         event.starts_at = body.time
-    _check_range(event.starts_at, event.ends_at)
+    check_range(event.starts_at, event.ends_at)
     sync_links(
         session,
         access.incident,
@@ -259,21 +224,7 @@ def set_clock_skew(
 ) -> SkewOut:
     """Record the Clock Skew of a Host, backed by Evidence. It replaces the Host's earlier skew."""
     host_id = _host(session, access, host_code)
-    for old in session.scalars(
-        sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
-    ):
-        old.soft_delete()
-    session.flush()
-    skew = ClockSkew(
-        incident_id=access.incident.id,
-        host_id=host_id,
-        offset_seconds=body.offset_seconds,
-        note=body.note,
-    )
-    session.add(skew)
-    session.flush()
-    for citation in body.citations:
-        add_citation(session, access.incident, ClaimType.CLOCK_SKEW, skew.id, citation)
+    record_clock_skew(session, access.incident, host_id, body)
     session.commit()
     return skews(session, access.incident)[host_id]
 

@@ -2,6 +2,7 @@ import httpx2
 from findings_support import cite, finding
 from report_support import preview, scenario
 from restricted_support import restricted_evidence
+from retention_support import close
 from support import Api
 
 
@@ -65,3 +66,15 @@ def test_restricted_evidence_shows_code_and_hash_only_to_everyone(api: Api, inci
         assert note["restricted"] is True
         assert note["sha256"] == sha
         assert (note["title"], note["locator"], note["excerpt"]) == ("", "", "")
+
+
+def test_the_final_report_can_be_approved_after_the_incident_closes(
+    api: Api, incident: str
+) -> None:
+    scenario(api, incident)
+    close(api, incident)
+
+    response = approve(api, incident)
+
+    assert response.status_code == 200, response.text
+    assert preview(api, incident)["version"]["approved_by"] == "j.okafor"

@@ -10,7 +10,7 @@ from support import Api
 from imladris.server.features.imports.bundle import parse_bundle
 
 
-def exported(api: Api, incident: str, user: str = "m.arden") -> dict[str, Any]:
+def exported(api: Api, incident: str, user: str = "j.okafor") -> dict[str, Any]:
     out: dict[str, Any] = json.loads(export(api, incident, "json", user).content)
     return out
 
@@ -44,7 +44,7 @@ def rich_incident(api: Api, incident: str) -> None:
 
 
 def reimport(api: Api, source: str) -> str:
-    bundle = export(api, source, "json").content
+    bundle = export(api, source, "json", "j.okafor").content
     target = make_incident(api)
     upload(api, target, content=b"vpn log\n", filename="vpn-auth.log", title="VPN log")
     upload(api, target, content=b"helpdesk\n", filename="helpdesk.csv", title="Helpdesk export")
@@ -57,32 +57,45 @@ def reimport(api: Api, source: str) -> str:
     return target
 
 
-def test_the_export_is_an_import_bundle_of_accepted_claims(api: Api, incident: str) -> None:
+def test_the_export_is_an_import_bundle_of_every_live_claim(api: Api, incident: str) -> None:
     rich_incident(api, incident)
 
     bundle = parse_bundle(json.dumps(exported(api, incident)).encode(), "application/json")
 
     kinds = [r.type for r in bundle.records]
-    assert bundle.bundle_version == "1.0"
+    assert bundle.bundle_version == "1.2"
     assert bundle.source == f"imladris export of {incident}"
-    assert kinds.count("finding") == 2  # FD-003 is proposed
+    assert kinds.count("finding") == 3
     assert kinds.count("event") == 3  # opening and status Events are system records
     assert kinds.count("verdict") == 1
     assert kinds.count("relationship") == 1
     assert {r.id for r in bundle.records if r.type == "observation"} == {"obs:HO-001", "obs:IP-001"}
 
 
-def test_proposed_and_rejected_claims_are_left_out(api: Api, incident: str) -> None:
+def test_proposed_claims_are_exported_with_their_review_state(api: Api, incident: str) -> None:
     scenario(api, incident)
     agent_client(api, incident).post(
         f"/api/incidents/{incident}/events",
         json={"description": "Agent guess", "time": "2026-11-28T04:00:00Z"},
     )
 
-    text = json.dumps(exported(api, incident))
+    records = {
+        r.get("description", r.get("statement")): r for r in exported(api, incident)["records"]
+    }
 
-    assert "Agent guess" not in text
-    assert "Proposed by an agent" not in text
+    assert records["Agent guess"]["review_state"] == "proposed"
+    assert records["Proposed by an agent"]["review_state"] == "proposed"
+    assert records["Data left the network"]["review_state"] == "accepted"
+
+
+def test_only_a_lead_can_export_the_whole_incident(api: Api, incident: str) -> None:
+    scenario(api, incident)
+    url = f"/api/incidents/{incident}/report/export"
+
+    for user in ("m.arden", "r.lindqvist"):
+        assert api.as_(user).post(url, json={"format": "json"}).status_code == 403
+        assert api.as_(user).post(url, json={"format": "markdown"}).status_code == 200
+    assert api.as_("j.okafor").post(url, json={"format": "json"}).status_code == 200
 
 
 def test_the_export_reimports_into_a_new_incident_with_the_same_content(
@@ -108,7 +121,6 @@ def test_the_export_reimports_into_a_new_incident_with_the_same_content(
         }
 
     source = view(incident)
-    source["findings"].remove("Proposed by an agent")
     assert view(target) == source
     assert view(target)["supported"] == ["Initial access was via the VPN account svc_backup"]
 

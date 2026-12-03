@@ -8,8 +8,9 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import Principal, usernames
+from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
-from imladris.server.features.citations.service import citations_for
+from imladris.server.features.citations.service import add_citation, citations_for
 from imladris.server.features.events.models import (
     ClockSkew,
     Event,
@@ -19,8 +20,10 @@ from imladris.server.features.events.schemas import (
     COLUMNS,
     ColumnOut,
     EventCitationOut,
+    EventIn,
     EventOut,
     ObservationRef,
+    SkewIn,
     SkewOut,
     TimelineFilter,
     TimelineOut,
@@ -440,3 +443,59 @@ def exportable_citations(
             }
         )
     return out
+
+
+def record_event(session: Session, incident: Incident, body: EventIn) -> Event:
+    check_range(body.time, body.end_time)
+    event = Event(
+        incident_id=incident.id,
+        code=next_code(session, "EVT", incident_id=incident.id),
+        kind=body.kind,
+        description=body.description,
+        starts_at=body.time,
+        ends_at=body.end_time,
+        precision=body.precision,
+        original_timestamp=body.original_timestamp,
+        source_zone=body.source_zone,
+    )
+    session.add(event)
+    session.flush()
+    sync_links(
+        session,
+        incident,
+        event,
+        observations=body.observations,
+        threat_actors=body.threat_actors,
+        attack_patterns=body.attack_patterns,
+    )
+    for citation in body.citations:
+        add_citation(session, incident, ClaimType.EVENT, event.id, citation)
+    session.flush()
+    return event
+
+
+def check_range(start: datetime, end: datetime | None) -> None:
+    if end is not None and end < start:
+        raise HTTPException(422, "end_time must not be before time")
+
+
+def record_clock_skew(
+    session: Session, incident: Incident, host_id: uuid.UUID, body: SkewIn
+) -> ClockSkew:
+    """Record a Host's Clock Skew, replacing its earlier one."""
+    for old in session.scalars(
+        sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
+    ):
+        old.soft_delete()
+    session.flush()
+    skew = ClockSkew(
+        incident_id=incident.id,
+        host_id=host_id,
+        offset_seconds=body.offset_seconds,
+        note=body.note,
+    )
+    session.add(skew)
+    session.flush()
+    for citation in body.citations:
+        add_citation(session, incident, ClaimType.CLOCK_SKEW, skew.id, citation)
+    return skew

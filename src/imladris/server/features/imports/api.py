@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Res
 
 from imladris.server.audit import utcnow
 from imladris.server.auth import CurrentPrincipal, DbSession
+from imladris.server.codes import CODE_PATTERN
 from imladris.server.features.evidence.access import hidden_from
 from imladris.server.features.findings.schemas import SupportState
 from imladris.server.features.findings.support import evaluate_claim, load_graph
@@ -28,12 +29,12 @@ from imladris.server.features.imports.schemas import (
 )
 from imladris.server.features.imports.service import (
     ORDER,
-    REVIEW_KIND,
     as_summary,
     describe,
     node_key,
     record_out,
     records_of,
+    review_kind,
     review_states,
     summaries,
     tombstoned,
@@ -139,7 +140,7 @@ def create_import(
     if not bundle.records:
         raise HTTPException(422, ["The bundle has no records"])
     batch = new_batch(session, incident, bundle, sha256)
-    Applier(session, incident, bundle).run(batch)
+    Applier(session, incident, bundle, batch, access.principal).run()
     session.commit()
     return ImportResult(batch=_detail(session, batch), already_imported=False)
 
@@ -235,7 +236,7 @@ def roll_back(
 @router.post("/incidents/{incident_code}/imports/{code}/records/{record_code}/restore")
 def restore_record(
     code: Annotated[ImportCode, Path()],
-    record_code: Annotated[str, Path(pattern=r"^[A-Z]{2,3}-\d+$")],
+    record_code: Annotated[str, Path(pattern=CODE_PATTERN)],
     access: AsAnalyst,
     session: DbSession,
 ) -> ImportRecordOut:
@@ -282,7 +283,7 @@ def accept_valid(
                 review_service.set_state(
                     session,
                     access.incident,
-                    REVIEW_KIND[r.record_type],
+                    review_kind(r),
                     r.record_id,
                     ReviewState.ACCEPTED,
                     access.principal,

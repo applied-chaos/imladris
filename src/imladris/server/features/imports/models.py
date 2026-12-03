@@ -18,6 +18,8 @@ class RecordType(enum.StrEnum):
     EVENT = "event"
     FINDING = "finding"
     VERDICT = "verdict"
+    CLOCK_SKEW = "clock_skew"
+    REFERENCE_LINK = "reference_link"
 
 
 class Outcome(enum.StrEnum):
@@ -46,7 +48,8 @@ class ImportBatch(Base, Record):
 class ImportRecord(Base, Record):
     """A record an Import created, or found already recorded by natural key and left alone.
 
-    `record_id` is polymorphic (no foreign key). Only `created` records are rolled back."""
+    `record_id` is polymorphic (no foreign key). Only `created` records are rolled back.
+    `added` holds the ids of Citations and links a `matched` record gained from this Import."""
 
     __tablename__ = "import_record"
     __audit_incident_attr__ = "incident_id"
@@ -60,3 +63,4 @@ class ImportRecord(Base, Record):
     local_id: Mapped[str]
     outcome: Mapped[Outcome] = mapped_column(text_enum(Outcome))
     warnings: Mapped[list[str]] = mapped_column(JSONB, default=list)
+    added: Mapped[list[str]] = mapped_column(JSONB, default=list)

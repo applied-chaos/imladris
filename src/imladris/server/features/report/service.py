@@ -1,18 +1,17 @@
-"""Build the Incident Report: accepted, supported Findings and the accepted Timeline, every
-statement footnoted to Evidence. The Report is computed on read and never stored; an approval
-records the hash of what the Lead saw.
-
-Restricted Evidence appears by code and hash only, for everyone: a Report is an export.
+"""The Incident Report, computed on read and never stored; an approval records its hash.
+Restricted Evidence appears by code and hash only, for everyone, because a Report is an export.
 """
 
 import hashlib
 import json
 import uuid
+from dataclasses import dataclass
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import Principal
+from imladris.server.codes import RecordCode
 from imladris.server.features.citations.models import Stance
 from imladris.server.features.events.models import Event
 from imladris.server.features.events.schemas import DEFAULT_COLUMNS, EventOut, TimelineFilter
@@ -48,6 +47,14 @@ _LEFT_OUT = {
 }
 
 
+@dataclass(frozen=True)
+class EvidenceRef:
+    code: RecordCode
+    title: str
+    sha256: str
+    restricted: bool
+
+
 class _Notes:
     """Footnotes numbered by first use; one per Evidence, locator, excerpt and stance."""
 
@@ -56,24 +63,23 @@ class _Notes:
 
     def use(
         self,
-        evidence: tuple[str, str, str, bool],
+        evidence: EvidenceRef,
         locator: str,
         excerpt: str,
         stance: Stance,
         claim: str,
     ) -> int:
-        code, title, sha256, restricted = evidence
-        key = (code, locator, excerpt, stance)
+        key = (evidence.code, locator, excerpt, stance)
         note = self.items.get(key)
         if note is None:
             note = Footnote(
                 number=len(self.items) + 1,
-                evidence=code,
-                title="" if restricted else title,
+                evidence=evidence.code,
+                title="" if evidence.restricted else evidence.title,
                 locator=locator,
                 excerpt=excerpt,
-                sha256=sha256,
-                restricted=restricted,
+                sha256=evidence.sha256,
+                restricted=evidence.restricted,
                 supports=[],
                 refutes=[],
             )
@@ -107,15 +113,15 @@ def _supporting_links(graph: Graph, finding_id: uuid.UUID) -> list[tuple[uuid.UU
 
 def _evidence_meta(
     session: Session, incident: Incident, restricted: set[uuid.UUID]
-) -> tuple[dict[uuid.UUID, tuple[str, str, str, bool]], dict[str, tuple[str, str, str, bool]]]:
-    by_id: dict[uuid.UUID, tuple[str, str, str, bool]] = {}
+) -> tuple[dict[uuid.UUID, EvidenceRef], dict[str, EvidenceRef]]:
+    by_id: dict[uuid.UUID, EvidenceRef] = {}
     for e in session.execute(
         sa.select(Evidence.id, Evidence.code, Evidence.title, Evidence.sha256).where(
             Evidence.incident_id == incident.id
         )
     ):
-        by_id[e.id] = (e.code, e.title, e.sha256, e.id in restricted)
-    return by_id, {m[0]: m for m in by_id.values()}
+        by_id[e.id] = EvidenceRef(RecordCode(e.code), e.title, e.sha256, e.id in restricted)
+    return by_id, {m.code: m for m in by_id.values()}
 
 
 def _event_view(e: EventOut, notes: list[int]) -> ReportEvent:
@@ -268,6 +274,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
         .order_by(IncidentStatusChange.created_at.desc())
         .limit(1)
     )
+    excluded_findings = len(finding_keys) - len(findings)
     return ReportOut(
         incident_code=incident.code,
         incident_title=incident.title,
@@ -275,7 +282,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
         opened_at=incident.created_at,
         opened_by=opened_by or "",
         contained_at=contained_at,
-        summary=_summary(incident, len(findings), len(finding_keys) - len(findings)),
+        summary=_summary(incident, len(findings), excluded_findings),
         version=_version(session, incident, content_sha256),
         findings=findings,
         events=events,
@@ -285,7 +292,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
         uncited_events=[e.code for e in events if e.uncited],
         counts=ReportCounts(
             findings=len(findings),
-            excluded=len(excluded),
+            excluded=excluded_findings,
             events=len(events),
             citations=len(footnotes),
         ),

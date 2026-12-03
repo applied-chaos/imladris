@@ -1,5 +1,8 @@
 from events_support import event
+from imports_support import bundle, host, load
+from imports_support import event as bundled_event
 from report_support import preview, scenario
+from review_support import agent_client
 from support import Api
 
 
@@ -64,3 +67,46 @@ def test_a_range_event_shows_its_duration(api: Api, incident: str) -> None:
     events = {e["code"]: e for e in preview(api, incident)["events"]}
 
     assert events["EVT-002"]["duration_minutes"] == 47
+
+
+def test_excluded_count_is_findings_only(api: Api, incident: str) -> None:
+    scenario(api, incident)
+    agent_client(api, incident).post(
+        f"/api/incidents/{incident}/events",
+        json={"description": "Agent guess", "time": "2026-11-28T04:00:00Z"},
+    )
+
+    report = preview(api, incident)
+
+    assert len(report["excluded"]) == 3
+    assert report["counts"]["excluded"] == 2
+
+
+def test_a_rolled_back_import_stays_out_of_the_report(api: Api, incident: str) -> None:
+    scenario(api, incident)
+    loaded = load(
+        api,
+        incident,
+        bundle(
+            host("h9", "wks-fin-99"),
+            bundled_event("e9", description="Imported event", observations=["h9"]),
+            {
+                "type": "finding",
+                "id": "f9",
+                "statement": "Imported finding",
+                "citations": [{"target": "EV-001"}],
+            },
+        ),
+    )
+    assert "Imported finding" in [f["statement"] for f in preview(api, incident)["findings"]]
+
+    code = loaded["batch"]["code"]
+    response = api.as_("j.okafor").post(
+        f"/api/incidents/{incident}/imports/{code}/rollback", json={"confirm": code}
+    )
+    assert response.status_code == 200, response.text
+
+    report = preview(api, incident)
+    assert "Imported finding" not in [f["statement"] for f in report["findings"]]
+    assert "Imported event" not in [e["description"] for e in report["events"]]
+    assert "Imported finding" not in [x["code"] for x in report["excluded"]]

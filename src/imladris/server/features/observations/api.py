@@ -9,7 +9,6 @@ from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry
 from imladris.server.auth import DbSession, Principal
-from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
 from imladris.server.features.citations.service import (
@@ -41,7 +40,6 @@ from imladris.server.features.observations.models import (
 )
 from imladris.server.features.observations.schemas import (
     KIND_MODELS,
-    ExposureAttrs,
     MergeIn,
     MergeOut,
     MergePreviewOut,
@@ -57,8 +55,13 @@ from imladris.server.features.observations.schemas import (
     RelationshipTypeOut,
     confidence_label,
 )
+from imladris.server.features.observations.service import (
+    check_exposure,
+    check_host,
+    record_observation,
+    record_relationship,
+)
 from imladris.server.features.observations.vocabulary import RELATIONSHIP_TYPES
-from imladris.server.features.reference_data.models import ReferenceItem, RefKind
 from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["observations"])
@@ -66,34 +69,6 @@ router = APIRouter(prefix="/incidents/{incident_code}", tags=["observations"])
 ObservationPath = Annotated[str, Path(pattern=r"^[A-Z]{2}-\d+$")]
 RelationshipPath = Annotated[str, Path(pattern=r"^RL-\d+$")]
 _PREFIX_KIND = {prefix: kind for kind, prefix in CODE_PREFIX.items()}
-
-
-def _check_host(session: Session, incident: Incident, code: str | None) -> None:
-    if code is None:
-        return
-    host = session.scalar(sa.select(Observation).where(*live(incident), Observation.code == code))
-    if host is None or host.kind != Kind.HOST:
-        raise HTTPException(422, f"{code} is not a Host in this Incident")
-
-
-def _check_exposure(session: Session, incident: Incident, attrs: object) -> None:
-    if not isinstance(attrs, ExposureAttrs):
-        return
-    target = session.scalar(
-        sa.select(Observation).where(*live(incident), Observation.code == attrs.target)
-    )
-    if target is None or target.kind not in (Kind.HOST, Kind.SERVICE):
-        raise HTTPException(422, f"{attrs.target} is not a Host or Service in this Incident")
-    if attrs.vulnerability and not session.scalar(
-        sa.select(ReferenceItem.id).where(
-            ReferenceItem.kind == RefKind.VULNERABILITY,
-            ReferenceItem.natural_key == attrs.vulnerability,
-            ReferenceItem.deleted_at.is_(None),
-        )
-    ):
-        raise HTTPException(
-            422, f"{attrs.vulnerability} is not in Reference Data; describe the weakness instead"
-        )
 
 
 def _updated(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, datetime]:
@@ -201,23 +176,6 @@ def _relationships(
         )
         for r in items
     ]
-
-
-def record_observation(session: Session, incident: Incident, body: ObservationIn) -> Observation:
-    _check_host(session, incident, getattr(body, "host", None))
-    _check_exposure(session, incident, body)
-    ensure_key_free(session, incident, body.kind, body.natural_key())
-    observation = Observation(
-        incident_id=incident.id,
-        kind=body.kind,
-        code=next_code(session, CODE_PREFIX[body.kind], incident_id=incident.id),
-        natural_key=body.natural_key(),
-        name=body.display(),
-        attributes=body.model_dump(mode="json", exclude={"kind"}),
-    )
-    session.add(observation)
-    session.flush()
-    return observation
 
 
 @router.post("/observations", status_code=201)
@@ -331,8 +289,8 @@ def edit_observation(
         )
     except ValidationError as exc:
         raise HTTPException(422, exc.errors(include_url=False, include_context=False)) from exc
-    _check_host(session, access.incident, getattr(merged, "host", None))
-    _check_exposure(session, access.incident, merged)
+    check_host(session, access.incident, getattr(merged, "host", None))
+    check_exposure(session, access.incident, merged)
     ensure_key_free(session, access.incident, kind, merged.natural_key(), other_than=observation.id)
     observation.natural_key = merged.natural_key()
     observation.name = merged.display()
@@ -365,46 +323,6 @@ def _find_relationship(session: Session, incident: Incident, code: str) -> Relat
     if found is None:
         raise HTTPException(404, "Relationship not found")
     return found
-
-
-def record_relationship(session: Session, incident: Incident, body: RelationshipIn) -> Relationship:
-    rtype = RELATIONSHIP_TYPES.get(body.type)
-    if rtype is None:
-        raise HTTPException(422, f"Unknown Relationship type {body.type}")
-    ends = {
-        o.code: o
-        for o in session.scalars(
-            sa.select(Observation).where(
-                *live(incident), Observation.code.in_([body.source, body.target])
-            )
-        )
-    }
-    for end in (body.source, body.target):
-        if end not in ends:
-            raise HTTPException(422, f"{end} is not an Observation in this Incident")
-    source, target = ends[body.source], ends[body.target]
-    if source.id == target.id:
-        raise HTTPException(422, "A Relationship needs two different records")
-    if not rtype.allows(Kind(source.kind), Kind(target.kind)):
-        raise HTTPException(
-            422, f"{body.type} cannot join a {source.kind} to a {target.kind}; use related-to"
-        )
-    relationship = Relationship(
-        incident_id=incident.id,
-        code=next_code(session, "RL", incident_id=incident.id),
-        type=body.type,
-        source_id=source.id,
-        target_id=target.id,
-        start_time=body.start_time,
-        stop_time=body.stop_time,
-        confidence=body.confidence,
-        description=body.description,
-    )
-    session.add(relationship)
-    session.flush()
-    for cite in body.citations:
-        add_citation(session, incident, ClaimType.RELATIONSHIP, relationship.id, cite)
-    return relationship
 
 
 @router.post("/relationships", status_code=201)
