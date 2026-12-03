@@ -26,12 +26,33 @@ const AUDIT: Schemas["AuditEntryOut"][] = [
   },
 ];
 
+type Token = Schemas["TokenOut"];
+
+const DAY = 86_400_000;
+const inDays = (n: number) => new Date(Date.now() + n * DAY).toISOString();
+
+function token(overrides: Partial<Token> = {}): Token {
+  return {
+    id: "5c0f6b2e-9d0a-4c52-8f0e-1a2b3c4d5e6f",
+    agent: "agent:triage-bot",
+    issued_by: "m.arden",
+    issued_at: "2026-11-28T10:00:00Z",
+    scopes: ["read", "propose"],
+    expires_at: inDays(40),
+    expired: false,
+    last_used_at: "2026-12-02T22:58:00Z",
+    incidents: ["INC-0031"],
+    ...overrides,
+  };
+}
+
 function serve(role: Schemas["Role"], extra: Record<string, Handler> = {}) {
   return fakeApi({
     "GET /incidents": () => [incident({ your_role: role })],
     "GET /incidents/INC-0031": () => incident({ your_role: role }),
     "GET /incidents/INC-0031/members": () => MEMBERS,
     "GET /incidents/INC-0031/audit": () => AUDIT,
+    "GET /incidents/INC-0031/agent-tokens": () => [],
     "GET /principals": () => [],
     ...extra,
   });
@@ -168,5 +189,123 @@ describe("SCR-INC-MEMBERS membership", () => {
     renderAt("/incidents/INC-0031/members");
 
     expect(await screen.findByText("Incident not found")).toBeVisible();
+  });
+});
+
+describe("SCR-INC-MEMBERS Agents and tokens", () => {
+  const TOKENS = [
+    token(),
+    token({
+      id: "7d1e0000-0000-4000-8000-000000000002",
+      agent: "agent:edr-import",
+      issued_by: "s.patel",
+      issued_at: "2026-11-30T08:00:00Z",
+      scopes: ["read", "import"],
+      expires_at: inDays(2.5),
+      last_used_at: null,
+    }),
+  ];
+
+  function agentRow(name: string) {
+    const row = screen
+      .getAllByRole("row")
+      .find((r) => r.querySelector("td")?.textContent?.includes(name));
+    if (!row) throw new Error(`No row for ${name}`);
+    return row;
+  }
+
+  it("lists Agents with issuer, scopes, last use and expiry, warning when near expiry", async () => {
+    serve("lead", { "GET /incidents/INC-0031/agent-tokens": () => TOKENS });
+    renderAt("/incidents/INC-0031/members");
+
+    expect(await screen.findByRole("heading", { name: "Agents", level: 2 })).toBeVisible();
+    const triage = within(await waitFor(() => agentRow("agent:triage-bot")));
+    expect(triage.getByText("m.arden")).toBeVisible();
+    expect(triage.getByText("2026-11-28")).toBeVisible();
+    expect(triage.getByText("propose")).toBeVisible();
+    expect(triage.getByText("2026-12-02 22:58 UTC")).toBeVisible();
+    expect(triage.queryByText(/^Expires in/)).toBeNull();
+    const edr = within(agentRow("agent:edr-import"));
+    expect(edr.getByText("never")).toBeVisible();
+    expect(edr.getByText("Expires in 2 days")).toBeVisible();
+    expect(screen.getByText("3 members · 2 Agents")).toBeVisible();
+  });
+
+  it("marks an expired token", async () => {
+    serve("lead", {
+      "GET /incidents/INC-0031/agent-tokens": () => [token({ expired: true })],
+    });
+    renderAt("/incidents/INC-0031/members");
+
+    expect(await screen.findByText("Expired")).toBeVisible();
+  });
+
+  it("lets a Lead revoke a token", async () => {
+    const api = serve("lead", {
+      "GET /incidents/INC-0031/agent-tokens": () => TOKENS,
+      "DELETE /incidents/INC-0031/agent-tokens/5c0f6b2e-9d0a-4c52-8f0e-1a2b3c4d5e6f": () =>
+        reply(204),
+    });
+    renderAt("/incidents/INC-0031/members");
+    await screen.findByText("agent:triage-bot");
+
+    await userEvent.click(
+      within(agentRow("agent:triage-bot")).getByRole("button", { name: "Revoke token" }),
+    );
+
+    await waitFor(() =>
+      expect(
+        api.calls.some(
+          (c) => c.method === "DELETE" && c.path.endsWith("/5c0f6b2e-9d0a-4c52-8f0e-1a2b3c4d5e6f"),
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it("issues a token with a 90 day default and shows it once", async () => {
+    let issued: unknown;
+    serve("lead", {
+      "POST /incidents/INC-0031/agent-tokens": ({ body }) => {
+        issued = body;
+        return reply(201, { ...token({ agent: "agent:new-bot" }), token: "imt_secretvalue" });
+      },
+    });
+    renderAt("/incidents/INC-0031/members");
+    const expires = await screen.findByLabelText("Expires (UTC)");
+    const want = new Date(Date.now() + 90 * DAY).toISOString().slice(0, 10);
+    expect(expires).toHaveValue(`${want} 00:00 UTC`);
+    expect(screen.getByText("Required. Maximum 90 days. Revoke any time.")).toBeVisible();
+
+    await userEvent.type(screen.getByLabelText("Agent"), "agent:new-bot");
+    await userEvent.click(screen.getByRole("button", { name: "Issue token" }));
+
+    expect(await screen.findByText("imt_secretvalue")).toBeVisible();
+    expect(screen.getByText(/cannot be shown again/)).toBeVisible();
+    expect(issued).toEqual({ agent: "agent:new-bot", expires_at: `${want}T00:00:00.000Z` });
+  });
+
+  it("shows the API error when issuing fails and rejects a malformed date", async () => {
+    serve("lead", {
+      "POST /incidents/INC-0031/agent-tokens": () =>
+        reply(422, { detail: "Tokens last at most 90 days" }),
+    });
+    renderAt("/incidents/INC-0031/members");
+    await userEvent.type(await screen.findByLabelText("Agent"), "agent:x");
+    await userEvent.click(screen.getByRole("button", { name: "Issue token" }));
+    expect(await screen.findByText("Tokens last at most 90 days")).toBeVisible();
+
+    await userEvent.clear(screen.getByLabelText("Expires (UTC)"));
+    await userEvent.type(screen.getByLabelText("Expires (UTC)"), "soon");
+    await userEvent.click(screen.getByRole("button", { name: "Issue token" }));
+    expect(await screen.findByText(/Use a date like/)).toBeVisible();
+  });
+
+  it("hides token controls from non-Leads but still lists Agents", async () => {
+    serve("analyst", { "GET /incidents/INC-0031/agent-tokens": () => TOKENS });
+    renderAt("/incidents/INC-0031/members");
+
+    expect(await screen.findByText("agent:triage-bot")).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Revoke token" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Issue token" })).toBeNull();
   });
 });

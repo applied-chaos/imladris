@@ -75,6 +75,47 @@ function Branch(props: { node: SupportNode; selected: string; onSelect: (code: s
   );
 }
 
+export function SupportTree(props: {
+  support: FindingDetail["support"];
+  selected?: string;
+  onSelect?: (code: string) => void;
+  labelledBy?: string;
+  label?: string;
+}) {
+  const { support } = props;
+  const root = support.tree;
+  const selected = props.selected ?? "";
+  const onSelect = props.onSelect ?? (() => undefined);
+  const counted = root.children.filter((c) => c.counted);
+  const ok = counted.filter(endsInEvidence).length;
+  const supported = support.supported;
+  return (
+    <div className="tree" role="group" aria-labelledby={props.labelledBy} aria-label={props.label}>
+      <button
+        type="button"
+        className={`node node--root${root.code === selected ? " is-selected" : ""}`}
+        onClick={() => onSelect(root.code)}
+      >
+        <span className="code">{root.code}</span>
+        <span className="kind">{kindLabel(root.kind)}</span>
+        <span className="lbl">{root.label}</span>
+      </button>
+      <p className={`end ${supported ? "end--ok" : "end--open"}`}>
+        <Icon
+          name={supported ? "fix" : "dr"}
+          style={{ color: supported ? "var(--supports)" : "var(--warn)" }}
+        />
+        {supported
+          ? `Supported: ${plural(counted.length, "counted chain")}, all end in Evidence`
+          : `Unsupported: ${ok} of ${counted.length} chains end in Evidence`}
+      </p>
+      {root.children.length > 0 && (
+        <Branches nodes={root.children} selected={selected} onSelect={onSelect} />
+      )}
+    </div>
+  );
+}
+
 export function SupportChain(props: {
   detail: FindingDetail;
   selected: string;
@@ -82,10 +123,6 @@ export function SupportChain(props: {
   children?: React.ReactNode;
 }) {
   const { support } = props.detail;
-  const root = support.tree;
-  const counted = root.children.filter((c) => c.counted);
-  const ok = counted.filter(endsInEvidence).length;
-  const supported = support.supported;
   return (
     <aside className="aside" aria-labelledby="plot-h">
       <div className="section-head">
@@ -98,29 +135,12 @@ export function SupportChain(props: {
         Supported: every supporting Citation traces back to Evidence. Proposed links don't count.{" "}
         <a href="#how-support">How support works</a>
       </p>
-      <div className="tree" role="group" aria-labelledby="plot-h">
-        <button
-          type="button"
-          className={`node node--root${root.code === props.selected ? " is-selected" : ""}`}
-          onClick={() => props.onSelect(root.code)}
-        >
-          <span className="code">{root.code}</span>
-          <span className="kind">Finding</span>
-          <span className="lbl">{root.label}</span>
-        </button>
-        <p className={`end ${supported ? "end--ok" : "end--open"}`}>
-          <Icon
-            name={supported ? "fix" : "dr"}
-            style={{ color: supported ? "var(--supports)" : "var(--warn)" }}
-          />
-          {supported
-            ? `Supported: ${plural(counted.length, "counted chain")}, all end in Evidence`
-            : `Unsupported: ${ok} of ${counted.length} chains end in Evidence`}
-        </p>
-        {root.children.length > 0 && (
-          <Branches nodes={root.children} selected={props.selected} onSelect={props.onSelect} />
-        )}
-      </div>
+      <SupportTree
+        support={support}
+        selected={props.selected}
+        onSelect={props.onSelect}
+        labelledBy="plot-h"
+      />
       <h3 className="grp">
         Refutes <span className="muted">shown, doesn't break support</span>
       </h3>

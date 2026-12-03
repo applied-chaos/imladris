@@ -30,6 +30,7 @@ from imladris.server.features.observations.schemas import (
     ObservationIn,
     Resolution,
 )
+from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 
 @dataclass(frozen=True)
@@ -61,6 +62,37 @@ def _touching(session: Session, absorbed: Observation) -> list[Relationship]:
             .order_by(Relationship.code)
         )
     )
+
+
+ProposedSource = Callable[[Session, Observation, Observation], list[tuple[str, Principal]]]
+PROPOSED_SOURCES: list[ProposedSource] = []
+
+
+def proposed_moves(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
+    """Proposed claims a Merge would carry across; participants add theirs to PROPOSED_SOURCES."""
+    return [
+        *_proposed_relationships(session, absorbed, survivor),
+        *(m for source in PROPOSED_SOURCES for m in source(session, absorbed, survivor)),
+    ]
+
+
+def _proposed_relationships(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
+    moving = [r for r in _touching(session, absorbed) if not _joins_pair(r, absorbed, survivor)]
+    proposed = set(
+        session.scalars(
+            sa.select(ClaimReview.claim_id).where(
+                ClaimReview.claim_kind == ReviewKind.RELATIONSHIP,
+                ClaimReview.claim_id.in_([r.id for r in moving]),
+                ClaimReview.state == ReviewState.PROPOSED,
+                ClaimReview.deleted_at.is_(None),
+            )
+        )
+    )
+    return [(r.code, session.get_one(Principal, r.created_by)) for r in moving if r.id in proposed]
 
 
 def _joins_pair(rel: Relationship, absorbed: Observation, survivor: Observation) -> bool:

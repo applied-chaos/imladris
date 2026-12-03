@@ -2,6 +2,7 @@ from typing import Any
 
 from events_support import event
 from findings_support import cite, evidence, finding, get
+from review_support import agent_client
 from support import Api
 
 
@@ -68,8 +69,10 @@ def test_a_rejected_event_breaks_the_chain_and_a_refuting_event_is_shown(
     evt = cited_event(api, incident, evidence(api, incident))
     fd = finding(api, incident)["code"]
     cite(api, incident, fd, evt)
-    path = f"/api/incidents/{incident}/events/{evt}"
-    assert api.as_("j.okafor").patch(path, json={"review_state": "rejected"}).status_code == 200
+    rejected = api.as_("j.okafor").post(
+        f"/api/incidents/{incident}/review/{evt}/reject", json={"reason": "Wrong host"}
+    )
+    assert rejected.status_code == 200, rejected.text
     detail = get(api, incident, fd)
     assert detail["supported"] is False
     assert detail["support"]["problems"][0]["kind"] == "rejected"
@@ -82,11 +85,19 @@ def test_a_rejected_event_breaks_the_chain_and_a_refuting_event_is_shown(
 
 
 def test_a_proposed_event_is_shown_but_not_counted(api: Api, incident: str) -> None:
-    evt = cited_event(api, incident, evidence(api, incident))
+    ev = evidence(api, incident)
+    agent = agent_client(api, incident)
+    made = agent.post(
+        f"/api/incidents/{incident}/events",
+        json={
+            "description": "Agent guess",
+            "time": "2026-11-28T02:25:48Z",
+            "citations": [{"evidence": ev}],
+        },
+    )
+    assert made.status_code == 201, made.text
     fd = finding(api, incident)["code"]
-    cite(api, incident, fd, evt)
-    path = f"/api/incidents/{incident}/events/{evt}"
-    assert api.as_("j.okafor").patch(path, json={"review_state": "proposed"}).status_code == 200
+    cite(api, incident, fd, made.json()["code"])
     detail = get(api, incident, fd)
     assert detail["supported"] is False
     assert "proposed" in [p["kind"] for p in detail["support"]["problems"]]

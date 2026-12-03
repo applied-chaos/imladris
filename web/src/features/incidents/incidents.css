@@ -99,3 +99,13 @@
 .switcher-menu .code {
   margin-right: calc(var(--u) * 2);
 }
+.scope {
+  display: inline-flex;
+  font-family: var(--mono);
+  font-size: var(--t-xs);
+  letter-spacing: -0.04em;
+  padding: 0 6px;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  margin-right: 4px;
+}

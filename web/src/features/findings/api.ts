@@ -90,3 +90,24 @@ export function useEventChoices(code: string) {
       timeline.events.map((e) => ({ code: e.code, description: e.description })),
   });
 }
+
+export type ClaimDetail = Schemas["ClaimDetail"];
+
+export function useReliance(code: string, fd: string, enabled: boolean) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["incidents", code, "review", "claim", fd] as const,
+    queryFn: () => http<ClaimDetail>("GET", `/incidents/${code}/review/${fd}`),
+    enabled,
+  });
+}
+
+export function useRejectFinding(code: string, fd: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (reason: string) =>
+      http<ClaimDetail>("POST", `/incidents/${code}/review/${fd}/reject`, { reason }),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code] }),
+  });
+}

@@ -16,6 +16,8 @@ const cycle: Schemas["FindingSummary"] = {
   problems: ["cycle"],
   why: "cycle: FD-013 → FD-012 → FD-013",
   created_by: "s.patel",
+  author_kind: "human",
+  review_state: "accepted",
   updated_at: "2026-12-02T21:40:00Z",
 };
 const missing: Schemas["FindingSummary"] = {
@@ -25,7 +27,9 @@ const missing: Schemas["FindingSummary"] = {
   confidence_label: "med",
   problems: ["no_evidence"],
   why: "no Evidence: RL-038 cites none that supports it",
-  created_by: "m.arden",
+  created_by: "agent:triage-bot",
+  author_kind: "agent",
+  review_state: "proposed",
   updated_at: "2026-12-02T19:26:00Z",
 };
 
@@ -45,6 +49,19 @@ function serve(role: Schemas["Role"] = "analyst") {
 }
 
 describe("SCR-FD-LIST Findings list", () => {
+  it("shows Review State and marks agent Authors", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/findings");
+
+    await screen.findByRole("link", { name: "FD-013" });
+    expect(screen.getByRole("columnheader", { name: "Review State" })).toBeVisible();
+    const rows = screen.getAllByRole("row").slice(1);
+    expect(within(rows[0] as HTMLElement).getByText("accepted")).toHaveClass("review");
+    const agentRow = within(rows[1] as HTMLElement);
+    expect(agentRow.getByText("proposed")).toHaveClass("review--proposed");
+    expect(agentRow.getByText("agent:triage-bot")).toBeVisible();
+  });
+
   it("lists Findings with Support, why, Confidence, Author and Updated", async () => {
     serve();
     renderAt("/incidents/INC-0031/findings");
@@ -59,6 +76,7 @@ describe("SCR-FD-LIST Findings list", () => {
       "Archive staging on fs-fin-01 preceded the transfer",
       "Unsupportedcycle: FD-013 → FD-012 → FD-013",
       "low",
+      "accepted",
       "s.patel",
       "2026-12-02 21:40 UTC",
     ]);

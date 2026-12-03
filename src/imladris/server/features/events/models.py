@@ -26,12 +26,6 @@ class Precision(enum.StrEnum):
     DAY = "day"
 
 
-class ReviewState(enum.StrEnum):
-    PROPOSED = "proposed"
-    ACCEPTED = "accepted"
-    REJECTED = "rejected"
-
-
 class RefType(enum.StrEnum):
     THREAT_ACTOR = "threat_actor"
     ATTACK_PATTERN = "attack_pattern"
@@ -61,7 +55,6 @@ class Event(Base, Record):
     original_timestamp: Mapped[str] = mapped_column(default="")
     source_zone: Mapped[str] = mapped_column(default="UTC")
     recorded_at: Mapped[datetime] = mapped_column(default=utcnow)
-    review_state: Mapped[ReviewState] = mapped_column(text_enum(ReviewState))
     import_code: Mapped[str | None]
 
 

@@ -4,6 +4,7 @@ import io
 from typing import Any
 
 import pytest
+from agents_support import as_agent, issue_token
 from events_support import event, evidence, host, skew
 from pypdf import PdfReader
 from support import Api
@@ -206,15 +207,15 @@ def test_json_export_has_full_records(api: Api, incident: str, world: dict[str, 
 
 
 def test_proposed_events_can_be_left_out(api: Api, incident: str, world: object) -> None:
-    import sqlalchemy as sa
-
-    engine = sa.create_engine(api.client.app.state.settings.database_url)  # type: ignore[attr-defined]
-    with engine.begin() as conn:
-        conn.execute(sa.text("UPDATE event SET review_state = 'proposed' WHERE code = 'EVT-003'"))
-    engine.dispose()
+    agent = as_agent(api, issue_token(api, incident)["token"])
+    made = agent.post(
+        f"/api/incidents/{incident}/events",
+        json={"description": "Agent guess", "time": "2026-11-28T02:40:00Z"},
+    )
+    assert made.status_code == 201
     all_rows = export(api, incident, "csv").text.count("EVT-")
     some = export(api, incident, "csv", include_proposed=False).text.count("EVT-")
-    assert (all_rows, some) == (4, 3)
+    assert (all_rows, some) == (5, 4)
 
 
 def test_stix_bundle(api: Api, incident: str, world: dict[str, str]) -> None:

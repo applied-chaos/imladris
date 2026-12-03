@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
@@ -14,7 +14,9 @@ import {
   useEventChoices,
   useFinding,
   useFindings,
+  useRejectFinding,
   useRelationships,
+  useReliance,
   useUncite,
 } from "./api";
 import {
@@ -25,7 +27,7 @@ import {
   citesNoEvidence,
   findNode,
 } from "./format";
-import { ConfidenceBadge, StanceMark, SupportMark } from "./marks";
+import { AuthorMark, ConfidenceBadge, ReviewMark, StanceMark, SupportMark } from "./marks";
 import { SupportChain } from "./SupportChain";
 import "../evidence/evidence.css";
 import "./findings.css";
@@ -152,6 +154,7 @@ function CitationRows(props: {
             <th scope="col">Code</th>
             <th scope="col">Stance</th>
             <th scope="col">Target and locator</th>
+            <th scope="col">Review State</th>
             <th scope="col">Author</th>
             <th scope="col" className="num">
               sha256
@@ -160,7 +163,11 @@ function CitationRows(props: {
         </thead>
         <tbody>
           {rows.map((c: FindingCitationOut) => (
-            <tr key={c.id} aria-selected={c.target === props.selected}>
+            <tr
+              key={c.id}
+              aria-selected={c.target === props.selected}
+              className={c.review_state === "proposed" ? "is-proposed" : undefined}
+            >
               <td className="code">
                 <button type="button" className="linkbtn" onClick={() => props.onSelect(c.target)}>
                   {c.target}
@@ -213,10 +220,22 @@ function CitationRows(props: {
                   </button>
                 )}
               </td>
-              <td>{c.cited_by}</td>
+              <td>
+                <ReviewMark state={c.review_state} />
+              </td>
+              <td>
+                <AuthorMark name={c.author} kind={c.author_kind} />
+              </td>
               <td className="hash num">
                 {c.kind === "evidence" && c.sha256 ? (
                   shortHash(c.sha256)
+                ) : c.review_state === "proposed" ? (
+                  <Link
+                    className="btn btn--sm"
+                    to={`/incidents/${props.code}/review?claim=${c.target}`}
+                  >
+                    Review
+                  </Link>
                 ) : citesNoEvidence(detail.support.tree, c.target) ? (
                   <span className="nohash">
                     <Icon name="dr" />
@@ -293,6 +312,86 @@ function HistoryTab(props: { detail: FindingDetail }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+function RejectPanel(props: {
+  detail: FindingDetail;
+  code: string;
+  canEdit: boolean;
+  reasonRef: React.RefObject<HTMLTextAreaElement | null>;
+}) {
+  const uid = useId();
+  const { code } = props.detail;
+  const { data } = useReliance(props.code, code, true);
+  const reject = useRejectFinding(props.code, code);
+  const [reason, setReason] = useState("");
+  const reliant = data?.relied_on_by ?? [];
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    reject.mutate(reason.trim(), { onSuccess: () => setReason("") });
+  }
+
+  return (
+    <section className="section" aria-labelledby="rej-h">
+      <div className="section-head">
+        <h2 id="rej-h">If you reject {code}</h2>
+      </div>
+      <div className="panel">
+        <form className="panel-body section" onSubmit={submit}>
+          <p>
+            Rejecting a Finding flags every Finding that relies on it for review. Nothing is
+            deleted; {code} stays in History as rejected.
+          </p>
+          {reliant.length > 0 && (
+            <ul className="rejects">
+              {reliant.map((f) => (
+                <li key={f.code}>
+                  <Link className="code" to={`/incidents/${props.code}/findings/${f.code}`}>
+                    {f.code}
+                  </Link>
+                  <span>{f.statement}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="muted">
+            {data
+              ? `${plural(reliant.length, "Finding")} ${reliant.length === 1 ? "relies" : "rely"} on ${code}.`
+              : "Checking what relies on it."}
+          </p>
+          {props.canEdit && (
+            <>
+              <div className="field">
+                <label htmlFor={`${uid}-r`}>Reason (required to reject)</label>
+                <textarea
+                  className="textarea"
+                  id={`${uid}-r`}
+                  ref={props.reasonRef}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </div>
+              {reject.error && (
+                <p className="error" role="alert">
+                  {reject.error.message}
+                </p>
+              )}
+              <div>
+                <button
+                  className="btn btn--danger"
+                  type="submit"
+                  disabled={!reason.trim() || reject.isPending}
+                >
+                  Confirm rejection
+                </button>
+              </div>
+            </>
+          )}
+        </form>
+      </div>
+    </section>
   );
 }
 
@@ -552,6 +651,8 @@ export function FindingPage() {
   const { data: detail, error } = useFinding(incident.code, findingCode);
   const [tab, setTab] = useState<Tab>("citations");
   const [mode, setMode] = useState<"cite" | "edit" | null>(null);
+  const { data: outcome } = useReliance(incident.code, findingCode, true);
+  const reasonRef = useRef<HTMLTextAreaElement>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const canEdit = incident.your_role !== "viewer";
 
@@ -621,6 +722,13 @@ export function FindingPage() {
               Edit statement
             </button>
             <button
+              className="btn btn--danger"
+              type="button"
+              onClick={() => reasonRef.current?.focus()}
+            >
+              Reject Finding
+            </button>
+            <button
               className="btn btn--primary"
               type="button"
               onClick={() => setMode(mode === "cite" ? null : "cite")}
@@ -646,8 +754,23 @@ export function FindingPage() {
           </dd>
         </div>
         <div>
+          <dt>Review State</dt>
+          <dd>
+            <ReviewMark state={detail.review_state} />
+            {outcome?.reviewed_by && (
+              <span className="muted">
+                {" "}
+                by {outcome.reviewed_by}
+                {outcome.reason ? `: ${outcome.reason}` : ""}
+              </span>
+            )}
+          </dd>
+        </div>
+        <div>
           <dt>Author</dt>
-          <dd>{detail.created_by}</dd>
+          <dd>
+            <AuthorMark name={detail.created_by} kind={detail.author_kind} />
+          </dd>
         </div>
         <div className="end">
           <dt>Updated</dt>
@@ -696,6 +819,7 @@ export function FindingPage() {
         {tab === "cited-by" && <CitedByTab detail={detail} code={incident.code} />}
         {tab === "history" && <HistoryTab detail={detail} />}
       </section>
+      <RejectPanel detail={detail} code={incident.code} canEdit={canEdit} reasonRef={reasonRef} />
     </Work>
   );
 }

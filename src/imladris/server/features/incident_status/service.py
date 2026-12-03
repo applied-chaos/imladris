@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from imladris.server.audit import utcnow
 from imladris.server.codes import next_code
-from imladris.server.features.events.models import Event, EventKind, Precision, ReviewState
+from imladris.server.features.events.models import Event, EventKind, Precision
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.models import Incident, IncidentStatus
 
@@ -30,7 +30,6 @@ def record_change(
         ),
         starts_at=at or utcnow(),
         precision=Precision.SECOND,
-        review_state=ReviewState.ACCEPTED,
     )
     session.add(event)
     session.flush()
