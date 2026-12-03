@@ -55,7 +55,7 @@ export function usePrincipalSearch(q: string) {
   return useQuery({
     queryKey: ["principals", term],
     queryFn: () =>
-      http<Schemas["PrincipalOut"][]>("GET", `/principals?q=${encodeURIComponent(term)}`),
+      http<Schemas["PrincipalHitOut"][]>("GET", `/principals?q=${encodeURIComponent(term)}`),
     enabled: term.length > 0,
     staleTime: 30_000,
   });

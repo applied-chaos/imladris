@@ -4,6 +4,7 @@ from typing import Annotated
 
 import sqlalchemy as sa
 from fastapi import Depends, HTTPException, Path, Request, status
+from sqlalchemy.orm import Session
 
 from imladris.server.auth import (
     CurrentPrincipal,
@@ -24,8 +25,14 @@ class IncidentAccess:
     role: Role
 
 
+def lock_incident(session: Session, incident: Incident) -> None:
+    """Serialise changes to one Incident across requests, then reload it under the lock."""
+    session.execute(sa.select(Incident.id).where(Incident.id == incident.id).with_for_update())
+    session.refresh(incident)
+
+
 def active_membership(
-    session: DbSession, incident: Incident, principal: Principal
+    session: Session, incident: Incident, principal: Principal
 ) -> Membership | None:
     return session.scalar(
         sa.select(Membership).where(
@@ -37,7 +44,7 @@ def active_membership(
 
 
 def agent_role(
-    session: DbSession,
+    session: Session,
     request: Request,
     incident: Incident,
     scope: TokenScope = TokenScope.PROPOSE,

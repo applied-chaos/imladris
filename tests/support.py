@@ -26,6 +26,7 @@ class Idp:
         username: str,
         *,
         groups: list[str] | None = None,
+        subject: str | None = None,
         issuer: str = ISSUER,
         audience: str = AUDIENCE,
         expires_in: int = 300,
@@ -34,7 +35,7 @@ class Idp:
         claims = {
             "iss": issuer,
             "aud": audience,
-            "sub": f"sub-{username}",
+            "sub": subject or f"sub-{username}",
             "preferred_username": username,
             "name": username,
             "groups": groups or [],
@@ -51,9 +52,10 @@ class Api:
         self.client = client
         self.idp = idp
 
-    def as_(self, username: str, *, admin: bool = False) -> TestClient:
+    def as_(self, username: str, *, admin: bool = False, subject: str | None = None) -> TestClient:
         groups = [ADMIN_GROUP] if admin else []
-        self.client.headers["Authorization"] = f"Bearer {self.idp.token(username, groups=groups)}"
+        token = self.idp.token(username, groups=groups, subject=subject)
+        self.client.headers["Authorization"] = f"Bearer {token}"
         return self.client
 
     def sign_in(self, *usernames: str) -> None:

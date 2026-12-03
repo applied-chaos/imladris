@@ -233,63 +233,67 @@ function AgentsSection(props: { code: string; isLead: boolean; tokens: TokenOut[
           {revoke.error.message}
         </span>
       )}
-      <table className="table">
-        <thead>
-          <tr>
-            <th scope="col">Agent</th>
-            <th scope="col">Token issuer</th>
-            <th scope="col">Scopes</th>
-            <th scope="col" className="num">
-              Last used
-            </th>
-            <th scope="col" className="num">
-              Expires
-            </th>
-            {props.isLead && (
-              <th scope="col">
-                <span className="sr">Actions</span>
+      {props.tokens.length === 0 ? (
+        <p className="muted">No Agent has a token for this Incident.</p>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Agent</th>
+              <th scope="col">Token issuer</th>
+              <th scope="col">Scopes</th>
+              <th scope="col" className="num">
+                Last used
               </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {props.tokens.map((t) => (
-            <tr key={t.id}>
-              <td>
-                <span className="mark">
-                  <Icon name="i-agent" />
-                  {t.agent}
-                </span>
-              </td>
-              <td>
-                {t.issued_by} <span className="muted">{t.issued_at.slice(0, 10)}</span>
-              </td>
-              <td>
-                {t.scopes.map((s) => (
-                  <span className="scope" key={s}>
-                    {s}
-                  </span>
-                ))}
-              </td>
-              <td className="num">{t.last_used_at ? utcMinutes(t.last_used_at) : "never"}</td>
-              <ExpiryCell token={t} />
+              <th scope="col" className="num">
+                Expires
+              </th>
               {props.isLead && (
-                <td className="num">
-                  <button
-                    className="btn btn--sm btn--danger"
-                    type="button"
-                    aria-label="Revoke token"
-                    disabled={revoke.isPending}
-                    onClick={() => revoke.mutate(t.id)}
-                  >
-                    Revoke
-                  </button>
-                </td>
+                <th scope="col">
+                  <span className="sr">Actions</span>
+                </th>
               )}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {props.tokens.map((t) => (
+              <tr key={t.id}>
+                <td>
+                  <span className="mark">
+                    <Icon name="i-agent" />
+                    {t.agent}
+                  </span>
+                </td>
+                <td>
+                  {t.issued_by} <span className="muted">{t.issued_at.slice(0, 10)}</span>
+                </td>
+                <td>
+                  {t.scopes.map((s) => (
+                    <span className="scope" key={s}>
+                      {s}
+                    </span>
+                  ))}
+                </td>
+                <td className="num">{t.last_used_at ? utcMinutes(t.last_used_at) : "never"}</td>
+                <ExpiryCell token={t} />
+                {props.isLead && (
+                  <td className="num">
+                    <button
+                      className="btn btn--sm btn--danger"
+                      type="button"
+                      aria-label="Revoke token"
+                      disabled={revoke.isPending}
+                      onClick={() => revoke.mutate(t.id)}
+                    >
+                      Revoke
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }
@@ -478,7 +482,7 @@ export function MembersPage() {
         )}
       </section>
 
-      {tokens.length > 0 && <AgentsSection code={incident.code} isLead={isLead} tokens={tokens} />}
+      <AgentsSection code={incident.code} isLead={isLead} tokens={tokens} />
     </Work>
   );
 }

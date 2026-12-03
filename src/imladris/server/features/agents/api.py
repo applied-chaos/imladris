@@ -3,7 +3,7 @@ from datetime import timedelta
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException, Path, status
 from sqlalchemy.orm import Session, aliased
 
 from imladris.server.audit import utcnow
@@ -15,6 +15,7 @@ from imladris.server.auth import (
     Principal,
     PrincipalKind,
     TokenScope,
+    ensure_principal,
     new_token,
 )
 from imladris.server.features.agents.models import AgentTokenIncident
@@ -82,15 +83,12 @@ def list_tokens(access: AsViewer, session: DbSession) -> list[TokenOut]:
 
 
 def _agent_identity(session: Session, name: str) -> Principal:
-    agent = session.scalar(sa.select(Principal).where(Principal.username == name))
-    if agent is None:
-        agent = Principal(
-            id=uuid.uuid4(), kind=PrincipalKind.AGENT, username=name, display_name=name
-        )
-        session.add(agent)
-        session.flush()
-    elif agent.kind is not PrincipalKind.AGENT:
-        raise HTTPException(409, f"{name} belongs to a human")
+    agent = ensure_principal(
+        session,
+        Principal(id=uuid.uuid4(), kind=PrincipalKind.AGENT, username=name, display_name=name),
+    )
+    if agent.kind is not PrincipalKind.AGENT:
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{name} belongs to a human")
     return agent
 
 
@@ -99,9 +97,13 @@ def issue_token(body: TokenIssue, access: AsLead, session: DbSession) -> TokenIs
     """Issue a bearer token for an Agent. The token is returned once and cannot be read again."""
     now = utcnow()
     if body.expires_at <= now:
-        raise HTTPException(422, "The token must expire in the future")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "The token must expire in the future"
+        )
     if body.expires_at > now + timedelta(days=MAX_TOKEN_DAYS):
-        raise HTTPException(422, f"Tokens last at most {MAX_TOKEN_DAYS} days")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Tokens last at most {MAX_TOKEN_DAYS} days"
+        )
     incidents = [access.incident]
     for code in dict.fromkeys(body.incidents):
         if code == access.incident.code:
@@ -111,9 +113,9 @@ def issue_token(body: TokenIssue, access: AsLead, session: DbSession) -> TokenIs
         )
         membership = active_membership(session, other, access.principal) if other else None
         if other is None or membership is None:
-            raise HTTPException(404, f"Incident {code} not found")
+            raise HTTPException(status.HTTP_404_NOT_FOUND, f"Incident {code} not found")
         if membership.role is not Role.LEAD:
-            raise HTTPException(403, f"Requires the lead role in {code}")
+            raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires the lead role in {code}")
         incidents.append(other)
     agent = _agent_identity(session, body.agent)
     token, digest = new_token()
@@ -150,7 +152,7 @@ def revoke_token(
         )
     )
     if link is None:
-        raise HTTPException(404, "Token not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Token not found")
     link.soft_delete()
     session.flush()
     remaining = session.scalar(

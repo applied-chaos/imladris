@@ -3,6 +3,7 @@ import hashlib
 import json
 import secrets
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from functools import cached_property
@@ -48,7 +49,7 @@ class TokenScope(enum.StrEnum):
     IMPORT = "import"
 
 
-TOKEN_PREFIX = "imt_"  # noqa: S105
+AGENT_CREDENTIAL_PREFIX = "imt_"
 MAX_TOKEN_DAYS = 90
 
 
@@ -75,7 +76,7 @@ class AgentTokenUse(Base):
 
 def new_token() -> tuple[str, str]:
     """A fresh bearer token and the hash that is stored in its place."""
-    token = TOKEN_PREFIX + secrets.token_urlsafe(32)
+    token = AGENT_CREDENTIAL_PREFIX + secrets.token_urlsafe(32)
     return token, hash_token(token)
 
 
@@ -147,12 +148,42 @@ class OidcVerifier:
         )
 
 
-def _sync_principal(session: Session, claims: Claims) -> Principal:
-    principal = session.scalar(
-        sa.select(Principal).where(
-            Principal.issuer == claims.issuer, Principal.subject == claims.subject
-        )
+def usernames(session: Session, ids: Iterable[uuid.UUID]) -> dict[uuid.UUID, str]:
+    wanted = set(ids)
+    if not wanted:
+        return {}
+    rows = session.execute(
+        sa.select(Principal.id, Principal.username).where(Principal.id.in_(wanted))
     )
+    return {pid: name for pid, name in rows}
+
+
+def ensure_principal(session: Session, principal: Principal) -> Principal:
+    """Insert `principal`, or return the one that already has its username (safe under races)."""
+    lookup = sa.select(Principal).where(Principal.username == principal.username)
+    existing = session.scalar(lookup)
+    if existing is not None:
+        return existing
+    try:
+        with session.begin_nested():
+            session.add(principal)
+            session.flush()
+    except sa.exc.IntegrityError:
+        return session.scalar(lookup) or principal
+    return principal
+
+
+def _username_taken(username: str) -> HTTPException:
+    return HTTPException(
+        status.HTTP_409_CONFLICT, f"The username {username} already belongs to another account"
+    )
+
+
+def _sync_principal(session: Session, claims: Claims) -> Principal:
+    lookup = sa.select(Principal).where(
+        Principal.issuer == claims.issuer, Principal.subject == claims.subject
+    )
+    principal = session.scalar(lookup)
     if principal is None:
         principal = Principal(
             id=uuid.uuid4(),
@@ -163,13 +194,25 @@ def _sync_principal(session: Session, claims: Claims) -> Principal:
             display_name=claims.display_name,
             is_admin=claims.is_admin,
         )
-        session.add(principal)
+        set_author(session, principal.id)
+        try:
+            with session.begin_nested():
+                session.add(principal)
+                session.flush()
+        except sa.exc.IntegrityError as exc:
+            principal = session.scalar(lookup)
+            if principal is None:
+                raise _username_taken(claims.username) from exc
     set_author(session, principal.id)
     principal.username = claims.username
     principal.display_name = claims.display_name
     principal.is_admin = claims.is_admin
     if session.new or session.dirty:
-        session.commit()
+        try:
+            session.commit()
+        except sa.exc.IntegrityError as exc:
+            session.rollback()
+            raise _username_taken(claims.username) from exc
     return principal
 
 
@@ -217,7 +260,7 @@ def current_principal(
     )
     if credentials is None:
         raise unauthorised
-    if credentials.credentials.startswith(TOKEN_PREFIX):
+    if credentials.credentials.startswith(AGENT_CREDENTIAL_PREFIX):
         return _agent_principal(request, session, credentials.credentials, unauthorised)
     verifier: OidcVerifier = request.app.state.verifier
     try:
