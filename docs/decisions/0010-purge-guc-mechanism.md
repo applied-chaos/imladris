@@ -1,6 +1,6 @@
 # Decision: Purge passes the append-only triggers through a transaction setting and a tombstone
 
-Status: proposed
+Status: accepted
 Date: 2026-12-03
 
 ## Context

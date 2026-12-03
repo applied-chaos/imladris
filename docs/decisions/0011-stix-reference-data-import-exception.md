@@ -1,6 +1,6 @@
 # Decision: STIX Reference Data import is an exception to the Import Bundle rule
 
-Status: proposed
+Status: accepted
 Date: 2026-12-03
 
 ## Context

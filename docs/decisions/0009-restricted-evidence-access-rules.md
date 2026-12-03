@@ -1,6 +1,6 @@
 # Decision: Restricted Evidence access rules
 
-Status: proposed
+Status: accepted
 Date: 2026-12-03
 
 ## Context
