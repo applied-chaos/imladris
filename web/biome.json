@@ -12,6 +12,9 @@
       "preset": "recommended",
       "a11y": {
         "useSemanticElements": "off"
+      },
+      "style": {
+        "noDescendingSpecificity": "off"
       }
     }
   },

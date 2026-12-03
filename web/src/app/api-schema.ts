@@ -320,6 +320,159 @@ export interface paths {
         patch: operations["change_role_api_incidents__incident_code__members__username__patch"];
         trace?: never;
     };
+    "/api/incidents/{incident_code}/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Observations
+         * @description Observations in the Incident, in the order they were recorded.
+         */
+        get: operations["list_observations_api_incidents__incident_code__observations_get"];
+        put?: never;
+        /**
+         * Create Observation
+         * @description Record a Host, IP Address, Domain Name, Network, Service or File seen in this Incident.
+         */
+        post: operations["create_observation_api_incidents__incident_code__observations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Observation
+         * @description One Observation with the Relationships that start or end at it.
+         */
+        get: operations["get_observation_api_incidents__incident_code__observations__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit Observation
+         * @description Change an Observation's attributes; the previous values stay in the audit log.
+         */
+        patch: operations["edit_observation_api_incidents__incident_code__observations__code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/relationship-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Relationship Types
+         * @description The fixed vocabulary of Relationship types and the kinds each joins.
+         */
+        get: operations["list_relationship_types_api_incidents__incident_code__relationship_types_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/relationships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Relationships
+         * @description Relationships in the Incident, optionally only those touching one Observation.
+         */
+        get: operations["list_relationships_api_incidents__incident_code__relationships_get"];
+        put?: never;
+        /**
+         * Create Relationship
+         * @description Link two Observations with a typed, directed Relationship, optionally citing Evidence.
+         */
+        post: operations["create_relationship_api_incidents__incident_code__relationships_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/relationships/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Relationship */
+        get: operations["get_relationship_api_incidents__incident_code__relationships__code__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Relationship
+         * @description Remove a Relationship recorded in error; it stays in the audit log.
+         */
+        delete: operations["delete_relationship_api_incidents__incident_code__relationships__code__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/relationships/{code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cite For Relationship
+         * @description Cite an item of Evidence for a Relationship, with a locator, excerpt and Stance.
+         */
+        post: operations["cite_for_relationship_api_incidents__incident_code__relationships__code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/relationships/{code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Uncite For Relationship
+         * @description Withdraw a Citation added in error; it stays in the audit log.
+         */
+        delete: operations["uncite_for_relationship_api_incidents__incident_code__relationships__code__citations__citation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -465,6 +618,51 @@ export interface components {
             title: string;
             type: components["schemas"]["EvidenceType"];
         };
+        /** CitationIn */
+        CitationIn: {
+            /**
+             * Evidence
+             * @description Code of the Evidence in this Incident
+             */
+            evidence: string;
+            /**
+             * Excerpt
+             * @default
+             */
+            excerpt: string;
+            /**
+             * Locator
+             * @description Line range, offset or record id
+             * @default
+             */
+            locator: string;
+            /** @default supports */
+            stance: components["schemas"]["Stance"];
+        };
+        /** CitationOut */
+        CitationOut: {
+            /**
+             * Cited At
+             * Format: date-time
+             */
+            cited_at: string;
+            /** Cited By */
+            cited_by: string;
+            /** Evidence */
+            evidence: string;
+            /** Evidence Title */
+            evidence_title: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Locator */
+            locator: string;
+            stance: components["schemas"]["Stance"];
+        };
         /** ClientConfig */
         ClientConfig: {
             /** Oidc Audience */
@@ -474,6 +672,11 @@ export interface components {
             /** Oidc Issuer */
             oidc_issuer: string;
         };
+        /**
+         * Confidence
+         * @enum {string}
+         */
+        Confidence: "none" | "low" | "med" | "high";
         /**
          * CustodyAction
          * @enum {string}
@@ -516,6 +719,19 @@ export interface components {
              * @description Hash of the copy handed over; the server checks it matches
              */
             sha256?: string | null;
+        };
+        /** DomainNameAttrs */
+        DomainNameAttrs: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "domain_name";
+            /**
+             * Name
+             * @description DNS name; lower-cased, trailing dot removed
+             */
+            name: string;
         };
         /**
          * EvidenceOut
@@ -638,11 +854,68 @@ export interface components {
          * @enum {string}
          */
         EvidenceType: "file" | "log_extract" | "command_output" | "screenshot" | "written_observation";
+        /** FileAttrs */
+        FileAttrs: {
+            /**
+             * Host
+             * @description Code of the Host it was on
+             */
+            host?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "file";
+            /** Md5 */
+            md5?: string | null;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+            /**
+             * Path
+             * @default
+             */
+            path: string;
+            /** Sha1 */
+            sha1?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HostAttrs */
+        HostAttrs: {
+            /** First Seen */
+            first_seen?: string | null;
+            host_type?: components["schemas"]["HostType"] | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "host";
+            /** Last Seen */
+            last_seen?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Os
+             * @description Operating system
+             * @default
+             */
+            os: string;
+        };
+        /**
+         * HostType
+         * @enum {string}
+         */
+        HostType: "physical" | "virtual" | "container" | "cloud";
         /** IncidentCreate */
         IncidentCreate: {
             /**
@@ -691,6 +964,24 @@ export interface components {
          * @enum {string}
          */
         IncidentStatus: "open" | "contained" | "eradicated" | "recovered" | "closed";
+        /** IpAddressAttrs */
+        IpAddressAttrs: {
+            /**
+             * Address
+             * @description IPv4 or IPv6 address, without a prefix length
+             */
+            address: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "ip_address";
+        };
+        /**
+         * Kind
+         * @enum {string}
+         */
+        Kind: "host" | "ip_address" | "domain_name" | "network" | "service" | "file";
         /** MemberIn */
         MemberIn: {
             role: components["schemas"]["Role"];
@@ -711,6 +1002,113 @@ export interface components {
             role: components["schemas"]["Role"];
             /** Username */
             username: string;
+        };
+        /** NetworkAttrs */
+        NetworkAttrs: {
+            /**
+             * Cidr
+             * @description Address range in CIDR notation; host bits are cleared
+             */
+            cidr: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "network";
+        };
+        /** ObservationDetail */
+        ObservationDetail: {
+            /** Attributes */
+            attributes: {
+                [key: string]: string | number | null;
+            };
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Incoming */
+            incoming: components["schemas"]["RelationshipOut"][];
+            kind: components["schemas"]["Kind"];
+            /** Name */
+            name: string;
+            /** Outgoing */
+            outgoing: components["schemas"]["RelationshipOut"][];
+            /** Relationships */
+            relationships: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** ObservationOut */
+        ObservationOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: string | number | null;
+            };
+            /** Code */
+            code: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            kind: components["schemas"]["Kind"];
+            /** Name */
+            name: string;
+            /** Relationships */
+            relationships: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ObservationPatch
+         * @description Fields to change; any field the Observation's kind does not have is rejected.
+         */
+        ObservationPatch: {
+            /** Address */
+            address?: string | null;
+            /** Cidr */
+            cidr?: string | null;
+            /** First Seen */
+            first_seen?: string | null;
+            /** Host */
+            host?: string | null;
+            host_type?: components["schemas"]["HostType"] | null;
+            /** Last Seen */
+            last_seen?: string | null;
+            /** Md5 */
+            md5?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Os */
+            os?: string | null;
+            /** Path */
+            path?: string | null;
+            /** Port */
+            port?: number | null;
+            /** Product */
+            product?: string | null;
+            protocol?: components["schemas"]["Protocol"] | null;
+            /** Sha1 */
+            sha1?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Version */
+            version?: string | null;
         };
         /** Preview */
         Preview: {
@@ -740,6 +1138,89 @@ export interface components {
             kind: components["schemas"]["PrincipalKind"];
             /** Username */
             username: string;
+        };
+        /**
+         * Protocol
+         * @enum {string}
+         */
+        Protocol: "tcp" | "udp";
+        /** RelationshipIn */
+        RelationshipIn: {
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["CitationIn"][];
+            /**
+             * Confidence
+             * @description STIX 0-100
+             */
+            confidence?: number | null;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Source */
+            source: string;
+            /** Start Time */
+            start_time?: string | null;
+            /** Stop Time */
+            stop_time?: string | null;
+            /** Target */
+            target: string;
+            /** Type */
+            type: string;
+        };
+        /** RelationshipOut */
+        RelationshipOut: {
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Description */
+            description: string;
+            source: components["schemas"]["RelationshipRef"];
+            /** Start Time */
+            start_time: string | null;
+            /** Stop Time */
+            stop_time: string | null;
+            target: components["schemas"]["RelationshipRef"];
+            /** Type */
+            type: string;
+        };
+        /** RelationshipRef */
+        RelationshipRef: {
+            /** Code */
+            code: string;
+            kind: components["schemas"]["Kind"];
+            /** Name */
+            name: string;
+        };
+        /** RelationshipTypeOut */
+        RelationshipTypeOut: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /**
+             * Pairs
+             * @description Valid (source, target); null: any
+             */
+            pairs: [
+                components["schemas"]["Kind"],
+                components["schemas"]["Kind"]
+            ][] | null;
         };
         /**
          * RestrictedEvidenceOut
@@ -805,6 +1286,37 @@ export interface components {
         RoleChange: {
             role: components["schemas"]["Role"];
         };
+        /** ServiceAttrs */
+        ServiceAttrs: {
+            /**
+             * Host
+             * @description Code of the Host it listens on
+             */
+            host?: string | null;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            kind: "service";
+            /** Port */
+            port: number;
+            /**
+             * Product
+             * @default
+             */
+            product: string;
+            protocol: components["schemas"]["Protocol"];
+            /**
+             * Version
+             * @default
+             */
+            version: string;
+        };
+        /**
+         * Stance
+         * @enum {string}
+         */
+        Stance: "supports" | "refutes";
         /**
          * Storage
          * @enum {string}
@@ -1506,6 +2018,372 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MemberOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_observations_api_incidents__incident_code__observations_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["Kind"] | null;
+                /** @description Matches the code, name or natural key */
+                q?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_observation_api_incidents__incident_code__observations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HostAttrs"] | components["schemas"]["IpAddressAttrs"] | components["schemas"]["DomainNameAttrs"] | components["schemas"]["NetworkAttrs"] | components["schemas"]["ServiceAttrs"] | components["schemas"]["FileAttrs"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_observation_api_incidents__incident_code__observations__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_observation_api_incidents__incident_code__observations__code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ObservationPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_relationship_types_api_incidents__incident_code__relationship_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipTypeOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_relationships_api_incidents__incident_code__relationships_get: {
+        parameters: {
+            query?: {
+                observation?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_relationship_api_incidents__incident_code__relationships_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelationshipIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_relationship_api_incidents__incident_code__relationships__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelationshipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_relationship_api_incidents__incident_code__relationships__code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_for_relationship_api_incidents__incident_code__relationships__code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_for_relationship_api_incidents__incident_code__relationships__code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -5,6 +5,7 @@ export type IconName =
   | "i-down"
   | "i-eye-off"
   | "i-file"
+  | "i-graph"
   | "i-link"
   | "i-lock"
   | "i-plus"
@@ -12,7 +13,9 @@ export type IconName =
   | "i-undo"
   | "i-user"
   | "i-warn"
-  | "i-x";
+  | "i-x"
+  | "refutes"
+  | "supports";
 
 export function Icon(props: { name: IconName; className?: string; style?: React.CSSProperties }) {
   return (

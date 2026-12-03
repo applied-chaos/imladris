@@ -233,6 +233,87 @@
         "title": "Body_upload_evidence_api_incidents__incident_code__evidence_post",
         "type": "object"
       },
+      "CitationIn": {
+        "properties": {
+          "evidence": {
+            "description": "Code of the Evidence in this Incident",
+            "pattern": "^EV-\\d+$",
+            "title": "Evidence",
+            "type": "string"
+          },
+          "excerpt": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "locator": {
+            "default": "",
+            "description": "Line range, offset or record id",
+            "maxLength": 500,
+            "title": "Locator",
+            "type": "string"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance",
+            "default": "supports"
+          }
+        },
+        "required": [
+          "evidence"
+        ],
+        "title": "CitationIn",
+        "type": "object"
+      },
+      "CitationOut": {
+        "properties": {
+          "cited_at": {
+            "format": "date-time",
+            "title": "Cited At",
+            "type": "string"
+          },
+          "cited_by": {
+            "title": "Cited By",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "evidence_title": {
+            "title": "Evidence Title",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance"
+          }
+        },
+        "required": [
+          "id",
+          "evidence",
+          "evidence_title",
+          "stance",
+          "locator",
+          "excerpt",
+          "cited_by",
+          "cited_at"
+        ],
+        "title": "CitationOut",
+        "type": "object"
+      },
       "ClientConfig": {
         "properties": {
           "oidc_audience": {
@@ -255,6 +336,16 @@
         ],
         "title": "ClientConfig",
         "type": "object"
+      },
+      "Confidence": {
+        "enum": [
+          "none",
+          "low",
+          "med",
+          "high"
+        ],
+        "title": "Confidence",
+        "type": "string"
       },
       "CustodyAction": {
         "enum": [
@@ -340,6 +431,27 @@
           "detail"
         ],
         "title": "CustodyRecord",
+        "type": "object"
+      },
+      "DomainNameAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "domain_name",
+            "default": "domain_name",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "description": "DNS name; lower-cased, trailing dot removed",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "DomainNameAttrs",
         "type": "object"
       },
       "EvidenceOut": {
@@ -626,6 +738,92 @@
         "title": "EvidenceType",
         "type": "string"
       },
+      "FileAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "host": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}-\\d+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the Host it was on",
+            "title": "Host"
+          },
+          "kind": {
+            "const": "file",
+            "default": "file",
+            "title": "Kind",
+            "type": "string"
+          },
+          "md5": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{32}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Md5"
+          },
+          "name": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Path",
+            "type": "string"
+          },
+          "sha1": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{40}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha1"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-fA-F]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "title": "FileAttrs",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -638,6 +836,79 @@
         },
         "title": "HTTPValidationError",
         "type": "object"
+      },
+      "HostAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "first_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "host_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "kind": {
+            "const": "host",
+            "default": "host",
+            "title": "Kind",
+            "type": "string"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "os": {
+            "default": "",
+            "description": "Operating system",
+            "maxLength": 255,
+            "title": "Os",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "HostAttrs",
+        "type": "object"
+      },
+      "HostType": {
+        "enum": [
+          "physical",
+          "virtual",
+          "container",
+          "cloud"
+        ],
+        "title": "HostType",
+        "type": "string"
       },
       "IncidentCreate": {
         "properties": {
@@ -731,6 +1002,39 @@
         "title": "IncidentStatus",
         "type": "string"
       },
+      "IpAddressAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "IPv4 or IPv6 address, without a prefix length",
+            "title": "Address",
+            "type": "string"
+          },
+          "kind": {
+            "const": "ip_address",
+            "default": "ip_address",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "title": "IpAddressAttrs",
+        "type": "object"
+      },
+      "Kind": {
+        "enum": [
+          "host",
+          "ip_address",
+          "domain_name",
+          "network",
+          "service",
+          "file"
+        ],
+        "title": "Kind",
+        "type": "string"
+      },
       "MemberIn": {
         "properties": {
           "role": {
@@ -781,6 +1085,363 @@
           "added_at"
         ],
         "title": "MemberOut",
+        "type": "object"
+      },
+      "NetworkAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "cidr": {
+            "description": "Address range in CIDR notation; host bits are cleared",
+            "title": "Cidr",
+            "type": "string"
+          },
+          "kind": {
+            "const": "network",
+            "default": "network",
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cidr"
+        ],
+        "title": "NetworkAttrs",
+        "type": "object"
+      },
+      "ObservationDetail": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Attributes",
+            "type": "object"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "incoming": {
+            "items": {
+              "$ref": "#/components/schemas/RelationshipOut"
+            },
+            "title": "Incoming",
+            "type": "array"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/RelationshipOut"
+            },
+            "title": "Outgoing",
+            "type": "array"
+          },
+          "relationships": {
+            "title": "Relationships",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "attributes",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "relationships",
+          "outgoing",
+          "incoming"
+        ],
+        "title": "ObservationDetail",
+        "type": "object"
+      },
+      "ObservationOut": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Attributes",
+            "type": "object"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "relationships": {
+            "title": "Relationships",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "attributes",
+          "created_by",
+          "created_at",
+          "updated_at",
+          "relationships"
+        ],
+        "title": "ObservationOut",
+        "type": "object"
+      },
+      "ObservationPatch": {
+        "additionalProperties": false,
+        "description": "Fields to change; any field the Observation's kind does not have is rejected.",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "cidr": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cidr"
+          },
+          "first_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen"
+          },
+          "host": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}-\\d+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host"
+          },
+          "host_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HostType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "md5": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Md5"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "os": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Os"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "protocol": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Protocol"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sha1": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha1"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "title": "ObservationPatch",
         "type": "object"
       },
       "Preview": {
@@ -855,6 +1516,257 @@
           "is_admin"
         ],
         "title": "PrincipalOut",
+        "type": "object"
+      },
+      "Protocol": {
+        "enum": [
+          "tcp",
+          "udp"
+        ],
+        "title": "Protocol",
+        "type": "string"
+      },
+      "RelationshipIn": {
+        "properties": {
+          "citations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CitationIn"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "STIX 0-100",
+            "title": "Confidence"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "source": {
+            "pattern": "^[A-Z]{2}-\\d+$",
+            "title": "Source",
+            "type": "string"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "stop_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Time"
+          },
+          "target": {
+            "pattern": "^[A-Z]{2}-\\d+$",
+            "title": "Target",
+            "type": "string"
+          },
+          "type": {
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "source",
+          "target"
+        ],
+        "title": "RelationshipIn",
+        "type": "object"
+      },
+      "RelationshipOut": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/RelationshipRef"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "stop_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Time"
+          },
+          "target": {
+            "$ref": "#/components/schemas/RelationshipRef"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "source",
+          "target",
+          "start_time",
+          "stop_time",
+          "confidence",
+          "confidence_label",
+          "description",
+          "created_by",
+          "created_at",
+          "citations"
+        ],
+        "title": "RelationshipOut",
+        "type": "object"
+      },
+      "RelationshipRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name"
+        ],
+        "title": "RelationshipRef",
+        "type": "object"
+      },
+      "RelationshipTypeOut": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pairs": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxItems": 2,
+                  "minItems": 2,
+                  "prefixItems": [
+                    {
+                      "$ref": "#/components/schemas/Kind"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Kind"
+                    }
+                  ],
+                  "type": "array"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Valid (source, target); null: any",
+            "title": "Pairs"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "pairs"
+        ],
+        "title": "RelationshipTypeOut",
         "type": "object"
       },
       "RestrictedEvidenceOut": {
@@ -1000,6 +1912,65 @@
         ],
         "title": "RoleChange",
         "type": "object"
+      },
+      "ServiceAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "host": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}-\\d+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the Host it listens on",
+            "title": "Host"
+          },
+          "kind": {
+            "const": "service",
+            "default": "service",
+            "title": "Kind",
+            "type": "string"
+          },
+          "port": {
+            "maximum": 65535.0,
+            "minimum": 1.0,
+            "title": "Port",
+            "type": "integer"
+          },
+          "product": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Product",
+            "type": "string"
+          },
+          "protocol": {
+            "$ref": "#/components/schemas/Protocol"
+          },
+          "version": {
+            "default": "",
+            "maxLength": 255,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "protocol",
+          "port"
+        ],
+        "title": "ServiceAttrs",
+        "type": "object"
+      },
+      "Stance": {
+        "enum": [
+          "supports",
+          "refutes"
+        ],
+        "title": "Stance",
+        "type": "string"
       },
       "Storage": {
         "enum": [
@@ -2410,6 +3381,726 @@
         "summary": "Change Role",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations": {
+      "get": {
+        "description": "Observations in the Incident, in the order they were recorded.",
+        "operationId": "list_observations_api_incidents__incident_code__observations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Kind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "description": "Matches the code, name or natural key",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Matches the code, name or natural key",
+              "title": "Q"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ObservationOut"
+                  },
+                  "title": "Response List Observations Api Incidents  Incident Code  Observations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Observations",
+        "tags": [
+          "observations"
+        ]
+      },
+      "post": {
+        "description": "Record a Host, IP Address, Domain Name, Network, Service or File seen in this Incident.",
+        "operationId": "create_observation_api_incidents__incident_code__observations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "discriminator": {
+                  "mapping": {
+                    "domain_name": "#/components/schemas/DomainNameAttrs",
+                    "file": "#/components/schemas/FileAttrs",
+                    "host": "#/components/schemas/HostAttrs",
+                    "ip_address": "#/components/schemas/IpAddressAttrs",
+                    "network": "#/components/schemas/NetworkAttrs",
+                    "service": "#/components/schemas/ServiceAttrs"
+                  },
+                  "propertyName": "kind"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/HostAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/IpAddressAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DomainNameAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/NetworkAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ServiceAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/FileAttrs"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}": {
+      "get": {
+        "description": "One Observation with the Relationships that start or end at it.",
+        "operationId": "get_observation_api_incidents__incident_code__observations__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Observation",
+        "tags": [
+          "observations"
+        ]
+      },
+      "patch": {
+        "description": "Change an Observation's attributes; the previous values stay in the audit log.",
+        "operationId": "edit_observation_api_incidents__incident_code__observations__code__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ObservationPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/relationship-types": {
+      "get": {
+        "description": "The fixed vocabulary of Relationship types and the kinds each joins.",
+        "operationId": "list_relationship_types_api_incidents__incident_code__relationship_types_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RelationshipTypeOut"
+                  },
+                  "title": "Response List Relationship Types Api Incidents  Incident Code  Relationship Types Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Relationship Types",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/relationships": {
+      "get": {
+        "description": "Relationships in the Incident, optionally only those touching one Observation.",
+        "operationId": "list_relationships_api_incidents__incident_code__relationships_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "observation",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{2}-\\d+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Observation"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RelationshipOut"
+                  },
+                  "title": "Response List Relationships Api Incidents  Incident Code  Relationships Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Relationships",
+        "tags": [
+          "observations"
+        ]
+      },
+      "post": {
+        "description": "Link two Observations with a typed, directed Relationship, optionally citing Evidence.",
+        "operationId": "create_relationship_api_incidents__incident_code__relationships_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationshipIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Relationship",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/relationships/{code}": {
+      "delete": {
+        "description": "Remove a Relationship recorded in error; it stays in the audit log.",
+        "operationId": "delete_relationship_api_incidents__incident_code__relationships__code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^RL-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Relationship",
+        "tags": [
+          "observations"
+        ]
+      },
+      "get": {
+        "operationId": "get_relationship_api_incidents__incident_code__relationships__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^RL-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationshipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Relationship",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/relationships/{code}/citations": {
+      "post": {
+        "description": "Cite an item of Evidence for a Relationship, with a locator, excerpt and Stance.",
+        "operationId": "cite_for_relationship_api_incidents__incident_code__relationships__code__citations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^RL-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cite For Relationship",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/relationships/{code}/citations/{citation_id}": {
+      "delete": {
+        "description": "Withdraw a Citation added in error; it stays in the audit log.",
+        "operationId": "uncite_for_relationship_api_incidents__incident_code__relationships__code__citations__citation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^RL-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "citation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Citation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uncite For Relationship",
+        "tags": [
+          "observations"
         ]
       }
     },
