@@ -10,7 +10,7 @@ _source: RestrictedNames | None = None
 
 
 def restricted_names_source(fn: RestrictedNames) -> RestrictedNames:
-    """Register who is named on Restricted Evidence (username to Evidence codes) for the Members page.
+    """Register who is named on Restricted Evidence (username to codes) for the Members page.
 
     The source applies the visibility rule; the incidents feature cannot import evidence.
     """
