@@ -17,7 +17,7 @@ def test_agent_claims_start_proposed_and_human_claims_accepted(api: Api, inciden
     assert listed["review_state"] == "proposed"
     q = queue(api, incident)
     assert [i["code"] for i in q["items"]] == [rl, by_agent["code"]]
-    assert q["counts"] == {"all": 2, "finding": 1, "relationship": 1}
+    assert q["counts"] == {"all": 2, "finding": 1, "relationship": 1, "event": 0}
     assert q["agents"] == [{"name": "agent:triage-bot", "count": 2}]
 
 
@@ -191,3 +191,24 @@ def test_merge_preview_names_proposed_claims_that_would_move(api: Api, incident:
     assert preview.json()["proposed"] == [
         {"code": rl, "author": "agent:triage-bot", "author_kind": "agent"}
     ]
+
+
+def test_merge_preview_names_proposed_events_that_would_move(api: Api, incident: str) -> None:
+    proposed_relationship(api, incident)
+    agent = agent_client(api, incident)
+    made = agent.post(
+        f"/api/incidents/{incident}/events",
+        json={"description": "Beacon", "time": "2026-11-28T02:40:00Z", "observations": ["IP-001"]},
+    )
+    assert made.status_code == 201, made.text
+    api.as_("m.arden").post(
+        f"/api/incidents/{incident}/observations",
+        json={"kind": "ip_address", "address": "10.9.9.10"},
+    )
+
+    preview = (
+        api.as_("m.arden")
+        .get(f"/api/incidents/{incident}/observations/IP-001/merge-preview?into=IP-002")
+        .json()
+    )
+    assert {p["code"] for p in preview["proposed"]} == {"RL-001", "EVT-001"}

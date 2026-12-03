@@ -64,10 +64,23 @@ def _touching(session: Session, absorbed: Observation) -> list[Relationship]:
     )
 
 
+ProposedSource = Callable[[Session, Observation, Observation], list[tuple[str, Principal]]]
+PROPOSED_SOURCES: list[ProposedSource] = []
+
+
 def proposed_moves(
     session: Session, absorbed: Observation, survivor: Observation
 ) -> list[tuple[str, Principal]]:
-    """Proposed claims a Merge would carry across. Later participants add theirs here."""
+    """Proposed claims a Merge would carry across; participants add theirs to PROPOSED_SOURCES."""
+    return [
+        *_proposed_relationships(session, absorbed, survivor),
+        *(m for source in PROPOSED_SOURCES for m in source(session, absorbed, survivor)),
+    ]
+
+
+def _proposed_relationships(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
     moving = [r for r in _touching(session, absorbed) if not _joins_pair(r, absorbed, survivor)]
     proposed = set(
         session.scalars(

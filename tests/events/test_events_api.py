@@ -40,12 +40,28 @@ def test_agent_events_start_proposed(api: Api, incident: str) -> None:
     assert made.json()["review_state"] == "proposed"
 
 
-def test_only_a_lead_sets_review_state(api: Api, incident: str) -> None:
-    event(api, incident)
+def test_agent_event_is_reviewed_in_the_queue_and_leaves_the_event_page(
+    api: Api, incident: str
+) -> None:
+    ev = evidence(api, incident)
+    agent = as_agent(api, issue_token(api, incident)["token"])
+    payload = {
+        "description": "Scheduled task created",
+        "time": "2026-11-28T02:25:48Z",
+        "citations": [{"evidence": ev}],
+    }
+    assert agent.post(f"/api/incidents/{incident}/events", json=payload).status_code == 201
+
+    [item] = api.as_("m.arden").get(f"/api/incidents/{incident}/review?kind=event").json()["items"]
+    assert (item["code"], item["support"], item["counted_links"]) == ("EVT-001", "supported", 1)
     path = f"/api/incidents/{incident}/events/EVT-001"
-    assert api.as_("m.arden").patch(path, json={"review_state": "rejected"}).status_code == 403
-    done = api.as_("j.okafor").patch(path, json={"review_state": "rejected"})
-    assert done.json()["review_state"] == "rejected"
+    rejected = api.as_("m.arden").post(
+        f"/api/incidents/{incident}/review/EVT-001/reject", json={"reason": "Not ours"}
+    )
+    assert rejected.status_code == 200
+    assert api.as_("m.arden").get(path).json()["review_state"] == "rejected"
+    assert api.as_("m.arden").patch(path, json={"review_state": "accepted"}).status_code == 200
+    assert api.as_("m.arden").get(path).json()["review_state"] == "rejected"
 
 
 def test_links_citations_and_uncited_flag(api: Api, incident: str) -> None:

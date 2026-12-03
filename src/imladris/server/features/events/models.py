@@ -9,7 +9,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from imladris.server.audit import Record, utcnow
 from imladris.server.db import Base, text_enum, uuid_pk
-from imladris.server.features.review.models import ReviewState
 
 
 class EventKind(enum.StrEnum):
@@ -56,7 +55,6 @@ class Event(Base, Record):
     original_timestamp: Mapped[str] = mapped_column(default="")
     source_zone: Mapped[str] = mapped_column(default="UTC")
     recorded_at: Mapped[datetime] = mapped_column(default=utcnow)
-    review_state: Mapped[ReviewState] = mapped_column(text_enum(ReviewState))
     import_code: Mapped[str | None]
 
 

@@ -183,7 +183,7 @@ export interface paths {
         head?: never;
         /**
          * Edit Event
-         * @description Change an Event. Only a Lead may set its Review State.
+         * @description Change an Event. Accept or reject it through the review queue.
          */
         patch: operations["edit_event_api_incidents__incident_code__events__event_code__patch"];
         trace?: never;
@@ -1253,7 +1253,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
             /** Locator */
@@ -1610,8 +1610,6 @@ export interface components {
             /** Original Timestamp */
             original_timestamp?: string | null;
             precision?: components["schemas"]["Precision"] | null;
-            /** @description Lead only; a human decides proposed claims */
-            review_state?: components["schemas"]["ReviewState"] | null;
             /** Source Zone */
             source_zone?: string | null;
             /** Threat Actors */
@@ -1873,7 +1871,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
             /** Locator */
@@ -2519,7 +2517,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
         };
@@ -2689,7 +2687,7 @@ export interface components {
          * @description Kinds of claim that have a Review State; later features add members and widen the CHECK.
          * @enum {string}
          */
-        ReviewKind: "finding" | "relationship";
+        ReviewKind: "finding" | "relationship" | "event";
         /**
          * ReviewState
          * @enum {string}
@@ -2833,7 +2831,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
         };

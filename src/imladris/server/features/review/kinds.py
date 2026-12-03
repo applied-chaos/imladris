@@ -8,6 +8,7 @@ from datetime import datetime
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
+from imladris.server.features.events.models import Event
 from imladris.server.features.findings.models import Finding
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Relationship
@@ -80,7 +81,18 @@ def _relationships(session: Session, incident: Incident, code: str | None) -> li
     ]
 
 
+def _events(session: Session, incident: Incident, code: str | None) -> list[Claim]:
+    query = sa.select(Event).where(Event.incident_id == incident.id, Event.deleted_at.is_(None))
+    if code:
+        query = query.where(Event.code == code)
+    return [
+        Claim(ReviewKind.EVENT, e.id, e.code, e.description, None, e.created_by, e.created_at)
+        for e in session.scalars(query)
+    ]
+
+
 register_claim_kind(ClaimKind(ReviewKind.FINDING, "Finding", "FD", Finding, _findings))
 register_claim_kind(
     ClaimKind(ReviewKind.RELATIONSHIP, "Relationship", "RL", Relationship, _relationships)
 )
+register_claim_kind(ClaimKind(ReviewKind.EVENT, "Event", "EVT", Event, _events))

@@ -131,9 +131,6 @@ def edit(
     observation: Link = None,
     threat_actor: Actors = None,
     attack_pattern: Patterns = None,
-    review_state: Annotated[
-        str | None, typer.Option(help="proposed, accepted or rejected (Lead)")
-    ] = None,
 ) -> None:
     """Change an Event. Giving a link option replaces that list."""
     st = state(ctx)
@@ -148,7 +145,6 @@ def edit(
         "observations": observation,
         "threat_actors": threat_actor,
         "attack_patterns": attack_pattern,
-        "review_state": review_state,
     }
     body = {k: v for k, v in given.items() if v is not None}
     emit(st, st.api.patch(f"{_base(code)}/{event}", body), lambda e: f"Updated {e['code']}")

@@ -14,6 +14,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session, aliased
 
 from imladris.server.features.citations.models import Citation, ClaimType, Stance
+from imladris.server.features.events.models import Event
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.findings.schemas import (
@@ -216,6 +217,12 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
         codes[("relationship", r.id)] = r.code
         labels[("relationship", r.id)] = f"{src} {r.type} {tgt}"
         authors[("relationship", r.id)] = r.created_by
+    for ev in session.scalars(
+        sa.select(Event).where(Event.incident_id == incident.id, Event.deleted_at.is_(None))
+    ):
+        codes[("event", ev.id)] = ev.code
+        labels[("event", ev.id)] = ev.description
+        authors[("event", ev.id)] = ev.created_by
     for e in session.execute(
         sa.select(Evidence.id, Evidence.code, Evidence.title).where(
             Evidence.incident_id == incident.id, Evidence.deleted_at.is_(None)
@@ -227,7 +234,7 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
     for c in session.scalars(
         sa.select(Citation).where(
             Citation.incident_id == incident.id,
-            Citation.claim_type.in_([ClaimType.FINDING, ClaimType.RELATIONSHIP]),
+            Citation.claim_type.in_([ClaimType.FINDING, ClaimType.RELATIONSHIP, ClaimType.EVENT]),
             Citation.deleted_at.is_(None),
         )
     ):

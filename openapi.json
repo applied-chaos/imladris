@@ -387,7 +387,8 @@
             "enum": [
               "evidence",
               "relationship",
-              "finding"
+              "finding",
+              "event"
             ],
             "title": "Kind",
             "type": "string"
@@ -1350,17 +1351,6 @@
               }
             ]
           },
-          "review_state": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReviewState"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Lead only; a human decides proposed claims"
-          },
           "source_zone": {
             "anyOf": [
               {
@@ -1940,7 +1930,8 @@
             "enum": [
               "evidence",
               "relationship",
-              "finding"
+              "finding",
+              "event"
             ],
             "title": "Kind",
             "type": "string"
@@ -3712,7 +3703,8 @@
             "enum": [
               "evidence",
               "relationship",
-              "finding"
+              "finding",
+              "event"
             ],
             "title": "Kind",
             "type": "string"
@@ -4156,7 +4148,8 @@
         "description": "Kinds of claim that have a Review State; later features add members and widen the CHECK.",
         "enum": [
           "finding",
-          "relationship"
+          "relationship",
+          "event"
         ],
         "title": "ReviewKind",
         "type": "string"
@@ -4453,7 +4446,8 @@
             "enum": [
               "evidence",
               "relationship",
-              "finding"
+              "finding",
+              "event"
             ],
             "title": "Kind",
             "type": "string"
@@ -5574,7 +5568,7 @@
         ]
       },
       "patch": {
-        "description": "Change an Event. Only a Lead may set its Review State.",
+        "description": "Change an Event. Accept or reject it through the review queue.",
         "operationId": "edit_event_api_incidents__incident_code__events__event_code__patch",
         "parameters": [
           {

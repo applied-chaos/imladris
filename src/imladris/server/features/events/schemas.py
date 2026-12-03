@@ -93,9 +93,6 @@ class EventPatch(BaseModel):
     observations: list[ObservationCode] | None = None
     threat_actors: list[Ref] | None = None
     attack_patterns: list[Ref] | None = None
-    review_state: ReviewState | None = Field(
-        default=None, description="Lead only; a human decides proposed claims"
-    )
 
 
 class EventCitationOut(BaseModel):

@@ -20,6 +20,7 @@ class ReviewKind(enum.StrEnum):
 
     FINDING = "finding"
     RELATIONSHIP = "relationship"
+    EVENT = "event"
 
 
 class ClaimReview(Base, Record):
