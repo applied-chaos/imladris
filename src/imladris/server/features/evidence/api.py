@@ -3,7 +3,7 @@ from pathlib import PurePosixPath, PureWindowsPath
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
 from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
@@ -52,7 +52,9 @@ def _collector(session: Session, access: IncidentAccess, username: str | None) -
         )
     )
     if principal is None:
-        raise HTTPException(422, f"No one called {username} has signed in yet")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"No one called {username} has signed in yet"
+        )
     return principal
 
 
@@ -67,7 +69,9 @@ def _supersedes(session: Session, access: IncidentAccess, code: str | None) -> u
         )
     )
     if older is None:
-        raise HTTPException(422, f"{code} is not Evidence in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not Evidence in this Incident"
+        )
     require_content(session, access, older)
     return older.id
 
@@ -86,7 +90,10 @@ def _save(
 ) -> Evidence:
     collector = _collector(session, access, meta.collected_by)
     if active_membership(session, access.incident, collector) is None:
-        raise HTTPException(422, f"{collector.username} is not a member of this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{collector.username} is not a member of this Incident",
+        )
     named = (
         members_named(session, access.incident, meta.restricted_to, access.principal, collector)
         if meta.restricted_to
@@ -215,9 +222,13 @@ def _store_upload(
 ) -> Evidence:
     digest, size = hash_stream(file.file)
     if sha256 is not None and sha256.lower() != digest:
-        raise HTTPException(422, "sha256 does not match the uploaded bytes")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "sha256 does not match the uploaded bytes"
+        )
     if redacted_from is not None and digest == redacted_from.sha256:
-        raise HTTPException(422, "The redacted copy is identical to the original")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "The redacted copy is identical to the original"
+        )
     lock_blob(session, digest)
     evidence = _save(
         session,

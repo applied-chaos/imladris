@@ -3,7 +3,7 @@ from collections import Counter
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import AgentToken, DbSession, Principal, PrincipalKind
@@ -40,7 +40,7 @@ router = APIRouter(prefix="/incidents/{incident_code}/review", tags=["review"])
 
 def as_reviewer(access: AsAnalyst) -> IncidentAccess:
     if access.principal.kind is PrincipalKind.AGENT:
-        raise HTTPException(403, "Agents cannot review")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Agents cannot review")
     return access
 
 
@@ -92,7 +92,8 @@ def _require_supported(session: Session, access: IncidentAccess, claims: list[Cl
     ]
     if weak:
         raise HTTPException(
-            409, f"{', '.join(weak)} not Supported. Add a Citation or leave them out."
+            status.HTTP_409_CONFLICT,
+            f"{', '.join(weak)} not Supported. Add a Citation or leave them out.",
         )
 
 
@@ -148,7 +149,7 @@ def review_queue(
 def _claim(session: Session, access: IncidentAccess, code: str) -> Claim:
     found = load_claims(session, access.incident, code)
     if not found:
-        raise HTTPException(404, "Claim not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Claim not found")
     return found[0]
 
 
@@ -246,7 +247,9 @@ def reject_claim(
     """Reject a claim with a reason; Findings relying on it become Unsupported."""
     reason = body.reason.strip()
     if not reason:
-        raise HTTPException(422, "A reason is required to reject a claim")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "A reason is required to reject a claim"
+        )
     claim = _claim(session, access, code)
     service.set_state(
         session,

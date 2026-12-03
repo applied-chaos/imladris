@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from typing import NamedTuple
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.features.findings.models import Finding
@@ -79,21 +79,32 @@ def resolve(session: Session, incident: Incident, code: str) -> Source:
     source_type = _PREFIX_TYPE.get(code.split("-", 1)[0], SourceType.OBSERVATION)
     resolver = SOURCES.get(source_type)
     if resolver is None:
-        raise HTTPException(422, f"{source_type.value.capitalize()}s cannot link to Reference Data")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{source_type.value.capitalize()}s cannot link to Reference Data",
+        )
     found = resolver(session, incident, code)
     if found is None:
-        raise HTTPException(422, f"{code} is not a record in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not a record in this Incident"
+        )
     return found
 
 
 def check_pair(link: LinkType, source: Source, reference_kind: RefKind) -> None:
     if link == LinkType.ATTRIBUTED_TO:
         if source.kind != Kind.THREAT_ACTOR or reference_kind != RefKind.INTRUSION_SET:
-            raise HTTPException(422, "Only a Threat Actor can be attributed-to an Intrusion Set")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Only a Threat Actor can be attributed-to an Intrusion Set",
+            )
     else:
         if reference_kind != RefKind.ATTACK_PATTERN:
-            raise HTTPException(422, "uses links to an Attack Pattern")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "uses links to an Attack Pattern"
+            )
         if source.type == SourceType.OBSERVATION and source.kind != Kind.THREAT_ACTOR:
             raise HTTPException(
-                422, "Only a Threat Actor, Event or Finding can use an Attack Pattern"
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                "Only a Threat Actor, Event or Finding can use an Attack Pattern",
             )

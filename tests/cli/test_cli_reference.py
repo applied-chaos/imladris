@@ -20,9 +20,16 @@ def test_reference_data_browse_edit_and_propose(incident_cli: Cli) -> None:
 def test_reference_link_add_list_cite_delete(incident_cli: Cli) -> None:
     incident_cli("m.arden", "observations", "add", "INC-0001", "threat-actor", "Unknown")
     made = incident_cli(
-        "m.arden", "reference-links", "add", "INC-0001", "TA-001", "attributed-to", "REF-IS-01",
-        "--cite", "EV-001",
-    )  # fmt: skip
+        "m.arden",
+        "reference-links",
+        "add",
+        "INC-0001",
+        "TA-001",
+        "attributed-to",
+        "REF-IS-01",
+        "--cite",
+        "EV-001",
+    )
     assert "RL-001" in made
     assert "Grey Heron" in incident_cli(
         "m.arden", "reference-links", "list", "INC-0001", "--source", "TA-001"

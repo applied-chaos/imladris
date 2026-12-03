@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Collection
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry
@@ -54,7 +54,9 @@ def can_propose(session: Session, principal: Principal) -> bool:
 
 def require_editor(session: Session, principal: Principal) -> None:
     if not can_edit(session, principal):
-        raise HTTPException(403, "Only a Lead or an Admin can change Reference Data directly")
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Only a Lead or an Admin can change Reference Data directly"
+        )
 
 
 def find_item(session: Session, ref: str, *, kind: RefKind | None = None) -> ReferenceItem:
@@ -67,7 +69,7 @@ def find_item(session: Session, ref: str, *, kind: RefKind | None = None) -> Ref
         query = query.where(ReferenceItem.kind == kind)
     found = session.scalar(query)
     if found is None:
-        raise HTTPException(404, "Reference Data not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Reference Data not found")
     return found
 
 
@@ -181,7 +183,7 @@ def ensure_free(
         query = query.where(ReferenceItem.id != other_than)
     code = session.scalar(query)
     if code:
-        raise HTTPException(409, f"Already in Reference Data as {code}")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Already in Reference Data as {code}")
 
 
 def apply_create(session: Session, body: ReferenceIn) -> ReferenceItem:
@@ -205,7 +207,9 @@ def apply_create(session: Session, body: ReferenceIn) -> ReferenceItem:
 def apply_patch(session: Session, item: ReferenceItem, body: ReferencePatch) -> None:
     if body.name is not None and body.name != item.name:
         if item.kind == RefKind.VULNERABILITY:
-            raise HTTPException(422, "A Vulnerability is named by its CVE id")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, "A Vulnerability is named by its CVE id"
+            )
         ensure_free(
             session, item.kind, natural_key(body.name, item.external_id), other_than=item.id
         )
@@ -218,6 +222,9 @@ def apply_patch(session: Session, item: ReferenceItem, body: ReferencePatch) -> 
         given = body.attributes.model_dump(mode="json", exclude_none=True)
         foreign = sorted(set(given) - APPLIES[item.kind])
         if foreign:
-            raise HTTPException(422, f"A {item.kind.value} has no {', '.join(foreign)}")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"A {item.kind.value} has no {', '.join(foreign)}",
+            )
         item.attributes = {**item.attributes, **given}
     session.flush()

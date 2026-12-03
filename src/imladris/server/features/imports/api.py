@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
 
 from imladris.server.audit import utcnow
 from imladris.server.auth import CurrentPrincipal, DbSession
@@ -75,10 +75,16 @@ class RawBody:
 async def raw_body(request: Request) -> RawBody:
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_BUNDLE_BYTES:
-        raise HTTPException(413, "The bundle is larger than 50 MiB; split it into several")
+        raise HTTPException(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            "The bundle is larger than 50 MiB; split it into several",
+        )
     data = await request.body()
     if len(data) > MAX_BUNDLE_BYTES:
-        raise HTTPException(413, "The bundle is larger than 50 MiB; split it into several")
+        raise HTTPException(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            "The bundle is larger than 50 MiB; split it into several",
+        )
     return RawBody(data, request.headers.get("content-type"))
 
 
@@ -91,7 +97,7 @@ def _find(session: DbSession, access: IncidentAccess, code: str) -> ImportBatch:
         )
     )
     if found is None:
-        raise HTTPException(404, "Import not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Import not found")
     return found
 
 
@@ -136,9 +142,9 @@ def create_import(
     try:
         bundle = parse_bundle(payload.data, payload.content_type)
     except BundleError as exc:
-        raise HTTPException(422, exc.problems) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, exc.problems) from exc
     if not bundle.records:
-        raise HTTPException(422, ["The bundle has no records"])
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["The bundle has no records"])
     batch = new_batch(session, incident, bundle, sha256)
     Applier(session, incident, bundle, batch, access.principal).run()
     session.commit()
@@ -223,11 +229,13 @@ def roll_back(
     can be restored on its own. A Lead, or the human who made the Import, may do this."""
     batch = _find(session, access, code)
     if access.role is not Role.LEAD and batch.created_by != access.principal.id:
-        raise HTTPException(403, "Only a Lead or the Import's own Author can roll it back")
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Only a Lead or the Import's own Author can roll it back"
+        )
     if batch.rolled_back_at is not None:
-        raise HTTPException(409, f"{batch.code} is already rolled back")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{batch.code} is already rolled back")
     if body.confirm.strip() != batch.code:
-        raise HTTPException(422, f"Type {batch.code} to confirm")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Type {batch.code} to confirm")
     rollback.start(session, access.incident, batch, access.principal, utcnow())
     session.commit()
     return _detail(session, batch)
@@ -250,7 +258,9 @@ def restore_record(
         )
     )
     if row is None or batch.rolled_back_at is None:
-        raise HTTPException(404, "Rolled-back record not found in this Import")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Rolled-back record not found in this Import"
+        )
     rollback.restore(session, access.incident, batch.rolled_back_at, row)
     session.commit()
     rows = [row]

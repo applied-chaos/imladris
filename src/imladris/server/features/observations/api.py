@@ -3,7 +3,7 @@ from datetime import datetime
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
@@ -278,19 +278,28 @@ def edit_observation(
     """Change an Observation's attributes; the previous values stay in the audit log."""
     observation = find_observation(session, access.incident, code, tombstones=True)
     if observation.merged_into_id is not None:
-        raise HTTPException(409, f"{code} was merged into another Observation; edit the survivor")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            f"{code} was merged into another Observation; edit the survivor",
+        )
     kind = Kind(observation.kind)
     changes = body.model_dump(exclude_unset=True)
     model = KIND_MODELS[kind]
     foreign = set(changes) - set(model.model_fields)
     if foreign:
-        raise HTTPException(422, f"A {kind.value} has no {', '.join(sorted(foreign))}")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"A {kind.value} has no {', '.join(sorted(foreign))}",
+        )
     try:
         merged = TypeAdapter(ObservationIn).validate_python(
             {**observation.attributes, **changes, "kind": kind}
         )
     except ValidationError as exc:
-        raise HTTPException(422, exc.errors(include_url=False, include_context=False)) from exc
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            exc.errors(include_url=False, include_context=False),
+        ) from exc
     check_host(session, access.incident, getattr(merged, "host", None))
     check_exposure(session, access.incident, merged)
     ensure_key_free(session, access.incident, kind, merged.natural_key(), other_than=observation.id)
@@ -323,7 +332,7 @@ def _find_relationship(session: Session, incident: Incident, code: str) -> Relat
         )
     )
     if found is None:
-        raise HTTPException(404, "Relationship not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Relationship not found")
     return found
 
 
@@ -495,7 +504,9 @@ def _merge_target(session: Session, incident: Incident, code: str) -> Observatio
     try:
         return find_observation(session, incident, code)
     except HTTPException:
-        raise HTTPException(422, f"{code} is not an Observation in this Incident") from None
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not an Observation in this Incident"
+        ) from None
 
 
 @router.post("/observations/{code}/merge", status_code=201)
@@ -546,7 +557,7 @@ def unmerge(merge_id: uuid.UUID, access: AsAnalyst, session: DbSession) -> Merge
         )
     )
     if record is None:
-        raise HTTPException(404, "Merge not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Merge not found")
     reverse_merge(session, access.incident, record)
     session.commit()
     return _merge_records(session, [record])[0]

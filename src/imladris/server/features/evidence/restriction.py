@@ -1,7 +1,7 @@
 import uuid
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal
@@ -27,7 +27,10 @@ def members_named(
     for username in usernames:
         principal = session.scalar(sa.select(Principal).where(Principal.username == username))
         if principal is None or active_membership(session, incident, principal) is None:
-            raise HTTPException(422, f"{username} is not a member of this Incident")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"{username} is not a member of this Incident",
+            )
         people[principal.id] = principal
     return list(people.values())
 
@@ -79,7 +82,7 @@ def _drop_named_rows(session: Session, incident: Incident, leaving: Principal) -
     ]
     if stranded:
         raise HTTPException(
-            409,
+            status.HTTP_409_CONFLICT,
             f"{leaving.username} is the only member named on {', '.join(sorted(stranded))}. "
             "Restrict it to someone else first.",
         )

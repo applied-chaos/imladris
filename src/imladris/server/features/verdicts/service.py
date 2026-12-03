@@ -1,4 +1,4 @@
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.codes import next_code
@@ -13,7 +13,10 @@ from imladris.server.features.verdicts.schemas import VerdictIn
 def record_verdict(session: Session, incident: Incident, code: str, body: VerdictIn) -> Verdict:
     observation = find_observation(session, incident, code)
     if not any(c.stance == Stance.SUPPORTS for c in body.citations):
-        raise HTTPException(422, "A Verdict needs at least one supporting Citation")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "A Verdict needs at least one supporting Citation",
+        )
     verdict = Verdict(
         incident_id=incident.id,
         code=next_code(session, "VD", incident_id=incident.id),

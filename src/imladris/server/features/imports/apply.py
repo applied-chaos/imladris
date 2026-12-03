@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
@@ -103,7 +103,7 @@ class Applier:
         for dup in sorted({i for i in ids if ids.count(i) > 1}):
             self.problems.append(f"record {dup}: the id is used more than once")
         if self.problems:
-            raise HTTPException(422, self.problems)
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, self.problems)
         for observation in self._observation_order():
             self._attempt(observation, self._observation)
         for skew in self._of(ClockSkewRecord):
@@ -131,7 +131,7 @@ class Applier:
         for finding in findings:
             self._attempt(finding, self._finding_citations)
         if self.problems:
-            raise HTTPException(422, self.problems)
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, self.problems)
 
     def _of[R: RecordIn](self, kind: type[R]) -> list[R]:
         return [r for r in self.bundle.records if isinstance(r, kind)]

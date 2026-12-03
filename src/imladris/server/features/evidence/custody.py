@@ -1,5 +1,5 @@
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal
@@ -76,11 +76,17 @@ def record_custody(
 ) -> list[CustodyEntryOut]:
     """Record that the item was transferred or exported."""
     if body.action not in {CustodyAction.TRANSFERRED, CustodyAction.EXPORTED}:
-        raise HTTPException(422, "Only transferred and exported are recorded by hand")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Only transferred and exported are recorded by hand",
+        )
     evidence = find_evidence(session, access.incident, evidence_code)
     require_content(session, access, evidence)
     if body.sha256 is not None and body.sha256 != evidence.sha256:
-        raise HTTPException(422, "sha256 does not match this Evidence; nothing recorded")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "sha256 does not match this Evidence; nothing recorded",
+        )
     log_custody(
         session,
         evidence,

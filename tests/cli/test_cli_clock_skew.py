@@ -11,9 +11,17 @@ def test_clock_skew_set_show_list_clear(incident_cli: Cli, offset: str, seconds:
     incident_cli("m.arden", "observations", "add", "INC-0001", "host", "fs-fin-01")
     flag = offset if offset.startswith("--") else f"--offset={offset}"
     incident_cli(
-        "m.arden", "clock-skew", "set", "INC-0001", "HO-001", flag, "--cite", "EV-001",
-        "--note", "NTP drift",
-    )  # fmt: skip
+        "m.arden",
+        "clock-skew",
+        "set",
+        "INC-0001",
+        "HO-001",
+        flag,
+        "--cite",
+        "EV-001",
+        "--note",
+        "NTP drift",
+    )
     shown = json.loads(
         incident_cli("m.arden", "--json", "clock-skew", "show", "INC-0001", "HO-001")
     )

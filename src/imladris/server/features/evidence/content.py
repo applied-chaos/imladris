@@ -2,7 +2,7 @@ import hashlib
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
 
 from imladris.server.audit import utcnow
@@ -33,7 +33,8 @@ Blobs = Annotated[BlobStore, Depends(_blobs)]
 def _require_stored(evidence: Evidence) -> None:
     if evidence.storage is Storage.EXTERNAL:
         raise HTTPException(
-            409, f"The content is held outside imladris at {evidence.external_location}"
+            status.HTTP_409_CONFLICT,
+            f"The content is held outside imladris at {evidence.external_location}",
         )
 
 
@@ -41,7 +42,7 @@ def _stream_blob(blobs: BlobStore, evidence: Evidence) -> Iterator[bytes]:
     try:
         yield from blobs.open(evidence.sha256)
     except KeyError:
-        raise HTTPException(404, "The stored content is missing") from None
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "The stored content is missing") from None
 
 
 def _stream_after_first_chunk(blobs: BlobStore, evidence: Evidence) -> Iterator[bytes]:
@@ -123,10 +124,15 @@ def preview_evidence(
     require_content(session, access, evidence)
     _require_stored(evidence)
     if evidence.size_bytes > MAX_PREVIEW_BYTES:
-        raise HTTPException(413, "Too large to preview; download it instead")
+        raise HTTPException(
+            status.HTTP_413_CONTENT_TOO_LARGE, "Too large to preview; download it instead"
+        )
     head = next(_stream_after_first_chunk(blobs, evidence), b"")
     if b"\x00" in head[:8192]:
-        raise HTTPException(415, "Binary content has no text preview; download it instead")
+        raise HTTPException(
+            status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            "Binary content has no text preview; download it instead",
+        )
     window, total = _lines(_stream_after_first_chunk(blobs, evidence), start, count)
     log_custody(
         session, evidence, access.principal, CustodyAction.ACCESSED, "Opened content preview."

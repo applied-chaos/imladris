@@ -3,7 +3,7 @@ from collections import defaultdict
 from collections.abc import Collection
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import Principal
@@ -80,4 +80,6 @@ def may_see_content(session: Session, access: IncidentAccess, evidence: Evidence
 
 def require_content(session: Session, access: IncidentAccess, evidence: Evidence) -> None:
     if not may_see_content(session, access, evidence):
-        raise HTTPException(403, "Restricted Evidence: only named members may see its content")
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Restricted Evidence: only named members may see its content"
+        )

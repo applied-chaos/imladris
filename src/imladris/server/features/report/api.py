@@ -2,7 +2,7 @@ import hashlib
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from fastapi import APIRouter, HTTPException, Response
+from fastapi import APIRouter, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import utcnow
@@ -68,7 +68,7 @@ def export_report(body: ReportExportIn, access: AsViewer, session: DbSession) ->
     sent as `X-Export-SHA256`."""
     incident = access.incident
     if body.format is ReportFormat.JSON and access.role.rank < Role.LEAD.rank:
-        raise HTTPException(403, "Only a Lead can export the whole Incident")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only a Lead can export the whole Incident")
     report = build_report(session, incident)
     chosen = _FORMATS[body.format]
     content = chosen.render(session, incident, report)

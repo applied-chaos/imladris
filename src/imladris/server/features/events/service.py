@@ -4,7 +4,7 @@ from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import Principal, usernames
@@ -63,7 +63,7 @@ def live_events(incident: Incident) -> list[sa.ColumnElement[bool]]:
 def find_event(session: Session, incident: Incident, code: str) -> Event:
     event = session.scalar(sa.select(Event).where(*live_events(incident), Event.code == code))
     if event is None:
-        raise HTTPException(404, "Event not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     return event
 
 
@@ -76,7 +76,9 @@ def observation_by_code(session: Session, incident: Incident, code: str) -> Obse
         )
     )
     if found is None:
-        raise HTTPException(422, f"{code} is not an Observation in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not an Observation in this Incident"
+        )
     return found
 
 
@@ -100,7 +102,9 @@ def _wanted_observations(
         for code in dict.fromkeys(threat_actors):
             found = observation_by_code(session, incident, code)
             if found.kind != "threat_actor":
-                raise HTTPException(422, f"{code} is not a Threat Actor")
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not a Threat Actor"
+                )
             actors.add(found.id)
     else:
         actors = keep_actors
@@ -163,7 +167,10 @@ def _sync_attack_patterns(
         try:
             item = find_item(session, ref, kind=RefKind.ATTACK_PATTERN)
         except HTTPException:
-            raise HTTPException(422, f"{ref} is not an Attack Pattern in Reference Data") from None
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"{ref} is not an Attack Pattern in Reference Data",
+            ) from None
         items[item.external_id or item.code] = item
     have = {ext: link for link, ext in _event_links(session, event)}
     for ext, link in have.items():
@@ -476,7 +483,9 @@ def record_event(session: Session, incident: Incident, body: EventIn) -> Event:
 
 def check_range(start: datetime, end: datetime | None) -> None:
     if end is not None and end < start:
-        raise HTTPException(422, "end_time must not be before time")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "end_time must not be before time"
+        )
 
 
 def record_clock_skew(

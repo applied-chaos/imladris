@@ -1,7 +1,7 @@
 import uuid
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session, aliased
 
 from imladris.server.audit import AuditEntry
@@ -28,7 +28,7 @@ def find_evidence(session: Session, incident: Incident, code: str) -> Evidence:
         )
     )
     if evidence is None:
-        raise HTTPException(404, "Evidence not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Evidence not found")
     return evidence
 
 

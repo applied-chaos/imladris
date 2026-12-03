@@ -1,7 +1,7 @@
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException, Path, status
 from pydantic import BaseModel, Field
 
 from imladris.server.auth import DbSession, Principal
@@ -47,13 +47,15 @@ def _evidence(session: DbSession, incident_id: object, code: str) -> Evidence:
         )
     )
     if found is None:
-        raise HTTPException(404, "Evidence not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Evidence not found")
     return found
 
 
 def _require_named(session: DbSession, evidence: Evidence, principal: Principal) -> None:
     if hidden_among(session, principal, [evidence.id]):
-        raise HTTPException(403, "Restricted Evidence: only named members may see its content")
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Restricted Evidence: only named members may see its content"
+        )
 
 
 @router.get("/cited-by")
@@ -102,7 +104,9 @@ def cite(
     _require_named(session, evidence, access.principal)
     found = claims.find_claim(session, access.incident.id, body.claim)
     if found is None:
-        raise HTTPException(422, f"{body.claim} is not a claim in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{body.claim} is not a claim in this Incident"
+        )
     claim_type, claim_id = found
     citation = add_citation(
         session,

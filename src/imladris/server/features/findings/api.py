@@ -5,7 +5,7 @@ from enum import StrEnum
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
@@ -76,7 +76,7 @@ def _find(session: Session, incident: Incident, code: str) -> Finding:
         )
     )
     if found is None:
-        raise HTTPException(404, "Finding not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Finding not found")
     return found
 
 
@@ -332,7 +332,7 @@ def edit_finding(
     finding = _find(session, access.incident, finding_code)
     changes = body.model_dump(exclude_unset=True)
     if changes.get("statement", "") is None:
-        raise HTTPException(422, "A Finding needs a statement")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A Finding needs a statement")
     for name, value in changes.items():
         if name == "narrative" and value is None:
             value = ""
@@ -362,7 +362,9 @@ def delete_finding(finding_code: FindingPath, access: AsAnalyst, session: DbSess
         )
     )
     if citing:
-        raise HTTPException(409, f"Cited by {', '.join(citing)}; remove those Citations first")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Cited by {', '.join(citing)}; remove those Citations first"
+        )
     finding.soft_delete()
     owned: list[Any] = [
         *session.scalars(
@@ -416,6 +418,6 @@ def uncite_for_finding(
         )
     )
     if link is None:
-        raise HTTPException(404, "Citation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Citation not found")
     link.soft_delete()
     session.commit()

@@ -3,7 +3,7 @@ import uuid
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from pydantic import AwareDatetime
 
 from imladris.server.audit import AuditEntry, utcnow
@@ -119,7 +119,9 @@ def _ensure_changeable(session: DbSession, event: Event) -> None:
             IncidentStatusChange.event_id == event.id, IncidentStatusChange.deleted_at.is_(None)
         )
     ):
-        raise HTTPException(409, f"{event.code} records an Incident Status change and is fixed")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"{event.code} records an Incident Status change and is fixed"
+        )
 
 
 @router.post("/events", status_code=201)
@@ -147,7 +149,7 @@ def edit_event(
     )
     for field, value in changes.items():
         if value is None and field in {"kind", "description", "precision", "source_zone"}:
-            raise HTTPException(422, f"{field} cannot be empty")
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{field} cannot be empty")
         setattr(event, {"end_time": "ends_at"}.get(field, field), value)
     if body.time is not None:
         event.starts_at = body.time
@@ -171,7 +173,9 @@ def delete_event(event_code: EventPath, access: AsAnalyst, session: DbSession) -
     _ensure_changeable(session, event)
     citing = _citing_findings(session, event)
     if citing:
-        raise HTTPException(409, f"Cited by {', '.join(citing)}; remove those Citations first")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Cited by {', '.join(citing)}; remove those Citations first"
+        )
     for link, _ in _event_links(session, event):
         remove_link(session, link)
     event.soft_delete()
@@ -188,7 +192,7 @@ def _own_citation(session: DbSession, event: Event, citation_id: uuid.UUID) -> N
         )
     )
     if owned is None:
-        raise HTTPException(404, "Citation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Citation not found")
 
 
 @router.post("/events/{event_code}/citations", status_code=201)
@@ -213,7 +217,9 @@ def uncite_event(
 def _host(session: DbSession, access: IncidentAccess, code: str) -> uuid.UUID:
     host = observation_by_code(session, access.incident, code)
     if host.kind != "host":
-        raise HTTPException(422, f"{code} is not a Host in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not a Host in this Incident"
+        )
     return host.id
 
 
@@ -232,7 +238,7 @@ def set_clock_skew(
 def get_clock_skew(host_code: HostPath, access: AsViewer, session: DbSession) -> SkewOut:
     found = skews(session, access.incident).get(_host(session, access, host_code))
     if found is None:
-        raise HTTPException(404, "No Clock Skew recorded for this Host")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No Clock Skew recorded for this Host")
     return found
 
 
@@ -243,7 +249,7 @@ def clear_clock_skew(host_code: HostPath, access: AsAnalyst, session: DbSession)
         sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
     ).all()
     if not live:
-        raise HTTPException(404, "No Clock Skew recorded for this Host")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No Clock Skew recorded for this Host")
     for skew in live:
         skew.soft_delete()
     session.commit()
@@ -290,7 +296,7 @@ def _columns(columns: list[str] | None) -> list[str]:
     try:
         return normalise_columns(columns or DEFAULT_COLUMNS)
     except ValueError as err:
-        raise HTTPException(422, str(err)) from None
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(err)) from None
 
 
 @router.get("/timeline")
@@ -325,7 +331,7 @@ def _saved(session: DbSession, access: IncidentAccess, filter_id: uuid.UUID) -> 
         )
     )
     if row is None:
-        raise HTTPException(404, "Saved filter not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Saved filter not found")
     return row
 
 
@@ -341,7 +347,9 @@ def _name_free(
         )
     )
     if clash is not None:
-        raise HTTPException(409, f"A saved filter named {name!r} already exists")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"A saved filter named {name!r} already exists"
+        )
 
 
 @router.get("/timeline/filters")

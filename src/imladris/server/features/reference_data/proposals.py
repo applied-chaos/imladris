@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import utcnow
@@ -76,7 +76,7 @@ def _find(session: Session, proposal_id: uuid.UUID) -> ReferenceProposal:
         )
     )
     if found is None:
-        raise HTTPException(404, "Proposal not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Proposal not found")
     return found
 
 
@@ -85,9 +85,11 @@ def propose(body: ProposalIn, principal: CurrentPrincipal, session: DbSession) -
     """An Analyst proposes adding or changing an item; a Lead or Admin reviews it. Leads and
     Admins change Reference Data directly and are refused here."""
     if can_edit(session, principal):
-        raise HTTPException(409, "You can change Reference Data directly")
+        raise HTTPException(status.HTTP_409_CONFLICT, "You can change Reference Data directly")
     if not can_propose(session, principal):
-        raise HTTPException(403, "Only an Analyst, Lead or Admin can propose Reference Data")
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Only an Analyst, Lead or Admin can propose Reference Data"
+        )
     if body.create is not None:
         proposal = ReferenceProposal(
             action=body.action,
@@ -103,7 +105,7 @@ def propose(body: ProposalIn, principal: CurrentPrincipal, session: DbSession) -
             state=ProposalState.PROPOSED,
         )
     else:
-        raise HTTPException(422, "Nothing proposed")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Nothing proposed")
     session.add(proposal)
     session.commit()
     return _out(session, [proposal])[0]
@@ -133,7 +135,7 @@ def accept_proposal(
     require_editor(session, principal)
     proposal = _find(session, proposal_id)
     if proposal.state != ProposalState.PROPOSED:
-        raise HTTPException(409, f"Already {proposal.state.value}")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Already {proposal.state.value}")
     if proposal.action == ProposalAction.CREATE:
         proposal.result_id = apply_create(session, ReferenceIn.model_validate(proposal.payload)).id
     elif proposal.reference_id is not None:
@@ -156,7 +158,7 @@ def reject_proposal(
     require_editor(session, principal)
     proposal = _find(session, proposal_id)
     if proposal.state != ProposalState.PROPOSED:
-        raise HTTPException(409, f"Already {proposal.state.value}")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Already {proposal.state.value}")
     proposal.state = ProposalState.REJECTED
     proposal.reviewed_by = principal.id
     proposal.reviewed_at = utcnow()

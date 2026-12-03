@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import datetime
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import Record
@@ -91,7 +91,7 @@ def restore(
 ) -> None:
     record = session.get_one(KINDS[row.record_type].model, row.record_id)
     if record.deleted_at is None:
-        raise HTTPException(409, f"{row.code} is not rolled back")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{row.code} is not rolled back")
     if isinstance(record, Observation):
         ensure_key_free(session, incident, Kind(record.kind), record.natural_key)
     gone = {
@@ -103,7 +103,7 @@ def restore(
         )
     }
     if gone:
-        raise HTTPException(409, f"Restore {', '.join(sorted(gone))} first")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"Restore {', '.join(sorted(gone))} first")
     record.deleted_at = None
     record.deleted_by = None
     for child in _children(session, row.record_type, row.record_id):

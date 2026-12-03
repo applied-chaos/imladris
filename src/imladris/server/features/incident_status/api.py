@@ -1,5 +1,5 @@
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal
@@ -127,18 +127,24 @@ def change_status(
     incident = access.incident
     lock_incident(session, incident)
     if incident.status is IncidentStatus.CLOSED:
-        raise HTTPException(409, "The Incident is closed. Reopen it to change its status.")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "The Incident is closed. Reopen it to change its status."
+        )
     expected = PHASES[PHASES.index(incident.status) + 1]
     if body.to is not expected:
         if body.to is IncidentStatus.CLOSED:
-            raise HTTPException(422, CLOSE_BLOCKED)
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, CLOSE_BLOCKED)
         raise HTTPException(
-            422, f"From {incident.status.value} the only next phase is {expected.value}"
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"From {incident.status.value} the only next phase is {expected.value}",
         )
     if body.to is IncidentStatus.CLOSED:
         retention.start_retention(session, incident, body.retention_years)
     elif body.retention_years is not None:
-        raise HTTPException(422, "A Retention Period is set only when the Incident closes")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "A Retention Period is set only when the Incident closes",
+        )
     record_change(session, incident, incident.status, body.to, body.note, "changed")
     session.commit()
     return _out(session, incident)
@@ -150,7 +156,7 @@ def reopen(body: ReopenIn, access: LeadEvenIfClosed, session: DbSession) -> Inci
     incident = access.incident
     lock_incident(session, incident)
     if incident.status is not IncidentStatus.CLOSED:
-        raise HTTPException(409, "Only a closed Incident can be reopened")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only a closed Incident can be reopened")
     retention.clear_retention(session, incident)
     record_change(session, incident, incident.status, IncidentStatus.OPEN, body.note, "reopened")
     session.commit()

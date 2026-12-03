@@ -1,7 +1,7 @@
 import uuid
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.features.incidents.models import Incident
@@ -27,7 +27,7 @@ def find_observation(
     )
     found = session.scalar(sa.select(Observation).where(*filters, Observation.code == code))
     if found is None:
-        raise HTTPException(404, "Observation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Observation not found")
     return found
 
 
@@ -62,7 +62,9 @@ def ensure_key_free(
     Tombstones merged into `other_than` do not count: it may take over their values."""
     clash = key_holder(session, incident, kind, key, other_than=other_than)
     if clash:
-        raise HTTPException(409, f"Already recorded in this Incident as {clash.code}")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Already recorded in this Incident as {clash.code}"
+        )
     tombstone = session.execute(
         sa.select(Observation.code, Observation.merged_into_id).where(
             Observation.incident_id == incident.id,
@@ -77,6 +79,6 @@ def ensure_key_free(
     if tombstone:
         survivor = session.get_one(Observation, tombstone.merged_into_id)
         raise HTTPException(
-            409,
+            status.HTTP_409_CONFLICT,
             f"Already recorded in this Incident as {tombstone.code}, merged into {survivor.code}",
         )

@@ -2,7 +2,7 @@ import uuid
 from collections.abc import Collection
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import Principal
@@ -40,10 +40,13 @@ def add_citation(
     if evidence is None:
         if body.sha256 is not None:
             raise HTTPException(
-                422,
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
                 f"No Evidence in this Incident has sha256 {body.sha256} (cited as {body.evidence})",
             )
-        raise HTTPException(422, f"{body.evidence} is not Evidence in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{body.evidence} is not Evidence in this Incident",
+        )
     evidence_id = evidence.id
     citation = Citation(
         incident_id=incident.id,
@@ -109,5 +112,5 @@ def remove_citation(session: Session, incident: Incident, citation_id: uuid.UUID
         )
     )
     if citation is None:
-        raise HTTPException(404, "Citation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Citation not found")
     citation.soft_delete()

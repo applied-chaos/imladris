@@ -2,7 +2,7 @@ import json
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, File, HTTPException, Path, Query, UploadFile
+from fastapi import APIRouter, File, HTTPException, Path, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import CurrentPrincipal, DbSession, Principal, usernames
@@ -142,7 +142,8 @@ def add_relation(
     target_kind = RefKind.ATTACK_PATTERN if body.type == LinkType.USES else RefKind.INTRUSION_SET
     if source.kind not in allowed or target.kind != target_kind:
         raise HTTPException(
-            422, f"A {source.kind.value} cannot {body.type.value} a {target.kind.value}"
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"A {source.kind.value} cannot {body.type.value} a {target.kind.value}",
         )
     exists = session.scalar(
         sa.select(ReferenceRelation.id).where(
@@ -249,10 +250,10 @@ def import_bundle(
     require_editor(session, principal)
     raw = file.file.read(MAX_BUNDLE + 1)
     if len(raw) > MAX_BUNDLE:
-        raise HTTPException(413, "Bundle is larger than 200 MB")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Bundle is larger than 200 MB")
     try:
         counts, skipped = load_bundle(session, json.loads(raw), file.filename or "upload")
     except (json.JSONDecodeError, BundleError) as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     session.commit()
     return ImportOut(source=file.filename or "upload", counts=counts, skipped=skipped)

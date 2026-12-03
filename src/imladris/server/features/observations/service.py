@@ -1,5 +1,5 @@
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.codes import next_code
@@ -29,7 +29,9 @@ def check_host(session: Session, incident: Incident, code: str | None) -> None:
         sa.select(Observation).where(*live_observations(incident), Observation.code == code)
     )
     if host is None or host.kind != Kind.HOST:
-        raise HTTPException(422, f"{code} is not a Host in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not a Host in this Incident"
+        )
 
 
 def check_exposure(session: Session, incident: Incident, attrs: object) -> None:
@@ -39,7 +41,10 @@ def check_exposure(session: Session, incident: Incident, attrs: object) -> None:
         sa.select(Observation).where(*live_observations(incident), Observation.code == attrs.target)
     )
     if target is None or target.kind not in (Kind.HOST, Kind.SERVICE):
-        raise HTTPException(422, f"{attrs.target} is not a Host or Service in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{attrs.target} is not a Host or Service in this Incident",
+        )
     if attrs.vulnerability and not session.scalar(
         sa.select(ReferenceItem.id).where(
             ReferenceItem.kind == RefKind.VULNERABILITY,
@@ -48,7 +53,8 @@ def check_exposure(session: Session, incident: Incident, attrs: object) -> None:
         )
     ):
         raise HTTPException(
-            422, f"{attrs.vulnerability} is not in Reference Data; describe the weakness instead"
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{attrs.vulnerability} is not in Reference Data; describe the weakness instead",
         )
 
 
@@ -72,7 +78,9 @@ def record_observation(session: Session, incident: Incident, body: ObservationIn
 def record_relationship(session: Session, incident: Incident, body: RelationshipIn) -> Relationship:
     rtype = RELATIONSHIP_TYPES.get(body.type)
     if rtype is None:
-        raise HTTPException(422, f"Unknown Relationship type {body.type}")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Unknown Relationship type {body.type}"
+        )
     ends = {
         o.code: o
         for o in session.scalars(
@@ -83,13 +91,19 @@ def record_relationship(session: Session, incident: Incident, body: Relationship
     }
     for end in (body.source, body.target):
         if end not in ends:
-            raise HTTPException(422, f"{end} is not an Observation in this Incident")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"{end} is not an Observation in this Incident",
+            )
     source, target = ends[body.source], ends[body.target]
     if source.id == target.id:
-        raise HTTPException(422, "A Relationship needs two different records")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "A Relationship needs two different records"
+        )
     if not rtype.allows(Kind(source.kind), Kind(target.kind)):
         raise HTTPException(
-            422, f"{body.type} cannot join a {source.kind} to a {target.kind}; use related-to"
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{body.type} cannot join a {source.kind} to a {target.kind}; use related-to",
         )
     relationship = Relationship(
         incident_id=incident.id,

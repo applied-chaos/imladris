@@ -2,7 +2,7 @@ import uuid
 from typing import assert_never
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from pydantic import TypeAdapter, ValidationError
 from sqlalchemy.orm import Session
 
@@ -92,7 +92,9 @@ def _choose(field: str, row: MergeFieldOut, choice: Resolution) -> object:
             return row.absorbed
         case Resolution.BOTH:
             if not isinstance(row.survivor, str) or not isinstance(row.absorbed, str):
-                raise HTTPException(422, f"{field} cannot keep both values")
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, f"{field} cannot keep both values"
+                )
             return f"{row.survivor}; {row.absorbed}"
         case unreachable:
             assert_never(unreachable)
@@ -105,10 +107,15 @@ def _resolve(
     conflicts = {f for f, r in rows.items() if r.state is FieldState.CONFLICT}
     unknown = sorted(set(resolutions) - conflicts)
     if unknown:
-        raise HTTPException(422, f"Nothing to resolve for {', '.join(unknown)}")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"Nothing to resolve for {', '.join(unknown)}"
+        )
     unresolved = sorted(conflicts - set(resolutions))
     if unresolved:
-        raise HTTPException(422, f"Choose which value to keep for {', '.join(unresolved)}")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"Choose which value to keep for {', '.join(unresolved)}",
+        )
     merged: dict[str, object] = dict(survivor.attributes)
     for field, row in rows.items():
         match row.state:
@@ -132,7 +139,10 @@ def parse_attributes(kind: Kind, attrs: dict[str, object]) -> ObservationIn:
     try:
         return TypeAdapter(ObservationIn).validate_python({**attrs, "kind": kind})
     except ValidationError as exc:
-        raise HTTPException(422, exc.errors(include_url=False, include_context=False)) from exc
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            exc.errors(include_url=False, include_context=False),
+        ) from exc
 
 
 def apply_attributes(
@@ -148,7 +158,10 @@ def apply_attributes(
 
 def preview_fields(survivor: Observation, absorbed: Observation) -> list[MergeFieldOut]:
     if survivor.kind != absorbed.kind or survivor.id == absorbed.id:
-        raise HTTPException(422, "Only two different Observations of the same kind can merge")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "Only two different Observations of the same kind can merge",
+        )
     return compare(survivor, absorbed)
 
 
@@ -161,7 +174,9 @@ def perform_merge(
 ) -> tuple[ObservationMerge, Relationship]:
     preview_fields(survivor, absorbed)
     if any(c.stance != Stance.SUPPORTS for c in body.citations):
-        raise HTTPException(422, "A duplicate-of Citation must support the claim")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "A duplicate-of Citation must support the claim"
+        )
     return merge_into(session, incident, absorbed, survivor, body.resolutions, body.citations)
 
 
@@ -207,11 +222,13 @@ def merge_into(
 
 def reverse_merge(session: Session, incident: Incident, record: ObservationMerge) -> None:
     if record.reversed_at is not None:
-        raise HTTPException(409, "This Merge has already been reversed")
+        raise HTTPException(status.HTTP_409_CONFLICT, "This Merge has already been reversed")
     survivor = session.get_one(Observation, record.survivor_id)
     absorbed = session.get_one(Observation, record.absorbed_id)
     if survivor.merged_into_id is not None:
-        raise HTTPException(409, "Reverse the later Merge of the surviving record first")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "Reverse the later Merge of the surviving record first"
+        )
 
     pair = MergePair(session, incident, absorbed, survivor)
     for p in reversed(applicable(Kind(absorbed.kind))):

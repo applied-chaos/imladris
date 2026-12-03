@@ -1,7 +1,7 @@
 import uuid
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.codes import next_code
@@ -62,9 +62,13 @@ def cite_target(
         )
         target_type = LinkTarget.FINDING
         if target_id == finding.id:
-            raise HTTPException(422, f"{finding.code} cannot cite itself")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, f"{finding.code} cannot cite itself"
+            )
     if target_id is None:
-        raise HTTPException(422, f"{body.target} is not in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{body.target} is not in this Incident"
+        )
     if session.scalar(
         sa.select(FindingLink.id).where(
             FindingLink.finding_id == finding.id,
@@ -73,7 +77,7 @@ def cite_target(
             FindingLink.deleted_at.is_(None),
         )
     ):
-        raise HTTPException(409, f"{finding.code} already cites {body.target}")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{finding.code} already cites {body.target}")
     link = FindingLink(
         incident_id=incident.id,
         finding_id=finding.id,
