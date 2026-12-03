@@ -20,7 +20,7 @@ from imladris.server.features.findings.support import (
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.observations.schemas import confidence_label
 from imladris.server.features.review import service
-from imladris.server.features.review.kinds import CLAIM_KINDS, Claim, kind_for_code
+from imladris.server.features.review.kinds import CLAIM_KINDS, Claim, kinds_for_code
 from imladris.server.features.review.models import ReviewKind, ReviewState
 from imladris.server.features.review.schemas import (
     AgentCount,
@@ -118,11 +118,11 @@ def review_queue(
 
 
 def _claim(session: Session, access: IncidentAccess, code: str) -> Claim:
-    kind = kind_for_code(code)
-    found = kind.load(session, access.incident, code) if kind else []
-    if not found:
-        raise HTTPException(404, "Claim not found")
-    return found[0]
+    for kind in kinds_for_code(code):
+        found = kind.load(session, access.incident, code)
+        if found:
+            return found[0]
+    raise HTTPException(404, "Claim not found")
 
 
 def _detail(session: Session, access: IncidentAccess, claim: Claim) -> ClaimDetail:

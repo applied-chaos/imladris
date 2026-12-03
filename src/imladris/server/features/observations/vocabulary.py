@@ -51,6 +51,31 @@ _TYPES = [
     ),
     RelationshipType("found-on", "A File was found on a Host", frozenset({(Kind.FILE, Kind.HOST)})),
     RelationshipType(
+        "owns",
+        "An Identity owns a User Account",
+        frozenset({(Kind.IDENTITY, Kind.USER_ACCOUNT)}),
+    ),
+    RelationshipType(
+        "logged-on-to",
+        "A User Account had a session on a Host",
+        frozenset({(Kind.USER_ACCOUNT, Kind.HOST)}),
+    ),
+    RelationshipType(
+        "authenticated-as",
+        "An IP Address or Host authenticated as a User Account",
+        frozenset({(Kind.IP_ADDRESS, Kind.USER_ACCOUNT), (Kind.HOST, Kind.USER_ACCOUNT)}),
+    ),
+    RelationshipType(
+        "member-of",
+        "A User Account belongs to a group account, or an IP Address to a Network",
+        frozenset({(Kind.USER_ACCOUNT, Kind.USER_ACCOUNT), (Kind.IP_ADDRESS, Kind.NETWORK)}),
+    ),
+    RelationshipType(
+        "affects",
+        "An Exposure affects a Host or Service",
+        frozenset({(Kind.EXPOSURE, Kind.HOST), (Kind.EXPOSURE, Kind.SERVICE)}),
+    ),
+    RelationshipType(
         "derived-from", "One record was derived from another of the same kind (STIX)", _same_kind()
     ),
     RelationshipType(

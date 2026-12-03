@@ -6,7 +6,9 @@ from typing import Any
 import pytest
 from agents_support import as_agent, issue_token
 from events_support import event, evidence, host, skew
+from observations_support import create
 from pypdf import PdfReader
+from reference_data_support import load_patterns
 from support import Api
 
 
@@ -14,6 +16,8 @@ from support import Api
 def world(api: Api, incident: str) -> dict[str, str]:
     ho1 = host(api, incident, "fs-fin-01")
     ho2 = host(api, incident, "dc-01")
+    create(api, incident, {"kind": "threat_actor", "name": "Unidentified Threat Actor"})
+    load_patterns(api, "T1021.001")
     ev = evidence(api, incident)
     skew(api, incident, ho1, 192, ev)
     event(

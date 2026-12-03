@@ -39,6 +39,7 @@ from imladris.server.features.events.schemas import (
     normalise_columns,
 )
 from imladris.server.features.events.service import (
+    _event_links,
     build_timeline,
     citation_views,
     event_views,
@@ -53,6 +54,7 @@ from imladris.server.features.findings.models import Finding, FindingLink, LinkT
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.audit_masks import audit_mask
+from imladris.server.features.reference_data.links import remove_link
 from imladris.server.features.review.models import ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["events"])
@@ -204,6 +206,8 @@ def delete_event(event_code: EventPath, access: AsAnalyst, session: DbSession) -
     citing = _citing_findings(session, event)
     if citing:
         raise HTTPException(409, f"Cited by {', '.join(citing)}; remove those Citations first")
+    for link, _ in _event_links(session, event):
+        remove_link(session, link)
     event.soft_delete()
     session.commit()
 

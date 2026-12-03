@@ -68,6 +68,7 @@ class EvidenceOut(BaseModel):
     redacted_from: str | None
     redacted_copies: list[str]
     custody_entries: int
+    cited_by: int = Field(description="Live Citations of this item by claims in the Incident")
     restricted: bool
     named_members: list[str] = Field(description="Empty unless the item is restricted")
 
@@ -86,6 +87,7 @@ class RestrictedEvidenceOut(BaseModel):
     redacted_from: str | None
     redacted_copies: list[str]
     custody_entries: int
+    cited_by: int = Field(description="Live Citations of this item by claims in the Incident")
     leads: list[str] = Field(description="Leads of the Incident, who can grant access")
     named_members: list[str] = Field(description="Filled in only for a Lead, who manages access")
 

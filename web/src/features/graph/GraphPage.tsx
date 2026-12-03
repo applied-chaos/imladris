@@ -23,6 +23,10 @@ const KEY_KINDS = [
   { kind: "network", shape: "n-network" },
   { kind: "service", shape: "n-ip" },
   { kind: "file", shape: "n-file" },
+  { kind: "user_account", shape: "n-user-account" },
+  { kind: "identity", shape: "n-identity" },
+  { kind: "threat_actor", shape: "n-threat-actor" },
+  { kind: "exposure", shape: "n-exposure" },
 ] as const;
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
@@ -51,6 +55,7 @@ export function GraphPage() {
   const [to, setTo] = useState(100);
   const [arrangement, setArrangement] = useState<LayoutName>("force");
   const [zoom, setZoom] = useState(1);
+  const [showVerdicts, setShowVerdicts] = useState(true);
   const [edgeCode, setEdgeCode] = useState<string | null>(null);
   const [nodeCode, setNodeCode] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
@@ -107,6 +112,9 @@ export function GraphPage() {
     apply();
     setEdgeCode(null);
   };
+  const verdicts = graph.nodes.flatMap((n) =>
+    n.verdicts.map((v) => ({ ...v, observation: n.code })),
+  );
   const description = `Relationship graph for ${incident.code}: ${graph.nodes.length} Observations and ${graph.edges.length} Relationships around ${graph.root}.`;
 
   const aside = (
@@ -250,6 +258,58 @@ export function GraphPage() {
           </p>
         </section>
       )}
+      {showVerdicts && (
+        <section className="section" aria-labelledby="vv-h">
+          <div className="section-head">
+            <h2 id="vv-h">Verdicts in view</h2>
+            <span className="muted" style={{ marginLeft: "auto" }}>
+              {verdicts.length}
+            </span>
+          </div>
+          {verdicts.length === 0 ? (
+            <p className="muted">No Verdicts on these Observations.</p>
+          ) : (
+            <ul className="rel">
+              {verdicts.map((v) => (
+                <li key={v.code} className={v.review_state === "proposed" ? "is-proposed" : ""}>
+                  <div className="line">
+                    <span className="code">{v.observation}</span>
+                    <span
+                      className={`mark mark--${v.review_state === "proposed" ? "proposed" : v.verdict === "malicious" ? "refuted" : "supported"}`}
+                    >
+                      <Icon name="i-warn" />
+                      {v.verdict}
+                    </span>
+                    <span
+                      className={
+                        v.review_state === "accepted"
+                          ? "review"
+                          : `review review--${v.review_state}`
+                      }
+                    >
+                      {v.review_state}
+                    </span>
+                    {v.confidence_label && (
+                      <span className="confidence" data-level={v.confidence_label}>
+                        <i aria-hidden="true">
+                          <b />
+                        </i>
+                        {v.confidence_label}
+                      </span>
+                    )}
+                  </div>
+                  {v.created_by_agent && (
+                    <span className="muted">
+                      <Icon name="i-agent" style={{ width: 12, height: 12, verticalAlign: -2 }} />{" "}
+                      {v.created_by}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <section className="section" aria-labelledby="key-h">
         <div className="section-head">
           <h2 id="key-h">Key</h2>
@@ -315,6 +375,15 @@ export function GraphPage() {
               ))}
             </select>
           </div>
+          <button
+            className="chip"
+            type="button"
+            aria-pressed={showVerdicts}
+            onClick={() => setShowVerdicts(!showVerdicts)}
+          >
+            <Icon name="i-check" style={{ width: 12, height: 12 }} />
+            Show Verdicts
+          </button>
           <div className="grp" role="group" aria-label="Review State">
             <span className="label">Review State</span>
             <button
@@ -403,6 +472,7 @@ export function GraphPage() {
           selectedEdge={edgeCode}
           selectedNode={nodeCode}
           zoom={zoom}
+          showVerdicts={showVerdicts}
           description={description}
           onEdge={(code) => setEdgeCode(code === edgeCode ? null : code)}
           onNode={(code) => setNodeCode(code === nodeCode ? null : code)}

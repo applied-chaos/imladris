@@ -8,6 +8,7 @@ from typing import Annotated, Literal
 from pydantic import (
     AwareDatetime,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     Field,
     StringConstraints,
@@ -38,6 +39,44 @@ class HostType(StrEnum):
 class Protocol(StrEnum):
     TCP = "tcp"
     UDP = "udp"
+
+
+class IdentityClass(StrEnum):
+    INDIVIDUAL = "individual"
+    GROUP = "group"
+    SYSTEM = "system"
+    ORGANIZATION = "organization"
+    CLASS = "class"
+    UNSPECIFIED = "unspecified"
+
+
+class ThreatActorType(StrEnum):
+    ACTIVIST = "activist"
+    COMPETITOR = "competitor"
+    CRIME_SYNDICATE = "crime-syndicate"
+    CRIMINAL = "criminal"
+    HACKER = "hacker"
+    INSIDER_ACCIDENTAL = "insider-accidental"
+    INSIDER_DISGRUNTLED = "insider-disgruntled"
+    NATION_STATE = "nation-state"
+    SENSATIONALIST = "sensationalist"
+    SPY = "spy"
+    TERRORIST = "terrorist"
+    UNKNOWN = "unknown"
+
+
+class ExposureStatus(StrEnum):
+    SUSPECTED = "suspected"
+    CONFIRMED = "confirmed"
+    EXPLOITED = "exploited"
+    REMEDIATED = "remediated"
+
+
+CveId = Annotated[
+    str,
+    BeforeValidator(lambda v: v.strip().upper() if isinstance(v, str) else v),
+    StringConstraints(pattern=r"^CVE-\d{4}-\d{4,}$"),
+]
 
 
 class _Attrs(BaseModel):
@@ -162,8 +201,91 @@ class FileAttrs(_Attrs):
         return self.name or self.path.replace("\\", "/").rsplit("/", 1)[-1] or str(self.sha256)
 
 
+class UserAccountAttrs(_Attrs):
+    kind: Literal[Kind.USER_ACCOUNT] = Kind.USER_ACCOUNT
+    account_type: Text = Field(
+        description="STIX account-type-ov value, for example windows-domain, unix, ssh"
+    )
+    login: Text
+
+    def natural_key(self) -> str:
+        return f"{self.account_type.lower()}|{self.login.lower()}"
+
+    def display(self) -> str:
+        return self.login
+
+
+class IdentityAttrs(_Attrs):
+    kind: Literal[Kind.IDENTITY] = Kind.IDENTITY
+    name: Text
+    identity_class: IdentityClass = IdentityClass.UNSPECIFIED
+
+    def natural_key(self) -> str:
+        return f"{self.identity_class}|{self.name.lower()}"
+
+    def display(self) -> str:
+        return self.name
+
+
+class ThreatActorAttrs(_Attrs):
+    kind: Literal[Kind.THREAT_ACTOR] = Kind.THREAT_ACTOR
+    name: Text
+    threat_actor_types: list[ThreatActorType] = []
+
+    @field_validator("threat_actor_types")
+    @classmethod
+    def _unique(cls, v: list[ThreatActorType]) -> list[ThreatActorType]:
+        return list(dict.fromkeys(v))
+
+    def natural_key(self) -> str:
+        return self.name.lower()
+
+    def display(self) -> str:
+        return self.name
+
+
+class ExposureAttrs(_Attrs):
+    kind: Literal[Kind.EXPOSURE] = Kind.EXPOSURE
+    target: ObservationCode = Field(description="Code of the Host or Service that is affected")
+    vulnerability: CveId | None = Field(
+        default=None, description="CVE id of a Vulnerability in Reference Data"
+    )
+    weakness: str = Field(
+        default="",
+        max_length=5000,
+        description="A weakness described in the Analyst's own words, instead of a Vulnerability",
+    )
+    status: ExposureStatus = ExposureStatus.SUSPECTED
+    confidence: int | None = Field(default=None, ge=0, le=100, description="STIX 0-100")
+
+    @model_validator(mode="after")
+    def _one_weakness(self) -> "ExposureAttrs":
+        self.weakness = self.weakness.strip()
+        if bool(self.vulnerability) == bool(self.weakness):
+            raise ValueError("Give either a Vulnerability or a described weakness, not both")
+        return self
+
+    def natural_key(self) -> str:
+        weak = self.vulnerability or f"weakness:{' '.join(self.weakness.lower().split())}"
+        return f"{self.target}|{weak}"
+
+    def display(self) -> str:
+        what = self.vulnerability or self.weakness
+        what = what if len(what) <= 80 else what[:79] + "…"
+        return f"{what} on {self.target}"
+
+
 ObservationIn = Annotated[
-    HostAttrs | IpAddressAttrs | DomainNameAttrs | NetworkAttrs | ServiceAttrs | FileAttrs,
+    HostAttrs
+    | IpAddressAttrs
+    | DomainNameAttrs
+    | NetworkAttrs
+    | ServiceAttrs
+    | FileAttrs
+    | UserAccountAttrs
+    | IdentityAttrs
+    | ThreatActorAttrs
+    | ExposureAttrs,
     Field(discriminator="kind"),
 ]
 
@@ -174,6 +296,10 @@ KIND_MODELS: dict[Kind, type[_Attrs]] = {
     Kind.NETWORK: NetworkAttrs,
     Kind.SERVICE: ServiceAttrs,
     Kind.FILE: FileAttrs,
+    Kind.USER_ACCOUNT: UserAccountAttrs,
+    Kind.IDENTITY: IdentityAttrs,
+    Kind.THREAT_ACTOR: ThreatActorAttrs,
+    Kind.EXPOSURE: ExposureAttrs,
 }
 
 
@@ -199,9 +325,18 @@ class ObservationPatch(BaseModel):
     sha1: str | None = None
     md5: str | None = None
     size_bytes: int | None = None
+    account_type: str | None = None
+    login: str | None = None
+    identity_class: IdentityClass | None = None
+    threat_actor_types: list[ThreatActorType] | None = None
+    target: ObservationCode | None = None
+    vulnerability: str | None = None
+    weakness: str | None = None
+    status: ExposureStatus | None = None
+    confidence: int | None = None
 
 
-Attributes = dict[str, str | int | None]
+Attributes = dict[str, str | int | list[str] | None]
 
 
 class ObservationOut(BaseModel):
@@ -287,6 +422,7 @@ class RelationshipOut(BaseModel):
 class ObservationDetail(ObservationOut):
     outgoing: list[RelationshipOut]
     incoming: list[RelationshipOut]
+    citations: list[CitationOut] = Field(description="Evidence cited for the Observation itself")
 
 
 class Resolution(StrEnum):
@@ -314,8 +450,8 @@ class MergeIn(BaseModel):
 
 class MergeFieldOut(BaseModel):
     field: str
-    survivor: str | int | None
-    absorbed: str | int | None
+    survivor: str | int | list[str] | None
+    absorbed: str | int | list[str] | None
     state: FieldState
 
 

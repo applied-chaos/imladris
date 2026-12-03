@@ -8,6 +8,17 @@ from imladris.server.features.citations.models import Stance
 from imladris.server.features.observations.models import Kind
 from imladris.server.features.observations.schemas import Confidence
 from imladris.server.features.review.models import ReviewState
+from imladris.server.features.verdicts.models import VerdictValue
+
+
+class GraphVerdict(BaseModel):
+    code: str
+    verdict: VerdictValue
+    review_state: ReviewState
+    confidence: int | None
+    confidence_label: Confidence | None
+    created_by: str
+    created_by_agent: bool
 
 
 class ReviewFilter(StrEnum):
@@ -21,6 +32,7 @@ class GraphNode(BaseModel):
     name: str
     depth: int = Field(description="Hops from the root; 0 is the root")
     hidden_neighbours: int = Field(description="Neighbours (after filters) not in the view")
+    verdicts: list[GraphVerdict] = Field(default=[], description="Live Verdicts on the Observation")
 
 
 class GraphCitation(BaseModel):

@@ -1,5 +1,7 @@
 from agents_support import as_agent, issue_token
 from events_support import event, evidence, host, skew
+from observations_support import create
+from reference_data_support import load_patterns
 from support import Api
 
 
@@ -66,6 +68,8 @@ def test_agent_event_is_reviewed_in_the_queue_and_leaves_the_event_page(
 
 def test_links_citations_and_uncited_flag(api: Api, incident: str) -> None:
     ho = host(api, incident)
+    create(api, incident, {"kind": "threat_actor", "name": "Unidentified Threat Actor"})
+    load_patterns(api, "T1021.001")
     ev = evidence(api, incident)
     cited = event(
         api,
@@ -160,3 +164,39 @@ def test_audit_log_hides_restricted_excerpts_from_others(api: Api, incident: str
     assert "AUDIT-SECRET" in api.as_("m.arden").get(url).text
     assert "AUDIT-SECRET" not in api.as_("j.okafor").get(url).text
     assert "AUDIT-SECRET" not in api.as_("r.lindqvist").get(url).text
+
+
+def test_threat_actors_and_attack_patterns_are_real_references(api: Api, incident: str) -> None:
+    ho = host(api, incident)
+    create(api, incident, {"kind": "threat_actor", "name": "Unidentified Threat Actor"})
+    load_patterns(api, "T1021.001")
+    base = f"/api/incidents/{incident}"
+    unknown = api.as_("m.arden").post(
+        f"{base}/events",
+        json={
+            "description": "x",
+            "time": "2026-11-28T02:25:48Z",
+            "attack_patterns": ["T9999"],
+        },
+    )
+    assert unknown.status_code == 422
+    not_actor = api.as_("m.arden").post(
+        f"{base}/events",
+        json={"description": "x", "time": "2026-11-28T02:25:48Z", "threat_actors": [ho]},
+    )
+    assert not_actor.status_code == 422
+
+    made = event(
+        api, incident, observations=[ho], threat_actors=["TA-001"], attack_patterns=["T1021.001"]
+    )
+    assert made["threat_actors"] == ["TA-001"]
+    links = (
+        api.as_("m.arden").get(f"{base}/reference-links", params={"source": made["code"]}).json()
+    )
+    assert [(x["type"], x["reference"]["external_id"], x["source_type"]) for x in links] == [
+        ("uses", "T1021.001", "event")
+    ]
+    ta_links = api.as_("m.arden").get(f"{base}/observations/TA-001/merges")
+    assert ta_links.status_code == 200
+    assert api.as_("m.arden").delete(f"{base}/events/{made['code']}").status_code == 204
+    assert api.as_("m.arden").get(f"{base}/reference-links").json() == []

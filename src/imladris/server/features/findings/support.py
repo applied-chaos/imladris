@@ -28,7 +28,9 @@ from imladris.server.features.findings.schemas import (
 )
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation, Relationship
+from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink
 from imladris.server.features.review.models import ReviewState
+from imladris.server.features.verdicts.models import Verdict
 
 KIND_OF: dict[LinkTarget, Kind] = {
     LinkTarget.RELATIONSHIP: "relationship",
@@ -229,6 +231,22 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
         codes[("event", ev.id)] = ev.code
         labels[("event", ev.id)] = ev.description
         authors[("event", ev.id)] = ev.created_by
+    for v, name in session.execute(
+        sa.select(Verdict, Observation.name)
+        .join(Observation, Observation.id == Verdict.observation_id)
+        .where(Verdict.incident_id == incident.id, Verdict.deleted_at.is_(None))
+    ):
+        codes[("verdict", v.id)] = v.code
+        labels[("verdict", v.id)] = f"{name} is {v.verdict}"
+        authors[("verdict", v.id)] = v.created_by
+    for link, ref_name in session.execute(
+        sa.select(ReferenceLink, ReferenceItem.name)
+        .join(ReferenceItem, ReferenceItem.id == ReferenceLink.reference_id)
+        .where(ReferenceLink.incident_id == incident.id, ReferenceLink.deleted_at.is_(None))
+    ):
+        codes[("reference_link", link.id)] = link.code
+        labels[("reference_link", link.id)] = f"{link.type} {ref_name}"
+        authors[("reference_link", link.id)] = link.created_by
     for e in session.execute(
         sa.select(Evidence.id, Evidence.code, Evidence.title).where(
             Evidence.incident_id == incident.id, Evidence.deleted_at.is_(None)
@@ -240,7 +258,15 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
     for c in session.scalars(
         sa.select(Citation).where(
             Citation.incident_id == incident.id,
-            Citation.claim_type.in_([ClaimType.FINDING, ClaimType.RELATIONSHIP, ClaimType.EVENT]),
+            Citation.claim_type.in_(
+                [
+                    ClaimType.FINDING,
+                    ClaimType.RELATIONSHIP,
+                    ClaimType.EVENT,
+                    ClaimType.VERDICT,
+                    ClaimType.REFERENCE_LINK,
+                ]
+            ),
             Citation.deleted_at.is_(None),
         )
     ):

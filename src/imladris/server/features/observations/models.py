@@ -18,6 +18,10 @@ class Kind(enum.StrEnum):
     NETWORK = "network"
     SERVICE = "service"
     FILE = "file"
+    USER_ACCOUNT = "user_account"
+    IDENTITY = "identity"
+    THREAT_ACTOR = "threat_actor"
+    EXPOSURE = "exposure"
 
 
 CODE_PREFIX: dict[Kind, str] = {
@@ -27,6 +31,10 @@ CODE_PREFIX: dict[Kind, str] = {
     Kind.NETWORK: "NW",
     Kind.SERVICE: "SV",
     Kind.FILE: "FI",
+    Kind.USER_ACCOUNT: "UA",
+    Kind.IDENTITY: "ID",
+    Kind.THREAT_ACTOR: "TA",
+    Kind.EXPOSURE: "EX",
 }
 
 

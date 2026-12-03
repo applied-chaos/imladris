@@ -13,7 +13,7 @@ from imladris.server.features.review.models import ReviewState
 FindingRef = Annotated[str, StringConstraints(pattern=r"^FD-\d+$")]
 CitationTarget = Annotated[str, StringConstraints(pattern=r"^(EVT|EV|RL|FD)-\d+$")]
 
-Kind = Literal["evidence", "relationship", "finding", "event"]
+Kind = Literal["evidence", "relationship", "finding", "event", "verdict", "reference_link"]
 
 
 class SupportState(StrEnum):

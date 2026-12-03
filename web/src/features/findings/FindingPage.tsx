@@ -9,15 +9,19 @@ import { useCurrentIncident } from "../incidents/IncidentLayout";
 import {
   type FindingCitationOut,
   type FindingDetail,
+  useAttackLinks,
+  useAttackPatternSearch,
   useCite,
   useEditFinding,
   useEventChoices,
   useFinding,
   useFindings,
+  useLinkAttackPattern,
   useRejectFinding,
   useRelationships,
   useReliance,
   useUncite,
+  useUnlinkAttackPattern,
 } from "./api";
 import {
   CONFIDENCE_CHOICES,
@@ -256,6 +260,110 @@ function CitationRows(props: {
         </p>
       )}
     </>
+  );
+}
+
+function AttackPatterns(props: { code: string; finding: string; canEdit: boolean }) {
+  const { data: links = [] } = useAttackLinks(props.code, props.finding);
+  const link = useLinkAttackPattern(props.code, props.finding);
+  const unlink = useUnlinkAttackPattern(props.code, props.finding);
+  const [q, setQ] = useState("");
+  const { data: found } = useAttackPatternSearch(q);
+  const linked = new Set(links.map((l) => l.reference.code));
+  const choices = (found?.items ?? []).filter((i) => !linked.has(i.code));
+
+  return (
+    <section className="section" aria-labelledby="ap-h">
+      <div className="section-head">
+        <h2 id="ap-h">Attack Patterns</h2>
+        <span className="muted mono">{links.length}</span>
+      </div>
+      {links.length === 0 ? (
+        <p className="muted">No Attack Pattern linked. A link says this Finding `uses` it.</p>
+      ) : (
+        <table className="table" aria-label="Attack Patterns">
+          <thead>
+            <tr>
+              <th scope="col">ATT&CK id</th>
+              <th scope="col">Name</th>
+              <th scope="col">Review State</th>
+              <th scope="col">
+                <span className="sr">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {links.map((l) => (
+              <tr key={l.code}>
+                <td className="code">{l.reference.external_id ?? l.reference.code}</td>
+                <td>{l.reference.name}</td>
+                <td>
+                  <span
+                    className={
+                      l.review_state === "accepted" ? "review" : `review review--${l.review_state}`
+                    }
+                  >
+                    {l.review_state}
+                  </span>
+                </td>
+                <td>
+                  {props.canEdit && (
+                    <button
+                      className="btn btn--sm"
+                      type="button"
+                      aria-label={`Remove ${l.reference.name}`}
+                      disabled={unlink.isPending}
+                      onClick={() => unlink.mutate(l.code)}
+                    >
+                      Remove
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {props.canEdit && (
+        <div className="field">
+          <label htmlFor="ap-q">Link an Attack Pattern</label>
+          <input
+            className="input"
+            id="ap-q"
+            type="search"
+            placeholder="Name or ATT&CK id, for example T1110.003"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+          {choices.length > 0 && (
+            <ul className="refs">
+              {choices.map((i) => (
+                <li key={i.code}>
+                  <span className="code">{i.external_id}</span>
+                  <span>{i.name}</span>
+                  <button
+                    className="btn btn--sm"
+                    type="button"
+                    disabled={link.isPending}
+                    onClick={async () => {
+                      await link.mutateAsync(i.code);
+                      setQ("");
+                    }}
+                  >
+                    Link {i.external_id}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {link.error && (
+            <span className="error" role="alert">
+              {link.error.message}
+            </span>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -819,6 +927,8 @@ export function FindingPage() {
         {tab === "cited-by" && <CitedByTab detail={detail} code={incident.code} />}
         {tab === "history" && <HistoryTab detail={detail} />}
       </section>
+
+      <AttackPatterns code={incident.code} finding={detail.code} canEdit={canEdit} />
       <RejectPanel detail={detail} code={incident.code} canEdit={canEdit} reasonRef={reasonRef} />
     </Work>
   );

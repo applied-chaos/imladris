@@ -61,13 +61,14 @@ describe("SCR-EV-LIST Evidence list", () => {
       "e83b17…6a40",
       "2026-11-30 19:45 UTC",
       "m.arden",
+      "0",
       "supersedes EV-017",
     ]);
-    expect(within(first?.[7] as HTMLElement).getByRole("link", { name: "EV-017" })).toHaveAttribute(
+    expect(within(first?.[8] as HTMLElement).getByRole("link", { name: "EV-017" })).toHaveAttribute(
       "href",
       "/incidents/INC-0031/evidence/EV-017",
     );
-    expect(second?.[7]?.textContent).toBe("superseded by EV-031");
+    expect(second?.[8]?.textContent).toBe("superseded by EV-031");
     expect(screen.getByRole("link", { name: "fs-fin-01 Sysmon EVTX export" })).toHaveAttribute(
       "href",
       "/incidents/INC-0031/evidence/EV-031",
@@ -169,5 +170,21 @@ describe("SCR-EV-LIST Restricted items", () => {
 
     expect(bodyRows()).toHaveLength(2);
     expect(screen.queryByRole("link", { name: "Screenshot, redacted copy" })).toBeNull();
+  });
+});
+
+describe("SCR-EV-LIST Cited by column", () => {
+  it("shows how many claims cite each item, Restricted items included", async () => {
+    serve("analyst", [
+      evidence({ cited_by: 3 }),
+      restrictedEvidence({ code: "EV-027", cited_by: 2 }),
+    ]);
+    renderAt("/incidents/INC-0031/evidence");
+
+    await screen.findByRole("columnheader", { name: "Cited by" });
+    const rows = screen.getAllByRole("row").slice(1);
+    const cited = (r: HTMLElement) => within(r).getAllByRole("cell")[7];
+    expect(cited(rows[0] as HTMLElement)).toHaveTextContent("3");
+    expect(cited(rows[1] as HTMLElement)).toHaveTextContent("2");
   });
 });

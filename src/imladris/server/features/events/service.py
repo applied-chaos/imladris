@@ -14,7 +14,6 @@ from imladris.server.features.events.models import (
     ClockSkew,
     Event,
     EventLink,
-    RefType,
 )
 from imladris.server.features.events.schemas import (
     COLUMNS,
@@ -32,6 +31,16 @@ from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import IncidentAccess
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation
+from imladris.server.features.reference_data.links import add_link, remove_link
+from imladris.server.features.reference_data.models import (
+    LinkType,
+    ReferenceItem,
+    ReferenceLink,
+    RefKind,
+    SourceType,
+)
+from imladris.server.features.reference_data.service import find_item
+from imladris.server.features.reference_data.sources import NAMERS, SOURCES, Source, SourceName
 from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 
@@ -68,6 +77,35 @@ def observation_by_code(session: Session, incident: Incident, code: str) -> Obse
     return found
 
 
+def _wanted_observations(
+    session: Session,
+    incident: Incident,
+    observations: Sequence[str] | None,
+    threat_actors: Sequence[str] | None,
+    current: dict[uuid.UUID, Observation],
+) -> set[uuid.UUID]:
+    """Observation ids the Event should link to; a list left as None keeps its current links."""
+    keep_plain = {i for i, o in current.items() if o.kind != "threat_actor"}
+    keep_actors = {i for i, o in current.items() if o.kind == "threat_actor"}
+    plain = (
+        {observation_by_code(session, incident, c).id for c in dict.fromkeys(observations)}
+        if observations is not None
+        else keep_plain
+    )
+    actors: set[uuid.UUID] = set()
+    if threat_actors is not None:
+        for code in dict.fromkeys(threat_actors):
+            found = observation_by_code(session, incident, code)
+            if found.kind != "threat_actor":
+                raise HTTPException(422, f"{code} is not a Threat Actor")
+            actors.add(found.id)
+    else:
+        actors = keep_actors
+    if observations is not None and threat_actors is None:
+        actors |= {i for i in plain if i in keep_actors}
+    return plain | actors
+
+
 def sync_links(
     session: Session,
     incident: Incident,
@@ -81,32 +119,57 @@ def sync_links(
     live = session.scalars(
         sa.select(EventLink).where(EventLink.event_id == event.id, EventLink.deleted_at.is_(None))
     ).all()
-    if observations is not None:
-        wanted = {observation_by_code(session, incident, c).id for c in dict.fromkeys(observations)}
-        have = {link.observation_id: link for link in live if link.observation_id}
+    have = {link.observation_id: link for link in live}
+    current = {
+        o.id: o for o in session.scalars(sa.select(Observation).where(Observation.id.in_(have)))
+    }
+    if observations is not None or threat_actors is not None:
+        wanted = _wanted_observations(session, incident, observations, threat_actors, current)
         for oid, link in have.items():
             if oid not in wanted:
                 link.soft_delete()
         for oid in wanted - have.keys():
             session.add(EventLink(incident_id=incident.id, event_id=event.id, observation_id=oid))
-    for ref_type, refs in (
-        (RefType.THREAT_ACTOR, threat_actors),
-        (RefType.ATTACK_PATTERN, attack_patterns),
-    ):
-        if refs is None:
-            continue
-        wanted_refs = set(dict.fromkeys(refs))
-        have_refs = {link.ref_code: link for link in live if link.ref_type == ref_type}
-        for ref, link in have_refs.items():
-            if ref not in wanted_refs:
-                link.soft_delete()
-        for ref in sorted(wanted_refs - have_refs.keys()):
-            session.add(
-                EventLink(
-                    incident_id=incident.id, event_id=event.id, ref_type=ref_type, ref_code=ref
-                )
-            )
+    if attack_patterns is not None:
+        _sync_attack_patterns(session, incident, event, attack_patterns)
     session.flush()
+
+
+def _event_links(session: Session, event: Event) -> list[tuple[ReferenceLink, str]]:
+    return [
+        (link, ext or "")
+        for link, ext in session.execute(
+            sa.select(ReferenceLink, ReferenceItem.external_id)
+            .join(ReferenceItem, ReferenceItem.id == ReferenceLink.reference_id)
+            .where(
+                ReferenceLink.source_type == SourceType.EVENT,
+                ReferenceLink.source_id == event.id,
+                ReferenceLink.type == LinkType.USES,
+                ReferenceLink.deleted_at.is_(None),
+            )
+            .order_by(ReferenceLink.code)
+        )
+    ]
+
+
+def _sync_attack_patterns(
+    session: Session, incident: Incident, event: Event, patterns: Sequence[str]
+) -> None:
+    items: dict[str, ReferenceItem] = {}
+    for ref in dict.fromkeys(patterns):
+        try:
+            item = find_item(session, ref, kind=RefKind.ATTACK_PATTERN)
+        except HTTPException:
+            raise HTTPException(422, f"{ref} is not an Attack Pattern in Reference Data") from None
+        items[item.external_id or item.code] = item
+    have = {ext: link for link, ext in _event_links(session, event)}
+    for ext, link in have.items():
+        if ext not in items:
+            remove_link(session, link)
+    source = Source(SourceType.EVENT, event.id, event.code, event.description)
+    for ext, item in items.items():
+        if ext not in have:
+            add_link(session, incident, source, LinkType.USES, item)
 
 
 def skews(session: Session, incident: Incident) -> dict[uuid.UUID, SkewOut]:
@@ -132,8 +195,26 @@ def skews(session: Session, incident: Incident) -> dict[uuid.UUID, SkewOut]:
     }
 
 
-def _refs(pairs: list[tuple[EventLink, Observation | None]], ref_type: RefType) -> list[str]:
-    return [link.ref_code for link, _ in pairs if link.ref_type == ref_type and link.ref_code]
+def _event_resolver(session: Session, incident: Incident, code: str) -> Source | None:
+    found = session.scalar(
+        sa.select(Event).where(
+            Event.incident_id == incident.id, Event.code == code, Event.deleted_at.is_(None)
+        )
+    )
+    return (
+        None if found is None else Source(SourceType.EVENT, found.id, found.code, found.description)
+    )
+
+
+def _event_names(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, SourceName]:
+    rows = session.execute(
+        sa.select(Event.id, Event.code, Event.description).where(Event.id.in_(ids))
+    )
+    return {i: SourceName(code, text) for i, code, text in rows}
+
+
+SOURCES[SourceType.EVENT] = _event_resolver
+NAMERS[SourceType.EVENT] = _event_names
 
 
 def event_views(session: Session, incident: Incident, events: Sequence[Event]) -> list[EventOut]:
@@ -184,6 +265,19 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
         )
     )
     skew_by_host = skews(session, incident)
+    patterns: dict[uuid.UUID, list[tuple[ReferenceLink, str]]] = defaultdict(list)
+    for ref_link, ext in session.execute(
+        sa.select(ReferenceLink, ReferenceItem.external_id)
+        .join(ReferenceItem, ReferenceItem.id == ReferenceLink.reference_id)
+        .where(
+            ReferenceLink.source_type == SourceType.EVENT,
+            ReferenceLink.source_id.in_(ids),
+            ReferenceLink.type == LinkType.USES,
+            ReferenceLink.deleted_at.is_(None),
+        )
+        .order_by(ReferenceLink.code)
+    ):
+        patterns[ref_link.source_id].append((ref_link, ext or ""))
     out: list[EventOut] = []
     for e in events:
         pairs = links[e.id]
@@ -208,8 +302,8 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
                 hosts=hosts,
                 user_accounts=[r for r in refs if r.kind == "user_account"],
                 observations=refs,
-                threat_actors=_refs(pairs, RefType.THREAT_ACTOR),
-                attack_patterns=_refs(pairs, RefType.ATTACK_PATTERN),
+                threat_actors=[o.code for o in linked if o.kind == "threat_actor"],
+                attack_patterns=[ext for _, ext in patterns.get(e.id, [])],
                 author=authors[e.created_by],
                 recorded_at=e.recorded_at,
                 citation_count=n,

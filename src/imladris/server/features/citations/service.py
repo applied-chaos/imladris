@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from imladris.server.auth import Principal
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
-from imladris.server.features.evidence.models import Evidence
+from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
 from imladris.server.features.incidents.models import Incident
 
 
@@ -41,14 +41,32 @@ def add_citation(
     return citation
 
 
+def hidden_evidence(session: Session, viewer: Principal) -> set[uuid.UUID]:
+    """Restricted Evidence the viewer is not named on."""
+    named: dict[uuid.UUID, set[uuid.UUID]] = {}
+    for evidence_id, principal_id in session.execute(
+        sa.select(EvidenceNamedMember.evidence_id, EvidenceNamedMember.principal_id).where(
+            EvidenceNamedMember.deleted_at.is_(None)
+        )
+    ):
+        named.setdefault(evidence_id, set()).add(principal_id)
+    return {e for e, who in named.items() if viewer.id not in who}
+
+
 def citations_for(
-    session: Session, claim_type: ClaimType, claim_ids: Collection[uuid.UUID]
+    session: Session,
+    claim_type: ClaimType,
+    claim_ids: Collection[uuid.UUID],
+    *,
+    viewer: Principal | None = None,
 ) -> dict[uuid.UUID, list[CitationOut]]:
-    """Live Citations per claim, oldest first."""
+    """Live Citations per claim, oldest first. With a `viewer`, Restricted Evidence they are
+    not named on shows its code only (#14)."""
+    hidden = hidden_evidence(session, viewer) if viewer is not None else set()
 
     out: dict[uuid.UUID, list[CitationOut]] = {i: [] for i in claim_ids}
     rows = session.execute(
-        sa.select(Citation, Evidence.code, Evidence.title, Principal.username)
+        sa.select(Citation, Evidence.code, Evidence.title, Principal.username, Evidence.id)
         .join(Evidence, Evidence.id == Citation.evidence_id)
         .join(Principal, Principal.id == Citation.created_by)
         .where(
@@ -58,17 +76,19 @@ def citations_for(
         )
         .order_by(Citation.created_at, Citation.id)
     )
-    for c, code, title, username in rows:
+    for c, code, title, username, evidence_id in rows:
+        restricted = evidence_id in hidden
         out[c.claim_id].append(
             CitationOut(
                 id=c.id,
                 evidence=code,
-                evidence_title=title,
+                evidence_title="" if restricted else title,
                 stance=c.stance,
-                locator=c.locator,
-                excerpt=c.excerpt,
+                locator="" if restricted else c.locator,
+                excerpt="" if restricted else c.excerpt,
                 cited_by=username,
                 cited_at=c.created_at,
+                restricted=restricted,
             )
         )
     return out

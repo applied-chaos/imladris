@@ -26,11 +26,6 @@ class Precision(enum.StrEnum):
     DAY = "day"
 
 
-class RefType(enum.StrEnum):
-    THREAT_ACTOR = "threat_actor"
-    ATTACK_PATTERN = "attack_pattern"
-
-
 class ExportFormat(enum.StrEnum):
     PDF = "pdf"
     CSV = "csv"
@@ -59,10 +54,8 @@ class Event(Base, Record):
 
 
 class EventLink(Base, Record):
-    """An Event's link to an Observation, or to a Threat Actor or Attack Pattern by code.
-
-    Reference Data (#10) is not a table yet, so those two are held as codes without a foreign key.
-    """
+    """An Event's link to an Observation, a Threat Actor included. Attack Patterns are
+    `uses` links in `reference_link`."""
 
     __tablename__ = "event_link"
     __audit_incident_attr__ = "incident_id"
@@ -70,9 +63,7 @@ class EventLink(Base, Record):
     id: Mapped[uuid.UUID] = uuid_pk()
     incident_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("incident.id"))
     event_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("event.id"))
-    observation_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("observation.id"))
-    ref_type: Mapped[RefType | None] = mapped_column(text_enum(RefType))
-    ref_code: Mapped[str | None]
+    observation_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("observation.id"))
 
 
 class ClockSkew(Base, Record):

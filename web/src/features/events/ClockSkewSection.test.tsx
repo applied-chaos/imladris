@@ -12,7 +12,12 @@ import {
   skewOut,
 } from "../../test/harness";
 
-const DETAIL: Schemas["ObservationDetail"] = { ...observation(), outgoing: [], incoming: [] };
+const DETAIL: Schemas["ObservationDetail"] = {
+  ...observation(),
+  outgoing: [],
+  incoming: [],
+  citations: [],
+};
 
 function serve(role: Schemas["Role"], skews: Schemas["SkewOut"][]) {
   return fakeApi({
@@ -87,6 +92,7 @@ describe("SCR-OBS-DETAIL Clock Skew", () => {
         ...observation({ code: "IP-012", kind: "ip_address", name: "10.0.0.1" }),
         outgoing: [],
         incoming: [],
+        citations: [],
       }),
       "GET /incidents/INC-0031/observations": () => [],
       "GET /incidents/INC-0031/relationship-types": () => [],

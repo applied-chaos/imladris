@@ -161,8 +161,7 @@ export function FilterPanel(props: {
   const [saving, setSaving] = useState(false);
 
   const hosts = observations.filter((o) => o.kind === "host");
-  // The User Account kind arrives with #10; until then this list is empty.
-  const accounts = observations.filter((o) => String(o.kind) === "user_account");
+  const accounts = observations.filter((o) => o.kind === "user_account");
   const label = (c: string) => {
     const o = observations.find((x) => x.code === c);
     return o ? `${c} ${o.name}` : c;

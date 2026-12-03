@@ -17,7 +17,14 @@ def test_agent_claims_start_proposed_and_human_claims_accepted(api: Api, inciden
     assert listed["review_state"] == "proposed"
     q = queue(api, incident)
     assert [i["code"] for i in q["items"]] == [rl, by_agent["code"]]
-    assert q["counts"] == {"all": 2, "finding": 1, "relationship": 1, "event": 0}
+    assert q["counts"] == {
+        "all": 2,
+        "finding": 1,
+        "relationship": 1,
+        "event": 0,
+        "verdict": 0,
+        "reference_link": 0,
+    }
     assert q["agents"] == [{"name": "agent:triage-bot", "count": 2}]
 
 
