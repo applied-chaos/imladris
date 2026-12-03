@@ -118,3 +118,39 @@ export function evidence(overrides: Partial<Schemas["EvidenceOut"]> = {}): Schem
     ...overrides,
   };
 }
+
+export function observation(
+  overrides: Partial<Schemas["ObservationOut"]> = {},
+): Schemas["ObservationOut"] {
+  return {
+    code: "HO-003",
+    kind: "host",
+    name: "fs-fin-01",
+    attributes: { name: "fs-fin-01", os: "Windows Server 2019", host_type: "virtual" },
+    created_by: "m.arden",
+    created_at: "2026-11-28T02:40:00Z",
+    updated_at: "2026-12-02T17:08:00Z",
+    relationships: 0,
+    ...overrides,
+  };
+}
+
+export function relationship(
+  overrides: Partial<Schemas["RelationshipOut"]> = {},
+): Schemas["RelationshipOut"] {
+  return {
+    code: "RL-034",
+    type: "assigned-to",
+    source: { code: "IP-014", kind: "ip_address", name: "10.20.4.11" },
+    target: { code: "HO-003", kind: "host", name: "fs-fin-01" },
+    start_time: "2026-11-01T00:00:00Z",
+    stop_time: null,
+    confidence: 85,
+    confidence_label: "high",
+    description: "",
+    created_by: "m.arden",
+    created_at: "2026-11-28T02:45:00Z",
+    citations: [],
+    ...overrides,
+  };
+}
