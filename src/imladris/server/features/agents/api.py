@@ -33,7 +33,7 @@ router = APIRouter(prefix="/incidents/{incident_code}/agent-tokens", tags=["agen
 
 def as_issuer(access: AsAnalyst) -> IncidentAccess:
     if access.principal.kind is PrincipalKind.AGENT:
-        raise HTTPException(403, "Agents cannot issue or revoke tokens")
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Agents cannot issue or revoke tokens")
     return access
 
 
