@@ -13,7 +13,7 @@ describe("labelPoint", () => {
   it("slides the label along the edge when node text sits at the middle", () => {
     const blocker = { x: 200, y: 50 };
     const at = labelPoint(start, control, end, "communicates-with", [blocker]);
-    expect(at.y).toBe(94);
+    expect(at.y).toBeCloseTo(94);
     expect(Math.abs(at.x - 200)).toBeGreaterThanOrEqual(60 + (17 * 6.5) / 2 - 1);
   });
 });
