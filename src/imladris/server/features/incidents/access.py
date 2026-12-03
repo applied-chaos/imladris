@@ -3,9 +3,17 @@ from dataclasses import dataclass
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import Depends, HTTPException, Path, status
+from fastapi import Depends, HTTPException, Path, Request, status
 
-from imladris.server.auth import CurrentPrincipal, DbSession, Principal
+from imladris.server.auth import (
+    CurrentPrincipal,
+    DbSession,
+    Principal,
+    PrincipalKind,
+    TokenScope,
+    agent_grant,
+)
+from imladris.server.features.agents.models import AgentTokenIncident
 from imladris.server.features.incidents.models import Incident, Membership, Role
 
 
@@ -28,6 +36,20 @@ def active_membership(
     )
 
 
+def agent_role(session: DbSession, request: Request, incident: Incident) -> Role | None:
+    """An Agent acts only in the Incidents its token names, never above Analyst."""
+    grant = agent_grant(request)
+    if grant is None or not session.scalar(
+        sa.select(AgentTokenIncident.id).where(
+            AgentTokenIncident.token_id == grant.token_id,
+            AgentTokenIncident.incident_id == incident.id,
+            AgentTokenIncident.deleted_at.is_(None),
+        )
+    ):
+        return None
+    return Role.ANALYST if TokenScope.PROPOSE in grant.scopes else Role.VIEWER
+
+
 def require_role(minimum: Role) -> Callable[..., IncidentAccess]:
     """Dependency: the caller must be a member of the Incident with at least `minimum`.
 
@@ -35,6 +57,7 @@ def require_role(minimum: Role) -> Callable[..., IncidentAccess]:
     """
 
     def dependency(
+        request: Request,
         session: DbSession,
         principal: CurrentPrincipal,
         incident_code: Annotated[str, Path(pattern=r"^INC-\d+$")],
@@ -42,12 +65,18 @@ def require_role(minimum: Role) -> Callable[..., IncidentAccess]:
         incident = session.scalar(
             sa.select(Incident).where(Incident.code == incident_code, Incident.deleted_at.is_(None))
         )
-        membership = active_membership(session, incident, principal) if incident else None
-        if incident is None or membership is None:
+        role: Role | None = None
+        if incident is not None:
+            if principal.kind is PrincipalKind.AGENT:
+                role = agent_role(session, request, incident)
+            else:
+                membership = active_membership(session, incident, principal)
+                role = membership.role if membership else None
+        if incident is None or role is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Incident not found")
-        if not membership.role.at_least(minimum):
+        if not role.at_least(minimum):
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires the {minimum} role")
-        return IncidentAccess(incident, principal, membership.role)
+        return IncidentAccess(incident, principal, role)
 
     return dependency
 

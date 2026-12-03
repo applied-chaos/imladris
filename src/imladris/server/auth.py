@@ -1,5 +1,7 @@
 import enum
+import hashlib
 import json
+import secrets
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,9 +13,11 @@ import jwt
 import sqlalchemy as sa
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Mapped, Session, mapped_column
 
-from imladris.server.audit import Audited, set_author, utcnow
+from imladris.server.audit import Audited, Record, set_author, utcnow
 from imladris.server.config import Settings
 from imladris.server.db import Base, get_session, text_enum, uuid_pk
 
@@ -36,6 +40,55 @@ class Principal(Base, Audited):
     display_name: Mapped[str]
     is_admin: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+class TokenScope(enum.StrEnum):
+    READ = "read"
+    PROPOSE = "propose"
+    IMPORT = "import"
+
+
+TOKEN_PREFIX = "imt_"  # noqa: S105
+MAX_TOKEN_DAYS = 90
+
+
+class AgentToken(Base, Record):
+    """A bearer token a human issued to an Agent. Revoking is a soft delete."""
+
+    __tablename__ = "agent_token"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    principal_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("principal.id"))
+    token_hash: Mapped[str] = mapped_column(unique=True)
+    scopes: Mapped[list[str]] = mapped_column(ARRAY(sa.Text))
+    expires_at: Mapped[datetime]
+
+
+class AgentTokenUse(Base):
+    """Last use per token, outside the audit log so every request need not write an entry."""
+
+    __tablename__ = "agent_token_use"
+
+    token_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("agent_token.id"), primary_key=True)
+    used_at: Mapped[datetime]
+
+
+def new_token() -> tuple[str, str]:
+    """A fresh bearer token and the hash that is stored in its place."""
+    token = TOKEN_PREFIX + secrets.token_urlsafe(32)
+    return token, hash_token(token)
+
+
+def hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class AgentGrant:
+    """What the bearer token behind this request allows; absent for humans."""
+
+    token_id: uuid.UUID
+    scopes: frozenset[TokenScope]
 
 
 @dataclass(frozen=True)
@@ -123,6 +176,35 @@ def _sync_principal(session: Session, claims: Claims) -> Principal:
 _bearer = HTTPBearer(auto_error=False)
 
 
+def _agent_principal(
+    request: Request, session: Session, token: str, unauthorised: HTTPException
+) -> Principal:
+    found = session.execute(
+        sa.select(AgentToken, Principal)
+        .join(Principal, Principal.id == AgentToken.principal_id)
+        .where(AgentToken.token_hash == hash_token(token), AgentToken.deleted_at.is_(None))
+    ).first()
+    if found is None or found[0].expires_at <= utcnow():
+        raise unauthorised
+    agent_token, principal = found
+    set_author(session, principal.id)
+    session.execute(
+        pg_insert(AgentTokenUse)
+        .values(token_id=agent_token.id, used_at=utcnow())
+        .on_conflict_do_update(index_elements=["token_id"], set_={"used_at": utcnow()})
+    )
+    session.commit()
+    request.state.agent_grant = AgentGrant(
+        agent_token.id, frozenset(TokenScope(s) for s in agent_token.scopes)
+    )
+    return principal
+
+
+def agent_grant(request: Request) -> AgentGrant | None:
+    grant: AgentGrant | None = getattr(request.state, "agent_grant", None)
+    return grant
+
+
 def current_principal(
     request: Request,
     session: Annotated[Session, Depends(get_session)],
@@ -135,6 +217,8 @@ def current_principal(
     )
     if credentials is None:
         raise unauthorised
+    if credentials.credentials.startswith(TOKEN_PREFIX):
+        return _agent_principal(request, session, credentials.credentials, unauthorised)
     verifier: OidcVerifier = request.app.state.verifier
     try:
         claims = verifier.verify(credentials.credentials)

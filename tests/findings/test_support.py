@@ -2,7 +2,8 @@ import uuid
 
 from imladris.server.features.citations.models import Stance
 from imladris.server.features.findings.schemas import Problem
-from imladris.server.features.findings.support import Graph, Link, NodeKey, ReviewState, evaluate
+from imladris.server.features.findings.support import Graph, Link, NodeKey, evaluate
+from imladris.server.features.review.models import ReviewState
 
 
 def ids(n: int) -> list[uuid.UUID]:

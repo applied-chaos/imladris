@@ -15,10 +15,12 @@ from imladris.server.features.graph.schemas import (
     GraphEdge,
     GraphNode,
     GraphOut,
+    ReviewFilter,
 )
 from imladris.server.features.incidents.access import AsViewer, IncidentAccess
 from imladris.server.features.observations.models import Kind, Observation, Relationship
 from imladris.server.features.observations.schemas import confidence_label
+from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["graph"])
 
@@ -85,8 +87,14 @@ def relationship_graph(
     type: Annotated[list[str] | None, Query(description="Only these Relationship types")] = None,
     since: Annotated[datetime | None, Query(description="Window start")] = None,
     until: Annotated[datetime | None, Query(description="Window end")] = None,
+    review_state: Annotated[
+        ReviewFilter, Query(description="`accepted` hides proposed Relationships")
+    ] = ReviewFilter.INCLUDE_PROPOSED,
 ) -> GraphOut:
-    """The Relationship neighbourhood of an Observation, `depth` hops out, with filters."""
+    """The Relationship neighbourhood of an Observation, `depth` hops out, with filters.
+
+    Rejected Relationships are never drawn.
+    """
     incident = access.incident
     observations = {
         o.id: o
@@ -106,6 +114,21 @@ def relationship_graph(
             .order_by(Relationship.code)
         )
     )
+    states = dict(
+        session.execute(
+            sa.select(ClaimReview.claim_id, ClaimReview.state).where(
+                ClaimReview.incident_id == incident.id,
+                ClaimReview.claim_kind == ReviewKind.RELATIONSHIP,
+                ClaimReview.deleted_at.is_(None),
+            )
+        ).all()
+    )
+    allowed = (
+        {ReviewState.ACCEPTED}
+        if review_state is ReviewFilter.ACCEPTED
+        else {ReviewState.ACCEPTED, ReviewState.PROPOSED}
+    )
+    live = [r for r in live if states.get(r.id, ReviewState.ACCEPTED) in allowed]
     available = sorted({r.type for r in live})
     wanted = [
         r
@@ -133,13 +156,14 @@ def relationship_graph(
             depths.update(dict.fromkeys(opened, depths[by_code[code].id] + 1))
 
     edges = [r for r in wanted if r.source_id in depths and r.target_id in depths]
-    names = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
+    people = {
+        pid: (name, kind)
+        for pid, name, kind in session.execute(
+            sa.select(Principal.id, Principal.username, Principal.kind).where(
                 Principal.id.in_({r.created_by for r in edges})
             )
-        ).all()
-    )
+        )
+    }
     cites = _citations(session, access, edges)
     ordered = sorted(depths, key=lambda i: (depths[i], observations[i].code))
     return GraphOut(
@@ -166,7 +190,9 @@ def relationship_graph(
                 confidence=r.confidence,
                 confidence_label=confidence_label(r.confidence),
                 description=r.description,
-                created_by=names[r.created_by],
+                created_by=people[r.created_by][0],
+                author_kind=people[r.created_by][1],
+                review_state=states.get(r.id, ReviewState.ACCEPTED),
                 citations=cites[r.id],
             )
             for r in edges

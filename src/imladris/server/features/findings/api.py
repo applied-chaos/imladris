@@ -40,6 +40,7 @@ from imladris.server.features.incidents.counters import incident_counter
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Relationship
 from imladris.server.features.observations.schemas import confidence_label
+from imladris.server.features.review.models import ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}/findings", tags=["findings"])
 
@@ -64,7 +65,7 @@ def _count(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, int]
     return {incident_id: n for incident_id, n in rows}
 
 
-def _hidden_evidence(session: Session, access: IncidentAccess) -> set[uuid.UUID]:
+def hidden_evidence(session: Session, access: IncidentAccess) -> set[uuid.UUID]:
     """Evidence ids restricted to named members, other than the caller."""
     named: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
     for evidence_id, principal_id in session.execute(
@@ -121,9 +122,9 @@ def _summaries(
     session: Session, access: IncidentAccess, findings: list[Finding], graph: Graph
 ) -> tuple[list[FindingSummary], dict[uuid.UUID, SupportOut]]:
     authors = {
-        pid: name
-        for pid, name in session.execute(
-            sa.select(Principal.id, Principal.username).where(
+        pid: (name, kind)
+        for pid, name, kind in session.execute(
+            sa.select(Principal.id, Principal.username, Principal.kind).where(
                 Principal.id.in_({f.created_by for f in findings})
             )
         )
@@ -144,7 +145,9 @@ def _summaries(
                 supported=s.supported,
                 problems=sorted({p.kind for p in s.problems}, key=list(Problem).index),
                 why=s.problems[0].detail if s.problems else None,
-                created_by=authors[f.created_by],
+                created_by=authors[f.created_by][0],
+                author_kind=authors[f.created_by][1],
+                review_state=graph.state(("finding", f.id)),
                 updated_at=updated,
             )
         )
@@ -185,7 +188,7 @@ def list_findings(
 
     `support=unsupported` lists the Findings whose chains do not all end in Evidence.
     """
-    graph = load_graph(session, access.incident, _hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_evidence(session, access))
     summaries, _ = _summaries(session, access, _live_findings(session, access.incident), graph)
     summaries.sort(key=lambda s: s.updated_at, reverse=True)
     counts = FindingCounts(
@@ -199,8 +202,16 @@ def _citations(
     session: Session, finding: Finding, graph: Graph, hidden: set[uuid.UUID]
 ) -> list[FindingCitationOut]:
     rows: list[FindingCitationOut] = []
-    for c, ev, who in session.execute(
-        sa.select(Citation, Evidence, Principal.username)
+    target_authors = {
+        pid: (name, kind)
+        for pid, name, kind in session.execute(
+            sa.select(Principal.id, Principal.username, Principal.kind).where(
+                Principal.id.in_(set(graph.authors.values()))
+            )
+        )
+    }
+    for c, ev, who, who_kind in session.execute(
+        sa.select(Citation, Evidence, Principal.username, Principal.kind)
         .join(Evidence, Evidence.id == Citation.evidence_id)
         .join(Principal, Principal.id == Citation.created_by)
         .where(
@@ -224,6 +235,9 @@ def _citations(
                 restricted=restricted,
                 cited_by=who,
                 cited_at=c.created_at,
+                review_state=ReviewState.ACCEPTED,
+                author=who,
+                author_kind=who_kind,
             )
         )
     for link, who in session.execute(
@@ -256,6 +270,9 @@ def _citations(
                 restricted=False,
                 cited_by=who,
                 cited_at=link.created_at,
+                review_state=graph.state(key),
+                author=target_authors[graph.authors[key]][0],
+                author_kind=target_authors[graph.authors[key]][1],
             )
         )
     rows.sort(key=lambda r: (r.cited_at, str(r.id)))
@@ -263,7 +280,7 @@ def _citations(
 
 
 def _detail(session: Session, access: IncidentAccess, finding: Finding) -> FindingDetail:
-    hidden = _hidden_evidence(session, access)
+    hidden = hidden_evidence(session, access)
     graph = load_graph(session, access.incident, hidden)
     [summary], supports = _summaries(session, access, [finding], graph)
     cited_by = [
