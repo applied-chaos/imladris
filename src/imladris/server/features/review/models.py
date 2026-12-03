@@ -16,7 +16,7 @@ class ReviewState(enum.StrEnum):
 
 
 class ReviewKind(enum.StrEnum):
-    """Kinds of claim that have a Review State; later features add members and widen the CHECK."""
+    """Claim kinds with a Review State; each is also a `ClaimType` (a test pins this)."""
 
     FINDING = "finding"
     RELATIONSHIP = "relationship"
@@ -26,11 +26,8 @@ class ReviewKind(enum.StrEnum):
 
 
 class ClaimReview(Base, Record):
-    """The Review State of one claim. No row means accepted: a human made it and nobody has acted.
-
-    Agent claims get a `proposed` row when they are created; a review updates the row in place
-    (the audit log keeps every step) or, for a human's claim, creates it.
-    """
+    """The Review State of one claim; no row means accepted.
+    Agent claims get a `proposed` row on creation; a review updates it in place."""
 
     __tablename__ = "claim_review"
     __audit_incident_attr__ = "incident_id"

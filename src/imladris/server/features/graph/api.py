@@ -21,7 +21,7 @@ from imladris.server.features.graph.schemas import (
 from imladris.server.features.incidents.access import AsViewer, IncidentAccess
 from imladris.server.features.observations.models import Kind, Observation, Relationship
 from imladris.server.features.observations.schemas import confidence_label
-from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
+from imladris.server.features.review.models import ReviewKind, ReviewState
 from imladris.server.features.review.states import claim_states
 from imladris.server.features.verdicts.models import Verdict
 
@@ -141,21 +141,13 @@ def relationship_graph(
             .order_by(Relationship.code)
         )
     )
-    states = dict(
-        session.execute(
-            sa.select(ClaimReview.claim_id, ClaimReview.state).where(
-                ClaimReview.incident_id == incident.id,
-                ClaimReview.claim_kind == ReviewKind.RELATIONSHIP,
-                ClaimReview.deleted_at.is_(None),
-            )
-        ).all()
-    )
+    states = claim_states(session, ReviewKind.RELATIONSHIP, [r.id for r in live])
     allowed = (
         {ReviewState.ACCEPTED}
         if review_state is ReviewFilter.ACCEPTED
         else {ReviewState.ACCEPTED, ReviewState.PROPOSED}
     )
-    live = [r for r in live if states.get(r.id, ReviewState.ACCEPTED) in allowed]
+    live = [r for r in live if states[r.id] in allowed]
     available = sorted({r.type for r in live})
     wanted = [
         r

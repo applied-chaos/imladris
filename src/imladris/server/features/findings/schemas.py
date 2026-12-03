@@ -14,6 +14,7 @@ FindingRef = Annotated[str, StringConstraints(pattern=r"^FD-\d+$")]
 CitationTarget = Annotated[str, StringConstraints(pattern=r"^(EVT|EV|RL|FD)-\d+$")]
 
 Kind = Literal["evidence", "relationship", "finding", "event", "verdict", "reference_link"]
+NodeKey = tuple[Kind, uuid.UUID]
 
 
 class SupportState(StrEnum):

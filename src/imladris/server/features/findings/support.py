@@ -1,13 +1,8 @@
-"""Support: is every chain of a Finding's supporting Citations ending in Evidence?
-
-Refuting Citations never break support; a rejected link does; a proposed link is shown but not
-counted. The claim being judged counts as accepted whatever its own Review State, so a proposed
-claim can be reviewed on the strength of its chain. Review State comes from `REVIEW_STATE_SOURCES`
-(the review feature registers one); with none registered every claim counts as accepted.
+"""Support: does every chain of a claim's supporting Citations end in Evidence?
+A proposed link is shown but not counted, and the judged claim counts as accepted for the walk.
 """
 
 import uuid
-from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import sqlalchemy as sa
@@ -19,6 +14,7 @@ from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.findings.schemas import (
     Kind,
+    NodeKey,
     Problem,
     Refutation,
     SupportNode,
@@ -30,6 +26,7 @@ from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation, Relationship
 from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink
 from imladris.server.features.review.models import ReviewState
+from imladris.server.features.review.states import graph_rejecters, graph_states
 from imladris.server.features.verdicts.models import Verdict
 
 KIND_OF: dict[LinkTarget, Kind] = {
@@ -37,12 +34,6 @@ KIND_OF: dict[LinkTarget, Kind] = {
     LinkTarget.FINDING: "finding",
     LinkTarget.EVENT: "event",
 }
-
-NodeKey = tuple[Kind, uuid.UUID]
-ReviewStateSource = Callable[[Session, Incident], dict[NodeKey, ReviewState]]
-REVIEW_STATE_SOURCES: list[ReviewStateSource] = []
-ReviewerSource = Callable[[Session, Incident], dict[NodeKey, str]]
-REJECTER_SOURCES: list[ReviewerSource] = []
 
 
 @dataclass(frozen=True)
@@ -56,7 +47,7 @@ class Link:
 
 @dataclass
 class Graph:
-    """Everything support needs for one Incident, with no database in sight."""
+    """Pure input for support: no database access."""
 
     codes: dict[NodeKey, str]
     labels: dict[NodeKey, str]
@@ -181,6 +172,7 @@ def evaluate_claim(graph: Graph, root_key: NodeKey) -> SupportOut:
         )
         for link in graph.links.get(claim_id, [])
         if link.stance is Stance.REFUTES
+        and graph.state((link.kind, link.target)) is ReviewState.ACCEPTED
     ]
     refuted = bool(refuted_by) and len(refuted_by) >= counted_links
     problems = _problems(graph, root, [], root.ok)
@@ -292,10 +284,11 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
                 Link(kind, fl.target_id, fl.stance, fl.locator, fl.excerpt)
             )
 
-    states: dict[NodeKey, ReviewState] = {}
-    for source in REVIEW_STATE_SOURCES:
-        states.update(source(session, incident))
-    rejecters: dict[NodeKey, str] = {}
-    for rejecter_source in REJECTER_SOURCES:
-        rejecters.update(rejecter_source(session, incident))
-    return Graph(codes, labels, links, states, rejecters, authors)
+    return Graph(
+        codes,
+        labels,
+        links,
+        graph_states(session, incident),
+        graph_rejecters(session, incident),
+        authors,
+    )

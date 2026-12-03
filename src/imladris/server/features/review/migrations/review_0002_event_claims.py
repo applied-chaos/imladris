@@ -2,6 +2,8 @@
 
 from alembic import op
 
+from imladris.server.migration_checks import set_in_check
+
 revision = "review_0002"
 down_revision = "review_0001"
 branch_labels = None
@@ -9,11 +11,8 @@ depends_on = "events_0001"
 
 
 def upgrade() -> None:
+    set_in_check("claim_review", "claim_kind", ["finding", "relationship", "event"])
     op.execute("""
-        ALTER TABLE claim_review DROP CONSTRAINT claim_review_claim_kind_check;
-        ALTER TABLE claim_review ADD CONSTRAINT claim_review_claim_kind_check
-            CHECK (claim_kind IN ('finding', 'relationship', 'event'));
-
         INSERT INTO claim_review
             (id, incident_id, claim_kind, claim_id, state, reviewed_by, reviewed_at, reason,
              created_at, created_by)

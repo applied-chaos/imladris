@@ -60,8 +60,8 @@ def citations_for(
     *,
     viewer: Principal | None = None,
 ) -> dict[uuid.UUID, list[CitationOut]]:
-    """Live Citations per claim, oldest first. With a `viewer`, Restricted Evidence they are
-    not named on shows its code only (#14)."""
+    """Live Citations per claim, oldest first; Restricted Evidence the `viewer` is not named on
+    shows its code only."""
     hidden = hidden_evidence(session, viewer) if viewer is not None else set()
 
     out: dict[uuid.UUID, list[CitationOut]] = {i: [] for i in claim_ids}

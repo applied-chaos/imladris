@@ -68,7 +68,7 @@ def cited_by(evidence_code: EvidencePath, access: AsViewer, session: DbSession) 
         .order_by(Citation.created_at, Citation.id)
     ).all()
     described = {
-        t: claims.describe(session, t, [c.claim_id for c, _ in rows if c.claim_type == t])
+        t: claims.BY_TYPE[t].describe(session, [c.claim_id for c, _ in rows if c.claim_type == t])
         for t in {c.claim_type for c, _ in rows}
     }
     out: list[CitedByOut] = []
@@ -113,7 +113,7 @@ def cite(
         ),
     )
     session.commit()
-    info = claims.describe(session, claim_type, [claim_id])[claim_id]
+    info = claims.BY_TYPE[claim_type].describe(session, [claim_id])[claim_id]
     return CitedByOut(
         citation_id=str(citation.id),
         claim_type=claim_type,

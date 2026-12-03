@@ -48,7 +48,7 @@ def test_queue_filters_by_kind_and_agent(api: Api, incident: str) -> None:
 
 
 def test_analyst_accepts_and_the_claim_changes_state(api: Api, incident: str) -> None:
-    rl = proposed_relationship(api, incident)
+    rl = proposed_relationship(api, incident, cites=evidence(api, incident))
 
     done = review(api, incident, rl, "accept")
 
@@ -135,7 +135,7 @@ def test_a_proposed_claim_is_judged_on_its_own_chain(api: Api, incident: str) ->
 
 
 def test_a_lead_can_reject_a_human_finding_and_reverse_it(api: Api, incident: str) -> None:
-    fd = finding(api, incident, "Mistaken")
+    fd = finding(api, incident, "Mistaken", citations=[{"target": evidence(api, incident)}])
 
     rejected = review(api, incident, fd["code"], "reject", reason="Wrong")
     assert get(api, incident, fd["code"])["review_state"] == "rejected"
@@ -161,6 +161,18 @@ def test_bulk_accept_refuses_unsupported_claims(api: Api, incident: str) -> None
     assert [i["code"] for i in queue(api, incident)["items"]] == [bad]
 
 
+def test_single_accept_refuses_an_unsupported_claim_like_bulk_accept(
+    api: Api, incident: str
+) -> None:
+    bad = proposed_relationship(api, incident)
+
+    refused = api.as_("m.arden").post(f"/api/incidents/{incident}/review/{bad}/accept", json={})
+
+    assert refused.status_code == 409
+    assert bad in refused.json()["detail"]
+    assert [i["code"] for i in queue(api, incident)["items"]] == [bad]
+
+
 def test_unknown_claim_code_is_404(api: Api, incident: str) -> None:
     r = api.as_("m.arden").post(f"/api/incidents/{incident}/review/RL-999/accept", json={})
     assert r.status_code == 404
@@ -169,7 +181,7 @@ def test_unknown_claim_code_is_404(api: Api, incident: str) -> None:
 
 
 def test_graph_draws_proposed_edges_and_can_hide_them(api: Api, incident: str) -> None:
-    rl = proposed_relationship(api, incident)
+    rl = proposed_relationship(api, incident, cites=evidence(api, incident))
     graph = f"/api/incidents/{incident}/graph?root=HO-001"
 
     [edge] = api.as_("m.arden").get(graph).json()["edges"]

@@ -1,14 +1,10 @@
 """A Finding can cite an Event."""
 
-from alembic import op
+from imladris.server.migration_checks import set_in_check
 
 revision = "findings_0002"
 down_revision = "findings_0001"
 
 
 def upgrade() -> None:
-    op.execute("""
-        ALTER TABLE finding_link DROP CONSTRAINT finding_link_target_type_check;
-        ALTER TABLE finding_link ADD CONSTRAINT finding_link_target_type_check
-            CHECK (target_type IN ('relationship', 'finding', 'event'));
-    """)
+    set_in_check("finding_link", "target_type", ["relationship", "finding", "event"])

@@ -14,7 +14,7 @@ class Stance(enum.StrEnum):
 
 
 class ClaimType(enum.StrEnum):
-    """Kinds of record that can cite Evidence; later features add members and widen the CHECK."""
+    """Kinds of record that can cite Evidence; the registry in `claims.py` covers every member."""
 
     RELATIONSHIP = "relationship"
     EVENT = "event"

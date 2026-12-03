@@ -2,6 +2,8 @@
 
 from alembic import op
 
+from imladris.server.migration_checks import set_in_check
+
 revision = "review_0003"
 down_revision = "review_0002"
 branch_labels = None
@@ -28,13 +30,9 @@ def _backfill(kind: str, table: str) -> str:
 
 
 def upgrade() -> None:
-    op.execute(
-        """
-        ALTER TABLE claim_review DROP CONSTRAINT claim_review_claim_kind_check;
-        ALTER TABLE claim_review ADD CONSTRAINT claim_review_claim_kind_check
-            CHECK (claim_kind IN
-                ('finding', 'relationship', 'event', 'verdict', 'reference_link'));
-        """
-        + _backfill("verdict", "verdict")
-        + _backfill("reference_link", "reference_link")
+    set_in_check(
+        "claim_review",
+        "claim_kind",
+        ["finding", "relationship", "event", "verdict", "reference_link"],
     )
+    op.execute(_backfill("verdict", "verdict") + _backfill("reference_link", "reference_link"))

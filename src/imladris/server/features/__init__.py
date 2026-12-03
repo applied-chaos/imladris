@@ -27,6 +27,14 @@ def load_models() -> None:
         _optional(f"{__name__}.{name}.models")
 
 
+def install_hooks() -> None:
+    """Call `install()` in each feature's optional `hooks` module; safe to repeat."""
+    for name in feature_names():
+        hooks = _optional(f"{__name__}.{name}.hooks")
+        if hooks is not None:
+            hooks.install()
+
+
 def routers() -> Iterator[APIRouter]:
     for name in feature_names():
         api = _optional(f"{__name__}.{name}.api")

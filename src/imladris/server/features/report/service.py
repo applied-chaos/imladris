@@ -22,7 +22,8 @@ from imladris.server.features.events.service import (
     skew_label,
 )
 from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
-from imladris.server.features.findings.support import Graph, NodeKey, evaluate, load_graph
+from imladris.server.features.findings.schemas import NodeKey
+from imladris.server.features.findings.support import Graph, evaluate, load_graph
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.models import Incident, IncidentStatus
 from imladris.server.features.report.models import ReportApproval
@@ -284,9 +285,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
         opened_at=incident.created_at,
         opened_by=opened_by or "",
         contained_at=contained_at,
-        summary=_summary(
-            incident, len(findings), sum(1 for x in excluded if x.code.startswith("FD-"))
-        ),
+        summary=_summary(incident, len(findings), len(finding_keys) - len(findings)),
         version=_version(session, incident, content_sha256),
         findings=findings,
         events=events,

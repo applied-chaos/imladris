@@ -11,8 +11,7 @@ from sqlalchemy.orm import Session
 from imladris.server.auth import AgentToken, Principal, PrincipalKind
 from imladris.server.features.events.models import Event
 from imladris.server.features.findings.models import Finding
-from imladris.server.features.findings.schemas import Kind
-from imladris.server.features.findings.support import NodeKey
+from imladris.server.features.findings.schemas import Kind, NodeKey
 from imladris.server.features.imports.models import (
     DUPLICATE_PREFIX,
     ImportBatch,
