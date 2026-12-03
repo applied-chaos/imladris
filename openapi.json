@@ -3225,6 +3225,29 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HistoryChange": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "HistoryChange",
+        "type": "object"
+      },
       "HistoryEntry": {
         "properties": {
           "action": {
@@ -3254,28 +3277,48 @@
         "title": "HistoryEntry",
         "type": "object"
       },
-      "HistoryOut": {
+      "HistoryEntryOut": {
         "properties": {
-          "at": {
-            "format": "date-time",
-            "title": "At",
+          "action": {
+            "description": "created, edited, merged, unmerged, moved, reversed ...",
+            "title": "Action",
             "type": "string"
           },
-          "by": {
-            "title": "By",
+          "author": {
+            "title": "Author",
             "type": "string"
           },
-          "text": {
-            "title": "Text",
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "id": {
+            "description": "Audit log id; stable, so usable as a key",
+            "title": "Id",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "subject": {
+            "description": "What changed, e.g. `Observation HO-001`",
+            "title": "Subject",
             "type": "string"
           }
         },
         "required": [
-          "at",
-          "by",
-          "text"
+          "id",
+          "occurred_at",
+          "author",
+          "subject",
+          "action",
+          "changes"
         ],
-        "title": "HistoryOut",
+        "title": "HistoryEntryOut",
         "type": "object"
       },
       "HostAttrs": {
@@ -4285,6 +4328,24 @@
         "title": "MemberOut",
         "type": "object"
       },
+      "MergeCollisionOut": {
+        "properties": {
+          "absorbed": {
+            "title": "Absorbed",
+            "type": "string"
+          },
+          "survivor": {
+            "title": "Survivor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "absorbed",
+          "survivor"
+        ],
+        "title": "MergeCollisionOut",
+        "type": "object"
+      },
       "MergeFieldOut": {
         "properties": {
           "absorbed": {
@@ -4380,6 +4441,15 @@
       },
       "MergeMoveOut": {
         "properties": {
+          "collisions": {
+            "default": [],
+            "description": "Records that already exist on the survivor and merge into it",
+            "items": {
+              "$ref": "#/components/schemas/MergeCollisionOut"
+            },
+            "title": "Collisions",
+            "type": "array"
+          },
           "count": {
             "title": "Count",
             "type": "integer"
@@ -5745,7 +5815,7 @@
           },
           "history": {
             "items": {
-              "$ref": "#/components/schemas/HistoryOut"
+              "$ref": "#/components/schemas/imladris__server__features__reference_data__schemas__HistoryOut"
             },
             "title": "History",
             "type": "array"
@@ -8405,6 +8475,64 @@
         ],
         "title": "WarningGroup",
         "type": "object"
+      },
+      "imladris__server__features__observations__history__HistoryOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `cursor` for the next page",
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "entries",
+          "next_cursor"
+        ],
+        "title": "HistoryOut",
+        "type": "object"
+      },
+      "imladris__server__features__reference_data__schemas__HistoryOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "text"
+        ],
+        "title": "HistoryOut",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -8959,6 +9087,8 @@
             "required": false,
             "schema": {
               "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
               "title": "Limit",
               "type": "integer"
             }
@@ -12508,6 +12638,96 @@
           }
         ],
         "summary": "Uncite For Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/history": {
+      "get": {
+        "description": "Audit log rows for this Observation and the Relationships, Citations, Merges and Reviews\nthat touch it, newest first.",
+        "operationId": "history_api_incidents__incident_code__observations__code__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`next_cursor` of the last page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` of the last page",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/imladris__server__features__observations__history__HistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "History",
         "tags": [
           "observations"
         ]

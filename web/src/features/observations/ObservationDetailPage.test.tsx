@@ -118,7 +118,7 @@ describe("SCR-OBS-DETAIL Observation record", () => {
     renderAt("/incidents/INC-0031/observations/HO-003");
 
     const table = await screen.findByRole("table", { name: "Relationships of HO-003" });
-    const row = within(table).getByText("RL-038").closest("tr") as HTMLElement;
+    const row = within(table).getByRole("row", { name: /RL-038/ });
     expect(row).toHaveClass("is-proposed");
     expect(within(row).getByText("proposed")).toHaveClass("review--proposed");
     expect(within(row).getByText("agent:triage-bot")).toBeVisible();
@@ -345,8 +345,7 @@ describe("SCR-OBS-DETAIL Verdict", () => {
   it("lists Verdicts with Review State, Confidence and Author", async () => {
     serve("analyst", { "GET /incidents/INC-0031/verdicts": () => [VERDICT] });
     renderAt("/incidents/INC-0031/observations/HO-003");
-    const section = (await screen.findByRole("heading", { name: "Verdict" })).closest("section");
-    const view = within(section as HTMLElement);
+    const view = within(await screen.findByRole("region", { name: "Verdict" }));
     expect(await view.findByText("VD-006")).toBeVisible();
     expect(view.getByText("malicious")).toBeVisible();
     expect(view.getByText("proposed")).toBeVisible();
@@ -438,8 +437,7 @@ describe("SCR-OBS-DETAIL Threat Actor", () => {
     });
     renderAt("/incidents/INC-0031/observations/TA-001");
     expect(await screen.findByText("criminal, spy")).toBeVisible();
-    const section = screen.getByRole("heading", { name: "Attribution" }).closest("section");
-    const view = within(section as HTMLElement);
+    const view = within(screen.getByRole("region", { name: "Attribution" }));
     expect(await view.findByText("RL-045")).toBeVisible();
     expect(view.getByText("Grey Heron")).toBeVisible();
     expect(view.getByText("proposed")).toBeVisible();

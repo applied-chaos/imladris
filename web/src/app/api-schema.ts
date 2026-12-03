@@ -987,6 +987,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/observations/{code}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * History
+         * @description Audit log rows for this Observation and the Relationships, Citations, Merges and Reviews
+         *     that touch it, newest first.
+         */
+        get: operations["history_api_incidents__incident_code__observations__code__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/observations/{code}/merge": {
         parameters: {
             query?: never;
@@ -3158,6 +3179,15 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HistoryChange */
+        HistoryChange: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Field */
+            field: string;
+        };
         /** HistoryEntry */
         HistoryEntry: {
             /** Action */
@@ -3172,17 +3202,29 @@ export interface components {
              */
             occurred_at: string;
         };
-        /** HistoryOut */
-        HistoryOut: {
+        /** HistoryEntryOut */
+        HistoryEntryOut: {
             /**
-             * At
-             * Format: date-time
+             * Action
+             * @description created, edited, merged, unmerged, moved, reversed ...
              */
-            at: string;
-            /** By */
-            by: string;
-            /** Text */
-            text: string;
+            action: string;
+            /** Author */
+            author: string;
+            /** Changes */
+            changes: components["schemas"]["HistoryChange"][];
+            /**
+             * Id
+             * @description Audit log id; stable, so usable as a key
+             */
+            id: number;
+            /** Occurred At */
+            occurred_at: string;
+            /**
+             * Subject
+             * @description What changed, e.g. `Observation HO-001`
+             */
+            subject: string;
         };
         /** HostAttrs */
         HostAttrs: {
@@ -3589,6 +3631,13 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** MergeCollisionOut */
+        MergeCollisionOut: {
+            /** Absorbed */
+            absorbed: string;
+            /** Survivor */
+            survivor: string;
+        };
         /** MergeFieldOut */
         MergeFieldOut: {
             /** Absorbed */
@@ -3622,6 +3671,12 @@ export interface components {
         };
         /** MergeMoveOut */
         MergeMoveOut: {
+            /**
+             * Collisions
+             * @description Records that already exist on the survivor and merge into it
+             * @default []
+             */
+            collisions: components["schemas"]["MergeCollisionOut"][];
             /** Count */
             count: number;
             /** Label */
@@ -4091,7 +4146,7 @@ export interface components {
              */
             hidden_incidents: number;
             /** History */
-            history: components["schemas"]["HistoryOut"][];
+            history: components["schemas"]["imladris__server__features__reference_data__schemas__HistoryOut"][];
             /**
              * Incidents
              * @description Incidents the caller can open that link to this item
@@ -5193,6 +5248,30 @@ export interface components {
             /** Message */
             message: string;
             type: components["schemas"]["RecordType"];
+        };
+        /** HistoryOut */
+        imladris__server__features__observations__history__HistoryOut: {
+            /** Entries */
+            entries: components["schemas"]["HistoryEntryOut"][];
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page
+             */
+            next_cursor: number | null;
+            /** Total */
+            total: number;
+        };
+        /** HistoryOut */
+        imladris__server__features__reference_data__schemas__HistoryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Text */
+            text: string;
         };
     };
     responses: never;
@@ -7295,6 +7374,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    history_api_incidents__incident_code__observations__code__history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `next_cursor` of the last page */
+                cursor?: number | null;
+            };
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["imladris__server__features__observations__history__HistoryOut"];
+                };
             };
             /** @description Validation Error */
             422: {
