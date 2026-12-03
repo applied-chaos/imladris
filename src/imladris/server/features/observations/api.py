@@ -23,15 +23,16 @@ from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.lookup import (
     ensure_key_free,
     find_observation,
-    live,
+    live_observations,
 )
-from imladris.server.features.observations.merge import (
+from imladris.server.features.observations.merge_engine import (
     moves,
     perform_merge,
     preview_fields,
     proposed_moves,
     reverse_merge,
 )
+from imladris.server.features.observations.merge_registry import MergePair
 from imladris.server.features.observations.models import (
     CODE_PREFIX,
     Kind,
@@ -71,7 +72,9 @@ _PREFIX_KIND = {prefix: kind for kind, prefix in CODE_PREFIX.items()}
 def _check_host(session: Session, incident: Incident, code: str | None) -> None:
     if code is None:
         return
-    host = session.scalar(sa.select(Observation).where(*live(incident), Observation.code == code))
+    host = session.scalar(
+        sa.select(Observation).where(*live_observations(incident), Observation.code == code)
+    )
     if host is None or host.kind != Kind.HOST:
         raise HTTPException(422, f"{code} is not a Host in this Incident")
 
@@ -80,7 +83,7 @@ def _check_exposure(session: Session, incident: Incident, attrs: object) -> None
     if not isinstance(attrs, ExposureAttrs):
         return
     target = session.scalar(
-        sa.select(Observation).where(*live(incident), Observation.code == attrs.target)
+        sa.select(Observation).where(*live_observations(incident), Observation.code == attrs.target)
     )
     if target is None or target.kind not in (Kind.HOST, Kind.SERVICE):
         raise HTTPException(422, f"{attrs.target} is not a Host or Service in this Incident")
@@ -239,7 +242,7 @@ def list_observations(
     q: Annotated[str | None, Query(description="Matches the code, name or natural key")] = None,
 ) -> list[ObservationOut]:
     """Observations in the Incident, in the order they were recorded."""
-    query = sa.select(Observation).where(*live(access.incident))
+    query = sa.select(Observation).where(*live_observations(access.incident))
     if kind is not None:
         query = query.where(Observation.kind == kind)
     if q:
@@ -375,7 +378,7 @@ def record_relationship(session: Session, incident: Incident, body: Relationship
         o.code: o
         for o in session.scalars(
             sa.select(Observation).where(
-                *live(incident), Observation.code.in_([body.source, body.target])
+                *live_observations(incident), Observation.code.in_([body.source, body.target])
             )
         )
     }
@@ -543,15 +546,16 @@ def preview_merge(
     absorbed = find_observation(session, access.incident, code)
     survivor = _merge_target(session, access.incident, into)
     fields = preview_fields(survivor, absorbed)
+    pair = MergePair(session, access.incident, absorbed, survivor)
     out = _out(session, [survivor, absorbed])
     return MergePreviewOut(
         survivor=out[0],
         absorbed=out[1],
         fields=fields,
-        moves=moves(session, absorbed, survivor),
+        moves=moves(pair),
         proposed=[
             ProposedMove(code=c, author=who.username, author_kind=who.kind)
-            for c, who in proposed_moves(session, absorbed, survivor)
+            for c, who in proposed_moves(pair)
         ],
     )
 
@@ -571,7 +575,7 @@ def merge_observation(
     Relationships to the survivor and leave a tombstone. Reversible."""
     absorbed = find_observation(session, access.incident, code)
     survivor = _merge_target(session, access.incident, body.into)
-    count = moves(session, absorbed, survivor)
+    count = moves(MergePair(session, access.incident, absorbed, survivor, body.citations))
     record, duplicate = perform_merge(session, access.incident, absorbed, survivor, body)
     session.commit()
     return MergeOut(
@@ -612,6 +616,6 @@ def unmerge(merge_id: uuid.UUID, access: AsAnalyst, session: DbSession) -> Merge
     )
     if record is None:
         raise HTTPException(404, "Merge not found")
-    reverse_merge(session, access.incident, record, access.principal)
+    reverse_merge(session, access.incident, record)
     session.commit()
     return _merge_records(session, [record])[0]

@@ -17,7 +17,7 @@ from imladris.server.features.findings.support import Graph, Link, NodeKey, load
 from imladris.server.features.imports.bundle import BUNDLE_VERSION, BundleIn
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.models import Incident
-from imladris.server.features.observations.lookup import live
+from imladris.server.features.observations.lookup import live_observations
 from imladris.server.features.observations.models import Observation, Relationship
 from imladris.server.features.report.service import restricted_evidence
 from imladris.server.features.review.models import ReviewState
@@ -49,7 +49,7 @@ def build_bundle(session: Session, incident: Incident) -> BundleIn:
     records: list[dict[str, Any]] = []
 
     observations = session.scalars(
-        sa.select(Observation).where(*live(incident)).order_by(Observation.code)
+        sa.select(Observation).where(*live_observations(incident)).order_by(Observation.code)
     ).all()
     local = {o.id: f"obs:{o.code}" for o in observations}
     by_code = {o.code: f"obs:{o.code}" for o in observations}

@@ -40,7 +40,7 @@ from imladris.server.features.imports.models import (
 )
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.api import record_observation, record_relationship
-from imladris.server.features.observations.lookup import find_observation, live
+from imladris.server.features.observations.lookup import find_observation, live_observations
 from imladris.server.features.observations.models import Kind, Observation, Relationship
 from imladris.server.features.observations.schemas import ObservationIn, RelationshipIn
 from imladris.server.features.verdicts.api import record_verdict
@@ -228,7 +228,11 @@ class Applier:
         wanted = _loose(new.kind, new.name)
         for other in self.session.scalars(
             sa.select(Observation)
-            .where(*live(self.incident), Observation.kind == new.kind, Observation.id != new.id)
+            .where(
+                *live_observations(self.incident),
+                Observation.kind == new.kind,
+                Observation.id != new.id,
+            )
             .order_by(Observation.code)
         ):
             if _loose(other.kind, other.name) == wanted:
