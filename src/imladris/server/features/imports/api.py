@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Res
 
 from imladris.server.audit import utcnow
 from imladris.server.auth import CurrentPrincipal, DbSession
-from imladris.server.features.findings.api import hidden_evidence
+from imladris.server.features.evidence.access import hidden_from
 from imladris.server.features.findings.schemas import SupportState
 from imladris.server.features.findings.support import evaluate_claim, load_graph
 from imladris.server.features.imports import rollback
@@ -274,7 +274,7 @@ def accept_valid(
     ]
     accepted: list[str] = []
     for _ in range(len(pending) + 1):
-        graph = load_graph(session, access.incident, hidden_evidence(session, access))
+        graph = load_graph(session, access.incident, hidden_from(session, access))
         progress = False
         for r in list(pending):
             support = evaluate_claim(graph, node_key(r))
@@ -295,7 +295,7 @@ def accept_valid(
         if not progress or not pending:
             break
     session.commit()
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     skipped = []
     for r in pending:
         support = evaluate_claim(graph, node_key(r))

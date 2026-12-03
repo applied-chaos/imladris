@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 import imladris.server.features.review.hooks  # noqa: F401  (registers the proposing hook)
 from imladris.server.auth import AgentToken, DbSession, Principal, PrincipalKind
-from imladris.server.features.findings.api import hidden_evidence
+from imladris.server.features.evidence.access import hidden_from
 from imladris.server.features.findings.schemas import SupportState
 from imladris.server.features.findings.support import (
     Graph,
@@ -113,7 +113,7 @@ def review_queue(
         if service.state_of(found, c.kind, c.id) is ReviewState.PROPOSED
     ]
     authors = _authors(session, {c.author_id for c in claims})
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     per_kind = Counter(c.kind for c in claims)
     per_agent = Counter(authors[c.author_id][0] for c in claims)
     imports = import_codes(session, access.incident)
@@ -148,7 +148,7 @@ def _claim(session: Session, access: IncidentAccess, code: str) -> Claim:
 
 
 def _detail(session: Session, access: IncidentAccess, claim: Claim) -> ClaimDetail:
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     found = service.reviews(session, access.incident)
     review = found.get((claim.kind, claim.id))
     reviewer = (
@@ -254,7 +254,7 @@ def accept_claims(body: BulkAcceptIn, access: AsReviewer, session: DbSession) ->
     """Accept several claims at once; refused, changing nothing, if any is Unsupported."""
     codes = list(dict.fromkeys(body.codes))
     claims = [_claim(session, access, c) for c in codes]
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     weak = [
         c.code for c in claims if evaluate_claim(graph, _key(c)).state is not SupportState.SUPPORTED
     ]
@@ -267,7 +267,7 @@ def accept_claims(body: BulkAcceptIn, access: AsReviewer, session: DbSession) ->
             session, access.incident, c.kind, c.id, ReviewState.ACCEPTED, access.principal, ""
         )
     session.commit()
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     found = service.reviews(session, access.incident)
     authors = _authors(session, {c.author_id for c in claims})
     imports = import_codes(session, access.incident)

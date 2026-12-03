@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 from typing import Any
 
+from evidence_support import PROVENANCE
 from support import Api
 
 
@@ -31,7 +32,12 @@ def link(
 def evidence(api: Api, incident: str, content: bytes = b"line1\nline2\n") -> str:
     response = api.as_("m.arden").post(
         f"/api/incidents/{incident}/evidence",
-        data={"title": "Log", "type": "log_extract", "collected_at": "2026-11-29T01:12:00Z"},
+        data={
+            "title": "Log",
+            "type": "log_extract",
+            "collected_at": "2026-11-29T01:12:00Z",
+            **PROVENANCE,
+        },
         files={"file": ("a.log", content)},
     )
     assert response.status_code == 201, response.text

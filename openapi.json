@@ -135,7 +135,8 @@
             "title": "Collected By"
           },
           "collection_method": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Collection Method",
             "type": "string"
           },
@@ -165,7 +166,8 @@
             "title": "Restricted To"
           },
           "source_system": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Source System",
             "type": "string"
           },
@@ -193,7 +195,9 @@
           "file",
           "title",
           "type",
-          "collected_at"
+          "collected_at",
+          "source_system",
+          "collection_method"
         ],
         "title": "Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post",
         "type": "object"
@@ -232,7 +236,8 @@
             "title": "Collected By"
           },
           "collection_method": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Collection Method",
             "type": "string"
           },
@@ -275,7 +280,8 @@
             "title": "Sha256"
           },
           "source_system": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Source System",
             "type": "string"
           },
@@ -303,7 +309,9 @@
           "file",
           "title",
           "type",
-          "collected_at"
+          "collected_at",
+          "source_system",
+          "collection_method"
         ],
         "title": "Body_upload_evidence_api_incidents__incident_code__evidence_post",
         "type": "object"
@@ -947,7 +955,8 @@
           "transferred",
           "exported",
           "verified",
-          "redaction_created"
+          "redaction_created",
+          "restriction_changed"
         ],
         "title": "CustodyAction",
         "type": "string"
@@ -1942,9 +1951,9 @@
             "title": "Collected By"
           },
           "collection_method": {
-            "default": "",
             "description": "How it was collected",
             "maxLength": 500,
+            "minLength": 1,
             "title": "Collection Method",
             "type": "string"
           },
@@ -1991,9 +2000,9 @@
             "type": "integer"
           },
           "source_system": {
-            "default": "",
             "description": "Where it was taken from",
             "maxLength": 500,
+            "minLength": 1,
             "title": "Source System",
             "type": "string"
           },
@@ -2023,6 +2032,8 @@
         "required": [
           "title",
           "type",
+          "source_system",
+          "collection_method",
           "collected_at",
           "sha256",
           "size_bytes",
@@ -9920,7 +9931,7 @@
     },
     "/api/incidents/{incident_code}/evidence/{evidence_code}/custody": {
       "get": {
-        "description": "The Chain of Custody, oldest first. Append-only.\n\nMembers who are not named on Restricted Evidence see only `collected` and\n`redaction_created` entries; `number` keeps its true position, so gaps show.",
+        "description": "The Chain of Custody, oldest first. Append-only.\n\nMembers who are not named on Restricted Evidence see only `collected`, `redaction_created`\nand `restriction_changed` entries; `number` keeps its true position, so gaps show.",
         "operationId": "list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get",
         "parameters": [
           {
@@ -10220,7 +10231,7 @@
     },
     "/api/incidents/{incident_code}/evidence/{evidence_code}/restriction": {
       "delete": {
-        "description": "Make the content visible to every member again. Lead only.",
+        "description": "Make the content visible to every member again. Lead only; recorded in the custody chain.",
         "operationId": "lift_restriction_api_incidents__incident_code__evidence__evidence_code__restriction_delete",
         "parameters": [
           {
@@ -10292,7 +10303,7 @@
         ]
       },
       "put": {
-        "description": "Restrict the content to exactly these named members. Lead only; replaces any earlier list.\n\nOther members still see that the item exists and its hash. The Evidence row itself is not\nchanged; the change is recorded in the audit log.",
+        "description": "Restrict the content to exactly these named members. Lead only; replaces any earlier list.\n\nA Lead who is not named may add themselves (ADR 0009); every change is a `restriction_changed`\nentry in the Chain of Custody that all members can see, without the names. Other members still\nsee that the item exists and its hash. The Evidence row itself is not changed.",
         "operationId": "restrict_evidence_api_incidents__incident_code__evidence__evidence_code__restriction_put",
         "parameters": [
           {

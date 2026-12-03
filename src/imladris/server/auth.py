@@ -3,6 +3,7 @@ import hashlib
 import json
 import secrets
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime
 from functools import cached_property
@@ -40,6 +41,11 @@ class Principal(Base, Audited):
     display_name: Mapped[str]
     is_admin: Mapped[bool] = mapped_column(default=False)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
+
+
+def usernames(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
+    rows = session.execute(sa.select(Principal.id, Principal.username).where(Principal.id.in_(ids)))
+    return {pid: name for pid, name in rows}
 
 
 class TokenScope(enum.StrEnum):

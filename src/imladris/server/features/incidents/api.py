@@ -12,6 +12,7 @@ from imladris.server.features.incident_status.service import record_change
 from imladris.server.features.incidents.access import AsLead, AsViewer
 from imladris.server.features.incidents.audit_masks import apply_masks, masked
 from imladris.server.features.incidents.counters import count_all, incident_counter
+from imladris.server.features.incidents.departures import run_departures
 from imladris.server.features.incidents.models import Incident, IncidentStatus, Membership, Role
 from imladris.server.features.incidents.schemas import (
     AuditEntryOut,
@@ -210,6 +211,7 @@ def remove_member(username: str, access: AsLead, session: DbSession) -> Response
     membership = _membership_of(session, access.incident, username)
     if membership.role is Role.LEAD:
         _ensure_another_lead(session, access.incident, membership)
+    run_departures(session, access.incident, _human(session, username))
     membership.soft_delete()
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

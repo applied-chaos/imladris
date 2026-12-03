@@ -50,7 +50,7 @@ from imladris.server.features.events.service import (
     skews,
     sync_links,
 )
-from imladris.server.features.evidence.api import _named
+from imladris.server.features.evidence.access import hidden_among
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
@@ -67,12 +67,8 @@ def _hidden_citation_audit(
 ) -> set[int]:
     """Citations that quote Restricted Evidence the caller may not read."""
     ids = [uuid.UUID(str((e.after or e.before or {})["evidence_id"])) for e in entries]
-    named = _named(session, ids)
-    return {
-        e.id
-        for e, evidence_id in zip(entries, ids, strict=True)
-        if evidence_id in named and access.principal.id not in named[evidence_id]
-    }
+    hidden = hidden_among(session, access.principal, ids)
+    return {e.id for e, evidence_id in zip(entries, ids, strict=True) if evidence_id in hidden}
 
 
 audit_mask(

@@ -25,7 +25,7 @@ from imladris.server.features.events.schemas import (
     TimelineFilter,
     TimelineOut,
 )
-from imladris.server.features.evidence.api import _named
+from imladris.server.features.evidence.access import hidden_among, restricted_among
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import IncidentAccess
@@ -392,13 +392,13 @@ def citation_views(
             )
         )
     }
-    named = _named(session, [e.id for e in evidence.values()])
+    hidden_ids = hidden_among(session, access.principal, [e.id for e in evidence.values()])
     out: dict[uuid.UUID, list[EventCitationOut]] = {}
     for claim_id, items in cited.items():
         out[claim_id] = []
         for c in items:
             ev = evidence[c.evidence]
-            hidden = ev.id in named and access.principal.id not in named[ev.id]
+            hidden = ev.id in hidden_ids
             out[claim_id].append(
                 EventCitationOut(
                     id=c.id,
@@ -431,7 +431,7 @@ def exportable_citations(
         )
         .order_by(Citation.created_at, Citation.id)
     ).all()
-    restricted = set(_named(session, [ev.id for _, ev in rows]))
+    restricted = restricted_among(session, [ev.id for _, ev in rows])
     out: dict[uuid.UUID, list[dict[str, str]]] = defaultdict(list)
     for c, ev in rows:
         hidden = ev.id in restricted

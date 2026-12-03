@@ -3,6 +3,7 @@ from collections.abc import Mapping
 from typing import Any
 
 import pytest
+from evidence_support import PROVENANCE
 from observations_support import HOST, create
 from support import Api
 
@@ -26,7 +27,12 @@ def link(
 def evidence(api: Api, incident: str, content: bytes = b"line1\nline2\n") -> str:
     response = api.as_("m.arden").post(
         f"/api/incidents/{incident}/evidence",
-        data={"title": "Log", "type": "log_extract", "collected_at": "2026-11-29T01:12:00Z"},
+        data={
+            "title": "Log",
+            "type": "log_extract",
+            "collected_at": "2026-11-29T01:12:00Z",
+            **PROVENANCE,
+        },
         files={"file": ("a.log", content)},
     )
     assert response.status_code == 201, response.text
@@ -139,7 +145,12 @@ def test_cannot_cite_evidence_from_another_incident(api: Api, world: str) -> Non
         api.as_("j.okafor")
         .post(
             f"/api/incidents/{other_code}/evidence",
-            data={"title": "X", "type": "log_extract", "collected_at": "2026-11-29T01:12:00Z"},
+            data={
+                "title": "X",
+                "type": "log_extract",
+                "collected_at": "2026-11-29T01:12:00Z",
+                **PROVENANCE,
+            },
             files={"file": ("x.log", b"x")},
         )
         .json()["code"]

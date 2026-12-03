@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal, PrincipalKind
 from imladris.server.features.citations.models import Citation, ClaimType
-from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
+from imladris.server.features.evidence.access import hidden_among
+from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.graph.schemas import (
     GraphCitation,
     GraphEdge,
@@ -54,16 +55,9 @@ def _citations(
         )
         .order_by(Citation.created_at, Citation.id)
     ).all()
-    named: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-    for evidence_id, principal_id in session.execute(
-        sa.select(EvidenceNamedMember.evidence_id, EvidenceNamedMember.principal_id).where(
-            EvidenceNamedMember.evidence_id.in_({row[1] for row in rows}),
-            EvidenceNamedMember.deleted_at.is_(None),
-        )
-    ):
-        named[evidence_id].add(principal_id)
+    hidden_ids = hidden_among(session, access.principal, {row[1] for row in rows})
     for c, evidence_id, code, title in rows:
-        hidden = evidence_id in named and access.principal.id not in named[evidence_id]
+        hidden = evidence_id in hidden_ids
         out[c.claim_id].append(
             GraphCitation(
                 id=str(c.id),

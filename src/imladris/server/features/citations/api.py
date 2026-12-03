@@ -8,7 +8,8 @@ from imladris.server.auth import DbSession, Principal
 from imladris.server.features.citations import claims
 from imladris.server.features.citations.models import Citation, ClaimType, Stance
 from imladris.server.features.citations.schemas import CitationIn
-from imladris.server.features.citations.service import add_citation, hidden_evidence
+from imladris.server.features.citations.service import add_citation
+from imladris.server.features.evidence.access import hidden_among
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer
 from imladris.server.features.review.models import ReviewState
@@ -51,7 +52,7 @@ def _evidence(session: DbSession, incident_id: object, code: str) -> Evidence:
 
 
 def _require_named(session: DbSession, evidence: Evidence, principal: Principal) -> None:
-    if evidence.id in hidden_evidence(session, principal):
+    if hidden_among(session, principal, [evidence.id]):
         raise HTTPException(403, "Restricted Evidence: only named members may see its content")
 
 

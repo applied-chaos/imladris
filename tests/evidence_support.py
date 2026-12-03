@@ -1,9 +1,14 @@
 import hashlib
+from typing import Any
 
 from support import Api
 
 LOG = b"2026-11-28T02:13:07Z ACCEPT user=svc_backup src=185.220.101.47\n" * 3
 LOG_SHA = hashlib.sha256(LOG).hexdigest()
+PROVENANCE = {
+    "source_system": "fw-edge-02 syslog export",
+    "collection_method": "Exported from the appliance console",
+}
 
 
 def make_incident(api: Api) -> str:
@@ -35,8 +40,7 @@ def upload(
     data = {
         "title": "VPN authentication log",
         "type": "log_extract",
-        "source_system": "fw-edge-02 syslog export",
-        "collection_method": "Exported from the appliance console",
+        **PROVENANCE,
         "collected_at": "2026-11-29T01:12:00Z",
         **fields,
     }
@@ -66,3 +70,19 @@ def test_upload_stores_the_bytes_under_their_sha256_and_returns_them_intact(
     assert content.content == LOG
     assert content.headers["content-disposition"].startswith("attachment")
     assert content.headers["x-content-type-options"] == "nosniff"
+
+
+def custody(
+    api: Api, incident: str, code: str = "EV-001", user: str = "m.arden"
+) -> list[dict[str, Any]]:
+    response = api.as_(user).get(f"/api/incidents/{incident}/evidence/{code}/custody")
+    assert response.status_code == 200
+    entries: list[dict[str, Any]] = response.json()
+    return entries
+
+
+def audit(api: Api, incident: str, user: str) -> list[dict[str, Any]]:
+    response = api.as_(user).get(f"/api/incidents/{incident}/audit")
+    assert response.status_code == 200
+    entries: list[dict[str, Any]] = response.json()
+    return entries

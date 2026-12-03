@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session
 from imladris.server.auth import Principal
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
-from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
+from imladris.server.features.evidence.access import hidden_among
+from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incidents.models import Incident
 
 
@@ -41,18 +42,6 @@ def add_citation(
     return citation
 
 
-def hidden_evidence(session: Session, viewer: Principal) -> set[uuid.UUID]:
-    """Restricted Evidence the viewer is not named on."""
-    named: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for evidence_id, principal_id in session.execute(
-        sa.select(EvidenceNamedMember.evidence_id, EvidenceNamedMember.principal_id).where(
-            EvidenceNamedMember.deleted_at.is_(None)
-        )
-    ):
-        named.setdefault(evidence_id, set()).add(principal_id)
-    return {e for e, who in named.items() if viewer.id not in who}
-
-
 def citations_for(
     session: Session,
     claim_type: ClaimType,
@@ -61,9 +50,7 @@ def citations_for(
     viewer: Principal | None = None,
 ) -> dict[uuid.UUID, list[CitationOut]]:
     """Live Citations per claim, oldest first. With a `viewer`, Restricted Evidence they are
-    not named on shows its code only (#14)."""
-    hidden = hidden_evidence(session, viewer) if viewer is not None else set()
-
+    not named on shows its code only."""
     out: dict[uuid.UUID, list[CitationOut]] = {i: [] for i in claim_ids}
     rows = session.execute(
         sa.select(Citation, Evidence.code, Evidence.title, Principal.username, Evidence.id)
@@ -75,6 +62,9 @@ def citations_for(
             Citation.deleted_at.is_(None),
         )
         .order_by(Citation.created_at, Citation.id)
+    ).all()
+    hidden = (
+        hidden_among(session, viewer, {row[4] for row in rows}) if viewer is not None else set()
     )
     for c, code, title, username, evidence_id in rows:
         restricted = evidence_id in hidden
