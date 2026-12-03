@@ -3,6 +3,7 @@ from typing import Any
 import pytest
 from evidence_support import upload
 from observations_support import create
+from review_support import agent_observation, review
 from support import Api
 
 
@@ -187,3 +188,34 @@ def test_nodes_carry_their_verdicts(api: Api, incident: str) -> None:
     assert verdict["verdict"] == "malicious"
     assert verdict["review_state"] == "accepted"
     assert verdict["confidence_label"] == "high"
+
+
+def _agent_ip(api: Api, incident: str, address: str) -> str:
+    return str(agent_observation(api, incident, {"kind": "ip_address", "address": address})["code"])
+
+
+def test_proposed_observations_are_drawn_flagged_and_hidden_by_the_accepted_filter(
+    api: Api, chain: str
+) -> None:
+    ip = _agent_ip(api, chain, "10.9.9.9")
+    link(api, chain, "HO-001", "communicates-with", ip)
+
+    shown = graph(api, chain, root="HO-001", depth=1)
+    accepted = graph(api, chain, root="HO-001", depth=1, review_state="accepted")
+
+    node = next(n for n in shown["nodes"] if n["code"] == ip)
+    assert (node["review_state"], node["author_kind"]) == ("proposed", "agent")
+    assert next(n for n in shown["nodes"] if n["code"] == "HO-001")["review_state"] == "accepted"
+    assert ip not in codes(accepted)
+    assert all(ip not in (e["source"], e["target"]) for e in accepted["edges"])
+
+
+def test_rejected_observations_are_never_drawn(api: Api, chain: str) -> None:
+    ip = _agent_ip(api, chain, "10.9.9.9")
+    link(api, chain, "HO-001", "communicates-with", ip)
+    review(api, chain, ip, "reject", reason="Scanner noise")
+
+    g = graph(api, chain, root="HO-001", depth=1)
+
+    assert ip not in codes(g)
+    assert all(ip not in (e["source"], e["target"]) for e in g["edges"])

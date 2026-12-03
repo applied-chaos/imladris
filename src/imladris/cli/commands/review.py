@@ -13,6 +13,10 @@ app = typer.Typer(
 Reason = Annotated[str, typer.Option(help="Why; required to reject")]
 
 
+def _support(c: dict[str, Any]) -> str:
+    return "n/a" if c["support"] is None else f"{c['counted_links']} {c['support']}"
+
+
 def _render_list(data: dict[str, Any]) -> str:
     rows = [
         (
@@ -20,7 +24,7 @@ def _render_list(data: dict[str, Any]) -> str:
             c["kind"],
             c["claim"],
             c["author"],
-            f"{c['counted_links']} {c['support']}",
+            _support(c),
             c["confidence_label"] or "-",
             utc(c["proposed_at"]),
         )
@@ -34,7 +38,7 @@ def _render_claim(c: dict[str, Any]) -> str:
     lines = [
         f"{c['code']}  {c['kind']}  {c['review_state']}",
         c["claim"],
-        f"Author: {c['author']}  Support: {c['counted_links']} {c['support']}",
+        f"Author: {c['author']}  Support: {_support(c)}",
     ]
     if c["reviewed_by"]:
         lines.append(f"Reviewed by {c['reviewed_by']}: {c['reason']}")
@@ -50,7 +54,10 @@ def list_(
     ctx: typer.Context,
     code: str,
     kind: Annotated[
-        str | None, typer.Option(help="finding, relationship, event, verdict or reference_link")
+        str | None,
+        typer.Option(
+            help="finding, relationship, event, verdict, reference_link, observation or clock_skew"
+        ),
     ] = None,
     agent: Annotated[str | None, typer.Option(help="Only this Agent's claims")] = None,
 ) -> None:

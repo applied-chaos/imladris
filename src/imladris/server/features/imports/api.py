@@ -11,7 +11,7 @@ from imladris.server.auth import CurrentPrincipal, DbSession
 from imladris.server.codes import CODE_PATTERN
 from imladris.server.features.evidence.access import hidden_from
 from imladris.server.features.findings.schemas import SupportState
-from imladris.server.features.findings.support import evaluate_claim, load_graph
+from imladris.server.features.findings.support import Graph, evaluate_claim, load_graph
 from imladris.server.features.imports import rollback
 from imladris.server.features.imports.apply import Applier, new_batch
 from imladris.server.features.imports.bundle import BundleError, BundleIn, parse_bundle
@@ -32,6 +32,7 @@ from imladris.server.features.imports.service import (
     ORDER,
     as_summary,
     describe,
+    needs_support,
     node_key,
     record_out,
     records_of,
@@ -194,7 +195,7 @@ def list_import_records(
         r
         for r in rows
         if (type is None or r.record_type is type)
-        and (review_state is None or states.get(r.record_id) is review_state)
+        and (review_state is None or states[r.record_id] is review_state)
         and (not warnings_only or r.warnings)
         and (warning is None or warning in r.warnings)
     ]
@@ -270,6 +271,10 @@ def restore_record(
     )
 
 
+def _supported(graph: Graph, row: ImportRecord) -> bool:
+    return evaluate_claim(graph, node_key(row)).state is SupportState.SUPPORTED
+
+
 @router.post("/incidents/{incident_code}/imports/{code}/accept")
 def accept_valid(
     code: Annotated[ImportCode, Path()], access: AsReviewer, session: DbSession
@@ -289,8 +294,7 @@ def accept_valid(
         graph = load_graph(session, access.incident, hidden_from(session, access))
         progress = False
         for r in list(pending):
-            support = evaluate_claim(graph, node_key(r))
-            if support.state is SupportState.SUPPORTED:
+            if not needs_support(r) or _supported(graph, r):
                 review_service.set_state(
                     session,
                     access.incident,

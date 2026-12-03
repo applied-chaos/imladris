@@ -75,7 +75,7 @@ function detail(c: Claim, extra: Partial<Schemas["ClaimDetail"]> = {}): Schemas[
       },
     ],
     support_detail: {
-      state: c.support,
+      state: c.support ?? "unsupported",
       supported: c.support === "supported",
       refuted: false,
       counted_links: c.counted_links,
@@ -123,6 +123,64 @@ function serve(role: Schemas["Role"] = "lead", queue = QUEUE) {
     ),
   });
 }
+
+describe("SCR-REVIEW Observations and Clock Skews", () => {
+  const skew = claim({
+    code: "CS-002",
+    kind: "clock_skew",
+    claim: "Clock Skew of fs-fin-01",
+    support: null,
+    counted_links: 0,
+    confidence: null,
+    confidence_label: null,
+  });
+  const host = { ...skew, code: "HO-008", kind: "observation" as const, claim: "wks-fin-14" };
+  const queue: Schemas["QueueOut"] = {
+    ...QUEUE,
+    items: [skew, host],
+    counts: { all: 2, observation: 1, clock_skew: 1 },
+  };
+
+  it("offers the two kinds as chips after the others", async () => {
+    serve("lead", queue);
+    renderAt("/incidents/INC-0031/review");
+
+    await screen.findByRole("heading", { name: "2 proposed claims to review" });
+    const kinds = within(screen.getByRole("group", { name: "Claim kind" }));
+    expect(kinds.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "All 2",
+      "Observation 1",
+      "Clock Skew 1",
+    ]);
+  });
+
+  it("shows n/a instead of support and confidence, and does not block bulk accept", async () => {
+    fakeApi({
+      "GET /incidents": () => [incident({ your_role: "lead" })],
+      "GET /incidents/INC-0031": () => incident({ your_role: "lead" }),
+      "GET /incidents/INC-0031/review": () => queue,
+      "GET /incidents/INC-0031/review/HO-008": () => ({
+        ...detail(host),
+        support_detail: null,
+        citations: [],
+      }),
+    });
+    renderAt("/incidents/INC-0031/review");
+    const table = await screen.findByRole("table", { name: "Proposed claims" });
+
+    const row = within(table).getByRole("row", { name: /HO-008/ });
+    expect(within(row).getAllByText("n/a")).toHaveLength(2);
+    await userEvent.click(within(table).getByRole("checkbox", { name: "Select all" }));
+    expect(screen.getByRole("button", { name: "Accept 2 selected" })).not.toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await userEvent.click(within(row).getByRole("cell", { name: "HO-008" }));
+    const aside = await screen.findByRole("complementary", { name: /HO-008/ });
+    expect(within(aside).queryByText("Support")).toBeNull();
+    expect(within(aside).queryByRole("group", { name: /Support chain/ })).toBeNull();
+  });
+});
 
 describe("SCR-REVIEW review queue", () => {
   it("offers a chip per kind that has claims, with readable labels", async () => {

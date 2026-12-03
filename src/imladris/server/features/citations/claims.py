@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, aliased
 from imladris.server.features.citations.models import ClaimType
 from imladris.server.features.events.models import ClockSkew, Event
 from imladris.server.features.findings.models import Finding
-from imladris.server.features.observations.models import Observation, Relationship
+from imladris.server.features.observations.models import CODE_PREFIX, Observation, Relationship
 from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink
 from imladris.server.features.review.models import ReviewKind, ReviewState
 from imladris.server.features.review.states import claim_states
@@ -32,7 +32,7 @@ ClaimModel = (
     | type[Verdict]
     | type[Relationship]
     | type[ReferenceLink]
-    | type[Observation]
+    | type[ClockSkew]
 )
 Describer = Callable[[Session, Collection[uuid.UUID]], dict[uuid.UUID, ClaimInfo]]
 IdLoader = Callable[[Session, uuid.UUID, str | None], list[uuid.UUID]]
@@ -42,10 +42,11 @@ IdLoader = Callable[[Session, uuid.UUID, str | None], list[uuid.UUID]]
 class ClaimKind:
     claim_type: ClaimType
     label: str
-    prefix: str | None
+    prefixes: frozenset[str]
     model: type
     ids: IdLoader
     describe: Describer
+    needs_support: bool = True
 
     @property
     def review_kind(self) -> ReviewKind | None:
@@ -65,16 +66,15 @@ def _live_ids(model: ClaimModel) -> IdLoader:
     return load
 
 
-def _skew_ids(session: Session, incident_id: uuid.UUID, code: str | None) -> list[uuid.UUID]:
-    if code is not None:
-        return []
-    return list(
-        session.scalars(
-            sa.select(ClockSkew.id).where(
-                ClockSkew.incident_id == incident_id, ClockSkew.deleted_at.is_(None)
-            )
-        )
+def _observation_ids(session: Session, incident_id: uuid.UUID, code: str | None) -> list[uuid.UUID]:
+    query = sa.select(Observation.id).where(
+        Observation.incident_id == incident_id,
+        Observation.deleted_at.is_(None),
+        Observation.merged_into_id.is_(None),
     )
+    if code is not None:
+        query = query.where(Observation.code == code)
+    return list(session.scalars(query))
 
 
 def _relationships(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
@@ -109,9 +109,11 @@ def _findings(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, C
 
 
 def _observations(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
+    found = list(session.scalars(sa.select(Observation).where(Observation.id.in_(ids))))
+    states = claim_states(session, ReviewKind.OBSERVATION, [o.id for o in found])
     return {
-        o.id: ClaimInfo(o.code, o.name, ReviewState.ACCEPTED, None, o.created_by, o.created_at)
-        for o in session.scalars(sa.select(Observation).where(Observation.id.in_(ids)))
+        o.id: ClaimInfo(o.code, o.name, states[o.id], None, o.created_by, o.created_at)
+        for o in found
     }
 
 
@@ -161,15 +163,16 @@ def _events(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, Cla
 
 def _skews(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
     rows = session.execute(
-        sa.select(ClockSkew, Observation.code, Observation.name)
+        sa.select(ClockSkew, Observation.name)
         .join(Observation, Observation.id == ClockSkew.host_id)
         .where(ClockSkew.id.in_(ids))
-    )
+    ).all()
+    states = claim_states(session, ReviewKind.CLOCK_SKEW, [s.id for s, _ in rows])
     return {
         s.id: ClaimInfo(
-            code, f"Clock Skew of {name}", ReviewState.ACCEPTED, None, s.created_by, s.created_at
+            s.code, f"Clock Skew of {name}", states[s.id], None, s.created_by, s.created_at
         )
-        for s, code, name in rows
+        for s, name in rows
     }
 
 
@@ -177,7 +180,7 @@ CLAIM_KINDS: tuple[ClaimKind, ...] = (
     ClaimKind(
         ClaimType.RELATIONSHIP,
         "Relationship",
-        "RL",
+        frozenset({"RL"}),
         Relationship,
         _live_ids(Relationship),
         _relationships,
@@ -185,22 +188,35 @@ CLAIM_KINDS: tuple[ClaimKind, ...] = (
     ClaimKind(
         ClaimType.REFERENCE_LINK,
         "Reference link",
-        "RL",
+        frozenset({"RL"}),
         ReferenceLink,
         _live_ids(ReferenceLink),
         _links,
     ),
-    ClaimKind(ClaimType.FINDING, "Finding", "FD", Finding, _live_ids(Finding), _findings),
-    ClaimKind(ClaimType.EVENT, "Event", "EVT", Event, _live_ids(Event), _events),
-    ClaimKind(ClaimType.CLOCK_SKEW, "Clock Skew", None, ClockSkew, _skew_ids, _skews),
-    ClaimKind(ClaimType.VERDICT, "Verdict", "VD", Verdict, _live_ids(Verdict), _verdicts),
+    ClaimKind(
+        ClaimType.FINDING, "Finding", frozenset({"FD"}), Finding, _live_ids(Finding), _findings
+    ),
+    ClaimKind(ClaimType.EVENT, "Event", frozenset({"EVT"}), Event, _live_ids(Event), _events),
+    ClaimKind(
+        ClaimType.CLOCK_SKEW,
+        "Clock Skew",
+        frozenset({"CS"}),
+        ClockSkew,
+        _live_ids(ClockSkew),
+        _skews,
+        needs_support=False,
+    ),
+    ClaimKind(
+        ClaimType.VERDICT, "Verdict", frozenset({"VD"}), Verdict, _live_ids(Verdict), _verdicts
+    ),
     ClaimKind(
         ClaimType.OBSERVATION,
         "Observation",
-        None,
+        frozenset(CODE_PREFIX.values()),
         Observation,
-        _live_ids(Observation),
+        _observation_ids,
         _observations,
+        needs_support=False,
     ),
 )
 BY_TYPE: dict[ClaimType, ClaimKind] = {k.claim_type: k for k in CLAIM_KINDS}

@@ -7,7 +7,7 @@ from restricted_support import restricted_evidence
 from review_support import agent_client
 from support import Api
 
-from imladris.server.features.imports.bundle import parse_bundle
+from imladris.server.features.imports.bundle import BUNDLE_VERSION, parse_bundle
 
 
 def exported(api: Api, incident: str, user: str = "j.okafor") -> dict[str, Any]:
@@ -63,7 +63,7 @@ def test_the_export_is_an_import_bundle_of_every_live_claim(api: Api, incident: 
     bundle = parse_bundle(json.dumps(exported(api, incident)).encode(), "application/json")
 
     kinds = [r.type for r in bundle.records]
-    assert bundle.bundle_version == "1.2"
+    assert bundle.bundle_version == BUNDLE_VERSION
     assert bundle.source == f"imladris export of {incident}"
     assert kinds.count("finding") == 3
     assert kinds.count("event") == 3  # opening and status Events are system records

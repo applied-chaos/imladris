@@ -21,10 +21,7 @@ class TypeCount(BaseModel):
     records: int = Field(description="Records this Import created or matched")
     created: int
     matched: int
-    review: ReviewCounts | None = Field(
-        description="Review State of the created records; null for Observations, which are not "
-        "claims"
-    )
+    review: ReviewCounts = Field(description="Review State of the records this Import created")
 
 
 class WarningGroup(BaseModel):
@@ -82,7 +79,7 @@ class ImportRecordOut(BaseModel):
     record: str
     outcome: Outcome
     warnings: list[str]
-    review_state: ReviewState | None = Field(description="Null for Observations")
+    review_state: ReviewState
     tombstoned: bool = Field(description="Rolled back and not restored")
 
 

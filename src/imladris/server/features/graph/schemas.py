@@ -30,6 +30,8 @@ class GraphNode(BaseModel):
     code: str
     kind: Kind
     name: str
+    author_kind: PrincipalKind
+    review_state: ReviewState = Field(description="`proposed` nodes are drawn dashed")
     depth: int = Field(description="Hops from the root; 0 is the root")
     hidden_neighbours: int = Field(description="Neighbours (after filters) not in the view")
     verdicts: list[GraphVerdict] = Field(default=[], description="Live Verdicts on the Observation")

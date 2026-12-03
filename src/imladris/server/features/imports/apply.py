@@ -236,12 +236,6 @@ class Applier:
             self.session, self.incident, kind, record_id, state, self.principal, _IMPORTED_REJECTION
         )
 
-    def _import_code(self, prefix: str) -> RecordCode:
-        code = as_record_code(next_code(self.session, prefix, incident_id=self.incident.id))
-        if code is None:
-            raise RecordError(f"{prefix} did not yield a record code")
-        return code
-
     def _observation(self, record: ObservationRecord) -> None:
         data = dict(record.data)
         for key, value in record.references().items():
@@ -269,6 +263,7 @@ class Applier:
             )
             return
         created = record_observation(self.session, self.incident, body)
+        self._review(record.review_state, ReviewKind.OBSERVATION, created.id)
         for cite in record.citations:
             add_citation(self.session, self.incident, ClaimType.OBSERVATION, created.id, cite)
         twin = self._likely_duplicate(created)
@@ -311,24 +306,33 @@ class Applier:
         current = self.session.scalars(
             sa.select(ClockSkew).where(ClockSkew.host_id == host.id, ClockSkew.deleted_at.is_(None))
         ).first()
-        code = self._import_code("CS")
         if current is not None:
             if current.offset_seconds != record.offset_seconds:
                 raise RecordError(
                     f"{host_code} already has a Clock Skew of {current.offset_seconds} s; "
                     "clear it first"
                 )
-            self._note(record.id, RecordType.CLOCK_SKEW, current.id, code, Outcome.MATCHED)
+            self._note(
+                record.id,
+                RecordType.CLOCK_SKEW,
+                current.id,
+                RecordCode(current.code),
+                Outcome.MATCHED,
+            )
             return
         created = replace_clock_skew(
             self.session,
             self.incident,
+            self.principal,
             host.id,
             SkewIn(
                 offset_seconds=record.offset_seconds, note=record.note, citations=record.citations
             ),
         )
-        self._note(record.id, RecordType.CLOCK_SKEW, created.id, code, Outcome.CREATED)
+        self._review(record.review_state, ReviewKind.CLOCK_SKEW, created.id)
+        self._note(
+            record.id, RecordType.CLOCK_SKEW, created.id, RecordCode(created.code), Outcome.CREATED
+        )
 
     def _relationship(self, record: RelationshipRecord) -> None:
         source = self._ref(record.source, RecordType.OBSERVATION)

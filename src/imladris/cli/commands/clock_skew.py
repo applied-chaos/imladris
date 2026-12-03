@@ -36,7 +36,8 @@ def _seconds(value: str) -> int:
 
 def _line(s: dict[str, Any]) -> str:
     host = f"{s['host']['code']} {s['host']['name']}"
-    return f"{host}  {s['label']}  backed by {', '.join(s['evidence'])}"
+    backed = ", ".join(s["evidence"])
+    return f"{s['code']}  {host}  {s['label']}  {s['review_state']}  backed by {backed}"
 
 
 @app.command("set")

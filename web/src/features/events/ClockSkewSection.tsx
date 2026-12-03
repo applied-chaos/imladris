@@ -110,7 +110,15 @@ export function ClockSkewSection(props: { incident: string; host: string; canEdi
           {skew ? (
             <>
               <div>
-                <span className="skew">{skew.label}</span>
+                <span className="code">{skew.code}</span> <span className="skew">{skew.label}</span>
+                {skew.review_state !== "accepted" && (
+                  <>
+                    {" "}
+                    <span className={`review review--${skew.review_state}`}>
+                      {skew.review_state}
+                    </span>
+                  </>
+                )}
               </div>
               <p className="muted">Corrects times this Host recorded.</p>
               <p>

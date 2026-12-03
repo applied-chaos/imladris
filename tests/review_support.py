@@ -33,6 +33,16 @@ def proposed_relationship(
     return str(response.json()["code"])
 
 
+def agent_observation(api: Api, incident: str, body: dict[str, Any]) -> dict[str, Any]:
+    """An Observation recorded by an Agent, so it starts proposed."""
+    response = agent_client(api, incident).post(
+        f"/api/incidents/{incident}/observations", json=body
+    )
+    assert response.status_code == 201, response.text
+    out: dict[str, Any] = response.json()
+    return out
+
+
 def queue(api: Api, incident: str, user: str = "m.arden", **params: str) -> dict[str, Any]:
     response = api.as_(user).get(f"/api/incidents/{incident}/review", params=params)
     assert response.status_code == 200, response.text

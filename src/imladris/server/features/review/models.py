@@ -23,6 +23,8 @@ class ReviewKind(enum.StrEnum):
     EVENT = "event"
     VERDICT = "verdict"
     REFERENCE_LINK = "reference_link"
+    OBSERVATION = "observation"
+    CLOCK_SKEW = "clock_skew"
 
 
 class ClaimReview(Base, Record):

@@ -9,7 +9,7 @@ import { useCurrentIncident } from "../incidents/IncidentLayout";
 import { type ClaimKind, type ClaimOut, useClaim, useQueue, useReviewActions } from "./api";
 import "./review.css";
 
-type Support = ClaimOut["support"];
+type Support = NonNullable<ClaimOut["support"]>;
 
 const KIND_LABEL: Record<ClaimKind, string> = {
   finding: "Finding",
@@ -17,6 +17,8 @@ const KIND_LABEL: Record<ClaimKind, string> = {
   verdict: "Verdict",
   event: "Event",
   reference_link: "Reference link",
+  observation: "Observation",
+  clock_skew: "Clock Skew",
 };
 const KIND_ORDER: readonly ClaimKind[] = [
   "finding",
@@ -24,6 +26,8 @@ const KIND_ORDER: readonly ClaimKind[] = [
   "verdict",
   "event",
   "reference_link",
+  "observation",
+  "clock_skew",
 ];
 const SUPPORT: Record<Support, { icon: IconName; label: string }> = {
   supported: { icon: "fix", label: "Supported" },
@@ -50,9 +54,11 @@ function Author(props: { claim: Pick<ClaimOut, "author" | "author_kind">; full?:
 }
 
 function SupportMark(props: { claim: ClaimOut }) {
-  const { icon, label } = SUPPORT[props.claim.support];
+  const support = props.claim.support;
+  if (support === null) return <span className="muted">n/a</span>;
+  const { icon, label } = SUPPORT[support];
   return (
-    <span className={`mark mark--${props.claim.support}`}>
+    <span className={`mark mark--${support}`}>
       <Icon name={icon} />
       {props.claim.counted_links} {label}
     </span>
@@ -99,13 +105,17 @@ function Detail(props: {
             <span className="muted">n/a</span>
           )}
         </dd>
-        <dt>Support</dt>
-        <dd>
-          <span className={`mark mark--${c.support}`}>
-            <Icon name={SUPPORT[c.support].icon} />
-            {SUPPORT[c.support].label}
-          </span>
-        </dd>
+        {c.support !== null && (
+          <>
+            <dt>Support</dt>
+            <dd>
+              <span className={`mark mark--${c.support}`}>
+                <Icon name={SUPPORT[c.support].icon} />
+                {SUPPORT[c.support].label}
+              </span>
+            </dd>
+          </>
+        )}
         <dt>Proposed</dt>
         <dd className="mono">{utcMinutes(c.proposed_at)}</dd>
       </dl>
@@ -166,44 +176,49 @@ function Detail(props: {
         </div>
       )}
 
-      <div className="section">
-        <div className="section-head">
-          <h3>Citations</h3>
-          <span className="mono muted" style={{ marginLeft: "auto" }}>
-            {c.citations.length}
-          </span>
-        </div>
-        <table className="table" aria-label={`Citations of ${c.code}`}>
-          <tbody>
-            {c.citations.map((cite) => (
-              <tr key={`${cite.code}-${cite.stance}-${cite.locator}`}>
-                <td className="code">{cite.code}</td>
-                <td>
-                  <span className={`mark mark--${cite.stance}`}>
-                    <Icon name={cite.stance} />
-                    {cite.stance}
-                  </span>
-                </td>
-                <td>
-                  {cite.label}
-                  {cite.locator && <span className="muted"> {cite.locator}</span>}
-                  {cite.excerpt && <span className="excerpt">{cite.excerpt}</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {sd !== null && (
+        <>
+          <div className="section">
+            <div className="section-head">
+              <h3>Citations</h3>
+              <span className="mono muted" style={{ marginLeft: "auto" }}>
+                {c.citations.length}
+              </span>
+            </div>
+            <table className="table" aria-label={`Citations of ${c.code}`}>
+              <tbody>
+                {c.citations.map((cite) => (
+                  <tr key={`${cite.code}-${cite.stance}-${cite.locator}`}>
+                    <td className="code">{cite.code}</td>
+                    <td>
+                      <span className={`mark mark--${cite.stance}`}>
+                        <Icon name={cite.stance} />
+                        {cite.stance}
+                      </span>
+                    </td>
+                    <td>
+                      {cite.label}
+                      {cite.locator && <span className="muted"> {cite.locator}</span>}
+                      {cite.excerpt && <span className="excerpt">{cite.excerpt}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
-      <div className="section">
-        <div className="section-head">
-          <h3>Support chain</h3>
-        </div>
-        <p className="rule">
-          Supported: every supporting Citation traces back to Evidence. Proposed links don't count.
-        </p>
-        <SupportTree support={sd} label={`Support chain of ${c.code}`} />
-      </div>
+          <div className="section">
+            <div className="section-head">
+              <h3>Support chain</h3>
+            </div>
+            <p className="rule">
+              Supported: every supporting Citation traces back to Evidence. Proposed links don't
+              count.
+            </p>
+            <SupportTree support={sd} label={`Support chain of ${c.code}`} />
+          </div>
+        </>
+      )}
     </>
   );
 }
@@ -228,7 +243,7 @@ export function ReviewQueuePage() {
   const items = data?.items ?? [];
   const current = items.find((c) => c.code === picked) ?? items[0];
   const selected = items.filter((c) => checked.has(c.code));
-  const weak = selected.filter((c) => c.support !== "supported");
+  const weak = selected.filter((c) => c.support !== null && c.support !== "supported");
 
   const move = (by: number) => {
     if (items.length === 0) return;
@@ -337,7 +352,9 @@ export function ReviewQueuePage() {
             {kindLabel(current.kind)} proposed by {current.author}
           </span>
           <span>
-            {plural(current.counted_links, "Citation")} · {SUPPORT[current.support].label}
+            {current.support === null
+              ? "No Citations needed"
+              : `${plural(current.counted_links, "Citation")} · ${SUPPORT[current.support].label}`}
           </span>
         </>
       )}

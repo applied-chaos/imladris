@@ -15,6 +15,8 @@ const GRAPH: Schemas["GraphOut"] = {
       code: "HO-003",
       kind: "host",
       name: "fs-fin-01",
+      author_kind: "human",
+      review_state: "accepted",
       depth: 0,
       hidden_neighbours: 0,
       verdicts: [],
@@ -23,6 +25,8 @@ const GRAPH: Schemas["GraphOut"] = {
       code: "IP-012",
       kind: "ip_address",
       name: "185.220.101.47",
+      author_kind: "human",
+      review_state: "accepted",
       depth: 1,
       hidden_neighbours: 0,
       verdicts: [
@@ -41,6 +45,8 @@ const GRAPH: Schemas["GraphOut"] = {
       code: "IP-014",
       kind: "ip_address",
       name: "10.20.4.11",
+      author_kind: "human",
+      review_state: "accepted",
       depth: 1,
       hidden_neighbours: 3,
       verdicts: [
@@ -119,6 +125,26 @@ function serve() {
 
 const queries = (api: ReturnType<typeof fakeApi>) =>
   api.calls.filter((c) => c.path.endsWith("/graph"));
+
+describe("SCR-GRAPH proposed Observations", () => {
+  it("draws a proposed Observation node dashed", async () => {
+    fakeApi({
+      "GET /incidents": () => [incident()],
+      "GET /incidents/INC-0031": () => incident(),
+      "GET /incidents/INC-0031/graph": () => ({
+        ...GRAPH,
+        nodes: GRAPH.nodes.map((n) =>
+          n.code === "IP-012" ? { ...n, review_state: "proposed" as const } : n,
+        ),
+      }),
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+
+    const proposed = await screen.findByRole("button", { name: "IP-012 185.220.101.47" });
+    expect(proposed).toHaveClass("proposed");
+    expect(screen.getByRole("button", { name: "HO-003 fs-fin-01" })).not.toHaveClass("proposed");
+  });
+});
 
 describe("SCR-GRAPH", () => {
   it("draws the neighbourhood with the node and relationship counts", async () => {

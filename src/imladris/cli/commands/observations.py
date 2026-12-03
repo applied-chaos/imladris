@@ -113,8 +113,11 @@ def _fields(**options: Any) -> dict[str, Any]:
 
 
 def _render_list(items: list[dict[str, Any]]) -> str:
-    rows = [(o["code"], o["kind"], o["name"], o["relationships"], o["created_by"]) for o in items]
-    return table(rows, ["CODE", "KIND", "NAME", "RELATIONSHIPS", "RECORDED BY"])
+    rows = [
+        (o["code"], o["kind"], o["name"], o["relationships"], o["created_by"], o["review_state"])
+        for o in items
+    ]
+    return table(rows, ["CODE", "KIND", "NAME", "RELATIONSHIPS", "RECORDED BY", "REVIEW STATE"])
 
 
 def _relationship_rows(items: list[dict[str, Any]], side: str) -> list[tuple[Any, ...]]:
@@ -145,6 +148,7 @@ def _render_one(o: dict[str, Any]) -> str:
     lines = [("Observation", f"{o['code']}  {o['name']}"), ("Kind", o["kind"])]
     lines += [(k, str(v)) for k, v in o["attributes"].items() if v not in (None, "")]
     lines += [("Recorded", f"{utc(o['created_at'])} by {o['created_by']}")]
+    lines += [("Review State", o["review_state"])]
     text = "\n".join(f"{k:<14}{v}" for k, v in lines)
     rows = _relationship_rows(o["outgoing"], "outgoing") + _relationship_rows(
         o["incoming"], "incoming"

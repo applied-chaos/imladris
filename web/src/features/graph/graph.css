@@ -171,6 +171,10 @@
   .g .g-verdict.bad {
     color: var(--refutes);
   }
+  .g .g-node.proposed use {
+    stroke: var(--proposed);
+    stroke-dasharray: 5 4;
+  }
   .g .g-verdict.proposed {
     color: var(--proposed);
   }

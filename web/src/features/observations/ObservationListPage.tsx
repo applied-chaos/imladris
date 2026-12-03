@@ -114,7 +114,15 @@ export function ObservationListPage() {
             <tbody>
               {shown.map((o) => (
                 <tr key={o.code}>
-                  <td className="code">{o.code}</td>
+                  <td className="code">
+                    {o.code}
+                    {o.review_state !== "accepted" && (
+                      <>
+                        {" "}
+                        <span className={`review review--${o.review_state}`}>{o.review_state}</span>
+                      </>
+                    )}
+                  </td>
                   <td>{kindLabel(o.kind)}</td>
                   <td>
                     <Link to={`${base}/${o.code}`}>{o.name}</Link>

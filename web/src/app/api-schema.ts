@@ -667,7 +667,8 @@ export interface paths {
          * Relationship Graph
          * @description The Relationship neighbourhood of an Observation, `depth` hops out, with filters.
          *
-         *     Rejected Relationships are never drawn.
+         *     Rejected Observations and Relationships are never drawn; each Observation carries its
+         *     Review State.
          */
         get: operations["relationship_graph_api_incidents__incident_code__graph_get"];
         put?: never;
@@ -2137,7 +2138,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link" | "observation" | "clock_skew";
             /** Label */
             label: string;
             /** Locator */
@@ -2188,8 +2189,9 @@ export interface components {
             reviewed_at: string | null;
             /** Reviewed By */
             reviewed_by: string | null;
-            support: components["schemas"]["SupportState"];
-            support_detail: components["schemas"]["SupportOut"];
+            /** @description Null for Observations and Clock Skews: Evidence is not needed to accept them */
+            support: components["schemas"]["SupportState"] | null;
+            support_detail: components["schemas"]["SupportOut"] | null;
         };
         /** ClaimOut */
         ClaimOut: {
@@ -2220,7 +2222,8 @@ export interface components {
              */
             proposed_at: string;
             review_state: components["schemas"]["ReviewState"];
-            support: components["schemas"]["SupportState"];
+            /** @description Null for Observations and Clock Skews: Evidence is not needed to accept them */
+            support: components["schemas"]["SupportState"] | null;
         };
         /**
          * ClaimType
@@ -2944,7 +2947,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link" | "observation" | "clock_skew";
             /** Label */
             label: string;
             /** Locator */
@@ -3154,6 +3157,7 @@ export interface components {
         };
         /** GraphNode */
         GraphNode: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Code */
             code: string;
             /**
@@ -3169,6 +3173,8 @@ export interface components {
             kind: components["schemas"]["Kind"];
             /** Name */
             name: string;
+            /** @description `proposed` nodes are drawn dashed */
+            review_state: components["schemas"]["ReviewState"];
             /**
              * Verdicts
              * @description Live Verdicts on the Observation
@@ -3403,8 +3409,7 @@ export interface components {
             outcome: components["schemas"]["Outcome"];
             /** Record */
             record: string;
-            /** @description Null for Observations */
-            review_state: components["schemas"]["ReviewState"] | null;
+            review_state: components["schemas"]["ReviewState"];
             /**
              * Tombstoned
              * @description Rolled back and not restored
@@ -3819,6 +3824,7 @@ export interface components {
             attributes: {
                 [key: string]: string | number | string[] | null;
             };
+            author_kind: components["schemas"]["PrincipalKind"];
             /**
              * Citations
              * @description Evidence cited for the Observation itself
@@ -3847,6 +3853,7 @@ export interface components {
             outgoing: components["schemas"]["RelationshipOut"][];
             /** Relationships */
             relationships: number;
+            review_state: components["schemas"]["ReviewState"];
             /** @description The Import that created it; null for manual entry */
             source_import?: components["schemas"]["SourceImport"] | null;
             /**
@@ -3873,6 +3880,7 @@ export interface components {
             attributes: {
                 [key: string]: string | number | string[] | null;
             };
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Code */
             code: string;
             /**
@@ -3892,6 +3900,7 @@ export interface components {
             name: string;
             /** Relationships */
             relationships: number;
+            review_state: components["schemas"]["ReviewState"];
             /** @description The Import that created it; null for manual entry */
             source_import?: components["schemas"]["SourceImport"] | null;
             /**
@@ -4348,7 +4357,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link" | "observation" | "clock_skew";
             /** Label */
             label: string;
         };
@@ -4723,7 +4732,7 @@ export interface components {
          * @description Claim kinds with a Review State; each is also a `ClaimType` (a test pins this).
          * @enum {string}
          */
-        ReviewKind: "finding" | "relationship" | "event" | "verdict" | "reference_link";
+        ReviewKind: "finding" | "relationship" | "event" | "verdict" | "reference_link" | "observation" | "clock_skew";
         /**
          * ReviewState
          * @enum {string}
@@ -4848,6 +4857,8 @@ export interface components {
         };
         /** SkewOut */
         SkewOut: {
+            /** Code */
+            code: string;
             /** Evidence */
             evidence: string[];
             host: components["schemas"]["ObservationRef"];
@@ -4867,6 +4878,7 @@ export interface components {
             recorded_at: string;
             /** Recorded By */
             recorded_by: string;
+            review_state: components["schemas"]["ReviewState"];
         };
         /** SourceImport */
         SourceImport: {
@@ -4953,7 +4965,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link" | "observation" | "clock_skew";
             /** Label */
             label: string;
         };
@@ -5249,8 +5261,8 @@ export interface components {
              * @description Records this Import created or matched
              */
             records: number;
-            /** @description Review State of the created records; null for Observations, which are not claims */
-            review: components["schemas"]["ReviewCounts"] | null;
+            /** @description Review State of the records this Import created */
+            review: components["schemas"]["ReviewCounts"];
             type: components["schemas"]["RecordType"];
         };
         /** UserAccountAttrs */
@@ -6678,7 +6690,7 @@ export interface operations {
                 since?: string | null;
                 /** @description Window end */
                 until?: string | null;
-                /** @description `accepted` hides proposed Relationships */
+                /** @description `accepted` hides proposed Observations and Relationships */
                 review_state?: components["schemas"]["ReviewFilter"];
             };
             header?: never;

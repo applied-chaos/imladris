@@ -33,6 +33,7 @@ from imladris.server.features.imports.schemas import (
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation, Relationship
 from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink
+from imladris.server.features.review.kinds import REVIEWABLE
 from imladris.server.features.review.models import ReviewKind, ReviewState
 from imladris.server.features.review.states import claim_states
 from imladris.server.features.verdicts.models import Verdict
@@ -49,18 +50,15 @@ ORDER = [
 
 
 def review_kind(row: ImportRecord) -> ReviewKind:
-    kind = KINDS[row.record_type].review_kind
-    if kind is None:
-        raise ValueError(f"{row.record_type} is not a claim")
-    return kind
+    return KINDS[row.record_type].review_kind
+
+
+def needs_support(row: ImportRecord) -> bool:
+    return REVIEWABLE[review_kind(row)].needs_support
 
 
 def node_key(row: ImportRecord) -> NodeKey:
-    """The claim's key in the support graph; Observations and Clock Skews are not claims."""
-    kind = KINDS[row.record_type].node_kind
-    if kind is None:
-        raise ValueError(f"{row.record_type} is not a claim")
-    return (kind, row.record_id)
+    return (KINDS[row.record_type].node_kind, row.record_id)
 
 
 def records_of(session: Session, batch_ids: Collection[uuid.UUID]) -> list[ImportRecord]:
@@ -73,16 +71,11 @@ def records_of(session: Session, batch_ids: Collection[uuid.UUID]) -> list[Impor
     )
 
 
-def review_states(
-    session: Session, rows: list[ImportRecord]
-) -> dict[uuid.UUID, ReviewState | None]:
-    """Review State per record id; None for Observations and Clock Skews, which are not claims."""
-    out: dict[uuid.UUID, ReviewState | None] = {
-        r.record_id: None for r in rows if KINDS[r.record_type].review_kind is None
-    }
+def review_states(session: Session, rows: list[ImportRecord]) -> dict[uuid.UUID, ReviewState]:
+    out: dict[uuid.UUID, ReviewState] = {}
     for type_, kind in KINDS.items():
         ids = {r.record_id for r in rows if r.record_type is type_}
-        if ids and kind.review_kind is not None:
+        if ids:
             out.update(claim_states(session, kind.review_kind, ids))
     return out
 
@@ -175,7 +168,7 @@ def describe(session: Session, rows: list[ImportRecord]) -> dict[uuid.UUID, str]
 def record_out(
     row: ImportRecord,
     text: dict[uuid.UUID, str],
-    states: dict[uuid.UUID, ReviewState | None],
+    states: dict[uuid.UUID, ReviewState],
     gone: set[uuid.UUID],
 ) -> ImportRecordOut:
     return ImportRecordOut(
@@ -184,7 +177,7 @@ def record_out(
         record=text.get(row.record_id, ""),
         outcome=row.outcome,
         warnings=list(row.warnings),
-        review_state=states.get(row.record_id),
+        review_state=states[row.record_id],
         tombstoned=row.record_id in gone,
     )
 
@@ -211,13 +204,12 @@ def people_of(
 class _Tally:
     created: int
     matched: int
-    review: ReviewCounts | None
+    review: ReviewCounts
 
 
-def _tally(rows: list[ImportRecord], states: dict[uuid.UUID, ReviewState | None]) -> _Tally:
+def _tally(rows: list[ImportRecord], states: dict[uuid.UUID, ReviewState]) -> _Tally:
     created = [r for r in rows if r.outcome is Outcome.CREATED]
     review = Counter(states[r.record_id] for r in created)
-    claims = KINDS[rows[0].record_type].review_kind is not None
     return _Tally(
         created=len(created),
         matched=len(rows) - len(created),
@@ -225,9 +217,7 @@ def _tally(rows: list[ImportRecord], states: dict[uuid.UUID, ReviewState | None]
             proposed=review[ReviewState.PROPOSED],
             accepted=review[ReviewState.ACCEPTED],
             rejected=review[ReviewState.REJECTED],
-        )
-        if claims
-        else None,
+        ),
     )
 
 

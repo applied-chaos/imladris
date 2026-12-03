@@ -34,6 +34,21 @@ function bodyRows() {
   return rows.map((r) => within(r).getAllByRole("cell"));
 }
 
+describe("Observations list review state", () => {
+  it("flags an Observation that is not accepted", async () => {
+    serve("analyst", [
+      observation({ review_state: "proposed", author_kind: "agent" }),
+      ...ITEMS.slice(1),
+    ]);
+    renderAt("/incidents/INC-0031/observations");
+
+    await screen.findByRole("link", { name: "fs-fin-01" });
+    const [first, second] = bodyRows();
+    expect(first?.[0]?.textContent).toBe("HO-003 proposed");
+    expect(second?.[0]?.textContent).toBe("IP-012");
+  });
+});
+
 describe("Observations list", () => {
   it("lists Observations with code, kind, name and Relationship count", async () => {
     serve();

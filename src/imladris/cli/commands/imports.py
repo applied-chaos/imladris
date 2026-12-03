@@ -111,7 +111,7 @@ def records(
                 r["type"],
                 r["record"],
                 r["outcome"],
-                "rolled back" if r["tombstoned"] else (r["review_state"] or "-"),
+                "rolled back" if r["tombstoned"] else r["review_state"],
                 "; ".join(r["warnings"]),
             )
             for r in page["items"]

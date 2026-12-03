@@ -63,7 +63,7 @@ def _out(
     authors: dict[uuid.UUID, tuple[str, PrincipalKind]],
     imports: dict[tuple[str, uuid.UUID], str],
 ) -> ClaimOut:
-    support = evaluate_claim(graph, claim.key) if claim.key in graph.codes else None
+    support = evaluate_claim(graph, claim.key) if REVIEWABLE[claim.kind].needs_support else None
     name, kind = authors[claim.author_id]
     return ClaimOut(
         code=claim.code,
@@ -72,7 +72,7 @@ def _out(
         author=name,
         author_kind=kind,
         review_state=state,
-        support=support.state if support else SupportState.UNSUPPORTED,
+        support=support.state if support else None,
         counted_links=support.counted_links if support else 0,
         confidence=claim.confidence,
         confidence_label=confidence_label(claim.confidence),
@@ -88,7 +88,10 @@ def _all_claims(session: Session, access: IncidentAccess) -> list[Claim]:
 def _require_supported(session: Session, access: IncidentAccess, claims: list[Claim]) -> None:
     graph = load_graph(session, access.incident, hidden_from(session, access))
     weak = [
-        c.code for c in claims if evaluate_claim(graph, c.key).state is not SupportState.SUPPORTED
+        c.code
+        for c in claims
+        if REVIEWABLE[c.kind].needs_support
+        and evaluate_claim(graph, c.key).state is not SupportState.SUPPORTED
     ]
     if weak:
         raise HTTPException(
@@ -171,7 +174,7 @@ def _detail(session: Session, access: IncidentAccess, claim: Claim) -> ClaimDeta
         authors,
         import_codes(session, access.incident),
     )
-    support = evaluate_claim(graph, key)
+    support = evaluate_claim(graph, key) if REVIEWABLE[claim.kind].needs_support else None
     issuer = (
         session.scalar(
             sa.select(Principal.username)
