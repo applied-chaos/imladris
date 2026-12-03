@@ -337,6 +337,24 @@
         "title": "ClientConfig",
         "type": "object"
       },
+      "ColumnOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "ColumnOut",
+        "type": "object"
+      },
       "Confidence": {
         "enum": [
           "none",
@@ -452,6 +470,626 @@
           "name"
         ],
         "title": "DomainNameAttrs",
+        "type": "object"
+      },
+      "EventCitationOut": {
+        "properties": {
+          "cited_at": {
+            "format": "date-time",
+            "title": "Cited At",
+            "type": "string"
+          },
+          "cited_by": {
+            "title": "Cited By",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "evidence_title": {
+            "title": "Evidence Title",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "restricted": {
+            "description": "True when the reader may not see the Evidence content",
+            "title": "Restricted",
+            "type": "boolean"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "stance": {
+            "enum": [
+              "supports",
+              "refutes"
+            ],
+            "title": "Stance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "evidence",
+          "sha256",
+          "restricted",
+          "evidence_title",
+          "stance",
+          "locator",
+          "excerpt",
+          "cited_by",
+          "cited_at"
+        ],
+        "title": "EventCitationOut",
+        "type": "object"
+      },
+      "EventDetail": {
+        "properties": {
+          "attack_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Attack Patterns",
+            "type": "array"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "citation_count": {
+            "title": "Citation Count",
+            "type": "integer"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/EventCitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationRef"
+            },
+            "title": "Hosts",
+            "type": "array"
+          },
+          "import_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Code"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "observations": {
+            "description": "Every linked Observation",
+            "items": {
+              "$ref": "#/components/schemas/ObservationRef"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "original_timestamp": {
+            "title": "Original Timestamp",
+            "type": "string"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/Precision"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "recorded_time": {
+            "description": "As the source clock recorded it, no skew",
+            "format": "date-time",
+            "title": "Recorded Time",
+            "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "skew": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_zone": {
+            "title": "Source Zone",
+            "type": "string"
+          },
+          "threat_actors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Threat Actors",
+            "type": "array"
+          },
+          "time": {
+            "description": "Skew applied",
+            "format": "date-time",
+            "title": "Time",
+            "type": "string"
+          },
+          "uncited": {
+            "title": "Uncited",
+            "type": "boolean"
+          },
+          "user_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationRef"
+            },
+            "title": "User Accounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "description",
+          "time",
+          "end_time",
+          "recorded_time",
+          "precision",
+          "original_timestamp",
+          "source_zone",
+          "skew",
+          "hosts",
+          "user_accounts",
+          "observations",
+          "threat_actors",
+          "attack_patterns",
+          "author",
+          "recorded_at",
+          "citation_count",
+          "uncited",
+          "review_state",
+          "import_code",
+          "citations"
+        ],
+        "title": "EventDetail",
+        "type": "object"
+      },
+      "EventIn": {
+        "properties": {
+          "attack_patterns": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Attack Patterns",
+            "type": "array"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationIn"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "description": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description",
+            "type": "string"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for a range",
+            "title": "End Time"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind",
+            "default": "other"
+          },
+          "observations": {
+            "items": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "type": "string"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "original_timestamp": {
+            "default": "",
+            "description": "As found in the source",
+            "maxLength": 200,
+            "title": "Original Timestamp",
+            "type": "string"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/Precision",
+            "default": "second"
+          },
+          "source_zone": {
+            "default": "UTC",
+            "title": "Source Zone",
+            "type": "string"
+          },
+          "threat_actors": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            "title": "Threat Actors",
+            "type": "array"
+          },
+          "time": {
+            "description": "When it happened, UTC, as the source clock recorded it",
+            "format": "date-time",
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "time"
+        ],
+        "title": "EventIn",
+        "type": "object"
+      },
+      "EventKind": {
+        "enum": [
+          "authentication",
+          "execution",
+          "network",
+          "file",
+          "other"
+        ],
+        "title": "EventKind",
+        "type": "string"
+      },
+      "EventOut": {
+        "properties": {
+          "attack_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Attack Patterns",
+            "type": "array"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "citation_count": {
+            "title": "Citation Count",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "hosts": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationRef"
+            },
+            "title": "Hosts",
+            "type": "array"
+          },
+          "import_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Code"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EventKind"
+          },
+          "observations": {
+            "description": "Every linked Observation",
+            "items": {
+              "$ref": "#/components/schemas/ObservationRef"
+            },
+            "title": "Observations",
+            "type": "array"
+          },
+          "original_timestamp": {
+            "title": "Original Timestamp",
+            "type": "string"
+          },
+          "precision": {
+            "$ref": "#/components/schemas/Precision"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "recorded_time": {
+            "description": "As the source clock recorded it, no skew",
+            "format": "date-time",
+            "title": "Recorded Time",
+            "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "skew": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SkewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_zone": {
+            "title": "Source Zone",
+            "type": "string"
+          },
+          "threat_actors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Threat Actors",
+            "type": "array"
+          },
+          "time": {
+            "description": "Skew applied",
+            "format": "date-time",
+            "title": "Time",
+            "type": "string"
+          },
+          "uncited": {
+            "title": "Uncited",
+            "type": "boolean"
+          },
+          "user_accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ObservationRef"
+            },
+            "title": "User Accounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "description",
+          "time",
+          "end_time",
+          "recorded_time",
+          "precision",
+          "original_timestamp",
+          "source_zone",
+          "skew",
+          "hosts",
+          "user_accounts",
+          "observations",
+          "threat_actors",
+          "attack_patterns",
+          "author",
+          "recorded_at",
+          "citation_count",
+          "uncited",
+          "review_state",
+          "import_code"
+        ],
+        "title": "EventOut",
+        "type": "object"
+      },
+      "EventPatch": {
+        "properties": {
+          "attack_patterns": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attack Patterns"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observations": {
+            "anyOf": [
+              {
+                "items": {
+                  "pattern": "^[A-Z]{2}-\\d+$",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observations"
+          },
+          "original_timestamp": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Timestamp"
+          },
+          "precision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Precision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewState"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lead only; a human decides proposed claims"
+          },
+          "source_zone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Zone"
+          },
+          "threat_actors": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 100,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threat Actors"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          }
+        },
+        "title": "EventPatch",
         "type": "object"
       },
       "EvidenceOut": {
@@ -737,6 +1375,98 @@
         ],
         "title": "EvidenceType",
         "type": "string"
+      },
+      "ExportFormat": {
+        "enum": [
+          "pdf",
+          "csv",
+          "json",
+          "stix"
+        ],
+        "title": "ExportFormat",
+        "type": "string"
+      },
+      "ExportIn": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/TimelineFilter"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "include_citations": {
+            "default": true,
+            "title": "Include Citations",
+            "type": "boolean"
+          },
+          "include_original": {
+            "default": false,
+            "title": "Include Original",
+            "type": "boolean"
+          },
+          "include_proposed": {
+            "default": true,
+            "description": "False drops proposed Events even if the filter allows them",
+            "title": "Include Proposed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "ExportIn",
+        "type": "object"
+      },
+      "ExportOut": {
+        "properties": {
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "exported_at": {
+            "format": "date-time",
+            "title": "Exported At",
+            "type": "string"
+          },
+          "exported_by": {
+            "title": "Exported By",
+            "type": "string"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ExportFormat"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "format",
+          "sha256",
+          "size_bytes",
+          "event_count",
+          "exported_by",
+          "exported_at"
+        ],
+        "title": "ExportOut",
+        "type": "object"
       },
       "FileAttrs": {
         "additionalProperties": false,
@@ -1444,6 +2174,39 @@
         "title": "ObservationPatch",
         "type": "object"
       },
+      "ObservationRef": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name"
+        ],
+        "title": "ObservationRef",
+        "type": "object"
+      },
+      "Precision": {
+        "enum": [
+          "second",
+          "minute",
+          "hour",
+          "day"
+        ],
+        "title": "Precision",
+        "type": "string"
+      },
       "Preview": {
         "properties": {
           "filename": {
@@ -1892,6 +2655,15 @@
         "title": "Restriction",
         "type": "object"
       },
+      "ReviewState": {
+        "enum": [
+          "proposed",
+          "accepted",
+          "rejected"
+        ],
+        "title": "ReviewState",
+        "type": "string"
+      },
       "Role": {
         "enum": [
           "viewer",
@@ -1911,6 +2683,73 @@
           "role"
         ],
         "title": "RoleChange",
+        "type": "object"
+      },
+      "SavedFilterIn": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/TimelineFilter"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SavedFilterIn",
+        "type": "object"
+      },
+      "SavedFilterOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/TimelineFilter"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "saved_at": {
+            "format": "date-time",
+            "title": "Saved At",
+            "type": "string"
+          },
+          "saved_by": {
+            "title": "Saved By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "filters",
+          "columns",
+          "saved_by",
+          "saved_at"
+        ],
+        "title": "SavedFilterOut",
         "type": "object"
       },
       "ServiceAttrs": {
@@ -1964,6 +2803,85 @@
         "title": "ServiceAttrs",
         "type": "object"
       },
+      "SkewIn": {
+        "properties": {
+          "citations": {
+            "description": "Evidence backing the skew",
+            "items": {
+              "$ref": "#/components/schemas/CitationIn"
+            },
+            "minItems": 1,
+            "title": "Citations",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 1000,
+            "title": "Note",
+            "type": "string"
+          },
+          "offset_seconds": {
+            "description": "Seconds to add to the Host's recorded times",
+            "maximum": 604800.0,
+            "minimum": -604800.0,
+            "title": "Offset Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offset_seconds",
+          "citations"
+        ],
+        "title": "SkewIn",
+        "type": "object"
+      },
+      "SkewOut": {
+        "properties": {
+          "evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence",
+            "type": "array"
+          },
+          "host": {
+            "$ref": "#/components/schemas/ObservationRef"
+          },
+          "label": {
+            "description": "For example +3m12s",
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "offset_seconds": {
+            "title": "Offset Seconds",
+            "type": "integer"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "recorded_by": {
+            "title": "Recorded By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "host",
+          "offset_seconds",
+          "label",
+          "note",
+          "evidence",
+          "recorded_by",
+          "recorded_at"
+        ],
+        "title": "SkewOut",
+        "type": "object"
+      },
       "Stance": {
         "enum": [
           "supports",
@@ -1979,6 +2897,150 @@
         ],
         "title": "Storage",
         "type": "string"
+      },
+      "TimelineFilter": {
+        "properties": {
+          "attack_pattern": {
+            "default": "",
+            "title": "Attack Pattern",
+            "type": "string"
+          },
+          "author": {
+            "default": "",
+            "title": "Author",
+            "type": "string"
+          },
+          "citations": {
+            "default": "all",
+            "enum": [
+              "all",
+              "cites",
+              "without"
+            ],
+            "title": "Citations",
+            "type": "string"
+          },
+          "host": {
+            "items": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "type": "string"
+            },
+            "title": "Host",
+            "type": "array"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_state": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewState"
+            },
+            "title": "Review State",
+            "type": "array"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          },
+          "threat_actor": {
+            "default": "",
+            "title": "Threat Actor",
+            "type": "string"
+          },
+          "time_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Skew-applied, UTC",
+            "title": "Time From"
+          },
+          "time_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time To"
+          },
+          "user_account": {
+            "items": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "type": "string"
+            },
+            "title": "User Account",
+            "type": "array"
+          }
+        },
+        "title": "TimelineFilter",
+        "type": "object"
+      },
+      "TimelineOut": {
+        "properties": {
+          "available_columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Available Columns",
+            "type": "array"
+          },
+          "columns": {
+            "description": "The columns shown, in order",
+            "items": {
+              "$ref": "#/components/schemas/ColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Events in the Incident, before filtering",
+            "title": "Total",
+            "type": "integer"
+          },
+          "uncited": {
+            "description": "Matched Events without Evidence",
+            "title": "Uncited",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "matched",
+          "uncited",
+          "columns",
+          "available_columns",
+          "events"
+        ],
+        "title": "TimelineOut",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
@@ -2265,6 +3327,420 @@
         "summary": "List Audit",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/clock-skews": {
+      "get": {
+        "operationId": "list_clock_skews_api_incidents__incident_code__clock_skews_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SkewOut"
+                  },
+                  "title": "Response List Clock Skews Api Incidents  Incident Code  Clock Skews Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Clock Skews",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/events": {
+      "post": {
+        "description": "Record an Event. An Agent's Events start `proposed`; a human's start `accepted`.",
+        "operationId": "create_event_api_incidents__incident_code__events_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/events/{event_code}": {
+      "delete": {
+        "operationId": "delete_event_api_incidents__incident_code__events__event_code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EVT-\\d+$",
+              "title": "Event Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "get": {
+        "operationId": "get_event_api_incidents__incident_code__events__event_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EVT-\\d+$",
+              "title": "Event Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Event",
+        "tags": [
+          "events"
+        ]
+      },
+      "patch": {
+        "description": "Change an Event. Only a Lead may set its Review State.",
+        "operationId": "edit_event_api_incidents__incident_code__events__event_code__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EVT-\\d+$",
+              "title": "Event Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/events/{event_code}/citations": {
+      "post": {
+        "operationId": "cite_event_api_incidents__incident_code__events__event_code__citations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EVT-\\d+$",
+              "title": "Event Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventCitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cite Event",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/events/{event_code}/citations/{citation_id}": {
+      "delete": {
+        "operationId": "uncite_event_api_incidents__incident_code__events__event_code__citations__citation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EVT-\\d+$",
+              "title": "Event Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "citation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Citation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uncite Event",
+        "tags": [
+          "events"
         ]
       }
     },
@@ -3150,6 +4626,180 @@
         "summary": "Verify Evidence",
         "tags": [
           "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/hosts/{host_code}/clock-skew": {
+      "delete": {
+        "operationId": "clear_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "host_code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Host Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Clear Clock Skew",
+        "tags": [
+          "events"
+        ]
+      },
+      "get": {
+        "operationId": "get_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "host_code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Host Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Clock Skew",
+        "tags": [
+          "events"
+        ]
+      },
+      "put": {
+        "description": "Record the Clock Skew of a Host, backed by Evidence. It replaces the Host's earlier skew.",
+        "operationId": "set_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "host_code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Host Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SkewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Clock Skew",
+        "tags": [
+          "events"
         ]
       }
     },
@@ -4101,6 +5751,577 @@
         "summary": "Uncite For Relationship",
         "tags": [
           "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/timeline": {
+      "get": {
+        "description": "Events in skew-applied time order, filtered. Read-only: the Timeline has no write routes.",
+        "operationId": "get_timeline_api_incidents__incident_code__timeline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "columns",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Columns"
+            }
+          },
+          {
+            "in": "query",
+            "name": "review_state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewState"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "host",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Host"
+            }
+          },
+          {
+            "in": "query",
+            "name": "user_account",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User Account"
+            }
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/EventKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "text",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Text",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "threat_actor",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Threat Actor",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "attack_pattern",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Attack Pattern",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "author",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Author",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "citations",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "title": "Citations",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimelineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Timeline",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/timeline/export": {
+      "post": {
+        "description": "Export the Timeline with the given filter and columns.\n\nExcerpts of Restricted Evidence are never included. The export is recorded in the\naudit history with the SHA-256 of the file, also sent as `X-Export-SHA256`.",
+        "operationId": "export_timeline_api_incidents__incident_code__timeline_export_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Timeline",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/timeline/exports": {
+      "get": {
+        "description": "Past exports, newest first.",
+        "operationId": "list_exports_api_incidents__incident_code__timeline_exports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExportOut"
+                  },
+                  "title": "Response List Exports Api Incidents  Incident Code  Timeline Exports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Exports",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/timeline/filters": {
+      "get": {
+        "operationId": "list_saved_filters_api_incidents__incident_code__timeline_filters_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedFilterOut"
+                  },
+                  "title": "Response List Saved Filters Api Incidents  Incident Code  Timeline Filters Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Saved Filters",
+        "tags": [
+          "events"
+        ]
+      },
+      "post": {
+        "description": "Save the filters and the column set under a name.",
+        "operationId": "save_filter_api_incidents__incident_code__timeline_filters_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedFilterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFilterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Save Filter",
+        "tags": [
+          "events"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/timeline/filters/{filter_id}": {
+      "delete": {
+        "operationId": "delete_filter_api_incidents__incident_code__timeline_filters__filter_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Filter Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Filter",
+        "tags": [
+          "events"
+        ]
+      },
+      "put": {
+        "operationId": "replace_filter_api_incidents__incident_code__timeline_filters__filter_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "filter_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Filter Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedFilterIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedFilterOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Replace Filter",
+        "tags": [
+          "events"
         ]
       }
     },
