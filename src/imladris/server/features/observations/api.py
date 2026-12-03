@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated
 
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Path, Query
@@ -19,14 +19,30 @@ from imladris.server.features.citations.service import (
 )
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer
 from imladris.server.features.incidents.models import Incident
+from imladris.server.features.observations.lookup import (
+    ensure_key_free,
+    find_observation,
+    live,
+)
+from imladris.server.features.observations.merge import (
+    moves,
+    perform_merge,
+    preview_fields,
+    reverse_merge,
+)
 from imladris.server.features.observations.models import (
     CODE_PREFIX,
     Kind,
     Observation,
+    ObservationMerge,
     Relationship,
 )
 from imladris.server.features.observations.schemas import (
     KIND_MODELS,
+    MergeIn,
+    MergeOut,
+    MergePreviewOut,
+    MergeRecordOut,
     ObservationDetail,
     ObservationIn,
     ObservationOut,
@@ -46,43 +62,12 @@ RelationshipPath = Annotated[str, Path(pattern=r"^RL-\d+$")]
 _PREFIX_KIND = {prefix: kind for kind, prefix in CODE_PREFIX.items()}
 
 
-def _live(incident: Incident) -> list[Any]:
-    return [Observation.incident_id == incident.id, Observation.deleted_at.is_(None)]
-
-
-def _find(session: Session, incident: Incident, code: str) -> Observation:
-    found = session.scalar(sa.select(Observation).where(*_live(incident), Observation.code == code))
-    if found is None:
-        raise HTTPException(404, "Observation not found")
-    return found
-
-
 def _check_host(session: Session, incident: Incident, code: str | None) -> None:
     if code is None:
         return
-    host = session.scalar(sa.select(Observation).where(*_live(incident), Observation.code == code))
+    host = session.scalar(sa.select(Observation).where(*live(incident), Observation.code == code))
     if host is None or host.kind != Kind.HOST:
         raise HTTPException(422, f"{code} is not a Host in this Incident")
-
-
-def _taken(
-    session: Session,
-    incident: Incident,
-    kind: Kind,
-    key: str,
-    *,
-    other_than: uuid.UUID | None = None,
-) -> None:
-    clash = session.scalar(
-        sa.select(Observation.code).where(
-            *_live(incident),
-            Observation.kind == kind,
-            Observation.natural_key == key,
-            Observation.id != (other_than or uuid.UUID(int=0)),
-        )
-    )
-    if clash:
-        raise HTTPException(409, f"Already recorded in this Incident as {clash}")
 
 
 def _updated(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, datetime]:
@@ -105,6 +90,12 @@ def _out(session: Session, items: list[Observation]) -> list[ObservationOut]:
         ).all()
     )
     updated = _updated(session, ids)
+    targets = {o.merged_into_id: o.merged_into_id for o in items if o.merged_into_id is not None}
+    merged_codes = dict(
+        session.execute(
+            sa.select(Observation.id, Observation.code).where(Observation.id.in_(targets))
+        ).all()
+    )
     counts: dict[uuid.UUID, int] = {}
     for column in (Relationship.source_id, Relationship.target_id):
         for oid, n in session.execute(
@@ -123,6 +114,7 @@ def _out(session: Session, items: list[Observation]) -> list[ObservationOut]:
             created_at=o.created_at,
             updated_at=updated.get(o.id, o.created_at),
             relationships=counts.get(o.id, 0),
+            merged_into=merged_codes.get(o.merged_into_id) if o.merged_into_id else None,
         )
         for o in items
     ]
@@ -176,7 +168,7 @@ def create_observation(
     """Record a Host, IP Address, Domain Name, Network, Service or File seen in this Incident."""
     incident = access.incident
     _check_host(session, incident, getattr(body, "host", None))
-    _taken(session, incident, body.kind, body.natural_key())
+    ensure_key_free(session, incident, body.kind, body.natural_key())
     observation = Observation(
         incident_id=incident.id,
         kind=body.kind,
@@ -198,7 +190,7 @@ def list_observations(
     q: Annotated[str | None, Query(description="Matches the code, name or natural key")] = None,
 ) -> list[ObservationOut]:
     """Observations in the Incident, in the order they were recorded."""
-    query = sa.select(Observation).where(*_live(access.incident))
+    query = sa.select(Observation).where(*live(access.incident))
     if kind is not None:
         query = query.where(Observation.kind == kind)
     if q:
@@ -219,7 +211,7 @@ def get_observation(
     code: ObservationPath, access: AsViewer, session: DbSession
 ) -> ObservationDetail:
     """One Observation with the Relationships that start or end at it."""
-    observation = _find(session, access.incident, code)
+    observation = find_observation(session, access.incident, code, tombstones=True)
     base = _out(session, [observation])[0]
     rels = session.scalars(
         sa.select(Relationship)
@@ -244,7 +236,9 @@ def edit_observation(
     code: ObservationPath, body: ObservationPatch, access: AsAnalyst, session: DbSession
 ) -> ObservationOut:
     """Change an Observation's attributes; the previous values stay in the audit log."""
-    observation = _find(session, access.incident, code)
+    observation = find_observation(session, access.incident, code, tombstones=True)
+    if observation.merged_into_id is not None:
+        raise HTTPException(409, f"{code} was merged into another Observation; edit the survivor")
     kind = Kind(observation.kind)
     changes = body.model_dump(exclude_unset=True)
     model = KIND_MODELS[kind]
@@ -258,7 +252,7 @@ def edit_observation(
     except ValidationError as exc:
         raise HTTPException(422, exc.errors(include_url=False, include_context=False)) from exc
     _check_host(session, access.incident, getattr(merged, "host", None))
-    _taken(session, access.incident, kind, merged.natural_key(), other_than=observation.id)
+    ensure_key_free(session, access.incident, kind, merged.natural_key(), other_than=observation.id)
     observation.natural_key = merged.natural_key()
     observation.name = merged.display()
     observation.attributes = merged.model_dump(mode="json", exclude={"kind"})
@@ -305,7 +299,7 @@ def create_relationship(
         o.code: o
         for o in session.scalars(
             sa.select(Observation).where(
-                *_live(incident), Observation.code.in_([body.source, body.target])
+                *live(incident), Observation.code.in_([body.source, body.target])
             )
         )
     }
@@ -349,7 +343,7 @@ def list_relationships(
         Relationship.incident_id == access.incident.id, Relationship.deleted_at.is_(None)
     )
     if observation:
-        oid = _find(session, access.incident, observation).id
+        oid = find_observation(session, access.incident, observation).id
         query = query.where(sa.or_(Relationship.source_id == oid, Relationship.target_id == oid))
     return _relationships(session, list(session.scalars(query.order_by(Relationship.code))))
 
@@ -406,3 +400,122 @@ def uncite_for_relationship(
     _find_relationship(session, access.incident, code)
     remove_citation(session, access.incident, citation_id)
     session.commit()
+
+
+def _merge_records(session: Session, items: list[ObservationMerge]) -> list[MergeRecordOut]:
+    codes = dict(
+        session.execute(
+            sa.select(Observation.id, Observation.code).where(
+                Observation.id.in_({i for m in items for i in (m.survivor_id, m.absorbed_id)})
+            )
+        ).all()
+    )
+    relationships = dict(
+        session.execute(
+            sa.select(Relationship.id, Relationship.code).where(
+                Relationship.id.in_({m.duplicate_of_id for m in items})
+            )
+        ).all()
+    )
+    names = dict(
+        session.execute(
+            sa.select(Principal.id, Principal.username).where(
+                Principal.id.in_(
+                    {m.created_by for m in items}
+                    | {m.reversed_by for m in items if m.reversed_by is not None}
+                )
+            )
+        ).all()
+    )
+    return [
+        MergeRecordOut(
+            id=m.id,
+            survivor=codes[m.survivor_id],
+            absorbed=codes[m.absorbed_id],
+            duplicate_of=relationships[m.duplicate_of_id],
+            merged_by=names[m.created_by],
+            merged_at=m.created_at,
+            reversed=m.reversed_at is not None,
+            reversed_by=names[m.reversed_by] if m.reversed_by else None,
+            reversed_at=m.reversed_at,
+        )
+        for m in items
+    ]
+
+
+@router.get("/observations/{code}/merge-preview")
+def preview_merge(
+    code: ObservationPath,
+    into: Annotated[str, Query(pattern=r"^[A-Z]{2}-\d+$", description="Surviving Observation")],
+    access: AsViewer,
+    session: DbSession,
+) -> MergePreviewOut:
+    """Compare two Observations and count what a Merge of `code` into `into` would move."""
+    absorbed = find_observation(session, access.incident, code)
+    survivor = _merge_target(session, access.incident, into)
+    fields = preview_fields(survivor, absorbed)
+    out = _out(session, [survivor, absorbed])
+    return MergePreviewOut(
+        survivor=out[0], absorbed=out[1], fields=fields, moves=moves(session, absorbed, survivor)
+    )
+
+
+def _merge_target(session: Session, incident: Incident, code: str) -> Observation:
+    try:
+        return find_observation(session, incident, code)
+    except HTTPException:
+        raise HTTPException(422, f"{code} is not an Observation in this Incident") from None
+
+
+@router.post("/observations/{code}/merge", status_code=201)
+def merge_observation(
+    code: ObservationPath, body: MergeIn, access: AsAnalyst, session: DbSession
+) -> MergeOut:
+    """Merge this Observation into another: record `duplicate-of` with Citations, move its
+    Relationships to the survivor and leave a tombstone. Reversible."""
+    absorbed = find_observation(session, access.incident, code)
+    survivor = _merge_target(session, access.incident, body.into)
+    count = moves(session, absorbed, survivor)
+    record, duplicate = perform_merge(session, access.incident, absorbed, survivor, body)
+    session.commit()
+    return MergeOut(
+        id=record.id,
+        absorbed=code,
+        survivor=_out(session, [survivor])[0],
+        duplicate_of=_relationships(session, [duplicate])[0],
+        moves=count,
+    )
+
+
+@router.get("/observations/{code}/merges")
+def list_merges(
+    code: ObservationPath, access: AsViewer, session: DbSession
+) -> list[MergeRecordOut]:
+    """Merges this Observation took part in, as survivor or absorbed, newest first."""
+    observation = find_observation(session, access.incident, code, tombstones=True)
+    records = session.scalars(
+        sa.select(ObservationMerge)
+        .where(
+            sa.or_(
+                ObservationMerge.survivor_id == observation.id,
+                ObservationMerge.absorbed_id == observation.id,
+            )
+        )
+        .order_by(ObservationMerge.created_at.desc(), ObservationMerge.id)
+    ).all()
+    return _merge_records(session, list(records))
+
+
+@router.post("/merges/{merge_id}/reverse")
+def unmerge(merge_id: uuid.UUID, access: AsAnalyst, session: DbSession) -> MergeRecordOut:
+    """Reverse a Merge: restore the absorbed Observation and everything that moved."""
+    record = session.scalar(
+        sa.select(ObservationMerge).where(
+            ObservationMerge.id == merge_id, ObservationMerge.incident_id == access.incident.id
+        )
+    )
+    if record is None:
+        raise HTTPException(404, "Merge not found")
+    reverse_merge(session, access.incident, record, access.principal)
+    session.commit()
+    return _merge_records(session, [record])[0]

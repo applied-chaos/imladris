@@ -206,3 +206,102 @@ def edit(
         fail("Nothing to change")
     updated = st.api.patch(f"{_base(code)}/{observation}", body)
     emit(st, updated, lambda o: f"Updated {o['code']} {o['name']}")
+
+
+def _render_preview(p: dict[str, Any]) -> str:
+    s, a = p["survivor"], p["absorbed"]
+    head = f"{a['code']} {a['name']} would be absorbed by {s['code']} {s['name']}"
+    fields = table(
+        [(f["field"], f["survivor"] or "-", f["absorbed"] or "-", f["state"]) for f in p["fields"]],
+        ["FIELD", s["code"], a["code"], "STATE"],
+    )
+    moves = ", ".join(f"{m['count']} {m['label']}" for m in p["moves"])
+    return f"{head}\n\n{fields}\n\nMoves to {s['code']}: {moves}"
+
+
+def _keep(values: list[str] | None) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for value in values or []:
+        field, _, choice = value.partition("=")
+        if choice not in ("survivor", "absorbed", "both"):
+            fail("--keep is FIELD=survivor, FIELD=absorbed or FIELD=both")
+        out[field] = choice
+    return out
+
+
+@app.command()
+def merge(
+    ctx: typer.Context,
+    code: str,
+    observation: Annotated[str, typer.Argument(help="Code of the duplicate that is absorbed")],
+    into: Annotated[str, typer.Option(help="Code of the Observation that survives")],
+    preview: Annotated[bool, typer.Option(help="Compare only; record nothing")] = False,
+    keep: Annotated[
+        list[str] | None,
+        typer.Option(help="FIELD=survivor|absorbed|both for each conflict; repeatable"),
+    ] = None,
+    cite: Annotated[
+        list[str] | None,
+        typer.Option(help="Evidence code for the duplicate-of claim; repeatable, at least one"),
+    ] = None,
+    locator: Annotated[str, typer.Option(help="Line range, offset or record id")] = "",
+    excerpt: Annotated[str, typer.Option(help="Quoted text from the Evidence")] = "",
+) -> None:
+    """Merge a duplicate into another Observation. Reversible with `unmerge`."""
+    st = state(ctx)
+    if preview:
+        data = st.api.get(f"{_base(code)}/{observation}/merge-preview", params={"into": into})
+        emit(st, data, _render_preview)
+        return
+    if not cite:
+        fail("A Merge needs at least one --cite Evidence code")
+    body = {
+        "into": into,
+        "resolutions": _keep(keep),
+        "citations": [
+            {"evidence": ev, "stance": "supports", "locator": locator, "excerpt": excerpt}
+            for ev in cite
+        ],
+    }
+    done = st.api.post(f"{_base(code)}/{observation}/merge", body)
+    emit(
+        st,
+        done,
+        lambda m: (
+            f"Merged {m['absorbed']} into {m['survivor']['code']}; "
+            f"recorded {m['duplicate_of']['code']} duplicate-of (merge {m['id']})"
+        ),
+    )
+
+
+@app.command()
+def merges(ctx: typer.Context, code: str, observation: str) -> None:
+    """List the Merges an Observation took part in."""
+    st = state(ctx)
+    items = st.api.get(f"{_base(code)}/{observation}/merges")
+    emit(
+        st,
+        items,
+        lambda rows: table(
+            [
+                (
+                    m["id"],
+                    m["absorbed"],
+                    m["survivor"],
+                    m["duplicate_of"],
+                    f"{m['merged_by']} {utc(m['merged_at'])}",
+                    "reversed" if m["reversed"] else "active",
+                )
+                for m in rows
+            ],
+            ["ID", "ABSORBED", "SURVIVOR", "DUPLICATE-OF", "MERGED", "STATE"],
+        ),
+    )
+
+
+@app.command()
+def unmerge(ctx: typer.Context, code: str, merge_id: str) -> None:
+    """Reverse a Merge: restore the absorbed Observation and everything that moved."""
+    st = state(ctx)
+    done = st.api.post(f"/incidents/{code}/merges/{merge_id}/reverse", {})
+    emit(st, done, lambda m: f"Reversed: {m['absorbed']} is separate from {m['survivor']} again")

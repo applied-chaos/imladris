@@ -760,6 +760,16 @@
         "title": "EvidenceType",
         "type": "string"
       },
+      "FieldState": {
+        "enum": [
+          "identical",
+          "survivor_only",
+          "absorbed_only",
+          "conflict"
+        ],
+        "title": "FieldState",
+        "type": "string"
+      },
       "FileAttrs": {
         "additionalProperties": false,
         "properties": {
@@ -1296,6 +1306,239 @@
         "title": "FindingSummary",
         "type": "object"
       },
+      "GraphCitation": {
+        "properties": {
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "evidence_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the Evidence is Restricted to you",
+            "title": "Evidence Title"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "boolean"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance"
+          }
+        },
+        "required": [
+          "id",
+          "evidence",
+          "evidence_title",
+          "restricted",
+          "stance",
+          "locator",
+          "excerpt"
+        ],
+        "title": "GraphCitation",
+        "type": "object"
+      },
+      "GraphEdge": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/GraphCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "stop_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Time"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "source",
+          "target",
+          "start_time",
+          "stop_time",
+          "confidence",
+          "confidence_label",
+          "description",
+          "created_by",
+          "citations"
+        ],
+        "title": "GraphEdge",
+        "type": "object"
+      },
+      "GraphNode": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "depth": {
+            "description": "Hops from the root; 0 is the root",
+            "title": "Depth",
+            "type": "integer"
+          },
+          "hidden_neighbours": {
+            "description": "Neighbours (after filters) not in the view",
+            "title": "Hidden Neighbours",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "depth",
+          "hidden_neighbours"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphOut": {
+        "properties": {
+          "available_types": {
+            "description": "Relationship types in this Incident",
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Types",
+            "type": "array"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "next_hop_adds": {
+            "description": "Nodes one more hop from the root would add",
+            "title": "Next Hop Adds",
+            "type": "integer"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "total_observations": {
+            "title": "Total Observations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "root",
+          "depth",
+          "nodes",
+          "edges",
+          "total_observations",
+          "next_hop_adds",
+          "available_types"
+        ],
+        "title": "GraphOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1588,6 +1831,247 @@
         "title": "MemberOut",
         "type": "object"
       },
+      "MergeFieldOut": {
+        "properties": {
+          "absorbed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Absorbed"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/FieldState"
+          },
+          "survivor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Survivor"
+          }
+        },
+        "required": [
+          "field",
+          "survivor",
+          "absorbed",
+          "state"
+        ],
+        "title": "MergeFieldOut",
+        "type": "object"
+      },
+      "MergeIn": {
+        "properties": {
+          "citations": {
+            "description": "Evidence for the duplicate-of Relationship; all must support",
+            "items": {
+              "$ref": "#/components/schemas/CitationIn"
+            },
+            "minItems": 1,
+            "title": "Citations",
+            "type": "array"
+          },
+          "into": {
+            "description": "Code of the Observation that survives",
+            "pattern": "^[A-Z]{2}-\\d+$",
+            "title": "Into",
+            "type": "string"
+          },
+          "resolutions": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Resolution"
+            },
+            "default": {},
+            "description": "Which value to keep for each conflicting field",
+            "title": "Resolutions",
+            "type": "object"
+          }
+        },
+        "required": [
+          "into",
+          "citations"
+        ],
+        "title": "MergeIn",
+        "type": "object"
+      },
+      "MergeMoveOut": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "count"
+        ],
+        "title": "MergeMoveOut",
+        "type": "object"
+      },
+      "MergeOut": {
+        "properties": {
+          "absorbed": {
+            "title": "Absorbed",
+            "type": "string"
+          },
+          "duplicate_of": {
+            "$ref": "#/components/schemas/RelationshipOut"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MergeMoveOut"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "survivor": {
+            "$ref": "#/components/schemas/ObservationOut"
+          }
+        },
+        "required": [
+          "id",
+          "absorbed",
+          "survivor",
+          "duplicate_of",
+          "moves"
+        ],
+        "title": "MergeOut",
+        "type": "object"
+      },
+      "MergePreviewOut": {
+        "properties": {
+          "absorbed": {
+            "$ref": "#/components/schemas/ObservationOut"
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/MergeFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MergeMoveOut"
+            },
+            "title": "Moves",
+            "type": "array"
+          },
+          "survivor": {
+            "$ref": "#/components/schemas/ObservationOut"
+          }
+        },
+        "required": [
+          "survivor",
+          "absorbed",
+          "fields",
+          "moves"
+        ],
+        "title": "MergePreviewOut",
+        "type": "object"
+      },
+      "MergeRecordOut": {
+        "properties": {
+          "absorbed": {
+            "title": "Absorbed",
+            "type": "string"
+          },
+          "duplicate_of": {
+            "title": "Duplicate Of",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "merged_at": {
+            "format": "date-time",
+            "title": "Merged At",
+            "type": "string"
+          },
+          "merged_by": {
+            "title": "Merged By",
+            "type": "string"
+          },
+          "reversed": {
+            "title": "Reversed",
+            "type": "boolean"
+          },
+          "reversed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed At"
+          },
+          "reversed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reversed By"
+          },
+          "survivor": {
+            "title": "Survivor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "survivor",
+          "absorbed",
+          "duplicate_of",
+          "merged_by",
+          "merged_at",
+          "reversed",
+          "reversed_by",
+          "reversed_at"
+        ],
+        "title": "MergeRecordOut",
+        "type": "object"
+      },
       "NetworkAttrs": {
         "additionalProperties": false,
         "properties": {
@@ -1650,6 +2134,18 @@
           },
           "kind": {
             "$ref": "#/components/schemas/Kind"
+          },
+          "merged_into": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the surviving Observation if this is a Merge tombstone",
+            "title": "Merged Into"
           },
           "name": {
             "title": "Name",
@@ -1721,6 +2217,18 @@
           },
           "kind": {
             "$ref": "#/components/schemas/Kind"
+          },
+          "merged_into": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the surviving Observation if this is a Merge tombstone",
+            "title": "Merged Into"
           },
           "name": {
             "title": "Name",
@@ -2307,6 +2815,15 @@
         ],
         "title": "RelationshipTypeOut",
         "type": "object"
+      },
+      "Resolution": {
+        "enum": [
+          "survivor",
+          "absorbed",
+          "both"
+        ],
+        "title": "Resolution",
+        "type": "string"
       },
       "RestrictedEvidenceOut": {
         "description": "A Restricted item as seen by a member who is not named: it exists, and its hash.",
@@ -4265,6 +4782,158 @@
         ]
       }
     },
+    "/api/incidents/{incident_code}/graph": {
+      "get": {
+        "description": "The Relationship neighbourhood of an Observation, `depth` hops out, with filters.",
+        "operationId": "relationship_graph_api_incidents__incident_code__graph_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "root",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Root",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 3,
+              "minimum": 1,
+              "title": "Depth",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Nodes to open a hop",
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Z]{2}-\\d+$",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nodes to open a hop",
+              "title": "Expand"
+            }
+          },
+          {
+            "description": "Only these Relationship types",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these Relationship types",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Window start",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window start",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Window end",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window end",
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Relationship Graph",
+        "tags": [
+          "graph"
+        ]
+      }
+    },
     "/api/incidents/{incident_code}/members": {
       "get": {
         "operationId": "list_members_api_incidents__incident_code__members_get",
@@ -4493,6 +5162,65 @@
         "summary": "Change Role",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/merges/{merge_id}/reverse": {
+      "post": {
+        "description": "Reverse a Merge: restore the absorbed Observation and everything that moved.",
+        "operationId": "unmerge_api_incidents__incident_code__merges__merge_id__reverse_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "merge_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Merge Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeRecordOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unmerge",
+        "tags": [
+          "observations"
         ]
       }
     },
@@ -4792,6 +5520,209 @@
           }
         ],
         "summary": "Edit Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/merge": {
+      "post": {
+        "description": "Merge this Observation into another: record `duplicate-of` with Citations, move its\nRelationships to the survivor and leave a tombstone. Reversible.",
+        "operationId": "merge_observation_api_incidents__incident_code__observations__code__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Merge Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/merge-preview": {
+      "get": {
+        "description": "Compare two Observations and count what a Merge of `code` into `into` would move.",
+        "operationId": "preview_merge_api_incidents__incident_code__observations__code__merge_preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Surviving Observation",
+            "in": "query",
+            "name": "into",
+            "required": true,
+            "schema": {
+              "description": "Surviving Observation",
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Into",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MergePreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Preview Merge",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/merges": {
+      "get": {
+        "description": "Merges this Observation took part in, as survivor or absorbed, newest first.",
+        "operationId": "list_merges_api_incidents__incident_code__observations__code__merges_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MergeRecordOut"
+                  },
+                  "title": "Response List Merges Api Incidents  Incident Code  Observations  Code  Merges Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Merges",
         "tags": [
           "observations"
         ]

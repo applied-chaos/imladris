@@ -380,6 +380,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relationship Graph
+         * @description The Relationship neighbourhood of an Observation, `depth` hops out, with filters.
+         */
+        get: operations["relationship_graph_api_incidents__incident_code__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/members": {
         parameters: {
             query?: never;
@@ -414,6 +434,26 @@ export interface paths {
         head?: never;
         /** Change Role */
         patch: operations["change_role_api_incidents__incident_code__members__username__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/merges/{merge_id}/reverse": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unmerge
+         * @description Reverse a Merge: restore the absorbed Observation and everything that moved.
+         */
+        post: operations["unmerge_api_incidents__incident_code__merges__merge_id__reverse_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/incidents/{incident_code}/observations": {
@@ -462,6 +502,67 @@ export interface paths {
          * @description Change an Observation's attributes; the previous values stay in the audit log.
          */
         patch: operations["edit_observation_api_incidents__incident_code__observations__code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge Observation
+         * @description Merge this Observation into another: record `duplicate-of` with Citations, move its
+         *     Relationships to the survivor and leave a tombstone. Reversible.
+         */
+        post: operations["merge_observation_api_incidents__incident_code__observations__code__merge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/merge-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Merge
+         * @description Compare two Observations and count what a Merge of `code` into `into` would move.
+         */
+        get: operations["preview_merge_api_incidents__incident_code__observations__code__merge_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/observations/{code}/merges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Merges
+         * @description Merges this Observation took part in, as survivor or absorbed, newest first.
+         */
+        get: operations["list_merges_api_incidents__incident_code__observations__code__merges_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/incidents/{incident_code}/relationship-types": {
@@ -958,6 +1059,11 @@ export interface components {
          * @enum {string}
          */
         EvidenceType: "file" | "log_extract" | "command_output" | "screenshot" | "written_observation";
+        /**
+         * FieldState
+         * @enum {string}
+         */
+        FieldState: "identical" | "survivor_only" | "absorbed_only" | "conflict";
         /** FileAttrs */
         FileAttrs: {
             /**
@@ -1156,6 +1262,90 @@ export interface components {
             /** Why */
             why: string | null;
         };
+        /** GraphCitation */
+        GraphCitation: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Evidence Title
+             * @description Null when the Evidence is Restricted to you
+             */
+            evidence_title: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /** Id */
+            id: string;
+            /** Locator */
+            locator: string;
+            /** Restricted */
+            restricted: boolean;
+            stance: components["schemas"]["Stance"];
+        };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Citations */
+            citations: components["schemas"]["GraphCitation"][];
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Start Time */
+            start_time: string | null;
+            /** Stop Time */
+            stop_time: string | null;
+            /** Target */
+            target: string;
+            /** Type */
+            type: string;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Code */
+            code: string;
+            /**
+             * Depth
+             * @description Hops from the root; 0 is the root
+             */
+            depth: number;
+            /**
+             * Hidden Neighbours
+             * @description Neighbours (after filters) not in the view
+             */
+            hidden_neighbours: number;
+            kind: components["schemas"]["Kind"];
+            /** Name */
+            name: string;
+        };
+        /** GraphOut */
+        GraphOut: {
+            /**
+             * Available Types
+             * @description Relationship types in this Incident
+             */
+            available_types: string[];
+            /** Depth */
+            depth: number;
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /**
+             * Next Hop Adds
+             * @description Nodes one more hop from the root would add
+             */
+            next_hop_adds: number;
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Root */
+            root: string;
+            /** Total Observations */
+            total_observations: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1288,6 +1478,96 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** MergeFieldOut */
+        MergeFieldOut: {
+            /** Absorbed */
+            absorbed: string | number | null;
+            /** Field */
+            field: string;
+            state: components["schemas"]["FieldState"];
+            /** Survivor */
+            survivor: string | number | null;
+        };
+        /** MergeIn */
+        MergeIn: {
+            /**
+             * Citations
+             * @description Evidence for the duplicate-of Relationship; all must support
+             */
+            citations: components["schemas"]["CitationIn"][];
+            /**
+             * Into
+             * @description Code of the Observation that survives
+             */
+            into: string;
+            /**
+             * Resolutions
+             * @description Which value to keep for each conflicting field
+             * @default {}
+             */
+            resolutions: {
+                [key: string]: components["schemas"]["Resolution"];
+            };
+        };
+        /** MergeMoveOut */
+        MergeMoveOut: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+        };
+        /** MergeOut */
+        MergeOut: {
+            /** Absorbed */
+            absorbed: string;
+            duplicate_of: components["schemas"]["RelationshipOut"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Moves */
+            moves: components["schemas"]["MergeMoveOut"][];
+            survivor: components["schemas"]["ObservationOut"];
+        };
+        /** MergePreviewOut */
+        MergePreviewOut: {
+            absorbed: components["schemas"]["ObservationOut"];
+            /** Fields */
+            fields: components["schemas"]["MergeFieldOut"][];
+            /** Moves */
+            moves: components["schemas"]["MergeMoveOut"][];
+            survivor: components["schemas"]["ObservationOut"];
+        };
+        /** MergeRecordOut */
+        MergeRecordOut: {
+            /** Absorbed */
+            absorbed: string;
+            /** Duplicate Of */
+            duplicate_of: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Merged At
+             * Format: date-time
+             */
+            merged_at: string;
+            /** Merged By */
+            merged_by: string;
+            /** Reversed */
+            reversed: boolean;
+            /** Reversed At */
+            reversed_at: string | null;
+            /** Reversed By */
+            reversed_by: string | null;
+            /** Survivor */
+            survivor: string;
+        };
         /** NetworkAttrs */
         NetworkAttrs: {
             /**
@@ -1319,6 +1599,11 @@ export interface components {
             /** Incoming */
             incoming: components["schemas"]["RelationshipOut"][];
             kind: components["schemas"]["Kind"];
+            /**
+             * Merged Into
+             * @description Code of the surviving Observation if this is a Merge tombstone
+             */
+            merged_into?: string | null;
             /** Name */
             name: string;
             /** Outgoing */
@@ -1347,6 +1632,11 @@ export interface components {
             /** Created By */
             created_by: string;
             kind: components["schemas"]["Kind"];
+            /**
+             * Merged Into
+             * @description Code of the surviving Observation if this is a Merge tombstone
+             */
+            merged_into?: string | null;
             /** Name */
             name: string;
             /** Relationships */
@@ -1524,6 +1814,11 @@ export interface components {
                 components["schemas"]["Kind"]
             ][] | null;
         };
+        /**
+         * Resolution
+         * @enum {string}
+         */
+        Resolution: "survivor" | "absorbed" | "both";
         /**
          * RestrictedEvidenceOut
          * @description A Restricted item as seen by a member who is not named: it exists, and its hash.
@@ -2493,6 +2788,48 @@ export interface operations {
             };
         };
     };
+    relationship_graph_api_incidents__incident_code__graph_get: {
+        parameters: {
+            query: {
+                root: string;
+                depth?: number;
+                /** @description Nodes to open a hop */
+                expand?: string[] | null;
+                /** @description Only these Relationship types */
+                type?: string[] | null;
+                /** @description Window start */
+                since?: string | null;
+                /** @description Window end */
+                until?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_members_api_incidents__incident_code__members_get: {
         parameters: {
             query?: never;
@@ -2612,6 +2949,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MemberOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unmerge_api_incidents__incident_code__merges__merge_id__reverse_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                merge_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRecordOut"];
                 };
             };
             /** @description Validation Error */
@@ -2750,6 +3119,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ObservationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    merge_observation_api_incidents__incident_code__observations__code__merge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_merge_api_incidents__incident_code__observations__code__merge_preview_get: {
+        parameters: {
+            query: {
+                /** @description Surviving Observation */
+                into: string;
+            };
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_merges_api_incidents__incident_code__observations__code__merges_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergeRecordOut"][];
                 };
             };
             /** @description Validation Error */

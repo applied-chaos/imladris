@@ -7,6 +7,10 @@ export type ObservationDetail = Schemas["ObservationDetail"];
 export type RelationshipOut = Schemas["RelationshipOut"];
 export type RelationshipIn = Schemas["RelationshipIn"];
 export type RelationshipTypeOut = Schemas["RelationshipTypeOut"];
+export type MergePreview = Schemas["MergePreviewOut"];
+export type MergeIn = Schemas["MergeIn"];
+export type MergeOut = Schemas["MergeOut"];
+export type MergeRecord = Schemas["MergeRecordOut"];
 export type AuditEntryOut = Schemas["AuditEntryOut"];
 export type ObservationBody = { kind: Schemas["Kind"] } & Record<string, unknown>;
 
@@ -16,6 +20,10 @@ export const observationKeys = {
   all: (code: string) => ["incidents", code, "observations"] as const,
   one: (code: string, obs: string) => ["incidents", code, "observations", obs] as const,
   types: (code: string) => ["incidents", code, "relationship-types"] as const,
+  preview: (code: string, obs: string, into: string) =>
+    ["incidents", code, "observations", obs, "merge-preview", into] as const,
+  merges: (code: string, obs: string) =>
+    ["incidents", code, "observations", obs, "merges"] as const,
   audit: (code: string) => ["incidents", code, "audit", "observations"] as const,
 };
 
@@ -86,5 +94,45 @@ export function useCreateRelationship(code: string) {
     mutationFn: (body: RelationshipIn) =>
       http<RelationshipOut>("POST", `${base(code)}/relationships`, body),
     onSuccess: () => client.invalidateQueries({ queryKey: observationKeys.all(code) }),
+  });
+}
+
+export function useMergePreview(code: string, obs: string, into: string | null) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: observationKeys.preview(code, obs, into ?? ""),
+    queryFn: () =>
+      http<MergePreview>(
+        "GET",
+        `${base(code)}/observations/${obs}/merge-preview?into=${encodeURIComponent(into ?? "")}`,
+      ),
+    enabled: into !== null,
+  });
+}
+
+export function useMerge(code: string, obs: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: MergeIn) =>
+      http<MergeOut>("POST", `${base(code)}/observations/${obs}/merge`, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code] }),
+  });
+}
+
+export function useMerges(code: string, obs: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: observationKeys.merges(code, obs),
+    queryFn: () => http<MergeRecord[]>("GET", `${base(code)}/observations/${obs}/merges`),
+  });
+}
+
+export function useUnmerge(code: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => http<MergeRecord>("POST", `${base(code)}/merges/${id}/reverse`),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code] }),
   });
 }
