@@ -314,6 +314,28 @@
         "title": "CitationOut",
         "type": "object"
       },
+      "CitedBy": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "statement",
+          "stance"
+        ],
+        "title": "CitedBy",
+        "type": "object"
+      },
       "ClientConfig": {
         "properties": {
           "oidc_audience": {
@@ -824,6 +846,456 @@
         "title": "FileAttrs",
         "type": "object"
       },
+      "FindingCitationIn": {
+        "properties": {
+          "excerpt": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "locator": {
+            "default": "",
+            "description": "Line range, offset or record id",
+            "maxLength": 500,
+            "title": "Locator",
+            "type": "string"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance",
+            "default": "supports"
+          },
+          "target": {
+            "description": "Code of Evidence, a Relationship or a Finding",
+            "pattern": "^(EV|RL|FD)-\\d+$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "FindingCitationIn",
+        "type": "object"
+      },
+      "FindingCitationOut": {
+        "properties": {
+          "cited_at": {
+            "format": "date-time",
+            "title": "Cited At",
+            "type": "string"
+          },
+          "cited_by": {
+            "title": "Cited By",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "evidence",
+              "relationship",
+              "finding"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "note": {
+            "description": "What the target itself rests on, e.g. 'cites EV-014'",
+            "title": "Note",
+            "type": "string"
+          },
+          "restricted": {
+            "description": "Evidence the caller is not named on: details withheld",
+            "title": "Restricted",
+            "type": "boolean"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target",
+          "kind",
+          "stance",
+          "label",
+          "note",
+          "locator",
+          "excerpt",
+          "sha256",
+          "restricted",
+          "cited_by",
+          "cited_at"
+        ],
+        "title": "FindingCitationOut",
+        "type": "object"
+      },
+      "FindingCounts": {
+        "properties": {
+          "all": {
+            "title": "All",
+            "type": "integer"
+          },
+          "cycle": {
+            "title": "Cycle",
+            "type": "integer"
+          },
+          "refuted": {
+            "title": "Refuted",
+            "type": "integer"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "integer"
+          },
+          "unsupported": {
+            "title": "Unsupported",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "all",
+          "supported",
+          "unsupported",
+          "refuted",
+          "cycle"
+        ],
+        "title": "FindingCounts",
+        "type": "object"
+      },
+      "FindingDetail": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/FindingCitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "cited_by": {
+            "items": {
+              "$ref": "#/components/schemas/CitedBy"
+            },
+            "title": "Cited By",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntry"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "narrative": {
+            "title": "Narrative",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SupportState"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "support": {
+            "$ref": "#/components/schemas/SupportOut"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "code",
+          "statement",
+          "confidence",
+          "confidence_label",
+          "state",
+          "supported",
+          "problems",
+          "why",
+          "created_by",
+          "updated_at",
+          "narrative",
+          "citations",
+          "cited_by",
+          "history",
+          "support"
+        ],
+        "title": "FindingDetail",
+        "type": "object"
+      },
+      "FindingIn": {
+        "properties": {
+          "citations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/FindingCitationIn"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "STIX 0-100",
+            "title": "Confidence"
+          },
+          "narrative": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Narrative",
+            "type": "string"
+          },
+          "statement": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement"
+        ],
+        "title": "FindingIn",
+        "type": "object"
+      },
+      "FindingList": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/FindingCounts"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "counts"
+        ],
+        "title": "FindingList",
+        "type": "object"
+      },
+      "FindingPatch": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "narrative": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Narrative"
+          },
+          "statement": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement"
+          }
+        },
+        "title": "FindingPatch",
+        "type": "object"
+      },
+      "FindingSummary": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SupportState"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          },
+          "supported": {
+            "title": "Supported",
+            "type": "boolean"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "required": [
+          "code",
+          "statement",
+          "confidence",
+          "confidence_label",
+          "state",
+          "supported",
+          "problems",
+          "why",
+          "created_by",
+          "updated_at"
+        ],
+        "title": "FindingSummary",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -835,6 +1307,35 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HistoryEntry": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "entity": {
+            "title": "Entity",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "occurred_at",
+          "author",
+          "action",
+          "entity"
+        ],
+        "title": "HistoryEntry",
         "type": "object"
       },
       "HostAttrs": {
@@ -1518,6 +2019,16 @@
         "title": "PrincipalOut",
         "type": "object"
       },
+      "Problem": {
+        "enum": [
+          "no_evidence",
+          "cycle",
+          "rejected",
+          "proposed"
+        ],
+        "title": "Problem",
+        "type": "string"
+      },
       "Protocol": {
         "enum": [
           "tcp",
@@ -1525,6 +2036,34 @@
         ],
         "title": "Protocol",
         "type": "string"
+      },
+      "Refutation": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "evidence",
+              "relationship",
+              "finding"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "label"
+        ],
+        "title": "Refutation",
+        "type": "object"
       },
       "RelationshipIn": {
         "properties": {
@@ -1978,6 +2517,157 @@
           "external"
         ],
         "title": "Storage",
+        "type": "string"
+      },
+      "SupportFilter": {
+        "enum": [
+          "all",
+          "supported",
+          "unsupported",
+          "refuted",
+          "cycle"
+        ],
+        "title": "SupportFilter",
+        "type": "string"
+      },
+      "SupportNode": {
+        "properties": {
+          "children": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SupportNode"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "counted": {
+            "title": "Counted",
+            "type": "boolean"
+          },
+          "end": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Problem"
+              },
+              {
+                "const": "evidence",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "How this branch ends; null when it continues into children",
+            "title": "End"
+          },
+          "kind": {
+            "enum": [
+              "evidence",
+              "relationship",
+              "finding"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "label",
+          "counted",
+          "end"
+        ],
+        "title": "SupportNode",
+        "type": "object"
+      },
+      "SupportOut": {
+        "properties": {
+          "counted_links": {
+            "title": "Counted Links",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/SupportProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "refuted": {
+            "title": "Refuted",
+            "type": "boolean"
+          },
+          "refuted_by": {
+            "items": {
+              "$ref": "#/components/schemas/Refutation"
+            },
+            "title": "Refuted By",
+            "type": "array"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SupportState"
+          },
+          "supported": {
+            "description": "True only when every counted chain ends in Evidence",
+            "title": "Supported",
+            "type": "boolean"
+          },
+          "tree": {
+            "$ref": "#/components/schemas/SupportNode"
+          }
+        },
+        "required": [
+          "state",
+          "supported",
+          "refuted",
+          "counted_links",
+          "problems",
+          "refuted_by",
+          "tree"
+        ],
+        "title": "SupportOut",
+        "type": "object"
+      },
+      "SupportProblem": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Problem"
+          },
+          "path": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Path",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind",
+          "path",
+          "detail"
+        ],
+        "title": "SupportProblem",
+        "type": "object"
+      },
+      "SupportState": {
+        "enum": [
+          "supported",
+          "unsupported",
+          "refuted"
+        ],
+        "title": "SupportState",
         "type": "string"
       },
       "ValidationError": {
@@ -3150,6 +3840,428 @@
         "summary": "Verify Evidence",
         "tags": [
           "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/findings": {
+      "get": {
+        "description": "Findings in the Incident, newest first, with how well each is supported.\n\n`support=unsupported` lists the Findings whose chains do not all end in Evidence.",
+        "operationId": "list_findings_api_incidents__incident_code__findings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "support",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/SupportFilter",
+              "default": "all"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Findings",
+        "tags": [
+          "findings"
+        ]
+      },
+      "post": {
+        "description": "State a Finding, optionally citing Evidence, Relationships and other Findings.",
+        "operationId": "create_finding_api_incidents__incident_code__findings_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Finding",
+        "tags": [
+          "findings"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/findings/{finding_code}": {
+      "delete": {
+        "description": "Remove a Finding recorded in error; it stays in the audit log.\n\nRefused while another Finding cites it.",
+        "operationId": "delete_finding_api_incidents__incident_code__findings__finding_code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_code",
+            "required": true,
+            "schema": {
+              "pattern": "^FD-\\d+$",
+              "title": "Finding Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Finding",
+        "tags": [
+          "findings"
+        ]
+      },
+      "get": {
+        "description": "A Finding with its Citations, support chain, the Findings citing it and its history.",
+        "operationId": "get_finding_api_incidents__incident_code__findings__finding_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_code",
+            "required": true,
+            "schema": {
+              "pattern": "^FD-\\d+$",
+              "title": "Finding Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Finding",
+        "tags": [
+          "findings"
+        ]
+      },
+      "patch": {
+        "description": "Change the statement, narrative or Confidence; send `confidence: null` to clear it.",
+        "operationId": "edit_finding_api_incidents__incident_code__findings__finding_code__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_code",
+            "required": true,
+            "schema": {
+              "pattern": "^FD-\\d+$",
+              "title": "Finding Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Finding",
+        "tags": [
+          "findings"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/findings/{finding_code}/citations": {
+      "post": {
+        "description": "Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-), with a Stance.",
+        "operationId": "cite_for_finding_api_incidents__incident_code__findings__finding_code__citations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_code",
+            "required": true,
+            "schema": {
+              "pattern": "^FD-\\d+$",
+              "title": "Finding Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindingCitationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindingCitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cite For Finding",
+        "tags": [
+          "findings"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/findings/{finding_code}/citations/{citation_id}": {
+      "delete": {
+        "description": "Withdraw a Citation added in error; it stays in the audit log.",
+        "operationId": "uncite_for_finding_api_incidents__incident_code__findings__finding_code__citations__citation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "finding_code",
+            "required": true,
+            "schema": {
+              "pattern": "^FD-\\d+$",
+              "title": "Finding Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "citation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Citation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uncite For Finding",
+        "tags": [
+          "findings"
         ]
       }
     },

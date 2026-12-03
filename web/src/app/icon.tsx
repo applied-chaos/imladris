@@ -14,6 +14,10 @@ export type IconName =
   | "i-user"
   | "i-warn"
   | "i-x"
+  | "cocked"
+  | "dr"
+  | "fix"
+  | "proposed"
   | "refutes"
   | "supports";
 
