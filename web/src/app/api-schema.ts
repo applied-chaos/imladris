@@ -85,6 +85,151 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Evidence
+         * @description Evidence in the Incident, newest code first.
+         */
+        get: operations["list_evidence_api_incidents__incident_code__evidence_get"];
+        put?: never;
+        /**
+         * Upload Evidence
+         * @description Upload a file. Bytes are stored by SHA-256, so identical content is held once.
+         */
+        post: operations["upload_evidence_api_incidents__incident_code__evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register Evidence
+         * @description Record a large item by hash and external location without uploading it.
+         */
+        post: operations["register_evidence_api_incidents__incident_code__evidence_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Evidence */
+        get: operations["get_evidence_api_incidents__incident_code__evidence__evidence_code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Evidence
+         * @description Download the original bytes. Appends an `accessed` entry to the Chain of Custody.
+         */
+        get: operations["download_evidence_api_incidents__incident_code__evidence__evidence_code__content_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/custody": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Custody
+         * @description The Chain of Custody, oldest first. Append-only.
+         */
+        get: operations["list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get"];
+        put?: never;
+        /**
+         * Record Custody
+         * @description Record that the item was transferred or exported.
+         */
+        post: operations["record_custody_api_incidents__incident_code__evidence__evidence_code__custody_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Evidence
+         * @description Text lines of the content. Appends an `accessed` entry to the Chain of Custody.
+         */
+        get: operations["preview_evidence_api_incidents__incident_code__evidence__evidence_code__preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Evidence
+         * @description Re-hash the stored bytes and compare with the recorded SHA-256; appends a custody entry.
+         */
+        post: operations["verify_evidence_api_incidents__incident_code__evidence__evidence_code__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/members": {
         parameters: {
             query?: never;
@@ -187,6 +332,46 @@ export interface components {
              */
             occurred_at: string;
         };
+        /** Body_upload_evidence_api_incidents__incident_code__evidence_post */
+        Body_upload_evidence_api_incidents__incident_code__evidence_post: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Collected By */
+            collected_by?: string | null;
+            /**
+             * Collection Method
+             * @default
+             */
+            collection_method: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /**
+             * File
+             * Format: binary
+             */
+            file: string;
+            /**
+             * Sha256
+             * @description SHA-256 the client computed; rejected if it does not match the bytes
+             */
+            sha256?: string | null;
+            /**
+             * Source System
+             * @default
+             */
+            source_system: string;
+            /** Supersedes */
+            supersedes?: string | null;
+            /** Title */
+            title: string;
+            type: components["schemas"]["EvidenceType"];
+        };
         /** ClientConfig */
         ClientConfig: {
             /** Oidc Audience */
@@ -196,6 +381,146 @@ export interface components {
             /** Oidc Issuer */
             oidc_issuer: string;
         };
+        /**
+         * CustodyAction
+         * @enum {string}
+         */
+        CustodyAction: "collected" | "accessed" | "transferred" | "exported" | "verified";
+        /** CustodyEntryOut */
+        CustodyEntryOut: {
+            action: components["schemas"]["CustodyAction"];
+            /** By */
+            by: string;
+            /** Detail */
+            detail: string;
+            /** Hash Verified */
+            hash_verified: boolean;
+            /**
+             * Number
+             * @description Position in this item's Chain of Custody, from 1
+             */
+            number: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /**
+         * CustodyRecord
+         * @description A transfer or export of an item, appended to its Chain of Custody.
+         */
+        CustodyRecord: {
+            /** @description `transferred` or `exported` */
+            action: components["schemas"]["CustodyAction"];
+            /**
+             * Detail
+             * @description Reason, recipient or route
+             */
+            detail: string;
+            /**
+             * Sha256
+             * @description Hash of the copy handed over; the server checks it matches
+             */
+            sha256?: string | null;
+        };
+        /** EvidenceOut */
+        EvidenceOut: {
+            /** Code */
+            code: string;
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /** Collected By */
+            collected_by: string;
+            /** Collection Method */
+            collection_method: string;
+            /** Custody Entries */
+            custody_entries: number;
+            /** Description */
+            description: string;
+            /** External Location */
+            external_location: string | null;
+            /** Filename */
+            filename: string | null;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Source System */
+            source_system: string;
+            storage: components["schemas"]["Storage"];
+            /** Superseded By */
+            superseded_by: string[];
+            /** Supersedes */
+            supersedes: string | null;
+            /** Title */
+            title: string;
+            type: components["schemas"]["EvidenceType"];
+        };
+        /**
+         * EvidenceRegister
+         * @description Register a large item by hash and external location, without uploading it.
+         */
+        EvidenceRegister: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            /**
+             * Collected By
+             * @description Username of the collector; defaults to the caller
+             */
+            collected_by?: string | null;
+            /**
+             * Collection Method
+             * @description How it was collected
+             * @default
+             */
+            collection_method: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** External Location */
+            external_location: string;
+            /** Filename */
+            filename?: string | null;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Source System
+             * @description Where it was taken from
+             * @default
+             */
+            source_system: string;
+            /**
+             * Supersedes
+             * @description Code of the Evidence in this Incident that this item replaces
+             */
+            supersedes?: string | null;
+            /** Title */
+            title: string;
+            type: components["schemas"]["EvidenceType"];
+        };
+        /**
+         * EvidenceType
+         * @enum {string}
+         */
+        EvidenceType: "file" | "log_extract" | "command_output" | "screenshot" | "written_observation";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -270,6 +595,20 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** Preview */
+        Preview: {
+            /** Filename */
+            filename: string | null;
+            /** Lines */
+            lines: string[];
+            /**
+             * Start
+             * @description Number of the first line returned, from 1
+             */
+            start: number;
+            /** Total Lines */
+            total_lines: number;
+        };
         /**
          * PrincipalKind
          * @enum {string}
@@ -294,6 +633,11 @@ export interface components {
         RoleChange: {
             role: components["schemas"]["Role"];
         };
+        /**
+         * Storage
+         * @enum {string}
+         */
+        Storage: "stored" | "external";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -306,6 +650,18 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** Verification */
+        Verification: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Matches */
+            matches: boolean;
+            /** Sha256 */
+            sha256: string;
         };
     };
     responses: never;
@@ -440,6 +796,307 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_evidence_api_incidents__incident_code__evidence_get: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["EvidenceType"] | null;
+                collected_by?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_evidence_api_incidents__incident_code__evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_evidence_api_incidents__incident_code__evidence_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_evidence_api_incidents__incident_code__evidence_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EvidenceRegister"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evidence_api_incidents__incident_code__evidence__evidence_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_evidence_api_incidents__incident_code__evidence__evidence_code__content_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustodyEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_custody_api_incidents__incident_code__evidence__evidence_code__custody_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustodyRecord"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustodyEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_evidence_api_incidents__incident_code__evidence__evidence_code__preview_get: {
+        parameters: {
+            query?: {
+                start?: number;
+                count?: number;
+            };
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Preview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_evidence_api_incidents__incident_code__evidence__evidence_code__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                evidence_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Verification"];
                 };
             };
             /** @description Validation Error */

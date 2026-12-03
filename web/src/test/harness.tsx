@@ -22,6 +22,11 @@ export interface FakeApi {
   calls: { method: string; path: string; body: unknown }[];
 }
 
+function parseBody(body: BodyInit | null | undefined): unknown {
+  if (body instanceof FormData) return Object.fromEntries(body.entries());
+  return body ? JSON.parse(String(body)) : undefined;
+}
+
 /** Stubs fetch with a fake API keyed by "METHOD /path" (path without /api, no query). */
 export function fakeApi(handlers: Record<string, Handler>): FakeApi {
   const api: FakeApi = { calls: [] };
@@ -29,12 +34,13 @@ export function fakeApi(handlers: Record<string, Handler>): FakeApi {
     const url = new URL(input, "http://localhost");
     const method = init.method ?? "GET";
     const path = url.pathname.replace(/^\/api/, "");
-    const body: unknown = init.body ? JSON.parse(String(init.body)) : undefined;
+    const body = parseBody(init.body);
     api.calls.push({ method, path, body });
     const handler = handlers[`${method} ${path}`];
     if (!handler) throw new Error(`Unexpected request ${method} ${path}`);
     const result = handler({ body, url });
     const { status, body: payload } = result instanceof Reply ? result : new Reply(200, result);
+    if (payload instanceof Blob) return new Response(await payload.text(), { status });
     return new Response(payload === undefined ? null : JSON.stringify(payload), {
       status,
       headers: { "Content-Type": "application/json" },
@@ -85,6 +91,30 @@ export function member(overrides: Partial<Schemas["MemberOut"]> = {}): Schemas["
     role: "analyst",
     added_by: "j.okafor",
     added_at: "2026-11-28T09:24:00Z",
+    ...overrides,
+  };
+}
+
+export function evidence(overrides: Partial<Schemas["EvidenceOut"]> = {}): Schemas["EvidenceOut"] {
+  return {
+    code: "EV-014",
+    title: "fw-edge-02 VPN authentication log",
+    type: "log_extract",
+    description: "",
+    filename: "vpn-auth.log",
+    sha256: "9f3c4b1d0e5a77c2b4d81f3662ac09e5d3187b4f5c2096aa3e4d1b8f5a07e21a",
+    size_bytes: 2_517_304,
+    storage: "stored",
+    external_location: null,
+    source_system: "fw-edge-02 syslog export",
+    collection_method: "Exported from the appliance console",
+    collected_at: "2026-11-29T01:12:00Z",
+    collected_by: "j.okafor",
+    saved_by: "j.okafor",
+    saved_at: "2026-11-29T01:13:00Z",
+    supersedes: null,
+    superseded_by: [],
+    custody_entries: 1,
     ...overrides,
   };
 }

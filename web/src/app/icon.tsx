@@ -3,9 +3,12 @@ export type IconName =
   | "i-check"
   | "i-chevron"
   | "i-down"
+  | "i-file"
+  | "i-link"
   | "i-lock"
   | "i-plus"
   | "i-search"
+  | "i-undo"
   | "i-user"
   | "i-warn"
   | "i-x";
