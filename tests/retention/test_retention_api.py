@@ -288,3 +288,25 @@ def test_a_tombstone_cannot_be_deleted_or_rewritten(
         with engine.connect() as conn, pytest.raises(sa.exc.DBAPIError):
             conn.execute(sa.text(sql))
     engine.dispose()
+
+
+def test_the_migration_backfills_incidents_closed_before_retention_existed(
+    api: Api, incident: str, database_url: str
+) -> None:
+    close(api, incident)
+    source = (
+        Path(__file__).parents[2]
+        / "src/imladris/server/features/retention/migrations/retention_0001_retention_purge.py"
+    ).read_text()
+    backfill = "INSERT INTO retention_period" + source.split("INSERT INTO retention_period")[1]
+    backfill = backfill.split(";")[0]
+    engine = sa.create_engine(database_url)
+    with engine.begin() as conn:
+        conn.execute(sa.text("DELETE FROM retention_period"))
+        conn.execute(sa.text(backfill))
+    engine.dispose()
+
+    [row] = admin_get(api).json()["closed"]
+    assert (row["code"], row["years"], row["set_by"], row["purge"]) == (
+        incident, 2, "j.okafor", "not_yet"
+    )  # fmt: skip
