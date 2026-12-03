@@ -31,6 +31,7 @@ from imladris.server.features.observations.schemas import (
     Resolution,
 )
 from imladris.server.features.reference_data.models import ReferenceLink, SourceType
+from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 from imladris.server.features.verdicts.models import Verdict
 
 
@@ -63,6 +64,37 @@ def _touching(session: Session, absorbed: Observation) -> list[Relationship]:
             .order_by(Relationship.code)
         )
     )
+
+
+ProposedSource = Callable[[Session, Observation, Observation], list[tuple[str, Principal]]]
+PROPOSED_SOURCES: list[ProposedSource] = []
+
+
+def proposed_moves(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
+    """Proposed claims a Merge would carry across; participants add theirs to PROPOSED_SOURCES."""
+    return [
+        *_proposed_relationships(session, absorbed, survivor),
+        *(m for source in PROPOSED_SOURCES for m in source(session, absorbed, survivor)),
+    ]
+
+
+def _proposed_relationships(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
+    moving = [r for r in _touching(session, absorbed) if not _joins_pair(r, absorbed, survivor)]
+    proposed = set(
+        session.scalars(
+            sa.select(ClaimReview.claim_id).where(
+                ClaimReview.claim_kind == ReviewKind.RELATIONSHIP,
+                ClaimReview.claim_id.in_([r.id for r in moving]),
+                ClaimReview.state == ReviewState.PROPOSED,
+                ClaimReview.deleted_at.is_(None),
+            )
+        )
+    )
+    return [(r.code, session.get_one(Principal, r.created_by)) for r in moving if r.id in proposed]
 
 
 def _joins_pair(rel: Relationship, absorbed: Observation, survivor: Observation) -> bool:
@@ -254,6 +286,38 @@ def _restore_links(session: Session, absorbed: Observation, stored: Any) -> None
         link.deleted_at = None
         link.deleted_by = None
 
+
+def _proposed_of(
+    session: Session, kind: ReviewKind, claims: list[Verdict] | list[ReferenceLink]
+) -> list[tuple[str, Principal]]:
+    proposed = set(
+        session.scalars(
+            sa.select(ClaimReview.claim_id).where(
+                ClaimReview.claim_kind == kind,
+                ClaimReview.claim_id.in_([c.id for c in claims]),
+                ClaimReview.state == ReviewState.PROPOSED,
+                ClaimReview.deleted_at.is_(None),
+            )
+        )
+    )
+    return [(c.code, session.get_one(Principal, c.created_by)) for c in claims if c.id in proposed]
+
+
+def _proposed_verdicts(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
+    return _proposed_of(session, ReviewKind.VERDICT, _live_verdicts(session, absorbed))
+
+
+def _proposed_links(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
+    if Kind(absorbed.kind) is not Kind.THREAT_ACTOR:
+        return []
+    return _proposed_of(session, ReviewKind.REFERENCE_LINK, _live_links(session, absorbed))
+
+
+PROPOSED_SOURCES.extend([_proposed_verdicts, _proposed_links])
 
 PARTICIPANTS: list[Participant] = [
     Participant(

@@ -68,6 +68,8 @@ const GRAPH: Schemas["GraphOut"] = {
       confidence_label: "med",
       description: "",
       created_by: "agent:triage-bot",
+      author_kind: "agent",
+      review_state: "proposed",
       citations: [
         {
           id: "c1",
@@ -100,6 +102,8 @@ const GRAPH: Schemas["GraphOut"] = {
       confidence_label: null,
       description: "",
       created_by: "m.arden",
+      author_kind: "human",
+      review_state: "accepted",
       citations: [],
     },
   ],
@@ -207,5 +211,56 @@ describe("SCR-GRAPH", () => {
     });
     renderAt("/incidents/INC-0031/observations/HO-099/graph");
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+
+  it("draws proposed Relationships dashed and counts them", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    const proposed = await screen.findByRole("button", {
+      name: "RL-038 HO-003 communicates-with IP-012",
+    });
+    expect(proposed.querySelector(".g-edge")).toHaveClass("proposed");
+    expect(proposed.querySelector(".g-el")).toHaveClass("proposed");
+    expect(
+      screen
+        .getByRole("button", { name: "RL-034 IP-014 assigned-to HO-003" })
+        .querySelector(".g-edge"),
+    ).not.toHaveClass("proposed");
+    expect(screen.getByText(/2 Relationships · 1 proposed/)).toBeInTheDocument();
+  });
+
+  it("filters to accepted Relationships only", async () => {
+    const urls: string[] = [];
+    fakeApi({
+      "GET /incidents": () => [incident()],
+      "GET /incidents/INC-0031": () => incident(),
+      "GET /incidents/INC-0031/graph": ({ url }) => {
+        urls.push(url.search);
+        return GRAPH;
+      },
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    const include = await screen.findByRole("button", { name: "Include proposed" });
+    expect(include).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(screen.getByRole("button", { name: "Accepted only" }));
+    await waitFor(() => expect(urls.some((u) => u.includes("review_state=accepted"))).toBe(true));
+    expect(screen.getByRole("button", { name: "Accepted only" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("shows Review State, agent Author and a Review link for a proposed Relationship", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "RL-038 HO-003 communicates-with IP-012" }),
+    );
+    expect(await screen.findByText("not counted until accepted")).toBeInTheDocument();
+    expect(screen.getAllByText("agent:triage-bot").length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Review RL-038" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/review",
+    );
   });
 });

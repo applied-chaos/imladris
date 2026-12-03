@@ -65,6 +65,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/agent-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tokens
+         * @description Agent tokens that may act in this Incident, including expired ones; revoked ones are gone.
+         */
+        get: operations["list_tokens_api_incidents__incident_code__agent_tokens_get"];
+        put?: never;
+        /**
+         * Issue Token
+         * @description Issue a bearer token for an Agent. The token is returned once and cannot be read again.
+         */
+        post: operations["issue_token_api_incidents__incident_code__agent_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/agent-tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Token
+         * @description Withdraw the token from this Incident; when no Incident remains it is revoked outright.
+         */
+        delete: operations["revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/audit": {
         parameters: {
             query?: never;
@@ -80,6 +124,99 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/clock-skews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Clock Skews */
+        get: operations["list_clock_skews_api_incidents__incident_code__clock_skews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Event
+         * @description Record an Event. An Agent's Events start `proposed`; a human's start `accepted`.
+         */
+        post: operations["create_event_api_incidents__incident_code__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events/{event_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event */
+        get: operations["get_event_api_incidents__incident_code__events__event_code__get"];
+        put?: never;
+        post?: never;
+        /** Delete Event */
+        delete: operations["delete_event_api_incidents__incident_code__events__event_code__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit Event
+         * @description Change an Event. Accept or reject it through the review queue.
+         */
+        patch: operations["edit_event_api_incidents__incident_code__events__event_code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events/{event_code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cite Event */
+        post: operations["cite_event_api_incidents__incident_code__events__event_code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events/{event_code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Uncite Event */
+        delete: operations["uncite_event_api_incidents__incident_code__events__event_code__citations__citation_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -432,11 +569,35 @@ export interface paths {
         /**
          * Relationship Graph
          * @description The Relationship neighbourhood of an Observation, `depth` hops out, with filters.
+         *
+         *     Rejected Relationships are never drawn.
          */
         get: operations["relationship_graph_api_incidents__incident_code__graph_get"];
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/hosts/{host_code}/clock-skew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Clock Skew */
+        get: operations["get_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_get"];
+        /**
+         * Set Clock Skew
+         * @description Record the Clock Skew of a Host, backed by Evidence. It replaces the Host's earlier skew.
+         */
+        put: operations["set_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_put"];
+        post?: never;
+        /** Clear Clock Skew */
+        delete: operations["clear_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -856,6 +1017,208 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Queue
+         * @description Proposed claims awaiting review, newest first. Counts ignore the filters.
+         */
+        get: operations["review_queue_api_incidents__incident_code__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Claims
+         * @description Accept several claims at once; refused, changing nothing, if any is Unsupported.
+         */
+        post: operations["accept_claims_api_incidents__incident_code__review_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Claim
+         * @description A claim with its Citations, support chain and the Findings that rely on it.
+         */
+        get: operations["get_claim_api_incidents__incident_code__review__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/{code}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Claim
+         * @description Accept a proposed claim, or reverse a rejection. Agents cannot review.
+         */
+        post: operations["accept_claim_api_incidents__incident_code__review__code__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/{code}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Claim
+         * @description Reject a claim with a reason; Findings relying on it become Unsupported.
+         */
+        post: operations["reject_claim_api_incidents__incident_code__review__code__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Timeline
+         * @description Events in skew-applied time order, filtered. Read-only: the Timeline has no write routes.
+         */
+        get: operations["get_timeline_api_incidents__incident_code__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Timeline
+         * @description Export the Timeline with the given filter and columns.
+         *
+         *     Excerpts of Restricted Evidence are never included. The export is recorded in the
+         *     audit history with the SHA-256 of the file, also sent as `X-Export-SHA256`.
+         */
+        post: operations["export_timeline_api_incidents__incident_code__timeline_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exports
+         * @description Past exports, newest first.
+         */
+        get: operations["list_exports_api_incidents__incident_code__timeline_exports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Saved Filters */
+        get: operations["list_saved_filters_api_incidents__incident_code__timeline_filters_get"];
+        put?: never;
+        /**
+         * Save Filter
+         * @description Save the filters and the column set under a name.
+         */
+        post: operations["save_filter_api_incidents__incident_code__timeline_filters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/filters/{filter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Filter */
+        put: operations["replace_filter_api_incidents__incident_code__timeline_filters__filter_id__put"];
+        post?: never;
+        /** Delete Filter */
+        delete: operations["delete_filter_api_incidents__incident_code__timeline_filters__filter_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/verdicts": {
         parameters: {
             query?: never;
@@ -1021,6 +1384,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reference-data/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Proposals
+         * @description Proposals awaiting review, newest first. Leads and Admins see all; others their own.
+         */
+        get: operations["list_proposals_api_reference_data_proposals_get"];
+        put?: never;
+        /**
+         * Propose
+         * @description An Analyst proposes adding or changing an item; a Lead or Admin reviews it. Leads and
+         *     Admins change Reference Data directly and are refused here.
+         */
+        post: operations["propose_api_reference_data_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-data/proposals/{proposal_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Proposal
+         * @description Apply the proposed change to Reference Data.
+         */
+        post: operations["accept_proposal_api_reference_data_proposals__proposal_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reference-data/proposals/{proposal_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Proposal */
+        post: operations["reject_proposal_api_reference_data_proposals__proposal_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reference-data/{ref}": {
         parameters: {
             query?: never;
@@ -1071,6 +1496,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AgentCount */
+        AgentCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+        };
         /** AuditEntryOut */
         AuditEntryOut: {
             /** Action */
@@ -1180,6 +1612,11 @@ export interface components {
             title: string;
             type: components["schemas"]["EvidenceType"];
         };
+        /** BulkAcceptIn */
+        BulkAcceptIn: {
+            /** Codes */
+            codes: string[];
+        };
         /** CitationIn */
         CitationIn: {
             /**
@@ -1278,12 +1715,97 @@ export interface components {
             /** Summary */
             summary: string;
         };
+        /** ClaimCitation */
+        ClaimCitation: {
+            /** Code */
+            code: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
+            /** Label */
+            label: string;
+            /** Locator */
+            locator: string;
+            stance: components["schemas"]["Stance"];
+        };
+        /** ClaimDetail */
+        ClaimDetail: {
+            /** Author */
+            author: string;
+            /**
+             * Author Issuer
+             * @description For an Agent author, the human who issued its latest token
+             */
+            author_issuer: string | null;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Citations */
+            citations: components["schemas"]["ClaimCitation"][];
+            /** Claim */
+            claim: string;
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /**
+             * Counted Links
+             * @description Supporting Citations that count toward support
+             */
+            counted_links: number;
+            kind: components["schemas"]["ReviewKind"];
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Reason */
+            reason: string;
+            /** Relied On By */
+            relied_on_by: components["schemas"]["ReliantFinding"][];
+            review_state: components["schemas"]["ReviewState"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            support: components["schemas"]["SupportState"];
+            support_detail: components["schemas"]["SupportOut"];
+        };
+        /** ClaimOut */
+        ClaimOut: {
+            /** Author */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Claim */
+            claim: string;
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /**
+             * Counted Links
+             * @description Supporting Citations that count toward support
+             */
+            counted_links: number;
+            kind: components["schemas"]["ReviewKind"];
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            review_state: components["schemas"]["ReviewState"];
+            support: components["schemas"]["SupportState"];
+        };
         /**
          * ClaimType
          * @description Kinds of record that can cite Evidence; later features add members and widen the CHECK.
          * @enum {string}
          */
-        ClaimType: "relationship" | "finding" | "observation" | "verdict" | "reference_link";
+        ClaimType: "relationship" | "event" | "clock_skew" | "finding" | "observation" | "verdict" | "reference_link";
         /** ClientConfig */
         ClientConfig: {
             /** Oidc Audience */
@@ -1292,6 +1814,13 @@ export interface components {
             oidc_client_id: string;
             /** Oidc Issuer */
             oidc_issuer: string;
+        };
+        /** ColumnOut */
+        ColumnOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /**
          * Confidence
@@ -1353,6 +1882,218 @@ export interface components {
              * @description DNS name; lower-cased, trailing dot removed
              */
             name: string;
+        };
+        /** EventCitationOut */
+        EventCitationOut: {
+            /**
+             * Cited At
+             * Format: date-time
+             */
+            cited_at: string;
+            /** Cited By */
+            cited_by: string;
+            /** Evidence */
+            evidence: string;
+            /** Evidence Title */
+            evidence_title: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Locator */
+            locator: string;
+            /**
+             * Restricted
+             * @description True when the reader may not see the Evidence content
+             */
+            restricted: boolean;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "supports" | "refutes";
+        };
+        /** EventDetail */
+        EventDetail: {
+            /** Attack Patterns */
+            attack_patterns: string[];
+            /** Author */
+            author: string;
+            /** Citation Count */
+            citation_count: number;
+            /** Citations */
+            citations: components["schemas"]["EventCitationOut"][];
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** End Time */
+            end_time: string | null;
+            /** Hosts */
+            hosts: components["schemas"]["ObservationRef"][];
+            /** Import Code */
+            import_code: string | null;
+            kind: components["schemas"]["EventKind"];
+            /**
+             * Observations
+             * @description Every linked Observation
+             */
+            observations: components["schemas"]["ObservationRef"][];
+            /** Original Timestamp */
+            original_timestamp: string;
+            precision: components["schemas"]["Precision"];
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Recorded Time
+             * Format: date-time
+             * @description As the source clock recorded it, no skew
+             */
+            recorded_time: string;
+            review_state: components["schemas"]["ReviewState"];
+            skew: components["schemas"]["SkewOut"] | null;
+            /** Source Zone */
+            source_zone: string;
+            /** Threat Actors */
+            threat_actors: string[];
+            /**
+             * Time
+             * Format: date-time
+             * @description Skew applied
+             */
+            time: string;
+            /** Uncited */
+            uncited: boolean;
+            /** User Accounts */
+            user_accounts: components["schemas"]["ObservationRef"][];
+        };
+        /** EventIn */
+        EventIn: {
+            /** Attack Patterns */
+            attack_patterns?: string[];
+            /** Citations */
+            citations?: components["schemas"]["CitationIn"][];
+            /** Description */
+            description: string;
+            /**
+             * End Time
+             * @description Set for a range
+             */
+            end_time?: string | null;
+            /** @default other */
+            kind: components["schemas"]["EventKind"];
+            /** Observations */
+            observations?: string[];
+            /**
+             * Original Timestamp
+             * @description As found in the source
+             * @default
+             */
+            original_timestamp: string;
+            /** @default second */
+            precision: components["schemas"]["Precision"];
+            /**
+             * Source Zone
+             * @default UTC
+             */
+            source_zone: string;
+            /** Threat Actors */
+            threat_actors?: string[];
+            /**
+             * Time
+             * Format: date-time
+             * @description When it happened, UTC, as the source clock recorded it
+             */
+            time: string;
+        };
+        /**
+         * EventKind
+         * @enum {string}
+         */
+        EventKind: "authentication" | "execution" | "network" | "file" | "other";
+        /** EventOut */
+        EventOut: {
+            /** Attack Patterns */
+            attack_patterns: string[];
+            /** Author */
+            author: string;
+            /** Citation Count */
+            citation_count: number;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** End Time */
+            end_time: string | null;
+            /** Hosts */
+            hosts: components["schemas"]["ObservationRef"][];
+            /** Import Code */
+            import_code: string | null;
+            kind: components["schemas"]["EventKind"];
+            /**
+             * Observations
+             * @description Every linked Observation
+             */
+            observations: components["schemas"]["ObservationRef"][];
+            /** Original Timestamp */
+            original_timestamp: string;
+            precision: components["schemas"]["Precision"];
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Recorded Time
+             * Format: date-time
+             * @description As the source clock recorded it, no skew
+             */
+            recorded_time: string;
+            review_state: components["schemas"]["ReviewState"];
+            skew: components["schemas"]["SkewOut"] | null;
+            /** Source Zone */
+            source_zone: string;
+            /** Threat Actors */
+            threat_actors: string[];
+            /**
+             * Time
+             * Format: date-time
+             * @description Skew applied
+             */
+            time: string;
+            /** Uncited */
+            uncited: boolean;
+            /** User Accounts */
+            user_accounts: components["schemas"]["ObservationRef"][];
+        };
+        /** EventPatch */
+        EventPatch: {
+            /** Attack Patterns */
+            attack_patterns?: string[] | null;
+            /** Description */
+            description?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            kind?: components["schemas"]["EventKind"] | null;
+            /** Observations */
+            observations?: string[] | null;
+            /** Original Timestamp */
+            original_timestamp?: string | null;
+            precision?: components["schemas"]["Precision"] | null;
+            /** Source Zone */
+            source_zone?: string | null;
+            /** Threat Actors */
+            threat_actors?: string[] | null;
+            /** Time */
+            time?: string | null;
         };
         /**
          * EvidenceOut
@@ -1480,6 +2221,56 @@ export interface components {
          * @enum {string}
          */
         EvidenceType: "file" | "log_extract" | "command_output" | "screenshot" | "written_observation";
+        /**
+         * ExportFormat
+         * @enum {string}
+         */
+        ExportFormat: "pdf" | "csv" | "json" | "stix";
+        /** ExportIn */
+        ExportIn: {
+            /** Columns */
+            columns?: string[];
+            filters?: components["schemas"]["TimelineFilter"];
+            format: components["schemas"]["ExportFormat"];
+            /**
+             * Include Citations
+             * @default true
+             */
+            include_citations: boolean;
+            /**
+             * Include Original
+             * @default false
+             */
+            include_original: boolean;
+            /**
+             * Include Proposed
+             * @description False drops proposed Events even if the filter allows them
+             * @default true
+             */
+            include_proposed: boolean;
+        };
+        /** ExportOut */
+        ExportOut: {
+            /** Event Count */
+            event_count: number;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Exported By */
+            exported_by: string;
+            format: components["schemas"]["ExportFormat"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         /** ExposureAttrs */
         ExposureAttrs: {
             /**
@@ -1596,6 +2387,12 @@ export interface components {
         /** FindingCitationOut */
         FindingCitationOut: {
             /**
+             * Author
+             * @description Author of the cited claim; who cited it, for Evidence
+             */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /**
              * Cited At
              * Format: date-time
              */
@@ -1613,7 +2410,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
             /** Label */
             label: string;
             /** Locator */
@@ -1628,6 +2425,8 @@ export interface components {
              * @description Evidence the caller is not named on: details withheld
              */
             restricted: boolean;
+            /** @description Of the cited claim; Evidence is always accepted */
+            review_state: components["schemas"]["ReviewState"];
             /** Sha256 */
             sha256: string | null;
             stance: components["schemas"]["Stance"];
@@ -1649,6 +2448,7 @@ export interface components {
         };
         /** FindingDetail */
         FindingDetail: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Citations */
             citations: components["schemas"]["FindingCitationOut"][];
             /** Cited By */
@@ -1666,6 +2466,7 @@ export interface components {
             narrative: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
+            review_state: components["schemas"]["ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -1717,6 +2518,7 @@ export interface components {
         };
         /** FindingSummary */
         FindingSummary: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Code */
             code: string;
             /** Confidence */
@@ -1726,6 +2528,7 @@ export interface components {
             created_by: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
+            review_state: components["schemas"]["ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -1760,6 +2563,7 @@ export interface components {
         };
         /** GraphEdge */
         GraphEdge: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Citations */
             citations: components["schemas"]["GraphCitation"][];
             /** Code */
@@ -1771,6 +2575,8 @@ export interface components {
             created_by: string;
             /** Description */
             description: string;
+            /** @description `proposed` edges are drawn dashed */
+            review_state: components["schemas"]["ReviewState"];
             /** Source */
             source: string;
             /** Start Time */
@@ -2158,6 +2964,11 @@ export interface components {
             fields: components["schemas"]["MergeFieldOut"][];
             /** Moves */
             moves: components["schemas"]["MergeMoveOut"][];
+            /**
+             * Proposed
+             * @description Moving claims still awaiting review; a Merge keeps their Review State
+             */
+            proposed: components["schemas"]["ProposedMove"][];
             survivor: components["schemas"]["ObservationOut"];
         };
         /** MergeRecordOut */
@@ -2325,6 +3136,20 @@ export interface components {
             /** Weakness */
             weakness?: string | null;
         };
+        /** ObservationRef */
+        ObservationRef: {
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * Precision
+         * @enum {string}
+         */
+        Precision: "second" | "minute" | "hour" | "day";
         /** Preview */
         Preview: {
             /** Filename */
@@ -2360,10 +3185,86 @@ export interface components {
          */
         Problem: "no_evidence" | "cycle" | "rejected" | "proposed";
         /**
+         * ProposalAction
+         * @enum {string}
+         */
+        ProposalAction: "create" | "edit";
+        /** ProposalIn */
+        ProposalIn: {
+            action: components["schemas"]["ProposalAction"];
+            create?: components["schemas"]["ReferenceIn"] | null;
+            edit?: components["schemas"]["ReferencePatch"] | null;
+            /**
+             * Reference
+             * @description Item to change; required for an edit
+             */
+            reference?: string | null;
+        };
+        /** ProposalOut */
+        ProposalOut: {
+            action: components["schemas"]["ProposalAction"];
+            /** Change */
+            change: {
+                [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["RefKind"];
+            /** Name */
+            name: string;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Proposed By */
+            proposed_by: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Reference
+             * @description Code of the item being changed or, once accepted, added
+             */
+            reference: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            state: components["schemas"]["ProposalState"];
+        };
+        /**
+         * ProposalState
+         * @enum {string}
+         */
+        ProposalState: "proposed" | "accepted" | "rejected";
+        /** ProposedMove */
+        ProposedMove: {
+            /** Author */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Code */
+            code: string;
+        };
+        /**
          * Protocol
          * @enum {string}
          */
         Protocol: "tcp" | "udp";
+        /** QueueOut */
+        QueueOut: {
+            /** Agents */
+            agents: components["schemas"]["AgentCount"][];
+            /**
+             * Counts
+             * @description Proposed claims per kind, plus `all`
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["ClaimOut"][];
+        };
         /**
          * RefAttributes
          * @description Per-kind facts; a field that does not apply to the item's kind is rejected.
@@ -2461,6 +3362,16 @@ export interface components {
         };
         /** ReferenceList */
         ReferenceList: {
+            /**
+             * Can Edit
+             * @description Leads and Admins change Reference Data directly
+             */
+            can_edit: boolean;
+            /**
+             * Can Propose
+             * @description Analysts propose changes for review
+             */
+            can_propose: boolean;
             /** Counts */
             counts: {
                 [key: string]: number;
@@ -2531,9 +3442,14 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
             /** Label */
             label: string;
+        };
+        /** RejectIn */
+        RejectIn: {
+            /** Reason */
+            reason: string;
         };
         /** RelatedIn */
         RelatedIn: {
@@ -2571,6 +3487,7 @@ export interface components {
         };
         /** RelationshipOut */
         RelationshipOut: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Citations */
             citations: components["schemas"]["CitationOut"][];
             /** Code */
@@ -2587,6 +3504,7 @@ export interface components {
             created_by: string;
             /** Description */
             description: string;
+            review_state: components["schemas"]["ReviewState"];
             source: components["schemas"]["RelationshipRef"];
             /** Start Time */
             start_time: string | null;
@@ -2618,6 +3536,13 @@ export interface components {
                 components["schemas"]["Kind"],
                 components["schemas"]["Kind"]
             ][] | null;
+        };
+        /** ReliantFinding */
+        ReliantFinding: {
+            /** Code */
+            code: string;
+            /** Statement */
+            statement: string;
         };
         /**
          * Resolution
@@ -2685,10 +3610,30 @@ export interface components {
             named_members: string[];
         };
         /**
+         * ReviewFilter
+         * @enum {string}
+         */
+        ReviewFilter: "accepted" | "include_proposed";
+        /** ReviewIn */
+        ReviewIn: {
+            /**
+             * Reason
+             * @description Required to reject
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * ReviewKind
+         * @description Kinds of claim that have a Review State; later features add members and widen the CHECK.
+         * @enum {string}
+         */
+        ReviewKind: "finding" | "relationship" | "event" | "verdict" | "reference_link";
+        /**
          * ReviewState
          * @enum {string}
          */
-        ReviewState: "proposed" | "accepted" | "rejected";
+        ReviewState: "accepted" | "proposed" | "rejected";
         /**
          * Role
          * @enum {string}
@@ -2697,6 +3642,34 @@ export interface components {
         /** RoleChange */
         RoleChange: {
             role: components["schemas"]["Role"];
+        };
+        /** SavedFilterIn */
+        SavedFilterIn: {
+            /** Columns */
+            columns?: string[];
+            filters?: components["schemas"]["TimelineFilter"];
+            /** Name */
+            name: string;
+        };
+        /** SavedFilterOut */
+        SavedFilterOut: {
+            /** Columns */
+            columns: string[];
+            filters: components["schemas"]["TimelineFilter"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
         };
         /** ServiceAttrs */
         ServiceAttrs: {
@@ -2723,6 +3696,46 @@ export interface components {
              * @default
              */
             version: string;
+        };
+        /** SkewIn */
+        SkewIn: {
+            /**
+             * Citations
+             * @description Evidence backing the skew
+             */
+            citations: components["schemas"]["CitationIn"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Offset Seconds
+             * @description Seconds to add to the Host's recorded times
+             */
+            offset_seconds: number;
+        };
+        /** SkewOut */
+        SkewOut: {
+            /** Evidence */
+            evidence: string[];
+            host: components["schemas"]["ObservationRef"];
+            /**
+             * Label
+             * @description For example +3m12s
+             */
+            label: string;
+            /** Note */
+            note: string;
+            /** Offset Seconds */
+            offset_seconds: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Recorded By */
+            recorded_by: string;
         };
         /**
          * SourceType
@@ -2764,7 +3777,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event" | "verdict" | "reference_link";
             /** Label */
             label: string;
         };
@@ -2833,6 +3846,177 @@ export interface components {
          * @enum {string}
          */
         ThreatActorType: "activist" | "competitor" | "crime-syndicate" | "criminal" | "hacker" | "insider-accidental" | "insider-disgruntled" | "nation-state" | "sensationalist" | "spy" | "terrorist" | "unknown";
+        /** TimelineFilter */
+        TimelineFilter: {
+            /**
+             * Attack Pattern
+             * @default
+             */
+            attack_pattern: string;
+            /**
+             * Author
+             * @default
+             */
+            author: string;
+            /**
+             * Citations
+             * @default all
+             * @enum {string}
+             */
+            citations: "all" | "cites" | "without";
+            /** Host */
+            host?: string[];
+            kind?: components["schemas"]["EventKind"] | null;
+            /**
+             * Observation
+             * @description Linked to any of these Observations
+             */
+            observation?: string[];
+            /** Review State */
+            review_state?: components["schemas"]["ReviewState"][];
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Threat Actor
+             * @default
+             */
+            threat_actor: string;
+            /**
+             * Time From
+             * @description Skew-applied, UTC
+             */
+            time_from?: string | null;
+            /** Time To */
+            time_to?: string | null;
+            /** User Account */
+            user_account?: string[];
+        };
+        /** TimelineOut */
+        TimelineOut: {
+            /** Available Columns */
+            available_columns: components["schemas"]["ColumnOut"][];
+            /**
+             * Columns
+             * @description The columns shown, in order
+             */
+            columns: components["schemas"]["ColumnOut"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Matched */
+            matched: number;
+            /**
+             * Total
+             * @description Events in the Incident, before filtering
+             */
+            total: number;
+            /**
+             * Uncited
+             * @description Matched Events without Evidence
+             */
+            uncited: number;
+        };
+        /** TokenIssue */
+        TokenIssue: {
+            /**
+             * Agent
+             * @description Agent identity, e.g. agent:triage-bot
+             */
+            agent: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Required; at most 90 days ahead
+             */
+            expires_at: string;
+            /**
+             * Incidents
+             * @description Further Incident codes the token may act in; the issuer must lead each
+             * @default []
+             */
+            incidents: string[];
+            /**
+             * Scopes
+             * @description `read` is always included; `propose` lets the Agent add claims
+             * @default [
+             *       "read",
+             *       "propose"
+             *     ]
+             */
+            scopes: components["schemas"]["TokenScope"][];
+        };
+        /** TokenIssued */
+        TokenIssued: {
+            /** Agent */
+            agent: string;
+            /** Expired */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incidents */
+            incidents: string[];
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Issued By */
+            issued_by: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Scopes */
+            scopes: components["schemas"]["TokenScope"][];
+            /**
+             * Token
+             * @description The bearer token. Shown once; only its hash is kept
+             */
+            token: string;
+        };
+        /** TokenOut */
+        TokenOut: {
+            /** Agent */
+            agent: string;
+            /** Expired */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incidents */
+            incidents: string[];
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Issued By */
+            issued_by: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Scopes */
+            scopes: components["schemas"]["TokenScope"][];
+        };
+        /**
+         * TokenScope
+         * @enum {string}
+         */
+        TokenScope: "read" | "propose" | "import";
         /** UserAccountAttrs */
         UserAccountAttrs: {
             /**
@@ -3030,6 +4214,102 @@ export interface operations {
             };
         };
     };
+    list_tokens_api_incidents__incident_code__agent_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_token_api_incidents__incident_code__agent_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenIssue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenIssued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_audit_api_incidents__incident_code__audit_get: {
         parameters: {
             query?: {
@@ -3051,6 +4331,237 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditEntryOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_clock_skews_api_incidents__incident_code__clock_skews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkewOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_api_incidents__incident_code__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_api_incidents__incident_code__events__event_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_api_incidents__incident_code__events__event_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_event_api_incidents__incident_code__events__event_code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_event_api_incidents__incident_code__events__event_code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_event_api_incidents__incident_code__events__event_code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3782,6 +5293,8 @@ export interface operations {
                 since?: string | null;
                 /** @description Window end */
                 until?: string | null;
+                /** @description `accepted` hides proposed Relationships */
+                review_state?: components["schemas"]["ReviewFilter"];
             };
             header?: never;
             path: {
@@ -3799,6 +5312,104 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GraphOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4714,6 +6325,424 @@ export interface operations {
             };
         };
     };
+    review_queue_api_incidents__incident_code__review_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["ReviewKind"] | null;
+                agent?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_claims_api_incidents__incident_code__review_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_claim_api_incidents__incident_code__review__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_claim_api_incidents__incident_code__review__code__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_claim_api_incidents__incident_code__review__code__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_timeline_api_incidents__incident_code__timeline_get: {
+        parameters: {
+            query?: {
+                columns?: string[] | null;
+                review_state?: components["schemas"]["ReviewState"][] | null;
+                host?: string[] | null;
+                user_account?: string[] | null;
+                from?: string | null;
+                to?: string | null;
+                kind?: components["schemas"]["EventKind"] | null;
+                text?: string;
+                threat_actor?: string;
+                attack_pattern?: string;
+                author?: string;
+                citations?: string;
+                observation?: string[] | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_timeline_api_incidents__incident_code__timeline_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exports_api_incidents__incident_code__timeline_exports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_saved_filters_api_incidents__incident_code__timeline_filters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_filter_api_incidents__incident_code__timeline_filters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedFilterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_filter_api_incidents__incident_code__timeline_filters__filter_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filter_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedFilterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_filter_api_incidents__incident_code__timeline_filters__filter_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filter_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_verdicts_api_incidents__incident_code__verdicts_get: {
         parameters: {
             query?: {
@@ -5017,6 +7046,136 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_proposals_api_reference_data_proposals_get: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["ProposalState"] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_api_reference_data_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_proposal_api_reference_data_proposals__proposal_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_proposal_api_reference_data_proposals__proposal_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                proposal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
                 };
             };
             /** @description Validation Error */

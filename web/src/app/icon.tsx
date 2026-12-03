@@ -5,6 +5,7 @@ export type IconName =
   | "i-chevron"
   | "i-down"
   | "i-eye-off"
+  | "i-filter"
   | "i-file"
   | "i-graph"
   | "fix"
@@ -17,9 +18,8 @@ export type IconName =
   | "i-user"
   | "i-warn"
   | "i-x"
-  | "cocked"
   | "dr"
-  | "fix"
+  | "cocked"
   | "proposed"
   | "refutes"
   | "supports";

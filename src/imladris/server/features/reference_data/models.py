@@ -9,7 +9,6 @@ from sqlalchemy.orm import Mapped, mapped_column
 
 from imladris.server.audit import Record
 from imladris.server.db import Base, text_enum, uuid_pk
-from imladris.server.review import ReviewState
 
 
 class RefKind(enum.StrEnum):
@@ -91,5 +90,35 @@ class ReferenceLink(Base, Record):
     reference_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("reference_data.id"))
     confidence: Mapped[int | None]
     description: Mapped[str] = mapped_column(default="")
-    review_state: Mapped[ReviewState] = mapped_column(text_enum(ReviewState))
+
+
+class ProposalAction(enum.StrEnum):
+    CREATE = "create"
+    EDIT = "edit"
+
+
+class ProposalState(enum.StrEnum):
+    PROPOSED = "proposed"
+    ACCEPTED = "accepted"
+    REJECTED = "rejected"
+
+
+class ReferenceProposal(Base, Record):
+    """An Analyst's proposed addition or change to Reference Data, held until a Lead or Admin
+    reviews it. Reference Data has no Incident, so this cannot use the per-Incident claim review."""
+
+    __tablename__ = "reference_proposal"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    action: Mapped[ProposalAction] = mapped_column(text_enum(ProposalAction))
+    reference_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("reference_data.id"))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    state: Mapped[ProposalState] = mapped_column(text_enum(ProposalState))
+    reviewed_by: Mapped[uuid.UUID | None] = mapped_column(
+        sa.ForeignKey("principal.id"), default=None
+    )
     reviewed_at: Mapped[datetime | None] = mapped_column(default=None)
+    reason: Mapped[str] = mapped_column(default="")
+    result_id: Mapped[uuid.UUID | None] = mapped_column(
+        sa.ForeignKey("reference_data.id"), default=None
+    )

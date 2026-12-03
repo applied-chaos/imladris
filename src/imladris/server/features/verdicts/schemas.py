@@ -4,8 +4,8 @@ from pydantic import BaseModel, Field
 
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
 from imladris.server.features.observations.schemas import Confidence
+from imladris.server.features.review.models import ReviewState
 from imladris.server.features.verdicts.models import VerdictValue
-from imladris.server.review import ReviewState
 
 
 class VerdictIn(BaseModel):

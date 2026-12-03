@@ -141,7 +141,7 @@ def test_preview_lists_fields_and_what_moves(api: Api, world: str) -> None:
         "state": "conflict",
     }
     moves = {m["name"]: m["count"] for m in preview["moves"]}
-    assert moves == {"relationships": 2, "verdicts": 0, "citations": 1}
+    assert moves == {"relationships": 2, "verdicts": 0, "citations": 1, "events": 0}
 
 
 @pytest.mark.parametrize(

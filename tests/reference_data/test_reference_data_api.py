@@ -4,6 +4,7 @@ import pytest
 from evidence_support import upload
 from observations_support import HOST, create
 from reference_data_support import load
+from review_support import agent_client
 from support import Api
 
 
@@ -223,23 +224,19 @@ def test_findings_can_use_attack_patterns(api: Api, incident: str) -> None:
     assert [x["reference"]["external_id"] for x in listed.json()] == ["T1110.003"]
 
 
-def test_agent_links_start_proposed(api: Api, incident: str, settings: Any) -> None:
-    from reference_data_support import make_agent
-
+def test_agent_links_start_proposed_and_are_reviewable(api: Api, incident: str) -> None:
     load(api)
     ta = _create_ta(api, incident)
-    api.sign_in("agent:triage-bot")
-    api.as_("j.okafor").post(
-        f"/api/incidents/{incident}/members",
-        json={"username": "agent:triage-bot", "role": "analyst"},
-    )
-    make_agent(settings, "agent:triage-bot")
-    link = api.as_("agent:triage-bot").post(
+    link = agent_client(api, incident).post(
         f"/api/incidents/{incident}/reference-links",
         json={"type": "attributed-to", "source": ta["code"], "reference": "REF-IS-01"},
     )
     assert link.status_code == 201, link.text
     assert link.json()["review_state"] == "proposed"
+    accepted = api.as_("j.okafor").post(f"/api/incidents/{incident}/review/RL-001/accept", json={})
+    assert accepted.status_code == 200, accepted.text
+    shown = api.as_("m.arden").get(f"/api/incidents/{incident}/reference-links").json()
+    assert shown[0]["review_state"] == "accepted"
 
 
 def test_linked_incidents_are_listed_only_when_the_caller_can_open_them(
@@ -298,3 +295,73 @@ def test_deleting_a_link_keeps_it_in_the_audit_log(api: Api, incident: str) -> N
 def test_reference_data_needs_sign_in(api: Api, path: str) -> None:
     api.client.headers.pop("Authorization", None)
     assert api.client.get(path).status_code == 401
+
+
+def test_an_analyst_proposes_and_a_lead_accepts_or_rejects(api: Api, incident: str) -> None:
+    load(api)
+    body = {
+        "kind": "intrusion_set",
+        "name": "Salt Orchard",
+        "attributes": {"motivation": "Financial"},
+    }
+    proposed = api.as_("m.arden").post(
+        "/api/reference-data/proposals", json={"action": "create", "create": body}
+    )
+    assert proposed.status_code == 201, proposed.text
+    proposal = proposed.json()
+    assert (proposal["state"], proposal["name"], proposal["proposed_by"]) == (
+        "proposed",
+        "Salt Orchard",
+        "m.arden",
+    )
+    listing = api.as_("m.arden").get("/api/reference-data", params={"kind": "intrusion_set"}).json()
+    assert [i["name"] for i in listing["items"]] == ["Grey Heron"]
+    assert (listing["can_edit"], listing["can_propose"]) == (False, True)
+
+    edit = api.as_("m.arden").post(
+        "/api/reference-data/proposals",
+        json={"action": "edit", "reference": "REF-IS-01", "edit": {"description": "Sprays VPNs"}},
+    )
+    assert edit.status_code == 201
+
+    mine = api.as_("m.arden").get("/api/reference-data/proposals").json()
+    assert len(mine) == 2
+    assert api.as_("r.lindqvist").get("/api/reference-data/proposals").json() == []
+    assert (
+        api.as_("m.arden")
+        .post(f"/api/reference-data/proposals/{proposal['id']}/accept")
+        .status_code
+        == 403
+    )
+
+    lead = api.as_("j.okafor")
+    assert lead.post(f"/api/reference-data/proposals/{proposal['id']}/accept").status_code == 200
+    names = [
+        i["name"]
+        for i in lead.get("/api/reference-data", params={"kind": "intrusion_set"}).json()["items"]
+    ]
+    assert names == ["Grey Heron", "Salt Orchard"]
+    rejected = lead.post(
+        f"/api/reference-data/proposals/{edit.json()['id']}/reject", json={"reason": "Unsourced"}
+    )
+    assert rejected.status_code == 200
+    assert rejected.json()["reason"] == "Unsourced"
+    assert (
+        lead.post(
+            f"/api/reference-data/proposals/{proposal['id']}/reject", json={"reason": "x"}
+        ).status_code
+        == 409
+    )
+    assert lead.get("/api/reference-data/REF-IS-01").json()["description"] == ""
+    pending = lead.get("/api/reference-data/proposals", params={"state": "proposed"}).json()
+    assert pending == []
+
+
+def test_leads_do_not_propose_and_viewers_cannot(api: Api, incident: str) -> None:
+    body = {"action": "create", "create": {"kind": "threat_actor", "name": "X"}}
+    assert api.as_("j.okafor").post("/api/reference-data/proposals", json=body).status_code == 409
+    assert (
+        api.as_("r.lindqvist").post("/api/reference-data/proposals", json=body).status_code == 403
+    )
+    bad = api.as_("m.arden").post("/api/reference-data/proposals", json={"action": "edit"})
+    assert bad.status_code == 422

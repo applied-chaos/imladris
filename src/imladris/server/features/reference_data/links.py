@@ -20,6 +20,7 @@ from imladris.server.features.observations.models import Observation
 from imladris.server.features.observations.schemas import confidence_label
 from imladris.server.features.reference_data import sources
 from imladris.server.features.reference_data.models import (
+    LinkType,
     ReferenceItem,
     ReferenceLink,
     SourceType,
@@ -27,7 +28,8 @@ from imladris.server.features.reference_data.models import (
 from imladris.server.features.reference_data.schemas import LinkIn, LinkOut
 from imladris.server.features.reference_data.service import find_item, related
 from imladris.server.features.reference_data.sources import SourceName
-from imladris.server.review import initial_review_state
+from imladris.server.features.review.models import ReviewKind
+from imladris.server.features.review.states import claim_states
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["reference-data"])
 LinkPath = Annotated[str, Path(pattern=r"^RL-\d+$")]
@@ -65,6 +67,7 @@ def link_out(
         ).all()
     )
     cites = citations_for(session, ClaimType.REFERENCE_LINK, [x.id for x in links], viewer=viewer)
+    states = claim_states(session, ReviewKind.REFERENCE_LINK, [x.id for x in links])
     return [
         LinkOut(
             code=x.code,
@@ -76,7 +79,7 @@ def link_out(
             confidence=x.confidence,
             confidence_label=confidence_label(x.confidence),
             description=x.description,
-            review_state=x.review_state,
+            review_state=states[x.id],
             created_by=authors[x.created_by],
             created_at=x.created_at,
             citations=cites[x.id],
@@ -108,12 +111,38 @@ def create_link(body: LinkIn, access: AsAnalyst, session: DbSession) -> LinkOut:
         item = find_item(session, body.reference)
     except HTTPException:
         raise HTTPException(422, f"{body.reference} is not in Reference Data") from None
-    sources.check_pair(body.type, source, item.kind)
+    link = add_link(
+        session,
+        incident,
+        source,
+        body.type,
+        item,
+        confidence=body.confidence,
+        description=body.description,
+    )
+    for cite in body.citations:
+        add_citation(session, incident, ClaimType.REFERENCE_LINK, link.id, cite)
+    session.commit()
+    return link_out(session, incident, [link], access.principal)[0]
+
+
+def add_link(
+    session: Session,
+    incident: Incident,
+    source: sources.Source,
+    link_type: LinkType,
+    item: ReferenceItem,
+    *,
+    confidence: int | None = None,
+    description: str = "",
+) -> ReferenceLink:
+    """Record a link, refusing a pair the kinds do not allow or a repeat of a live one."""
+    sources.check_pair(link_type, source, item.kind)
     clash = session.scalar(
         sa.select(ReferenceLink.code).where(
             ReferenceLink.incident_id == incident.id,
             ReferenceLink.deleted_at.is_(None),
-            ReferenceLink.type == body.type,
+            ReferenceLink.type == link_type,
             ReferenceLink.source_type == source.type,
             ReferenceLink.source_id == source.id,
             ReferenceLink.reference_id == item.id,
@@ -124,20 +153,28 @@ def create_link(body: LinkIn, access: AsAnalyst, session: DbSession) -> LinkOut:
     link = ReferenceLink(
         incident_id=incident.id,
         code=next_code(session, "RL", incident_id=incident.id),
-        type=body.type,
+        type=link_type,
         source_type=source.type,
         source_id=source.id,
         reference_id=item.id,
-        confidence=body.confidence,
-        description=body.description,
-        review_state=initial_review_state(access.principal),
+        confidence=confidence,
+        description=description,
     )
     session.add(link)
     session.flush()
-    for cite in body.citations:
-        add_citation(session, incident, ClaimType.REFERENCE_LINK, link.id, cite)
-    session.commit()
-    return link_out(session, incident, [link], access.principal)[0]
+    return link
+
+
+def remove_link(session: Session, link: ReferenceLink) -> None:
+    link.soft_delete()
+    for citation in session.scalars(
+        sa.select(Citation).where(
+            Citation.claim_type == ClaimType.REFERENCE_LINK,
+            Citation.claim_id == link.id,
+            Citation.deleted_at.is_(None),
+        )
+    ):
+        citation.soft_delete()
 
 
 @router.get("/reference-links")
@@ -170,16 +207,7 @@ def list_links(
 @router.delete("/reference-links/{code}", status_code=204)
 def delete_link(code: LinkPath, access: AsAnalyst, session: DbSession) -> None:
     """Remove a link recorded in error; it stays in the audit log."""
-    link = _find(session, access.incident, code)
-    link.soft_delete()
-    for citation in session.scalars(
-        sa.select(Citation).where(
-            Citation.claim_type == ClaimType.REFERENCE_LINK,
-            Citation.claim_id == link.id,
-            Citation.deleted_at.is_(None),
-        )
-    ):
-        citation.soft_delete()
+    remove_link(session, _find(session, access.incident, code))
     session.commit()
 
 

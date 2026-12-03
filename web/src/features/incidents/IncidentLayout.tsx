@@ -111,6 +111,7 @@ export function IncidentLayout() {
         {incidentNav.map((item) => (
           <NavLink key={item.path} to={`/incidents/${code}/${item.path}`}>
             {item.label}
+            {item.badge && <item.badge code={code} />}
           </NavLink>
         ))}
       </nav>

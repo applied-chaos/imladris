@@ -6,14 +6,12 @@ from fastapi import APIRouter, File, HTTPException, Path, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import CurrentPrincipal, DbSession, Principal
-from imladris.server.codes import next_code
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation
 from imladris.server.features.observations.schemas import confidence_label
-from imladris.server.features.reference_data import links
+from imladris.server.features.reference_data import links, proposals
 from imladris.server.features.reference_data.importer import BundleError, load_bundle
 from imladris.server.features.reference_data.models import (
-    CODE_PREFIX,
     LinkType,
     ReferenceItem,
     ReferenceLink,
@@ -22,7 +20,6 @@ from imladris.server.features.reference_data.models import (
     RefKind,
 )
 from imladris.server.features.reference_data.schemas import (
-    APPLIES,
     ImportOut,
     IncidentLinkOut,
     ReferenceDetail,
@@ -35,6 +32,10 @@ from imladris.server.features.reference_data.schemas import (
     SyncOut,
 )
 from imladris.server.features.reference_data.service import (
+    apply_create,
+    apply_patch,
+    can_edit,
+    can_propose,
     find_item,
     history,
     related,
@@ -43,30 +44,16 @@ from imladris.server.features.reference_data.service import (
     visible_incidents,
 )
 from imladris.server.features.reference_data.sources import SourceName
+from imladris.server.features.review.models import ReviewKind
+from imladris.server.features.review.states import claim_states
 
 router = APIRouter(tags=["reference-data"])
 router.include_router(links.router)
+router.include_router(proposals.router)
 RefPath = Annotated[
     str, Path(pattern=r"^(REF-(TA|IS|AP|VU)-\d+|T\d{4}(\.\d{3})?|CVE-\d{4}-\d{4,})$")
 ]
 MAX_BUNDLE = 200 * 1024 * 1024
-
-
-def natural_key(kind: RefKind, name: str, external_id: str | None) -> str:
-    return external_id or name.lower()
-
-
-def _clash(session: Session, kind: RefKind, key: str, *, other_than: object = None) -> None:
-    query = sa.select(ReferenceItem.code).where(
-        ReferenceItem.kind == kind,
-        ReferenceItem.natural_key == key,
-        ReferenceItem.deleted_at.is_(None),
-    )
-    if other_than is not None:
-        query = query.where(ReferenceItem.id != other_than)
-    code = session.scalar(query)
-    if code:
-        raise HTTPException(409, f"Already in Reference Data as {code}")
 
 
 @router.get("/reference-data")
@@ -105,6 +92,8 @@ def list_reference_data(
     )
     sync = session.scalar(sa.select(ReferenceSync).order_by(ReferenceSync.created_at.desc()))
     return ReferenceList(
+        can_edit=can_edit(session, principal),
+        can_propose=can_propose(session, principal),
         items=to_out(session, principal, list(page)),
         total=total,
         counts=counts,
@@ -120,19 +109,7 @@ def create_reference_item(
 ) -> ReferenceOut:
     """Add an item; Leads and Admins only."""
     require_editor(session, principal)
-    key = natural_key(body.kind, body.name, body.external_id)
-    _clash(session, body.kind, key)
-    prefix, width = CODE_PREFIX[body.kind]
-    item = ReferenceItem(
-        kind=body.kind,
-        code=next_code(session, prefix, width=width),
-        natural_key=key,
-        external_id=body.external_id,
-        name=body.name,
-        description=body.description,
-        attributes=body.attributes.model_dump(mode="json", exclude_none=True),
-    )
-    session.add(item)
+    item = apply_create(session, body)
     session.commit()
     return to_out(session, principal, [item])[0]
 
@@ -144,26 +121,7 @@ def edit_reference_item(
     """Change a name, description or attributes; the old values stay in the history."""
     require_editor(session, principal)
     item = find_item(session, ref)
-    if body.name is not None and body.name != item.name:
-        if item.kind == RefKind.VULNERABILITY:
-            raise HTTPException(422, "A Vulnerability is named by its CVE id")
-        _clash(
-            session,
-            item.kind,
-            natural_key(item.kind, body.name, item.external_id),
-            other_than=item.id,
-        )
-        item.name = body.name
-        if item.external_id is None:
-            item.natural_key = body.name.lower()
-    if body.description is not None:
-        item.description = body.description
-    if body.attributes is not None:
-        given = body.attributes.model_dump(mode="json", exclude_none=True)
-        foreign = sorted(set(given) - APPLIES[item.kind])
-        if foreign:
-            raise HTTPException(422, f"A {item.kind.value} has no {', '.join(foreign)}")
-        item.attributes = {**item.attributes, **given}
+    apply_patch(session, item, body)
     session.commit()
     return to_out(session, principal, [item])[0]
 
@@ -254,6 +212,7 @@ def _detail(session: Session, principal: Principal, item: ReferenceItem) -> Refe
     for x in shown:
         o = session.get(Observation, x.source_id) if x.source_type == "observation" else None
         names[x.id] = SourceName(o.code, o.name) if o else SourceName(x.source_type.value, "")
+    states = claim_states(session, ReviewKind.REFERENCE_LINK, [x.id for x in shown])
     base = to_out(session, principal, [item])[0]
     return ReferenceDetail(
         **base.model_dump(),
@@ -267,7 +226,7 @@ def _detail(session: Session, principal: Principal, item: ReferenceItem) -> Refe
                 type=x.type,
                 source=names[x.id][0],
                 source_name=names[x.id][1],
-                review_state=x.review_state,
+                review_state=states[x.id],
                 created_by=authors[x.created_by],
                 confidence=x.confidence,
                 confidence_label=confidence_label(x.confidence),

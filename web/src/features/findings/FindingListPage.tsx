@@ -4,7 +4,7 @@ import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import { type SupportFilter, useFindings } from "./api";
-import { ConfidenceBadge, SupportMark } from "./marks";
+import { AuthorMark, ConfidenceBadge, ReviewMark, SupportMark } from "./marks";
 import "./findings.css";
 
 const CHIPS: { id: SupportFilter; label: string }[] = [
@@ -102,6 +102,7 @@ export function FindingListPage() {
                 <th scope="col">Statement</th>
                 <th scope="col">Support</th>
                 <th scope="col">Confidence</th>
+                <th scope="col">Review State</th>
                 <th scope="col">Author</th>
                 <th scope="col" className="num" aria-sort="descending">
                   Updated
@@ -122,7 +123,12 @@ export function FindingListPage() {
                   <td>
                     <ConfidenceBadge level={f.confidence_label} />
                   </td>
-                  <td>{f.created_by}</td>
+                  <td>
+                    <ReviewMark state={f.review_state} />
+                  </td>
+                  <td>
+                    <AuthorMark name={f.created_by} kind={f.author_kind} />
+                  </td>
                   <td className="num nowrap">{utcMinutes(f.updated_at)}</td>
                 </tr>
               ))}

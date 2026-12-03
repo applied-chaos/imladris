@@ -1,13 +1,11 @@
 import enum
 import uuid
-from datetime import datetime
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Mapped, mapped_column
 
 from imladris.server.audit import Record
 from imladris.server.db import Base, text_enum, uuid_pk
-from imladris.server.review import ReviewState
 
 
 class VerdictValue(enum.StrEnum):
@@ -31,5 +29,3 @@ class Verdict(Base, Record):
     observation_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("observation.id"))
     verdict: Mapped[VerdictValue] = mapped_column(text_enum(VerdictValue))
     confidence: Mapped[int | None]
-    review_state: Mapped[ReviewState] = mapped_column(text_enum(ReviewState))
-    reviewed_at: Mapped[datetime | None] = mapped_column(default=None)

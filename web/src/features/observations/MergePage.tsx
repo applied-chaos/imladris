@@ -10,6 +10,7 @@ import { useCurrentIncident } from "../incidents/IncidentLayout";
 import {
   type MergePreview,
   type ObservationDetail,
+  useLinkedEvents,
   useMerge,
   useMergePreview,
   useObservation,
@@ -129,6 +130,7 @@ function Steps(props: { step: Step; merged: boolean }) {
 }
 
 function Compare(props: {
+  incident: string;
   preview: MergePreview;
   survivor: ObservationDetail;
   absorbed: ObservationDetail;
@@ -142,6 +144,8 @@ function Compare(props: {
   const survivorVerdicts = useVerdictCount(incident.code, s);
   const absorbedVerdicts = useVerdictCount(incident.code, a);
   const conflicts = preview.fields.filter((f) => f.state === "conflict");
+  const survivorEvents = useLinkedEvents(props.incident, s);
+  const absorbedEvents = useLinkedEvents(props.incident, a);
   return (
     <section className="section" aria-labelledby="cmp-h">
       <div className="section-head">
@@ -183,6 +187,27 @@ function Compare(props: {
             </td>
             <td>
               <RelationshipList detail={absorbed} />
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Events</th>
+            <td className="survives">{survivorEvents.data?.length ?? "…"}</td>
+            <td>
+              {absorbedEvents.data &&
+                (absorbedEvents.data.length === 0 ? (
+                  "None"
+                ) : (
+                  <>
+                    {absorbedEvents.data.length} linked to {a} (
+                    {absorbedEvents.data.map((c, i) => (
+                      <span key={c}>
+                        {i > 0 && ", "}
+                        <span className="code">{c}</span>
+                      </span>
+                    ))}
+                    )
+                  </>
+                ))}
             </td>
           </tr>
           <tr>
@@ -415,6 +440,19 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
           </span>
         </li>
       </ul>
+      {p.proposed.length > 0 && (
+        <div className="callout callout--proposed">
+          <Icon name="proposed" style={{ color: "var(--proposed)" }} />
+          <div>
+            <strong>Moved claims stay proposed.</strong>{" "}
+            <span className="muted">
+              {p.proposed.map((c) => c.code).join(", ")} came from{" "}
+              {[...new Set(p.proposed.map((c) => c.author))].join(", ")} and keep their Review State
+              until reviewed.
+            </span>
+          </div>
+        </div>
+      )}
       <div className="callout">
         <Icon name="i-undo" style={{ color: "var(--supports)" }} />
         <div>
@@ -504,6 +542,7 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
       ) : (
         <>
           <Compare
+            incident={incident.code}
             preview={p}
             survivor={survivor.data}
             absorbed={absorbed.data}

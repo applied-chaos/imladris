@@ -3,7 +3,7 @@ from typing import Any
 from evidence_support import upload
 from merge_support import merge
 from observations_support import HOST, create, evidence
-from reference_data_support import make_agent
+from review_support import agent_client
 from support import Api
 
 
@@ -85,21 +85,13 @@ def test_any_observation_kind_can_carry_a_verdict_and_values_are_checked(
     assert viewer.status_code == 403
 
 
-def test_an_agent_verdict_starts_proposed(api: Api, incident: str, settings: Any) -> None:
+def test_an_agent_verdict_starts_proposed_and_a_lead_can_accept_it(api: Api, incident: str) -> None:
     fi = _file(api, incident)
     ev = evidence(api, incident)
-    api.sign_in("agent:triage-bot")
-    api.as_("j.okafor").post(
-        f"/api/incidents/{incident}/members",
-        json={"username": "agent:triage-bot", "role": "analyst"},
-    )
-    make_agent(settings, "agent:triage-bot")
-    response = add(
-        api,
-        incident,
-        fi,
-        {"verdict": "malicious", "citations": [{"evidence": ev}]},
-        "agent:triage-bot",
+    client = agent_client(api, incident)
+    response = client.post(
+        f"/api/incidents/{incident}/observations/{fi}/verdicts",
+        json={"verdict": "malicious", "citations": [{"evidence": ev}]},
     )
     assert response.status_code == 201, response.text
     assert response.json()["review_state"] == "proposed"
@@ -108,6 +100,32 @@ def test_an_agent_verdict_starts_proposed(api: Api, incident: str, settings: Any
         f"/api/incidents/{incident}/verdicts", params={"review_state": "proposed"}
     )
     assert [v["code"] for v in listed.json()] == ["VD-001"]
+    queue = api.as_("m.arden").get(f"/api/incidents/{incident}/review").json()
+    [item] = queue["items"]
+    assert (item["code"], item["kind"], item["support"]) == ("VD-001", "verdict", "supported")
+    done = api.as_("j.okafor").post(f"/api/incidents/{incident}/review/VD-001/accept", json={})
+    assert done.status_code == 200, done.text
+    after = api.as_("m.arden").get(f"/api/incidents/{incident}/verdicts/VD-001").json()
+    assert after["review_state"] == "accepted"
+
+
+def test_a_proposed_verdict_is_listed_when_merging(api: Api, incident: str) -> None:
+    create(api, incident, {"kind": "ip_address", "address": "10.20.4.11"})
+    create(api, incident, {"kind": "ip_address", "address": "10.20.4.12"})
+    ev = evidence(api, incident)
+    agent_client(api, incident).post(
+        f"/api/incidents/{incident}/observations/IP-002/verdicts",
+        json={"verdict": "suspicious", "citations": [{"evidence": ev}]},
+    )
+    preview = (
+        api.as_("m.arden")
+        .get(
+            f"/api/incidents/{incident}/observations/IP-002/merge-preview",
+            params={"into": "IP-001"},
+        )
+        .json()
+    )
+    assert [p["code"] for p in preview["proposed"]] == ["VD-001"]
 
 
 def test_listing_filters_by_observation_and_value(api: Api, incident: str) -> None:

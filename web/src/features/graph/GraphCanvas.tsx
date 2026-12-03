@@ -128,6 +128,17 @@ export function GraphCanvas(props: {
         >
           <path d="M0 1 10 5 0 9Z" fill="#9aa3ad" />
         </marker>
+        <marker
+          id="arr-p"
+          viewBox="0 0 10 10"
+          refX="9"
+          refY="5"
+          markerWidth="8"
+          markerHeight="8"
+          orient="auto"
+        >
+          <path d="M0 1 10 5 0 9Z" fill="#b8a7d9" />
+        </marker>
         {SHAPE_DEFS}
       </defs>
       {props.edges.map((e) => {
@@ -139,6 +150,7 @@ export function GraphCanvas(props: {
         const { d, label } = route(e, from, to, bend);
         const sel = props.selectedEdge === e.code;
         const select = () => props.onEdge(e.code);
+        const proposed = e.review_state === "proposed" ? " proposed" : "";
         return (
           <g
             key={e.code}
@@ -152,8 +164,17 @@ export function GraphCanvas(props: {
           >
             <path d={d} fill="none" stroke="transparent" strokeWidth="14" />
             {sel && <path className="g-halo" d={d} />}
-            <path className={sel ? "g-edge sel" : "g-edge"} d={d} markerEnd="url(#arr)" />
-            <text className={sel ? "g-el sel" : "g-el"} x={label.x} y={label.y} textAnchor="middle">
+            <path
+              className={`${sel ? "g-edge sel" : "g-edge"}${proposed}`}
+              d={d}
+              markerEnd={proposed ? "url(#arr-p)" : "url(#arr)"}
+            />
+            <text
+              className={`${sel ? "g-el sel" : "g-el"}${proposed}`}
+              x={label.x}
+              y={label.y}
+              textAnchor="middle"
+            >
               {sel ? `${e.code} ${e.type}` : e.type}
             </text>
           </g>

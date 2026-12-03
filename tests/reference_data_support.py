@@ -1,10 +1,7 @@
 import json
 from typing import Any
 
-import sqlalchemy as sa
 from support import Api
-
-from imladris.server.config import Settings
 
 BUNDLE: dict[str, Any] = {
     "type": "bundle",
@@ -71,10 +68,15 @@ def load(api: Api, user: str = "j.okafor", bundle: dict[str, Any] | None = None)
     return out
 
 
-def make_agent(settings: Settings, username: str) -> None:
-    engine = sa.create_engine(settings.database_url)
-    with engine.begin() as conn:
-        conn.execute(
-            sa.text("UPDATE principal SET kind = 'agent' WHERE username = :u"), {"u": username}
-        )
-    engine.dispose()
+def load_patterns(api: Api, *ids: str) -> None:
+    """Add Attack Patterns with these ATT&CK ids to Reference Data."""
+    objects = [
+        {
+            "type": "attack-pattern",
+            "id": f"attack-pattern--{i}",
+            "name": f"Technique {i}",
+            "external_references": [{"source_name": "mitre-attack", "external_id": i}],
+        }
+        for i in ids
+    ]
+    load(api, bundle={"type": "bundle", "id": "bundle--x", "objects": objects})

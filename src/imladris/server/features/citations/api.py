@@ -11,7 +11,7 @@ from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation, hidden_evidence
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer
-from imladris.server.review import ReviewState
+from imladris.server.features.review.models import ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}/evidence/{evidence_code}", tags=["citations"])
 EvidencePath = Annotated[str, Path(pattern=r"^EV-\d+$")]

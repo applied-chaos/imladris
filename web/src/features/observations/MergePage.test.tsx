@@ -43,6 +43,7 @@ const PREVIEW: Schemas["MergePreviewOut"] = {
     { name: "verdicts", label: "Verdicts", count: 1 },
     { name: "citations", label: "Citations", count: 2 },
   ],
+  proposed: [],
 };
 
 const DETAIL_S: Schemas["ObservationDetail"] = {
@@ -83,6 +84,12 @@ function serve(extra: Parameters<typeof fakeApi>[0] = {}) {
     "GET /incidents": () => [incident()],
     "GET /incidents/INC-0031": () => incident(),
     "GET /incidents/INC-0031/observations": () => [SURVIVOR, ABSORBED, observation()],
+    "GET /incidents/INC-0031/timeline": ({ url }) => ({
+      events: (url.searchParams.get("observation") === "IP-019"
+        ? ["EVT-104", "EVT-107"]
+        : ["EVT-101", "EVT-102", "EVT-103"]
+      ).map((code) => ({ code })),
+    }),
     "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => PREVIEW,
     "GET /incidents/INC-0031/observations/IP-014": () => DETAIL_S,
     "GET /incidents/INC-0031/observations/IP-019": () => DETAIL_A,
@@ -112,6 +119,30 @@ describe("SCR-MERGE Merge flow", () => {
     expect(router.state.location.search).toBe("?into=IP-014");
   });
 
+  it("warns that moved claims stay proposed, naming them and their Authors", async () => {
+    serve({
+      "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => ({
+        ...PREVIEW,
+        proposed: [
+          { code: "RL-042", author: "agent:edr-import", author_kind: "agent" },
+          { code: "RL-043", author: "agent:edr-import", author_kind: "agent" },
+        ],
+      }),
+    });
+    renderAt(URL);
+    const aside = await screen.findByRole("complementary", { name: "What moves" });
+    expect(within(aside).getByText("Moved claims stay proposed.")).toBeVisible();
+    expect(within(aside).getByText(/RL-042, RL-043/)).toBeVisible();
+    expect(within(aside).getByText(/agent:edr-import/)).toBeVisible();
+  });
+
+  it("shows no proposed warning when nothing proposed moves", async () => {
+    serve();
+    renderAt(URL);
+    const aside = await screen.findByRole("complementary", { name: "What moves" });
+    expect(within(aside).queryByText("Moved claims stay proposed.")).toBeNull();
+  });
+
   it("compares the two records, the conflicts and what moves", async () => {
     serve();
     renderAt(URL);
@@ -130,6 +161,10 @@ describe("SCR-MERGE Merge flow", () => {
     const verdicts = within(table).getByRole("row", { name: /Verdicts/ });
     expect(await within(verdicts).findByText("VD-006")).toBeVisible();
     expect(within(verdicts).getByText("none")).toBeVisible();
+    const events = (await within(table).findByRole("rowheader", { name: "Events" })).closest("tr");
+    expect(within(events as HTMLElement).getByText("3")).toBeVisible();
+    expect(within(events as HTMLElement).getByText(/2 linked to IP-019/)).toBeVisible();
+    expect(within(events as HTMLElement).getByText("EVT-104")).toBeVisible();
 
     const group = screen.getByRole("radiogroup", { name: "Keep Address" });
     expect(within(group).getByRole("radio", { name: "IP-014 value" })).toBeChecked();
@@ -153,6 +188,7 @@ describe("SCR-MERGE Merge flow", () => {
           { field: "os", survivor: "Windows 2019", absorbed: "Windows 2022", state: "conflict" },
         ],
         moves: [],
+        proposed: [],
       }),
       "GET /incidents/INC-0031/observations/HO-001": () => ({
         ...HOST,

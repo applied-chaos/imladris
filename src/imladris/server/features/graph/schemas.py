@@ -1,12 +1,14 @@
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, Field
 
+from imladris.server.auth import PrincipalKind
 from imladris.server.features.citations.models import Stance
 from imladris.server.features.observations.models import Kind
 from imladris.server.features.observations.schemas import Confidence
+from imladris.server.features.review.models import ReviewState
 from imladris.server.features.verdicts.models import VerdictValue
-from imladris.server.review import ReviewState
 
 
 class GraphVerdict(BaseModel):
@@ -17,6 +19,11 @@ class GraphVerdict(BaseModel):
     confidence_label: Confidence | None
     created_by: str
     created_by_agent: bool
+
+
+class ReviewFilter(StrEnum):
+    ACCEPTED = "accepted"
+    INCLUDE_PROPOSED = "include_proposed"
 
 
 class GraphNode(BaseModel):
@@ -49,6 +56,8 @@ class GraphEdge(BaseModel):
     confidence_label: Confidence | None
     description: str
     created_by: str
+    author_kind: PrincipalKind
+    review_state: ReviewState = Field(description="`proposed` edges are drawn dashed")
     citations: list[GraphCitation]
 
 

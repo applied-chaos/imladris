@@ -28,6 +28,7 @@ from imladris.server.features.observations.merge import (
     moves,
     perform_merge,
     preview_fields,
+    proposed_moves,
     reverse_merge,
 )
 from imladris.server.features.observations.models import (
@@ -48,6 +49,7 @@ from imladris.server.features.observations.schemas import (
     ObservationIn,
     ObservationOut,
     ObservationPatch,
+    ProposedMove,
     RelationshipIn,
     RelationshipOut,
     RelationshipRef,
@@ -56,6 +58,7 @@ from imladris.server.features.observations.schemas import (
 )
 from imladris.server.features.observations.vocabulary import RELATIONSHIP_TYPES
 from imladris.server.features.reference_data.models import ReferenceItem, RefKind
+from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["observations"])
 
@@ -153,10 +156,20 @@ def _relationships(
             )
         )
     }
-    names = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
+    people = {
+        pid: (name, kind)
+        for pid, name, kind in session.execute(
+            sa.select(Principal.id, Principal.username, Principal.kind).where(
                 Principal.id.in_({r.created_by for r in items})
+            )
+        )
+    }
+    review_states = dict(
+        session.execute(
+            sa.select(ClaimReview.claim_id, ClaimReview.state).where(
+                ClaimReview.claim_kind == ReviewKind.RELATIONSHIP,
+                ClaimReview.claim_id.in_([r.id for r in items]),
+                ClaimReview.deleted_at.is_(None),
             )
         ).all()
     )
@@ -177,7 +190,9 @@ def _relationships(
             confidence=r.confidence,
             confidence_label=confidence_label(r.confidence),
             description=r.description,
-            created_by=names[r.created_by],
+            created_by=people[r.created_by][0],
+            author_kind=people[r.created_by][1],
+            review_state=review_states.get(r.id, ReviewState.ACCEPTED),
             created_at=r.created_at,
             citations=cites[r.id],
         )
@@ -518,7 +533,14 @@ def preview_merge(
     fields = preview_fields(survivor, absorbed)
     out = _out(session, [survivor, absorbed])
     return MergePreviewOut(
-        survivor=out[0], absorbed=out[1], fields=fields, moves=moves(session, absorbed, survivor)
+        survivor=out[0],
+        absorbed=out[1],
+        fields=fields,
+        moves=moves(session, absorbed, survivor),
+        proposed=[
+            ProposedMove(code=c, author=who.username, author_kind=who.kind)
+            for c, who in proposed_moves(session, absorbed, survivor)
+        ],
     )
 
 

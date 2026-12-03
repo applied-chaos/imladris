@@ -19,9 +19,10 @@ from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.lookup import find_observation
 from imladris.server.features.observations.models import Observation
 from imladris.server.features.observations.schemas import ObservationCode, confidence_label
+from imladris.server.features.review.models import ReviewKind, ReviewState
+from imladris.server.features.review.states import claim_states
 from imladris.server.features.verdicts.models import Verdict, VerdictValue
 from imladris.server.features.verdicts.schemas import VerdictIn, VerdictOut
-from imladris.server.review import ReviewState, initial_review_state
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["verdicts"])
 CodePath = Annotated[str, Path(pattern=r"^VD-\d+$")]
@@ -41,6 +42,7 @@ def verdict_out(session: Session, items: list[Verdict], viewer: Principal) -> li
         )
     }
     cites = citations_for(session, ClaimType.VERDICT, [v.id for v in items], viewer=viewer)
+    states = claim_states(session, ReviewKind.VERDICT, [v.id for v in items])
     return [
         VerdictOut(
             code=v.code,
@@ -49,7 +51,7 @@ def verdict_out(session: Session, items: list[Verdict], viewer: Principal) -> li
             verdict=v.verdict,
             confidence=v.confidence,
             confidence_label=confidence_label(v.confidence),
-            review_state=v.review_state,
+            review_state=states[v.id],
             created_by=authors[v.created_by].username,
             created_by_agent=authors[v.created_by].kind == PrincipalKind.AGENT,
             created_at=v.created_at,
@@ -91,7 +93,6 @@ def add_verdict(
         observation_id=observation.id,
         verdict=body.verdict,
         confidence=body.confidence,
-        review_state=initial_review_state(access.principal),
     )
     session.add(verdict)
     session.flush()
@@ -119,9 +120,10 @@ def list_verdicts(
         )
     if verdict:
         query = query.where(Verdict.verdict == verdict)
-    if review_state:
-        query = query.where(Verdict.review_state == review_state)
     items = list(session.scalars(query.order_by(Verdict.code)))
+    if review_state:
+        states = claim_states(session, ReviewKind.VERDICT, [v.id for v in items])
+        items = [v for v in items if states[v.id] is review_state]
     return verdict_out(session, items, access.principal)
 
 

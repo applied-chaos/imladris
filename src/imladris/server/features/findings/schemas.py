@@ -5,13 +5,15 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from imladris.server.auth import PrincipalKind
 from imladris.server.features.citations.models import Stance
 from imladris.server.features.observations.schemas import Confidence
+from imladris.server.features.review.models import ReviewState
 
 FindingRef = Annotated[str, StringConstraints(pattern=r"^FD-\d+$")]
 CitationTarget = Annotated[str, StringConstraints(pattern=r"^(EV|RL|FD)-\d+$")]
 
-Kind = Literal["evidence", "relationship", "finding"]
+Kind = Literal["evidence", "relationship", "finding", "event", "verdict", "reference_link"]
 
 
 class SupportState(StrEnum):
@@ -60,6 +62,9 @@ class FindingCitationOut(BaseModel):
     restricted: bool = Field(description="Evidence the caller is not named on: details withheld")
     cited_by: str
     cited_at: datetime
+    review_state: ReviewState = Field(description="Of the cited claim; Evidence is always accepted")
+    author: str = Field(description="Author of the cited claim; who cited it, for Evidence")
+    author_kind: PrincipalKind
 
 
 class SupportNode(BaseModel):
@@ -105,6 +110,8 @@ class FindingSummary(BaseModel):
     problems: list[Problem]
     why: str | None
     created_by: str
+    author_kind: PrincipalKind
+    review_state: ReviewState
     updated_at: datetime
 
 

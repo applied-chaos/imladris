@@ -1,4 +1,5 @@
 import re
+import uuid
 from datetime import datetime
 from typing import Annotated, Any
 
@@ -12,8 +13,14 @@ from pydantic import (
 
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
 from imladris.server.features.observations.schemas import Confidence, CveId
-from imladris.server.features.reference_data.models import LinkType, RefKind, SourceType
-from imladris.server.review import ReviewState
+from imladris.server.features.reference_data.models import (
+    LinkType,
+    ProposalAction,
+    ProposalState,
+    RefKind,
+    SourceType,
+)
+from imladris.server.features.review.models import ReviewState
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 RefCode = Annotated[str, StringConstraints(pattern=r"^REF-(TA|IS|AP|VU)-\d+$")]
@@ -119,6 +126,8 @@ class SyncOut(BaseModel):
 
 
 class ReferenceList(BaseModel):
+    can_edit: bool = Field(description="Leads and Admins change Reference Data directly")
+    can_propose: bool = Field(description="Analysts propose changes for review")
     items: list[ReferenceOut]
     total: int
     counts: dict[RefKind, int]
@@ -195,3 +204,41 @@ class LinkOut(BaseModel):
     created_by: str
     created_at: datetime
     citations: list[CitationOut]
+
+
+class ProposalIn(BaseModel):
+    action: ProposalAction
+    reference: RefCode | AttackId | CveId | None = Field(
+        default=None, description="Item to change; required for an edit"
+    )
+    create: ReferenceIn | None = None
+    edit: ReferencePatch | None = None
+
+    @model_validator(mode="after")
+    def _matches_action(self) -> "ProposalIn":
+        if self.action == ProposalAction.CREATE:
+            if self.create is None or self.edit is not None or self.reference is not None:
+                raise ValueError("A create proposal carries `create` only")
+        elif self.edit is None or self.reference is None or self.create is not None:
+            raise ValueError("An edit proposal carries `reference` and `edit` only")
+        return self
+
+
+class ProposalOut(BaseModel):
+    id: uuid.UUID
+    action: ProposalAction
+    state: ProposalState
+    kind: RefKind
+    name: str
+    reference: str | None = Field(
+        description="Code of the item being changed or, once accepted, added"
+    )
+    change: dict[str, Any]
+    proposed_by: str
+    proposed_at: datetime
+    reviewed_by: str | None
+    reason: str
+
+
+class RejectIn(BaseModel):
+    reason: str = Field(min_length=1, max_length=2000)

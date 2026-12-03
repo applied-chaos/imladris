@@ -17,6 +17,8 @@ class ClaimType(enum.StrEnum):
     """Kinds of record that can cite Evidence; later features add members and widen the CHECK."""
 
     RELATIONSHIP = "relationship"
+    EVENT = "event"
+    CLOCK_SKEW = "clock_skew"
     FINDING = "finding"
     OBSERVATION = "observation"
     VERDICT = "verdict"
