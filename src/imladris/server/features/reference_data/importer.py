@@ -148,8 +148,12 @@ def _parse(bundle: object) -> list[_Object]:
     return parsed
 
 
-def load_bundle(session: Session, bundle: object, origin: str) -> tuple[dict[str, int], int]:
-    """Upsert every usable object (safe to repeat); returns counts changed per kind and skips."""
+class LoadResult(NamedTuple):
+    counts: dict[str, int]
+    skipped: int
+
+
+def load_bundle(session: Session, bundle: object, origin: str) -> LoadResult:
     objects = _parse(bundle)
     by_stix: dict[str, ReferenceItem] = {}
     counts = {k.value: 0 for k in RefKind}
@@ -227,4 +231,4 @@ def load_bundle(session: Session, bundle: object, origin: str) -> tuple[dict[str
 
     session.add(ReferenceSync(source=origin, counts=counts))
     session.flush()
-    return counts, skipped
+    return LoadResult(counts, skipped)

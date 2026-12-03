@@ -48,7 +48,6 @@ def _leads(session: Session, incident: Incident) -> list[str]:
 
 
 def _hidden_audit(session: Session, access: IncidentAccess, entries: list[AuditEntry]) -> set[int]:
-    """Audit entries about Restricted Evidence (or its named list) that the caller may not read."""
 
     def evidence_id(entry: AuditEntry) -> uuid.UUID:
         if entry.entity_type == "evidence":

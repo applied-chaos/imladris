@@ -1,6 +1,4 @@
-"""What an Incident's `uses` and `attributed-to` links can start from.
-
-Events register their resolver in `SOURCES`, so this module never imports them."""
+"""Events register their resolver in `SOURCES`, so this module never imports them."""
 
 import uuid
 from collections.abc import Callable

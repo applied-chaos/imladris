@@ -1,6 +1,5 @@
 /* Rules shared by several features. A rule used by one feature belongs in that feature's sheet. */
 
-/* Graph SVG, used by the Local graph and the Graph page */
 .g {
   width: 100%;
   display: block;
@@ -78,7 +77,6 @@
 .aside .g .g-el {
   stroke: var(--panel);
 }
-/* Filter bar */
 .filters {
   display: flex;
   align-items: flex-end;
@@ -95,7 +93,6 @@
   width: 200px;
 }
 
-/* Form kit */
 .form {
   display: flex;
   flex-direction: column;
@@ -149,7 +146,6 @@
   margin-top: 3px;
   flex-shrink: 0;
 }
-/* Radio cards (Evidence upload, Exposure form) */
 .mode {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -177,7 +173,6 @@
   display: block;
   color: var(--text-strong);
 }
-/* Stepper (Merge steps, Incident phases) */
 .stepper {
   display: flex;
   gap: calc(var(--u) * 2);
@@ -231,13 +226,11 @@
   color: var(--text-strong);
 }
 
-/* Rule line: the claim or statement a panel is about */
 .rule {
   margin: 0;
   font-size: var(--t-md);
   color: var(--text-strong);
 }
-/* Muted help text */
 .hint {
   font-size: var(--t-xs);
   color: var(--muted);

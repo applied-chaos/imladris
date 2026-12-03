@@ -12,7 +12,6 @@ _CODE = re.compile(CODE_PATTERN)
 
 
 def as_record_code(value: str) -> RecordCode | None:
-    """The value as a RecordCode if it has the shape of one (HO-003, EVT-014), else None."""
     return RecordCode(value) if _CODE.match(value) else None
 
 

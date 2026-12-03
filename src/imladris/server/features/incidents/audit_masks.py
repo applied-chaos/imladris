@@ -21,7 +21,6 @@ _masks: dict[str, AuditMask] = {}
 
 
 def audit_mask(entity_type: str, hidden: Hidden, keep: Collection[str]) -> None:
-    """Entries of `entity_type` that `hidden` returns ids for show only their `keep` fields."""
     _masks[entity_type] = AuditMask(hidden, frozenset(keep))
 
 

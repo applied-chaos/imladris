@@ -71,7 +71,6 @@ class ObservationRecord(_Strict):
     )
 
     def references(self) -> dict[str, str]:
-        """The `host` or `target` attributes, which name another Observation."""
         return {k: v for k in OBSERVATION_REFERENCES if isinstance(v := self.data.get(k), str)}
 
 

@@ -31,7 +31,6 @@ function offsetMs(instant: number, zone: string): number {
   return local - Math.floor(instant / 1000) * 1000;
 }
 
-/** The instant at which the wall clock in `zone` reads `date` (YYYY-MM-DD) and `time` (HH:MM). */
 export function zonedToUtc(date: string, time: string, zone: string): Date | null {
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const t = /^(\d{2}):(\d{2})$/.exec(time);

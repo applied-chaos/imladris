@@ -46,10 +46,8 @@ class ImportBatch(Base, Record):
 
 
 class ImportRecord(Base, Record):
-    """A record an Import created, or found already recorded by natural key and left alone.
-
-    `record_id` is polymorphic (no foreign key). Only `created` records are rolled back.
-    `added` holds the ids of Citations and links a `matched` record gained from this Import."""
+    """`record_id` is polymorphic (no foreign key); only `created` records are rolled back.
+    `added` holds ids of Citations and links a `matched` record gained from this Import."""
 
     __tablename__ = "import_record"
     __audit_incident_attr__ = "incident_id"

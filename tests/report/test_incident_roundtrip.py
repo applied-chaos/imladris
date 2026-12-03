@@ -20,7 +20,6 @@ def exported(api: Api, incident: str) -> dict[str, Any]:
 
 
 def full_incident(api: Api, incident: str) -> None:
-    """Every record type: claims in each Review State, Clock Skew, Reference links, Citations."""
     scenario(api, incident)
     load(api)
     load_patterns(api, "T1567.002")
@@ -78,7 +77,6 @@ def full_incident(api: Api, incident: str) -> None:
 
 
 def canonical(bundle: dict[str, Any]) -> list[str]:
-    """Records with bundle ids replaced by what they say and Evidence named by hash alone."""
     records: list[dict[str, Any]] = bundle["records"]
     labels: dict[str, str] = {}
     for r in records:

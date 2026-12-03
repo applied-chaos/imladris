@@ -8,7 +8,6 @@ export const NoticeContext = createContext<ReactNode>(null);
 
 const ScopeContext = createContext("");
 
-/** Names the feature whose stylesheet applies to the pages below; Work puts it on the page root as `f-<name>`. */
 export function FeatureScope(props: { name: string; children: ReactNode }) {
   return <ScopeContext value={`f-${props.name}`}>{props.children}</ScopeContext>;
 }

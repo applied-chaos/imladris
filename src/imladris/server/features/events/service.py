@@ -488,10 +488,9 @@ def check_range(start: datetime, end: datetime | None) -> None:
         )
 
 
-def record_clock_skew(
+def replace_clock_skew(
     session: Session, incident: Incident, host_id: uuid.UUID, body: SkewIn
 ) -> ClockSkew:
-    """Record a Host's Clock Skew, replacing its earlier one."""
     for old in session.scalars(
         sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
     ):

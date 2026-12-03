@@ -23,10 +23,7 @@ def adjacency(edges: Iterable[tuple[uuid.UUID, uuid.UUID]]) -> Adjacency:
 def neighbourhood(
     adjacent: Adjacency, root: uuid.UUID, depth: int, expand: Collection[uuid.UUID] = ()
 ) -> Neighbourhood:
-    """Nodes within `depth` hops of `root`, plus any `expand`ed nodes' neighbours one hop further.
-
-    `next_hop_adds` counts the nodes one more hop would reveal, before expansion.
-    """
+    """`next_hop_adds` counts the nodes one more hop would reveal, before expansion."""
     depths = {root: 0}
     frontier = {root}
     for hop in range(1, depth + 1):

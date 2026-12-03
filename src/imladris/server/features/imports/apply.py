@@ -16,7 +16,7 @@ from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.service import add_citation, find_evidence
 from imladris.server.features.events.models import ClockSkew, Event, Precision
 from imladris.server.features.events.schemas import EventIn, SkewIn
-from imladris.server.features.events.service import record_clock_skew, record_event
+from imladris.server.features.events.service import record_event, replace_clock_skew
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget, statement_key
 from imladris.server.features.findings.schemas import FindingCitationIn, FindingIn
@@ -75,7 +75,7 @@ class Resolved:
 
 
 class RecordError(Exception):
-    """A record the bundle names cannot be applied; the message says why."""
+    pass
 
 
 class Applier:
@@ -320,7 +320,7 @@ class Applier:
                 )
             self._note(record.id, RecordType.CLOCK_SKEW, current.id, code, Outcome.MATCHED)
             return
-        created = record_clock_skew(
+        created = replace_clock_skew(
             self.session,
             self.incident,
             host.id,

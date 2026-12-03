@@ -22,7 +22,6 @@ router = APIRouter()
 def members_named(
     session: Session, incident: Incident, usernames: list[str], *always: Principal
 ) -> list[Principal]:
-    """The named members: the given usernames plus `always`, each an active Incident member."""
     people: dict[uuid.UUID, Principal] = {p.id: p for p in always}
     for username in usernames:
         principal = session.scalar(sa.select(Principal).where(Principal.username == username))
@@ -38,7 +37,6 @@ def members_named(
 def _set_named(
     session: Session, access: IncidentAccess, evidence: Evidence, usernames: list[str]
 ) -> str | None:
-    """Make `usernames` the named list; the custody detail to record, or None when unchanged."""
     wanted = {p.id: p for p in members_named(session, access.incident, usernames)}
     current = active_named_rows(session, evidence.id)
     outsider_lead = bool(current) and access.principal.id not in {r.principal_id for r in current}

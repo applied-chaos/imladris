@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import shared from "./shared.css?raw";
 
-/** Top-level selectors or at-rule preludes of a stylesheet, comments removed. */
 function topLevelPreludes(css: string): string[] {
   const preludes: string[] = [];
   let depth = 0;

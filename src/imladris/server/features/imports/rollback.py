@@ -64,7 +64,6 @@ def _children(session: Session, type_: RecordType, record_id: uuid.UUID) -> list
 
 
 def _added(session: Session, row: ImportRecord) -> list[Record]:
-    """Citations and links the Import added to a record it matched."""
     ids = [uuid.UUID(i) for i in row.added]
     return [
         *session.scalars(sa.select(Citation).where(Citation.id.in_(ids))),

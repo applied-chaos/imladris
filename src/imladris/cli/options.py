@@ -14,7 +14,6 @@ class Stance(StrEnum):
 
 
 def parse_confidence(value: str) -> int:
-    """Typer parser: a Confidence label or a STIX number from 0 to 100."""
     if value in LABELS:
         return LABELS[value]
     if value.isdigit() and int(value) <= 100:
@@ -47,10 +46,9 @@ def citations(items: list[str] | None, stance: Stance = Stance.SUPPORTS) -> list
 
 
 def citation_body(
-    key: str, target: str, stance: Stance, locator: str, excerpt: str
+    cited_field: str, target: str, stance: Stance, locator: str, excerpt: str
 ) -> dict[str, str]:
-    """A Citation request body; `key` is the name the API gives the cited record."""
-    return {key: target, "stance": stance.value, "locator": locator, "excerpt": excerpt}
+    return {cited_field: target, "stance": stance.value, "locator": locator, "excerpt": excerpt}
 
 
 def cite_record(

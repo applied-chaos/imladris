@@ -1,5 +1,5 @@
 import uuid
-from typing import Literal
+from typing import Literal, NamedTuple
 
 import sqlalchemy as sa
 from pydantic import BaseModel, TypeAdapter
@@ -48,14 +48,18 @@ def _joins_pair(rel: Relationship, pair: MergePair) -> bool:
     return {rel.source_id, rel.target_id} == {pair.absorbed.id, pair.survivor.id}
 
 
+class MovePlan(NamedTuple):
+    moving: list[Relationship]
+    dropped: list[Relationship]
+
+
 def _edge_after(rel: Relationship, pair: MergePair) -> Edge:
     source = pair.survivor.id if rel.source_id == pair.absorbed.id else rel.source_id
     target = pair.survivor.id if rel.target_id == pair.absorbed.id else rel.target_id
     return rel.type, source, target
 
 
-def _plan(pair: MergePair) -> tuple[list[Relationship], list[Relationship]]:
-    """Relationships to move, and those dropped because the survivor already has the edge."""
+def _plan(pair: MergePair) -> MovePlan:
     have = {(r.type, r.source_id, r.target_id) for r in touching(pair.session, pair.survivor)}
     moving: list[Relationship] = []
     dropped: list[Relationship] = []
@@ -66,11 +70,11 @@ def _plan(pair: MergePair) -> tuple[list[Relationship], list[Relationship]]:
         else:
             have.add(edge)
             moving.append(rel)
-    return moving, dropped
+    return MovePlan(moving, dropped)
 
 
 def moving_relationships(pair: MergePair) -> list[Relationship]:
-    return _plan(pair)[0]
+    return _plan(pair).moving
 
 
 def _count(pair: MergePair) -> int:

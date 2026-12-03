@@ -69,7 +69,6 @@ def test_only_proposed_links_leave_it_unsupported_and_say_why() -> None:
 
 
 def refuted_graph(refuter: ReviewState) -> tuple[Graph, uuid.UUID]:
-    """FD-001 is supported by EV-001 and refuted by RL-002, which has the given Review State."""
     fd, rl, ev = ids(3)
     g = Graph(
         codes={

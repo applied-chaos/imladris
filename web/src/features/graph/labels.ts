@@ -23,7 +23,6 @@ function hitsNodeText(at: Point, width: number, nodes: Point[]): boolean {
   );
 }
 
-/** Where to draw an edge label: the curve's middle, or the nearest spot clear of node text. */
 export function labelPoint(
   start: Point,
   control: Point,

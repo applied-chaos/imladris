@@ -43,8 +43,7 @@ def _pointing_at(
     )
 
 
-def _twin(pair: MergePair, child: Observation, attribute: str) -> Observation | None:
-    """The survivor's own record that `child` would collide with once it points at the survivor."""
+def _survivor_collision(pair: MergePair, child: Observation, attribute: str) -> Observation | None:
     moved = parse_attributes(Kind(child.kind), {**child.attributes, attribute: pair.survivor.code})
     return key_holder(
         pair.session, pair.incident, Kind(child.kind), moved.natural_key(), other_than=child.id
@@ -55,7 +54,7 @@ def _rehome(pair: MergePair, children: list[Observation], attribute: str) -> Chi
     redirected: list[uuid.UUID] = []
     merged: list[uuid.UUID] = []
     for child in children:
-        twin = _twin(pair, child, attribute)
+        twin = _survivor_collision(pair, child, attribute)
         if twin is None:
             apply_attributes(
                 pair.session,
@@ -88,7 +87,7 @@ def _unhome(pair: MergePair, stored: ChildrenMoved, attribute: str) -> None:
 
 
 def _collisions(pair: MergePair, children: list[Observation], attribute: str) -> Collisions:
-    twins = ((child, _twin(pair, child, attribute)) for child in children)
+    twins = ((child, _survivor_collision(pair, child, attribute)) for child in children)
     return [(child.code, twin.code) for child, twin in twins if twin is not None]
 
 

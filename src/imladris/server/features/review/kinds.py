@@ -1,5 +1,3 @@
-"""Reviewable claims: the claim types in the citations registry that have a Review Kind."""
-
 import uuid
 from dataclasses import dataclass
 from datetime import datetime
@@ -32,7 +30,6 @@ class Claim:
 
 
 def load_claims(session: Session, incident: Incident, code: str | None = None) -> list[Claim]:
-    """Live claims of every reviewable kind, or only those with `code`."""
     out: list[Claim] = []
     for kind, descriptor in REVIEWABLE.items():
         if code is not None and descriptor.prefix != code.partition("-")[0]:

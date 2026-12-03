@@ -21,8 +21,6 @@ type Collisions = list[tuple[str, str]]
 
 @dataclass(frozen=True)
 class MergePair:
-    """The two Observations of one Merge, with what a participant needs to act on them."""
-
     session: Session
     incident: Incident
     absorbed: Observation
@@ -31,8 +29,6 @@ class MergePair:
 
 
 class MergeParticipant(Protocol):
-    """What the engine needs from a record type that follows a Merge, whatever its snapshot."""
-
     @property
     def name(self) -> str: ...
     @property

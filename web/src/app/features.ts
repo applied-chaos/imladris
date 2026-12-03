@@ -25,7 +25,6 @@ const modules = import.meta.glob<{ feature: Feature }>("../features/*/feature.ts
   eager: true,
 });
 
-/** A Feature with the directory name that scopes its stylesheet (see FeatureScope). */
 export const featureEntries = Object.entries(modules).map(([path, m]) => ({
   name: path.split("/")[2] ?? path,
   feature: m.feature,

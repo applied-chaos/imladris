@@ -28,7 +28,6 @@ def load_models() -> None:
 
 
 def feature_modules(name: str) -> Iterator[ModuleType]:
-    """The `<feature>.<name>` module of every feature that has one."""
     for feature in feature_names():
         module = optional_module(f"{__name__}.{feature}.{name}")
         if module is not None:

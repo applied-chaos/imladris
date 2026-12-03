@@ -13,14 +13,12 @@ export class Reply {
   ) {}
 }
 
-/** Element `i` of `items`, failing the test when it is missing. */
 export function nth<T>(items: ArrayLike<T> | null | undefined, i: number): T {
   const item = items?.[i];
   if (item === undefined) throw new Error(`no item at index ${i}`);
   return item;
 }
 
-/** The nearest ancestor of `el` matching `selector`, failing the test when there is none. */
 export function closestOf(el: Element, selector: string): HTMLElement {
   const found = el.closest<HTMLElement>(selector);
   if (!found) throw new Error(`no ancestor matching ${selector}`);

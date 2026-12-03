@@ -44,8 +44,8 @@ from imladris.server.features.events.service import (
     exportable_citations,
     find_event,
     observation_by_code,
-    record_clock_skew,
     record_event,
+    replace_clock_skew,
     skews,
     sync_links,
 )
@@ -229,7 +229,7 @@ def set_clock_skew(
 ) -> SkewOut:
     """Record the Clock Skew of a Host, backed by Evidence. It replaces the Host's earlier skew."""
     host_id = _host(session, access, host_code)
-    record_clock_skew(session, access.incident, host_id, body)
+    replace_clock_skew(session, access.incident, host_id, body)
     session.commit()
     return skews(session, access.incident)[host_id]
 

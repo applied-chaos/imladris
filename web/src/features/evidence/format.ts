@@ -29,7 +29,6 @@ export type HashOptions = {
   signal?: AbortSignal;
 };
 
-/** Hex SHA-256 of a file, computed in the browser one chunk at a time. */
 export async function sha256Hex(file: Blob, options: HashOptions = {}): Promise<string> {
   const hash = sha256.create();
   for (let offset = 0; offset < file.size; offset += HASH_CHUNK) {

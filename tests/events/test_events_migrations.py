@@ -11,7 +11,6 @@ MIGRATION = (
     Path(__file__).parents[2]
     / "src/imladris/server/features/events/migrations/events_0003_reference_links.py"
 )
-# The schema as it was before events_0003, rebuilt on a migrated database.
 BEFORE = """
     ALTER TABLE event_link
         ADD COLUMN ref_type varchar(32) CHECK (ref_type IN ('threat_actor', 'attack_pattern')),

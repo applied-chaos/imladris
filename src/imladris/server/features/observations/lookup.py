@@ -39,7 +39,6 @@ def key_holder(
     *,
     other_than: uuid.UUID | None = None,
 ) -> Observation | None:
-    """The live Observation that already has this natural key, if any."""
     return session.scalar(
         sa.select(Observation).where(
             *live_observations(incident),

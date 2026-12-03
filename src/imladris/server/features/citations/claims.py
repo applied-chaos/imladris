@@ -1,5 +1,3 @@
-"""The one registry of claim types: how to find one by code, describe it, and its Review State."""
-
 import uuid
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
@@ -44,7 +42,7 @@ IdLoader = Callable[[Session, uuid.UUID, str | None], list[uuid.UUID]]
 class ClaimKind:
     claim_type: ClaimType
     label: str
-    prefix: str | None  # None where codes vary (Observations) or do not exist (Clock Skews)
+    prefix: str | None
     model: type
     ids: IdLoader
     describe: Describer

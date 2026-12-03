@@ -17,8 +17,7 @@ _NOUNS = {
 }
 _VERBS = {"create": "created", "update": "edited", "delete": "deleted", "restore": "restored"}
 _MOVES = ("source_id", "target_id", "claim_id")
-# Columns that are plumbing: ids, authorship, and values shown elsewhere.
-_HIDDEN = frozenset(
+_PLUMBING_COLUMNS = frozenset(
     {
         "id",
         "incident_id",
@@ -80,7 +79,7 @@ def _flat(snapshot: dict[str, object] | None) -> dict[str, str]:
     for key, value in (snapshot or {}).items():
         if key == "attributes" and isinstance(value, dict):
             out.update({k: _show(v) for k, v in value.items()})
-        elif key not in _HIDDEN:
+        elif key not in _PLUMBING_COLUMNS:
             out[key] = _show(value)
     return out
 
@@ -133,7 +132,6 @@ def _entry(
 
 
 def _touching(session: Session, observation: Observation) -> sa.ColumnElement[bool]:
-    """Audit rows of the Observation and of the records that touch it, past or present."""
     me = str(observation.id)
 
     def anywhere(*keys: str) -> sa.ColumnElement[bool]:
