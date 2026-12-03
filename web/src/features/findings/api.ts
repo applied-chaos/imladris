@@ -80,3 +80,13 @@ export function useRelationships(code: string) {
     queryFn: () => http<Schemas["RelationshipOut"][]>("GET", `/incidents/${code}/relationships`),
   });
 }
+
+export function useEventChoices(code: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["incidents", code, "timeline", "event-choices"] as const,
+    queryFn: () => http<Schemas["TimelineOut"]>("GET", `/incidents/${code}/timeline`),
+    select: (timeline) =>
+      timeline.events.map((e) => ({ code: e.code, description: e.description })),
+  });
+}

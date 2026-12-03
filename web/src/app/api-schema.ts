@@ -133,7 +133,10 @@ export interface paths {
         get: operations["get_event_api_incidents__incident_code__events__event_code__get"];
         put?: never;
         post?: never;
-        /** Delete Event */
+        /**
+         * Delete Event
+         * @description Remove an Event recorded in error; refused while a Finding cites it.
+         */
         delete: operations["delete_event_api_incidents__incident_code__events__event_code__delete"];
         options?: never;
         head?: never;
@@ -394,7 +397,7 @@ export interface paths {
         put?: never;
         /**
          * Create Finding
-         * @description State a Finding, optionally citing Evidence, Relationships and other Findings.
+         * @description State a Finding, optionally citing Evidence, Relationships, Events and other Findings.
          */
         post: operations["create_finding_api_incidents__incident_code__findings_post"];
         delete?: never;
@@ -444,7 +447,7 @@ export interface paths {
         put?: never;
         /**
          * Cite For Finding
-         * @description Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-), with a Stance.
+         * @description Cite Evidence (EV-), a Relationship (RL-), an Event (EVT-) or a Finding (FD-).
          */
         post: operations["cite_for_finding_api_incidents__incident_code__findings__finding_code__citations_post"];
         delete?: never;
@@ -785,6 +788,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Status
+         * @description The Incident's phase, when each phase was reached and every change, newest first.
+         */
+        get: operations["get_status_api_incidents__incident_code__status_get"];
+        put?: never;
+        /**
+         * Change Status
+         * @description Move the Incident to the next phase. A Lead only; each change becomes an Event.
+         */
+        post: operations["change_status_api_incidents__incident_code__status_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/status/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reopen
+         * @description Reopen a closed Incident: its status returns to open and writes are allowed again.
+         */
+        post: operations["reopen_api_incidents__incident_code__status_reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/timeline": {
         parameters: {
             query?: never;
@@ -1032,6 +1079,11 @@ export interface components {
             title: string;
             type: components["schemas"]["EvidenceType"];
         };
+        /**
+         * ChangeKind
+         * @enum {string}
+         */
+        ChangeKind: "advance" | "reopen";
         /** CitationIn */
         CitationIn: {
             /**
@@ -1600,7 +1652,7 @@ export interface components {
             stance: components["schemas"]["Stance"];
             /**
              * Target
-             * @description Code of Evidence, a Relationship or a Finding
+             * @description Code of Evidence, a Relationship, an Event or a Finding
              */
             target: string;
         };
@@ -1624,7 +1676,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
             /** Locator */
@@ -1927,6 +1979,36 @@ export interface components {
          * @enum {string}
          */
         IncidentStatus: "open" | "contained" | "eradicated" | "recovered" | "closed";
+        /** IncidentStatusOut */
+        IncidentStatusOut: {
+            /**
+             * Changes
+             * @description Newest first
+             */
+            changes: components["schemas"]["StatusChangeOut"][];
+            /**
+             * Close Blocked
+             * @description Why Close Incident is unavailable, if it is
+             */
+            close_blocked: string | null;
+            /** @description Null once closed */
+            next: components["schemas"]["IncidentStatus"] | null;
+            /**
+             * Opened By
+             * @description Who opened the Incident; its first status is open
+             */
+            opened_by: string;
+            /** Phases */
+            phases: components["schemas"]["PhaseOut"][];
+            /** Read Only */
+            read_only: boolean;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            status: components["schemas"]["IncidentStatus"];
+        };
         /** IpAddressAttrs */
         IpAddressAttrs: {
             /**
@@ -2182,6 +2264,21 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** PhaseOut */
+        PhaseOut: {
+            /**
+             * Reached At
+             * @description Null until the phase is reached
+             */
+            reached_at: string | null;
+            state: components["schemas"]["PhaseState"];
+            status: components["schemas"]["IncidentStatus"];
+        };
+        /**
+         * PhaseState
+         * @enum {string}
+         */
+        PhaseState: "done" | "current" | "next";
         /**
          * Precision
          * @enum {string}
@@ -2234,7 +2331,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
         };
@@ -2315,6 +2412,14 @@ export interface components {
                 components["schemas"]["Kind"],
                 components["schemas"]["Kind"]
             ][] | null;
+        };
+        /** ReopenIn */
+        ReopenIn: {
+            /**
+             * Note
+             * @description Why the Incident is reopened
+             */
+            note: string;
         };
         /**
          * Resolution
@@ -2489,6 +2594,36 @@ export interface components {
          * @enum {string}
          */
         Stance: "supports" | "refutes";
+        /** StatusChangeIn */
+        StatusChangeIn: {
+            /**
+             * Note
+             * @description Recorded on the Timeline and in the audit
+             */
+            note: string;
+            /** @description The phase after the current one */
+            to: components["schemas"]["IncidentStatus"];
+        };
+        /** StatusChangeOut */
+        StatusChangeOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /**
+             * Event
+             * @description Code of the Event on the Timeline
+             */
+            event: string;
+            from_status: components["schemas"]["IncidentStatus"];
+            kind: components["schemas"]["ChangeKind"];
+            /** Note */
+            note: string;
+            to_status: components["schemas"]["IncidentStatus"];
+        };
         /**
          * Storage
          * @enum {string}
@@ -2519,7 +2654,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
         };
@@ -4427,6 +4562,107 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_status_api_incidents__incident_code__status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_status_api_incidents__incident_code__status_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatusChangeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_api_incidents__incident_code__status_reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentStatusOut"];
+                };
             };
             /** @description Validation Error */
             422: {

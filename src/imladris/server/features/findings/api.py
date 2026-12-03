@@ -16,6 +16,7 @@ from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation
+from imladris.server.features.events.models import Event
 from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.findings.schemas import (
@@ -29,12 +30,17 @@ from imladris.server.features.findings.schemas import (
     FindingPatch,
     FindingSummary,
     HistoryEntry,
-    Kind,
     Problem,
     SupportOut,
     SupportState,
 )
-from imladris.server.features.findings.support import Graph, NodeKey, evaluate, load_graph
+from imladris.server.features.findings.support import (
+    KIND_OF,
+    Graph,
+    NodeKey,
+    evaluate,
+    load_graph,
+)
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.counters import incident_counter
 from imladris.server.features.incidents.models import Incident
@@ -231,9 +237,9 @@ def _citations(
         .join(Principal, Principal.id == FindingLink.created_by)
         .where(FindingLink.finding_id == finding.id, FindingLink.deleted_at.is_(None))
     ):
-        kind: Kind = "relationship" if link.target_type is LinkTarget.RELATIONSHIP else "finding"
+        kind = KIND_OF[link.target_type]
         key: NodeKey = (kind, link.target_id)
-        if kind == "relationship":
+        if kind in ("relationship", "event"):
             cited = [
                 graph.codes[("evidence", x.target)]
                 for x in graph.links.get(link.target_id, [])
@@ -330,6 +336,15 @@ def _cite(
             )
         )
         target_type = LinkTarget.RELATIONSHIP
+    elif body.target.startswith("EVT-"):
+        target_id = session.scalar(
+            sa.select(Event.id).where(
+                Event.incident_id == incident.id,
+                Event.code == body.target,
+                Event.deleted_at.is_(None),
+            )
+        )
+        target_type = LinkTarget.EVENT
     else:
         target_id = session.scalar(
             sa.select(Finding.id).where(
@@ -368,7 +383,7 @@ def _cite(
 
 @router.post("", status_code=201)
 def create_finding(body: FindingIn, access: AsAnalyst, session: DbSession) -> FindingDetail:
-    """State a Finding, optionally citing Evidence, Relationships and other Findings."""
+    """State a Finding, optionally citing Evidence, Relationships, Events and other Findings."""
     finding = Finding(
         incident_id=access.incident.id,
         code=next_code(session, "FD", incident_id=access.incident.id),
@@ -453,7 +468,7 @@ def delete_finding(finding_code: FindingPath, access: AsAnalyst, session: DbSess
 def cite_for_finding(
     finding_code: FindingPath, body: FindingCitationIn, access: AsAnalyst, session: DbSession
 ) -> FindingCitationOut:
-    """Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-), with a Stance."""
+    """Cite Evidence (EV-), a Relationship (RL-), an Event (EVT-) or a Finding (FD-)."""
     finding = _find(session, access.incident, finding_code)
     citation_id = _cite(session, access, finding, body)
     session.commit()

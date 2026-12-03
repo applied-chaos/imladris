@@ -14,6 +14,8 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session, aliased
 
 from imladris.server.features.citations.models import Citation, ClaimType, Stance
+from imladris.server.features.events.models import Event
+from imladris.server.features.events.models import ReviewState as EventReviewState
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.findings.schemas import (
@@ -35,6 +37,12 @@ class ReviewState(StrEnum):
     REJECTED = "rejected"
 
 
+KIND_OF: dict[LinkTarget, Kind] = {
+    LinkTarget.RELATIONSHIP: "relationship",
+    LinkTarget.FINDING: "finding",
+    LinkTarget.EVENT: "event",
+}
+
 NodeKey = tuple[Kind, uuid.UUID]
 ReviewStateSource = Callable[[Session, Incident], dict[NodeKey, ReviewState]]
 REVIEW_STATE_SOURCES: list[ReviewStateSource] = []
@@ -53,7 +61,7 @@ class Graph:
 
     codes: dict[NodeKey, str]
     labels: dict[NodeKey, str]
-    links: dict[uuid.UUID, list[Link]]  # Finding or Relationship id -> its Citations
+    links: dict[uuid.UUID, list[Link]]  # Finding, Relationship or Event id -> its Citations
     states: dict[NodeKey, ReviewState] = field(default_factory=dict)
 
     def state(self, key: NodeKey) -> ReviewState:
@@ -171,6 +179,20 @@ def evaluate(graph: Graph, finding_id: uuid.UUID) -> SupportOut:
     )
 
 
+def event_review_states(session: Session, incident: Incident) -> dict[NodeKey, ReviewState]:
+    """Events carry their own Review State column until #7 moves them onto the generic mechanism."""
+    return {
+        ("event", event_id): ReviewState(state.value)
+        for event_id, state in session.execute(
+            sa.select(Event.id, Event.review_state).where(
+                Event.incident_id == incident.id,
+                Event.deleted_at.is_(None),
+                Event.review_state != EventReviewState.ACCEPTED,
+            )
+        )
+    }
+
+
 def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.UUID]) -> Graph:
     """The Incident's support graph; Evidence the caller may not see is labelled by code only."""
     codes: dict[NodeKey, str] = {}
@@ -191,6 +213,11 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
     ):
         codes[("relationship", r.id)] = r.code
         labels[("relationship", r.id)] = f"{src} {r.type} {tgt}"
+    for ev in session.scalars(
+        sa.select(Event).where(Event.incident_id == incident.id, Event.deleted_at.is_(None))
+    ):
+        codes[("event", ev.id)] = ev.code
+        labels[("event", ev.id)] = ev.description
     for e in session.execute(
         sa.select(Evidence.id, Evidence.code, Evidence.title).where(
             Evidence.incident_id == incident.id, Evidence.deleted_at.is_(None)
@@ -202,7 +229,7 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
     for c in session.scalars(
         sa.select(Citation).where(
             Citation.incident_id == incident.id,
-            Citation.claim_type.in_([ClaimType.FINDING, ClaimType.RELATIONSHIP]),
+            Citation.claim_type.in_([ClaimType.FINDING, ClaimType.RELATIONSHIP, ClaimType.EVENT]),
             Citation.deleted_at.is_(None),
         )
     ):
@@ -213,11 +240,11 @@ def load_graph(session: Session, incident: Incident, hidden_evidence: set[uuid.U
             FindingLink.incident_id == incident.id, FindingLink.deleted_at.is_(None)
         )
     ):
-        kind: Kind = "relationship" if fl.target_type is LinkTarget.RELATIONSHIP else "finding"
+        kind = KIND_OF[fl.target_type]
         if (kind, fl.target_id) in codes:
             links.setdefault(fl.finding_id, []).append(Link(kind, fl.target_id, fl.stance))
 
     states: dict[NodeKey, ReviewState] = {}
-    for source in REVIEW_STATE_SOURCES:
+    for source in [event_review_states, *REVIEW_STATE_SOURCES]:
         states.update(source(session, incident))
     return Graph(codes, labels, links, states)

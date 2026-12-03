@@ -11,6 +11,7 @@ import {
   type FindingDetail,
   useCite,
   useEditFinding,
+  useEventChoices,
   useFinding,
   useFindings,
   useRelationships,
@@ -175,6 +176,10 @@ function CitationRows(props: {
                   <Link to={`${evidenceBase}/${c.target}`}>{c.label}</Link>
                 ) : c.kind === "finding" ? (
                   <Link to={`/incidents/${props.code}/findings/${c.target}`}>{c.label}</Link>
+                ) : c.kind === "event" ? (
+                  <>
+                    Event <code>{c.label}</code>
+                  </>
                 ) : (
                   <>
                     Relationship <code>{c.label}</code>
@@ -295,6 +300,7 @@ function CitePanel(props: { detail: FindingDetail; code: string; onDone: () => v
   const uid = useId();
   const { data: evidence = [] } = useEvidenceList(props.code);
   const { data: relationships = [] } = useRelationships(props.code);
+  const { data: events = [] } = useEventChoices(props.code);
   const { data: findings } = useFindings(props.code, "all");
   const cite = useCite(props.code, props.detail.code);
   const [target, setTarget] = useState("");
@@ -318,7 +324,7 @@ function CitePanel(props: { detail: FindingDetail; code: string; onDone: () => v
           required
           onChange={(e) => setTarget(e.target.value)}
         >
-          <option value="">Choose Evidence, a Relationship or a Finding</option>
+          <option value="">Choose Evidence, a Relationship, an Event or a Finding</option>
           <optgroup label="Evidence">
             {evidence.map((e) => (
               <option key={e.code} value={e.code}>
@@ -330,6 +336,13 @@ function CitePanel(props: { detail: FindingDetail; code: string; onDone: () => v
             {relationships.map((r) => (
               <option key={r.code} value={r.code}>
                 {`${r.code} ${r.source.code} ${r.type} ${r.target.code}`}
+              </option>
+            ))}
+          </optgroup>
+          <optgroup label="Events">
+            {events.map((e) => (
+              <option key={e.code} value={e.code}>
+                {`${e.code} ${e.description}`}
               </option>
             ))}
           </optgroup>

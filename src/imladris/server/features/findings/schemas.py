@@ -9,9 +9,9 @@ from imladris.server.features.citations.models import Stance
 from imladris.server.features.observations.schemas import Confidence
 
 FindingRef = Annotated[str, StringConstraints(pattern=r"^FD-\d+$")]
-CitationTarget = Annotated[str, StringConstraints(pattern=r"^(EV|RL|FD)-\d+$")]
+CitationTarget = Annotated[str, StringConstraints(pattern=r"^(EVT|EV|RL|FD)-\d+$")]
 
-Kind = Literal["evidence", "relationship", "finding"]
+Kind = Literal["evidence", "relationship", "finding", "event"]
 
 
 class SupportState(StrEnum):
@@ -28,7 +28,9 @@ class Problem(StrEnum):
 
 
 class FindingCitationIn(BaseModel):
-    target: CitationTarget = Field(description="Code of Evidence, a Relationship or a Finding")
+    target: CitationTarget = Field(
+        description="Code of Evidence, a Relationship, an Event or a Finding"
+    )
     stance: Stance = Stance.SUPPORTS
     locator: str = Field(default="", max_length=500, description="Line range, offset or record id")
     excerpt: str = Field(default="", max_length=5000)
