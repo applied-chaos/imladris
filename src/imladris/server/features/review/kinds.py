@@ -39,7 +39,15 @@ def load_claims(session: Session, incident: Incident, code: str | None = None) -
             continue
         ids = descriptor.ids(session, incident.id, code)
         out.extend(
-            Claim(kind, i, c.code, c.summary, c.confidence, c.author_id, c.created_at)
+            Claim(
+                kind=kind,
+                id=i,
+                code=c.code,
+                text=c.summary,
+                confidence=c.confidence,
+                author_id=c.author_id,
+                created_at=c.created_at,
+            )
             for i, c in descriptor.describe(session, ids).items()
         )
     return out
