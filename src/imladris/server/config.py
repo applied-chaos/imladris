@@ -1,3 +1,5 @@
+from pathlib import Path
+
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -26,4 +28,8 @@ class Settings(BaseSettings):
     )
     blob_store_s3_endpoint: str | None = Field(
         default=None, description="Endpoint URL of an S3-compatible service such as MinIO"
+    )
+    web_dir: Path | None = Field(
+        default=None,
+        description="Built web UI (Vite `dist`); when set, the server serves it beside `/api`",
     )

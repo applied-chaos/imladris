@@ -1,7 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import APIRouter, FastAPI
+from fastapi import APIRouter, FastAPI, HTTPException, status
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from imladris.server import features
@@ -56,4 +59,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     for router in features.routers():
         api.include_router(router)
     app.include_router(api)
+    if settings.web_dir is not None:
+        _serve_web(app, settings.web_dir)
     return app
+
+
+def _serve_web(app: FastAPI, web_dir: Path) -> None:
+    for name in ("static", "assets"):
+        app.mount(f"/{name}", StaticFiles(directory=web_dir / name), name=name)
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status.HTTP_404_NOT_FOUND)
+        return FileResponse(web_dir / "index.html")

@@ -1,0 +1,17 @@
+.git
+.github
+.venv
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.grill
+.visual-companion
+.impeccable
+.env
+web/node_modules
+web/dist
+web/coverage
+dev
+tests
+docs
