@@ -21,21 +21,46 @@ function describe(detail: unknown, fallback: string): string {
   return fallback;
 }
 
+export type FetchBlob = (path: string) => Promise<Blob>;
+
+async function failure(response: Response): Promise<ApiError> {
+  const text = await response.text();
+  let detail: unknown;
+  try {
+    detail = (JSON.parse(text) as { detail?: unknown } | undefined)?.detail;
+  } catch {
+    detail = undefined;
+  }
+  return new ApiError(response.status, describe(detail, response.statusText));
+}
+
+function authorised(token: () => string | null, headers: Record<string, string> = {}) {
+  const bearer = token();
+  return bearer ? { ...headers, Authorization: `Bearer ${bearer}` } : headers;
+}
+
+/** A FormData body is sent as multipart; anything else as JSON. */
 export function makeHttp(token: () => string | null): Http {
   return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
-    const headers: Record<string, string> = { Accept: "application/json" };
-    const bearer = token();
-    if (bearer) headers.Authorization = `Bearer ${bearer}`;
-    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const headers = authorised(token, { Accept: "application/json" });
     const init: RequestInit = { method, headers };
-    if (body !== undefined) init.body = JSON.stringify(body);
-    const response = await fetch(`/api${path}`, init);
-    const text = await response.text();
-    const data: unknown = text ? JSON.parse(text) : undefined;
-    if (!response.ok) {
-      const detail = (data as { detail?: unknown } | undefined)?.detail;
-      throw new ApiError(response.status, describe(detail, response.statusText));
+    if (body instanceof FormData) {
+      init.body = body;
+    } else if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(body);
     }
-    return data as T;
+    const response = await fetch(`/api${path}`, init);
+    if (!response.ok) throw await failure(response);
+    const text = await response.text();
+    return (text ? JSON.parse(text) : undefined) as T;
+  };
+}
+
+export function makeFetchBlob(token: () => string | null): FetchBlob {
+  return async (path) => {
+    const response = await fetch(`/api${path}`, { headers: authorised(token) });
+    if (!response.ok) throw await failure(response);
+    return response.blob();
   };
 }

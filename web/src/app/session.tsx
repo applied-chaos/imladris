@@ -1,11 +1,12 @@
 import { createContext, type ReactNode, useContext, useMemo } from "react";
-import { type Http, makeHttp, type Schemas } from "./http";
+import { type FetchBlob, type Http, makeFetchBlob, makeHttp, type Schemas } from "./http";
 
 export type Me = Schemas["PrincipalOut"];
 
 interface Session {
   me: Me;
   http: Http;
+  fetchBlob: FetchBlob;
   signOut: () => void;
 }
 
@@ -18,7 +19,10 @@ export function SessionProvider(props: {
   children: ReactNode;
 }) {
   const { me, token, signOut, children } = props;
-  const value = useMemo(() => ({ me, http: makeHttp(token), signOut }), [me, token, signOut]);
+  const value = useMemo(
+    () => ({ me, http: makeHttp(token), fetchBlob: makeFetchBlob(token), signOut }),
+    [me, token, signOut],
+  );
   return <SessionContext value={value}>{children}</SessionContext>;
 }
 

@@ -1,11 +1,24 @@
-import { createContext, useContext, useState } from "react";
-import { Link, NavLink, Outlet, useLocation, useParams } from "react-router";
+import { createContext, Fragment, useContext, useState } from "react";
+import {
+  Link,
+  NavLink,
+  Outlet,
+  type Params,
+  useLocation,
+  useMatches,
+  useParams,
+} from "react-router";
 import { incidentNav } from "../../app/features";
 import { ApiError } from "../../app/http";
 import { ROLE_LABEL } from "../../app/roles";
 import { Frame, Loading, Work } from "../../app/shell";
 import { type IncidentOut, useIncident, useIncidents } from "./api";
 import "./incidents.css";
+
+/** Route `handle` for pages below a rail section; adds a breadcrumb after the section. */
+export interface RouteHandle {
+  crumb?: string | ((params: Params) => string);
+}
 
 const IncidentContext = createContext<IncidentOut | null>(null);
 
@@ -56,6 +69,11 @@ export function IncidentLayout() {
   const code = useParams().code ?? "";
   const { pathname } = useLocation();
   const { data: incident, error } = useIncident(code);
+  const trail = useMatches().flatMap((m) => {
+    const crumb = (m.handle as RouteHandle | undefined)?.crumb;
+    if (!crumb) return [];
+    return [typeof crumb === "function" ? crumb(m.params) : crumb];
+  });
   const section = incidentNav.find((n) => pathname.startsWith(`/incidents/${code}/${n.path}`));
 
   const crumbs = (
@@ -66,7 +84,19 @@ export function IncidentLayout() {
         <>
           <Link to={`/incidents/${code}`}>{code}</Link>
           <span aria-hidden="true">/</span>
-          <span aria-current="page">{section.label}</span>
+          {trail.length > 0 ? (
+            <>
+              <Link to={`/incidents/${code}/${section.path}`}>{section.label}</Link>
+              {trail.map((crumb, i) => (
+                <Fragment key={crumb}>
+                  <span aria-hidden="true">/</span>
+                  {i === trail.length - 1 ? <span aria-current="page">{crumb}</span> : crumb}
+                </Fragment>
+              ))}
+            </>
+          ) : (
+            <span aria-current="page">{section.label}</span>
+          )}
         </>
       ) : (
         <span aria-current="page">{code}</span>
