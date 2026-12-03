@@ -128,3 +128,67 @@ def test_cli_supersedes_earlier_evidence(cli: Cli, logfile: Path) -> None:
     add(cli, logfile, "--supersedes", "EV-001")
 
     assert "superseded by EV-002" in cli("m.arden", "evidence", "show", "INC-0001", "EV-001")
+
+
+def test_cli_restricts_evidence_and_shows_a_hidden_view_to_members_who_are_not_named(
+    cli: Cli, logfile: Path
+) -> None:
+    add(cli, logfile, "--restrict-to", "m.arden")
+
+    hidden = cli("j.okafor", "evidence", "show", "INC-0001", "EV-001")
+    assert "Restricted" in hidden
+    assert SHA in hidden
+    assert "VPN authentication log" not in hidden
+    assert "VPN authentication log" not in cli("j.okafor", "evidence", "list", "INC-0001")
+
+    cli(
+        "j.okafor",
+        "evidence",
+        "restrict",
+        "INC-0001",
+        "EV-001",
+        "--to",
+        "m.arden",
+        "--to",
+        "j.okafor",
+    )
+    assert "VPN authentication log" in cli("j.okafor", "evidence", "show", "INC-0001", "EV-001")
+
+    cli("j.okafor", "evidence", "unrestrict", "INC-0001", "EV-001")
+    shown = json.loads(cli("j.okafor", "--json", "evidence", "show", "INC-0001", "EV-001"))
+    assert shown["restricted"] is False
+
+
+def test_cli_download_of_restricted_evidence_you_are_not_named_on_is_refused(
+    cli: Cli, logfile: Path, tmp_path: Path
+) -> None:
+    add(cli, logfile, "--restrict-to", "m.arden")
+
+    out = cli.fails("j.okafor", "evidence", "download", "INC-0001", "EV-001")
+
+    assert "not named" in out or "named members" in out
+
+
+def test_cli_creates_a_redaction_linked_to_the_original(
+    cli: Cli, logfile: Path, tmp_path: Path
+) -> None:
+    add(cli, logfile, "--restrict-to", "m.arden")
+    redacted = tmp_path / "redacted.log"
+    redacted.write_bytes(b"ACCEPT user=[removed]\n")
+
+    out = cli(
+        "m.arden",
+        "evidence",
+        "redact",
+        "INC-0001",
+        "EV-001",
+        str(redacted),
+        "--title",
+        "VPN log, redacted",
+        "--type",
+        "log_extract",
+    )
+
+    assert "EV-002" in out
+    assert "Redacted from   EV-001" in out
+    assert "Redacted copies EV-002" in cli("m.arden", "evidence", "show", "INC-0001", "EV-001")

@@ -40,6 +40,13 @@ CollectedAt = Annotated[
 ]
 CollectedBy = Annotated[str | None, typer.Option(help="Collector's username (default: you)")]
 Supersedes = Annotated[str | None, typer.Option(help="Code of the Evidence this replaces")]
+RestrictTo = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--restrict-to",
+        help="Restrict the content to this named member (repeat for more; you are always named)",
+    ),
+]
 
 
 def sha256_of(path: Path) -> tuple[str, int]:
@@ -69,8 +76,9 @@ def _meta(
     collected_at: datetime | None,
     collected_by: str | None,
     supersedes: str | None,
-) -> dict[str, str]:
-    meta = {
+    restrict_to: list[str] | None = None,
+) -> dict[str, Any]:
+    meta: dict[str, Any] = {
         "title": title,
         "type": kind,
         "description": description,
@@ -82,6 +90,8 @@ def _meta(
         meta["collected_by"] = collected_by
     if supersedes:
         meta["supersedes"] = supersedes
+    if restrict_to:
+        meta["restricted_to"] = restrict_to
     return meta
 
 
@@ -102,8 +112,8 @@ def _render_list(items: list[dict[str, Any]]) -> str:
     rows = [
         (
             e["code"],
-            e["title"],
-            e["type"],
+            e["title"] if e["view"] == "full" else "Restricted, content hidden",
+            e["type"] if e["view"] == "full" else "restricted",
             _size(e["size_bytes"]),
             _short(e["sha256"]),
             utc(e["collected_at"]),
@@ -114,7 +124,34 @@ def _render_list(items: list[dict[str, Any]]) -> str:
     return table(rows, ["CODE", "TITLE", "TYPE", "SIZE", "SHA256", "COLLECTED AT", "COLLECTED BY"])
 
 
+def _render_restricted(e: dict[str, Any]) -> str:
+    lines = [
+        ("Evidence", f"{e['code']}  Restricted: content hidden, you are not a named member"),
+        ("sha256", e["sha256"]),
+        ("Size", f"{e['size_bytes']:,} bytes ({_size(e['size_bytes'])})"),
+        ("Collected", f"{utc(e['collected_at'])} by {e['collected_by']}"),
+        ("Ask a Lead", ", ".join(e["leads"]) or "none"),
+        ("Named", ", ".join(e["named_members"]) or "not shown to you"),
+        *_links(e),
+        ("Custody entries", str(e["custody_entries"])),
+    ]
+    return "\n".join(f"{k:<16}{v}" for k, v in lines)
+
+
+def _links(e: dict[str, Any]) -> list[tuple[str, str]]:
+    return [
+        (label, text)
+        for label, text in (
+            ("Redacted from", e["redacted_from"] or ""),
+            ("Redacted copies", ", ".join(e["redacted_copies"])),
+        )
+        if text
+    ]
+
+
 def _render_one(e: dict[str, Any]) -> str:
+    if e["view"] == "restricted":
+        return _render_restricted(e)
     supersession = []
     if e["supersedes"]:
         supersession.append(f"supersedes {e['supersedes']}")
@@ -133,6 +170,11 @@ def _render_one(e: dict[str, Any]) -> str:
         ("Collected", f"{utc(e['collected_at'])} by {e['collected_by']}"),
         ("Saved", f"{utc(e['saved_at'])} by {e['saved_by']}"),
         ("Supersession", "; ".join(supersession) or "none"),
+        *_links(e),
+        (
+            "Access",
+            f"Restricted to {', '.join(e['named_members'])}" if e["restricted"] else "All members",
+        ),
         ("Custody entries", str(e["custody_entries"])),
     ]
     return "\n".join(f"{k:<16}{v}" for k, v in lines)
@@ -189,12 +231,21 @@ def add(
     collected_at: CollectedAt = None,
     collected_by: CollectedBy = None,
     supersedes: Supersedes = None,
+    restrict_to: RestrictTo = None,
 ) -> None:
     """Upload a file. It is hashed here first and the server confirms the hash."""
     st = state(ctx)
     sha, _ = sha256_of(file)
     fields = _meta(
-        title, kind, description, source, method, collected_at, collected_by, supersedes
+        title,
+        kind,
+        description,
+        source,
+        method,
+        collected_at,
+        collected_by,
+        supersedes,
+        restrict_to,
     ) | {"sha256": sha}
     with file.open("rb") as fh:
         created = st.api.upload(_base(code), fields, file.name, fh)
@@ -217,15 +268,80 @@ def register(
     collected_at: CollectedAt = None,
     collected_by: CollectedBy = None,
     supersedes: Supersedes = None,
+    restrict_to: RestrictTo = None,
 ) -> None:
     """Register a large item by hash and external location, without uploading it."""
     st = state(ctx)
     body: dict[str, Any] = _meta(
-        title, kind, description, source, method, collected_at, collected_by, supersedes
+        title,
+        kind,
+        description,
+        source,
+        method,
+        collected_at,
+        collected_by,
+        supersedes,
+        restrict_to,
     ) | {"sha256": sha256.lower(), "size_bytes": size, "external_location": location}
     if filename:
         body["filename"] = filename
     emit(st, st.api.post(f"{_base(code)}/register", body), _render_one)
+
+
+@app.command()
+def restrict(
+    ctx: typer.Context,
+    code: str,
+    evidence: str,
+    to: Annotated[list[str], typer.Option("--to", help="A named member; repeat for more")],
+) -> None:
+    """Restrict the content to exactly these named members (Lead only)."""
+    st = state(ctx)
+    emit(
+        st,
+        st.api.put(f"{_base(code)}/{evidence}/restriction", {"named_members": to}),
+        _render_one,
+    )
+
+
+@app.command()
+def unrestrict(ctx: typer.Context, code: str, evidence: str) -> None:
+    """Make the content visible to every member again (Lead only)."""
+    st = state(ctx)
+    emit(st, st.api.delete(f"{_base(code)}/{evidence}/restriction"), _render_one)
+
+
+@app.command()
+def redact(
+    ctx: typer.Context,
+    code: str,
+    evidence: str,
+    file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
+    title: Title,
+    kind: Kind = EvidenceType.FILE,
+    description: Description = "",
+    source: Source = "",
+    method: Method = "",
+    collected_at: CollectedAt = None,
+    collected_by: CollectedBy = None,
+    restrict_to: RestrictTo = None,
+) -> None:
+    """Upload a copy with sensitive content removed as a new item, redacted from the original."""
+    st = state(ctx)
+    fields = _meta(
+        title,
+        kind,
+        description,
+        source,
+        method,
+        collected_at,
+        collected_by,
+        None,
+        restrict_to,
+    )
+    with file.open("rb") as fh:
+        created = st.api.upload(f"{_base(code)}/{evidence}/redactions", fields, file.name, fh)
+    emit(st, created, _render_one)
 
 
 @app.command()
@@ -240,7 +356,7 @@ def download(
     """Download the original bytes (recorded as an access in the Chain of Custody)."""
     st = state(ctx)
     meta = st.api.get(f"{_base(code)}/{evidence}")
-    target = output or Path(f"{evidence}-{meta['filename'] or 'content'}")
+    target = output or Path(f"{evidence}-{meta.get('filename') or 'content'}")
     target.write_bytes(st.api.download(f"{_base(code)}/{evidence}/content"))
     if not st.as_json:
         typer.echo(f"Wrote {target}")

@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
+from evidence_support import make_incident
 from fastapi.testclient import TestClient
 from support import ADMIN_GROUP, AUDIENCE, ISSUER, Api, Idp
 from testcontainers.community.postgres import PostgresContainer
@@ -63,3 +64,9 @@ def settings(database_url: str, idp: Idp, tmp_path: Path) -> Settings:
 def api(settings: Settings, idp: Idp) -> Iterator[Api]:
     with TestClient(create_app(settings)) as client:
         yield Api(client, idp)
+
+
+@pytest.fixture
+def incident(api: Api) -> str:
+    """INC-0001 with j.okafor Lead, m.arden Analyst, r.lindqvist Viewer."""
+    return make_incident(api)

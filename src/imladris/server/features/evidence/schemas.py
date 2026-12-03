@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AwareDatetime, BaseModel, Field, StringConstraints
 
@@ -26,6 +26,13 @@ class EvidenceMeta(BaseModel):
     supersedes: EvidenceCode | None = Field(
         default=None, description="Code of the Evidence in this Incident that this item replaces"
     )
+    restricted_to: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Usernames of the named members who may see the content. Empty: not restricted. "
+            "The person saving it and the collector are always named."
+        ),
+    )
 
 
 class EvidenceRegister(EvidenceMeta):
@@ -38,6 +45,9 @@ class EvidenceRegister(EvidenceMeta):
 
 
 class EvidenceOut(BaseModel):
+    """An item as seen by someone who may see its content."""
+
+    view: Literal["full"] = "full"
     code: str
     title: str
     type: EvidenceType
@@ -55,7 +65,40 @@ class EvidenceOut(BaseModel):
     saved_at: datetime
     supersedes: str | None
     superseded_by: list[str]
+    redacted_from: str | None
+    redacted_copies: list[str]
     custody_entries: int
+    restricted: bool
+    named_members: list[str] = Field(description="Empty unless the item is restricted")
+
+
+class RestrictedEvidenceOut(BaseModel):
+    """A Restricted item as seen by a member who is not named: it exists, and its hash."""
+
+    view: Literal["restricted"] = "restricted"
+    code: str
+    sha256: str
+    size_bytes: int
+    collected_at: datetime
+    collected_by: str
+    supersedes: str | None
+    superseded_by: list[str]
+    redacted_from: str | None
+    redacted_copies: list[str]
+    custody_entries: int
+    leads: list[str] = Field(description="Leads of the Incident, who can grant access")
+    named_members: list[str] = Field(description="Filled in only for a Lead, who manages access")
+
+
+EvidenceView = Annotated[EvidenceOut | RestrictedEvidenceOut, Field(discriminator="view")]
+
+
+class Restriction(BaseModel):
+    """Who may see a Restricted item's content."""
+
+    named_members: list[str] = Field(
+        min_length=1, description="Usernames; each must be a member of the Incident"
+    )
 
 
 class CustodyEntryOut(BaseModel):

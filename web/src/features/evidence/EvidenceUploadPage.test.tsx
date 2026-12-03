@@ -219,4 +219,71 @@ describe("SCR-EV-UPLOAD Add Evidence", () => {
     expect(await screen.findByText("Viewers cannot add Evidence")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Save Evidence" })).toBeNull();
   });
+
+  it("is not restricted unless the Restricted switch is on", async () => {
+    const api = serve("analyst", {
+      "POST /incidents/INC-0031/evidence": () => reply(201, evidence({ code: "EV-032" })),
+    });
+    renderAt("/incidents/INC-0031/evidence/new");
+    await screen.findByRole("heading", { name: "Add Evidence" });
+
+    expect(screen.getByRole("switch", { name: /Restricted/ })).not.toBeChecked();
+    expect(screen.queryByLabelText("Add named member")).toBeNull();
+    await chooseFile();
+    await screen.findByText(ABC_SHA);
+    await fillProvenance();
+    await userEvent.click(screen.getByRole("button", { name: "Save Evidence" }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
+    expect(api.calls.find((c) => c.method === "POST")?.body).not.toHaveProperty("restricted_to");
+  });
+
+  it("restricts to named members, always including you, and lets you remove others", async () => {
+    const api = serve("analyst", {
+      "POST /incidents/INC-0031/evidence": () => reply(201, evidence({ code: "EV-032" })),
+    });
+    renderAt("/incidents/INC-0031/evidence/new");
+    await screen.findByRole("heading", { name: "Add Evidence" });
+
+    await userEvent.click(screen.getByRole("switch", { name: /Restricted/ }));
+    expect(screen.getByText("you")).toBeVisible();
+    await userEvent.selectOptions(screen.getByLabelText("Add named member"), "m.arden");
+    const chip = screen.getByRole("button", { name: /m.arden/ });
+    expect(chip).toHaveAttribute("aria-pressed", "true");
+    await userEvent.click(chip);
+    expect(screen.queryByRole("button", { name: /m.arden/ })).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("Add named member"), "m.arden");
+
+    await chooseFile();
+    await screen.findByText(ABC_SHA);
+    await fillProvenance();
+    await userEvent.click(screen.getByRole("button", { name: "Save Evidence" }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
+    expect(api.calls.find((c) => c.method === "POST")?.body).toMatchObject({
+      restricted_to: "m.arden",
+    });
+  });
+
+  it("sends restricted_to as a list when registering by hash", async () => {
+    const api = serve("analyst", {
+      "POST /incidents/INC-0031/evidence/register": () => reply(201, evidence({ code: "EV-032" })),
+    });
+    renderAt("/incidents/INC-0031/evidence/new");
+    await screen.findByRole("heading", { name: "Add Evidence" });
+
+    await userEvent.click(screen.getByRole("radio", { name: /Register by hash/ }));
+    await userEvent.type(screen.getByLabelText("SHA-256"), ABC_SHA);
+    await userEvent.type(screen.getByLabelText("Size"), "16 GB");
+    await userEvent.type(screen.getByLabelText("External location"), "sealed drive 7");
+    await fillProvenance();
+    await userEvent.click(screen.getByRole("switch", { name: /Restricted/ }));
+    await userEvent.selectOptions(screen.getByLabelText("Add named member"), "m.arden");
+    await userEvent.click(screen.getByRole("button", { name: "Save Evidence" }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.path.endsWith("/register"))).toBe(true));
+    expect(api.calls.find((c) => c.path.endsWith("/register"))?.body).toMatchObject({
+      restricted_to: ["j.okafor", "m.arden"],
+    });
+  });
 });

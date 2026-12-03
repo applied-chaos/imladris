@@ -28,6 +28,7 @@ class CustodyAction(enum.StrEnum):
     TRANSFERRED = "transferred"
     EXPORTED = "exported"
     VERIFIED = "verified"
+    REDACTION_CREATED = "redaction_created"
 
 
 class Evidence(Base, Record):
@@ -52,6 +53,19 @@ class Evidence(Base, Record):
     collected_at: Mapped[datetime]
     collected_by: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("principal.id"))
     supersedes_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("evidence.id"))
+    redacted_from_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("evidence.id"))
+
+
+class EvidenceNamedMember(Base, Record):
+    """A named member who may see a restricted item's content. No active rows: unrestricted."""
+
+    __tablename__ = "evidence_named_member"
+    __audit_incident_attr__ = "incident_id"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    incident_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("incident.id"))
+    evidence_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("evidence.id"))
+    principal_id: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("principal.id"))
 
 
 class CustodyEntry(Base):

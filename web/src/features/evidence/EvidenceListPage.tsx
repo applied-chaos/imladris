@@ -4,7 +4,7 @@ import { utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
-import { type EvidenceOut, useEvidenceList } from "./api";
+import { type EvidenceView, useEvidenceList } from "./api";
 import { EVIDENCE_TYPES, formatSize, shortHash, typeLabel } from "./format";
 import "./evidence.css";
 
@@ -19,11 +19,37 @@ function CodeLinks(props: { base: string; codes: string[] }) {
   ));
 }
 
-function Markers(props: { item: EvidenceOut; base: string }) {
+function Markers(props: { item: EvidenceView; base: string }) {
   const { item, base } = props;
-  if (!item.supersedes && item.superseded_by.length === 0) return null;
+  const restricted = item.view === "restricted" || item.restricted;
+  if (
+    !restricted &&
+    !item.supersedes &&
+    item.superseded_by.length === 0 &&
+    !item.redacted_from &&
+    item.redacted_copies.length === 0
+  )
+    return null;
   return (
     <div className="markers">
+      {restricted && (
+        <span className="mark mark--restricted">
+          <Icon name="i-lock" />
+          Restricted
+        </span>
+      )}
+      {item.redacted_from && (
+        <span className="mark">
+          <Icon name="i-link" />
+          redacted-from <CodeLinks base={base} codes={[item.redacted_from]} />
+        </span>
+      )}
+      {item.redacted_copies.length > 0 && (
+        <span className="mark">
+          <Icon name="i-link" />
+          redacted copy <CodeLinks base={base} codes={item.redacted_copies} />
+        </span>
+      )}
       {item.supersedes && (
         <span className="mark">
           <Icon name="i-link" />
@@ -46,15 +72,21 @@ export function EvidenceListPage() {
   const { data: items, error } = useEvidenceList(incident.code);
   const [type, setType] = useState("");
   const [by, setBy] = useState("");
-  const [pointed, setPointed] = useState<EvidenceOut | null>(null);
+  const [onlyRestricted, setOnlyRestricted] = useState(false);
+  const [pointed, setPointed] = useState<EvidenceView | null>(null);
 
   const collectors = useMemo(
     () => [...new Set((items ?? []).map((e) => e.collected_by))].sort(),
     [items],
   );
+  const isRestricted = (e: EvidenceView) => e.view === "restricted" || e.restricted;
   const shown = (items ?? []).filter(
-    (e) => (!type || e.type === type) && (!by || e.collected_by === by),
+    (e) =>
+      (!type || (e.view === "full" && e.type === type)) &&
+      (!by || e.collected_by === by) &&
+      (!onlyRestricted || isRestricted(e)),
   );
+  const closed = (items ?? []).filter((e) => e.view === "restricted");
   const canAdd = incident.your_role !== "viewer";
 
   const status = (
@@ -141,10 +173,35 @@ export function EvidenceListPage() {
                 ))}
               </select>
             </div>
+            <label className="check">
+              <input
+                type="checkbox"
+                checked={onlyRestricted}
+                onChange={(e) => setOnlyRestricted(e.target.checked)}
+              />
+              <Icon name="i-lock" style={{ color: "var(--warn)", width: 14, height: 14 }} />
+              Restricted only
+            </label>
             <span className="count-line">
               Showing {shown.length} of {items.length}
             </span>
           </form>
+
+          {closed.length > 0 && (
+            <div className="callout callout--warn">
+              <Icon name="i-lock" style={{ color: "var(--warn)" }} />
+              <div>
+                <strong>
+                  {closed.length} Restricted {closed.length === 1 ? "item" : "items"} you cannot
+                  open.
+                </strong>{" "}
+                <span className="muted">
+                  You are not a named member of {closed.map((e) => e.code).join(", ")}. Its hash,
+                  size and Chain of Custody summary stay visible; its title and content do not.
+                </span>
+              </div>
+            </div>
+          )}
 
           <table className="table">
             <caption className="sr">Evidence in {incident.code}, newest code first</caption>
@@ -180,10 +237,23 @@ export function EvidenceListPage() {
                 >
                   <td className="code">{e.code}</td>
                   <td>
-                    <Link to={`${base}/${e.code}`}>{e.title}</Link>
-                    <span className="excerpt">{e.filename ?? "no filename"}</span>
+                    {e.view === "full" ? (
+                      <>
+                        <Link to={`${base}/${e.code}`}>{e.title}</Link>
+                        <span className="excerpt">{e.filename ?? "no filename"}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Link className="is-hidden-title" to={`${base}/${e.code}`}>
+                          Restricted Evidence
+                        </Link>
+                        <span className="excerpt">title and filename hidden</span>
+                      </>
+                    )}
                   </td>
-                  <td className="type">{typeLabel(e.type)}</td>
+                  <td className={e.view === "full" ? "type" : "type muted"}>
+                    {e.view === "full" ? typeLabel(e.type) : "hidden"}
+                  </td>
                   <td className="num">{formatSize(e.size_bytes)}</td>
                   <td className="hash num">{shortHash(e.sha256)}</td>
                   <td className="num">{utcMinutes(e.collected_at)}</td>

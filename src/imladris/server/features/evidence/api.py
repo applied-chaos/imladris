@@ -10,7 +10,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import AwareDatetime
 from sqlalchemy.orm import Session, aliased
 
-from imladris.server.audit import utcnow
+from imladris.server.audit import AuditEntry, utcnow
 from imladris.server.auth import DbSession, Principal, PrincipalKind
 from imladris.server.blobs import BlobStore, hash_stream
 from imladris.server.codes import next_code
@@ -18,6 +18,7 @@ from imladris.server.features.evidence.models import (
     CustodyAction,
     CustodyEntry,
     Evidence,
+    EvidenceNamedMember,
     EvidenceType,
     Storage,
 )
@@ -28,21 +29,27 @@ from imladris.server.features.evidence.schemas import (
     EvidenceMeta,
     EvidenceOut,
     EvidenceRegister,
+    EvidenceView,
     Preview,
+    RestrictedEvidenceOut,
+    Restriction,
     Verification,
 )
 from imladris.server.features.incidents.access import (
     AsAnalyst,
+    AsLead,
     AsViewer,
     IncidentAccess,
     active_membership,
 )
-from imladris.server.features.incidents.models import Incident
+from imladris.server.features.incidents.audit_masks import audit_mask
+from imladris.server.features.incidents.models import Incident, Membership, Role
 
 router = APIRouter(prefix="/incidents/{incident_code}/evidence", tags=["evidence"])
 
 MAX_PREVIEW_BYTES = 50 * 1024 * 1024
 MAX_PREVIEW_LINES = 1000
+PUBLIC_CUSTODY = {CustodyAction.COLLECTED, CustodyAction.REDACTION_CREATED}
 EvidencePath = Annotated[str, Path(pattern=r"^EV-\d+$")]
 
 
@@ -54,7 +61,81 @@ def _blobs(request: Request) -> BlobStore:
 Blobs = Annotated[BlobStore, Depends(_blobs)]
 
 
-def _out(session: Session, items: list[Evidence]) -> list[EvidenceOut]:
+def _named(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, dict[uuid.UUID, str]]:
+    named: dict[uuid.UUID, dict[uuid.UUID, str]] = {}
+    for evidence_id, principal_id, username in session.execute(
+        sa.select(EvidenceNamedMember.evidence_id, Principal.id, Principal.username)
+        .join(Principal, Principal.id == EvidenceNamedMember.principal_id)
+        .where(EvidenceNamedMember.evidence_id.in_(ids), EvidenceNamedMember.deleted_at.is_(None))
+        .order_by(Principal.username)
+    ):
+        named.setdefault(evidence_id, {})[principal_id] = username
+    return named
+
+
+def _leads(session: Session, incident: Incident) -> list[str]:
+    return list(
+        session.scalars(
+            sa.select(Principal.username)
+            .join(Membership, Membership.principal_id == Principal.id)
+            .where(
+                Membership.incident_id == incident.id,
+                Membership.role == Role.LEAD,
+                Membership.deleted_at.is_(None),
+            )
+            .order_by(Principal.username)
+        )
+    )
+
+
+def _may_see_content(session: Session, access: IncidentAccess, evidence: Evidence) -> bool:
+    named = _named(session, [evidence.id]).get(evidence.id)
+    return named is None or access.principal.id in named
+
+
+def _require_content(session: Session, access: IncidentAccess, evidence: Evidence) -> None:
+    if not _may_see_content(session, access, evidence):
+        raise HTTPException(403, "Restricted Evidence: only named members may see its content")
+
+
+def _hidden_audit(session: Session, access: IncidentAccess, entries: list[AuditEntry]) -> set[int]:
+    """Audit entries about Restricted Evidence (or its named list) that the caller may not read."""
+
+    def evidence_id(entry: AuditEntry) -> uuid.UUID:
+        if entry.entity_type == "evidence":
+            return entry.entity_id
+        snapshot = entry.after or entry.before or {}
+        return uuid.UUID(str(snapshot["evidence_id"]))
+
+    ids = [evidence_id(e) for e in entries]
+    named = _named(session, ids)
+    return {
+        e.id
+        for e, evidence in zip(entries, ids, strict=True)
+        if evidence in named
+        and access.principal.id not in named[evidence]
+        and (e.entity_type == "evidence" or access.role is not Role.LEAD)
+    }
+
+
+_EVIDENCE_PUBLIC_FIELDS = (
+    "id",
+    "incident_id",
+    "code",
+    "sha256",
+    "size_bytes",
+    "collected_at",
+    "collected_by",
+    "created_at",
+    "created_by",
+    "deleted_at",
+    "deleted_by",
+)
+audit_mask("evidence", _hidden_audit, _EVIDENCE_PUBLIC_FIELDS)
+audit_mask("evidence_named_member", _hidden_audit)
+
+
+def _out(session: Session, access: IncidentAccess, items: list[Evidence]) -> list[EvidenceView]:
     ids = [e.id for e in items]
     names = {
         pid: name
@@ -73,6 +154,14 @@ def _out(session: Session, items: list[Evidence]) -> list[EvidenceOut]:
     ):
         if old_id is not None:
             replaced_by.setdefault(old_id, []).append(code)
+    copies: dict[uuid.UUID, list[str]] = {}
+    for original_id, code in session.execute(
+        sa.select(older.redacted_from_id, older.code)
+        .where(older.redacted_from_id.in_(ids), older.deleted_at.is_(None))
+        .order_by(older.code)
+    ):
+        if original_id is not None:
+            copies.setdefault(original_id, []).append(code)
     custody = dict(
         session.execute(
             sa.select(CustodyEntry.evidence_id, sa.func.count())
@@ -80,36 +169,56 @@ def _out(session: Session, items: list[Evidence]) -> list[EvidenceOut]:
             .group_by(CustodyEntry.evidence_id)
         ).all()
     )
+    linked = {e.supersedes_id for e in items if e.supersedes_id} | {
+        e.redacted_from_id for e in items if e.redacted_from_id
+    }
     codes = dict(
-        session.execute(
-            sa.select(Evidence.id, Evidence.code).where(
-                Evidence.id.in_({e.supersedes_id for e in items if e.supersedes_id})
-            )
-        ).all()
+        session.execute(sa.select(Evidence.id, Evidence.code).where(Evidence.id.in_(linked))).all()
     )
-    return [
-        EvidenceOut(
-            code=e.code,
-            title=e.title,
-            type=e.type,
-            description=e.description,
-            filename=e.filename,
-            sha256=e.sha256,
-            size_bytes=e.size_bytes,
-            storage=e.storage,
-            external_location=e.external_location,
-            source_system=e.source_system,
-            collection_method=e.collection_method,
-            collected_at=e.collected_at,
-            collected_by=names[e.collected_by],
-            saved_by=names[e.created_by],
-            saved_at=e.created_at,
-            supersedes=codes[e.supersedes_id] if e.supersedes_id else None,
-            superseded_by=replaced_by.get(e.id, []),
-            custody_entries=custody.get(e.id, 0),
+    named = _named(session, ids)
+    leads = _leads(session, access.incident) if named else []
+    out: list[EvidenceView] = []
+    for e in items:
+        shared = {
+            "code": e.code,
+            "sha256": e.sha256,
+            "size_bytes": e.size_bytes,
+            "collected_at": e.collected_at,
+            "collected_by": names[e.collected_by],
+            "supersedes": codes[e.supersedes_id] if e.supersedes_id else None,
+            "superseded_by": replaced_by.get(e.id, []),
+            "redacted_from": codes[e.redacted_from_id] if e.redacted_from_id else None,
+            "redacted_copies": copies.get(e.id, []),
+            "custody_entries": custody.get(e.id, 0),
+        }
+        who = named.get(e.id, {})
+        if e.id in named and access.principal.id not in who:
+            out.append(
+                RestrictedEvidenceOut(
+                    **shared,
+                    leads=leads,
+                    named_members=list(who.values()) if access.role is Role.LEAD else [],
+                )
+            )
+            continue
+        out.append(
+            EvidenceOut(
+                **shared,
+                title=e.title,
+                type=e.type,
+                description=e.description,
+                filename=e.filename,
+                storage=e.storage,
+                external_location=e.external_location,
+                source_system=e.source_system,
+                collection_method=e.collection_method,
+                saved_by=names[e.created_by],
+                saved_at=e.created_at,
+                restricted=e.id in named,
+                named_members=list(who.values()),
+            )
         )
-        for e in items
-    ]
+    return out
 
 
 def _find(session: Session, incident: Incident, code: str) -> Evidence:
@@ -179,10 +288,16 @@ def _save(
     size_bytes: int,
     external_location: str | None,
     hash_verified: bool,
+    redacted_from: Evidence | None = None,
 ) -> Evidence:
     collector = _collector(session, access, meta.collected_by)
     if active_membership(session, access.incident, collector) is None:
         raise HTTPException(422, f"{collector.username} is not a member of this Incident")
+    named = (
+        _members_named(session, access.incident, meta.restricted_to, access.principal, collector)
+        if meta.restricted_to
+        else []
+    )
     evidence = Evidence(
         incident_id=access.incident.id,
         code=next_code(session, "EV", incident_id=access.incident.id),
@@ -199,9 +314,16 @@ def _save(
         collected_at=meta.collected_at,
         collected_by=collector.id,
         supersedes_id=_supersedes(session, access.incident, meta.supersedes),
+        redacted_from_id=redacted_from.id if redacted_from else None,
     )
     session.add(evidence)
     session.flush()
+    for principal in named:
+        session.add(
+            EvidenceNamedMember(
+                incident_id=access.incident.id, evidence_id=evidence.id, principal_id=principal.id
+            )
+        )
     where = f" from {meta.source_system}" if meta.source_system else ""
     held = f" Held at {external_location}." if external_location else ""
     _log(
@@ -213,6 +335,19 @@ def _save(
         hash_verified=hash_verified,
     )
     return evidence
+
+
+def _members_named(
+    session: Session, incident: Incident, usernames: list[str], *always: Principal
+) -> list[Principal]:
+    """The named members: the given usernames plus `always`, each an active Incident member."""
+    people: dict[uuid.UUID, Principal] = {p.id: p for p in always}
+    for username in usernames:
+        principal = session.scalar(sa.select(Principal).where(Principal.username == username))
+        if principal is None or active_membership(session, incident, principal) is None:
+            raise HTTPException(422, f"{username} is not a member of this Incident")
+        people[principal.id] = principal
+    return list(people.values())
 
 
 def _clean_filename(raw: str | None) -> str | None:
@@ -231,6 +366,7 @@ def _meta_form(
     collection_method: Annotated[str, Form()] = "",
     collected_by: Annotated[str | None, Form()] = None,
     supersedes: Annotated[EvidenceCode | None, Form()] = None,
+    restricted_to: Annotated[list[str] | None, Form()] = None,
 ) -> EvidenceMeta:
     return EvidenceMeta(
         title=title,
@@ -241,6 +377,7 @@ def _meta_form(
         collected_at=collected_at,
         collected_by=collected_by or None,
         supersedes=supersedes or None,
+        restricted_to=restricted_to or [],
     )
 
 
@@ -250,7 +387,7 @@ def list_evidence(
     session: DbSession,
     type: Annotated[EvidenceType | None, Query()] = None,
     collected_by: Annotated[str | None, Query()] = None,
-) -> list[EvidenceOut]:
+) -> list[EvidenceView]:
     """Evidence in the Incident, newest code first."""
     query = sa.select(Evidence).where(
         Evidence.incident_id == access.incident.id, Evidence.deleted_at.is_(None)
@@ -262,7 +399,7 @@ def list_evidence(
             Principal.username == collected_by
         )
     items = list(session.scalars(query.order_by(Evidence.created_at.desc(), Evidence.code.desc())))
-    return _out(session, items)
+    return _out(session, access, items)
 
 
 @router.post("", status_code=201)
@@ -279,13 +416,29 @@ def upload_evidence(
             description="SHA-256 the client computed; rejected if it does not match the bytes",
         ),
     ] = None,
-) -> EvidenceOut:
+) -> EvidenceView:
     """Upload a file. Bytes are stored by SHA-256, so identical content is held once."""
+    evidence = _store_upload(session, access, blobs, meta, file, sha256)
+    session.commit()
+    return _out(session, access, [evidence])[0]
+
+
+def _store_upload(
+    session: Session,
+    access: IncidentAccess,
+    blobs: BlobStore,
+    meta: EvidenceMeta,
+    file: UploadFile,
+    sha256: str | None,
+    redacted_from: Evidence | None = None,
+) -> Evidence:
     digest, size = hash_stream(file.file)
     if sha256 is not None and sha256.lower() != digest:
         raise HTTPException(422, "sha256 does not match the uploaded bytes")
+    if redacted_from is not None and digest == redacted_from.sha256:
+        raise HTTPException(422, "The redacted copy is identical to the original")
     blobs.put(file.file, digest)
-    evidence = _save(
+    return _save(
         session,
         access,
         meta,
@@ -294,13 +447,43 @@ def upload_evidence(
         size_bytes=size,
         external_location=None,
         hash_verified=sha256 is not None,
+        redacted_from=redacted_from,
+    )
+
+
+@router.post("/{evidence_code}/redactions", status_code=201)
+def create_redaction(
+    evidence_code: EvidencePath,
+    access: AsAnalyst,
+    session: DbSession,
+    blobs: Blobs,
+    meta: Annotated[EvidenceMeta, Depends(_meta_form)],
+    file: Annotated[UploadFile, File()],
+) -> EvidenceView:
+    """Upload a copy with sensitive content removed as a new item, linked `redacted_from`.
+
+    The original is not changed; its Chain of Custody gains a `redaction_created` entry. Only
+    someone who may see the original's content can do this. The copy is not restricted unless
+    `restricted_to` says so.
+    """
+    original = _find(session, access.incident, evidence_code)
+    _require_content(session, access, original)
+    copy = _store_upload(session, access, blobs, meta, file, None, redacted_from=original)
+    _log(
+        session,
+        original,
+        access.principal,
+        CustodyAction.REDACTION_CREATED,
+        f"Produced {copy.code}.",
     )
     session.commit()
-    return _out(session, [evidence])[0]
+    return _out(session, access, [copy])[0]
 
 
 @router.post("/register", status_code=201)
-def register_evidence(body: EvidenceRegister, access: AsAnalyst, session: DbSession) -> EvidenceOut:
+def register_evidence(
+    body: EvidenceRegister, access: AsAnalyst, session: DbSession
+) -> EvidenceView:
     """Record a large item by hash and external location without uploading it."""
     evidence = _save(
         session,
@@ -313,12 +496,67 @@ def register_evidence(body: EvidenceRegister, access: AsAnalyst, session: DbSess
         hash_verified=False,
     )
     session.commit()
-    return _out(session, [evidence])[0]
+    return _out(session, access, [evidence])[0]
 
 
 @router.get("/{evidence_code}")
-def get_evidence(evidence_code: EvidencePath, access: AsViewer, session: DbSession) -> EvidenceOut:
-    return _out(session, [_find(session, access.incident, evidence_code)])[0]
+def get_evidence(evidence_code: EvidencePath, access: AsViewer, session: DbSession) -> EvidenceView:
+    return _out(session, access, [_find(session, access.incident, evidence_code)])[0]
+
+
+def _set_named(
+    session: Session, access: IncidentAccess, evidence: Evidence, usernames: list[str]
+) -> None:
+    wanted = {p.id: p for p in _members_named(session, access.incident, usernames)}
+    current = session.scalars(
+        sa.select(EvidenceNamedMember).where(
+            EvidenceNamedMember.evidence_id == evidence.id,
+            EvidenceNamedMember.deleted_at.is_(None),
+        )
+    ).all()
+    for row in current:
+        if row.principal_id in wanted:
+            del wanted[row.principal_id]
+        else:
+            row.soft_delete()
+    for principal in wanted.values():
+        session.add(
+            EvidenceNamedMember(
+                incident_id=access.incident.id, evidence_id=evidence.id, principal_id=principal.id
+            )
+        )
+
+
+@router.put("/{evidence_code}/restriction")
+def restrict_evidence(
+    evidence_code: EvidencePath, body: Restriction, access: AsLead, session: DbSession
+) -> EvidenceView:
+    """Restrict the content to exactly these named members. Lead only; replaces any earlier list.
+
+    Other members still see that the item exists and its hash. The Evidence row itself is not
+    changed; the change is recorded in the audit log.
+    """
+    evidence = _find(session, access.incident, evidence_code)
+    _set_named(session, access, evidence, body.named_members)
+    session.commit()
+    return _out(session, access, [evidence])[0]
+
+
+@router.delete("/{evidence_code}/restriction")
+def lift_restriction(
+    evidence_code: EvidencePath, access: AsLead, session: DbSession
+) -> EvidenceView:
+    """Make the content visible to every member again. Lead only."""
+    evidence = _find(session, access.incident, evidence_code)
+    for row in session.scalars(
+        sa.select(EvidenceNamedMember).where(
+            EvidenceNamedMember.evidence_id == evidence.id,
+            EvidenceNamedMember.deleted_at.is_(None),
+        )
+    ):
+        row.soft_delete()
+    session.commit()
+    return _out(session, access, [evidence])[0]
 
 
 def _stored(evidence: Evidence) -> None:
@@ -355,6 +593,7 @@ def download_evidence(
 ) -> StreamingResponse:
     """Download the original bytes. Appends an `accessed` entry to the Chain of Custody."""
     evidence = _find(session, access.incident, evidence_code)
+    _require_content(session, access, evidence)
     _stored(evidence)
     stream = _open(blobs, evidence)
     _log(session, evidence, access.principal, CustodyAction.ACCESSED, "Downloaded the content.")
@@ -407,6 +646,7 @@ def preview_evidence(
 ) -> Preview:
     """Text lines of the content. Appends an `accessed` entry to the Chain of Custody."""
     evidence = _find(session, access.incident, evidence_code)
+    _require_content(session, access, evidence)
     _stored(evidence)
     if evidence.size_bytes > MAX_PREVIEW_BYTES:
         raise HTTPException(413, "Too large to preview; download it instead")
@@ -423,8 +663,13 @@ def preview_evidence(
 def list_custody(
     evidence_code: EvidencePath, access: AsViewer, session: DbSession
 ) -> list[CustodyEntryOut]:
-    """The Chain of Custody, oldest first. Append-only."""
+    """The Chain of Custody, oldest first. Append-only.
+
+    Members who are not named on Restricted Evidence see only `collected` and
+    `redaction_created` entries; `number` keeps its true position, so gaps show.
+    """
     evidence = _find(session, access.incident, evidence_code)
+    visible = _may_see_content(session, access, evidence)
     rows = session.execute(
         sa.select(CustodyEntry, Principal.username)
         .join(Principal, Principal.id == CustodyEntry.by_id)
@@ -441,6 +686,7 @@ def list_custody(
             hash_verified=entry.hash_verified,
         )
         for n, (entry, by) in enumerate(rows, start=1)
+        if visible or entry.action in PUBLIC_CUSTODY
     ]
 
 
@@ -452,6 +698,7 @@ def record_custody(
     if body.action not in {CustodyAction.TRANSFERRED, CustodyAction.EXPORTED}:
         raise HTTPException(422, "Only transferred and exported are recorded by hand")
     evidence = _find(session, access.incident, evidence_code)
+    _require_content(session, access, evidence)
     if body.sha256 is not None and body.sha256 != evidence.sha256:
         raise HTTPException(422, "sha256 does not match this Evidence; nothing recorded")
     _log(
@@ -472,6 +719,7 @@ def verify_evidence(
 ) -> Verification:
     """Re-hash the stored bytes and compare with the recorded SHA-256; appends a custody entry."""
     evidence = _find(session, access.incident, evidence_code)
+    _require_content(session, access, evidence)
     _stored(evidence)
     digest = hashlib.sha256()
     for chunk in _content(blobs, evidence):

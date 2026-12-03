@@ -2,7 +2,16 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../../app/http";
-import { evidence, fakeApi, type Handler, incident, renderAt, reply } from "../../test/harness";
+import {
+  evidence,
+  fakeApi,
+  type Handler,
+  incident,
+  member,
+  renderAt,
+  reply,
+  restrictedEvidence,
+} from "../../test/harness";
 
 const CUSTODY: Schemas["CustodyEntryOut"][] = [
   {
@@ -192,5 +201,155 @@ describe("SCR-EV-DETAIL Evidence detail", () => {
     renderAt("/incidents/INC-0031/evidence/EV-014");
 
     expect(await screen.findByText("Evidence not found")).toBeVisible();
+  });
+});
+
+const HIDDEN_CUSTODY: Schemas["CustodyEntryOut"][] = [
+  {
+    number: 1,
+    occurred_at: "2026-11-30T14:30:00Z",
+    action: "collected",
+    by: "j.okafor",
+    detail: "Collected.",
+    hash_verified: true,
+  },
+  {
+    number: 2,
+    occurred_at: "2026-11-30T15:48:00Z",
+    action: "redaction_created",
+    by: "j.okafor",
+    detail: "Produced EV-028.",
+    hash_verified: false,
+  },
+];
+
+describe("SCR-EV-RESTRICTED Restricted Evidence you are not named on", () => {
+  function serveRestricted(item = restrictedEvidence({ redacted_copies: ["EV-028"] })) {
+    return fakeApi({
+      "GET /incidents": () => [incident({ your_role: "analyst" })],
+      "GET /incidents/INC-0031": () => incident({ your_role: "analyst" }),
+      "GET /incidents/INC-0031/evidence/EV-027": () => item,
+      "GET /incidents/INC-0031/evidence/EV-027/custody": () => HIDDEN_CUSTODY,
+    });
+  }
+
+  it("says the content is hidden, keeps the hash visible and asks you to contact a Lead", async () => {
+    const api = serveRestricted();
+    renderAt("/incidents/INC-0031/evidence/EV-027");
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "EV-027 Restricted Evidence",
+    );
+    expect(
+      screen.getByRole("heading", { name: "Content hidden: you are not a named member" }),
+    ).toBeVisible();
+    expect(screen.getByText(/To request access, ask a Lead:/)).toHaveTextContent("j.okafor");
+    const download = screen.getByRole("button", { name: "Download" });
+    expect(download).toBeDisabled();
+
+    const meta = screen.getByRole("complementary", { name: "Metadata" });
+    expect(meta).toHaveTextContent(
+      "5b8e21f4c07a93d61e4b7a02d88f3c15a6290e7b43d1c5f892ab06e37fc90d4e",
+    );
+    expect(within(meta).getByText("Hash is public to members.")).toBeVisible();
+    expect(api.calls.some((c) => c.path.endsWith("/preview"))).toBe(false);
+    expect(api.calls.some((c) => c.path.endsWith("/content"))).toBe(false);
+  });
+
+  it("offers the redacted copy", async () => {
+    serveRestricted();
+    renderAt("/incidents/INC-0031/evidence/EV-027");
+
+    const open = await screen.findByRole("link", { name: "Open EV-028" });
+    expect(open).toHaveAttribute("href", "/incidents/INC-0031/evidence/EV-028");
+    expect(screen.getByText(/is the redacted copy of this item/)).toBeVisible();
+  });
+
+  it("shows the visible custody entries and a gap row for the hidden ones", async () => {
+    serveRestricted();
+    renderAt("/incidents/INC-0031/evidence/EV-027");
+
+    const table = await screen.findByRole("table", { name: /Chain of Custody/ });
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(4);
+    expect(rows[1]).toHaveTextContent("collected");
+    expect(rows[2]).toHaveTextContent("redaction created");
+    expect(rows[2]).toHaveTextContent("Produced EV-028.");
+    expect(rows[3]).toHaveTextContent("3 to 4");
+    expect(rows[3]).toHaveTextContent("2 entries visible to named members only");
+  });
+});
+
+describe("SCR-EV-DETAIL Restricted controls", () => {
+  const MEMBERS = [
+    member({ username: "j.okafor", role: "lead" }),
+    member({ username: "m.arden", role: "analyst" }),
+    member({ username: "r.lindqvist", role: "viewer" }),
+  ];
+
+  it("lets a named analyst Create Redaction and hides it from a Viewer", async () => {
+    serve("analyst");
+    renderAt("/incidents/INC-0031/evidence/EV-014");
+    expect(await screen.findByRole("link", { name: "Create Redaction" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/evidence/EV-014/redact",
+    );
+  });
+
+  it("does not offer Create Redaction to a Viewer", async () => {
+    serve("viewer");
+    renderAt("/incidents/INC-0031/evidence/EV-014");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("link", { name: "Create Redaction" })).toBeNull();
+  });
+
+  it("shows a Restricted mark and the named members on restricted full-view Evidence", async () => {
+    serve("analyst", {}, evidence({ restricted: true, named_members: ["j.okafor", "m.arden"] }));
+    renderAt("/incidents/INC-0031/evidence/EV-014");
+
+    const access = (await screen.findByText("Access")).nextElementSibling;
+    expect(access).toHaveTextContent("Restricted");
+    expect(screen.getByText(/Named members: j.okafor, m.arden/)).toBeVisible();
+  });
+
+  it("lets a Lead restrict the content to chosen members", async () => {
+    const api = serve("lead", {
+      "GET /incidents/INC-0031/members": () => MEMBERS,
+      "PUT /incidents/INC-0031/evidence/EV-014/restriction": () =>
+        evidence({ restricted: true, named_members: ["j.okafor", "m.arden"] }),
+    });
+    renderAt("/incidents/INC-0031/evidence/EV-014");
+
+    const group = await screen.findByRole("group", { name: "Named members" });
+    await userEvent.click(within(group).getByRole("checkbox", { name: "m.arden" }));
+    await userEvent.click(screen.getByRole("button", { name: "Restrict to named members" }));
+
+    await vi.waitFor(() => expect(api.calls.some((c) => c.method === "PUT")).toBe(true));
+    expect(api.calls.find((c) => c.method === "PUT")?.body).toEqual({
+      named_members: ["j.okafor", "m.arden"],
+    });
+  });
+
+  it("lets a Lead lift a restriction", async () => {
+    const api = serve(
+      "lead",
+      {
+        "GET /incidents/INC-0031/members": () => MEMBERS,
+        "DELETE /incidents/INC-0031/evidence/EV-014/restriction": () => evidence(),
+      },
+      evidence({ restricted: true, named_members: ["j.okafor"] }),
+    );
+    renderAt("/incidents/INC-0031/evidence/EV-014");
+
+    await userEvent.click(await screen.findByRole("button", { name: "Lift restriction" }));
+
+    await vi.waitFor(() => expect(api.calls.some((c) => c.method === "DELETE")).toBe(true));
+  });
+
+  it("gives an Analyst no access controls", async () => {
+    serve("analyst");
+    renderAt("/incidents/INC-0031/evidence/EV-014");
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("group", { name: "Named members" })).toBeNull();
   });
 });

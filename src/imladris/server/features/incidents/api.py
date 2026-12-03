@@ -9,6 +9,7 @@ from imladris.server.audit import AuditEntry
 from imladris.server.auth import CurrentPrincipal, DbSession, Principal, PrincipalKind
 from imladris.server.codes import next_code
 from imladris.server.features.incidents.access import AsLead, AsViewer
+from imladris.server.features.incidents.audit_masks import apply_masks, masked
 from imladris.server.features.incidents.counters import count_all, incident_counter
 from imladris.server.features.incidents.models import Incident, Membership, Role
 from imladris.server.features.incidents.schemas import (
@@ -207,21 +208,24 @@ def remove_member(username: str, access: AsLead, session: DbSession) -> Response
 @router.get("/{incident_code}/audit")
 def list_audit(access: AsViewer, session: DbSession, limit: int = 200) -> list[AuditEntryOut]:
     """The Incident's audit log, newest first."""
-    rows = session.execute(
-        sa.select(AuditEntry, Principal.username)
-        .join(Principal, Principal.id == AuditEntry.author_id)
-        .where(AuditEntry.incident_id == access.incident.id)
-        .order_by(AuditEntry.id.desc())
-        .limit(min(limit, 1000))
+    rows = list(
+        session.execute(
+            sa.select(AuditEntry, Principal.username)
+            .join(Principal, Principal.id == AuditEntry.author_id)
+            .where(AuditEntry.incident_id == access.incident.id)
+            .order_by(AuditEntry.id.desc())
+            .limit(min(limit, 1000))
+        )
     )
+    cut = apply_masks(session, access, [e for e, _ in rows])
     return [
         AuditEntryOut(
             occurred_at=e.occurred_at,
             author=author,
             entity_type=e.entity_type,
             action=e.action,
-            before=e.before,
-            after=e.after,
+            before=masked(e.before, cut[e.id].keep) if e.id in cut else e.before,
+            after=masked(e.after, cut[e.id].keep) if e.id in cut else e.after,
         )
         for e, author in rows
     ]
