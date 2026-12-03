@@ -76,11 +76,16 @@ function Paper(props: { report: ReportOut }) {
   const { report } = props;
   const paper = useRef<HTMLElement>(null);
   const [pages, setPages] = useState(1);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the report changes
   useLayoutEffect(() => {
-    const height = paper.current?.scrollHeight ?? 0;
-    setPages(Math.max(1, Math.ceil(height / A4_HEIGHT_PX)));
-  }, [report]);
+    const el = paper.current;
+    if (!el) return;
+    const measure = () => setPages(Math.max(1, Math.ceil(el.scrollHeight / A4_HEIGHT_PX)));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   const label = report.version.label;
   return (
     <article
