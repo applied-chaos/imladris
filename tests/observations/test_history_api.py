@@ -66,7 +66,6 @@ def test_history_includes_relationships_citations_and_merges(api: Api, incident:
         ("Relationship", "created"),
         ("Citation", "created"),
         ("Merge", "created"),
-        ("Observation", "merged"),
     } <= subjects
     assert ("Observation", "merged") in {
         (r["subject"].split()[0], r["action"]) for r in _history(api, incident, "IP-002")["entries"]

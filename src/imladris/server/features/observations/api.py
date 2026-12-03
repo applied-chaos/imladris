@@ -20,6 +20,7 @@ from imladris.server.features.citations.service import (
 from imladris.server.features.imports.service import source_imports
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer
 from imladris.server.features.incidents.models import Incident
+from imladris.server.features.observations.history import HistoryOut, observation_history
 from imladris.server.features.observations.lookup import (
     ensure_key_free,
     find_observation,
@@ -533,6 +534,20 @@ def _merge_records(session: Session, items: list[ObservationMerge]) -> list[Merg
         )
         for m in items
     ]
+
+
+@router.get("/observations/{code}/history")
+def history(
+    code: ObservationPath,
+    access: AsViewer,
+    session: DbSession,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    cursor: Annotated[int | None, Query(ge=1, description="`next_cursor` of the last page")] = None,
+) -> HistoryOut:
+    """Audit log rows for this Observation and the Relationships, Citations, Merges and Reviews
+    that touch it, newest first."""
+    observation = find_observation(session, access.incident, code, tombstones=True)
+    return observation_history(session, access, observation, limit=limit, cursor=cursor)
 
 
 @router.get("/observations/{code}/merge-preview")
