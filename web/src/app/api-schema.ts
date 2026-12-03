@@ -170,6 +170,8 @@ export interface paths {
         /**
          * Issue Token
          * @description Issue a bearer token for an Agent. The token is returned once and cannot be read again.
+         *
+         *     Any human Analyst or Lead may issue one, for Incidents where they are at least an Analyst.
          */
         post: operations["issue_token_api_incidents__incident_code__agent_tokens_post"];
         delete?: never;
@@ -191,6 +193,8 @@ export interface paths {
         /**
          * Revoke Token
          * @description Withdraw the token from this Incident; when no Incident remains it is revoked outright.
+         *
+         *     A Lead can withdraw any token; an Analyst only tokens they issued.
          */
         delete: operations["revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete"];
         options?: never;
@@ -448,8 +452,8 @@ export interface paths {
          * List Custody
          * @description The Chain of Custody, oldest first. Append-only.
          *
-         *     Members who are not named on Restricted Evidence see only `collected` and
-         *     `redaction_created` entries; `number` keeps its true position, so gaps show.
+         *     Members who are not named on Restricted Evidence see only `collected`, `redaction_created`
+         *     and `restriction_changed` entries; `number` keeps its true position, so gaps show.
          */
         get: operations["list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get"];
         put?: never;
@@ -520,14 +524,15 @@ export interface paths {
          * Restrict Evidence
          * @description Restrict the content to exactly these named members. Lead only; replaces any earlier list.
          *
-         *     Other members still see that the item exists and its hash. The Evidence row itself is not
-         *     changed; the change is recorded in the audit log.
+         *     A Lead who is not named may add themselves (ADR 0009); every change is a `restriction_changed`
+         *     entry in the Chain of Custody that all members can see, without the names. Other members still
+         *     see that the item exists and its hash. The Evidence row itself is not changed.
          */
         put: operations["restrict_evidence_api_incidents__incident_code__evidence__evidence_code__restriction_put"];
         post?: never;
         /**
          * Lift Restriction
-         * @description Make the content visible to every member again. Lead only.
+         * @description Make the content visible to every member again. Lead only; recorded in the custody chain.
          */
         delete: operations["lift_restriction_api_incidents__incident_code__evidence__evidence_code__restriction_delete"];
         options?: never;
@@ -987,6 +992,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/observations/{code}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * History
+         * @description Audit log rows for this Observation and the Relationships, Citations, Merges and Reviews
+         *     that touch it, newest first.
+         */
+        get: operations["history_api_incidents__incident_code__observations__code__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/observations/{code}/merge": {
         parameters: {
             query?: never;
@@ -1288,8 +1314,9 @@ export interface paths {
         put?: never;
         /**
          * Approve
-         * @description Approve the Report as it stands. Approving unchanged content again changes nothing; a
-         *     change to the Findings, Timeline excerpt or footnotes starts the next draft.
+         * @description Approve the Report as it stands, also once the Incident is closed. Approving unchanged
+         *     content again changes nothing; a change to the Findings, Timeline excerpt or footnotes starts
+         *     the next draft.
          */
         post: operations["approve_api_incidents__incident_code__report_approve_post"];
         delete?: never;
@@ -1309,8 +1336,9 @@ export interface paths {
         put?: never;
         /**
          * Export Report
-         * @description Download the Report as Markdown or PDF. The export is recorded in the audit history with
-         *     the SHA-256 of the file, also sent as `X-Export-SHA256`.
+         * @description Download the Report as Markdown or PDF, or the whole Incident as an Import Bundle (JSON,
+         *     Lead only). The export is recorded in the audit history with the SHA-256 of the file, also
+         *     sent as `X-Export-SHA256`.
          */
         post: operations["export_report_api_incidents__incident_code__report_export_post"];
         delete?: never;
@@ -1391,6 +1419,8 @@ export interface paths {
         /**
          * Accept Claim
          * @description Accept a proposed claim, or reverse a rejection. Agents cannot review.
+         *
+         *     Refused with 409 if the claim is not Supported, as for bulk accept.
          */
         post: operations["accept_claim_api_incidents__incident_code__review__code__accept_post"];
         delete?: never;
@@ -1413,6 +1443,28 @@ export interface paths {
          * @description Reject a claim with a reason; Findings relying on it become Unsupported.
          */
         post: operations["reject_claim_api_incidents__incident_code__review__code__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Find records in this Incident by code, title or name, Evidence hash prefix, or Observation
+         *     value. Restricted Evidence matches by code only, and its title is withheld from members who
+         *     are not named.
+         */
+        get: operations["search_api_incidents__incident_code__search_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1676,6 +1728,8 @@ export interface paths {
         /**
          * Search Principals
          * @description Humans who have signed in, matched by username or name, for adding as members.
+         *
+         *     Humans only: Agent tokens cannot list people.
          */
         get: operations["search_principals_api_principals_get"];
         put?: never;
@@ -1894,10 +1948,7 @@ export interface components {
             collected_at: string;
             /** Collected By */
             collected_by?: string | null;
-            /**
-             * Collection Method
-             * @default
-             */
+            /** Collection Method */
             collection_method: string;
             /**
              * Description
@@ -1911,10 +1962,7 @@ export interface components {
             file: string;
             /** Restricted To */
             restricted_to?: string[] | null;
-            /**
-             * Source System
-             * @default
-             */
+            /** Source System */
             source_system: string;
             /** Supersedes */
             supersedes?: string | null;
@@ -1939,10 +1987,7 @@ export interface components {
             collected_at: string;
             /** Collected By */
             collected_by?: string | null;
-            /**
-             * Collection Method
-             * @default
-             */
+            /** Collection Method */
             collection_method: string;
             /**
              * Description
@@ -1961,10 +2006,7 @@ export interface components {
              * @description SHA-256 the client computed; rejected if it does not match the bytes
              */
             sha256?: string | null;
-            /**
-             * Source System
-             * @default
-             */
+            /** Source System */
             source_system: string;
             /** Supersedes */
             supersedes?: string | null;
@@ -2000,6 +2042,11 @@ export interface components {
              * @default
              */
             locator: string;
+            /**
+             * Sha256
+             * @description SHA-256 of the Evidence bytes. When given, the Evidence is found by hash and the code only breaks a tie; no match refuses the Citation.
+             */
+            sha256?: string | null;
             /** @default supports */
             stance: components["schemas"]["Stance"];
         };
@@ -2177,7 +2224,7 @@ export interface components {
         };
         /**
          * ClaimType
-         * @description Kinds of record that can cite Evidence; later features add members and widen the CHECK.
+         * @description Kinds of record that can cite Evidence; the registry in `claims.py` covers every member.
          * @enum {string}
          */
         ClaimType: "relationship" | "event" | "clock_skew" | "finding" | "observation" | "verdict" | "reference_link";
@@ -2239,7 +2286,7 @@ export interface components {
          * CustodyAction
          * @enum {string}
          */
-        CustodyAction: "collected" | "accessed" | "transferred" | "exported" | "verified" | "redaction_created";
+        CustodyAction: "collected" | "accessed" | "transferred" | "exported" | "verified" | "redaction_created" | "restriction_changed";
         /** CustodyEntryOut */
         CustodyEntryOut: {
             action: components["schemas"]["CustodyAction"];
@@ -2392,6 +2439,11 @@ export interface components {
             observations: components["schemas"]["ObservationRef"][];
             /** Original Timestamp */
             original_timestamp: string;
+            /**
+             * Other Skew Hosts
+             * @description Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied
+             */
+            other_skew_hosts: string[];
             precision: components["schemas"]["Precision"];
             /**
              * Recorded At
@@ -2499,6 +2551,11 @@ export interface components {
             observations: components["schemas"]["ObservationRef"][];
             /** Original Timestamp */
             original_timestamp: string;
+            /**
+             * Other Skew Hosts
+             * @description Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied
+             */
+            other_skew_hosts: string[];
             precision: components["schemas"]["Precision"];
             /**
              * Recorded At
@@ -2642,7 +2699,6 @@ export interface components {
             /**
              * Collection Method
              * @description How it was collected
-             * @default
              */
             collection_method: string;
             /**
@@ -2666,7 +2722,6 @@ export interface components {
             /**
              * Source System
              * @description Where it was taken from
-             * @default
              */
             source_system: string;
             /**
@@ -2850,6 +2905,11 @@ export interface components {
              * @default
              */
             locator: string;
+            /**
+             * Sha256
+             * @description SHA-256 of the Evidence when the target is Evidence
+             */
+            sha256?: string | null;
             /** @default supports */
             stance: components["schemas"]["Stance"];
             /**
@@ -3158,6 +3218,15 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** HistoryChange */
+        HistoryChange: {
+            /** After */
+            after: string;
+            /** Before */
+            before: string;
+            /** Field */
+            field: string;
+        };
         /** HistoryEntry */
         HistoryEntry: {
             /** Action */
@@ -3172,6 +3241,30 @@ export interface components {
              */
             occurred_at: string;
         };
+        /** HistoryEntryOut */
+        HistoryEntryOut: {
+            /**
+             * Action
+             * @description created, edited, merged, unmerged, moved, reversed ...
+             */
+            action: string;
+            /** Author */
+            author: string;
+            /** Changes */
+            changes: components["schemas"]["HistoryChange"][];
+            /**
+             * Id
+             * @description Audit log id; stable, so usable as a key
+             */
+            id: number;
+            /** Occurred At */
+            occurred_at: string;
+            /**
+             * Subject
+             * @description What changed, e.g. `Observation HO-001`
+             */
+            subject: string;
+        };
         /** HistoryOut */
         HistoryOut: {
             /**
@@ -3184,6 +3277,11 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * HitKind
+         * @enum {string}
+         */
+        HitKind: "observation" | "relationship" | "event" | "finding" | "verdict" | "evidence" | "import";
         /** HostAttrs */
         HostAttrs: {
             /** First Seen */
@@ -3585,9 +3683,21 @@ export interface components {
             added_by: string;
             /** Display Name */
             display_name: string;
+            /**
+             * Restricted Evidence
+             * @default []
+             */
+            restricted_evidence: string[];
             role: components["schemas"]["Role"];
             /** Username */
             username: string;
+        };
+        /** MergeCollisionOut */
+        MergeCollisionOut: {
+            /** Absorbed */
+            absorbed: string;
+            /** Survivor */
+            survivor: string;
         };
         /** MergeFieldOut */
         MergeFieldOut: {
@@ -3622,6 +3732,12 @@ export interface components {
         };
         /** MergeMoveOut */
         MergeMoveOut: {
+            /**
+             * Collisions
+             * @description Records that already exist on the survivor and merge into it
+             * @default []
+             */
+            collisions: components["schemas"]["MergeCollisionOut"][];
             /** Count */
             count: number;
             /** Label */
@@ -3738,6 +3854,18 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** ObservationHistoryOut */
+        ObservationHistoryOut: {
+            /** Entries */
+            entries: components["schemas"]["HistoryEntryOut"][];
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page
+             */
+            next_cursor: number | null;
+            /** Total */
+            total: number;
         };
         /** ObservationOut */
         ObservationOut: {
@@ -3873,6 +4001,14 @@ export interface components {
             start: number;
             /** Total Lines */
             total_lines: number;
+        };
+        /** PrincipalHitOut */
+        PrincipalHitOut: {
+            /** Display Name */
+            display_name: string;
+            kind: components["schemas"]["PrincipalKind"];
+            /** Username */
+            username: string;
         };
         /**
          * PrincipalKind
@@ -4034,7 +4170,7 @@ export interface components {
          * RecordType
          * @enum {string}
          */
-        RecordType: "observation" | "relationship" | "event" | "finding" | "verdict";
+        RecordType: "observation" | "relationship" | "event" | "finding" | "verdict" | "clock_skew" | "reference_link";
         /**
          * RefAttributes
          * @description Per-kind facts; a field that does not apply to the item's kind is rejected.
@@ -4584,7 +4720,7 @@ export interface components {
         };
         /**
          * ReviewKind
-         * @description Kinds of claim that have a Review State; later features add members and widen the CHECK.
+         * @description Claim kinds with a Review State; each is also a `ClaimType` (a test pins this).
          * @enum {string}
          */
         ReviewKind: "finding" | "relationship" | "event" | "verdict" | "reference_link";
@@ -4650,6 +4786,21 @@ export interface components {
             saved_at: string;
             /** Saved By */
             saved_by: string;
+        };
+        /** SearchHit */
+        SearchHit: {
+            /** Code */
+            code: string;
+            kind: components["schemas"]["HitKind"];
+            /** Path */
+            path: string;
+            /** Title */
+            title: string | null;
+        };
+        /** SearchResults */
+        SearchResults: {
+            /** Hits */
+            hits: components["schemas"]["SearchHit"][];
         };
         /** ServiceAttrs */
         ServiceAttrs: {
@@ -7307,6 +7458,42 @@ export interface operations {
             };
         };
     };
+    history_api_incidents__incident_code__observations__code__history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                /** @description `next_cursor` of the last page */
+                cursor?: number | null;
+            };
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ObservationHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     merge_observation_api_incidents__incident_code__observations__code__merge_post: {
         parameters: {
             query?: never;
@@ -8113,6 +8300,39 @@ export interface operations {
             };
         };
     };
+    search_api_incidents__incident_code__search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_status_api_incidents__incident_code__status_get: {
         parameters: {
             query?: never;
@@ -8660,7 +8880,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PrincipalOut"][];
+                    "application/json": components["schemas"]["PrincipalHitOut"][];
                 };
             };
             /** @description Validation Error */

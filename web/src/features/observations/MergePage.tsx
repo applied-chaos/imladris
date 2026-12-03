@@ -22,12 +22,20 @@ type Resolution = "survivor" | "absorbed" | "both";
 type Step = 1 | 2 | 3;
 
 interface CitationDraft {
+  id: string;
   evidence: string;
   locator: string;
   excerpt: string;
 }
 
 const FREE_TEXT = new Set(["os", "product", "version"]);
+
+const blankDraft = (): CitationDraft => ({
+  id: crypto.randomUUID(),
+  evidence: "",
+  locator: "",
+  excerpt: "",
+});
 
 const label = (field: string) => {
   const text = field.replace(/_/g, " ");
@@ -66,6 +74,9 @@ function claims(detail: ObservationDetail) {
   return [...detail.outgoing, ...detail.incoming];
 }
 
+const citationCount = (detail: ObservationDetail) =>
+  claims(detail).reduce((n, r) => n + r.citations.length, 0) + detail.citations.length;
+
 function RelationshipList(props: { detail: ObservationDetail }) {
   const rels = claims(props.detail);
   if (rels.length === 0) return <span className="muted">none</span>;
@@ -98,7 +109,7 @@ function Steps(props: { step: Step; merged: boolean }) {
   ];
   return (
     <nav aria-label="Merge steps">
-      <ol className="steps">
+      <ol className="stepper">
         {items.map((s) => {
           const done = props.merged || s.n < props.step;
           const current = !props.merged && s.n === props.step;
@@ -169,6 +180,10 @@ function Compare(props: {
   const survivorVerdicts = useVerdictCount(incident.code, s);
   const absorbedVerdicts = useVerdictCount(incident.code, a);
   const conflicts = preview.fields.filter((f) => f.state === "conflict");
+  const options = (field: string): [Resolution, string][] => {
+    const both: [Resolution, string][] = FREE_TEXT.has(field) ? [["both", "Keep both"]] : [];
+    return [["survivor", `${s} value`], ["absorbed", `${a} value`], ...both];
+  };
   const survivorEvents = useLinkedEvents(props.incident, s);
   const absorbedEvents = useLinkedEvents(props.incident, a);
   return (
@@ -246,10 +261,8 @@ function Compare(props: {
           </tr>
           <tr>
             <th scope="row">Citations</th>
-            <td className="survives">
-              {claims(survivor).reduce((n, r) => n + r.citations.length, 0)}
-            </td>
-            <td>{claims(absorbed).reduce((n, r) => n + r.citations.length, 0)}</td>
+            <td className="survives">{citationCount(survivor)}</td>
+            <td>{citationCount(absorbed)}</td>
           </tr>
           <tr>
             <th scope="row">Verdicts</th>
@@ -283,13 +296,7 @@ function Compare(props: {
                   <td className="mono">{value(f.field, f.absorbed)}</td>
                   <td>
                     <div className="pick" role="radiogroup" aria-label={`Keep ${label(f.field)}`}>
-                      {(
-                        [
-                          ["survivor", `${s} value`],
-                          ["absorbed", `${a} value`],
-                          ...(FREE_TEXT.has(f.field) ? [["both", "Keep both"]] : []),
-                        ] as [Resolution, string][]
-                      ).map(([r, text]) => (
+                      {options(f.field).map(([r, text]) => (
                         <label key={r}>
                           <input
                             type="radio"
@@ -389,9 +396,7 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
   const merge = useMerge(incident.code, absorbedCode);
   const [step, setStep] = useState<Step>(1);
   const [picks, setPicks] = useState<Record<string, Resolution>>({});
-  const [drafts, setDrafts] = useState<CitationDraft[]>([
-    { evidence: "", locator: "", excerpt: "" },
-  ]);
+  const [drafts, setDrafts] = useState<CitationDraft[]>([blankDraft()]);
 
   const failure = preview.error ?? survivor.error ?? absorbed.error;
   if (failure) {
@@ -413,11 +418,10 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
   }
 
   const { data: p } = preview;
-  const resolved = Object.fromEntries(
-    p.fields
-      .filter((f) => f.state === "conflict")
-      .map((f) => [f.field, picks[f.field] ?? "survivor"]),
-  );
+  const resolved: Record<string, Resolution> = {};
+  for (const f of p.fields) {
+    if (f.state === "conflict") resolved[f.field] = picks[f.field] ?? "survivor";
+  }
   const evidence = evidenceList.flatMap((e) =>
     e.view === "full" ? [{ code: e.code, title: e.title, sha256: e.sha256 }] : [],
   );
@@ -438,7 +442,12 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
     merge.mutate({
       into: survivorCode,
       resolutions: resolved,
-      citations: filled.map((d) => ({ ...d, stance: "supports" as const })),
+      citations: filled.map((d) => ({
+        evidence: d.evidence,
+        locator: d.locator,
+        excerpt: d.excerpt,
+        stance: "supports" as const,
+      })),
     });
   }
 
@@ -474,6 +483,18 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
           </span>
         </li>
       </ul>
+      {p.moves.flatMap((m) => m.collisions).length > 0 && (
+        <p className="hint">
+          {p.moves
+            .flatMap((m) => m.collisions)
+            .map(
+              (c) =>
+                `${c.absorbed} already exists on ${survivorCode} as ${c.survivor} and merges into it`,
+            )
+            .join("; ")}
+          .
+        </p>
+      )}
       {p.proposed.length > 0 && (
         <div className="callout callout--proposed">
           <Icon name="proposed" style={{ color: "var(--proposed)" }} />
@@ -580,7 +601,7 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
             preview={p}
             survivor={survivor.data}
             absorbed={absorbed.data}
-            picks={resolved as Record<string, Resolution>}
+            picks={resolved}
             pick={(field, r) => setPicks({ ...picks, [field]: r })}
           />
           {step === 2 && (
@@ -598,8 +619,7 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
               <div className="panel">
                 <div className="panel-body section">
                   {drafts.map((d, i) => (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: drafts have no identity
-                    <div key={i} className="section">
+                    <div key={d.id} className="section">
                       <CitationBlock
                         draft={d}
                         evidence={evidence}
@@ -622,9 +642,7 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
                       className="btn btn--quiet btn--sm"
                       type="button"
                       style={{ marginLeft: "auto" }}
-                      onClick={() =>
-                        setDrafts([...drafts, { evidence: "", locator: "", excerpt: "" }])
-                      }
+                      onClick={() => setDrafts([...drafts, blankDraft()])}
                     >
                       <Icon name="i-plus" />
                       Add Citation

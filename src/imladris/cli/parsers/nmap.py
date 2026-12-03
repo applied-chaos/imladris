@@ -11,6 +11,7 @@ from datetime import UTC, datetime
 from typing import Any
 from xml.etree.ElementTree import Element
 
+from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
 
 BUNDLE_VERSION = "1.0"
@@ -96,7 +97,7 @@ def convert(xml: bytes) -> dict[str, Any]:
         root = fromstring(xml)
     except ParseError as exc:
         raise NmapError(f"Not valid XML: {exc}") from exc
-    except Exception as exc:
+    except DefusedXmlException as exc:
         raise NmapError(f"Refused: {exc}") from exc
     if root.tag != "nmaprun":
         raise NmapError("Not an nmap XML report (expected <nmaprun>)")

@@ -1,18 +1,17 @@
-"""Build the Incident Report: accepted, supported Findings and the accepted Timeline, every
-statement footnoted to Evidence. The Report is computed on read and never stored; an approval
-records the hash of what the Lead saw.
-
-Restricted Evidence appears by code and hash only, for everyone: a Report is an export.
+"""The Incident Report, computed on read and never stored; an approval records its hash.
+Restricted Evidence appears by code and hash only, for everyone, because a Report is an export.
 """
 
 import hashlib
 import json
 import uuid
+from dataclasses import dataclass
 
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import Principal
+from imladris.server.codes import RecordCode
 from imladris.server.features.citations.models import Stance
 from imladris.server.features.events.models import Event
 from imladris.server.features.events.schemas import DEFAULT_COLUMNS, EventOut, TimelineFilter
@@ -21,8 +20,10 @@ from imladris.server.features.events.service import (
     exportable_citations,
     skew_label,
 )
-from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
-from imladris.server.features.findings.support import Graph, NodeKey, evaluate, load_graph
+from imladris.server.features.evidence.access import restricted_ids
+from imladris.server.features.evidence.models import Evidence
+from imladris.server.features.findings.schemas import NodeKey
+from imladris.server.features.findings.support import Graph, evaluate, load_graph
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.models import Incident, IncidentStatus
 from imladris.server.features.report.models import ReportApproval
@@ -46,15 +47,12 @@ _LEFT_OUT = {
 }
 
 
-def restricted_evidence(session: Session, incident: Incident) -> set[uuid.UUID]:
-    return set(
-        session.scalars(
-            sa.select(EvidenceNamedMember.evidence_id).where(
-                EvidenceNamedMember.incident_id == incident.id,
-                EvidenceNamedMember.deleted_at.is_(None),
-            )
-        )
-    )
+@dataclass(frozen=True)
+class EvidenceRef:
+    code: RecordCode
+    title: str
+    sha256: str
+    restricted: bool
 
 
 class _Notes:
@@ -65,24 +63,23 @@ class _Notes:
 
     def use(
         self,
-        evidence: tuple[str, str, str, bool],
+        evidence: EvidenceRef,
         locator: str,
         excerpt: str,
         stance: Stance,
         claim: str,
     ) -> int:
-        code, title, sha256, restricted = evidence
-        key = (code, locator, excerpt, stance)
+        key = (evidence.code, locator, excerpt, stance)
         note = self.items.get(key)
         if note is None:
             note = Footnote(
                 number=len(self.items) + 1,
-                evidence=code,
-                title="" if restricted else title,
+                evidence=evidence.code,
+                title="" if evidence.restricted else evidence.title,
                 locator=locator,
                 excerpt=excerpt,
-                sha256=sha256,
-                restricted=restricted,
+                sha256=evidence.sha256,
+                restricted=evidence.restricted,
                 supports=[],
                 refutes=[],
             )
@@ -116,15 +113,15 @@ def _supporting_links(graph: Graph, finding_id: uuid.UUID) -> list[tuple[uuid.UU
 
 def _evidence_meta(
     session: Session, incident: Incident, restricted: set[uuid.UUID]
-) -> tuple[dict[uuid.UUID, tuple[str, str, str, bool]], dict[str, tuple[str, str, str, bool]]]:
-    by_id: dict[uuid.UUID, tuple[str, str, str, bool]] = {}
+) -> tuple[dict[uuid.UUID, EvidenceRef], dict[str, EvidenceRef]]:
+    by_id: dict[uuid.UUID, EvidenceRef] = {}
     for e in session.execute(
         sa.select(Evidence.id, Evidence.code, Evidence.title, Evidence.sha256).where(
             Evidence.incident_id == incident.id
         )
     ):
-        by_id[e.id] = (e.code, e.title, e.sha256, e.id in restricted)
-    return by_id, {m[0]: m for m in by_id.values()}
+        by_id[e.id] = EvidenceRef(RecordCode(e.code), e.title, e.sha256, e.id in restricted)
+    return by_id, {m.code: m for m in by_id.values()}
 
 
 def _event_view(e: EventOut, notes: list[int]) -> ReportEvent:
@@ -173,7 +170,7 @@ def _summary(incident: Incident, included: int, excluded: int) -> str:
 
 
 def build_report(session: Session, incident: Incident) -> ReportOut:
-    restricted = restricted_evidence(session, incident)
+    restricted = restricted_ids(session, incident.id)
     graph = load_graph(session, incident, restricted)
     evidence_by_id, evidence_by_code = _evidence_meta(session, incident, restricted)
     notes = _Notes()
@@ -226,11 +223,11 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
     ]
     for e in timeline.events:
         if e.review_state is not ReviewState.ACCEPTED:
-            why: ExcludedReason = (
+            left_out: ExcludedReason = (
                 "proposed" if e.review_state is ReviewState.PROPOSED else "rejected"
             )
-            excluded.append(Excluded(code=e.code, reason=why, detail=_LEFT_OUT[why]))
-    ids = {
+            excluded.append(Excluded(code=e.code, reason=left_out, detail=_LEFT_OUT[left_out]))
+    event_ids = {
         code: event_id
         for code, event_id in session.execute(
             sa.select(Event.code, Event.id).where(
@@ -238,7 +235,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
             )
         )
     }
-    cited = exportable_citations(session, incident, [ids[e.code] for e in accepted])
+    cited = exportable_citations(session, incident, [event_ids[e.code] for e in accepted])
     events: list[ReportEvent] = []
     for e in accepted:
         numbers = [
@@ -249,7 +246,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
                 Stance(c["stance"]),
                 e.code,
             )
-            for c in cited.get(ids[e.code], [])
+            for c in cited.get(event_ids[e.code], [])
         ]
         events.append(_event_view(e, list(dict.fromkeys(numbers))))
 
@@ -277,6 +274,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
         .order_by(IncidentStatusChange.created_at.desc())
         .limit(1)
     )
+    excluded_findings = len(finding_keys) - len(findings)
     return ReportOut(
         incident_code=incident.code,
         incident_title=incident.title,
@@ -284,9 +282,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
         opened_at=incident.created_at,
         opened_by=opened_by or "",
         contained_at=contained_at,
-        summary=_summary(
-            incident, len(findings), sum(1 for x in excluded if x.code.startswith("FD-"))
-        ),
+        summary=_summary(incident, len(findings), excluded_findings),
         version=_version(session, incident, content_sha256),
         findings=findings,
         events=events,
@@ -296,7 +292,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
         uncited_events=[e.code for e in events if e.uncited],
         counts=ReportCounts(
             findings=len(findings),
-            excluded=len(excluded),
+            excluded=excluded_findings,
             events=len(events),
             citations=len(footnotes),
         ),

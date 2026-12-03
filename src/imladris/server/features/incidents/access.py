@@ -4,6 +4,7 @@ from typing import Annotated
 
 import sqlalchemy as sa
 from fastapi import Depends, HTTPException, Path, Request, status
+from sqlalchemy.orm import Session
 
 from imladris.server.auth import (
     CurrentPrincipal,
@@ -24,8 +25,14 @@ class IncidentAccess:
     role: Role
 
 
+def lock_incident(session: Session, incident: Incident) -> None:
+    """Serialise changes to one Incident across requests, then reload it under the lock."""
+    session.execute(sa.select(Incident.id).where(Incident.id == incident.id).with_for_update())
+    session.refresh(incident)
+
+
 def active_membership(
-    session: DbSession, incident: Incident, principal: Principal
+    session: Session, incident: Incident, principal: Principal
 ) -> Membership | None:
     return session.scalar(
         sa.select(Membership).where(
@@ -37,7 +44,7 @@ def active_membership(
 
 
 def agent_role(
-    session: DbSession,
+    session: Session,
     request: Request,
     incident: Incident,
     scope: TokenScope = TokenScope.PROPOSE,
@@ -59,12 +66,8 @@ def agent_role(
 def require_role(
     minimum: Role, *, even_if_closed: bool = False, token_scope: TokenScope = TokenScope.PROPOSE
 ) -> Callable[..., IncidentAccess]:
-    """Dependency: the caller must be a member of the Incident with at least `minimum`.
-
-    Non-members, Admins included, get 404 so an Incident's existence is not disclosed.
-    A closed Incident is read-only: Analyst and Lead endpoints answer 409 unless `even_if_closed`
-    (only Incident Status uses that, so a Lead can reopen).
-    """
+    """Dependency: a member with at least `minimum`; non-members get 404, so existence stays
+    hidden. A closed Incident is read-only for Analyst and Lead unless `even_if_closed`."""
 
     def dependency(
         request: Request,

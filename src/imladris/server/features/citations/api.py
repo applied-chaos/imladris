@@ -1,14 +1,16 @@
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path
+from fastapi import APIRouter, HTTPException, Path, status
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal
 from imladris.server.features.citations import claims
 from imladris.server.features.citations.models import Citation, ClaimType, Stance
 from imladris.server.features.citations.schemas import CitationIn
-from imladris.server.features.citations.service import add_citation, hidden_evidence
+from imladris.server.features.citations.service import add_citation
+from imladris.server.features.evidence.access import hidden_among
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer
 from imladris.server.features.review.models import ReviewState
@@ -37,7 +39,7 @@ class CiteIn(BaseModel):
     excerpt: str = Field(default="", max_length=5000)
 
 
-def _evidence(session: DbSession, incident_id: object, code: str) -> Evidence:
+def _evidence(session: Session, incident_id: object, code: str) -> Evidence:
     found = session.scalar(
         sa.select(Evidence).where(
             Evidence.incident_id == incident_id,
@@ -46,13 +48,15 @@ def _evidence(session: DbSession, incident_id: object, code: str) -> Evidence:
         )
     )
     if found is None:
-        raise HTTPException(404, "Evidence not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Evidence not found")
     return found
 
 
-def _require_named(session: DbSession, evidence: Evidence, principal: Principal) -> None:
-    if evidence.id in hidden_evidence(session, principal):
-        raise HTTPException(403, "Restricted Evidence: only named members may see its content")
+def _require_named(session: Session, evidence: Evidence, principal: Principal) -> None:
+    if hidden_among(session, principal, [evidence.id]):
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Restricted Evidence: only named members may see its content"
+        )
 
 
 @router.get("/cited-by")
@@ -68,7 +72,7 @@ def cited_by(evidence_code: EvidencePath, access: AsViewer, session: DbSession) 
         .order_by(Citation.created_at, Citation.id)
     ).all()
     described = {
-        t: claims.describe(session, t, [c.claim_id for c, _ in rows if c.claim_type == t])
+        t: claims.BY_TYPE[t].describe(session, [c.claim_id for c, _ in rows if c.claim_type == t])
         for t in {c.claim_type for c, _ in rows}
     }
     out: list[CitedByOut] = []
@@ -101,7 +105,9 @@ def cite(
     _require_named(session, evidence, access.principal)
     found = claims.find_claim(session, access.incident.id, body.claim)
     if found is None:
-        raise HTTPException(422, f"{body.claim} is not a claim in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{body.claim} is not a claim in this Incident"
+        )
     claim_type, claim_id = found
     citation = add_citation(
         session,
@@ -113,7 +119,7 @@ def cite(
         ),
     )
     session.commit()
-    info = claims.describe(session, claim_type, [claim_id])[claim_id]
+    info = claims.BY_TYPE[claim_type].describe(session, [claim_id])[claim_id]
     return CitedByOut(
         citation_id=str(citation.id),
         claim_type=claim_type,

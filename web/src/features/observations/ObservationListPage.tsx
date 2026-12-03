@@ -5,7 +5,6 @@ import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import { useObservations } from "./api";
 import { KINDS, kindLabel } from "./format";
-import "../evidence/evidence.css";
 import "./observations.css";
 
 export function ObservationListPage() {

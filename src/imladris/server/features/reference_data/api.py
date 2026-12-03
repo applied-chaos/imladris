@@ -2,10 +2,10 @@ import json
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, File, HTTPException, Path, Query, UploadFile
+from fastapi import APIRouter, File, HTTPException, Path, Query, UploadFile, status
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import CurrentPrincipal, DbSession, Principal
+from imladris.server.auth import CurrentPrincipal, DbSession, Principal, usernames
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation
 from imladris.server.features.observations.schemas import confidence_label
@@ -142,7 +142,8 @@ def add_relation(
     target_kind = RefKind.ATTACK_PATTERN if body.type == LinkType.USES else RefKind.INTRUSION_SET
     if source.kind not in allowed or target.kind != target_kind:
         raise HTTPException(
-            422, f"A {source.kind.value} cannot {body.type.value} a {target.kind.value}"
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"A {source.kind.value} cannot {body.type.value} a {target.kind.value}",
         )
     exists = session.scalar(
         sa.select(ReferenceRelation.id).where(
@@ -201,13 +202,7 @@ def _detail(session: Session, principal: Principal, item: ReferenceItem) -> Refe
             sa.select(Incident).where(Incident.id.in_({x.incident_id for x in shown}))
         )
     }
-    authors = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_({x.created_by for x in shown})
-            )
-        ).all()
-    )
+    authors = usernames(session, {x.created_by for x in shown})
     names: dict[object, SourceName] = {}
     for x in shown:
         o = session.get(Observation, x.source_id) if x.source_type == "observation" else None
@@ -255,10 +250,10 @@ def import_bundle(
     require_editor(session, principal)
     raw = file.file.read(MAX_BUNDLE + 1)
     if len(raw) > MAX_BUNDLE:
-        raise HTTPException(413, "Bundle is larger than 200 MB")
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Bundle is larger than 200 MB")
     try:
         counts, skipped = load_bundle(session, json.loads(raw), file.filename or "upload")
     except (json.JSONDecodeError, BundleError) as exc:
-        raise HTTPException(422, str(exc)) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     session.commit()
     return ImportOut(source=file.filename or "upload", counts=counts, skipped=skipped)

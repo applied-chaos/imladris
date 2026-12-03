@@ -1,9 +1,12 @@
 import { plural } from "../../app/format";
 import { Icon, type IconName } from "../../app/icon";
 import type { FindingDetail, SupportNode } from "./api";
-import { endsInEvidence, kindLabel } from "./format";
+import { supportKindLabel } from "./format";
+import { chainSummary } from "./support-tree";
 
-const ENDS: Record<string, { cls: string; icon: IconName; color: string; text: string }> = {
+type End = NonNullable<SupportNode["end"]>;
+
+const ENDS: Record<End, { cls: string; icon: IconName; color: string; text: string }> = {
   evidence: { cls: "ok", icon: "fix", color: "var(--supports)", text: "ends in Evidence" },
   no_evidence: { cls: "open", icon: "dr", color: "var(--warn)", text: "no Evidence" },
   cycle: { cls: "open", icon: "dr", color: "var(--warn)", text: "cycle: depends on itself" },
@@ -16,9 +19,8 @@ const ENDS: Record<string, { cls: string; icon: IconName; color: string; text: s
   rejected: { cls: "ref", icon: "refutes", color: "var(--refutes)", text: "rejected link" },
 };
 
-function End(props: { end: string }) {
+function End(props: { end: End }) {
   const e = ENDS[props.end];
-  if (!e) return null;
   return (
     <p className={`end end--${e.cls}`}>
       <Icon name={e.icon} style={{ color: e.color }} />
@@ -63,7 +65,7 @@ function Branch(props: { node: SupportNode; selected: string; onSelect: (code: s
         onClick={() => props.onSelect(node.code)}
       >
         <span className="code">{node.code}</span>
-        <span className="kind">{kindLabel(node.kind)}</span>
+        <span className="kind">{supportKindLabel(node.kind)}</span>
         {proposed && <span className="review review--proposed">proposed</span>}
         {node.label && <span className="lbl">{node.label}</span>}
       </button>
@@ -86,8 +88,7 @@ export function SupportTree(props: {
   const root = support.tree;
   const selected = props.selected ?? "";
   const onSelect = props.onSelect ?? (() => undefined);
-  const counted = root.children.filter((c) => c.counted);
-  const ok = counted.filter(endsInEvidence).length;
+  const { ok, total, counted } = chainSummary(root);
   const supported = support.supported;
   return (
     <div className="tree" role="group" aria-labelledby={props.labelledBy} aria-label={props.label}>
@@ -97,7 +98,7 @@ export function SupportTree(props: {
         onClick={() => onSelect(root.code)}
       >
         <span className="code">{root.code}</span>
-        <span className="kind">{kindLabel(root.kind)}</span>
+        <span className="kind">{supportKindLabel(root.kind)}</span>
         <span className="lbl">{root.label}</span>
       </button>
       <p className={`end ${supported ? "end--ok" : "end--open"}`}>
@@ -106,8 +107,8 @@ export function SupportTree(props: {
           style={{ color: supported ? "var(--supports)" : "var(--warn)" }}
         />
         {supported
-          ? `Supported: ${plural(counted.length, "counted chain")}, all end in Evidence`
-          : `Unsupported: ${ok} of ${counted.length} chains end in Evidence`}
+          ? `Supported: ${plural(counted, "counted chain")}, all end in Evidence`
+          : `Unsupported: ${ok} of ${total} chains end in Evidence`}
       </p>
       {root.children.length > 0 && (
         <Branches nodes={root.children} selected={selected} onSelect={onSelect} />
@@ -159,7 +160,7 @@ export function SupportChain(props: {
                   onClick={() => props.onSelect(r.code)}
                 >
                   <span className="code">{r.code}</span>
-                  <span className="kind">{kindLabel(r.kind)}</span>
+                  <span className="kind">{supportKindLabel(r.kind)}</span>
                   {r.label && <span className="lbl">{r.label}</span>}
                 </button>
                 <p className="end end--ref">

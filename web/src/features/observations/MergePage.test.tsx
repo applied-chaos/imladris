@@ -39,9 +39,9 @@ const PREVIEW: Schemas["MergePreviewOut"] = {
   absorbed: ABSORBED,
   fields: [{ field: "address", survivor: "10.20.4.11", absorbed: "10.20.4.12", state: "conflict" }],
   moves: [
-    { name: "relationships", label: "Relationships", count: 4 },
-    { name: "verdicts", label: "Verdicts", count: 1 },
-    { name: "citations", label: "Citations", count: 2 },
+    { name: "relationships", label: "Relationships", count: 4, collisions: [] },
+    { name: "verdicts", label: "Verdicts", count: 1, collisions: [] },
+    { name: "citations", label: "Citations", count: 2, collisions: [] },
   ],
   proposed: [],
 };
@@ -178,6 +178,27 @@ describe("SCR-MERGE Merge flow", () => {
     expect(within(aside).getByText(/agent:edr-import/)).toBeVisible();
   });
 
+  it("says which children already exist on the survivor and merge into it", async () => {
+    serve({
+      "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => ({
+        ...PREVIEW,
+        moves: [
+          {
+            name: "references",
+            label: "Services and Files on the Host",
+            count: 2,
+            collisions: [{ absorbed: "SV-001", survivor: "SV-003" }],
+          },
+        ],
+      }),
+    });
+    renderAt(URL);
+    const aside = await screen.findByRole("complementary", { name: "What moves" });
+    expect(
+      within(aside).getByText(/SV-001 already exists on IP-014 as SV-003 and merges into it/),
+    ).toBeVisible();
+  });
+
   it("shows no proposed warning when nothing proposed moves", async () => {
     serve();
     renderAt(URL);
@@ -203,10 +224,10 @@ describe("SCR-MERGE Merge flow", () => {
     const verdicts = within(table).getByRole("row", { name: /Verdicts/ });
     expect(await within(verdicts).findByText("VD-006")).toBeVisible();
     expect(within(verdicts).getByText("none")).toBeVisible();
-    const events = (await within(table).findByRole("rowheader", { name: "Events" })).closest("tr");
-    expect(within(events as HTMLElement).getByText("3")).toBeVisible();
-    expect(within(events as HTMLElement).getByText(/2 linked to IP-019/)).toBeVisible();
-    expect(within(events as HTMLElement).getByText("EVT-104")).toBeVisible();
+    const events = within(await within(table).findByRole("row", { name: /^Events/ }));
+    expect(await events.findByText("3")).toBeVisible();
+    expect(events.getByText(/2 linked to IP-019/)).toBeVisible();
+    expect(events.getByText("EVT-104")).toBeVisible();
 
     const group = screen.getByRole("radiogroup", { name: "Keep Address" });
     expect(within(group).getByRole("radio", { name: "IP-014 value" })).toBeChecked();
@@ -236,11 +257,13 @@ describe("SCR-MERGE Merge flow", () => {
         ...HOST,
         outgoing: [],
         incoming: [],
+        citations: [],
       }),
       "GET /incidents/INC-0031/observations/HO-002": () => ({
         ...HOST_B,
         outgoing: [],
         incoming: [],
+        citations: [],
       }),
     });
     renderAt("/incidents/INC-0031/observations/HO-002/merge?into=HO-001");

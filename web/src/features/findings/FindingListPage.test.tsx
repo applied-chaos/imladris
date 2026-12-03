@@ -83,6 +83,16 @@ describe("SCR-FD-LIST Findings list", () => {
     expect(within(second as HTMLElement).getByText(/no Evidence: RL-038/)).toBeVisible();
   });
 
+  it("explains that Unsupported includes the Findings in a cycle", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/findings");
+    expect(
+      await screen.findByText(
+        "Unsupported includes the 2 Findings in a cycle. A Finding that depends on itself through other Findings never ends in Evidence.",
+      ),
+    ).toBeVisible();
+  });
+
   it("filters by Support with counts on the chips, asking the server", async () => {
     serve();
     renderAt("/incidents/INC-0031/findings");

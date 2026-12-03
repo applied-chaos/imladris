@@ -2,7 +2,15 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../app/http";
-import { fakeApi, type Handler, incident, member, renderAt, reply } from "../../test/harness";
+import {
+  closestOf,
+  fakeApi,
+  type Handler,
+  incident,
+  member,
+  renderAt,
+  reply,
+} from "../../test/harness";
 
 const MEMBERS = [
   member({
@@ -80,9 +88,33 @@ describe("SCR-INC-MEMBERS membership", () => {
     expect(within(memberRow("r.lindqvist")).getByText("Rut Lindqvist")).toBeVisible();
     expect(screen.getByText("3 Members")).toBeVisible();
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(
-      "Incidents/INC-0031/Members",
+      "INC-0031/Members",
     );
     expect(screen.getByText("last change 2026-11-30 09:12 UTC by j.okafor")).toBeVisible();
+  });
+
+  it("shows which Restricted Evidence names each member, with the footnote and Incident Status button", async () => {
+    serve("lead", {
+      "GET /incidents/INC-0031/members": () => [
+        member({ username: "j.okafor", role: "lead", restricted_evidence: ["EV-027"] }),
+        member({ username: "m.arden" }),
+      ],
+    });
+    renderAt("/incidents/INC-0031/members");
+
+    await screen.findByText("m.arden");
+    expect(screen.getByRole("columnheader", { name: "Restricted Evidence access" })).toBeVisible();
+    expect(within(memberRow("j.okafor")).getByText("EV-027")).toBeVisible();
+    expect(within(memberRow("j.okafor")).getByText(/named/)).toBeVisible();
+    expect(within(memberRow("m.arden")).getByText("none")).toBeVisible();
+    expect(
+      screen.getByText(/Restricted Evidence is visible only to the members named on it/),
+    ).toBeVisible();
+    const head = closestOf(screen.getByRole("heading", { name: "Members and Agents" }), ".head");
+    expect(within(head).getByRole("link", { name: "Incident Status" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/status",
+    );
   });
 
   it("warns a Lead that the only Lead cannot be removed or demoted", async () => {
@@ -298,6 +330,14 @@ describe("SCR-INC-MEMBERS Agents and tokens", () => {
     await userEvent.type(screen.getByLabelText("Expires (UTC)"), "soon");
     await userEvent.click(screen.getByRole("button", { name: "Issue token" }));
     expect(await screen.findByText(/Use a date like/)).toBeVisible();
+  });
+
+  it("shows the Agents section with an empty state when no tokens exist", async () => {
+    serve("analyst", { "GET /incidents/INC-0031/agent-tokens": () => [] });
+    renderAt("/incidents/INC-0031/members");
+
+    expect(await screen.findByRole("heading", { name: "Agents", level: 2 })).toBeVisible();
+    expect(screen.getByText("No Agent has a token for this Incident.")).toBeVisible();
   });
 
   it("hides token controls from non-Leads but still lists Agents", async () => {

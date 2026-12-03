@@ -1,20 +1,16 @@
-"""Resolve a claim by code, so Evidence can be cited from, and list what cites it.
-
-Each claim type that can cite Evidence registers here. A new type adds a `ClaimKind`.
-"""
-
 import uuid
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
+from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from imladris.server.features.citations.models import ClaimType
 from imladris.server.features.events.models import ClockSkew, Event
 from imladris.server.features.findings.models import Finding
 from imladris.server.features.observations.models import Observation, Relationship
-from imladris.server.features.reference_data.models import ReferenceLink
+from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink
 from imladris.server.features.review.models import ReviewKind, ReviewState
 from imladris.server.features.review.states import claim_states
 from imladris.server.features.verdicts.models import Verdict
@@ -25,16 +21,12 @@ class ClaimInfo:
     code: str
     summary: str
     review_state: ReviewState
+    confidence: int | None
+    author_id: uuid.UUID
+    created_at: datetime
 
 
-@dataclass(frozen=True)
-class ClaimKind:
-    type: ClaimType
-    find: Callable[[Session, uuid.UUID, str], uuid.UUID | None]
-    describe: Callable[[Session, Collection[uuid.UUID]], dict[uuid.UUID, ClaimInfo]]
-
-
-Claim = (
+ClaimModel = (
     type[Finding]
     | type[Event]
     | type[Verdict]
@@ -42,126 +34,183 @@ Claim = (
     | type[ReferenceLink]
     | type[Observation]
 )
+Describer = Callable[[Session, Collection[uuid.UUID]], dict[uuid.UUID, ClaimInfo]]
+IdLoader = Callable[[Session, uuid.UUID, str | None], list[uuid.UUID]]
 
 
-def _by_code(model: Claim, incident_id: uuid.UUID, code: str, session: Session) -> uuid.UUID | None:
-    return session.scalar(
-        sa.select(model.id).where(
-            model.incident_id == incident_id,
-            model.code == code,
-            model.deleted_at.is_(None),
+@dataclass(frozen=True)
+class ClaimKind:
+    claim_type: ClaimType
+    label: str
+    prefix: str | None
+    model: type
+    ids: IdLoader
+    describe: Describer
+
+    @property
+    def review_kind(self) -> ReviewKind | None:
+        """Set for the claim types an Agent can propose; the rest have no Review State."""
+        return ReviewKind(self.claim_type.value) if self.claim_type.value in ReviewKind else None
+
+
+def _live_ids(model: ClaimModel) -> IdLoader:
+    def load(session: Session, incident_id: uuid.UUID, code: str | None) -> list[uuid.UUID]:
+        query = sa.select(model.id).where(
+            model.incident_id == incident_id, model.deleted_at.is_(None)
+        )
+        if code is not None:
+            query = query.where(model.code == code)
+        return list(session.scalars(query))
+
+    return load
+
+
+def _skew_ids(session: Session, incident_id: uuid.UUID, code: str | None) -> list[uuid.UUID]:
+    if code is not None:
+        return []
+    return list(
+        session.scalars(
+            sa.select(ClockSkew.id).where(
+                ClockSkew.incident_id == incident_id, ClockSkew.deleted_at.is_(None)
+            )
         )
     )
 
 
 def _relationships(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
-    ends = Observation
-    rows = session.execute(
-        sa.select(Relationship, ends.name)
-        .join(ends, ends.id == Relationship.source_id)
+    target = aliased(Observation)
+    found = session.execute(
+        sa.select(Relationship, Observation.name, target.name)
+        .join(Observation, Observation.id == Relationship.source_id)
+        .join(target, target.id == Relationship.target_id)
         .where(Relationship.id.in_(ids))
-    )
-    targets = {
-        r.id: t
-        for r, t in session.execute(
-            sa.select(Relationship, ends.name)
-            .join(ends, ends.id == Relationship.target_id)
-            .where(Relationship.id.in_(ids))
-        )
-    }
-    found = list(rows)
-    states = claim_states(session, ReviewKind.RELATIONSHIP, [r.id for r, _ in found])
+    ).all()
+    states = claim_states(session, ReviewKind.RELATIONSHIP, [r.id for r, _, _ in found])
     return {
-        r.id: ClaimInfo(r.code, f"{source} {r.type} {targets[r.id]}", states[r.id])
-        for r, source in found
+        r.id: ClaimInfo(
+            r.code,
+            f"{source} {r.type} {tgt}",
+            states[r.id],
+            r.confidence,
+            r.created_by,
+            r.created_at,
+        )
+        for r, source, tgt in found
     }
 
 
 def _findings(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
     found = list(session.scalars(sa.select(Finding).where(Finding.id.in_(ids))))
     states = claim_states(session, ReviewKind.FINDING, [f.id for f in found])
-    return {f.id: ClaimInfo(f.code, f.statement, states[f.id]) for f in found}
+    return {
+        f.id: ClaimInfo(f.code, f.statement, states[f.id], f.confidence, f.created_by, f.created_at)
+        for f in found
+    }
 
 
 def _observations(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
     return {
-        o.id: ClaimInfo(o.code, o.name, ReviewState.ACCEPTED)
+        o.id: ClaimInfo(o.code, o.name, ReviewState.ACCEPTED, None, o.created_by, o.created_at)
         for o in session.scalars(sa.select(Observation).where(Observation.id.in_(ids)))
     }
 
 
 def _verdicts(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
-    rows = session.execute(
+    found = session.execute(
         sa.select(Verdict, Observation.name)
         .join(Observation, Observation.id == Verdict.observation_id)
         .where(Verdict.id.in_(ids))
-    )
-    found = list(rows)
+    ).all()
     states = claim_states(session, ReviewKind.VERDICT, [v.id for v, _ in found])
-    return {v.id: ClaimInfo(v.code, f"{name} is {v.verdict}", states[v.id]) for v, name in found}
+    return {
+        v.id: ClaimInfo(
+            v.code,
+            f"{name} is {v.verdict}",
+            states[v.id],
+            v.confidence,
+            v.created_by,
+            v.created_at,
+        )
+        for v, name in found
+    }
 
 
 def _links(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
-    from imladris.server.features.reference_data.models import ReferenceItem
-
-    rows = session.execute(
+    found = session.execute(
         sa.select(ReferenceLink, ReferenceItem.name)
         .join(ReferenceItem, ReferenceItem.id == ReferenceLink.reference_id)
         .where(ReferenceLink.id.in_(ids))
-    )
-    found = list(rows)
+    ).all()
     states = claim_states(session, ReviewKind.REFERENCE_LINK, [x.id for x, _ in found])
-    return {x.id: ClaimInfo(x.code, f"{x.type} {name}", states[x.id]) for x, name in found}
+    return {
+        x.id: ClaimInfo(
+            x.code, f"{x.type} {name}", states[x.id], x.confidence, x.created_by, x.created_at
+        )
+        for x, name in found
+    }
 
 
 def _events(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
     found = list(session.scalars(sa.select(Event).where(Event.id.in_(ids))))
     states = claim_states(session, ReviewKind.EVENT, [e.id for e in found])
-    return {e.id: ClaimInfo(e.code, e.description, states[e.id]) for e in found}
+    return {
+        e.id: ClaimInfo(e.code, e.description, states[e.id], None, e.created_by, e.created_at)
+        for e in found
+    }
 
 
 def _skews(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, ClaimInfo]:
     rows = session.execute(
-        sa.select(ClockSkew.id, Observation.code, Observation.name)
+        sa.select(ClockSkew, Observation.code, Observation.name)
         .join(Observation, Observation.id == ClockSkew.host_id)
         .where(ClockSkew.id.in_(ids))
     )
     return {
-        i: ClaimInfo(code, f"Clock Skew of {name}", ReviewState.ACCEPTED) for i, code, name in rows
+        s.id: ClaimInfo(
+            code, f"Clock Skew of {name}", ReviewState.ACCEPTED, None, s.created_by, s.created_at
+        )
+        for s, code, name in rows
     }
 
 
-KINDS: list[ClaimKind] = [
+CLAIM_KINDS: tuple[ClaimKind, ...] = (
     ClaimKind(
         ClaimType.RELATIONSHIP,
-        lambda s, i, c: _by_code(Relationship, i, c, s),
+        "Relationship",
+        "RL",
+        Relationship,
+        _live_ids(Relationship),
         _relationships,
     ),
     ClaimKind(
         ClaimType.REFERENCE_LINK,
-        lambda s, i, c: _by_code(ReferenceLink, i, c, s),
+        "Reference link",
+        "RL",
+        ReferenceLink,
+        _live_ids(ReferenceLink),
         _links,
     ),
-    ClaimKind(ClaimType.FINDING, lambda s, i, c: _by_code(Finding, i, c, s), _findings),
-    ClaimKind(ClaimType.EVENT, lambda s, i, c: _by_code(Event, i, c, s), _events),
-    ClaimKind(ClaimType.CLOCK_SKEW, lambda s, i, c: None, _skews),
-    ClaimKind(ClaimType.VERDICT, lambda s, i, c: _by_code(Verdict, i, c, s), _verdicts),
-    ClaimKind(ClaimType.OBSERVATION, lambda s, i, c: _by_code(Observation, i, c, s), _observations),
-]
+    ClaimKind(ClaimType.FINDING, "Finding", "FD", Finding, _live_ids(Finding), _findings),
+    ClaimKind(ClaimType.EVENT, "Event", "EVT", Event, _live_ids(Event), _events),
+    ClaimKind(ClaimType.CLOCK_SKEW, "Clock Skew", None, ClockSkew, _skew_ids, _skews),
+    ClaimKind(ClaimType.VERDICT, "Verdict", "VD", Verdict, _live_ids(Verdict), _verdicts),
+    ClaimKind(
+        ClaimType.OBSERVATION,
+        "Observation",
+        None,
+        Observation,
+        _live_ids(Observation),
+        _observations,
+    ),
+)
+BY_TYPE: dict[ClaimType, ClaimKind] = {k.claim_type: k for k in CLAIM_KINDS}
 
 
 def find_claim(
     session: Session, incident_id: uuid.UUID, code: str
 ) -> tuple[ClaimType, uuid.UUID] | None:
-    for kind in KINDS:
-        found = kind.find(session, incident_id, code)
-        if found is not None:
-            return kind.type, found
+    for kind in CLAIM_KINDS:
+        found = kind.ids(session, incident_id, code)
+        if found:
+            return kind.claim_type, found[0]
     return None
-
-
-def describe(
-    session: Session, claim_type: ClaimType, ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, ClaimInfo]:
-    kind = next(k for k in KINDS if k.type == claim_type)
-    return kind.describe(session, ids)

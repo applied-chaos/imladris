@@ -29,6 +29,7 @@ class CustodyAction(enum.StrEnum):
     EXPORTED = "exported"
     VERIFIED = "verified"
     REDACTION_CREATED = "redaction_created"
+    RESTRICTION_CHANGED = "restriction_changed"
 
 
 class Evidence(Base, Record):
@@ -48,8 +49,8 @@ class Evidence(Base, Record):
     size_bytes: Mapped[int] = mapped_column(sa.BigInteger)
     storage: Mapped[Storage] = mapped_column(text_enum(Storage))
     external_location: Mapped[str | None]
-    source_system: Mapped[str] = mapped_column(default="")
-    collection_method: Mapped[str] = mapped_column(default="")
+    source_system: Mapped[str]
+    collection_method: Mapped[str]
     collected_at: Mapped[datetime]
     collected_by: Mapped[uuid.UUID] = mapped_column(sa.ForeignKey("principal.id"))
     supersedes_id: Mapped[uuid.UUID | None] = mapped_column(sa.ForeignKey("evidence.id"))

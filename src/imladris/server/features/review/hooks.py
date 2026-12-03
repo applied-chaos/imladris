@@ -8,16 +8,15 @@ from sqlalchemy.orm import Session
 
 from imladris.server.audit import current_author
 from imladris.server.auth import Principal, PrincipalKind
-from imladris.server.features.review.kinds import CLAIM_KINDS
+from imladris.server.features.review.kinds import REVIEWABLE
 from imladris.server.features.review.models import ClaimReview, ReviewState
 
 
-@event.listens_for(Session, "before_flush")
 def _propose_agent_claims(session: Session, _ctx: Any, _instances: Any) -> None:
     author_id = current_author(session)
     if author_id is None or not session.new:
         return
-    models = {k.model: k for k in CLAIM_KINDS.values()}
+    models = {k.model: kind for kind, k in REVIEWABLE.items()}
     claims = [o for o in session.new if type(o) in models]
     if not claims:
         return
@@ -31,9 +30,14 @@ def _propose_agent_claims(session: Session, _ctx: Any, _instances: Any) -> None:
         session.add(
             ClaimReview(
                 incident_id=claim.incident_id,
-                claim_kind=models[type(claim)].kind,
+                claim_kind=models[type(claim)],
                 claim_id=claim.id,
                 state=ReviewState.PROPOSED,
                 created_by=author_id,
             )
         )
+
+
+def install() -> None:
+    if not event.contains(Session, "before_flush", _propose_agent_claims):
+        event.listen(Session, "before_flush", _propose_agent_claims)

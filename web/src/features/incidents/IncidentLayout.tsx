@@ -13,12 +13,17 @@ import { ApiError } from "../../app/http";
 import { Icon } from "../../app/icon";
 import { ROLE_LABEL } from "../../app/roles";
 import { Frame, Loading, NoticeContext, Work } from "../../app/shell";
+import { IncidentSearch } from "../search/IncidentSearch";
 import { type IncidentOut, useIncident, useIncidents } from "./api";
 import "./incidents.css";
 
 /** Route `handle` for pages below a rail section; adds a breadcrumb after the section. */
 export interface RouteHandle {
   crumb?: string | ((params: Params) => string);
+}
+
+function isRouteHandle(handle: unknown): handle is RouteHandle {
+  return typeof handle === "object" && handle !== null;
 }
 
 const IncidentContext = createContext<IncidentOut | null>(null);
@@ -112,7 +117,7 @@ export function IncidentLayout() {
   const { data: incident, error } = useIncident(code);
   const [suffix, setSuffix] = useState<string | null>(null);
   const matched = useMatches().flatMap((m) => {
-    const crumb = (m.handle as RouteHandle | undefined)?.crumb;
+    const crumb = isRouteHandle(m.handle) ? m.handle.crumb : undefined;
     if (!crumb) return [];
     return [typeof crumb === "function" ? crumb(m.params) : crumb];
   });
@@ -121,8 +126,6 @@ export function IncidentLayout() {
 
   const crumbs = (
     <>
-      <Link to="/">Incidents</Link>
-      <span aria-hidden="true">/</span>
       {section ? (
         <>
           <Link to={`/incidents/${code}`}>{code}</Link>
@@ -203,6 +206,7 @@ export function IncidentLayout() {
       railLabel="Incident navigation"
       rail={rail}
       crumbs={crumbs}
+      search={<IncidentSearch code={code} />}
       {...(incident ? { role: ROLE_LABEL[incident.your_role] } : {})}
     >
       {body}

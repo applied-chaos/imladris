@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from imladris.server.auth import PrincipalKind
 from imladris.server.features.citations.models import Stance
+from imladris.server.features.citations.schemas import Sha256
 from imladris.server.features.observations.schemas import Confidence
 from imladris.server.features.review.models import ReviewState
 
@@ -14,6 +15,7 @@ FindingRef = Annotated[str, StringConstraints(pattern=r"^FD-\d+$")]
 CitationTarget = Annotated[str, StringConstraints(pattern=r"^(EVT|EV|RL|FD)-\d+$")]
 
 Kind = Literal["evidence", "relationship", "finding", "event", "verdict", "reference_link"]
+NodeKey = tuple[Kind, uuid.UUID]
 
 
 class SupportState(StrEnum):
@@ -32,6 +34,9 @@ class Problem(StrEnum):
 class FindingCitationIn(BaseModel):
     target: CitationTarget = Field(
         description="Code of Evidence, a Relationship, an Event or a Finding"
+    )
+    sha256: Sha256 | None = Field(
+        default=None, description="SHA-256 of the Evidence when the target is Evidence"
     )
     stance: Stance = Stance.SUPPORTS
     locator: str = Field(default="", max_length=500, description="Line range, offset or record id")

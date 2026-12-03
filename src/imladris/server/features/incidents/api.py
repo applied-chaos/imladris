@@ -1,17 +1,20 @@
 import uuid
 from collections.abc import Collection
+from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Response, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy.orm import Session, aliased
 
 from imladris.server.audit import AuditEntry
 from imladris.server.auth import CurrentPrincipal, DbSession, Principal, PrincipalKind
 from imladris.server.codes import next_code
 from imladris.server.features.incident_status.service import record_change
-from imladris.server.features.incidents.access import AsLead, AsViewer
+from imladris.server.features.incidents.access import AsLead, AsViewer, lock_incident
 from imladris.server.features.incidents.audit_masks import apply_masks, masked
 from imladris.server.features.incidents.counters import count_all, incident_counter
+from imladris.server.features.incidents.departures import run_departures
+from imladris.server.features.incidents.member_access import restricted_names
 from imladris.server.features.incidents.models import Incident, IncidentStatus, Membership, Role
 from imladris.server.features.incidents.schemas import (
     AuditEntryOut,
@@ -61,7 +64,7 @@ def _incident_out(session: Session, pairs: list[tuple[Incident, Role]]) -> list[
     ]
 
 
-def _human(session: Session, username: str) -> Principal:
+def _human_named(session: Session, username: str) -> Principal:
     principal = session.scalar(
         sa.select(Principal).where(
             Principal.username == username, Principal.kind == PrincipalKind.HUMAN
@@ -86,12 +89,20 @@ def _memberships(session: Session, incident: Incident) -> list[Membership]:
 
 
 def _add_member(session: Session, incident: Incident, member: MemberIn) -> None:
-    principal = _human(session, member.username)
+    principal = _human_named(session, member.username)
+    lock_incident(session, incident)
     existing = {m.principal_id for m in _memberships(session, incident)}
+    already = HTTPException(status.HTTP_409_CONFLICT, f"{member.username} is already a member")
     if principal.id in existing:
-        raise HTTPException(status.HTTP_409_CONFLICT, f"{member.username} is already a member")
-    session.add(Membership(incident_id=incident.id, principal_id=principal.id, role=member.role))
-    session.flush()
+        raise already
+    try:
+        with session.begin_nested():
+            session.add(
+                Membership(incident_id=incident.id, principal_id=principal.id, role=member.role)
+            )
+            session.flush()
+    except sa.exc.IntegrityError as exc:
+        raise already from exc
 
 
 @router.get("")
@@ -155,6 +166,7 @@ def list_members(access: AsViewer, session: DbSession) -> list[MemberOut]:
         .where(Membership.incident_id == access.incident.id, Membership.deleted_at.is_(None))
         .order_by(Membership.created_at, member.username)
     )
+    named = restricted_names(session, access)
     return [
         MemberOut(
             username=p.username,
@@ -162,6 +174,7 @@ def list_members(access: AsViewer, session: DbSession) -> list[MemberOut]:
             role=m.role,
             added_by=added_by,
             added_at=m.created_at,
+            restricted_evidence=named.get(p.username, []),
         )
         for m, p, added_by in rows
     ]
@@ -175,19 +188,15 @@ def add_member(body: MemberIn, access: AsLead, session: DbSession) -> list[Membe
 
 
 def _membership_of(session: Session, incident: Incident, username: str) -> Membership:
-    principal = _human(session, username)
+    principal = _human_named(session, username)
     for m in _memberships(session, incident):
         if m.principal_id == principal.id:
             return m
     raise HTTPException(status.HTTP_404_NOT_FOUND, f"{username} is not a member")
 
 
-def _serialise_membership_changes(session: Session, incident: Incident) -> None:
-    session.execute(sa.select(Incident.id).where(Incident.id == incident.id).with_for_update())
-
-
 def _ensure_another_lead(session: Session, incident: Incident, leaving: Membership) -> None:
-    _serialise_membership_changes(session, incident)
+    lock_incident(session, incident)
     leads = [m for m in _memberships(session, incident) if m.role is Role.LEAD]
     if leads == [leaving]:
         raise HTTPException(status.HTTP_409_CONFLICT, "Last Lead. Make another member Lead first.")
@@ -210,13 +219,16 @@ def remove_member(username: str, access: AsLead, session: DbSession) -> Response
     membership = _membership_of(session, access.incident, username)
     if membership.role is Role.LEAD:
         _ensure_another_lead(session, access.incident, membership)
+    run_departures(session, access.incident, _human_named(session, username))
     membership.soft_delete()
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{incident_code}/audit")
-def list_audit(access: AsViewer, session: DbSession, limit: int = 200) -> list[AuditEntryOut]:
+def list_audit(
+    access: AsViewer, session: DbSession, limit: Annotated[int, Query(ge=1, le=1000)] = 200
+) -> list[AuditEntryOut]:
     """The Incident's audit log, newest first."""
     rows = list(
         session.execute(
@@ -224,7 +236,7 @@ def list_audit(access: AsViewer, session: DbSession, limit: int = 200) -> list[A
             .join(Principal, Principal.id == AuditEntry.author_id)
             .where(AuditEntry.incident_id == access.incident.id)
             .order_by(AuditEntry.id.desc())
-            .limit(min(limit, 1000))
+            .limit(limit)
         )
     )
     cut = apply_masks(session, access, [e for e, _ in rows])

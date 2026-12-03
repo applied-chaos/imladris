@@ -1,13 +1,12 @@
 import { type FormEvent, useId, useState } from "react";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
+import { parseRetentionYears, RETENTION_YEARS, type RetentionYears } from "../../app/retention";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident, useIsLead } from "../incidents/IncidentLayout";
 import {
   type IncidentStatusOut,
   type Phase,
-  RETENTION_YEARS,
-  type RetentionYears,
   type StatusChange,
   useChangeStatus,
   useIncidentStatus,
@@ -20,7 +19,7 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function Steps(props: { phases: Phase[] }) {
   return (
     <nav aria-label="Incident Status phases">
-      <ol className="phase-steps">
+      <ol className="stepper">
         {props.phases.map((p) => (
           <li
             key={p.status}
@@ -185,7 +184,10 @@ function ChangeForm(props: { code: string; status: IncidentStatusOut }) {
               id={`${uid}-years`}
               aria-describedby={`${uid}-years-hint`}
               value={years}
-              onChange={(e) => setYears(Number(e.target.value) as RetentionYears)}
+              onChange={(e) => {
+                const next = parseRetentionYears(e.target.value);
+                if (next) setYears(next);
+              }}
             >
               {RETENTION_YEARS.map((n) => (
                 <option key={n} value={n}>

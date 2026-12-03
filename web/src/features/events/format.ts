@@ -45,8 +45,11 @@ export function recordedClock(iso: string): string {
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
-export function skewTitle(skew: Schemas["SkewOut"]): string {
-  return `Clock Skew ${skew.label} on ${skew.host.code}, backed by ${skew.evidence.join(", ")}`;
+export function skewTitle(skew: Schemas["SkewOut"], otherHosts: string[] = []): string {
+  const base = `Clock Skew ${skew.label} on ${skew.host.code}, backed by ${skew.evidence.join(", ")}`;
+  return otherHosts.length === 0
+    ? base
+    : `${base}. Also linked to ${otherHosts.join(", ")}, whose Clock Skew is not applied`;
 }
 
 export const GAP_MINUTES = 120;
@@ -57,8 +60,4 @@ export function parseOffset(text: string): number | null {
   if (!m || !(m[2] || m[3] || m[4])) return null;
   const seconds = Number(m[2] ?? 0) * 3600 + Number(m[3] ?? 0) * 60 + Number(m[4] ?? 0);
   return m[1] === "-" ? -seconds : seconds;
-}
-
-export function digest(sha: string): string {
-  return `sha256 ${sha.slice(0, 6)}…${sha.slice(-4)}`;
 }

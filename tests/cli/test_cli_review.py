@@ -3,6 +3,7 @@ import json
 import pytest
 from agents_support import as_agent
 from cli_support import Cli
+from evidence_support import upload
 from support import Api
 
 
@@ -33,10 +34,14 @@ def test_review_list_show_accept_and_reject(cli: Cli, api: Api) -> None:
     token = json.loads(
         cli("j.okafor", "--json", "agents", "issue", "INC-0001", "agent:triage-bot", "--days", "5")
     )["token"]
+    ev = upload(api, "INC-0001")["code"]
     agent = as_agent(api, token)
-    for statement in ("Spray", "Exfiltration"):
+    for statement, citations in (("Spray", [{"target": ev}]), ("Exfiltration", [])):
         assert (
-            agent.post("/api/incidents/INC-0001/findings", json={"statement": statement})
+            agent.post(
+                "/api/incidents/INC-0001/findings",
+                json={"statement": statement, "citations": citations},
+            )
         ).status_code == 201
 
     listing = cli("m.arden", "review", "list", "INC-0001")

@@ -28,11 +28,12 @@ export function useEvidenceList(code: string) {
   });
 }
 
-export function useEvidence(code: string, ev: string) {
+export function useEvidence(code: string, ev: string, enabled = true) {
   const { http } = useSession();
   return useQuery({
     queryKey: evidenceKeys.one(code, ev),
     queryFn: () => http<EvidenceView>("GET", `${base(code)}/${ev}`),
+    enabled,
   });
 }
 

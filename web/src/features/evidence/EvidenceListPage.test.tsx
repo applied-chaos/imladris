@@ -2,7 +2,15 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../app/http";
-import { evidence, fakeApi, incident, renderAt, restrictedEvidence } from "../../test/harness";
+import {
+  closestOf,
+  evidence,
+  fakeApi,
+  incident,
+  nth,
+  renderAt,
+  restrictedEvidence,
+} from "../../test/harness";
 
 const ITEMS = [
   evidence({
@@ -64,7 +72,7 @@ describe("SCR-EV-LIST Evidence list", () => {
       "0",
       "supersedes EV-017",
     ]);
-    expect(within(first?.[8] as HTMLElement).getByRole("link", { name: "EV-017" })).toHaveAttribute(
+    expect(within(nth(first, 8)).getByRole("link", { name: "EV-017" })).toHaveAttribute(
       "href",
       "/incidents/INC-0031/evidence/EV-017",
     );
@@ -126,7 +134,7 @@ describe("SCR-EV-LIST Restricted items", () => {
 
     const link = await screen.findByRole("link", { name: "Restricted Evidence" });
     expect(link).toHaveAttribute("href", "/incidents/INC-0031/evidence/EV-027");
-    const row = link.closest("tr") as HTMLElement;
+    const row = closestOf(link, "tr");
     expect(row).toHaveTextContent("title and filename hidden");
     expect(row).toHaveTextContent("Restricted");
     expect(row).toHaveTextContent("redacted copy EV-028");
@@ -137,13 +145,15 @@ describe("SCR-EV-LIST Restricted items", () => {
     serve("analyst", MIXED);
     renderAt("/incidents/INC-0031/evidence");
 
-    const copy = (await screen.findByRole("link", { name: "Screenshot, redacted copy" })).closest(
+    const copy = closestOf(
+      await screen.findByRole("link", { name: "Screenshot, redacted copy" }),
       "tr",
-    ) as HTMLElement;
+    );
     expect(copy).toHaveTextContent("redacted-from EV-027");
-    const own = screen
-      .getByRole("link", { name: "fw-edge-02 VPN authentication log" })
-      .closest("tr") as HTMLElement;
+    const own = closestOf(
+      screen.getByRole("link", { name: "fw-edge-02 VPN authentication log" }),
+      "tr",
+    );
     expect(own).toHaveTextContent("Restricted");
   });
 
@@ -183,8 +193,8 @@ describe("SCR-EV-LIST Cited by column", () => {
 
     await screen.findByRole("columnheader", { name: "Cited by" });
     const rows = screen.getAllByRole("row").slice(1);
-    const cited = (r: HTMLElement) => within(r).getAllByRole("cell")[7];
-    expect(cited(rows[0] as HTMLElement)).toHaveTextContent("3");
-    expect(cited(rows[1] as HTMLElement)).toHaveTextContent("2");
+    const cited = (r: HTMLElement) => nth(within(r).getAllByRole("cell"), 7);
+    expect(cited(nth(rows, 0))).toHaveTextContent("3");
+    expect(cited(nth(rows, 1))).toHaveTextContent("2");
   });
 });

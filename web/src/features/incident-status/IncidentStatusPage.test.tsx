@@ -103,7 +103,7 @@ describe("SCR-INC-STATUS Incident Status controls", () => {
     expect(screen.getByText("2 status changes · read-write")).toBeVisible();
     expect(screen.getByText("next: eradicated")).toBeVisible();
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(
-      "Incidents/INC-0031/Incident Status",
+      "INC-0031/Incident Status",
     );
   });
 

@@ -30,6 +30,8 @@ function RedactForm(props: { code: string; original: EvidenceOut }) {
     body.append("type", type);
     body.append("description", description);
     body.append("collected_at", new Date().toISOString());
+    body.append("source_system", original.source_system);
+    body.append("collection_method", `Redaction of ${original.code}`);
     body.append("file", file);
     redact.mutate(body, { onSuccess: (created) => navigate(`${base}/${created.code}`) });
   };

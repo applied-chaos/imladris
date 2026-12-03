@@ -59,6 +59,10 @@ Whether a **Citation** `supports` or `refutes` the claim it is attached to.
 A **Finding** is Supported when every chain of its citations ends in **Evidence**, with no cycle and no unsupported or rejected link along the way.
 _Avoid_: Proven, verified
 
+**Refuted**:
+A claim is Refuted when it has at least one counted refuting **Citation** and at least as many as counted supporting ones. A refuting Citation counts when it points at **Evidence** or an accepted record; one that points at a rejected record never counts, and one that points at a proposed record waits until it is accepted. Refuted outranks Unsupported and Supported.
+_Avoid_: Disproved, debunked
+
 **Import**:
 One batch of records loaded into an **Incident** by a single **Author** from a single source, reviewable and reversible as a unit.
 _Avoid_: Upload, ingest, sync

@@ -4,12 +4,13 @@ from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import Principal
+from imladris.server.auth import Principal, usernames
+from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
-from imladris.server.features.citations.service import citations_for
+from imladris.server.features.citations.service import add_citation, citations_for
 from imladris.server.features.events.models import (
     ClockSkew,
     Event,
@@ -19,13 +20,15 @@ from imladris.server.features.events.schemas import (
     COLUMNS,
     ColumnOut,
     EventCitationOut,
+    EventIn,
     EventOut,
     ObservationRef,
+    SkewIn,
     SkewOut,
     TimelineFilter,
     TimelineOut,
 )
-from imladris.server.features.evidence.api import _named
+from imladris.server.features.evidence.access import hidden_among, restricted_among
 from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import IncidentAccess
@@ -60,7 +63,7 @@ def live_events(incident: Incident) -> list[sa.ColumnElement[bool]]:
 def find_event(session: Session, incident: Incident, code: str) -> Event:
     event = session.scalar(sa.select(Event).where(*live_events(incident), Event.code == code))
     if event is None:
-        raise HTTPException(404, "Event not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     return event
 
 
@@ -73,7 +76,9 @@ def observation_by_code(session: Session, incident: Incident, code: str) -> Obse
         )
     )
     if found is None:
-        raise HTTPException(422, f"{code} is not an Observation in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not an Observation in this Incident"
+        )
     return found
 
 
@@ -97,7 +102,9 @@ def _wanted_observations(
         for code in dict.fromkeys(threat_actors):
             found = observation_by_code(session, incident, code)
             if found.kind != "threat_actor":
-                raise HTTPException(422, f"{code} is not a Threat Actor")
+                raise HTTPException(
+                    status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not a Threat Actor"
+                )
             actors.add(found.id)
     else:
         actors = keep_actors
@@ -160,7 +167,10 @@ def _sync_attack_patterns(
         try:
             item = find_item(session, ref, kind=RefKind.ATTACK_PATTERN)
         except HTTPException:
-            raise HTTPException(422, f"{ref} is not an Attack Pattern in Reference Data") from None
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"{ref} is not an Attack Pattern in Reference Data",
+            ) from None
         items[item.external_id or item.code] = item
     have = {ext: link for link, ext in _event_links(session, event)}
     for ext, link in have.items():
@@ -240,14 +250,7 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
             .group_by(Citation.claim_id)
         )
     }
-    authors = {
-        pid: name
-        for pid, name in session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_({e.created_by for e in events})
-            )
-        )
-    }
+    authors = usernames(session, {e.created_by for e in events})
     states = dict(
         session.execute(
             sa.select(ClaimReview.claim_id, ClaimReview.state).where(
@@ -284,7 +287,8 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
         linked = [o for _, o in pairs if o is not None]
         refs = [ObservationRef(code=o.code, kind=o.kind, name=o.name) for o in linked]
         hosts = [r for r in refs if r.kind == "host"]
-        skew = next((skew_by_host[o.id] for o in linked if o.id in skew_by_host), None)
+        skewed = sorted((o for o in linked if o.id in skew_by_host), key=lambda o: o.code)
+        skew = skew_by_host[skewed[0].id] if skewed else None
         shift = timedelta(seconds=skew.offset_seconds if skew else 0)
         n = counts.get(e.id, 0)
         out.append(
@@ -299,6 +303,7 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
                 original_timestamp=e.original_timestamp,
                 source_zone=e.source_zone,
                 skew=skew,
+                other_skew_hosts=[o.code for o in skewed[1:]],
                 hosts=hosts,
                 user_accounts=[r for r in refs if r.kind == "user_account"],
                 observations=refs,
@@ -392,13 +397,13 @@ def citation_views(
             )
         )
     }
-    named = _named(session, [e.id for e in evidence.values()])
+    hidden_ids = hidden_among(session, access.principal, [e.id for e in evidence.values()])
     out: dict[uuid.UUID, list[EventCitationOut]] = {}
     for claim_id, items in cited.items():
         out[claim_id] = []
         for c in items:
             ev = evidence[c.evidence]
-            hidden = ev.id in named and access.principal.id not in named[ev.id]
+            hidden = ev.id in hidden_ids
             out[claim_id].append(
                 EventCitationOut(
                     id=c.id,
@@ -431,7 +436,7 @@ def exportable_citations(
         )
         .order_by(Citation.created_at, Citation.id)
     ).all()
-    restricted = set(_named(session, [ev.id for _, ev in rows]))
+    restricted = restricted_among(session, [ev.id for _, ev in rows])
     out: dict[uuid.UUID, list[dict[str, str]]] = defaultdict(list)
     for c, ev in rows:
         hidden = ev.id in restricted
@@ -445,3 +450,60 @@ def exportable_citations(
             }
         )
     return out
+
+
+def record_event(session: Session, incident: Incident, body: EventIn) -> Event:
+    check_range(body.time, body.end_time)
+    event = Event(
+        incident_id=incident.id,
+        code=next_code(session, "EVT", incident_id=incident.id),
+        kind=body.kind,
+        description=body.description,
+        starts_at=body.time,
+        ends_at=body.end_time,
+        precision=body.precision,
+        original_timestamp=body.original_timestamp,
+        source_zone=body.source_zone,
+    )
+    session.add(event)
+    session.flush()
+    sync_links(
+        session,
+        incident,
+        event,
+        observations=body.observations,
+        threat_actors=body.threat_actors,
+        attack_patterns=body.attack_patterns,
+    )
+    for citation in body.citations:
+        add_citation(session, incident, ClaimType.EVENT, event.id, citation)
+    session.flush()
+    return event
+
+
+def check_range(start: datetime, end: datetime | None) -> None:
+    if end is not None and end < start:
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, "end_time must not be before time"
+        )
+
+
+def replace_clock_skew(
+    session: Session, incident: Incident, host_id: uuid.UUID, body: SkewIn
+) -> ClockSkew:
+    for old in session.scalars(
+        sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
+    ):
+        old.soft_delete()
+    session.flush()
+    skew = ClockSkew(
+        incident_id=incident.id,
+        host_id=host_id,
+        offset_seconds=body.offset_seconds,
+        note=body.note,
+    )
+    session.add(skew)
+    session.flush()
+    for citation in body.citations:
+        add_citation(session, incident, ClaimType.CLOCK_SKEW, skew.id, citation)
+    return skew

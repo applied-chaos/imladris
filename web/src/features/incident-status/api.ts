@@ -1,13 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../../app/http";
+import type { RetentionYears } from "../../app/retention";
 import { useSession } from "../../app/session";
 import { incidentKeys } from "../incidents/api";
 
 export type IncidentStatusOut = Schemas["IncidentStatusOut"];
 export type StatusChange = Schemas["StatusChangeOut"];
 export type Phase = Schemas["PhaseOut"];
-export type RetentionYears = Schemas["RetentionOut"]["years"];
-export const RETENTION_YEARS: readonly RetentionYears[] = [1, 2, 3, 5];
 
 const path = (code: string) => `/incidents/${code}/status`;
 

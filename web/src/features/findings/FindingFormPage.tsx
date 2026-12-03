@@ -32,7 +32,7 @@ export function FindingFormPage() {
         </div>
       </div>
       <p className="muted">
-        State a conclusion about {incident.code}. Cite the Evidence, Relationships or Findings
+        State what you found about {incident.code}. Cite the Evidence, Relationships or Findings
         behind it on the next page; until then it is Unsupported.
       </p>
       <form className="cit-form section" onSubmit={submit}>

@@ -1,6 +1,6 @@
 """Findings can cite Evidence."""
 
-from alembic import op
+from imladris.server.migration_checks import set_in_check
 
 revision = "citations_0002"
 down_revision = "citations_0001"
@@ -9,8 +9,4 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("""
-        ALTER TABLE citation DROP CONSTRAINT citation_claim_type_check;
-        ALTER TABLE citation ADD CONSTRAINT citation_claim_type_check
-            CHECK (claim_type IN ('relationship', 'finding'));
-    """)
+    set_in_check("citation", "claim_type", ["relationship", "finding"])

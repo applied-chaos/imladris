@@ -3,7 +3,18 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.client import fail
-from imladris.cli.commands.relationships import LABELS
+from imladris.cli.options import (
+    Confidence,
+    Excerpt,
+    Locator,
+    Stance,
+    StanceOption,
+    citation_body,
+    cite_record,
+    incident_path,
+    remove_record,
+    withdraw_citation,
+)
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -12,26 +23,9 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
-Stance = Annotated[str, typer.Option(help="supports or refutes")]
-Locator = Annotated[str, typer.Option(help="Line range, offset or record id")]
-Excerpt = Annotated[str, typer.Option(help="Quoted text from the target")]
-Confidence = Annotated[
-    str | None, typer.Option(help="none, low, med, high or a STIX number from 0 to 100")
-]
-
-
-def _confidence(value: str | None) -> int | None:
-    if value is None:
-        return None
-    if value in LABELS:
-        return LABELS[value]
-    if value.isdigit() and int(value) <= 100:
-        return int(value)
-    fail("--confidence is none, low, med, high or a number from 0 to 100")
-
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/findings"
+    return incident_path(code, "findings")
 
 
 def _render_list(data: dict[str, Any]) -> str:
@@ -126,7 +120,7 @@ def add(
     cite: Annotated[
         list[str] | None, typer.Option(help="Evidence, Relationship or Finding code; repeatable")
     ] = None,
-    stance: Stance = "supports",
+    stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
@@ -135,11 +129,8 @@ def add(
     body = {
         "statement": statement,
         "narrative": narrative,
-        "confidence": _confidence(confidence),
-        "citations": [
-            {"target": t, "stance": stance, "locator": locator, "excerpt": excerpt}
-            for t in cite or []
-        ],
+        "confidence": confidence,
+        "citations": [citation_body("target", t, stance, locator, excerpt) for t in cite or []],
     }
     emit(st, st.api.post(_base(code), body), lambda f: f"Recorded {f['code']} ({f['state']})")
 
@@ -161,7 +152,7 @@ def edit(
     if narrative is not None:
         body["narrative"] = narrative
     if confidence is not None:
-        body["confidence"] = _confidence(confidence)
+        body["confidence"] = confidence
     if not body:
         fail("Nothing to change: give --statement, --narrative or --confidence")
     emit(st, st.api.patch(f"{_base(code)}/{finding}", body), lambda f: f"Updated {f['code']}")
@@ -173,28 +164,30 @@ def cite(
     code: str,
     finding: str,
     target: Annotated[str, typer.Argument(help="EV-, RL-, EVT- or FD- code")],
-    stance: Stance = "supports",
+    stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
     """Cite Evidence, a Relationship, an Event or another Finding."""
-    st = state(ctx)
-    body = {"target": target, "stance": stance, "locator": locator, "excerpt": excerpt}
-    made = st.api.post(f"{_base(code)}/{finding}/citations", body)
-    emit(st, made, lambda c: f"{finding} now cites {c['target']} ({c['stance']})")
+    cite_record(
+        state(ctx),
+        f"{_base(code)}/{finding}/citations",
+        finding,
+        "target",
+        target,
+        stance,
+        locator,
+        excerpt,
+    )
 
 
 @app.command()
 def uncite(ctx: typer.Context, code: str, finding: str, citation: str) -> None:
     """Withdraw a Citation by its id (see `show --json`)."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{finding}/citations/{citation}")
-    typer.echo(f"Withdrew the Citation from {finding}")
+    withdraw_citation(state(ctx), f"{_base(code)}/{finding}/citations/{citation}", citation)
 
 
 @app.command()
 def delete(ctx: typer.Context, code: str, finding: str) -> None:
     """Remove a Finding recorded in error; it stays in the audit log."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{finding}")
-    typer.echo(f"Removed {finding}")
+    remove_record(state(ctx), f"{_base(code)}/{finding}", finding)

@@ -237,3 +237,11 @@ def test_findings_count_appears_in_the_incident_list(api: Api, incident: str) ->
     finding(api, incident)
     rows = api.as_("j.okafor").get("/api/incidents").json()
     assert rows[0]["counts"]["findings"] == 1
+
+
+def test_confidence_outside_the_scale_is_refused(api: Api, incident: str) -> None:
+    for bad in (-1, 101):
+        response = api.as_("m.arden").post(
+            f"/api/incidents/{incident}/findings", json={"statement": "x", "confidence": bad}
+        )
+        assert response.status_code == 422

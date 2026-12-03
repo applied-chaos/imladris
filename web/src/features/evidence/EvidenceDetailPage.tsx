@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, Fragment, useState } from "react";
 import { Link, useParams } from "react-router";
-import { utcMinutes } from "../../app/format";
+import { plural, shortHash, utcMinutes } from "../../app/format";
 import { ApiError } from "../../app/http";
 import { Icon, type IconName } from "../../app/icon";
 import { useSession } from "../../app/session";
@@ -21,7 +21,7 @@ import {
   usePreview,
   useRestrict,
 } from "./api";
-import { formatSize, shortHash, typeLabel } from "./format";
+import { formatSize, typeLabel } from "./format";
 import "./evidence.css";
 
 const WINDOW = 200;
@@ -33,6 +33,7 @@ const ACTION_ICON: Record<CustodyEntryOut["action"], IconName> = {
   exported: "i-link",
   verified: "i-check",
   redaction_created: "i-eye-off",
+  restriction_changed: "i-lock",
 };
 
 function hiddenRows(entries: CustodyEntryOut[], total: number) {
@@ -81,6 +82,7 @@ function ContentPreview(props: { code: string; item: EvidenceOut }) {
   if (!data) return <Loading what="content preview" />;
 
   const last = data.start + data.lines.length - 1;
+  const numbered = data.lines.map((text, i) => ({ number: data.start + i, text }));
   const label = `${data.filename ?? item.code}, lines ${data.start}–${last} of ${data.total_lines.toLocaleString("en-GB")}`;
   return (
     <>
@@ -102,11 +104,10 @@ function ContentPreview(props: { code: string; item: EvidenceOut }) {
             Lines {data.start} to {last}
           </caption>
           <tbody>
-            {data.lines.map((line, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: line position is its identity
-              <tr key={i}>
-                <td className="ln">{data.start + i}</td>
-                <td className="src">{line}</td>
+            {numbered.map((row) => (
+              <tr key={row.number}>
+                <td className="ln">{row.number}</td>
+                <td className="src">{row.text}</td>
               </tr>
             ))}
           </tbody>
@@ -567,6 +568,8 @@ function RestrictedDetail(props: {
             <dd className="mono">{utcMinutes(item.collected_at)}</dd>
             <dt>Collected by</dt>
             <dd>{item.collected_by}</dd>
+            <dt>Cited by</dt>
+            <dd className="mono">{plural(item.cited_by, "record")}</dd>
             <dt>Who can grant access</dt>
             <dd>Ask a Lead: {item.leads.join(", ")}</dd>
           </dl>
@@ -617,12 +620,12 @@ function RestrictedDetail(props: {
           <dd className="mono">{formatSize(item.size_bytes)}</dd>
         </div>
         <div>
-          <dt>Collected by</dt>
-          <dd>{item.collected_by}</dd>
-        </div>
-        <div>
           <dt>Cited by</dt>
           <dd className="mono">{item.cited_by}</dd>
+        </div>
+        <div>
+          <dt>Collected by</dt>
+          <dd>{item.collected_by}</dd>
         </div>
         <div className="end">
           <dt>Collected</dt>
@@ -639,10 +642,13 @@ function RestrictedDetail(props: {
         </p>
         <ul>
           <li>Hidden from you: title, filename, type, description, source, content and preview.</li>
+          <li>
+            Hidden from you: which Findings and Relationships cite it. You see only the count.
+          </li>
         </ul>
         <p className="visible">
-          Visible to you: code, sha256, size, collected at and by, and the Chain of Custody entries
-          listed below.
+          Visible to you: code, sha256, size, collected at and by, cited-by count, and the Chain of
+          Custody entries listed below.
         </p>
         <div className="chips">
           <span className="mark">

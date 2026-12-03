@@ -1,6 +1,8 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
+import { RoleSelect } from "../../app/RoleSelect";
 import { ROLE_LABEL, ROLES, type Role } from "../../app/roles";
 import { useSession } from "../../app/session";
 import { Loading, Work } from "../../app/shell";
@@ -54,18 +56,7 @@ function AddMemberForm(props: { code: string }) {
         </div>
         <div className="field">
           <label htmlFor="a-role">Role</label>
-          <select
-            className="select"
-            id="a-role"
-            value={role}
-            onChange={(e) => setRole(e.target.value as Role)}
-          >
-            {ADD_ROLE_OPTIONS.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </select>
+          <RoleSelect id="a-role" value={role} options={ADD_ROLE_OPTIONS} onChange={setRole} />
         </div>
         <div>
           <button className="btn btn--primary" type="submit" disabled={add.isPending}>
@@ -233,63 +224,67 @@ function AgentsSection(props: { code: string; isLead: boolean; tokens: TokenOut[
           {revoke.error.message}
         </span>
       )}
-      <table className="table">
-        <thead>
-          <tr>
-            <th scope="col">Agent</th>
-            <th scope="col">Token issuer</th>
-            <th scope="col">Scopes</th>
-            <th scope="col" className="num">
-              Last used
-            </th>
-            <th scope="col" className="num">
-              Expires
-            </th>
-            {props.isLead && (
-              <th scope="col">
-                <span className="sr">Actions</span>
+      {props.tokens.length === 0 ? (
+        <p className="muted">No Agent has a token for this Incident.</p>
+      ) : (
+        <table className="table">
+          <thead>
+            <tr>
+              <th scope="col">Agent</th>
+              <th scope="col">Token issuer</th>
+              <th scope="col">Scopes</th>
+              <th scope="col" className="num">
+                Last used
               </th>
-            )}
-          </tr>
-        </thead>
-        <tbody>
-          {props.tokens.map((t) => (
-            <tr key={t.id}>
-              <td>
-                <span className="mark">
-                  <Icon name="i-agent" />
-                  {t.agent}
-                </span>
-              </td>
-              <td>
-                {t.issued_by} <span className="muted">{t.issued_at.slice(0, 10)}</span>
-              </td>
-              <td>
-                {t.scopes.map((s) => (
-                  <span className="scope" key={s}>
-                    {s}
-                  </span>
-                ))}
-              </td>
-              <td className="num">{t.last_used_at ? utcMinutes(t.last_used_at) : "never"}</td>
-              <ExpiryCell token={t} />
+              <th scope="col" className="num">
+                Expires
+              </th>
               {props.isLead && (
-                <td className="num">
-                  <button
-                    className="btn btn--sm btn--danger"
-                    type="button"
-                    aria-label="Revoke token"
-                    disabled={revoke.isPending}
-                    onClick={() => revoke.mutate(t.id)}
-                  >
-                    Revoke
-                  </button>
-                </td>
+                <th scope="col">
+                  <span className="sr">Actions</span>
+                </th>
               )}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {props.tokens.map((t) => (
+              <tr key={t.id}>
+                <td>
+                  <span className="mark">
+                    <Icon name="i-agent" />
+                    {t.agent}
+                  </span>
+                </td>
+                <td>
+                  {t.issued_by} <span className="muted">{t.issued_at.slice(0, 10)}</span>
+                </td>
+                <td>
+                  {t.scopes.map((s) => (
+                    <span className="scope" key={s}>
+                      {s}
+                    </span>
+                  ))}
+                </td>
+                <td className="num">{t.last_used_at ? utcMinutes(t.last_used_at) : "never"}</td>
+                <ExpiryCell token={t} />
+                {props.isLead && (
+                  <td className="num">
+                    <button
+                      className="btn btn--sm btn--danger"
+                      type="button"
+                      aria-label="Revoke token"
+                      disabled={revoke.isPending}
+                      onClick={() => revoke.mutate(t.id)}
+                    >
+                      Revoke
+                    </button>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </section>
   );
 }
@@ -313,22 +308,15 @@ function MemberRow(props: { member: MemberOut; isLead: boolean; lastLead: boolea
       </td>
       <td>
         {isLead ? (
-          <select
+          <RoleSelect
             className="select select--sm"
             aria-label={`Role of ${member.username}`}
             disabled={locked || changeRole.isPending}
             aria-describedby={locked ? whyId : undefined}
             value={member.role}
-            onChange={(e) =>
-              changeRole.mutate({ username: member.username, role: e.target.value as Role })
-            }
-          >
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {ROLE_LABEL[r]}
-              </option>
-            ))}
-          </select>
+            options={ROLES}
+            onChange={(r) => changeRole.mutate({ username: member.username, role: r })}
+          />
         ) : (
           ROLE_LABEL[member.role]
         )}
@@ -338,6 +326,16 @@ function MemberRow(props: { member: MemberOut; isLead: boolean; lastLead: boolea
         {opened && <span className="muted"> (opened Incident)</span>}
       </td>
       <td className="num">{utcMinutes(member.added_at)}</td>
+      <td>
+        {member.restricted_evidence.length === 0 ? (
+          <span className="muted">none</span>
+        ) : (
+          <span className="mark mark--restricted">
+            <Icon name="i-lock" />
+            <span className="code">{member.restricted_evidence.join(", ")}</span> named
+          </span>
+        )}
+      </td>
       {isLead && (
         <td className="num">
           {locked ? (
@@ -425,6 +423,11 @@ export function MembersPage() {
         <div className="head-text">
           <h1>Members and Agents</h1>
         </div>
+        <div className="head-actions">
+          <Link className="btn" to={`/incidents/${incident.code}/status`}>
+            Incident Status
+          </Link>
+        </div>
       </div>
 
       {isLead && lastLead && leads[0] && (
@@ -456,6 +459,7 @@ export function MembersPage() {
                 <th scope="col" className="num">
                   Added at
                 </th>
+                <th scope="col">Restricted Evidence access</th>
                 {isLead && (
                   <th scope="col">
                     <span className="sr">Actions</span>
@@ -476,9 +480,13 @@ export function MembersPage() {
             </tbody>
           </table>
         )}
+        <p className="muted" style={{ fontSize: "var(--t-sm)" }}>
+          Restricted Evidence is visible only to the members named on it. Change the names from the
+          Evidence item, not here.
+        </p>
       </section>
 
-      {tokens.length > 0 && <AgentsSection code={incident.code} isLead={isLead} tokens={tokens} />}
+      <AgentsSection code={incident.code} isLead={isLead} tokens={tokens} />
     </Work>
   );
 }

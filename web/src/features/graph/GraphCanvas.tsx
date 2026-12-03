@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react";
 import type { GraphEdge, GraphNode } from "./api";
+import { labelPoint } from "./labels";
 import { HEIGHT, type Point, WIDTH } from "./layout";
 
 const SHAPES: Record<GraphNode["kind"], string> = {
@@ -58,6 +59,29 @@ function verdictClass(n: GraphNode): string {
   return `g-verdict ${accepted ? (bad ? "bad" : "ok") : "proposed"}`;
 }
 
+const CHAR_WIDTH = 6.5;
+
+function VerdictWord(props: { node: GraphNode }) {
+  const { node } = props;
+  const counted = node.verdicts.filter((v) => v.review_state !== "rejected");
+  if (counted.length === 0) return null;
+  const accepted = counted.some((v) => v.review_state === "accepted");
+  const words = [...new Set(counted.map((v) => v.verdict))].join(", ");
+  const word = accepted ? words : `${words} · proposed`;
+  const x = -(18 + word.length * CHAR_WIDTH) / 2;
+  return (
+    <g className={verdictClass(node)} data-testid={`verdict-mark-${node.code}`}>
+      <title>{node.verdicts.map((v) => `${v.code} ${v.verdict}`).join(", ")}</title>
+      <svg x={x} y="59" width="14" height="14" aria-hidden="true">
+        <use href="/static/symbols.svg#i-warn" />
+      </svg>
+      <text className="nv" x={x + 18} y="70">
+        {word}
+      </text>
+    </g>
+  );
+}
+
 const activate = (fn: () => void) => (e: KeyboardEvent) => {
   if (e.key === "Enter" || e.key === " ") {
     e.preventDefault();
@@ -70,7 +94,14 @@ function toward(from: Point, to: Point, by: number): Point {
   return { x: from.x + ((to.x - from.x) / d) * by, y: from.y + ((to.y - from.y) / d) * by };
 }
 
-function route(edge: GraphEdge, from: Point, to: Point, bend: number) {
+function route(
+  edge: GraphEdge,
+  from: Point,
+  to: Point,
+  bend: number,
+  text: string,
+  nodes: Point[],
+) {
   const len = Math.hypot(to.x - from.x, to.y - from.y) || 1;
   const side = edge.source < edge.target ? 1 : -1;
   const control = {
@@ -79,10 +110,7 @@ function route(edge: GraphEdge, from: Point, to: Point, bend: number) {
   };
   const start = toward(from, control, 22);
   const end = toward(to, control, 24);
-  const label = {
-    x: (start.x + 2 * control.x + end.x) / 4,
-    y: (start.y + 2 * control.y + end.y) / 4 - 6,
-  };
+  const label = labelPoint(start, control, end, text, nodes);
   return { d: `M${start.x} ${start.y}Q${control.x} ${control.y} ${end.x} ${end.y}`, label };
 }
 
@@ -107,6 +135,7 @@ export function GraphCanvas(props: {
     const key = [e.source, e.target].sort().join("|");
     pairs.set(key, [...(pairs.get(key) ?? []), e.code]);
   }
+  const nodePoints = [...positions.values()];
   return (
     <svg
       className="g"
@@ -126,7 +155,7 @@ export function GraphCanvas(props: {
           markerHeight="8"
           orient="auto"
         >
-          <path d="M0 1 10 5 0 9Z" fill="#9aa3ad" />
+          <path className="arrow-head" d="M0 1 10 5 0 9Z" />
         </marker>
         <marker
           id="arr-p"
@@ -137,7 +166,7 @@ export function GraphCanvas(props: {
           markerHeight="8"
           orient="auto"
         >
-          <path d="M0 1 10 5 0 9Z" fill="#b8a7d9" />
+          <path className="arrow-head arrow-head--proposed" d="M0 1 10 5 0 9Z" />
         </marker>
         {SHAPE_DEFS}
       </defs>
@@ -147,8 +176,10 @@ export function GraphCanvas(props: {
         if (!from || !to) return null;
         const siblings = pairs.get([e.source, e.target].sort().join("|")) ?? [];
         const bend = (siblings.indexOf(e.code) - (siblings.length - 1) / 2) * 60;
-        const { d, label } = route(e, from, to, bend);
         const sel = props.selectedEdge === e.code;
+        const text = sel ? `${e.code} ${e.type}` : e.type;
+        const { d, label } = route(e, from, to, bend, text, nodePoints);
+
         const select = () => props.onEdge(e.code);
         const proposed = e.review_state === "proposed" ? " proposed" : "";
         return (
@@ -175,7 +206,7 @@ export function GraphCanvas(props: {
               y={label.y}
               textAnchor="middle"
             >
-              {sel ? `${e.code} ${e.type}` : e.type}
+              {text}
             </text>
           </g>
         );
@@ -200,17 +231,7 @@ export function GraphCanvas(props: {
             >
               {sel && <circle className="selring" r="28" />}
               <use href={`#${SHAPES[n.kind]}`} />
-              {props.showVerdicts && n.verdicts.length > 0 && (
-                <g
-                  className={verdictClass(n)}
-                  data-testid={`verdict-mark-${n.code}`}
-                  transform="translate(-22 -14)"
-                >
-                  <title>{n.verdicts.map((v) => `${v.code} ${v.verdict}`).join(", ")}</title>
-                  <circle r="8" />
-                  <path d="M0-4V1M0 3.5V4" />
-                </g>
-              )}
+              {props.showVerdicts && n.verdicts.length > 0 && <VerdictWord node={n} />}
               <text className="nc" x="0" y="38" textAnchor="middle">
                 {n.code}
               </text>

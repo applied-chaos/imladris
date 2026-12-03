@@ -2,6 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import { Link } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
+import { parseRetentionYears, type RetentionYears } from "../../app/retention";
 import { useSession } from "../../app/session";
 import { Frame, Loading, Work } from "../../app/shell";
 import { formatSize } from "../evidence/format";
@@ -13,7 +14,6 @@ import {
   usePreview,
   usePurge,
   useSetDefault,
-  type Years,
 } from "./api";
 import "./retention.css";
 
@@ -163,7 +163,7 @@ function Tombstones(props: { items: Tombstone[] }) {
 function DefaultPeriod(props: { overview: Overview }) {
   const uid = useId();
   const save = useSetDefault();
-  const [years, setYears] = useState<Years>(props.overview.default_years);
+  const [years, setYears] = useState<RetentionYears>(props.overview.default_years);
   return (
     <section className="section" aria-labelledby="def-h">
       <div className="section-head">
@@ -183,7 +183,10 @@ function DefaultPeriod(props: { overview: Overview }) {
             className="select"
             id={`${uid}-def`}
             value={years}
-            onChange={(e) => setYears(Number(e.target.value) as Years)}
+            onChange={(e) => {
+              const next = parseRetentionYears(e.target.value);
+              if (next) setYears(next);
+            }}
           >
             {props.overview.allowed_years.map((n) => (
               <option key={n} value={n}>
@@ -248,7 +251,7 @@ function PurgePanel(props: { code: string }) {
               <li>
                 <Icon name="i-x" style={{ color: "var(--refutes)" }} />
                 <span>
-                  <strong>Case data:</strong>{" "}
+                  <strong>Incident data:</strong>{" "}
                   {preview.case_data.map((c) => `${c.count} ${c.label}`).join(", ")}
                   {preview.case_data.length > 0 && ", "}Chain of Custody and audit entries
                 </span>

@@ -231,14 +231,6 @@ def test_reverse_twice_conflicts_and_pair_can_merge_again(api: Api, world: str) 
     )
 
 
-def test_unmerge_refused_when_the_absorbed_key_was_taken(api: Api, world: str) -> None:
-    merge(api, world, "IP-002", "IP-001", resolutions={"address": "survivor"})
-    create(api, world, {"kind": "ip_address", "address": "10.20.4.12"})
-    [entry] = get(api, world, "/observations/IP-002/merges").json()
-    response = api.as_("m.arden").post(f"/api/incidents/{world}/merges/{entry['id']}/reverse")
-    assert response.status_code == 409
-
-
 def test_merge_and_unmerge_are_audited(api: Api, world: str) -> None:
     merge(api, world, "IP-002", "IP-001", resolutions={"address": "survivor"})
     [entry] = get(api, world, "/observations/IP-002/merges").json()
@@ -293,13 +285,26 @@ def test_host_merge_redirects_services_and_files_and_unmerge_undoes_it(
     assert again.status_code == 409
 
 
-def test_host_merge_refused_when_a_redirected_service_would_duplicate_one(
+def test_host_merge_folds_a_colliding_service_into_the_survivors_and_unmerge_undoes_it(
     api: Api, world: str
 ) -> None:
     _hosts_with_services(api, world)
     create(api, world, {"kind": "service", "protocol": "tcp", "port": 445, "host": "HO-001"})
+    preview = get(api, world, "/observations/HO-002/merge-preview?into=HO-001").json()
+    refs = {m["name"]: m for m in preview["moves"]}["references"]
+    assert (refs["count"], refs["collisions"]) == (
+        2,
+        [{"absorbed": "SV-001", "survivor": "SV-002"}],
+    )
+
     response = merge(api, world, "HO-002", "HO-001", resolutions={"name": "survivor"})
-    assert response.status_code == 409
-    assert "SV-" in response.text
-    assert get(api, world, "/observations/HO-002").json()["merged_into"] is None
+    assert response.status_code == 201, response.text
+    assert get(api, world, "/observations/SV-001").json()["merged_into"] == "SV-002"
+    assert get(api, world, "/observations/FI-001").json()["attributes"]["host"] == "HO-001"
+
+    [entry] = get(api, world, "/observations/HO-001/merges").json()
+    undone = api.as_("m.arden").post(f"/api/incidents/{world}/merges/{entry['id']}/reverse")
+    assert undone.status_code == 200, undone.text
+    assert get(api, world, "/observations/SV-001").json()["merged_into"] is None
     assert get(api, world, "/observations/SV-001").json()["attributes"]["host"] == "HO-002"
+    assert get(api, world, "/observations/FI-001").json()["attributes"]["host"] == "HO-002"

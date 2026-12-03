@@ -2,14 +2,31 @@ import uuid
 from collections.abc import Collection
 
 import sqlalchemy as sa
-from fastapi import HTTPException
+from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import Principal
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
-from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
+from imladris.server.features.evidence.access import hidden_among
+from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incidents.models import Incident
+
+
+def find_evidence(
+    session: Session, incident: Incident, code: str, sha256: str | None = None
+) -> Evidence | None:
+    """Live Evidence by code, or by hash when given (the code only breaks a tie between copies)."""
+    query = sa.select(Evidence).where(
+        Evidence.incident_id == incident.id, Evidence.deleted_at.is_(None)
+    )
+    if sha256 is None:
+        return session.scalars(query.where(Evidence.code == code)).first()
+    return session.scalars(
+        query.where(Evidence.sha256 == sha256).order_by(
+            (Evidence.code == code).desc(), Evidence.code
+        )
+    ).first()
 
 
 def add_citation(
@@ -19,15 +36,18 @@ def add_citation(
     claim_id: uuid.UUID,
     body: CitationIn,
 ) -> Citation:
-    evidence_id = session.scalar(
-        sa.select(Evidence.id).where(
-            Evidence.incident_id == incident.id,
-            Evidence.code == body.evidence,
-            Evidence.deleted_at.is_(None),
+    evidence = find_evidence(session, incident, body.evidence, body.sha256)
+    if evidence is None:
+        if body.sha256 is not None:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT,
+                f"No Evidence in this Incident has sha256 {body.sha256} (cited as {body.evidence})",
+            )
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"{body.evidence} is not Evidence in this Incident",
         )
-    )
-    if evidence_id is None:
-        raise HTTPException(422, f"{body.evidence} is not Evidence in this Incident")
+    evidence_id = evidence.id
     citation = Citation(
         incident_id=incident.id,
         claim_type=claim_type,
@@ -41,18 +61,6 @@ def add_citation(
     return citation
 
 
-def hidden_evidence(session: Session, viewer: Principal) -> set[uuid.UUID]:
-    """Restricted Evidence the viewer is not named on."""
-    named: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for evidence_id, principal_id in session.execute(
-        sa.select(EvidenceNamedMember.evidence_id, EvidenceNamedMember.principal_id).where(
-            EvidenceNamedMember.deleted_at.is_(None)
-        )
-    ):
-        named.setdefault(evidence_id, set()).add(principal_id)
-    return {e for e, who in named.items() if viewer.id not in who}
-
-
 def citations_for(
     session: Session,
     claim_type: ClaimType,
@@ -61,9 +69,7 @@ def citations_for(
     viewer: Principal | None = None,
 ) -> dict[uuid.UUID, list[CitationOut]]:
     """Live Citations per claim, oldest first. With a `viewer`, Restricted Evidence they are
-    not named on shows its code only (#14)."""
-    hidden = hidden_evidence(session, viewer) if viewer is not None else set()
-
+    not named on shows its code only."""
     out: dict[uuid.UUID, list[CitationOut]] = {i: [] for i in claim_ids}
     rows = session.execute(
         sa.select(Citation, Evidence.code, Evidence.title, Principal.username, Evidence.id)
@@ -75,6 +81,9 @@ def citations_for(
             Citation.deleted_at.is_(None),
         )
         .order_by(Citation.created_at, Citation.id)
+    ).all()
+    hidden = (
+        hidden_among(session, viewer, {row[4] for row in rows}) if viewer is not None else set()
     )
     for c, code, title, username, evidence_id in rows:
         restricted = evidence_id in hidden
@@ -103,5 +112,5 @@ def remove_citation(session: Session, incident: Incident, citation_id: uuid.UUID
         )
     )
     if citation is None:
-        raise HTTPException(404, "Citation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Citation not found")
     citation.soft_delete()

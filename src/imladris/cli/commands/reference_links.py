@@ -7,8 +7,11 @@ from imladris.cli.options import (
     Excerpt,
     Locator,
     Stance,
+    StanceOption,
     citations,
-    confidence_value,
+    cite_record,
+    incident_path,
+    remove_record,
 )
 from imladris.cli.output import emit, state, table
 
@@ -20,7 +23,7 @@ app = typer.Typer(
 
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/reference-links"
+    return incident_path(code, "reference-links")
 
 
 def _render_list(items: list[dict[str, Any]]) -> str:
@@ -58,7 +61,7 @@ def add(
         "type": type_,
         "source": source,
         "reference": reference,
-        "confidence": confidence_value(confidence),
+        "confidence": confidence,
         "description": description,
         "citations": citations(cite),
     }
@@ -89,9 +92,7 @@ def list_(
 @app.command()
 def delete(ctx: typer.Context, code: str, link: str) -> None:
     """Remove a link recorded in error; it stays in the audit log."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{link}")
-    emit(st, {"deleted": link}, lambda _: f"Removed {link}")
+    remove_record(state(ctx), f"{_base(code)}/{link}", link)
 
 
 @app.command()
@@ -100,12 +101,18 @@ def cite(
     code: str,
     link: str,
     evidence: str,
-    stance: Stance = "supports",
+    stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
     """Cite an item of Evidence for a link."""
-    st = state(ctx)
-    body = {"evidence": evidence, "stance": stance, "locator": locator, "excerpt": excerpt}
-    made = st.api.post(f"{_base(code)}/{link}/citations", body)
-    emit(st, made, lambda c: f"{link} now cites {c['evidence']} ({c['stance']})")
+    cite_record(
+        state(ctx),
+        f"{_base(code)}/{link}/citations",
+        link,
+        "evidence",
+        evidence,
+        stance,
+        locator,
+        excerpt,
+    )

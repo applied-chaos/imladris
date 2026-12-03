@@ -1,16 +1,9 @@
 """The Import Bundle (ADR 0005): the only bulk contract. Clients parse raw artefacts into this
-shape; the server validates and applies it and never sees the artefact.
-
-A bundle is a header (`bundle_version`, `source`) and records. Each record has a bundle-local `id`
-(unique in the bundle, never shaped like a record code) that other records use to refer to it. A
-reference may also be the code of a record already in the Incident (HO-003, EV-014). JSON carries
-`{"bundle_version", "source", "records": [...]}`; NDJSON carries the header on line 1 and one
-record per line after it.
+shape and the server validates and applies it; the published schema is import-bundle.schema.json.
 """
 
 import json
-import re
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, NewType
 
 from pydantic import (
     AfterValidator,
@@ -22,34 +15,48 @@ from pydantic import (
     ValidationError,
 )
 
+from imladris.server.codes import as_record_code
 from imladris.server.features.citations.models import Stance
-from imladris.server.features.citations.schemas import CitationIn
+from imladris.server.features.citations.schemas import CitationIn, Sha256
 from imladris.server.features.events.schemas import EventIn
+from imladris.server.features.imports.models import RecordType
+from imladris.server.features.reference_data.models import LinkType
+from imladris.server.features.review.models import ReviewState
 from imladris.server.features.verdicts.models import VerdictValue
 
-BUNDLE_VERSION = "1.0"
-SUPPORTED_VERSIONS = frozenset({BUNDLE_VERSION})
+BUNDLE_VERSION = "1.2"
+SUPPORTED_VERSIONS = frozenset({"1.0", BUNDLE_VERSION})
 
-_CODE_SHAPED = re.compile(r"^[A-Z]{2,3}-\d+$")
+BundleId = NewType("BundleId", str)
 
 
 def _not_a_code(value: str) -> str:
-    if _CODE_SHAPED.match(value):
+    if as_record_code(value):
         raise ValueError("A bundle id must not look like a record code such as HO-001")
     return value
 
 
 LocalId = Annotated[
-    str,
+    BundleId,
     StringConstraints(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$"),
     AfterValidator(_not_a_code),
     Field(description="Bundle-local id; letters, digits and _ . : -, not shaped like a code"),
 ]
 Ref = Annotated[str, StringConstraints(min_length=1, max_length=64)]
+Reviewed = Annotated[
+    ReviewState,
+    Field(
+        description="Review State the claim had where it was exported. Only a human Import "
+        "can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+    ),
+]
 
 
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
+
+
+OBSERVATION_REFERENCES = ("host", "target")
 
 
 class ObservationRecord(_Strict):
@@ -59,9 +66,19 @@ class ObservationRecord(_Strict):
         description="Attributes exactly as POST /observations accepts them, `kind` included. "
         "`host` (Service, File) and `target` (Exposure) may name another record by its id."
     )
+    citations: list[CitationIn] = Field(
+        default=[], description="Evidence cited for the Observation itself"
+    )
+
+    def references(self) -> dict[str, str]:
+        return {k: v for k in OBSERVATION_REFERENCES if isinstance(v := self.data.get(k), str)}
 
 
-class RelationshipRecord(_Strict):
+class _Claim(_Strict):
+    review_state: Reviewed = ReviewState.ACCEPTED
+
+
+class RelationshipRecord(_Claim):
     type: Literal["relationship"]
     id: LocalId
     relationship_type: Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
@@ -80,6 +97,7 @@ class EventRecord(EventIn):
     type: Literal["event"]
     id: LocalId
     observations: list[Ref] = Field(default_factory=list, description="Observation ids or codes")
+    review_state: Reviewed = ReviewState.ACCEPTED
 
 
 class FindingCitation(_Strict):
@@ -87,12 +105,15 @@ class FindingCitation(_Strict):
         description="A Relationship, Event or Finding record id, or the code of any record "
         "(EV-, RL-, EVT-, FD-) already in the Incident"
     )
+    sha256: Sha256 | None = Field(
+        default=None, description="SHA-256 of the Evidence when the target is an EV- code"
+    )
     stance: Stance = Stance.SUPPORTS
     locator: str = Field(default="", max_length=500)
     excerpt: str = Field(default="", max_length=5000)
 
 
-class FindingRecord(_Strict):
+class FindingRecord(_Claim):
     type: Literal["finding"]
     id: LocalId
     statement: str = Field(min_length=1, max_length=300)
@@ -101,7 +122,7 @@ class FindingRecord(_Strict):
     citations: list[FindingCitation] = []
 
 
-class VerdictRecord(_Strict):
+class VerdictRecord(_Claim):
     type: Literal["verdict"]
     id: LocalId
     observation: Ref = Field(description="An Observation record id or code")
@@ -110,15 +131,41 @@ class VerdictRecord(_Strict):
     citations: list[CitationIn] = Field(min_length=1)
 
 
-BundleRecord = Annotated[
-    ObservationRecord | RelationshipRecord | EventRecord | FindingRecord | VerdictRecord,
-    Field(discriminator="type"),
-]
+class ClockSkewRecord(_Strict):
+    type: Literal["clock_skew"]
+    id: LocalId
+    host: Ref = Field(description="A Host record id or code")
+    offset_seconds: int = Field(ge=-604800, le=604800)
+    note: str = Field(default="", max_length=1000)
+    citations: list[CitationIn] = Field(min_length=1, description="Evidence backing the skew")
+
+
+class ReferenceLinkRecord(_Claim):
+    type: Literal["reference_link"]
+    id: LocalId
+    link_type: LinkType
+    source: Ref = Field(description="An Observation, Event or Finding record id or code")
+    reference: Ref = Field(description="A REF- code or ATT&CK id in Reference Data")
+    confidence: int | None = Field(default=None, ge=0, le=100, description="STIX 0-100")
+    description: str = Field(default="", max_length=5000)
+    citations: list[CitationIn] = []
+
+
+RecordIn = (
+    ObservationRecord
+    | RelationshipRecord
+    | EventRecord
+    | FindingRecord
+    | VerdictRecord
+    | ClockSkewRecord
+    | ReferenceLinkRecord
+)
+BundleRecord = Annotated[RecordIn, Field(discriminator="type")]
 
 
 class BundleIn(_Strict):
-    """An Import Bundle. Evidence is not a record type: bytes are uploaded as Evidence, and a
-    bundle cites it by code."""
+    """An Import Bundle. Evidence bytes are uploaded separately; a bundle cites Evidence by
+    code and SHA-256."""
 
     bundle_version: str = Field(description=f"Currently {BUNDLE_VERSION}")
     source: Annotated[
@@ -135,7 +182,7 @@ class BundleError(Exception):
         self.problems = problems
 
 
-_TAGS = {"observation", "relationship", "event", "finding", "verdict"}
+_TAGS = {t.value for t in RecordType}
 
 
 def _validate(data: Any, line_numbers: list[int] | None = None) -> BundleIn:

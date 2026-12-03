@@ -234,7 +234,9 @@ def test_merging_a_service_redirects_its_exposures_and_unmerge_undoes_it(
         )
         .json()
     )
-    assert {"name": "exposures", "label": "Exposures", "count": 1} in preview["moves"]
+    assert {"name": "exposures", "label": "Exposures", "count": 1, "collisions": []} in preview[
+        "moves"
+    ]
     done = merge(api, incident, "SV-002", "SV-001", resolutions={"port": "survivor"})
     assert done.status_code == 201, done.text
     ex = api.as_("m.arden").get(f"/api/incidents/{incident}/observations/EX-001").json()

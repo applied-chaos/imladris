@@ -1,3 +1,4 @@
+import type { UseQueryResult } from "@tanstack/react-query";
 import { type FormEvent, useState } from "react";
 import { Link, useParams } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
@@ -7,12 +8,14 @@ import { ClockSkewSection } from "../events/ClockSkewSection";
 import { useEvidenceList } from "../evidence/api";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import {
+  type EventOut,
   type ObservationDetail,
   type RelationshipOut,
   useCreateRelationship,
   useEditObservation,
   useMerges,
   useObservation,
+  useObservationEvents,
   useObservationHistory,
   useObservations,
   useReferenceLinks,
@@ -25,10 +28,9 @@ import { type Fields, KindFields } from "./KindFields";
 import { LocalGraph } from "./LocalGraph";
 import { RelationshipFields, toRelationshipIn } from "./RelationshipFields";
 import { AddVerdictAside, VerdictList } from "./VerdictPanel";
-import "../evidence/evidence.css";
 import "./observations.css";
 
-type Tab = "relationships" | "citations" | "history";
+type Tab = "relationships" | "events" | "citations" | "history";
 
 function Confidence(props: { rel: RelationshipOut }) {
   const level = props.rel.confidence_label;
@@ -279,8 +281,13 @@ function MergesTable(props: { code: string; obs: string; canEdit: boolean }) {
   );
 }
 
-function HistoryTab(props: { code: string; obs: string; canEdit: boolean }) {
-  const { data, error } = useObservationHistory(props.code, props.obs, true);
+function HistoryTab(props: {
+  history: ReturnType<typeof useObservationHistory>;
+  code: string;
+  obs: string;
+  canEdit: boolean;
+}) {
+  const { data, error, hasNextPage, fetchNextPage, isFetchingNextPage } = props.history;
   if (error)
     return (
       <p className="muted" role="alert">
@@ -302,17 +309,85 @@ function HistoryTab(props: { code: string; obs: string; canEdit: boolean }) {
           </tr>
         </thead>
         <tbody>
-          {data.map((e) => (
-            <tr key={`${e.occurred_at}-${e.action}`}>
-              <td className="num">{utcMinutes(e.occurred_at)}</td>
-              <td>{e.author}</td>
-              <td>{e.action}</td>
-            </tr>
-          ))}
+          {data.pages
+            .flatMap((page) => page.entries)
+            .map((e) => (
+              <tr key={e.id}>
+                <td className="num">{utcMinutes(e.occurred_at)}</td>
+                <td>{e.author}</td>
+                <td>
+                  <strong>{e.subject}</strong> {e.action}
+                  {e.changes.map((c) => (
+                    <div key={c.field} className="muted">
+                      {c.field}: {c.before || "none"} → {c.after || "none"}
+                    </div>
+                  ))}
+                </td>
+              </tr>
+            ))}
         </tbody>
       </table>
+      {hasNextPage && (
+        <button
+          className="btn btn--sm"
+          type="button"
+          disabled={isFetchingNextPage}
+          onClick={() => fetchNextPage()}
+        >
+          Load more
+        </button>
+      )}
       <MergesTable code={props.code} obs={props.obs} canEdit={props.canEdit} />
     </>
+  );
+}
+
+function EventsTab(props: { events: UseQueryResult<EventOut[]>; obs: string }) {
+  const { data, error } = props.events;
+  if (error)
+    return (
+      <p className="muted" role="alert">
+        {error.message}
+      </p>
+    );
+  if (!data) return <Loading what="Events" />;
+  if (data.length === 0) return <p className="muted">No Event is linked to {props.obs}.</p>;
+  return (
+    <table className="table">
+      <caption className="sr">Events of {props.obs}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Code</th>
+          <th scope="col" className="num">
+            Time (UTC)
+          </th>
+          <th scope="col">Description</th>
+          <th scope="col">Review State</th>
+          <th scope="col" className="num">
+            Citations
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {data.map((e) => (
+          <tr key={e.code} className={e.review_state === "proposed" ? "is-proposed" : undefined}>
+            <td className="code">{e.code}</td>
+            <td className="num">{utcMinutes(e.time)}</td>
+            <td>{e.description}</td>
+            <td>
+              <span
+                className={
+                  e.review_state === "accepted" ? "review" : `review review--${e.review_state}`
+                }
+              >
+                {e.review_state}
+              </span>
+            </td>
+            <td className="num">{e.citation_count}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -389,6 +464,8 @@ export function ObservationDetailPage() {
   const { obsCode = "" } = useParams();
   const base = `/incidents/${incident.code}/observations`;
   const { data: detail, error } = useObservation(incident.code, obsCode);
+  const events = useObservationEvents(incident.code, obsCode);
+  const history = useObservationHistory(incident.code, obsCode);
   const { data: all = [] } = useObservations(incident.code);
   const { data: types = [] } = useRelationshipTypes(incident.code);
   const { data: evidence = [] } = useEvidenceList(incident.code);
@@ -427,14 +504,15 @@ export function ObservationDetailPage() {
   const citationCount =
     [...detail.outgoing, ...detail.incoming].reduce((n, r) => n + r.citations.length, 0) +
     detail.citations.length;
-  const tabs: { id: Tab; label: string; n?: number }[] = [
+  const tabs: { id: Tab; label: string; n?: number | undefined }[] = [
     {
       id: "relationships",
       label: "Relationships",
       n: detail.outgoing.length + detail.incoming.length,
     },
+    { id: "events", label: "Events", n: events.data?.length },
     { id: "citations", label: "Citations", n: citationCount },
-    { id: "history", label: "History" },
+    { id: "history", label: "History", n: history.data?.pages[0]?.total },
   ];
 
   const graphAside = (
@@ -682,8 +760,9 @@ export function ObservationDetailPage() {
         {tab === "citations" && (
           <CitationsTab detail={detail} evidenceBase={`/incidents/${incident.code}/evidence`} />
         )}
+        {tab === "events" && <EventsTab events={events} obs={detail.code} />}
         {tab === "history" && (
-          <HistoryTab code={incident.code} obs={detail.code} canEdit={canEdit} />
+          <HistoryTab history={history} code={incident.code} obs={detail.code} canEdit={canEdit} />
         )}
       </section>
     </Work>

@@ -13,6 +13,18 @@ export class Reply {
   ) {}
 }
 
+export function nth<T>(items: ArrayLike<T> | null | undefined, i: number): T {
+  const item = items?.[i];
+  if (item === undefined) throw new Error(`no item at index ${i}`);
+  return item;
+}
+
+export function closestOf(el: Element, selector: string): HTMLElement {
+  const found = el.closest<HTMLElement>(selector);
+  if (!found) throw new Error(`no ancestor matching ${selector}`);
+  return found;
+}
+
 /** A non-200 response, e.g. `reply(404, { detail: "Incident not found" })`. */
 export const reply = (status: number, body?: unknown) => new Reply(status, body);
 
@@ -91,6 +103,7 @@ export function member(overrides: Partial<Schemas["MemberOut"]> = {}): Schemas["
     role: "analyst",
     added_by: "j.okafor",
     added_at: "2026-11-28T09:24:00Z",
+    restricted_evidence: [],
     ...overrides,
   };
 }
@@ -223,6 +236,7 @@ export function eventOut(overrides: Partial<Schemas["EventOut"]> = {}): Schemas[
     uncited: false,
     system: false,
     skew: skewOut(),
+    other_skew_hosts: [],
     ...overrides,
   };
 }

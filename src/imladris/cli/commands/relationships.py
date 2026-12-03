@@ -2,8 +2,18 @@ from typing import Annotated, Any
 
 import typer
 
-from imladris.cli.client import fail
 from imladris.cli.commands.observations import _window
+from imladris.cli.options import (
+    Confidence,
+    Excerpt,
+    Locator,
+    Stance,
+    StanceOption,
+    citation_body,
+    cite_record,
+    incident_path,
+    remove_record,
+)
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -12,28 +22,9 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 
-LABELS = {"none": 0, "low": 15, "med": 50, "high": 85}
-
-Confidence = Annotated[
-    str | None, typer.Option(help="none, low, med, high or a STIX number from 0 to 100")
-]
-Stance = Annotated[str, typer.Option(help="supports or refutes")]
-Locator = Annotated[str, typer.Option(help="Line range, offset or record id")]
-Excerpt = Annotated[str, typer.Option(help="Quoted text from the Evidence")]
-
-
-def _confidence(value: str | None) -> int | None:
-    if value is None:
-        return None
-    if value in LABELS:
-        return LABELS[value]
-    if value.isdigit() and int(value) <= 100:
-        return int(value)
-    fail("--confidence is none, low, med, high or a number from 0 to 100")
-
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/relationships"
+    return incident_path(code, "relationships")
 
 
 def _render_list(items: list[dict[str, Any]]) -> str:
@@ -125,7 +116,7 @@ def add(
     cite: Annotated[
         list[str] | None, typer.Option(help="Evidence code to cite; repeatable")
     ] = None,
-    stance: Stance = "supports",
+    stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
@@ -137,12 +128,9 @@ def add(
         "target": target,
         "start_time": start,
         "stop_time": stop,
-        "confidence": _confidence(confidence),
+        "confidence": confidence,
         "description": description,
-        "citations": [
-            {"evidence": ev, "stance": stance, "locator": locator, "excerpt": excerpt}
-            for ev in cite or []
-        ],
+        "citations": [citation_body("evidence", ev, stance, locator, excerpt) for ev in cite or []],
     }
     created = st.api.post(_base(code), body)
     emit(
@@ -158,20 +146,24 @@ def cite(
     code: str,
     relationship: str,
     evidence: str,
-    stance: Stance = "supports",
+    stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
 ) -> None:
     """Cite an item of Evidence for a Relationship."""
-    st = state(ctx)
-    body = {"evidence": evidence, "stance": stance, "locator": locator, "excerpt": excerpt}
-    made = st.api.post(f"{_base(code)}/{relationship}/citations", body)
-    emit(st, made, lambda c: f"{relationship} now cites {c['evidence']} ({c['stance']})")
+    cite_record(
+        state(ctx),
+        f"{_base(code)}/{relationship}/citations",
+        relationship,
+        "evidence",
+        evidence,
+        stance,
+        locator,
+        excerpt,
+    )
 
 
 @app.command()
 def delete(ctx: typer.Context, code: str, relationship: str) -> None:
     """Remove a Relationship recorded in error; it stays in the audit log."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{relationship}")
-    typer.echo(f"Removed {relationship}")
+    remove_record(state(ctx), f"{_base(code)}/{relationship}", relationship)

@@ -1,5 +1,6 @@
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, status
+from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal
 from imladris.server.features.events.models import Event
@@ -17,6 +18,7 @@ from imladris.server.features.incident_status.service import record_change
 from imladris.server.features.incidents.access import (
     AsViewer,
     LeadEvenIfClosed,
+    lock_incident,
 )
 from imladris.server.features.incidents.models import Incident, IncidentStatus
 from imladris.server.features.retention import service as retention
@@ -28,7 +30,7 @@ PHASES = list(IncidentStatus)
 CLOSE_BLOCKED = "An Incident must pass through recovered before it can close."
 
 
-def _changes(session: DbSession, incident: Incident) -> list[tuple[IncidentStatusChange, str, str]]:
+def _changes(session: Session, incident: Incident) -> list[tuple[IncidentStatusChange, str, str]]:
     rows = session.execute(
         sa.select(IncidentStatusChange, Event.code, Principal.username)
         .join(Event, Event.id == IncidentStatusChange.event_id)
@@ -42,25 +44,33 @@ def _changes(session: DbSession, incident: Incident) -> list[tuple[IncidentStatu
     return [(c, code, who) for c, code, who in rows]
 
 
-def _out(session: DbSession, incident: Incident) -> IncidentStatusOut:
+def _phase_state(phase: IncidentStatus, current: IncidentStatus) -> PhaseState:
+    if phase is current:
+        return PhaseState.CURRENT
+    return PhaseState.DONE if PHASES.index(phase) < PHASES.index(current) else PhaseState.NEXT
+
+
+def _change_kind(change: IncidentStatusChange) -> ChangeKind:
+    return ChangeKind.REOPEN if change.from_status is IncidentStatus.CLOSED else ChangeKind.ADVANCE
+
+
+def _out(session: Session, incident: Incident) -> IncidentStatusOut:
     changes = _changes(session, incident)
-    reached = {IncidentStatus.OPEN: incident.created_at}
+    opened_at = changes[0][0].created_at if changes else incident.created_at
+    reached = {IncidentStatus.OPEN: opened_at}
+    since = opened_at
     for change, _, _ in changes:
-        if change.from_status is IncidentStatus.CLOSED:
-            reached = {}
-        reached[change.to_status] = change.created_at
+        since = change.created_at
+        if _change_kind(change) is ChangeKind.REOPEN:
+            reached = {IncidentStatus.OPEN: opened_at}
+        else:
+            reached[change.to_status] = change.created_at
     current = incident.status
     position = PHASES.index(current)
     phases = [
         PhaseOut(
             status=phase,
-            state=(
-                PhaseState.CURRENT
-                if phase is current
-                else PhaseState.DONE
-                if i < position
-                else PhaseState.NEXT
-            ),
+            state=_phase_state(phase, current),
             reached_at=reached.get(phase) if i <= position else None,
         )
         for i, phase in enumerate(PHASES)
@@ -74,7 +84,7 @@ def _out(session: DbSession, incident: Incident) -> IncidentStatusOut:
     )
     return IncidentStatusOut(
         status=current,
-        since=reached[current],
+        since=since,
         next=following,
         read_only=current is IncidentStatus.CLOSED,
         close_blocked=None if current is IncidentStatus.RECOVERED else CLOSE_BLOCKED,
@@ -94,20 +104,13 @@ def _out(session: DbSession, incident: Incident) -> IncidentStatusOut:
                 at=c.created_at,
                 from_status=c.from_status,
                 to_status=c.to_status,
-                kind=ChangeKind.REOPEN
-                if c.from_status is IncidentStatus.CLOSED
-                else ChangeKind.ADVANCE,
+                kind=_change_kind(c),
                 note=c.note,
                 by=who,
             )
             for c, code, who in reversed(changes)
         ],
     )
-
-
-def _lock(session: DbSession, incident: Incident) -> None:
-    session.execute(sa.select(Incident.id).where(Incident.id == incident.id).with_for_update())
-    session.refresh(incident)
 
 
 @router.get("")
@@ -122,20 +125,26 @@ def change_status(
 ) -> IncidentStatusOut:
     """Move the Incident to the next phase. A Lead only; each change becomes an Event."""
     incident = access.incident
-    _lock(session, incident)
+    lock_incident(session, incident)
     if incident.status is IncidentStatus.CLOSED:
-        raise HTTPException(409, "The Incident is closed. Reopen it to change its status.")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "The Incident is closed. Reopen it to change its status."
+        )
     expected = PHASES[PHASES.index(incident.status) + 1]
     if body.to is not expected:
         if body.to is IncidentStatus.CLOSED:
-            raise HTTPException(422, CLOSE_BLOCKED)
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, CLOSE_BLOCKED)
         raise HTTPException(
-            422, f"From {incident.status.value} the only next phase is {expected.value}"
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            f"From {incident.status.value} the only next phase is {expected.value}",
         )
     if body.to is IncidentStatus.CLOSED:
         retention.start_retention(session, incident, body.retention_years)
     elif body.retention_years is not None:
-        raise HTTPException(422, "A Retention Period is set only when the Incident closes")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "A Retention Period is set only when the Incident closes",
+        )
     record_change(session, incident, incident.status, body.to, body.note, "changed")
     session.commit()
     return _out(session, incident)
@@ -145,9 +154,9 @@ def change_status(
 def reopen(body: ReopenIn, access: LeadEvenIfClosed, session: DbSession) -> IncidentStatusOut:
     """Reopen a closed Incident: its status returns to open and writes are allowed again."""
     incident = access.incident
-    _lock(session, incident)
+    lock_incident(session, incident)
     if incident.status is not IncidentStatus.CLOSED:
-        raise HTTPException(409, "Only a closed Incident can be reopened")
+        raise HTTPException(status.HTTP_409_CONFLICT, "Only a closed Incident can be reopened")
     retention.clear_retention(session, incident)
     record_change(session, incident, incident.status, IncidentStatus.OPEN, body.note, "reopened")
     session.commit()

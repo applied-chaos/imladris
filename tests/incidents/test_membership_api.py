@@ -1,6 +1,8 @@
 import pytest
 from support import Api
 
+from imladris.server.features.incidents import api as incident_api
+
 
 @pytest.fixture
 def incident(api: Api) -> str:
@@ -161,3 +163,15 @@ def test_removed_member_can_be_added_back(api: Api, incident: str) -> None:
 
     assert response.status_code == 201
     assert roles(api, incident)["m.arden"] == "viewer"
+
+
+def test_a_concurrent_duplicate_add_is_a_conflict_not_a_server_error(
+    api: Api, incident: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(incident_api, "_memberships", lambda session, incident: [])
+
+    response = api.as_("j.okafor").post(
+        f"/api/incidents/{incident}/members", json={"username": "m.arden", "role": "viewer"}
+    )
+
+    assert response.status_code == 409

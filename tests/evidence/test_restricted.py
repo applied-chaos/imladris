@@ -1,8 +1,9 @@
 import json
 
+import httpx2
 import pytest
 import sqlalchemy as sa
-from evidence_support import LOG, LOG_SHA, upload
+from evidence_support import LOG, LOG_SHA, PROVENANCE, audit, upload
 from support import Api
 
 from imladris.server.config import Settings
@@ -15,6 +16,7 @@ def restricted_upload(api: Api, incident: str, named: list[str]) -> dict[str, ob
             "title": "Memory capture of fs-fin-01",
             "type": "file",
             "collected_at": "2026-11-30T14:30:00Z",
+            **PROVENANCE,
             "restricted_to": named,
         },
         files={"file": ("mem.raw", LOG)},
@@ -69,6 +71,7 @@ def test_restricting_to_someone_outside_the_incident_is_refused(api: Api, incide
             "title": "x",
             "type": "file",
             "collected_at": "2026-11-30T14:30:00Z",
+            **PROVENANCE,
             "restricted_to": ["k.mensah"],
         },
         files={"file": ("a", LOG)},
@@ -118,7 +121,7 @@ def test_a_non_named_member_cannot_verify_or_record_custody(api: Api, incident: 
     )
 
 
-def put(api: Api, incident: str, user: str, named: list[str]):  # type: ignore[no-untyped-def]
+def put(api: Api, incident: str, user: str, named: list[str]) -> httpx2.Response:
     return api.as_(user).put(ev(incident, "/restriction"), json={"named_members": named})
 
 
@@ -190,13 +193,14 @@ def test_restricting_is_idempotent_and_never_alters_the_evidence_row(
 REDACTED = b"2026-11-28T02:13:07Z ACCEPT user=[removed] src=[removed]\n"
 
 
-def redact(api: Api, incident: str, user: str, content: bytes = REDACTED):  # type: ignore[no-untyped-def]
+def redact(api: Api, incident: str, user: str, content: bytes = REDACTED) -> httpx2.Response:
     return api.as_(user).post(
         ev(incident, "/redactions"),
         data={
             "title": "Memory capture, redacted",
             "type": "file",
             "collected_at": "2026-11-30T15:48:00Z",
+            **PROVENANCE,
         },
         files={"file": ("mem-redacted.raw", content)},
     )
@@ -250,13 +254,6 @@ def test_only_a_named_analyst_can_redact_and_the_bytes_must_differ(api: Api, inc
     assert len(api.as_("m.arden").get(f"/api/incidents/{incident}/evidence").json()) == 1
 
 
-def audit(api: Api, incident: str, user: str) -> list[dict]:  # type: ignore[type-arg]
-    response = api.as_(user).get(f"/api/incidents/{incident}/audit")
-    assert response.status_code == 200
-    entries: list[dict] = response.json()  # type: ignore[type-arg]
-    return entries
-
-
 def test_the_audit_log_does_not_leak_restricted_content_to_members_who_are_not_named(
     api: Api, incident: str
 ) -> None:
@@ -272,3 +269,28 @@ def test_the_audit_log_does_not_leak_restricted_content_to_members_who_are_not_n
         assert secret in named
     assert LOG_SHA in outsider
     assert "EV-001" in outsider
+
+
+def test_the_member_list_tells_a_lead_which_restricted_evidence_names_each_member(
+    api: Api, incident: str
+) -> None:
+    restricted_upload(api, incident, ["j.okafor"])
+
+    members = api.as_("j.okafor").get(f"/api/incidents/{incident}/members").json()
+
+    named = {m["username"]: m["restricted_evidence"] for m in members}
+    assert named["j.okafor"] == ["EV-001"]
+    assert named["m.arden"] == ["EV-001"]
+    assert named["r.lindqvist"] == []
+
+
+def test_the_member_list_shows_a_non_lead_only_their_own_restricted_access(
+    api: Api, incident: str
+) -> None:
+    restricted_upload(api, incident, ["j.okafor"])
+
+    members = api.as_("m.arden").get(f"/api/incidents/{incident}/members").json()
+
+    named = {m["username"]: m["restricted_evidence"] for m in members}
+    assert named["m.arden"] == ["EV-001"]
+    assert named["j.okafor"] == []

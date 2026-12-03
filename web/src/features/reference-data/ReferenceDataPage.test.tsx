@@ -203,6 +203,60 @@ describe("SCR-REFDATA", () => {
     });
   });
 
+  it("lets a Lead edit an item directly through PATCH", async () => {
+    const fake = api({ "PATCH /reference-data/REF-IS-03": () => heron });
+    renderAt("/reference-data");
+    await userEvent.click(await screen.findByRole("link", { name: "Grey Heron" }));
+    const aside = await screen.findByRole("complementary", { name: "Grey Heron" });
+    await userEvent.click(await within(aside).findByRole("button", { name: "Edit Intrusion Set" }));
+    const form = within(screen.getByRole("form", { name: "Edit Intrusion Set" }));
+    expect(form.getByLabelText("Name")).toHaveValue("Grey Heron");
+    expect(form.getByLabelText("Aliases")).toHaveValue("HERON-7, Spray Kitten");
+    await userEvent.clear(form.getByLabelText("Description"));
+    await userEvent.type(form.getByLabelText("Description"), "Sprays passwords at scale.");
+    await userEvent.click(form.getByRole("button", { name: "Save changes" }));
+    await waitFor(() =>
+      expect(fake.calls.find((c) => c.method === "PATCH")?.body).toEqual({
+        description: "Sprays passwords at scale.",
+      }),
+    );
+  });
+
+  it("lets an Analyst propose an edit instead", async () => {
+    const fake = api({ "POST /reference-data/proposals": () => reply(201, proposal) }, PROPOSER);
+    renderAt("/reference-data");
+    await userEvent.click(await screen.findByRole("link", { name: "Grey Heron" }));
+    const aside = await screen.findByRole("complementary", { name: "Grey Heron" });
+    await userEvent.click(await within(aside).findByRole("button", { name: "Propose edit" }));
+    const form = within(screen.getByRole("form", { name: "Edit Intrusion Set" }));
+    await userEvent.clear(form.getByLabelText("Motivation"));
+    await userEvent.type(form.getByLabelText("Motivation"), "Espionage");
+    await userEvent.click(form.getByRole("button", { name: "Propose changes" }));
+    await waitFor(() =>
+      expect(fake.calls.find((c) => c.method === "POST")?.body).toEqual({
+        action: "edit",
+        reference: "REF-IS-03",
+        edit: { attributes: { motivation: "Espionage" } },
+      }),
+    );
+  });
+
+  it("offers a reader no edit button", async () => {
+    api({}, READER);
+    renderAt("/reference-data");
+    await userEvent.click(await screen.findByRole("link", { name: "Grey Heron" }));
+    const aside = await screen.findByRole("complementary", { name: "Grey Heron" });
+    await within(aside).findByText("T1110.003");
+    expect(within(aside).queryByRole("button", { name: /Edit/ })).toBeNull();
+  });
+
+  it("shows the signed-in role badge in the top bar", async () => {
+    api();
+    renderAt("/reference-data");
+    await screen.findByRole("link", { name: "Grey Heron" });
+    expect(screen.getByText("Lead")).toBeVisible();
+  });
+
   it("lists proposed changes for a Lead, who accepts or rejects with a reason", async () => {
     const fake = api({
       "GET /reference-data/proposals": () => [proposal],

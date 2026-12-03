@@ -37,11 +37,8 @@ def hash_stream(fp: BinaryIO) -> tuple[str, int]:
 
 
 def lock_blob(session: Session, sha256: str) -> None:
-    """Hold a transaction-scoped lock on one content hash.
-
-    Uploads take it before `put` and Purge before deleting, so Purge never removes bytes that a
-    concurrent upload in another Incident is about to reference.
-    """
+    """Transaction-scoped lock on one hash, so Purge cannot delete bytes a concurrent upload
+    is about to reference."""
     session.execute(sa.select(sa.func.pg_advisory_xact_lock(sa.func.hashtextextended(sha256, 0))))
 
 

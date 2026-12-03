@@ -83,8 +83,12 @@ def test_only_admins_see_retention_and_only_metadata(api: Api, incident: str) ->
         "purge",
     }
     assert (row["code"], row["status"], row["set_by"], row["years"], row["purge"]) == (
-        incident, "closed", "j.okafor", 2, "not_yet"
-    )  # fmt: skip
+        incident,
+        "closed",
+        "j.okafor",
+        2,
+        "not_yet",
+    )
 
 
 def test_changing_the_default_applies_only_to_later_closures_and_is_audited(
@@ -274,6 +278,9 @@ def test_purge_is_the_only_hard_delete(api: Api, incident: str, database_url: st
     assert refused("DELETE FROM evidence WHERE incident_id = :other", iid, other=other_id)
     assert refused("UPDATE evidence SET title = 'x'", iid)
     assert refused("UPDATE audit_log SET action = 'update'", iid)
+    # the setting alone is not enough: the Incident needs a tombstone first
+    assert refused("DELETE FROM audit_log WHERE incident_id = :id", iid, id=iid)
+    assert refused("DELETE FROM evidence WHERE incident_id = :id", iid, id=iid)
     engine.dispose()
 
 
@@ -308,5 +315,8 @@ def test_the_migration_backfills_incidents_closed_before_retention_existed(
 
     [row] = admin_get(api).json()["closed"]
     assert (row["code"], row["years"], row["set_by"], row["purge"]) == (
-        incident, 2, "j.okafor", "not_yet"
-    )  # fmt: skip
+        incident,
+        2,
+        "j.okafor",
+        "not_yet",
+    )

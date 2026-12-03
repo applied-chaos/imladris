@@ -1,23 +1,19 @@
 import uuid
-from collections import defaultdict
 from collections.abc import Collection
 from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry
 from imladris.server.auth import DbSession, Principal
-from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
-from imladris.server.features.citations.schemas import CitationIn
-from imladris.server.features.citations.service import add_citation
-from imladris.server.features.events.models import Event
-from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
+from imladris.server.features.evidence.access import hidden_from
+from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.findings.schemas import (
     CitedBy,
@@ -30,21 +26,21 @@ from imladris.server.features.findings.schemas import (
     FindingPatch,
     FindingSummary,
     HistoryEntry,
+    NodeKey,
     Problem,
     SupportOut,
     SupportState,
 )
+from imladris.server.features.findings.service import cite_target, record_finding
 from imladris.server.features.findings.support import (
     KIND_OF,
     Graph,
-    NodeKey,
     evaluate,
     load_graph,
 )
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.counters import incident_counter
 from imladris.server.features.incidents.models import Incident
-from imladris.server.features.observations.models import Relationship
 from imladris.server.features.observations.schemas import confidence_label
 from imladris.server.features.review.models import ReviewState
 
@@ -71,19 +67,6 @@ def _count(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, int]
     return {incident_id: n for incident_id, n in rows}
 
 
-def hidden_evidence(session: Session, access: IncidentAccess) -> set[uuid.UUID]:
-    """Evidence ids restricted to named members, other than the caller."""
-    named: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-    for evidence_id, principal_id in session.execute(
-        sa.select(EvidenceNamedMember.evidence_id, EvidenceNamedMember.principal_id).where(
-            EvidenceNamedMember.incident_id == access.incident.id,
-            EvidenceNamedMember.deleted_at.is_(None),
-        )
-    ):
-        named[evidence_id].add(principal_id)
-    return {e for e, who in named.items() if access.principal.id not in who}
-
-
 def _find(session: Session, incident: Incident, code: str) -> Finding:
     found = session.scalar(
         sa.select(Finding).where(
@@ -93,7 +76,7 @@ def _find(session: Session, incident: Incident, code: str) -> Finding:
         )
     )
     if found is None:
-        raise HTTPException(404, "Finding not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Finding not found")
     return found
 
 
@@ -194,7 +177,7 @@ def list_findings(
 
     `support=unsupported` lists the Findings whose chains do not all end in Evidence.
     """
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     summaries, _ = _summaries(session, access, _live_findings(session, access.incident), graph)
     summaries.sort(key=lambda s: s.updated_at, reverse=True)
     counts = FindingCounts(
@@ -288,7 +271,7 @@ def _citations(
 
 
 def _detail(session: Session, access: IncidentAccess, finding: Finding) -> FindingDetail:
-    hidden = hidden_evidence(session, access)
+    hidden = hidden_from(session, access)
     graph = load_graph(session, access.incident, hidden)
     [summary], supports = _summaries(session, access, [finding], graph)
     cited_by = [
@@ -327,93 +310,6 @@ def _detail(session: Session, access: IncidentAccess, finding: Finding) -> Findi
     )
 
 
-def cite_target(
-    session: Session, incident: Incident, finding: Finding, body: FindingCitationIn
-) -> uuid.UUID:
-    if body.target.startswith("EV-"):
-        citation = add_citation(
-            session,
-            incident,
-            ClaimType.FINDING,
-            finding.id,
-            CitationIn(
-                evidence=body.target,
-                stance=body.stance,
-                locator=body.locator,
-                excerpt=body.excerpt,
-            ),
-        )
-        session.flush()
-        return citation.id
-    if body.target.startswith("RL-"):
-        target_id = session.scalar(
-            sa.select(Relationship.id).where(
-                Relationship.incident_id == incident.id,
-                Relationship.code == body.target,
-                Relationship.deleted_at.is_(None),
-            )
-        )
-        target_type = LinkTarget.RELATIONSHIP
-    elif body.target.startswith("EVT-"):
-        target_id = session.scalar(
-            sa.select(Event.id).where(
-                Event.incident_id == incident.id,
-                Event.code == body.target,
-                Event.deleted_at.is_(None),
-            )
-        )
-        target_type = LinkTarget.EVENT
-    else:
-        target_id = session.scalar(
-            sa.select(Finding.id).where(
-                Finding.incident_id == incident.id,
-                Finding.code == body.target,
-                Finding.deleted_at.is_(None),
-            )
-        )
-        target_type = LinkTarget.FINDING
-        if target_id == finding.id:
-            raise HTTPException(422, f"{finding.code} cannot cite itself")
-    if target_id is None:
-        raise HTTPException(422, f"{body.target} is not in this Incident")
-    if session.scalar(
-        sa.select(FindingLink.id).where(
-            FindingLink.finding_id == finding.id,
-            FindingLink.target_type == target_type,
-            FindingLink.target_id == target_id,
-            FindingLink.deleted_at.is_(None),
-        )
-    ):
-        raise HTTPException(409, f"{finding.code} already cites {body.target}")
-    link = FindingLink(
-        incident_id=incident.id,
-        finding_id=finding.id,
-        target_type=target_type,
-        target_id=target_id,
-        stance=body.stance,
-        locator=body.locator,
-        excerpt=body.excerpt,
-    )
-    session.add(link)
-    session.flush()
-    return link.id
-
-
-def record_finding(session: Session, incident: Incident, body: FindingIn) -> Finding:
-    finding = Finding(
-        incident_id=incident.id,
-        code=next_code(session, "FD", incident_id=incident.id),
-        statement=body.statement,
-        narrative=body.narrative,
-        confidence=body.confidence,
-    )
-    session.add(finding)
-    session.flush()
-    for cite in body.citations:
-        cite_target(session, incident, finding, cite)
-    return finding
-
-
 @router.post("", status_code=201)
 def create_finding(body: FindingIn, access: AsAnalyst, session: DbSession) -> FindingDetail:
     """State a Finding, optionally citing Evidence, Relationships, Events and other Findings."""
@@ -436,7 +332,7 @@ def edit_finding(
     finding = _find(session, access.incident, finding_code)
     changes = body.model_dump(exclude_unset=True)
     if changes.get("statement", "") is None:
-        raise HTTPException(422, "A Finding needs a statement")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "A Finding needs a statement")
     for name, value in changes.items():
         if name == "narrative" and value is None:
             value = ""
@@ -466,7 +362,9 @@ def delete_finding(finding_code: FindingPath, access: AsAnalyst, session: DbSess
         )
     )
     if citing:
-        raise HTTPException(409, f"Cited by {', '.join(citing)}; remove those Citations first")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Cited by {', '.join(citing)}; remove those Citations first"
+        )
     finding.soft_delete()
     owned: list[Any] = [
         *session.scalars(
@@ -520,6 +418,6 @@ def uncite_for_finding(
         )
     )
     if link is None:
-        raise HTTPException(404, "Citation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Citation not found")
     link.soft_delete()
     session.commit()

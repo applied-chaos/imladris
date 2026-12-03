@@ -25,7 +25,12 @@ const modules = import.meta.glob<{ feature: Feature }>("../features/*/feature.ts
   eager: true,
 });
 
-export const features: Feature[] = Object.values(modules).map((m) => m.feature);
+export const featureEntries = Object.entries(modules).map(([path, m]) => ({
+  name: path.split("/")[2] ?? path,
+  feature: m.feature,
+}));
+
+export const features: Feature[] = featureEntries.map((e) => e.feature);
 
 const byOrder = (a: { order: number }, b: { order: number }) => a.order - b.order;
 

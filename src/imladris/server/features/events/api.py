@@ -1,20 +1,17 @@
 import hashlib
 import uuid
-from datetime import datetime
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from pydantic import AwareDatetime
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry, utcnow
 from imladris.server.auth import DbSession, Principal
-from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn
 from imladris.server.features.citations.service import add_citation, remove_citation
-from imladris.server.features.events import merge as _merge  # noqa: F401  registers Events with Merge
 from imladris.server.features.events.exports import RENDERERS, ExportContext
 from imladris.server.features.events.models import (
     ClockSkew,
@@ -42,20 +39,22 @@ from imladris.server.features.events.schemas import (
 from imladris.server.features.events.service import (
     _event_links,
     build_timeline,
+    check_range,
     citation_views,
     event_views,
     exportable_citations,
     find_event,
     observation_by_code,
+    record_event,
+    replace_clock_skew,
     skews,
     sync_links,
 )
-from imladris.server.features.evidence.api import _named
+from imladris.server.features.evidence.access import hidden_among
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.audit_masks import audit_mask
-from imladris.server.features.incidents.models import Incident
 from imladris.server.features.reference_data.links import remove_link
 from imladris.server.features.review.models import ReviewState
 
@@ -67,12 +66,8 @@ def _hidden_citation_audit(
 ) -> set[int]:
     """Citations that quote Restricted Evidence the caller may not read."""
     ids = [uuid.UUID(str((e.after or e.before or {})["evidence_id"])) for e in entries]
-    named = _named(session, ids)
-    return {
-        e.id
-        for e, evidence_id in zip(entries, ids, strict=True)
-        if evidence_id in named and access.principal.id not in named[evidence_id]
-    }
+    hidden = hidden_among(session, access.principal, ids)
+    return {e.id for e, evidence_id in zip(entries, ids, strict=True) if evidence_id in hidden}
 
 
 audit_mask(
@@ -96,18 +91,13 @@ EventPath = Annotated[str, Path(pattern=r"^EVT-\d+$")]
 HostPath = Annotated[str, Path(pattern=r"^[A-Z]{2}-\d+$")]
 
 
-def _detail(session: DbSession, access: IncidentAccess, event: Event) -> EventDetail:
+def _detail(session: Session, access: IncidentAccess, event: Event) -> EventDetail:
     [view] = event_views(session, access.incident, [event])
     cites = citation_views(session, access, ClaimType.EVENT, [event.id])[event.id]
     return EventDetail(**view.model_dump(), citations=cites)
 
 
-def _check_range(start: datetime, end: datetime | None) -> None:
-    if end is not None and end < start:
-        raise HTTPException(422, "end_time must not be before time")
-
-
-def _citing_findings(session: DbSession, event: Event) -> list[str]:
+def _citing_findings(session: Session, event: Event) -> list[str]:
     return list(
         session.scalars(
             sa.select(Finding.code)
@@ -123,43 +113,16 @@ def _citing_findings(session: DbSession, event: Event) -> list[str]:
     )
 
 
-def _ensure_changeable(session: DbSession, event: Event) -> None:
+def _ensure_changeable(session: Session, event: Event) -> None:
     """An Incident Status Event is the record of that change, so it stays as written."""
     if session.scalar(
         sa.select(IncidentStatusChange.id).where(
             IncidentStatusChange.event_id == event.id, IncidentStatusChange.deleted_at.is_(None)
         )
     ):
-        raise HTTPException(409, f"{event.code} records an Incident Status change and is fixed")
-
-
-def record_event(session: Session, incident: Incident, body: EventIn) -> Event:
-    _check_range(body.time, body.end_time)
-    event = Event(
-        incident_id=incident.id,
-        code=next_code(session, "EVT", incident_id=incident.id),
-        kind=body.kind,
-        description=body.description,
-        starts_at=body.time,
-        ends_at=body.end_time,
-        precision=body.precision,
-        original_timestamp=body.original_timestamp,
-        source_zone=body.source_zone,
-    )
-    session.add(event)
-    session.flush()
-    sync_links(
-        session,
-        incident,
-        event,
-        observations=body.observations,
-        threat_actors=body.threat_actors,
-        attack_patterns=body.attack_patterns,
-    )
-    for citation in body.citations:
-        add_citation(session, incident, ClaimType.EVENT, event.id, citation)
-    session.flush()
-    return event
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"{event.code} records an Incident Status change and is fixed"
+        )
 
 
 @router.post("/events", status_code=201)
@@ -187,11 +150,11 @@ def edit_event(
     )
     for field, value in changes.items():
         if value is None and field in {"kind", "description", "precision", "source_zone"}:
-            raise HTTPException(422, f"{field} cannot be empty")
+            raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"{field} cannot be empty")
         setattr(event, {"end_time": "ends_at"}.get(field, field), value)
     if body.time is not None:
         event.starts_at = body.time
-    _check_range(event.starts_at, event.ends_at)
+    check_range(event.starts_at, event.ends_at)
     sync_links(
         session,
         access.incident,
@@ -211,14 +174,16 @@ def delete_event(event_code: EventPath, access: AsAnalyst, session: DbSession) -
     _ensure_changeable(session, event)
     citing = _citing_findings(session, event)
     if citing:
-        raise HTTPException(409, f"Cited by {', '.join(citing)}; remove those Citations first")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Cited by {', '.join(citing)}; remove those Citations first"
+        )
     for link, _ in _event_links(session, event):
         remove_link(session, link)
     event.soft_delete()
     session.commit()
 
 
-def _own_citation(session: DbSession, event: Event, citation_id: uuid.UUID) -> None:
+def _own_citation(session: Session, event: Event, citation_id: uuid.UUID) -> None:
     owned = session.scalar(
         sa.select(Citation.id).where(
             Citation.id == citation_id,
@@ -228,7 +193,7 @@ def _own_citation(session: DbSession, event: Event, citation_id: uuid.UUID) -> N
         )
     )
     if owned is None:
-        raise HTTPException(404, "Citation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Citation not found")
 
 
 @router.post("/events/{event_code}/citations", status_code=201)
@@ -250,10 +215,12 @@ def uncite_event(
     session.commit()
 
 
-def _host(session: DbSession, access: IncidentAccess, code: str) -> uuid.UUID:
+def _host(session: Session, access: IncidentAccess, code: str) -> uuid.UUID:
     host = observation_by_code(session, access.incident, code)
     if host.kind != "host":
-        raise HTTPException(422, f"{code} is not a Host in this Incident")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{code} is not a Host in this Incident"
+        )
     return host.id
 
 
@@ -263,21 +230,7 @@ def set_clock_skew(
 ) -> SkewOut:
     """Record the Clock Skew of a Host, backed by Evidence. It replaces the Host's earlier skew."""
     host_id = _host(session, access, host_code)
-    for old in session.scalars(
-        sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
-    ):
-        old.soft_delete()
-    session.flush()
-    skew = ClockSkew(
-        incident_id=access.incident.id,
-        host_id=host_id,
-        offset_seconds=body.offset_seconds,
-        note=body.note,
-    )
-    session.add(skew)
-    session.flush()
-    for citation in body.citations:
-        add_citation(session, access.incident, ClaimType.CLOCK_SKEW, skew.id, citation)
+    replace_clock_skew(session, access.incident, host_id, body)
     session.commit()
     return skews(session, access.incident)[host_id]
 
@@ -286,7 +239,7 @@ def set_clock_skew(
 def get_clock_skew(host_code: HostPath, access: AsViewer, session: DbSession) -> SkewOut:
     found = skews(session, access.incident).get(_host(session, access, host_code))
     if found is None:
-        raise HTTPException(404, "No Clock Skew recorded for this Host")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No Clock Skew recorded for this Host")
     return found
 
 
@@ -297,7 +250,7 @@ def clear_clock_skew(host_code: HostPath, access: AsAnalyst, session: DbSession)
         sa.select(ClockSkew).where(ClockSkew.host_id == host_id, ClockSkew.deleted_at.is_(None))
     ).all()
     if not live:
-        raise HTTPException(404, "No Clock Skew recorded for this Host")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No Clock Skew recorded for this Host")
     for skew in live:
         skew.soft_delete()
     session.commit()
@@ -344,7 +297,7 @@ def _columns(columns: list[str] | None) -> list[str]:
     try:
         return normalise_columns(columns or DEFAULT_COLUMNS)
     except ValueError as err:
-        raise HTTPException(422, str(err)) from None
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(err)) from None
 
 
 @router.get("/timeline")
@@ -358,7 +311,7 @@ def get_timeline(
     return build_timeline(session, access.incident, filters, _columns(columns))
 
 
-def _saved_out(session: DbSession, row: SavedFilter) -> SavedFilterOut:
+def _saved_out(session: Session, row: SavedFilter) -> SavedFilterOut:
     username = session.scalar(sa.select(Principal.username).where(Principal.id == row.created_by))
     return SavedFilterOut(
         id=row.id,
@@ -370,7 +323,7 @@ def _saved_out(session: DbSession, row: SavedFilter) -> SavedFilterOut:
     )
 
 
-def _saved(session: DbSession, access: IncidentAccess, filter_id: uuid.UUID) -> SavedFilter:
+def _saved(session: Session, access: IncidentAccess, filter_id: uuid.UUID) -> SavedFilter:
     row = session.scalar(
         sa.select(SavedFilter).where(
             SavedFilter.id == filter_id,
@@ -379,7 +332,7 @@ def _saved(session: DbSession, access: IncidentAccess, filter_id: uuid.UUID) -> 
         )
     )
     if row is None:
-        raise HTTPException(404, "Saved filter not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Saved filter not found")
     return row
 
 
@@ -395,7 +348,9 @@ def _name_free(
         )
     )
     if clash is not None:
-        raise HTTPException(409, f"A saved filter named {name!r} already exists")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"A saved filter named {name!r} already exists"
+        )
 
 
 @router.get("/timeline/filters")

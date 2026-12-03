@@ -21,6 +21,20 @@
           "title": "Locator",
           "type": "string"
         },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the Evidence bytes. When given, the Evidence is found by hash and the code only breaks a tie; no match refuses the Citation.",
+          "title": "Sha256"
+        },
         "stance": {
           "$ref": "#/$defs/Stance",
           "default": "supports"
@@ -30,6 +44,59 @@
         "evidence"
       ],
       "title": "CitationIn",
+      "type": "object"
+    },
+    "ClockSkewRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "description": "Evidence backing the skew",
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        },
+        "host": {
+          "description": "A Host record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "note": {
+          "default": "",
+          "maxLength": 1000,
+          "title": "Note",
+          "type": "string"
+        },
+        "offset_seconds": {
+          "maximum": 604800,
+          "minimum": -604800,
+          "title": "Offset Seconds",
+          "type": "integer"
+        },
+        "type": {
+          "const": "clock_skew",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "host",
+        "offset_seconds",
+        "citations"
+      ],
+      "title": "ClockSkewRecord",
       "type": "object"
     },
     "EventKind": {
@@ -113,6 +180,11 @@
           "$ref": "#/$defs/Precision",
           "default": "second"
         },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
         "source_zone": {
           "default": "UTC",
           "title": "Source Zone",
@@ -162,6 +234,20 @@
           "maxLength": 500,
           "title": "Locator",
           "type": "string"
+        },
+        "sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "SHA-256 of the Evidence when the target is an EV- code",
+          "title": "Sha256"
         },
         "stance": {
           "$ref": "#/$defs/Stance",
@@ -219,6 +305,11 @@
           "title": "Narrative",
           "type": "string"
         },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
         "statement": {
           "maxLength": 300,
           "minLength": 1,
@@ -239,9 +330,26 @@
       "title": "FindingRecord",
       "type": "object"
     },
+    "LinkType": {
+      "enum": [
+        "uses",
+        "attributed-to"
+      ],
+      "title": "LinkType",
+      "type": "string"
+    },
     "ObservationRecord": {
       "additionalProperties": false,
       "properties": {
+        "citations": {
+          "default": [],
+          "description": "Evidence cited for the Observation itself",
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
         "data": {
           "additionalProperties": true,
           "description": "Attributes exactly as POST /observations accepts them, `kind` included. `host` (Service, File) and `target` (Exposure) may name another record by its id.",
@@ -277,6 +385,82 @@
       ],
       "title": "Precision",
       "type": "string"
+    },
+    "ReferenceLinkRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "link_type": {
+          "$ref": "#/$defs/LinkType"
+        },
+        "reference": {
+          "description": "A REF- code or ATT&CK id in Reference Data",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Reference",
+          "type": "string"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "source": {
+          "description": "An Observation, Event or Finding record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "const": "reference_link",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "link_type",
+        "source",
+        "reference"
+      ],
+      "title": "ReferenceLinkRecord",
+      "type": "object"
     },
     "RelationshipRecord": {
       "additionalProperties": false,
@@ -320,6 +504,11 @@
           "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
           "title": "Relationship Type",
           "type": "string"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
         },
         "source": {
           "description": "An Observation record id or code",
@@ -377,6 +566,15 @@
       "title": "RelationshipRecord",
       "type": "object"
     },
+    "ReviewState": {
+      "enum": [
+        "accepted",
+        "proposed",
+        "rejected"
+      ],
+      "title": "ReviewState",
+      "type": "string"
+    },
     "Stance": {
       "enum": [
         "supports",
@@ -424,6 +622,11 @@
           "title": "Observation",
           "type": "string"
         },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
         "type": {
           "const": "verdict",
           "title": "Type",
@@ -455,10 +658,10 @@
     }
   },
   "additionalProperties": false,
-  "description": "An Import Bundle. Evidence is not a record type: bytes are uploaded as Evidence, and a\nbundle cites it by code.",
+  "description": "An Import Bundle. Evidence bytes are uploaded separately; a bundle cites Evidence by\ncode and SHA-256.",
   "properties": {
     "bundle_version": {
-      "description": "Currently 1.0",
+      "description": "Currently 1.2",
       "title": "Bundle Version",
       "type": "string"
     },
@@ -466,9 +669,11 @@
       "items": {
         "discriminator": {
           "mapping": {
+            "clock_skew": "#/$defs/ClockSkewRecord",
             "event": "#/$defs/EventRecord",
             "finding": "#/$defs/FindingRecord",
             "observation": "#/$defs/ObservationRecord",
+            "reference_link": "#/$defs/ReferenceLinkRecord",
             "relationship": "#/$defs/RelationshipRecord",
             "verdict": "#/$defs/VerdictRecord"
           },
@@ -489,6 +694,12 @@
           },
           {
             "$ref": "#/$defs/VerdictRecord"
+          },
+          {
+            "$ref": "#/$defs/ClockSkewRecord"
+          },
+          {
+            "$ref": "#/$defs/ReferenceLinkRecord"
           }
         ]
       },

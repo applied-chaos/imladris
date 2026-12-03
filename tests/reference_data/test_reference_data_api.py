@@ -227,9 +227,15 @@ def test_findings_can_use_attack_patterns(api: Api, incident: str) -> None:
 def test_agent_links_start_proposed_and_are_reviewable(api: Api, incident: str) -> None:
     load(api)
     ta = _create_ta(api, incident)
+    ev = upload(api, incident)["code"]
     link = agent_client(api, incident).post(
         f"/api/incidents/{incident}/reference-links",
-        json={"type": "attributed-to", "source": ta["code"], "reference": "REF-IS-01"},
+        json={
+            "type": "attributed-to",
+            "source": ta["code"],
+            "reference": "REF-IS-01",
+            "citations": [{"evidence": ev}],
+        },
     )
     assert link.status_code == 201, link.text
     assert link.json()["review_state"] == "proposed"

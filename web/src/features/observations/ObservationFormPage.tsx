@@ -21,8 +21,9 @@ import {
   RelationshipFields,
   toRelationshipIn,
 } from "./RelationshipFields";
-import "../evidence/evidence.css";
 import "./observations.css";
+
+const protocolOf = (text: string | undefined): "tcp" | "udp" => (text === "udp" ? "udp" : "tcp");
 
 function build(kind: Kind, f: Fields): ObservationBody {
   const opt = (k: string) => (f[k]?.trim() ? { [k]: f[k]?.trim() } : {});
@@ -38,7 +39,7 @@ function build(kind: Kind, f: Fields): ObservationBody {
     case "service":
       return {
         kind,
-        protocol: (f.protocol || "tcp") as "tcp" | "udp",
+        protocol: protocolOf(f.protocol),
         port: Number(f.port),
         ...opt("product"),
         ...opt("version"),
@@ -257,9 +258,8 @@ export function ObservationFormPage() {
             <p className="hint">None added. Relationships can also be added from the new record.</p>
           ) : (
             <ul>
-              {queued.map((d, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: queued drafts have no identity yet
-                <li key={i}>
+              {queued.map((d) => (
+                <li key={d.key}>
                   <span className="mono">{d.type}</span>{" "}
                   {d.direction === "outgoing" ? "to" : "from"}{" "}
                   <span className="code">{d.other.code}</span> {d.other.name}

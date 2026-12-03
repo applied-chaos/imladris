@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSize, parseSize, sha256Hex, shortHash, typeLabel, zonedToUtc } from "./format";
+import { formatSize, parseSize, sha256Hex, typeLabel } from "./format";
 
 describe("evidence formatting", () => {
   it.each([
@@ -13,28 +13,8 @@ describe("evidence formatting", () => {
     expect(formatSize(bytes)).toBe(expected);
   });
 
-  it("shortens a hash to its first six and last four characters", () => {
-    expect(shortHash("a41f08c3d5e7192b4a6c8e0f2b4d6a8c0e2f4a6b8c0d2e4f6a8b0c2d4e6f93bc")).toBe(
-      "a41f08…93bc",
-    );
-  });
-
   it("labels types without underscores", () => {
     expect(typeLabel("written_observation")).toBe("written observation");
-  });
-
-  it.each([
-    ["2026-11-30", "19:45", "UTC", "2026-11-30T19:45:00.000Z"],
-    ["2026-11-30", "19:45", "Europe/London", "2026-11-30T19:45:00.000Z"],
-    ["2026-07-01", "10:00", "Europe/London", "2026-07-01T09:00:00.000Z"],
-    ["2026-11-30", "19:45", "America/New_York", "2026-12-01T00:45:00.000Z"],
-  ])("reads %s %s in %s as %s", (date, time, zone, expected) => {
-    expect(zonedToUtc(date, time, zone)?.toISOString()).toBe(expected);
-  });
-
-  it("rejects a malformed date or time", () => {
-    expect(zonedToUtc("2026-13-40", "19:45", "UTC")).toBeNull();
-    expect(zonedToUtc("2026-11-30", "7pm", "UTC")).toBeNull();
   });
 });
 
@@ -42,6 +22,32 @@ describe("sha256Hex", () => {
   it("hashes a file like the standard test vector", async () => {
     const hash = await sha256Hex(new File(["abc"], "abc.txt"));
     expect(hash).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  });
+
+  it("hashes in chunks, reporting progress, and matches the one-shot digest", async () => {
+    const bytes = new Uint8Array(9 * 1024 * 1024).fill(97);
+    const progress: [number, number][] = [];
+
+    const hash = await sha256Hex(new Blob([bytes]), {
+      onProgress: (hashed, total) => progress.push([hashed, total]),
+    });
+
+    const whole = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+    expect(hash).toBe(Array.from(whole, (b) => b.toString(16).padStart(2, "0")).join(""));
+    expect(progress.length).toBeGreaterThan(1);
+    expect(progress.at(-1)).toEqual([bytes.length, bytes.length]);
+  });
+
+  it("hashes an empty file", async () => {
+    expect(await sha256Hex(new Blob([]))).toBe(
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    );
+  });
+
+  it("stops when aborted", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(sha256Hex(new Blob(["abc"]), { signal: controller.signal })).rejects.toThrow();
   });
 });
 

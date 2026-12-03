@@ -9,7 +9,7 @@ import uvicorn
 from sqlalchemy.orm import sessionmaker
 
 from imladris.server.audit import set_author
-from imladris.server.auth import Principal, PrincipalKind
+from imladris.server.auth import Principal, PrincipalKind, ensure_principal
 from imladris.server.config import Settings
 from imladris.server.features.reference_data.importer import BundleError, load_bundle
 from imladris.server.migrate import upgrade
@@ -36,17 +36,17 @@ def load_reference(
     try:
         bundle = json.loads(file.read_text(encoding="utf-8"))
         with factory() as session:
-            system = session.scalar(sa.select(Principal).where(Principal.username == SYSTEM_USER))
-            if system is None:
-                system = Principal(
-                    id=uuid.uuid4(),
+            system_id = uuid.uuid4()
+            set_author(session, system_id)
+            system = ensure_principal(
+                session,
+                Principal(
+                    id=system_id,
                     kind=PrincipalKind.HUMAN,
                     username=SYSTEM_USER,
                     display_name="Reference Data loader",
-                )
-                set_author(session, system.id)
-                session.add(system)
-                session.flush()
+                ),
+            )
             set_author(session, system.id)
             counts, skipped = load_bundle(session, bundle, file.name)
             session.commit()

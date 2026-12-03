@@ -135,7 +135,8 @@
             "title": "Collected By"
           },
           "collection_method": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Collection Method",
             "type": "string"
           },
@@ -165,7 +166,8 @@
             "title": "Restricted To"
           },
           "source_system": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Source System",
             "type": "string"
           },
@@ -193,7 +195,9 @@
           "file",
           "title",
           "type",
-          "collected_at"
+          "collected_at",
+          "source_system",
+          "collection_method"
         ],
         "title": "Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post",
         "type": "object"
@@ -232,7 +236,8 @@
             "title": "Collected By"
           },
           "collection_method": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Collection Method",
             "type": "string"
           },
@@ -275,7 +280,8 @@
             "title": "Sha256"
           },
           "source_system": {
-            "default": "",
+            "maxLength": 500,
+            "pattern": "\\S",
             "title": "Source System",
             "type": "string"
           },
@@ -303,7 +309,9 @@
           "file",
           "title",
           "type",
-          "collected_at"
+          "collected_at",
+          "source_system",
+          "collection_method"
         ],
         "title": "Body_upload_evidence_api_incidents__incident_code__evidence_post",
         "type": "object"
@@ -355,6 +363,19 @@
             "maxLength": 500,
             "title": "Locator",
             "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of the Evidence bytes. When given, the Evidence is found by hash and the code only breaks a tie; no match refuses the Citation.",
+            "title": "Sha256"
           },
           "stance": {
             "$ref": "#/components/schemas/Stance",
@@ -804,7 +825,7 @@
         "type": "object"
       },
       "ClaimType": {
-        "description": "Kinds of record that can cite Evidence; later features add members and widen the CHECK.",
+        "description": "Kinds of record that can cite Evidence; the registry in `claims.py` covers every member.",
         "enum": [
           "relationship",
           "event",
@@ -947,7 +968,8 @@
           "transferred",
           "exported",
           "verified",
-          "redaction_created"
+          "redaction_created",
+          "restriction_changed"
         ],
         "title": "CustodyAction",
         "type": "string"
@@ -1271,6 +1293,14 @@
             "title": "Original Timestamp",
             "type": "string"
           },
+          "other_skew_hosts": {
+            "description": "Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied",
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Skew Hosts",
+            "type": "array"
+          },
           "precision": {
             "$ref": "#/components/schemas/Precision"
           },
@@ -1344,6 +1374,7 @@
           "original_timestamp",
           "source_zone",
           "skew",
+          "other_skew_hosts",
           "hosts",
           "user_accounts",
           "observations",
@@ -1530,6 +1561,14 @@
             "title": "Original Timestamp",
             "type": "string"
           },
+          "other_skew_hosts": {
+            "description": "Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied",
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Skew Hosts",
+            "type": "array"
+          },
           "precision": {
             "$ref": "#/components/schemas/Precision"
           },
@@ -1603,6 +1642,7 @@
           "original_timestamp",
           "source_zone",
           "skew",
+          "other_skew_hosts",
           "hosts",
           "user_accounts",
           "observations",
@@ -1942,9 +1982,9 @@
             "title": "Collected By"
           },
           "collection_method": {
-            "default": "",
             "description": "How it was collected",
             "maxLength": 500,
+            "minLength": 1,
             "title": "Collection Method",
             "type": "string"
           },
@@ -1991,9 +2031,9 @@
             "type": "integer"
           },
           "source_system": {
-            "default": "",
             "description": "Where it was taken from",
             "maxLength": 500,
+            "minLength": 1,
             "title": "Source System",
             "type": "string"
           },
@@ -2023,6 +2063,8 @@
         "required": [
           "title",
           "type",
+          "source_system",
+          "collection_method",
           "collected_at",
           "sha256",
           "size_bytes",
@@ -2375,6 +2417,19 @@
             "maxLength": 500,
             "title": "Locator",
             "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of the Evidence when the target is Evidence",
+            "title": "Sha256"
           },
           "stance": {
             "$ref": "#/components/schemas/Stance",
@@ -3225,6 +3280,29 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HistoryChange": {
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "string"
+          },
+          "before": {
+            "title": "Before",
+            "type": "string"
+          },
+          "field": {
+            "title": "Field",
+            "type": "string"
+          }
+        },
+        "required": [
+          "field",
+          "before",
+          "after"
+        ],
+        "title": "HistoryChange",
+        "type": "object"
+      },
       "HistoryEntry": {
         "properties": {
           "action": {
@@ -3254,6 +3332,50 @@
         "title": "HistoryEntry",
         "type": "object"
       },
+      "HistoryEntryOut": {
+        "properties": {
+          "action": {
+            "description": "created, edited, merged, unmerged, moved, reversed ...",
+            "title": "Action",
+            "type": "string"
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "id": {
+            "description": "Audit log id; stable, so usable as a key",
+            "title": "Id",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "subject": {
+            "description": "What changed, e.g. `Observation HO-001`",
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at",
+          "author",
+          "subject",
+          "action",
+          "changes"
+        ],
+        "title": "HistoryEntryOut",
+        "type": "object"
+      },
       "HistoryOut": {
         "properties": {
           "at": {
@@ -3277,6 +3399,19 @@
         ],
         "title": "HistoryOut",
         "type": "object"
+      },
+      "HitKind": {
+        "enum": [
+          "observation",
+          "relationship",
+          "event",
+          "finding",
+          "verdict",
+          "evidence",
+          "import"
+        ],
+        "title": "HitKind",
+        "type": "string"
       },
       "HostAttrs": {
         "additionalProperties": false,
@@ -4267,6 +4402,14 @@
             "title": "Display Name",
             "type": "string"
           },
+          "restricted_evidence": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Restricted Evidence",
+            "type": "array"
+          },
           "role": {
             "$ref": "#/components/schemas/Role"
           },
@@ -4283,6 +4426,24 @@
           "added_at"
         ],
         "title": "MemberOut",
+        "type": "object"
+      },
+      "MergeCollisionOut": {
+        "properties": {
+          "absorbed": {
+            "title": "Absorbed",
+            "type": "string"
+          },
+          "survivor": {
+            "title": "Survivor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "absorbed",
+          "survivor"
+        ],
+        "title": "MergeCollisionOut",
         "type": "object"
       },
       "MergeFieldOut": {
@@ -4380,6 +4541,15 @@
       },
       "MergeMoveOut": {
         "properties": {
+          "collisions": {
+            "default": [],
+            "description": "Records that already exist on the survivor and merge into it",
+            "items": {
+              "$ref": "#/components/schemas/MergeCollisionOut"
+            },
+            "title": "Collisions",
+            "type": "array"
+          },
           "count": {
             "title": "Count",
             "type": "integer"
@@ -4682,6 +4852,40 @@
           "citations"
         ],
         "title": "ObservationDetail",
+        "type": "object"
+      },
+      "ObservationHistoryOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `cursor` for the next page",
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "entries",
+          "next_cursor"
+        ],
+        "title": "ObservationHistoryOut",
         "type": "object"
       },
       "ObservationOut": {
@@ -5191,6 +5395,28 @@
         "title": "Preview",
         "type": "object"
       },
+      "PrincipalHitOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "kind"
+        ],
+        "title": "PrincipalHitOut",
+        "type": "object"
+      },
       "PrincipalKind": {
         "enum": [
           "human",
@@ -5554,7 +5780,9 @@
           "relationship",
           "event",
           "finding",
-          "verdict"
+          "verdict",
+          "clock_skew",
+          "reference_link"
         ],
         "title": "RecordType",
         "type": "string"
@@ -7035,7 +7263,7 @@
         "type": "object"
       },
       "ReviewKind": {
-        "description": "Kinds of claim that have a Review State; later features add members and widen the CHECK.",
+        "description": "Claim kinds with a Review State; each is also a `ClaimType` (a test pins this).",
         "enum": [
           "finding",
           "relationship",
@@ -7192,6 +7420,56 @@
           "saved_at"
         ],
         "title": "SavedFilterOut",
+        "type": "object"
+      },
+      "SearchHit": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HitKind"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "title",
+          "path"
+        ],
+        "title": "SearchHit",
+        "type": "object"
+      },
+      "SearchResults": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Hits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hits"
+        ],
+        "title": "SearchResults",
         "type": "object"
       },
       "ServiceAttrs": {
@@ -8829,7 +9107,7 @@
         ]
       },
       "post": {
-        "description": "Issue a bearer token for an Agent. The token is returned once and cannot be read again.",
+        "description": "Issue a bearer token for an Agent. The token is returned once and cannot be read again.\n\nAny human Analyst or Lead may issue one, for Incidents where they are at least an Analyst.",
         "operationId": "issue_token_api_incidents__incident_code__agent_tokens_post",
         "parameters": [
           {
@@ -8888,7 +9166,7 @@
     },
     "/api/incidents/{incident_code}/agent-tokens/{token_id}": {
       "delete": {
-        "description": "Withdraw the token from this Incident; when no Incident remains it is revoked outright.",
+        "description": "Withdraw the token from this Incident; when no Incident remains it is revoked outright.\n\nA Lead can withdraw any token; an Analyst only tokens they issued.",
         "operationId": "revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete",
         "parameters": [
           {
@@ -8959,6 +9237,8 @@
             "required": false,
             "schema": {
               "default": 200,
+              "maximum": 1000,
+              "minimum": 1,
               "title": "Limit",
               "type": "integer"
             }
@@ -9920,7 +10200,7 @@
     },
     "/api/incidents/{incident_code}/evidence/{evidence_code}/custody": {
       "get": {
-        "description": "The Chain of Custody, oldest first. Append-only.\n\nMembers who are not named on Restricted Evidence see only `collected` and\n`redaction_created` entries; `number` keeps its true position, so gaps show.",
+        "description": "The Chain of Custody, oldest first. Append-only.\n\nMembers who are not named on Restricted Evidence see only `collected`, `redaction_created`\nand `restriction_changed` entries; `number` keeps its true position, so gaps show.",
         "operationId": "list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get",
         "parameters": [
           {
@@ -10220,7 +10500,7 @@
     },
     "/api/incidents/{incident_code}/evidence/{evidence_code}/restriction": {
       "delete": {
-        "description": "Make the content visible to every member again. Lead only.",
+        "description": "Make the content visible to every member again. Lead only; recorded in the custody chain.",
         "operationId": "lift_restriction_api_incidents__incident_code__evidence__evidence_code__restriction_delete",
         "parameters": [
           {
@@ -10292,7 +10572,7 @@
         ]
       },
       "put": {
-        "description": "Restrict the content to exactly these named members. Lead only; replaces any earlier list.\n\nOther members still see that the item exists and its hash. The Evidence row itself is not\nchanged; the change is recorded in the audit log.",
+        "description": "Restrict the content to exactly these named members. Lead only; replaces any earlier list.\n\nA Lead who is not named may add themselves (ADR 0009); every change is a `restriction_changed`\nentry in the Chain of Custody that all members can see, without the names. Other members still\nsee that the item exists and its hash. The Evidence row itself is not changed.",
         "operationId": "restrict_evidence_api_incidents__incident_code__evidence__evidence_code__restriction_put",
         "parameters": [
           {
@@ -12513,6 +12793,96 @@
         ]
       }
     },
+    "/api/incidents/{incident_code}/observations/{code}/history": {
+      "get": {
+        "description": "Audit log rows for this Observation and the Relationships, Citations, Merges and Reviews\nthat touch it, newest first.",
+        "operationId": "history_api_incidents__incident_code__observations__code__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "`next_cursor` of the last page",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`next_cursor` of the last page",
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ObservationHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "History",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
     "/api/incidents/{incident_code}/observations/{code}/merge": {
       "post": {
         "description": "Merge this Observation into another: record `duplicate-of` with Citations, move its\nRelationships to the survivor and leave a tombstone. Reversible.",
@@ -13587,7 +13957,7 @@
     },
     "/api/incidents/{incident_code}/report/approve": {
       "post": {
-        "description": "Approve the Report as it stands. Approving unchanged content again changes nothing; a\nchange to the Findings, Timeline excerpt or footnotes starts the next draft.",
+        "description": "Approve the Report as it stands, also once the Incident is closed. Approving unchanged\ncontent again changes nothing; a change to the Findings, Timeline excerpt or footnotes starts\nthe next draft.",
         "operationId": "approve_api_incidents__incident_code__report_approve_post",
         "parameters": [
           {
@@ -13636,7 +14006,7 @@
     },
     "/api/incidents/{incident_code}/report/export": {
       "post": {
-        "description": "Download the Report as Markdown or PDF. The export is recorded in the audit history with\nthe SHA-256 of the file, also sent as `X-Export-SHA256`.",
+        "description": "Download the Report as Markdown or PDF, or the whole Incident as an Import Bundle (JSON,\nLead only). The export is recorded in the audit history with the SHA-256 of the file, also\nsent as `X-Export-SHA256`.",
         "operationId": "export_report_api_incidents__incident_code__report_export_post",
         "parameters": [
           {
@@ -13915,7 +14285,7 @@
     },
     "/api/incidents/{incident_code}/review/{code}/accept": {
       "post": {
-        "description": "Accept a proposed claim, or reverse a rejection. Agents cannot review.",
+        "description": "Accept a proposed claim, or reverse a rejection. Agents cannot review.\n\nRefused with 409 if the claim is not Supported, as for bulk accept.",
         "operationId": "accept_claim_api_incidents__incident_code__review__code__accept_post",
         "parameters": [
           {
@@ -14048,6 +14418,66 @@
         "summary": "Reject Claim",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/search": {
+      "get": {
+        "description": "Find records in this Incident by code, title or name, Evidence hash prefix, or Observation\nvalue. Restricted Evidence matches by code only, and its title is withheld from members who\nare not named.",
+        "operationId": "search_api_incidents__incident_code__search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search",
+        "tags": [
+          "search"
         ]
       }
     },
@@ -15176,7 +15606,7 @@
     },
     "/api/principals": {
       "get": {
-        "description": "Humans who have signed in, matched by username or name, for adding as members.",
+        "description": "Humans who have signed in, matched by username or name, for adding as members.\n\nHumans only: Agent tokens cannot list people.",
         "operationId": "search_principals_api_principals_get",
         "parameters": [
           {
@@ -15197,7 +15627,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/PrincipalOut"
+                    "$ref": "#/components/schemas/PrincipalHitOut"
                   },
                   "title": "Response Search Principals Api Principals Get",
                   "type": "array"

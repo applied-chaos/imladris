@@ -2,10 +2,10 @@ import uuid
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import DbSession, Principal
+from imladris.server.auth import DbSession, Principal, usernames
 from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
@@ -59,13 +59,7 @@ def link_out(
             sa.select(ReferenceItem).where(ReferenceItem.id.in_({x.reference_id for x in links}))
         )
     }
-    authors = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_({x.created_by for x in links})
-            )
-        ).all()
-    )
+    authors = usernames(session, {x.created_by for x in links})
     cites = citations_for(session, ClaimType.REFERENCE_LINK, [x.id for x in links], viewer=viewer)
     states = claim_states(session, ReviewKind.REFERENCE_LINK, [x.id for x in links])
     return [
@@ -97,7 +91,7 @@ def _find(session: Session, incident: Incident, code: str) -> ReferenceLink:
         )
     )
     if found is None:
-        raise HTTPException(404, "Link not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Link not found")
     return found
 
 
@@ -110,7 +104,9 @@ def create_link(body: LinkIn, access: AsAnalyst, session: DbSession) -> LinkOut:
     try:
         item = find_item(session, body.reference)
     except HTTPException:
-        raise HTTPException(422, f"{body.reference} is not in Reference Data") from None
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT, f"{body.reference} is not in Reference Data"
+        ) from None
     link = add_link(
         session,
         incident,
@@ -149,7 +145,9 @@ def add_link(
         )
     )
     if clash:
-        raise HTTPException(409, f"Already recorded in this Incident as {clash}")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, f"Already recorded in this Incident as {clash}"
+        )
     link = ReferenceLink(
         incident_id=incident.id,
         code=next_code(session, "RL", incident_id=incident.id),

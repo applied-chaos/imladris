@@ -1,3 +1,4 @@
+from evidence_support import PROVENANCE
 from support import Api
 
 
@@ -9,6 +10,7 @@ def restricted_evidence(api: Api, incident: str, named: list[str]) -> tuple[str,
             "title": "Memory capture of fs-fin-01",
             "type": "file",
             "collected_at": "2026-11-30T14:30:00Z",
+            **PROVENANCE,
             "restricted_to": named,
         },
         files={"file": ("mem.raw", b"restricted bytes")},

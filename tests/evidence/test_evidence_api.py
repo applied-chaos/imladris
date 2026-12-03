@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
-from evidence_support import LOG, LOG_SHA, upload
+from evidence_support import LOG, LOG_SHA, PROVENANCE, custody, upload
 from support import Api
 
 from imladris.server.config import Settings
@@ -11,13 +11,6 @@ from imladris.server.config import Settings
 def blob_files(settings: Settings) -> list[Path]:
     root = Path(settings.blob_store_url.removeprefix("file:"))
     return [p for p in root.rglob("*") if p.is_file()]
-
-
-def custody(api: Api, incident: str, code: str = "EV-001", user: str = "m.arden") -> list[dict]:  # type: ignore[type-arg]
-    response = api.as_(user).get(f"/api/incidents/{incident}/evidence/{code}/custody")
-    assert response.status_code == 200
-    entries: list[dict] = response.json()  # type: ignore[type-arg]
-    return entries
 
 
 def test_identical_content_is_stored_once_but_each_upload_is_its_own_evidence(
@@ -50,6 +43,7 @@ def test_a_client_hash_that_does_not_match_saves_nothing(
             "title": "x",
             "type": "file",
             "collected_at": "2026-11-29T01:12:00Z",
+            **PROVENANCE,
             "sha256": "0" * 64,
         },
         files={"file": ("a.log", LOG)},
@@ -78,7 +72,7 @@ def test_provenance_is_recorded_and_the_collector_may_be_someone_else(
     assert ev["source_system"] == "fw-edge-02 syslog export"
     assert ev["collection_method"] == "Exported from the appliance console"
     assert str(ev["collected_at"]).startswith("2026-11-29T01:12:00")
-    assert custody(api, incident)[0]["by"] == "j.okafor"
+    assert custody(api, incident)[0]["by"] == "m.arden"
 
 
 def test_the_collector_must_be_a_member_of_the_incident(api: Api, incident: str) -> None:
@@ -88,6 +82,7 @@ def test_the_collector_must_be_a_member_of_the_incident(api: Api, incident: str)
             "title": "x",
             "type": "file",
             "collected_at": "2026-11-29T01:12:00Z",
+            **PROVENANCE,
             "collected_by": "k.mensah",
         },
         files={"file": ("a.log", LOG)},
@@ -99,7 +94,7 @@ def test_the_collector_must_be_a_member_of_the_incident(api: Api, incident: str)
 def test_collected_at_needs_a_timezone(api: Api, incident: str) -> None:
     response = api.as_("m.arden").post(
         f"/api/incidents/{incident}/evidence",
-        data={"title": "x", "type": "file", "collected_at": "2026-11-29T01:12:00"},
+        data={"title": "x", "type": "file", "collected_at": "2026-11-29T01:12:00", **PROVENANCE},
         files={"file": ("a.log", LOG)},
     )
 
@@ -116,6 +111,7 @@ def test_a_large_item_is_registered_by_hash_and_location_without_content(
             "title": "fs-fin-01 memory image",
             "type": "file",
             "collected_at": "2026-11-29T04:50:00Z",
+            **PROVENANCE,
             "collected_by": "j.okafor",
             "sha256": sha,
             "size_bytes": 16 * 1024**3,
@@ -148,6 +144,7 @@ def test_registering_needs_a_real_sha256(api: Api, incident: str, sha: str) -> N
             "title": "x",
             "type": "file",
             "collected_at": "2026-11-29T04:50:00Z",
+            **PROVENANCE,
             "sha256": sha,
             "size_bytes": 1,
             "external_location": "drive",
@@ -208,6 +205,7 @@ def test_supersession_must_name_evidence_in_the_same_incident(api: Api, incident
             "title": "x",
             "type": "file",
             "collected_at": "2026-11-29T01:12:00Z",
+            **PROVENANCE,
             "supersedes": "EV-001",
         },
         files={"file": ("a.log", LOG)},
@@ -283,7 +281,12 @@ def test_roles_gate_evidence_and_non_members_cannot_tell_it_exists(api: Api, inc
     assert (
         viewer.post(
             base,
-            data={"title": "x", "type": "file", "collected_at": "2026-11-29T01:12:00Z"},
+            data={
+                "title": "x",
+                "type": "file",
+                "collected_at": "2026-11-29T01:12:00Z",
+                **PROVENANCE,
+            },
             files={"file": ("a", b"a")},
         ).status_code
         == 403

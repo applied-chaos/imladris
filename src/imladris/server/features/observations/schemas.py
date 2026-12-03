@@ -459,10 +459,18 @@ class MergeFieldOut(BaseModel):
     state: FieldState
 
 
+class MergeCollisionOut(BaseModel):
+    absorbed: str
+    survivor: str
+
+
 class MergeMoveOut(BaseModel):
     name: str
     label: str
     count: int
+    collisions: list[MergeCollisionOut] = Field(
+        default=[], description="Records that already exist on the survivor and merge into it"
+    )
 
 
 class ProposedMove(BaseModel):

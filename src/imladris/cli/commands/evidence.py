@@ -7,6 +7,14 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.client import fail
+from imladris.cli.options import (
+    Excerpt,
+    Locator,
+    Stance,
+    StanceOption,
+    citation_body,
+    incident_path,
+)
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -59,7 +67,7 @@ def sha256_of(path: Path) -> tuple[str, int]:
     return digest.hexdigest(), size
 
 
-def _when(value: datetime | None) -> str:
+def _collected_at(value: datetime | None) -> str:
     if value is None:
         return datetime.now(UTC).isoformat()
     if value.tzinfo is None:
@@ -84,7 +92,7 @@ def _meta(
         "description": description,
         "source_system": source,
         "collection_method": method,
-        "collected_at": _when(collected_at),
+        "collected_at": _collected_at(collected_at),
     }
     if collected_by:
         meta["collected_by"] = collected_by
@@ -195,7 +203,7 @@ def _render_custody(entries: list[dict[str, Any]]) -> str:
 
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/evidence"
+    return incident_path(code, "evidence")
 
 
 @app.command("list")
@@ -224,10 +232,10 @@ def add(
     code: str,
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
     title: Title,
+    source: Source,
+    method: Method,
     kind: Kind = EvidenceType.FILE,
     description: Description = "",
-    source: Source = "",
-    method: Method = "",
     collected_at: CollectedAt = None,
     collected_by: CollectedBy = None,
     supersedes: Supersedes = None,
@@ -260,11 +268,11 @@ def register(
     size: Annotated[int, typer.Option(help="Size in bytes")],
     location: Annotated[str, typer.Option(help="Where the item is held, outside imladris")],
     title: Title,
+    source: Source,
+    method: Method,
     kind: Kind = EvidenceType.FILE,
     filename: Annotated[str | None, typer.Option()] = None,
     description: Description = "",
-    source: Source = "",
-    method: Method = "",
     collected_at: CollectedAt = None,
     collected_by: CollectedBy = None,
     supersedes: Supersedes = None,
@@ -318,10 +326,10 @@ def redact(
     evidence: str,
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, readable=True)],
     title: Title,
+    source: Source,
+    method: Method,
     kind: Kind = EvidenceType.FILE,
     description: Description = "",
-    source: Source = "",
-    method: Method = "",
     collected_at: CollectedAt = None,
     collected_by: CollectedBy = None,
     restrict_to: RestrictTo = None,
@@ -450,12 +458,12 @@ def cite(
     code: str,
     evidence: str,
     claim: Annotated[str, typer.Argument(help="Code of a Relationship, Finding, Verdict, ...")],
-    stance: Annotated[str, typer.Option(help="supports or refutes")] = "supports",
-    locator: Annotated[str, typer.Option(help="Line range, offset or record id")] = "",
-    excerpt: Annotated[str, typer.Option(help="Quoted text from the Evidence")] = "",
+    stance: StanceOption = Stance.SUPPORTS,
+    locator: Locator = "",
+    excerpt: Excerpt = "",
 ) -> None:
     """Cite an item of Evidence for an existing claim."""
     st = state(ctx)
-    body = {"claim": claim, "stance": stance, "locator": locator, "excerpt": excerpt}
+    body = citation_body("claim", claim, stance, locator, excerpt)
     made = st.api.post(f"{_base(code)}/{evidence}/cite", body)
     emit(st, made, lambda c: f"{c['claim']} now cites {evidence} ({c['stance']})")

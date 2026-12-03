@@ -3,11 +3,13 @@ from dataclasses import dataclass
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
+from sqlalchemy.orm import Session
 
 from imladris.server.audit import utcnow
 from imladris.server.auth import CurrentPrincipal, DbSession
-from imladris.server.features.findings.api import hidden_evidence
+from imladris.server.codes import CODE_PATTERN
+from imladris.server.features.evidence.access import hidden_from
 from imladris.server.features.findings.schemas import SupportState
 from imladris.server.features.findings.support import evaluate_claim, load_graph
 from imladris.server.features.imports import rollback
@@ -28,12 +30,12 @@ from imladris.server.features.imports.schemas import (
 )
 from imladris.server.features.imports.service import (
     ORDER,
-    REVIEW_KIND,
     as_summary,
     describe,
     node_key,
     record_out,
     records_of,
+    review_kind,
     review_states,
     summaries,
     tombstoned,
@@ -74,14 +76,20 @@ class RawBody:
 async def raw_body(request: Request) -> RawBody:
     declared = request.headers.get("content-length")
     if declared and declared.isdigit() and int(declared) > MAX_BUNDLE_BYTES:
-        raise HTTPException(413, "The bundle is larger than 50 MiB; split it into several")
+        raise HTTPException(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            "The bundle is larger than 50 MiB; split it into several",
+        )
     data = await request.body()
     if len(data) > MAX_BUNDLE_BYTES:
-        raise HTTPException(413, "The bundle is larger than 50 MiB; split it into several")
+        raise HTTPException(
+            status.HTTP_413_CONTENT_TOO_LARGE,
+            "The bundle is larger than 50 MiB; split it into several",
+        )
     return RawBody(data, request.headers.get("content-type"))
 
 
-def _find(session: DbSession, access: IncidentAccess, code: str) -> ImportBatch:
+def _find(session: Session, access: IncidentAccess, code: str) -> ImportBatch:
     found = session.scalar(
         sa.select(ImportBatch).where(
             ImportBatch.incident_id == access.incident.id,
@@ -90,11 +98,11 @@ def _find(session: DbSession, access: IncidentAccess, code: str) -> ImportBatch:
         )
     )
     if found is None:
-        raise HTTPException(404, "Import not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Import not found")
     return found
 
 
-def _detail(session: DbSession, batch: ImportBatch) -> ImportDetail:
+def _detail(session: Session, batch: ImportBatch) -> ImportDetail:
     return summaries(session, [batch])[0]
 
 
@@ -135,11 +143,11 @@ def create_import(
     try:
         bundle = parse_bundle(payload.data, payload.content_type)
     except BundleError as exc:
-        raise HTTPException(422, exc.problems) from exc
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, exc.problems) from exc
     if not bundle.records:
-        raise HTTPException(422, ["The bundle has no records"])
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, ["The bundle has no records"])
     batch = new_batch(session, incident, bundle, sha256)
-    Applier(session, incident, bundle).run(batch)
+    Applier(session, incident, bundle, batch, access.principal).run()
     session.commit()
     return ImportResult(batch=_detail(session, batch), already_imported=False)
 
@@ -222,11 +230,13 @@ def roll_back(
     can be restored on its own. A Lead, or the human who made the Import, may do this."""
     batch = _find(session, access, code)
     if access.role is not Role.LEAD and batch.created_by != access.principal.id:
-        raise HTTPException(403, "Only a Lead or the Import's own Author can roll it back")
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "Only a Lead or the Import's own Author can roll it back"
+        )
     if batch.rolled_back_at is not None:
-        raise HTTPException(409, f"{batch.code} is already rolled back")
+        raise HTTPException(status.HTTP_409_CONFLICT, f"{batch.code} is already rolled back")
     if body.confirm.strip() != batch.code:
-        raise HTTPException(422, f"Type {batch.code} to confirm")
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, f"Type {batch.code} to confirm")
     rollback.start(session, access.incident, batch, access.principal, utcnow())
     session.commit()
     return _detail(session, batch)
@@ -235,7 +245,7 @@ def roll_back(
 @router.post("/incidents/{incident_code}/imports/{code}/records/{record_code}/restore")
 def restore_record(
     code: Annotated[ImportCode, Path()],
-    record_code: Annotated[str, Path(pattern=r"^[A-Z]{2,3}-\d+$")],
+    record_code: Annotated[str, Path(pattern=CODE_PATTERN)],
     access: AsAnalyst,
     session: DbSession,
 ) -> ImportRecordOut:
@@ -249,7 +259,9 @@ def restore_record(
         )
     )
     if row is None or batch.rolled_back_at is None:
-        raise HTTPException(404, "Rolled-back record not found in this Import")
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Rolled-back record not found in this Import"
+        )
     rollback.restore(session, access.incident, batch.rolled_back_at, row)
     session.commit()
     rows = [row]
@@ -274,7 +286,7 @@ def accept_valid(
     ]
     accepted: list[str] = []
     for _ in range(len(pending) + 1):
-        graph = load_graph(session, access.incident, hidden_evidence(session, access))
+        graph = load_graph(session, access.incident, hidden_from(session, access))
         progress = False
         for r in list(pending):
             support = evaluate_claim(graph, node_key(r))
@@ -282,7 +294,7 @@ def accept_valid(
                 review_service.set_state(
                     session,
                     access.incident,
-                    REVIEW_KIND[r.record_type],
+                    review_kind(r),
                     r.record_id,
                     ReviewState.ACCEPTED,
                     access.principal,
@@ -295,7 +307,7 @@ def accept_valid(
         if not progress or not pending:
             break
     session.commit()
-    graph = load_graph(session, access.incident, hidden_evidence(session, access))
+    graph = load_graph(session, access.incident, hidden_from(session, access))
     skipped = []
     for r in pending:
         support = evaluate_claim(graph, node_key(r))
