@@ -11,16 +11,16 @@ class Cli:
         self.api = api
         self.runner = CliRunner()
 
-    def __call__(self, user: str, *args: str) -> str:
-        client = self.api.as_(user)
+    def __call__(self, user: str, *args: str, admin: bool = False) -> str:
+        client = self.api.as_(user, admin=admin)
         result = self.runner.invoke(
             app, list(args), obj=State(api_factory=lambda *_: CliApi(client))
         )
         assert result.exit_code == 0, result.output
         return result.output
 
-    def fails(self, user: str, *args: str) -> str:
-        client = self.api.as_(user)
+    def fails(self, user: str, *args: str, admin: bool = False) -> str:
+        client = self.api.as_(user, admin=admin)
         result = self.runner.invoke(
             app, list(args), obj=State(api_factory=lambda *_: CliApi(client))
         )

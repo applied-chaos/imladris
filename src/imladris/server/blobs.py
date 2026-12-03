@@ -1,5 +1,6 @@
 """Content-addressed byte store for Evidence: one object per SHA-256, shared by all Incidents."""
 
+import contextlib
 import hashlib
 import os
 import re
@@ -9,7 +10,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, BinaryIO, Protocol
 
 import boto3
+import sqlalchemy as sa
 from botocore.exceptions import ClientError
+from sqlalchemy.orm import Session
 
 from imladris.server.config import Settings
 
@@ -33,6 +36,15 @@ def hash_stream(fp: BinaryIO) -> tuple[str, int]:
     return digest.hexdigest(), size
 
 
+def lock_blob(session: Session, sha256: str) -> None:
+    """Hold a transaction-scoped lock on one content hash.
+
+    Uploads take it before `put` and Purge before deleting, so Purge never removes bytes that a
+    concurrent upload in another Incident is about to reference.
+    """
+    session.execute(sa.select(sa.func.pg_advisory_xact_lock(sa.func.hashtextextended(sha256, 0))))
+
+
 class BlobStore(Protocol):
     def put(self, fp: BinaryIO, sha256: str) -> None:
         """Store `fp` under `sha256`; a no-op when that content is already held."""
@@ -40,6 +52,10 @@ class BlobStore(Protocol):
 
     def open(self, sha256: str) -> Iterator[bytes]:
         """Stream the stored bytes; raises KeyError when they are not held."""
+        ...
+
+    def delete(self, sha256: str) -> None:
+        """Remove the stored bytes; a no-op when they are not held."""
         ...
 
 
@@ -81,6 +97,12 @@ class FileBlobStore:
             while chunk := fh.read(CHUNK):
                 yield chunk
 
+    def delete(self, sha256: str) -> None:
+        path = self._path(sha256)
+        path.unlink(missing_ok=True)
+        with contextlib.suppress(OSError):
+            path.parent.rmdir()
+
 
 class S3BlobStore:
     def __init__(self, client: "S3Client", bucket: str, prefix: str) -> None:
@@ -113,6 +135,9 @@ class S3BlobStore:
             yield from body.iter_chunks(CHUNK)
         finally:
             body.close()
+
+    def delete(self, sha256: str) -> None:
+        self._s3.delete_object(Bucket=self._bucket, Key=self._key(sha256))
 
 
 def make_blob_store(settings: Settings) -> BlobStore:

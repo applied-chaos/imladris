@@ -19,6 +19,12 @@ def _render(s: dict[str, Any]) -> str:
         f"{s['status']} since {utc(s['since'])}"
         + (f", next: {s['next']}" if s["next"] else ", read-only until a Lead reopens it")
     ]
+    if s["retention"]:
+        r = s["retention"]
+        expires = utc(r["expires_at"])[:10]
+        lines.append(
+            f"Retention Period {r['years']} years, set by {r['set_by']}, expires {expires}"
+        )
     lines.append(
         table(
             [
@@ -65,10 +71,16 @@ def set_(
     code: str,
     to: Annotated[str, typer.Argument(help="The next phase")],
     note: Note,
+    retention_years: Annotated[
+        int | None, typer.Option(help="Retention Period when closing: 1, 2, 3 or 5")
+    ] = None,
 ) -> None:
     """Move the Incident to its next phase; the change becomes an Event on the Timeline."""
     st = state(ctx)
-    done = st.api.post(f"/incidents/{code}/status", {"to": to, "note": note})
+    body: dict[str, Any] = {"to": to, "note": note}
+    if retention_years is not None:
+        body["retention_years"] = retention_years
+    done = st.api.post(f"/incidents/{code}/status", body)
     emit(st, done, lambda s: f"{code} is now {s['status']} ({s['changes'][0]['event']})")
 
 
