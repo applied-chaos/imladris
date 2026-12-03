@@ -424,3 +424,38 @@ def verify(ctx: typer.Context, code: str, evidence: str) -> None:
     )
     if not result["matches"]:
         raise typer.Exit(2)
+
+
+@app.command("cited-by")
+def cited_by(ctx: typer.Context, code: str, evidence: str) -> None:
+    """List the claims that cite an item of Evidence."""
+    st = state(ctx)
+    rows = st.api.get(f"{_base(code)}/{evidence}/cited-by")
+    emit(
+        st,
+        rows,
+        lambda items: table(
+            [
+                (c["claim"], c["summary"], c["stance"], c["locator"] or "-", c["review_state"])
+                for c in items
+            ],
+            ["CLAIM", "SUMMARY", "STANCE", "LOCATOR", "REVIEW STATE"],
+        ),
+    )
+
+
+@app.command()
+def cite(
+    ctx: typer.Context,
+    code: str,
+    evidence: str,
+    claim: Annotated[str, typer.Argument(help="Code of a Relationship, Finding, Verdict, ...")],
+    stance: Annotated[str, typer.Option(help="supports or refutes")] = "supports",
+    locator: Annotated[str, typer.Option(help="Line range, offset or record id")] = "",
+    excerpt: Annotated[str, typer.Option(help="Quoted text from the Evidence")] = "",
+) -> None:
+    """Cite an item of Evidence for an existing claim."""
+    st = state(ctx)
+    body = {"claim": claim, "stance": stance, "locator": locator, "excerpt": excerpt}
+    made = st.api.post(f"{_base(code)}/{evidence}/cite", body)
+    emit(st, made, lambda c: f"{c['claim']} now cites {evidence} ({c['stance']})")

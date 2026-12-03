@@ -12,6 +12,12 @@ export type MergeIn = Schemas["MergeIn"];
 export type MergeOut = Schemas["MergeOut"];
 export type MergeRecord = Schemas["MergeRecordOut"];
 export type AuditEntryOut = Schemas["AuditEntryOut"];
+export type VerdictOut = Schemas["VerdictOut"];
+export type VerdictIn = Schemas["VerdictIn"];
+export type ReferenceList = Schemas["ReferenceList"];
+export type ReferenceLinkOut = Schemas["LinkOut"];
+export type ReferenceLinkIn = Schemas["LinkIn"];
+export type CitationIn = Schemas["CitationIn"];
 export type ObservationBody = { kind: Schemas["Kind"] } & Record<string, unknown>;
 
 const base = (code: string) => `/incidents/${code}`;
@@ -134,5 +140,43 @@ export function useUnmerge(code: string) {
   return useMutation({
     mutationFn: (id: string) => http<MergeRecord>("POST", `${base(code)}/merges/${id}/reverse`),
     onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code] }),
+  });
+}
+
+export function useVerdicts(code: string, obs: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["incidents", code, "verdicts", obs] as const,
+    queryFn: () => http<VerdictOut[]>("GET", `${base(code)}/verdicts?observation=${obs}`),
+  });
+}
+
+export function useAddVerdict(code: string, obs: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: VerdictIn) =>
+      http<VerdictOut>("POST", `${base(code)}/observations/${obs}/verdicts`, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code, "verdicts"] }),
+  });
+}
+
+/** Search shared Reference Data of one kind. */
+export function useReferenceSearch(kind: string, q: string, enabled = true) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["reference-data", kind, q] as const,
+    queryFn: () =>
+      http<ReferenceList>("GET", `/reference-data?kind=${kind}&q=${encodeURIComponent(q)}`),
+    enabled,
+  });
+}
+
+export function useReferenceLinks(code: string, obs: string, enabled: boolean) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["incidents", code, "reference-links", obs] as const,
+    queryFn: () => http<ReferenceLinkOut[]>("GET", `${base(code)}/reference-links?source=${obs}`),
+    enabled,
   });
 }

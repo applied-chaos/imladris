@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Schemas } from "../../app/http";
 import {
   evidence,
@@ -453,5 +453,81 @@ describe("Finding actions", () => {
     });
     renderAt(at("FD-099"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Finding not found");
+  });
+});
+
+describe("Finding: Attack Patterns", () => {
+  const LINK = {
+    code: "RL-050",
+    type: "uses",
+    source_type: "finding",
+    source: "FD-007",
+    source_name: "x",
+    reference: {
+      code: "REF-AP-0001",
+      kind: "attack_pattern",
+      name: "Password Spraying",
+      external_id: "T1110.003",
+    },
+    confidence: null,
+    confidence_label: null,
+    description: "",
+    review_state: "proposed",
+    created_by: "agent:triage-bot",
+    created_at: "2026-12-02T10:00:00Z",
+    citations: [],
+  } as Schemas["LinkOut"];
+  const REF = {
+    code: "REF-AP-0002",
+    kind: "attack_pattern",
+    name: "Exfiltration to Cloud Storage",
+    external_id: "T1567.002",
+    description: "",
+    attributes: {},
+    updated_at: "2026-12-02T10:00:00Z",
+    created_by: "j.okafor",
+    attack_patterns: 0,
+    incidents: 0,
+  };
+
+  it("lists linked Attack Patterns with Review State and removes one", async () => {
+    const api = serve(SUPPORTED, "analyst", {
+      "GET /incidents/INC-0031/reference-links": () => [LINK],
+      "DELETE /incidents/INC-0031/reference-links/RL-050": () => reply(204, null),
+    });
+    renderAt(at("FD-007"));
+    const user = userEvent.setup();
+
+    const table = await screen.findByRole("table", { name: "Attack Patterns" });
+    expect(within(table).getByText("T1110.003")).toBeInTheDocument();
+    expect(within(table).getByText("proposed")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove Password Spraying" }));
+    await vi.waitFor(() => expect(api.calls.some((c) => c.method === "DELETE")).toBe(true));
+  });
+
+  it("searches Reference Data and links an Attack Pattern with uses", async () => {
+    const api = serve(SUPPORTED, "analyst", {
+      "GET /incidents/INC-0031/reference-links": () => [],
+      "GET /reference-data": () => ({ items: [REF], total: 1, counts: {}, last_sync: null }),
+      "POST /incidents/INC-0031/reference-links": () => reply(201, LINK),
+    });
+    renderAt(at("FD-007"));
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText("Link an Attack Pattern"), "exfil");
+    await user.click(await screen.findByRole("button", { name: "Link T1567.002" }));
+    await vi.waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
+    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+      type: "uses",
+      source: "FD-007",
+      reference: "REF-AP-0002",
+    });
+  });
+
+  it("offers no linking to Viewers", async () => {
+    serve(SUPPORTED, "viewer", { "GET /incidents/INC-0031/reference-links": () => [] });
+    renderAt(at("FD-007"));
+    await screen.findByRole("heading", { name: "Attack Patterns" });
+    expect(screen.queryByLabelText("Link an Attack Pattern")).toBeNull();
   });
 });

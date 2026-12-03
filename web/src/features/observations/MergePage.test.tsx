@@ -40,6 +40,7 @@ const PREVIEW: Schemas["MergePreviewOut"] = {
   fields: [{ field: "address", survivor: "10.20.4.11", absorbed: "10.20.4.12", state: "conflict" }],
   moves: [
     { name: "relationships", label: "Relationships", count: 4 },
+    { name: "verdicts", label: "Verdicts", count: 1 },
     { name: "citations", label: "Citations", count: 2 },
   ],
 };
@@ -48,9 +49,11 @@ const DETAIL_S: Schemas["ObservationDetail"] = {
   ...SURVIVOR,
   outgoing: [relationship({ code: "RL-034", type: "assigned-to" })],
   incoming: [],
+  citations: [],
 };
 const DETAIL_A: Schemas["ObservationDetail"] = {
   ...ABSORBED,
+  citations: [],
   outgoing: [],
   incoming: [
     relationship({
@@ -83,6 +86,8 @@ function serve(extra: Parameters<typeof fakeApi>[0] = {}) {
     "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => PREVIEW,
     "GET /incidents/INC-0031/observations/IP-014": () => DETAIL_S,
     "GET /incidents/INC-0031/observations/IP-019": () => DETAIL_A,
+    "GET /incidents/INC-0031/verdicts": ({ url }) =>
+      url.searchParams.get("observation") === "IP-019" ? [{ code: "VD-006" }] : [],
     "GET /incidents/INC-0031/evidence": () => [
       evidence({ code: "EV-031", title: "fs-fin-01 Sysmon EVTX export" }),
       evidence({ code: "EV-014", title: "vpn-auth.log" }),
@@ -122,13 +127,18 @@ describe("SCR-MERGE Merge flow", () => {
     expect(within(table).getByText("IP-019 absorbed")).toBeVisible();
     expect(within(table).getByText(/RL-034/)).toBeVisible();
     expect(within(table).getByText(/RL-042/)).toBeVisible();
+    const verdicts = within(table).getByRole("row", { name: /Verdicts/ });
+    expect(await within(verdicts).findByText("VD-006")).toBeVisible();
+    expect(within(verdicts).getByText("none")).toBeVisible();
 
     const group = screen.getByRole("radiogroup", { name: "Keep Address" });
     expect(within(group).getByRole("radio", { name: "IP-014 value" })).toBeChecked();
     expect(within(group).queryByRole("radio", { name: "Keep both" })).toBeNull();
 
     const aside = screen.getByRole("complementary", { name: "What moves" });
-    expect(within(aside).getByText(/4 Relationships and 2 Citations move to IP-014/)).toBeVisible();
+    expect(
+      within(aside).getByText(/4 Relationships, 1 Verdict and 2 Citations move to IP-014/),
+    ).toBeVisible();
     expect(within(aside).getByText(/IP-019 becomes a tombstone/)).toBeVisible();
     expect(within(aside).getByText("Merge is reversible and audited.")).toBeVisible();
   });

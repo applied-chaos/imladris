@@ -80,3 +80,52 @@ export function useRelationships(code: string) {
     queryFn: () => http<Schemas["RelationshipOut"][]>("GET", `/incidents/${code}/relationships`),
   });
 }
+
+export type AttackLink = Schemas["LinkOut"];
+export type ReferenceItem = Schemas["ReferenceOut"];
+
+export function useAttackLinks(code: string, fd: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: [...findingKeys.one(code, fd), "attack-links"] as const,
+    queryFn: () => http<AttackLink[]>("GET", `/incidents/${code}/reference-links?source=${fd}`),
+    retry: false,
+  });
+}
+
+export function useAttackPatternSearch(q: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["reference-data", "attack_pattern", "search", q] as const,
+    queryFn: () =>
+      http<Schemas["ReferenceList"]>(
+        "GET",
+        `/reference-data?kind=attack_pattern&limit=8&q=${encodeURIComponent(q)}`,
+      ),
+    enabled: q.trim().length >= 2,
+  });
+}
+
+export function useLinkAttackPattern(code: string, fd: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (reference: string) =>
+      http<AttackLink>("POST", `/incidents/${code}/reference-links`, {
+        type: "uses",
+        source: fd,
+        reference,
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: findingKeys.one(code, fd) }),
+  });
+}
+
+export function useUnlinkAttackPattern(code: string, fd: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (link: string) =>
+      http<null>("DELETE", `/incidents/${code}/reference-links/${link}`),
+    onSuccess: () => client.invalidateQueries({ queryKey: findingKeys.one(code, fd) }),
+  });
+}

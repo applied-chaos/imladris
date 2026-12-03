@@ -11,9 +11,16 @@ import {
   useObservations,
   useRelationshipTypes,
 } from "./api";
-import { KINDS, type Kind, kindLabel } from "./format";
+import { CitationEditor, toCitationIn } from "./CitationEditor";
+import { ExposureFields } from "./ExposureFields";
+import { CONFIDENCE_VALUE, type ConfidenceLabel, KINDS, type Kind, kindLabel } from "./format";
 import { type Fields, KindFields } from "./KindFields";
-import { type RelationshipDraft, RelationshipFields, toRelationshipIn } from "./RelationshipFields";
+import {
+  type CitationDraft,
+  type RelationshipDraft,
+  RelationshipFields,
+  toRelationshipIn,
+} from "./RelationshipFields";
 import "../evidence/evidence.css";
 import "./observations.css";
 
@@ -45,6 +52,32 @@ function build(kind: Kind, f: Fields): ObservationBody {
         ...opt("sha256"),
         ...opt("host"),
       };
+    case "user_account":
+      return { kind, account_type: f.account_type?.trim() ?? "", login: f.login?.trim() ?? "" };
+    case "identity":
+      return {
+        kind,
+        name: f.name?.trim() ?? "",
+        identity_class: f.identity_class || "unspecified",
+      };
+    case "threat_actor":
+      return {
+        kind,
+        name: f.name?.trim() ?? "",
+        threat_actor_types: (f.threat_actor_types ?? "").split(",").filter(Boolean),
+      };
+    case "exposure": {
+      const weakness = (f.weak ?? "vulnerability") === "weakness";
+      return {
+        kind,
+        target: f.target ?? "",
+        status: f.status || "suspected",
+        ...(f.confidence ? { confidence: CONFIDENCE_VALUE[f.confidence as ConfidenceLabel] } : {}),
+        ...(weakness
+          ? { weakness: f.weakness?.trim() ?? "" }
+          : { vulnerability: f.vulnerability?.trim() ?? "" }),
+      };
+    }
   }
 }
 
@@ -62,21 +95,49 @@ export function ObservationFormPage() {
   const [fields, setFields] = useState<Fields>({});
   const [queued, setQueued] = useState<RelationshipDraft[]>([]);
   const [created, setCreated] = useState<string | null>(null);
+  const [cites, setCites] = useState<CitationDraft[]>([]);
+  const [duplicate, setDuplicate] = useState<string | null>(null);
+  const { me } = useSession();
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (k: string, v: string) => setFields({ ...fields, [k]: v });
   const hosts = existing.filter((o) => o.kind === "host");
+  const targets = existing.filter((o) => o.kind === "host" || o.kind === "service");
   const label = kindLabel(kind);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setProblem(null);
+    setDuplicate(null);
     setSaving(true);
     let code = created;
     try {
       if (!code) {
         code = (await create.mutateAsync(build(kind, fields))).code;
         setCreated(code);
+      }
+      if (kind === "exposure" || kind === "threat_actor") {
+        for (const c of cites) {
+          if (c.evidence)
+            await http(
+              "POST",
+              `/incidents/${incident.code}/observations/${code}/citations`,
+              toCitationIn(c),
+            );
+        }
+        setCites([]);
+      }
+      if (kind === "threat_actor" && fields.intrusion_set) {
+        await http("POST", `/incidents/${incident.code}/reference-links`, {
+          type: "attributed-to",
+          source: code,
+          reference: fields.intrusion_set,
+          confidence: fields.attr_conf
+            ? CONFIDENCE_VALUE[fields.attr_conf as ConfidenceLabel]
+            : null,
+          citations: [],
+        });
+        set("intrusion_set", "");
       }
       for (const draft of queued) {
         await http(
@@ -88,7 +149,10 @@ export function ObservationFormPage() {
       }
       navigate(`${base}/${code}`);
     } catch (err) {
-      setProblem(err instanceof Error ? err.message : "Could not save");
+      const message = err instanceof Error ? err.message : "Could not save";
+      const clash = /Already recorded in this Incident as ([A-Z]{2}-\d+)/.exec(message);
+      if (kind === "exposure" && !created && clash) setDuplicate(clash[1] ?? null);
+      else setProblem(message);
       setSaving(false);
     }
   }
@@ -125,6 +189,25 @@ export function ObservationFormPage() {
           </div>
           <details className="how">
             <summary>Fields for the other types</summary>
+            <dl className="attrs">
+              <dt>Service</dt>
+              <dd>protocol, port, product (optional), version (optional)</dd>
+              <dt>User Account</dt>
+              <dd>
+                account type (STIX <span className="mono">account-type-ov</span>, for example{" "}
+                <span className="mono">windows-domain</span>), login
+              </dd>
+              <dt>Identity</dt>
+              <dd>
+                name, identity class (<span className="mono">individual</span>,{" "}
+                <span className="mono">organization</span>, ...)
+              </dd>
+              <dt>Threat Actor</dt>
+              <dd>
+                name, threat actor types, optional <span className="mono">attributed-to</span>{" "}
+                Intrusion Set
+              </dd>
+            </dl>
             <p className="hint">
               Host, IP Address, Domain Name, Network, Service and File are unique within an Incident
               by their natural key, for example protocol, port and Host for a Service.
@@ -134,8 +217,27 @@ export function ObservationFormPage() {
 
         <fieldset className="fieldset" disabled={created !== null}>
           <legend>{label}</legend>
-          <KindFields kind={kind} fields={fields} set={set} hosts={hosts} />
+          {kind === "exposure" ? (
+            <ExposureFields
+              fields={fields}
+              set={set}
+              targets={targets}
+              duplicate={duplicate}
+              mergeBase={base}
+            />
+          ) : (
+            <KindFields kind={kind} fields={fields} set={set} hosts={hosts} />
+          )}
         </fieldset>
+
+        {(kind === "exposure" || kind === "threat_actor") && (
+          <fieldset className="fieldset">
+            <legend>
+              Citations <span className="muted n">{cites.length}</span>
+            </legend>
+            <CitationEditor evidence={evidence} citations={cites} onChange={setCites} />
+          </fieldset>
+        )}
 
         <fieldset className="fieldset">
           <legend>
@@ -167,6 +269,13 @@ export function ObservationFormPage() {
             </ul>
           )}
         </fieldset>
+
+        <p className="hint who-line">
+          Author <strong>{me.username}</strong> (you). Review State on save:{" "}
+          <span className={me.kind === "agent" ? "review review--proposed" : "review"}>
+            {me.kind === "agent" ? "proposed" : "accepted"}
+          </span>
+        </p>
 
         {problem && (
           <div className="inline-warn" role="alert">

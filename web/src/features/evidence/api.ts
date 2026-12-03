@@ -7,6 +7,7 @@ export type RestrictedEvidenceOut = Schemas["RestrictedEvidenceOut"];
 export type EvidenceView = EvidenceOut | RestrictedEvidenceOut;
 export type CustodyEntryOut = Schemas["CustodyEntryOut"];
 export type Preview = Schemas["Preview"];
+export type CitedByOut = Schemas["CitedByOut"];
 
 const base = (code: string) => `/incidents/${code}/evidence`;
 
@@ -14,6 +15,7 @@ export const evidenceKeys = {
   list: (code: string) => ["incidents", code, "evidence"] as const,
   one: (code: string, ev: string) => ["incidents", code, "evidence", ev] as const,
   custody: (code: string, ev: string) => ["incidents", code, "evidence", ev, "custody"] as const,
+  citedBy: (code: string, ev: string) => ["incidents", code, "evidence", ev, "cited-by"] as const,
   preview: (code: string, ev: string, start: number) =>
     ["incidents", code, "evidence", ev, "preview", start] as const,
 };
@@ -117,6 +119,25 @@ export function useRedact(code: string, ev: string) {
   return useMutation({
     mutationFn: (body: FormData) =>
       http<EvidenceView>("POST", `${base(code)}/${ev}/redactions`, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: evidenceKeys.list(code) }),
+  });
+}
+
+export function useCitedBy(code: string, ev: string, enabled: boolean) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: evidenceKeys.citedBy(code, ev),
+    queryFn: () => http<CitedByOut[]>("GET", `${base(code)}/${ev}/cited-by`),
+    enabled,
+  });
+}
+
+export function useCiteFromEvidence(code: string, ev: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["CiteIn"]) =>
+      http<CitedByOut>("POST", `${base(code)}/${ev}/cite`, body),
     onSuccess: () => client.invalidateQueries({ queryKey: evidenceKeys.list(code) }),
   });
 }

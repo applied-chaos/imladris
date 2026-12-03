@@ -13,6 +13,10 @@ const SHAPES: Record<Kind, string> = {
   network: "n-network",
   service: "n-ip",
   file: "n-file",
+  user_account: "n-user-account",
+  identity: "n-identity",
+  threat_actor: "n-threat-actor",
+  exposure: "n-exposure",
 };
 
 interface Spoke {
@@ -74,6 +78,21 @@ export function LocalGraph(props: { detail: ObservationDetail }) {
           <g id="n-file">
             <path d="M-11-15H4L11-8V15H-11Z" />
             <path fill="none" d="M4-15V-8H11" />
+          </g>
+          <g id="n-user-account">
+            <path d="M-8-14H8L16 0 8 14H-8L-16 0Z" />
+          </g>
+          <g id="n-identity">
+            <circle cy="-6" r="6" />
+            <path d="M-12 14a12 10 0 0 1 24 0Z" />
+          </g>
+          <g id="n-threat-actor">
+            <path d="M-8-14H8L16 0 8 14H-8L-16 0Z" />
+            <path fill="none" d="M-9 0H9" />
+          </g>
+          <g id="n-exposure">
+            <circle r="14" />
+            <path fill="none" d="M0-8V2M0 6V8" />
           </g>
           <g id="n-network">
             <ellipse rx="20" ry="12" />

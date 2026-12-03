@@ -1,4 +1,5 @@
-import { Fragment, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type FormEvent, Fragment, useState } from "react";
 import { Link, useParams } from "react-router";
 import { utcMinutes } from "../../app/format";
 import { ApiError } from "../../app/http";
@@ -10,7 +11,10 @@ import { useCurrentIncident } from "../incidents/IncidentLayout";
 import {
   type CustodyEntryOut,
   type EvidenceOut,
+  evidenceKeys,
   type RestrictedEvidenceOut,
+  useCitedBy,
+  useCiteFromEvidence,
   useCustody,
   useDownload,
   useEvidence,
@@ -129,6 +133,163 @@ function ContentPreview(props: { code: string; item: EvidenceOut }) {
         </div>
       )}
     </>
+  );
+}
+
+function claimPath(code: string, claim: string): string | null {
+  if (claim.startsWith("FD-")) return `/incidents/${code}/findings/${claim}`;
+  if (/^(RL|VD)-/.test(claim)) return null;
+  return `/incidents/${code}/observations/${claim}`;
+}
+
+function CitedBy(props: { code: string; evidence: string; canCite: boolean }) {
+  const { data: rows = [], error } = useCitedBy(props.code, props.evidence, true);
+  const cite = useCiteFromEvidence(props.code, props.evidence);
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [claim, setClaim] = useState("");
+  const [stance, setStance] = useState<"supports" | "refutes">("supports");
+  const [locator, setLocator] = useState("");
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    await cite.mutateAsync({ claim: claim.trim().toUpperCase(), stance, locator, excerpt: "" });
+    await client.invalidateQueries({ queryKey: evidenceKeys.citedBy(props.code, props.evidence) });
+    await client.invalidateQueries({ queryKey: evidenceKeys.one(props.code, props.evidence) });
+    setOpen(false);
+    setClaim("");
+    setLocator("");
+  }
+
+  return (
+    <section className="section" aria-labelledby="cb-h">
+      <div className="section-head">
+        <h2 id="cb-h">Cited by</h2>
+        <span className="muted mono">{rows.length}</span>
+        {props.canCite && !open && (
+          <button
+            className="btn btn--sm"
+            type="button"
+            style={{ marginLeft: "auto" }}
+            onClick={() => setOpen(true)}
+          >
+            <Icon name="i-plus" />
+            Cite
+          </button>
+        )}
+      </div>
+      {open && (
+        <form className="form" aria-label="Cite this Evidence" onSubmit={submit}>
+          <div className="field">
+            <label htmlFor="cite-claim">Claim code</label>
+            <input
+              className="input mono"
+              id="cite-claim"
+              placeholder="FD-007, RL-033, VD-002, EX-001"
+              value={claim}
+              onChange={(e) => setClaim(e.target.value)}
+              required
+            />
+          </div>
+          <div className="field">
+            <span className="label" id="cite-stance">
+              Stance
+            </span>
+            <div className="seg" role="radiogroup" aria-labelledby="cite-stance">
+              {(["supports", "refutes"] as const).map((s) => (
+                <label key={s}>
+                  <input
+                    type="radio"
+                    name="cite-stance"
+                    checked={stance === s}
+                    onChange={() => setStance(s)}
+                  />
+                  <span>
+                    <Icon name={s} />
+                    {s}
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="cite-locator">Locator</label>
+            <input
+              className="input mono"
+              id="cite-locator"
+              value={locator}
+              onChange={(e) => setLocator(e.target.value)}
+            />
+          </div>
+          {cite.error && (
+            <span className="error" role="alert">
+              {cite.error.message}
+            </span>
+          )}
+          <div className="actions">
+            <button className="btn btn--primary" type="submit" disabled={cite.isPending}>
+              Add Citation
+            </button>
+            <button className="btn" type="button" onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+      {error && (
+        <span className="error" role="alert">
+          {error.message}
+        </span>
+      )}
+      {rows.length === 0 && !error ? (
+        <p className="muted">Nothing cites this Evidence yet.</p>
+      ) : (
+        rows.length > 0 && (
+          <table className="table">
+            <thead>
+              <tr>
+                <th scope="col">Code</th>
+                <th scope="col">Claim</th>
+                <th scope="col">Stance</th>
+                <th scope="col">Locator</th>
+                <th scope="col">Review State</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const to = claimPath(props.code, r.claim);
+                return (
+                  <tr key={r.citation_id}>
+                    <td className="code">{to ? <Link to={to}>{r.claim}</Link> : r.claim}</td>
+                    <td>{r.summary}</td>
+                    <td>
+                      <span className={`mark mark--${r.stance}`}>
+                        <Icon name={r.stance} />
+                        {r.stance}
+                      </span>
+                    </td>
+                    <td className="mono" style={{ whiteSpace: "nowrap" }}>
+                      {r.locator}
+                    </td>
+                    <td>
+                      <span
+                        className={
+                          r.review_state === "accepted"
+                            ? "review"
+                            : `review review--${r.review_state}`
+                        }
+                      >
+                        {r.review_state}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )
+      )}
+    </section>
   );
 }
 
@@ -459,6 +620,10 @@ function RestrictedDetail(props: {
           <dt>Collected by</dt>
           <dd>{item.collected_by}</dd>
         </div>
+        <div>
+          <dt>Cited by</dt>
+          <dd className="mono">{item.cited_by}</dd>
+        </div>
         <div className="end">
           <dt>Collected</dt>
           <dd className="mono">{utcMinutes(item.collected_at)}</dd>
@@ -633,6 +798,10 @@ export function EvidenceDetailPage() {
           <dt>Custody entries</dt>
           <dd className="mono">{custody.length || item.custody_entries}</dd>
         </div>
+        <div>
+          <dt>Cited by</dt>
+          <dd className="mono">{item.cited_by}</dd>
+        </div>
         <div className="end">
           <dt>Collected</dt>
           <dd className="mono">{utcMinutes(item.collected_at)}</dd>
@@ -654,6 +823,12 @@ export function EvidenceDetailPage() {
       <section className="section" aria-labelledby="prev-h">
         <ContentPreview code={incident.code} item={item} />
       </section>
+
+      <CitedBy
+        code={incident.code}
+        evidence={item.code}
+        canCite={incident.your_role !== "viewer"}
+      />
 
       {incident.your_role === "lead" && (
         <AccessControl code={incident.code} evidence={item.code} named={item.named_members} />

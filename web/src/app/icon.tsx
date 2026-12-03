@@ -1,6 +1,7 @@
 export type IconName =
   | "i-agent"
   | "i-check"
+  | "i-clock"
   | "i-chevron"
   | "i-down"
   | "i-eye-off"

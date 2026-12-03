@@ -17,6 +17,7 @@ const FILE = { code: "FI-021", kind: "file", name: "rclone.exe" } as const;
 
 const DETAIL: Schemas["ObservationDetail"] = {
   ...observation({ relationships: 3 }),
+  citations: [],
   outgoing: [
     relationship({
       code: "RL-040",
@@ -41,6 +42,7 @@ const DETAIL: Schemas["ObservationDetail"] = {
           excerpt: "",
           cited_by: "m.arden",
           cited_at: "2026-11-28T02:50:00Z",
+          restricted: false,
         },
       ],
     }),
@@ -57,6 +59,7 @@ function serve(role: Schemas["Role"] = "analyst", extra: Parameters<typeof fakeA
     "GET /incidents": () => [incident({ your_role: role })],
     "GET /incidents/INC-0031": () => incident({ your_role: role }),
     "GET /incidents/INC-0031/observations/HO-003": () => DETAIL,
+    "GET /incidents/INC-0031/verdicts": () => [],
     "GET /incidents/INC-0031/observations": () => [
       observation(),
       observation(IP),
@@ -262,5 +265,143 @@ describe("SCR-OBS-DETAIL Observation record", () => {
         true,
       ),
     );
+  });
+});
+
+const VERDICT: Schemas["VerdictOut"] = {
+  code: "VD-006",
+  observation: "HO-003",
+  observation_name: "fs-fin-01",
+  verdict: "malicious",
+  confidence: 85,
+  confidence_label: "high",
+  review_state: "proposed",
+  created_by: "agent:triage-bot",
+  created_by_agent: true,
+  created_at: "2026-12-02T10:00:00Z",
+  citations: [
+    {
+      id: "c9",
+      evidence: "EV-030",
+      evidence_title: "rclone.exe collected copy",
+      stance: "supports",
+      locator: "sha256 5e2b9c",
+      excerpt: "",
+      cited_by: "agent:triage-bot",
+      cited_at: "2026-12-02T10:00:00Z",
+      restricted: false,
+    },
+  ],
+};
+
+describe("SCR-OBS-DETAIL Verdict", () => {
+  it("says when there is no Verdict yet", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    expect(await screen.findByText("No Verdict on this Host yet.")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Add Verdict" })).toBeVisible();
+  });
+
+  it("lists Verdicts with Review State, Confidence and Author", async () => {
+    serve("analyst", { "GET /incidents/INC-0031/verdicts": () => [VERDICT] });
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    const section = (await screen.findByRole("heading", { name: "Verdict" })).closest("section");
+    const view = within(section as HTMLElement);
+    expect(await view.findByText("VD-006")).toBeVisible();
+    expect(view.getByText("malicious")).toBeVisible();
+    expect(view.getByText("proposed")).toBeVisible();
+    expect(view.getByText("high")).toBeVisible();
+    expect(view.getByText(/agent:triage-bot/)).toBeVisible();
+    expect(view.getByRole("link", { name: "EV-030" })).toBeVisible();
+  });
+
+  it("hides Add Verdict from a Viewer", async () => {
+    serve("viewer");
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    await screen.findByText("No Verdict on this Host yet.");
+    expect(screen.queryByRole("button", { name: "Add Verdict" })).toBeNull();
+  });
+
+  it("adds a Verdict with a supporting Citation", async () => {
+    const api = serve("analyst", {
+      "POST /incidents/INC-0031/observations/HO-003/verdicts": () => reply(201, VERDICT),
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    await userEvent.click(await screen.findByRole("button", { name: "Add Verdict" }));
+    const form = await screen.findByRole("form", { name: "Add Verdict" });
+    const view = within(form);
+    await userEvent.click(view.getByRole("button", { name: "Add Verdict" }));
+    expect(await view.findByRole("alert")).toHaveTextContent("at least one supporting Citation");
+
+    await userEvent.click(view.getByRole("radio", { name: "suspicious" }));
+    await userEvent.click(view.getByRole("radio", { name: "med" }));
+    await userEvent.selectOptions(view.getByLabelText("Evidence"), "EV-031");
+    await userEvent.type(view.getByLabelText("Locator"), "record 18842");
+    expect(view.getByText(/1 added/)).toBeVisible();
+    await userEvent.click(view.getByRole("button", { name: "Add Verdict" }));
+
+    await waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
+    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+      verdict: "suspicious",
+      confidence: 50,
+      citations: [{ evidence: "EV-031", stance: "supports", locator: "record 18842", excerpt: "" }],
+    });
+  });
+
+  it("mentions an agent's proposed Verdict in the form", async () => {
+    serve("analyst", { "GET /incidents/INC-0031/verdicts": () => [VERDICT] });
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    await userEvent.click(await screen.findByRole("button", { name: "Add Verdict" }));
+    expect(await screen.findByText(/has a/)).toHaveTextContent(
+      "agent:triage-bot has a proposed malicious Verdict on HO-003.",
+    );
+  });
+});
+
+describe("SCR-OBS-DETAIL Threat Actor", () => {
+  it("shows its attributed-to links and the new kind's attributes", async () => {
+    const ta = observation({
+      code: "TA-001",
+      kind: "threat_actor",
+      name: "Unidentified Threat Actor",
+      attributes: { name: "Unidentified Threat Actor", threat_actor_types: ["criminal", "spy"] },
+    });
+    serve("analyst", {
+      "GET /incidents/INC-0031/observations/TA-001": () => ({
+        ...ta,
+        citations: [],
+        outgoing: [],
+        incoming: [],
+      }),
+      "GET /incidents/INC-0031/reference-links": () => [
+        {
+          code: "RL-045",
+          type: "attributed-to",
+          source_type: "observation",
+          source: "TA-001",
+          source_name: "x",
+          reference: {
+            code: "REF-IS-03",
+            kind: "intrusion_set",
+            name: "Grey Heron",
+            external_id: null,
+          },
+          confidence: 15,
+          confidence_label: "low",
+          description: "",
+          review_state: "proposed",
+          created_by: "m.arden",
+          created_at: "2026-12-02T10:00:00Z",
+          citations: [],
+        },
+      ],
+    });
+    renderAt("/incidents/INC-0031/observations/TA-001");
+    expect(await screen.findByText("criminal, spy")).toBeVisible();
+    const section = screen.getByRole("heading", { name: "Attribution" }).closest("section");
+    const view = within(section as HTMLElement);
+    expect(await view.findByText("RL-045")).toBeVisible();
+    expect(view.getByText("Grey Heron")).toBeVisible();
+    expect(view.getByText("proposed")).toBeVisible();
   });
 });

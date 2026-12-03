@@ -1,5 +1,5 @@
-import type { ObservationOut } from "./api";
-import type { Kind } from "./format";
+import { type ObservationOut, useReferenceSearch } from "./api";
+import { CONFIDENCE_LABELS, IDENTITY_CLASSES, type Kind, THREAT_ACTOR_TYPES } from "./format";
 
 export type Fields = Record<string, string>;
 
@@ -25,6 +25,88 @@ function Text(props: {
       />
       {props.hint && <span className="hint">{props.hint}</span>}
     </div>
+  );
+}
+
+const ACCOUNT_TYPES = [
+  "windows-local",
+  "windows-domain",
+  "unix",
+  "ssh",
+  "ldap",
+  "github",
+  "twitter",
+];
+
+function ThreatActorFields(props: { fields: Fields; set: (k: string, v: string) => void }) {
+  const { fields, set } = props;
+  const { data } = useReferenceSearch("intrusion_set", "");
+  const chosen = new Set((fields.threat_actor_types ?? "").split(",").filter(Boolean));
+  const toggle = (t: string) => {
+    const next = new Set(chosen);
+    if (!next.delete(t)) next.add(t);
+    set("threat_actor_types", [...next].join(","));
+  };
+  return (
+    <>
+      <Text id="name" label="Name" fields={fields} set={set} span />
+      <div className="field span2">
+        <span className="label" id="tat-l">
+          Threat actor types
+        </span>
+        <div
+          role="group"
+          aria-labelledby="tat-l"
+          style={{ display: "flex", flexWrap: "wrap", gap: "calc(var(--u) * 3)" }}
+        >
+          {THREAT_ACTOR_TYPES.map((t) => (
+            <label key={t} style={{ display: "flex", gap: "calc(var(--u) * 1.5)" }}>
+              <input type="checkbox" checked={chosen.has(t)} onChange={() => toggle(t)} />
+              <span className="mono">{t}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+      <div className="field">
+        <label htmlFor="intrusion_set">Attributed to Intrusion Set</label>
+        <select
+          className="select"
+          id="intrusion_set"
+          value={fields.intrusion_set ?? ""}
+          onChange={(e) => set("intrusion_set", e.target.value)}
+        >
+          <option value="">Not attributed</option>
+          {(data?.items ?? []).map((i) => (
+            <option key={i.code} value={i.code}>
+              {i.code} {i.name}
+            </option>
+          ))}
+        </select>
+        <span className="hint">
+          Reference Data, shared across Incidents. Cite Evidence afterwards.
+        </span>
+      </div>
+      {fields.intrusion_set && (
+        <div className="field">
+          <span className="label" id="attr-cf-l">
+            Attribution Confidence
+          </span>
+          <div className="seg" role="radiogroup" aria-labelledby="attr-cf-l">
+            {CONFIDENCE_LABELS.map((l) => (
+              <label key={l}>
+                <input
+                  type="radio"
+                  name="attr_conf"
+                  checked={fields.attr_conf === l}
+                  onChange={() => set("attr_conf", l)}
+                />
+                <span>{l}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -112,6 +194,46 @@ export function KindFields(props: {
           />
         </>
       )}
+      {kind === "user_account" && (
+        <>
+          <div className="field">
+            <label htmlFor="account_type">Account type</label>
+            <input
+              className="input mono"
+              id="account_type"
+              list="account-types"
+              value={fields.account_type ?? ""}
+              onChange={(e) => set("account_type", e.target.value)}
+            />
+            <datalist id="account-types">
+              {ACCOUNT_TYPES.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
+            <span className="hint">STIX account-type-ov, for example windows-domain.</span>
+          </div>
+          <Text id="login" label="Login" fields={fields} set={set} mono />
+        </>
+      )}
+      {kind === "identity" && (
+        <>
+          <Text id="name" label="Name" fields={fields} set={set} />
+          <div className="field">
+            <label htmlFor="identity_class">Identity class</label>
+            <select
+              className="select"
+              id="identity_class"
+              value={fields.identity_class ?? "unspecified"}
+              onChange={(e) => set("identity_class", e.target.value)}
+            >
+              {IDENTITY_CLASSES.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </>
+      )}
+      {kind === "threat_actor" && <ThreatActorFields fields={fields} set={set} />}
       {(kind === "service" || kind === "file") && (
         <div className="field">
           <label htmlFor="host">Host</label>

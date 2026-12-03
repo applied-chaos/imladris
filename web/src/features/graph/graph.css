@@ -163,3 +163,29 @@
   align-items: baseline;
   flex-wrap: wrap;
 }
+
+.g .g-verdict circle {
+  fill: var(--surface, #fff);
+  stroke-width: 1.6;
+}
+.g .g-verdict path {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.g .g-verdict.bad circle,
+.g .g-verdict.bad path {
+  stroke: var(--refutes);
+}
+.g .g-verdict.ok circle,
+.g .g-verdict.ok path {
+  stroke: var(--supports);
+}
+.g .g-verdict.proposed circle {
+  stroke: var(--proposed);
+  stroke-dasharray: 3 2;
+  fill: var(--proposed-wash);
+}
+.g .g-verdict.proposed path {
+  stroke: var(--proposed);
+}

@@ -1,7 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 import { utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
+import { useSession } from "../../app/session";
 import { Loading, Work } from "../../app/shell";
 import { useEvidenceList } from "../evidence/api";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
@@ -33,9 +35,30 @@ const label = (field: string) => {
 
 const singular = (name: string, n: number) => (n === 1 ? name.replace(/s$/, "") : name);
 
-function value(field: string, v: string | number | null) {
-  if (v === null || v === "") return <span className="muted">none</span>;
+function value(field: string, v: string | number | string[] | null) {
+  if (v === null || v === "" || (Array.isArray(v) && v.length === 0))
+    return <span className="muted">none</span>;
+  if (Array.isArray(v)) return v.join(", ");
   return field.endsWith("_seen") ? utcMinutes(String(v)) : String(v);
+}
+
+function useVerdictCount(incident: string, observation: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: ["verdicts", incident, observation],
+    queryFn: () =>
+      http<{ code: string }[]>(
+        "GET",
+        `/incidents/${incident}/verdicts?observation=${encodeURIComponent(observation)}`,
+      ),
+  });
+}
+
+function VerdictCell(props: { verdicts: { code: string }[] | undefined }) {
+  const n = props.verdicts?.length;
+  if (n === undefined) return <span className="muted">…</span>;
+  if (n === 0) return <span className="muted">none</span>;
+  return <>{props.verdicts?.map((v) => v.code).join(", ")}</>;
 }
 
 function claims(detail: ObservationDetail) {
@@ -115,6 +138,9 @@ function Compare(props: {
   const { preview, survivor, absorbed, picks } = props;
   const s = preview.survivor.code;
   const a = preview.absorbed.code;
+  const incident = useCurrentIncident();
+  const survivorVerdicts = useVerdictCount(incident.code, s);
+  const absorbedVerdicts = useVerdictCount(incident.code, a);
   const conflicts = preview.fields.filter((f) => f.state === "conflict");
   return (
     <section className="section" aria-labelledby="cmp-h">
@@ -165,6 +191,15 @@ function Compare(props: {
               {claims(survivor).reduce((n, r) => n + r.citations.length, 0)}
             </td>
             <td>{claims(absorbed).reduce((n, r) => n + r.citations.length, 0)}</td>
+          </tr>
+          <tr>
+            <th scope="row">Verdicts</th>
+            <td className="survives">
+              <VerdictCell verdicts={survivorVerdicts.data} />
+            </td>
+            <td>
+              <VerdictCell verdicts={absorbedVerdicts.data} />
+            </td>
           </tr>
         </tbody>
       </table>
@@ -329,10 +364,13 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
   );
   const filled = drafts.filter((d) => d.evidence !== "");
   const merged = merge.data;
-  const summary = p.moves
+  const parts = p.moves
     .filter((m) => m.count > 0)
-    .map((m) => `${m.count} ${singular(m.label, m.count)}`)
-    .join(" and ");
+    .map((m) => `${m.count} ${singular(m.label, m.count)}`);
+  const summary =
+    parts.length > 1
+      ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`
+      : parts.join("");
   const phrase = summary || "Nothing else";
   const verb =
     p.moves.filter((m) => m.count > 0).length === 1 && p.moves[0]?.count === 1 ? "moves" : "move";

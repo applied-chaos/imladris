@@ -353,3 +353,83 @@ describe("SCR-EV-DETAIL Restricted controls", () => {
     expect(screen.queryByRole("group", { name: "Named members" })).toBeNull();
   });
 });
+
+describe("SCR-EV-DETAIL Cited by and Cite", () => {
+  const ROWS: Schemas["CitedByOut"][] = [
+    {
+      citation_id: "c1",
+      claim_type: "finding",
+      claim: "FD-007",
+      summary: "Initial access was via the VPN account svc_backup",
+      stance: "supports",
+      locator: "lines 2211–2240",
+      review_state: "accepted",
+      cited_by: "m.arden",
+    },
+    {
+      citation_id: "c2",
+      claim_type: "verdict",
+      claim: "VD-002",
+      summary: "rclone.exe is malicious",
+      stance: "refutes",
+      locator: "",
+      review_state: "proposed",
+      cited_by: "agent:triage-bot",
+    },
+  ];
+  const path = "/incidents/INC-0031/evidence/EV-014";
+
+  it("shows the count, the citing claims and links findings", async () => {
+    serve("analyst", { [`GET ${path}/cited-by`]: () => ROWS }, evidence({ cited_by: 2 }));
+    renderAt(path);
+
+    const section = (await screen.findByRole("heading", { name: "Cited by" })).closest(
+      "section",
+    ) as HTMLElement;
+    const rows = within(section).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0] as HTMLElement).getByRole("link", { name: "FD-007" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/findings/FD-007",
+    );
+    expect(rows[1]).toHaveTextContent("proposed");
+    expect(screen.getByText("Cited by", { selector: "dt" }).nextSibling).toHaveTextContent("2");
+  });
+
+  it("cites the Evidence for a claim", async () => {
+    const api = serve("analyst", {
+      [`GET ${path}/cited-by`]: () => [],
+      [`POST ${path}/cite`]: () => reply(201, ROWS[0]),
+    });
+    renderAt(path);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "Cite" }));
+    await user.type(screen.getByLabelText("Claim code"), "fd-007");
+    await user.click(screen.getByRole("radio", { name: /refutes/ }));
+    await user.type(screen.getByLabelText("Locator"), "lines 1-2");
+    await user.click(screen.getByRole("button", { name: "Add Citation" }));
+
+    await vi.waitFor(() => expect(api.calls.some((c) => c.method === "POST")).toBe(true));
+    expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+      claim: "FD-007",
+      stance: "refutes",
+      locator: "lines 1-2",
+      excerpt: "",
+    });
+  });
+
+  it("hides Cite from Viewers", async () => {
+    serve("viewer", { [`GET ${path}/cited-by`]: () => [] });
+    renderAt(path);
+    await screen.findByRole("heading", { name: "Cited by" });
+    expect(screen.queryByRole("button", { name: "Cite" })).toBeNull();
+  });
+
+  it("shows only the count on Restricted Evidence", async () => {
+    serve("analyst", {}, restrictedEvidence({ cited_by: 3 }) as never);
+    renderAt(path);
+    expect(await screen.findByText("Cited by", { selector: "dt" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Cited by" })).toBeNull();
+  });
+});
