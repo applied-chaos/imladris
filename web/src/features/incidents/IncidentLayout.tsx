@@ -1,4 +1,4 @@
-import { createContext, Fragment, useContext, useState } from "react";
+import { createContext, Fragment, useContext, useEffect, useState } from "react";
 import {
   Link,
   NavLink,
@@ -22,6 +22,17 @@ export interface RouteHandle {
 }
 
 const IncidentContext = createContext<IncidentOut | null>(null);
+
+const CrumbSuffixContext = createContext<(label: string | null) => void>(() => {});
+
+/** Adds a last breadcrumb that depends on loaded data, such as the Report's version. */
+export function useCrumbSuffix(label: string | undefined): void {
+  const set = useContext(CrumbSuffixContext);
+  useEffect(() => {
+    set(label ?? null);
+    return () => set(null);
+  }, [label, set]);
+}
 
 const RealRoleContext = createContext<IncidentOut["your_role"] | null>(null);
 
@@ -99,11 +110,13 @@ export function IncidentLayout() {
   const code = useParams().code ?? "";
   const { pathname } = useLocation();
   const { data: incident, error } = useIncident(code);
-  const trail = useMatches().flatMap((m) => {
+  const [suffix, setSuffix] = useState<string | null>(null);
+  const matched = useMatches().flatMap((m) => {
     const crumb = (m.handle as RouteHandle | undefined)?.crumb;
     if (!crumb) return [];
     return [typeof crumb === "function" ? crumb(m.params) : crumb];
   });
+  const trail = suffix ? [...matched, suffix] : matched;
   const section = incidentNav.find((n) => pathname.startsWith(`/incidents/${code}/${n.path}`));
 
   const crumbs = (
@@ -176,7 +189,9 @@ export function IncidentLayout() {
       <RealRoleContext value={incident.your_role}>
         <IncidentContext value={closed ? { ...incident, your_role: "viewer" } : incident}>
           <NoticeContext value={closed ? <ReadOnlyNotice code={code} isLead={isLead} /> : null}>
-            <Outlet />
+            <CrumbSuffixContext value={setSuffix}>
+              <Outlet />
+            </CrumbSuffixContext>
           </NoticeContext>
         </IncidentContext>
       </RealRoleContext>

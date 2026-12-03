@@ -1,9 +1,9 @@
-import { Fragment } from "react";
+import { Fragment, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
-import { useCurrentIncident, useIsLead } from "../incidents/IncidentLayout";
+import { useCrumbSuffix, useCurrentIncident, useIsLead } from "../incidents/IncidentLayout";
 import {
   type ReportFormat,
   type ReportOut,
@@ -70,11 +70,25 @@ function NoteLine(props: { note: Footnote }) {
   );
 }
 
+const A4_HEIGHT_PX = 1123;
+
 function Paper(props: { report: ReportOut }) {
   const { report } = props;
+  const paper = useRef<HTMLElement>(null);
+  const [pages, setPages] = useState(1);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the report changes
+  useLayoutEffect(() => {
+    const height = paper.current?.scrollHeight ?? 0;
+    setPages(Math.max(1, Math.ceil(height / A4_HEIGHT_PX)));
+  }, [report]);
   const label = report.version.label;
   return (
-    <article className="paper" data-theme="light" aria-label={`Incident Report, ${label}`}>
+    <article
+      ref={paper}
+      className="paper"
+      data-theme="light"
+      aria-label={`Incident Report, ${label}`}
+    >
       <header>
         <h1>Incident Report: {report.incident_title}</h1>
         <dl className="meta">
@@ -193,6 +207,7 @@ function Paper(props: { report: ReportOut }) {
           <span>
             {report.incident_code} · Incident Report · {label}
           </span>
+          <span>Page 1 of {pages}</span>
         </div>
       </section>
     </article>
@@ -299,6 +314,7 @@ export function ReportPage() {
   const exporter = useExportReport(incident.code);
   const approve = useApproveReport(incident.code);
   const report = query.data;
+  useCrumbSuffix(report?.version.label);
   const error = query.error ?? exporter.error ?? approve.error;
 
   return (

@@ -132,7 +132,10 @@ function serve(current: Report = report(), role: Schemas["Role"] = "lead") {
   });
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("SCR-REPORT Incident Report preview, print and export", () => {
   it("shows the paper with metadata, Findings, Timeline excerpt and footnotes", async () => {
@@ -168,6 +171,25 @@ describe("SCR-REPORT Incident Report preview, print and export", () => {
     expect(foot.getByText("sha256 9f3c4b…e21a")).toBeVisible();
     expect(foot.getByText("refutes FD-007:")).toBeVisible();
     expect(foot.getByText("Restricted Evidence")).toBeVisible();
+  });
+
+  it("adds the version to the breadcrumb", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/report");
+
+    await screen.findByRole("article");
+    expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(
+      "Incidents/INC-0031/Report/draft 3",
+    );
+    expect(screen.getByText("draft 3", { selector: "[aria-current=page]" })).toBeVisible();
+  });
+
+  it("numbers the pages of the paper from its height", async () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(1800);
+    serve();
+    renderAt("/incidents/INC-0031/report");
+
+    expect(await screen.findByText("Page 1 of 2")).toBeVisible();
   });
 
   it("lists the report checks and what was left out", async () => {
