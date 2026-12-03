@@ -2,6 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import click
 import pytest
 from cli_support import Cli
 from support import Api
@@ -61,7 +62,7 @@ def test_cli_refuses_evidence_without_provenance(cli: Cli, logfile: Path) -> Non
     result = cli.runner.invoke(app, ["evidence", "add", "INC-0001", str(logfile), "--title", "x"])
 
     assert result.exit_code == 2
-    assert "--source" in result.output
+    assert "--source" in click.unstyle(result.output)
 
 
 def test_cli_lists_and_shows_evidence(cli: Cli, logfile: Path) -> None:
