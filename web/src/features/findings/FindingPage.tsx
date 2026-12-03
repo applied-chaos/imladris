@@ -1,10 +1,9 @@
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { plural, utcMinutes } from "../../app/format";
+import { plural, shortHash, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useEvidence, useEvidenceList } from "../evidence/api";
-import { shortHash } from "../evidence/format";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import {
   type FindingCitationOut,

@@ -1,6 +1,6 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { utcMinutes } from "../../app/format";
+import { shortHash, utcMinutes, zonedToUtc } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { useSession } from "../../app/session";
 import { Work } from "../../app/shell";
@@ -14,9 +14,7 @@ import {
   formatSize,
   parseSize,
   sha256Hex,
-  shortHash,
   typeLabel,
-  zonedToUtc,
 } from "./format";
 import "./evidence.css";
 
@@ -37,7 +35,11 @@ function nowUtc() {
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }
 
-type Hashing = { state: "idle" } | { state: "hashing" } | { state: "done"; sha256: string };
+type Hashing =
+  | { state: "idle" }
+  | { state: "hashing"; hashed: number }
+  | { state: "done"; sha256: string }
+  | { state: "failed"; message: string };
 
 function FilePicker(props: {
   file: File | null;
@@ -46,6 +48,12 @@ function FilePicker(props: {
 }) {
   const { file, hashing } = props;
   const input = useRef<HTMLInputElement>(null);
+  const percent =
+    hashing.state === "done"
+      ? 100
+      : hashing.state === "hashing" && file && file.size > 0
+        ? Math.floor((hashing.hashed / file.size) * 100)
+        : 0;
   return (
     <div className="drop">
       <Icon name="i-file" />
@@ -71,11 +79,11 @@ function FilePicker(props: {
             className="meter"
             role="progressbar"
             aria-label="SHA-256 progress"
-            aria-valuenow={hashing.state === "done" ? 100 : 0}
+            aria-valuenow={percent}
             aria-valuemin={0}
             aria-valuemax={100}
           >
-            <i style={{ width: hashing.state === "done" ? "100%" : "0%" }} />
+            <i style={{ width: `${percent}%` }} />
           </div>
           {hashing.state === "done" ? (
             <>
@@ -91,9 +99,19 @@ function FilePicker(props: {
                 <span className="hash mono">{hashing.sha256}</span>
               </div>
             </>
+          ) : hashing.state === "failed" ? (
+            <div className="inline-warn" role="alert">
+              <Icon name="i-warn" />
+              <span>Could not compute the SHA-256: {hashing.message}. Choose the file again.</span>
+            </div>
           ) : (
             <div className="hashline">
-              <span className="muted">Computing SHA-256 in your browser…</span>
+              <span className="muted">
+                Computing SHA-256 in your browser
+                {hashing.state === "hashing" &&
+                  `, ${formatSize(hashing.hashed)} of ${formatSize(file.size)}`}
+                …
+              </span>
             </div>
           )}
         </div>
@@ -138,11 +156,30 @@ export function EvidenceUploadPage() {
   const [access, setAccess] = useState<AccessChoice>(OPEN);
   const [errors, setErrors] = useState<string[]>([]);
 
+  const hashRun = useRef<AbortController | null>(null);
+  useEffect(() => () => hashRun.current?.abort(), []);
+
   const choose = async (chosen: File) => {
+    hashRun.current?.abort();
+    const run = new AbortController();
+    hashRun.current = run;
     setFile(chosen);
-    setHashing({ state: "hashing" });
-    const sha256 = await sha256Hex(chosen);
-    setHashing({ state: "done", sha256 });
+    setHashing({ state: "hashing", hashed: 0 });
+    try {
+      const sha256 = await sha256Hex(chosen, {
+        signal: run.signal,
+        onProgress: (hashed) => {
+          if (!run.signal.aborted) setHashing({ state: "hashing", hashed });
+        },
+      });
+      if (!run.signal.aborted) setHashing({ state: "done", sha256 });
+    } catch (error) {
+      if (run.signal.aborted) return;
+      setHashing({
+        state: "failed",
+        message: error instanceof Error ? error.message : "the file could not be read",
+      });
+    }
   };
 
   const collectedAt = zonedToUtc(when.date, when.time, zone);
@@ -160,10 +197,12 @@ export function EvidenceUploadPage() {
     event.preventDefault();
     const problems: string[] = [];
     if (!title.trim()) problems.push("Enter a title.");
+    if (!source.trim()) problems.push("Enter the source system.");
     if (!collectedAt) problems.push("Enter the collection date as YYYY-MM-DD and time as HH:MM.");
     const size = parseSize(regSize);
     if (mode === "upload") {
       if (!file) problems.push("Choose a file to upload.");
+      else if (hashing.state === "failed") problems.push("The hash failed; choose the file again.");
       else if (hashing.state !== "done") problems.push("Wait for the hash to finish.");
     } else {
       if (!hash) problems.push("Enter the SHA-256 as 64 hex characters.");
@@ -177,7 +216,7 @@ export function EvidenceUploadPage() {
       title: title.trim(),
       type,
       description,
-      source_system: source,
+      source_system: source.trim(),
       collection_method: method,
       collected_at: collectedAt.toISOString(),
       collected_by: by,

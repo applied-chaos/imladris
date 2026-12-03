@@ -1,11 +1,11 @@
 import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router";
-import { utcMinutes } from "../../app/format";
+import { shortHash, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import { type EvidenceView, useEvidenceList } from "./api";
-import { EVIDENCE_TYPES, formatSize, shortHash, typeLabel } from "./format";
+import { EVIDENCE_TYPES, formatSize, typeLabel } from "./format";
 import "./evidence.css";
 
 function CodeLinks(props: { base: string; codes: string[] }) {
