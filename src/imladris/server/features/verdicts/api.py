@@ -6,7 +6,6 @@ from fastapi import APIRouter, HTTPException, Path, Query
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal, PrincipalKind
-from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType, Stance
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
 from imladris.server.features.citations.service import (
@@ -23,6 +22,7 @@ from imladris.server.features.review.models import ReviewKind, ReviewState
 from imladris.server.features.review.states import claim_states
 from imladris.server.features.verdicts.models import Verdict, VerdictValue
 from imladris.server.features.verdicts.schemas import VerdictIn, VerdictOut
+from imladris.server.features.verdicts.service import record_verdict
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["verdicts"])
 CodePath = Annotated[str, Path(pattern=r"^VD-\d+$")]
@@ -72,24 +72,6 @@ def _find(session: Session, incident: Incident, code: str) -> Verdict:
     if found is None:
         raise HTTPException(404, "Verdict not found")
     return found
-
-
-def record_verdict(session: Session, incident: Incident, code: str, body: VerdictIn) -> Verdict:
-    observation = find_observation(session, incident, code)
-    if not any(c.stance == Stance.SUPPORTS for c in body.citations):
-        raise HTTPException(422, "A Verdict needs at least one supporting Citation")
-    verdict = Verdict(
-        incident_id=incident.id,
-        code=next_code(session, "VD", incident_id=incident.id),
-        observation_id=observation.id,
-        verdict=body.verdict,
-        confidence=body.confidence,
-    )
-    session.add(verdict)
-    session.flush()
-    for cite in body.citations:
-        add_citation(session, incident, ClaimType.VERDICT, verdict.id, cite)
-    return verdict
 
 
 @router.post("/observations/{code}/verdicts", status_code=201)

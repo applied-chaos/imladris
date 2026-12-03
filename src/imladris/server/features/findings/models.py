@@ -17,6 +17,11 @@ class LinkTarget(enum.StrEnum):
     EVENT = "event"
 
 
+def statement_key(statement: str) -> str:
+    """Findings with the same statement ignoring case and spacing are the same Finding."""
+    return " ".join(statement.lower().split())
+
+
 class Finding(Base, Record):
     __tablename__ = "finding"
     __audit_incident_attr__ = "incident_id"
@@ -27,6 +32,9 @@ class Finding(Base, Record):
     statement: Mapped[str]
     narrative: Mapped[str] = mapped_column(default="")
     confidence: Mapped[int | None]
+
+    def statement_key(self) -> str:
+        return statement_key(self.statement)
 
 
 class FindingLink(Base, Record):

@@ -23,6 +23,8 @@ const TYPE_LABEL: Record<RecordType, string> = {
   event: "Event",
   finding: "Finding",
   verdict: "Verdict",
+  clock_skew: "Clock Skew",
+  reference_link: "Reference link",
 };
 const TYPE_PLURAL: Record<RecordType, string> = {
   observation: "Observations",
@@ -30,6 +32,8 @@ const TYPE_PLURAL: Record<RecordType, string> = {
   event: "Events",
   finding: "Findings",
   verdict: "Verdicts",
+  clock_skew: "Clock Skews",
+  reference_link: "Reference links",
 };
 
 export function AuthorMark(props: { name: string; kind: "human" | "agent" }) {

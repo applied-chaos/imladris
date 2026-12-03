@@ -356,6 +356,19 @@
             "title": "Locator",
             "type": "string"
           },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of the Evidence bytes. When given, the Evidence is found by hash and the code only breaks a tie; no match refuses the Citation.",
+            "title": "Sha256"
+          },
           "stance": {
             "$ref": "#/components/schemas/Stance",
             "default": "supports"
@@ -2375,6 +2388,19 @@
             "maxLength": 500,
             "title": "Locator",
             "type": "string"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of the Evidence when the target is Evidence",
+            "title": "Sha256"
           },
           "stance": {
             "$ref": "#/components/schemas/Stance",
@@ -5554,7 +5580,9 @@
           "relationship",
           "event",
           "finding",
-          "verdict"
+          "verdict",
+          "clock_skew",
+          "reference_link"
         ],
         "title": "RecordType",
         "type": "string"
@@ -13587,7 +13615,7 @@
     },
     "/api/incidents/{incident_code}/report/approve": {
       "post": {
-        "description": "Approve the Report as it stands. Approving unchanged content again changes nothing; a\nchange to the Findings, Timeline excerpt or footnotes starts the next draft.",
+        "description": "Approve the Report as it stands, also once the Incident is closed. Approving unchanged\ncontent again changes nothing; a change to the Findings, Timeline excerpt or footnotes starts\nthe next draft.",
         "operationId": "approve_api_incidents__incident_code__report_approve_post",
         "parameters": [
           {
@@ -13636,7 +13664,7 @@
     },
     "/api/incidents/{incident_code}/report/export": {
       "post": {
-        "description": "Download the Report as Markdown or PDF. The export is recorded in the audit history with\nthe SHA-256 of the file, also sent as `X-Export-SHA256`.",
+        "description": "Download the Report as Markdown or PDF, or the whole Incident as an Import Bundle (JSON,\nLead only). The export is recorded in the audit history with the SHA-256 of the file, also\nsent as `X-Export-SHA256`.",
         "operationId": "export_report_api_incidents__incident_code__report_export_post",
         "parameters": [
           {

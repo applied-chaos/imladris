@@ -9,10 +9,10 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import AgentToken, Principal, PrincipalKind
-from imladris.server.features.events.models import Event
+from imladris.server.features.events.models import ClockSkew, Event
 from imladris.server.features.findings.models import Finding
-from imladris.server.features.findings.schemas import Kind
 from imladris.server.features.findings.support import NodeKey
+from imladris.server.features.imports.kinds import KINDS
 from imladris.server.features.imports.models import (
     DUPLICATE_PREFIX,
     ImportBatch,
@@ -32,41 +32,35 @@ from imladris.server.features.imports.schemas import (
 )
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation, Relationship
+from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink
 from imladris.server.features.review.models import ReviewKind, ReviewState
 from imladris.server.features.review.states import claim_states
 from imladris.server.features.verdicts.models import Verdict
 
-MODELS: dict[RecordType, type] = {
-    RecordType.OBSERVATION: Observation,
-    RecordType.RELATIONSHIP: Relationship,
-    RecordType.EVENT: Event,
-    RecordType.FINDING: Finding,
-    RecordType.VERDICT: Verdict,
-}
-REVIEW_KIND: dict[RecordType, ReviewKind] = {
-    RecordType.RELATIONSHIP: ReviewKind.RELATIONSHIP,
-    RecordType.EVENT: ReviewKind.EVENT,
-    RecordType.FINDING: ReviewKind.FINDING,
-    RecordType.VERDICT: ReviewKind.VERDICT,
-}
 ORDER = [
     RecordType.OBSERVATION,
+    RecordType.CLOCK_SKEW,
     RecordType.EVENT,
     RecordType.RELATIONSHIP,
+    RecordType.REFERENCE_LINK,
     RecordType.FINDING,
     RecordType.VERDICT,
 ]
-_NODE_KIND: dict[RecordType, Kind] = {
-    RecordType.RELATIONSHIP: "relationship",
-    RecordType.EVENT: "event",
-    RecordType.FINDING: "finding",
-    RecordType.VERDICT: "verdict",
-}
+
+
+def review_kind(row: ImportRecord) -> ReviewKind:
+    kind = KINDS[row.record_type].review_kind
+    if kind is None:
+        raise ValueError(f"{row.record_type} is not a claim")
+    return kind
 
 
 def node_key(row: ImportRecord) -> NodeKey:
-    """The claim's key in the support graph; Observations are not claims."""
-    return (_NODE_KIND[row.record_type], row.record_id)
+    """The claim's key in the support graph; Observations and Clock Skews are not claims."""
+    kind = KINDS[row.record_type].node_kind
+    if kind is None:
+        raise ValueError(f"{row.record_type} is not a claim")
+    return (kind, row.record_id)
 
 
 def records_of(session: Session, batch_ids: Collection[uuid.UUID]) -> list[ImportRecord]:
@@ -82,26 +76,26 @@ def records_of(session: Session, batch_ids: Collection[uuid.UUID]) -> list[Impor
 def review_states(
     session: Session, rows: list[ImportRecord]
 ) -> dict[uuid.UUID, ReviewState | None]:
-    """Review State per record id; None for Observations, which are not claims."""
+    """Review State per record id; None for Observations and Clock Skews, which are not claims."""
     out: dict[uuid.UUID, ReviewState | None] = {
-        r.record_id: None for r in rows if r.record_type is RecordType.OBSERVATION
+        r.record_id: None for r in rows if KINDS[r.record_type].review_kind is None
     }
-    for type_, kind in REVIEW_KIND.items():
+    for type_, kind in KINDS.items():
         ids = {r.record_id for r in rows if r.record_type is type_}
-        if ids:
-            out.update(claim_states(session, kind, ids))
+        if ids and kind.review_kind is not None:
+            out.update(claim_states(session, kind.review_kind, ids))
     return out
 
 
 def tombstoned(session: Session, rows: list[ImportRecord]) -> set[uuid.UUID]:
     gone: set[uuid.UUID] = set()
-    for type_, model in MODELS.items():
+    for type_, kind in KINDS.items():
         ids = {r.record_id for r in rows if r.record_type is type_}
         if ids:
+            model = kind.model
+            key = sa.inspect(model).primary_key[0]
             gone.update(
-                session.scalars(
-                    sa.select(model.id).where(model.id.in_(ids), model.deleted_at.is_not(None))  # type: ignore[attr-defined]
-                )
+                session.scalars(sa.select(key).where(key.in_(ids), model.deleted_at.is_not(None)))
             )
     return gone
 
@@ -139,6 +133,28 @@ def describe(session: Session, rows: list[ImportRecord]) -> dict[uuid.UUID, str]
         text[r.id] = f"{names[r.source_id][0]} {r.type} {names[r.target_id][0]}"
     for v in verdicts:
         text[v.id] = f"{names[v.observation_id][1]} is {v.verdict}"
+    if ids[RecordType.CLOCK_SKEW]:
+        text.update(
+            {
+                skew.id: f"{host} {skew.offset_seconds:+d} s"
+                for skew, host in session.execute(
+                    sa.select(ClockSkew, Observation.name)
+                    .join(Observation, Observation.id == ClockSkew.host_id)
+                    .where(ClockSkew.id.in_(ids[RecordType.CLOCK_SKEW]))
+                )
+            }
+        )
+    if ids[RecordType.REFERENCE_LINK]:
+        text.update(
+            {
+                link.id: f"{link.type} {name}"
+                for link, name in session.execute(
+                    sa.select(ReferenceLink, ReferenceItem.name)
+                    .join(ReferenceItem, ReferenceItem.id == ReferenceLink.reference_id)
+                    .where(ReferenceLink.id.in_(ids[RecordType.REFERENCE_LINK]))
+                )
+            }
+        )
     if ids[RecordType.EVENT]:
         text.update(
             session.execute(
@@ -201,7 +217,7 @@ class _Tally:
 def _tally(rows: list[ImportRecord], states: dict[uuid.UUID, ReviewState | None]) -> _Tally:
     created = [r for r in rows if r.outcome is Outcome.CREATED]
     review = Counter(states[r.record_id] for r in created)
-    claims = rows[0].record_type is not RecordType.OBSERVATION
+    claims = KINDS[rows[0].record_type].review_kind is not None
     return _Tally(
         created=len(created),
         matched=len(rows) - len(created),

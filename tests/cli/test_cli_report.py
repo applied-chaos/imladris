@@ -25,8 +25,9 @@ def test_show_export_and_approve_the_report(api: Api, incident: str, tmp_path: P
     assert "[^1]" in out.read_text()
 
     bundle = tmp_path / "incident.json"
-    cli("m.arden", "report", "export", incident, "--format", "json", "--output", str(bundle))
-    assert json.loads(bundle.read_text())["bundle_version"] == "1.0"
+    cli.fails("m.arden", "report", "export", incident, "--format", "json", "--output", str(bundle))
+    cli("j.okafor", "report", "export", incident, "--format", "json", "--output", str(bundle))
+    assert json.loads(bundle.read_text())["bundle_version"] == "1.2"
 
     cli.fails("m.arden", "report", "approve", incident)
     assert "approved v1" in cli("j.okafor", "report", "approve", incident)

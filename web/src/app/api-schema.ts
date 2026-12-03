@@ -1288,8 +1288,9 @@ export interface paths {
         put?: never;
         /**
          * Approve
-         * @description Approve the Report as it stands. Approving unchanged content again changes nothing; a
-         *     change to the Findings, Timeline excerpt or footnotes starts the next draft.
+         * @description Approve the Report as it stands, also once the Incident is closed. Approving unchanged
+         *     content again changes nothing; a change to the Findings, Timeline excerpt or footnotes starts
+         *     the next draft.
          */
         post: operations["approve_api_incidents__incident_code__report_approve_post"];
         delete?: never;
@@ -1309,8 +1310,9 @@ export interface paths {
         put?: never;
         /**
          * Export Report
-         * @description Download the Report as Markdown or PDF. The export is recorded in the audit history with
-         *     the SHA-256 of the file, also sent as `X-Export-SHA256`.
+         * @description Download the Report as Markdown or PDF, or the whole Incident as an Import Bundle (JSON,
+         *     Lead only). The export is recorded in the audit history with the SHA-256 of the file, also
+         *     sent as `X-Export-SHA256`.
          */
         post: operations["export_report_api_incidents__incident_code__report_export_post"];
         delete?: never;
@@ -2000,6 +2002,11 @@ export interface components {
              * @default
              */
             locator: string;
+            /**
+             * Sha256
+             * @description SHA-256 of the Evidence bytes. When given, the Evidence is found by hash and the code only breaks a tie; no match refuses the Citation.
+             */
+            sha256?: string | null;
             /** @default supports */
             stance: components["schemas"]["Stance"];
         };
@@ -2850,6 +2857,11 @@ export interface components {
              * @default
              */
             locator: string;
+            /**
+             * Sha256
+             * @description SHA-256 of the Evidence when the target is Evidence
+             */
+            sha256?: string | null;
             /** @default supports */
             stance: components["schemas"]["Stance"];
             /**
@@ -4034,7 +4046,7 @@ export interface components {
          * RecordType
          * @enum {string}
          */
-        RecordType: "observation" | "relationship" | "event" | "finding" | "verdict";
+        RecordType: "observation" | "relationship" | "event" | "finding" | "verdict" | "clock_skew" | "reference_link";
         /**
          * RefAttributes
          * @description Per-kind facts; a field that does not apply to the item's kind is rejected.

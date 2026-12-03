@@ -4,7 +4,6 @@ timestamp) along with what hangs off them, so a record can be restored on its ow
 import uuid
 from collections import defaultdict
 from datetime import datetime
-from typing import Any
 
 import sqlalchemy as sa
 from fastapi import HTTPException
@@ -13,11 +12,12 @@ from sqlalchemy.orm import Session
 from imladris.server.audit import Record
 from imladris.server.auth import Principal
 from imladris.server.features.citations.models import Citation, ClaimType
-from imladris.server.features.events.models import EventLink
+from imladris.server.features.events.models import ClockSkew, EventLink
 from imladris.server.features.findings.models import Finding, FindingLink, LinkTarget
+from imladris.server.features.imports.kinds import KINDS
 from imladris.server.features.imports.models import ImportBatch, ImportRecord, Outcome, RecordType
 from imladris.server.features.imports.schemas import Dependent
-from imladris.server.features.imports.service import MODELS, people_of, records_of
+from imladris.server.features.imports.service import people_of, records_of
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.lookup import ensure_key_free
 from imladris.server.features.observations.models import Kind, Observation, Relationship
@@ -25,12 +25,6 @@ from imladris.server.features.reference_data.models import ReferenceLink, Source
 from imladris.server.features.verdicts.models import Verdict
 
 EFFECT = "cited record tombstoned"
-_CLAIM_TYPE = {
-    RecordType.RELATIONSHIP: ClaimType.RELATIONSHIP,
-    RecordType.EVENT: ClaimType.EVENT,
-    RecordType.FINDING: ClaimType.FINDING,
-    RecordType.VERDICT: ClaimType.VERDICT,
-}
 
 
 def created(rows: list[ImportRecord]) -> list[ImportRecord]:
@@ -39,14 +33,13 @@ def created(rows: list[ImportRecord]) -> list[ImportRecord]:
 
 def _children(session: Session, type_: RecordType, record_id: uuid.UUID) -> list[Record]:
     """Rows that exist only for one record and go and come back with it."""
-    found: list[Record] = []
-    claim_type = _CLAIM_TYPE.get(type_)
-    if claim_type:
-        found += session.scalars(
+    found: list[Record] = list(
+        session.scalars(
             sa.select(Citation).where(
-                Citation.claim_type == claim_type, Citation.claim_id == record_id
+                Citation.claim_type == KINDS[type_].claim_type, Citation.claim_id == record_id
             )
         )
+    )
     if type_ is RecordType.EVENT:
         found += session.scalars(sa.select(EventLink).where(EventLink.event_id == record_id))
         links = list(
@@ -70,12 +63,25 @@ def _children(session: Session, type_: RecordType, record_id: uuid.UUID) -> list
     return found
 
 
+def _added(session: Session, row: ImportRecord) -> list[Record]:
+    """Citations and links the Import added to a record it matched."""
+    ids = [uuid.UUID(i) for i in row.added]
+    return [
+        *session.scalars(sa.select(Citation).where(Citation.id.in_(ids))),
+        *session.scalars(sa.select(FindingLink).where(FindingLink.id.in_(ids))),
+    ]
+
+
 def tombstone(session: Session, batch: ImportBatch, rows: list[ImportRecord], at: datetime) -> None:
     for row in created(rows):
-        record: Any = session.get_one(MODELS[row.record_type], row.record_id)
+        record = session.get_one(KINDS[row.record_type].model, row.record_id)
         if record.deleted_at is None:
             record.deleted_at = at
         for child in _children(session, row.record_type, row.record_id):
+            if child.deleted_at is None:
+                child.deleted_at = at
+    for row in rows:
+        for child in _added(session, row):
             if child.deleted_at is None:
                 child.deleted_at = at
 
@@ -83,10 +89,10 @@ def tombstone(session: Session, batch: ImportBatch, rows: list[ImportRecord], at
 def restore(
     session: Session, incident: Incident, rolled_back_at: datetime, row: ImportRecord
 ) -> None:
-    record: Any = session.get_one(MODELS[row.record_type], row.record_id)
+    record = session.get_one(KINDS[row.record_type].model, row.record_id)
     if record.deleted_at is None:
         raise HTTPException(409, f"{row.code} is not rolled back")
-    if row.record_type is RecordType.OBSERVATION:
+    if isinstance(record, Observation):
         ensure_key_free(session, incident, Kind(record.kind), record.natural_key)
     gone = {
         o.code
@@ -113,6 +119,8 @@ def _endpoints(session: Session, row: ImportRecord) -> list[uuid.UUID]:
         return [rel.source_id, rel.target_id]
     if row.record_type is RecordType.VERDICT:
         return [session.get_one(Verdict, row.record_id).observation_id]
+    if row.record_type is RecordType.CLOCK_SKEW:
+        return [session.get_one(ClockSkew, row.record_id).host_id]
     return []
 
 

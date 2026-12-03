@@ -12,6 +12,22 @@ from imladris.server.features.evidence.models import Evidence, EvidenceNamedMemb
 from imladris.server.features.incidents.models import Incident
 
 
+def find_evidence(
+    session: Session, incident: Incident, code: str, sha256: str | None = None
+) -> Evidence | None:
+    """Live Evidence by code, or by hash when given (the code only breaks a tie between copies)."""
+    query = sa.select(Evidence).where(
+        Evidence.incident_id == incident.id, Evidence.deleted_at.is_(None)
+    )
+    if sha256 is None:
+        return session.scalars(query.where(Evidence.code == code)).first()
+    return session.scalars(
+        query.where(Evidence.sha256 == sha256).order_by(
+            (Evidence.code == code).desc(), Evidence.code
+        )
+    ).first()
+
+
 def add_citation(
     session: Session,
     incident: Incident,
@@ -19,15 +35,15 @@ def add_citation(
     claim_id: uuid.UUID,
     body: CitationIn,
 ) -> Citation:
-    evidence_id = session.scalar(
-        sa.select(Evidence.id).where(
-            Evidence.incident_id == incident.id,
-            Evidence.code == body.evidence,
-            Evidence.deleted_at.is_(None),
-        )
-    )
-    if evidence_id is None:
+    evidence = find_evidence(session, incident, body.evidence, body.sha256)
+    if evidence is None:
+        if body.sha256 is not None:
+            raise HTTPException(
+                422,
+                f"No Evidence in this Incident has sha256 {body.sha256} (cited as {body.evidence})",
+            )
         raise HTTPException(422, f"{body.evidence} is not Evidence in this Incident")
+    evidence_id = evidence.id
     citation = Citation(
         incident_id=incident.id,
         claim_type=claim_type,
