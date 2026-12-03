@@ -26,3 +26,11 @@ class Cli:
         )
         assert result.exit_code == 1
         return result.output
+
+    def fails_usage(self, user: str, *args: str) -> str:
+        client = self.api.as_(user)
+        result = self.runner.invoke(
+            app, list(args), obj=State(api_factory=lambda *_: CliApi(client))
+        )
+        assert result.exit_code == 2
+        return result.output

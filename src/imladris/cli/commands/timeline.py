@@ -1,10 +1,12 @@
 import hashlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
 from imladris.cli.client import fail
+from imladris.cli.options import incident_path
 from imladris.cli.output import State, emit, state, table, utc
 
 app = typer.Typer(
@@ -34,7 +36,7 @@ Saved = Annotated[str | None, typer.Option("--filter", help="Start from a saved 
 
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/timeline"
+    return incident_path(code, "timeline")
 
 
 def _filter(
@@ -87,39 +89,48 @@ def _resolve(
     return {**base, **flt}, cols
 
 
+_PARAM_NAMES = {"time_from": "from", "time_to": "to"}
+
+
 def _query(flt: dict[str, Any], cols: list[str] | None) -> dict[str, Any]:
-    params = {
-        ("from" if k == "time_from" else "to" if k == "time_to" else k): v
-        for k, v in flt.items()
-        if v not in (None, "", [])
-    }
+    params = {_PARAM_NAMES.get(k, k): v for k, v in flt.items() if v not in (None, "", [])}
     if cols:
         params["columns"] = cols
     return params
 
 
+def _time_cell(e: dict[str, Any]) -> str:
+    skew = f" ({e['skew']['label']})" if e["skew"] else ""
+    return f"{utc(e['time'])}{skew}"
+
+
+def _names(key: str) -> Callable[[dict[str, Any]], str]:
+    return lambda e: ", ".join(r["name"] for r in e[f"{key}s"])
+
+
+def _plain(key: str) -> Callable[[dict[str, Any]], str]:
+    return lambda e: str(e[key])
+
+
+_CELLS: dict[str, Callable[[dict[str, Any]], str]] = {
+    "time": _time_cell,
+    "precision": _plain("precision"),
+    "author": _plain("author"),
+    "review_state": _plain("review_state"),
+    "event": _plain("code"),
+    "description": _plain("description"),
+    "host": _names("host"),
+    "user_account": _names("user_account"),
+    "threat_actor": lambda e: ", ".join(e["threat_actors"]),
+    "attack_pattern": lambda e: ", ".join(e["attack_patterns"]),
+    "recorded_at": lambda e: utc(e["recorded_at"]),
+    "citations": lambda e: str(e["citation_count"]) if e["citation_count"] else "no Evidence",
+    "import": lambda e: str(e["import_code"] or ""),
+}
+
+
 def _cell(e: dict[str, Any], key: str) -> str:
-    match key:
-        case "time":
-            skew = f" ({e['skew']['label']})" if e["skew"] else ""
-            return f"{utc(e['time'])}{skew}"
-        case "precision" | "author" | "review_state":
-            return str(e[key])
-        case "event":
-            return str(e["code"])
-        case "description":
-            return str(e["description"])
-        case "host" | "user_account":
-            return ", ".join(r["name"] for r in e[f"{key}s"])
-        case "threat_actor" | "attack_pattern":
-            return ", ".join(e[f"{key}s"])
-        case "recorded_at":
-            return utc(e["recorded_at"])
-        case "citations":
-            return str(e["citation_count"]) if e["citation_count"] else "no Evidence"
-        case "import":
-            return str(e["import_code"] or "")
-    return ""
+    return _CELLS[key](e) if key in _CELLS else ""
 
 
 def _render(tl: dict[str, Any]) -> str:

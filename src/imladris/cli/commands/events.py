@@ -2,6 +2,15 @@ from typing import Annotated, Any
 
 import typer
 
+from imladris.cli.options import (
+    Excerpt,
+    Locator,
+    Stance,
+    StanceOption,
+    cite_record,
+    incident_path,
+    remove_record,
+)
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -25,10 +34,10 @@ Patterns = Annotated[
 
 
 def _base(code: str) -> str:
-    return f"/incidents/{code}/events"
+    return incident_path(code, "events")
 
 
-def _when(e: dict[str, Any]) -> str:
+def _time_range(e: dict[str, Any]) -> str:
     start = utc(e["time"])
     return f"{start} to {utc(e['end_time'])}" if e["end_time"] else start
 
@@ -37,7 +46,7 @@ def _render_one(e: dict[str, Any]) -> str:
     lines = [
         f"{e['code']}  {e['kind']}  {e['review_state']}",
         e["description"],
-        f"Time         {_when(e)} ({e['precision']})",
+        f"Time         {_time_range(e)} ({e['precision']})",
     ]
     if e["skew"]:
         lines.append(
@@ -106,7 +115,7 @@ def add(
             {"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite or []
         ],
     }
-    emit(st, st.api.post(_base(code), body), lambda e: f"Recorded {e['code']} at {_when(e)}")
+    emit(st, st.api.post(_base(code), body), lambda e: f"Recorded {e['code']} at {_time_range(e)}")
 
 
 @app.command()
@@ -156,20 +165,24 @@ def cite(
     code: str,
     event: str,
     evidence: str,
-    stance: Annotated[str, typer.Option(help="supports or refutes")] = "supports",
-    locator: Annotated[str, typer.Option()] = "",
-    excerpt: Annotated[str, typer.Option()] = "",
+    stance: StanceOption = Stance.SUPPORTS,
+    locator: Locator = "",
+    excerpt: Excerpt = "",
 ) -> None:
     """Cite an item of Evidence for an Event."""
-    st = state(ctx)
-    body = {"evidence": evidence, "stance": stance, "locator": locator, "excerpt": excerpt}
-    made = st.api.post(f"{_base(code)}/{event}/citations", body)
-    emit(st, made, lambda c: f"{event} now cites {c['evidence']} ({c['stance']})")
+    cite_record(
+        state(ctx),
+        f"{_base(code)}/{event}/citations",
+        event,
+        "evidence",
+        evidence,
+        stance,
+        locator,
+        excerpt,
+    )
 
 
 @app.command()
 def delete(ctx: typer.Context, code: str, event: str) -> None:
     """Remove an Event recorded in error; it stays in the audit log."""
-    st = state(ctx)
-    st.api.delete(f"{_base(code)}/{event}")
-    typer.echo(f"Removed {event}")
+    remove_record(state(ctx), f"{_base(code)}/{event}", event)
