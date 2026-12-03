@@ -1,3 +1,4 @@
+import uuid
 from typing import Any
 
 import sqlalchemy as sa
@@ -88,8 +89,9 @@ def rows_left(database_url: str, incident_id: str) -> dict[str, int]:
         )
         for table in tables:
             n = conn.execute(
-                sa.text(f"SELECT count(*) FROM {table} WHERE incident_id = :i"),  # noqa: S608
-                {"i": incident_id},
+                sa.select(sa.func.count())
+                .select_from(sa.table(table))
+                .where(sa.column("incident_id") == uuid.UUID(incident_id))
             ).scalar_one()
             if n:
                 out[table] = n

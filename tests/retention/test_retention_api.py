@@ -274,6 +274,9 @@ def test_purge_is_the_only_hard_delete(api: Api, incident: str, database_url: st
     assert refused("DELETE FROM evidence WHERE incident_id = :other", iid, other=other_id)
     assert refused("UPDATE evidence SET title = 'x'", iid)
     assert refused("UPDATE audit_log SET action = 'update'", iid)
+    # the setting alone is not enough: the Incident needs a tombstone first
+    assert refused("DELETE FROM audit_log WHERE incident_id = :id", iid, id=iid)
+    assert refused("DELETE FROM evidence WHERE incident_id = :id", iid, id=iid)
     engine.dispose()
 
 
