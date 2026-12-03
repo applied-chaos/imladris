@@ -1,3 +1,5 @@
+.grill/
+.visual-companion/
 .venv/
 __pycache__/
 *.pyc
