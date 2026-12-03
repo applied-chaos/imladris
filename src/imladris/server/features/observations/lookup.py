@@ -58,10 +58,8 @@ def ensure_key_free(
     *,
     other_than: uuid.UUID | None = None,
 ) -> None:
-    """Refuse a key held by a live Observation, or by a Merge tombstone (so Unmerge stays possible).
-
-    Tombstones that were merged into `other_than` do not count: it may take over their values.
-    """
+    """Refuse a key held by a live Observation or a Merge tombstone, so Unmerge stays possible.
+    Tombstones merged into `other_than` do not count: it may take over their values."""
     clash = key_holder(session, incident, kind, key, other_than=other_than)
     if clash:
         raise HTTPException(409, f"Already recorded in this Incident as {clash.code}")
