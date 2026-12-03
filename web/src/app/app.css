@@ -1,0 +1,6 @@
+.work--aside {
+  grid-template-columns: 1fr var(--aside);
+}
+.app .search:empty {
+  visibility: hidden;
+}

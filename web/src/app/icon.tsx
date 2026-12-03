@@ -1,0 +1,19 @@
+export type IconName =
+  | "i-agent"
+  | "i-check"
+  | "i-chevron"
+  | "i-down"
+  | "i-lock"
+  | "i-plus"
+  | "i-search"
+  | "i-user"
+  | "i-warn"
+  | "i-x";
+
+export function Icon(props: { name: IconName; className?: string; style?: React.CSSProperties }) {
+  return (
+    <svg aria-hidden="true" className={props.className} style={props.style}>
+      <use href={`/static/symbols.svg#${props.name}`} />
+    </svg>
+  );
+}

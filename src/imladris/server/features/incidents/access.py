@@ -1,0 +1,57 @@
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Annotated
+
+import sqlalchemy as sa
+from fastapi import Depends, HTTPException, Path, status
+
+from imladris.server.auth import CurrentPrincipal, DbSession, Principal
+from imladris.server.features.incidents.models import Incident, Membership, Role
+
+
+@dataclass(frozen=True)
+class IncidentAccess:
+    incident: Incident
+    principal: Principal
+    role: Role
+
+
+def active_membership(
+    session: DbSession, incident: Incident, principal: Principal
+) -> Membership | None:
+    return session.scalar(
+        sa.select(Membership).where(
+            Membership.incident_id == incident.id,
+            Membership.principal_id == principal.id,
+            Membership.deleted_at.is_(None),
+        )
+    )
+
+
+def require_role(minimum: Role) -> Callable[..., IncidentAccess]:
+    """Dependency: the caller must be a member of the Incident with at least `minimum`.
+
+    Non-members, Admins included, get 404 so an Incident's existence is not disclosed.
+    """
+
+    def dependency(
+        session: DbSession,
+        principal: CurrentPrincipal,
+        incident_code: Annotated[str, Path(pattern=r"^INC-\d+$")],
+    ) -> IncidentAccess:
+        incident = session.scalar(
+            sa.select(Incident).where(Incident.code == incident_code, Incident.deleted_at.is_(None))
+        )
+        membership = active_membership(session, incident, principal) if incident else None
+        if incident is None or membership is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Incident not found")
+        if not membership.role.at_least(minimum):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires the {minimum} role")
+        return IncidentAccess(incident, principal, membership.role)
+
+    return dependency
+
+
+AsViewer = Annotated[IncidentAccess, Depends(require_role(Role.VIEWER))]
+AsAnalyst = Annotated[IncidentAccess, Depends(require_role(Role.ANALYST))]
+AsLead = Annotated[IncidentAccess, Depends(require_role(Role.LEAD))]
