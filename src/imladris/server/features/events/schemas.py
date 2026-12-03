@@ -11,8 +11,8 @@ from imladris.server.features.events.models import (
     EventKind,
     ExportFormat,
     Precision,
-    ReviewState,
 )
+from imladris.server.features.review.models import ReviewState
 
 EventCode = Annotated[str, StringConstraints(pattern=r"^EVT-\d+$")]
 ObservationCode = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}-\d+$")]
@@ -93,9 +93,6 @@ class EventPatch(BaseModel):
     observations: list[ObservationCode] | None = None
     threat_actors: list[Ref] | None = None
     attack_patterns: list[Ref] | None = None
-    review_state: ReviewState | None = Field(
-        default=None, description="Lead only; a human decides proposed claims"
-    )
 
 
 class EventCitationOut(BaseModel):

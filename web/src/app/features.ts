@@ -1,3 +1,4 @@
+import type { ComponentType } from "react";
 import type { RouteObject } from "react-router";
 
 export interface NavItem {
@@ -6,6 +7,8 @@ export interface NavItem {
   path: string;
   /** Position in the Incident rail; see conventions for the agreed slots. */
   order: number;
+  /** Rendered after the label, e.g. a count; receives the Incident code. */
+  badge?: ComponentType<{ code: string }>;
 }
 
 export interface Feature {

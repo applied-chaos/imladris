@@ -21,6 +21,7 @@ interface Spoke {
   name: string;
   types: string[];
   direction: "outgoing" | "incoming";
+  proposed: boolean;
 }
 
 function spokes(detail: ObservationDetail): Spoke[] {
@@ -28,8 +29,10 @@ function spokes(detail: ObservationDetail): Spoke[] {
   for (const n of neighbours(detail)) {
     const key = `${n.code}:${n.direction}`;
     const spoke = byKey.get(key);
-    if (spoke) spoke.types.push(n.type);
-    else byKey.set(key, { ...n, types: [n.type] });
+    if (spoke) {
+      spoke.types.push(n.type);
+      spoke.proposed &&= n.proposed;
+    } else byKey.set(key, { ...n, types: [n.type] });
   }
   return [...byKey.values()];
 }
@@ -60,6 +63,17 @@ export function LocalGraph(props: { detail: ObservationDetail }) {
             orient="auto"
           >
             <path d="M0 1 10 5 0 9Z" fill="#9aa3ad" />
+          </marker>
+          <marker
+            id="arr-p"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="8"
+            markerHeight="8"
+            orient="auto"
+          >
+            <path d="M0 1 10 5 0 9Z" fill="#b8a7d9" />
           </marker>
           <g id="n-host">
             <rect x="-16" y="-12" width="32" height="24" rx="2" />
@@ -109,8 +123,17 @@ export function LocalGraph(props: { detail: ObservationDetail }) {
           const y2 = ty - uy * 22;
           return (
             <g key={`${s.code}:${s.direction}`}>
-              <path className="g-edge" d={`M${x1} ${y1}L${x2} ${y2}`} markerEnd="url(#arr)" />
-              <text className="g-el" x={(x1 + x2) / 2} y={(y1 + y2) / 2} textAnchor="middle">
+              <path
+                className={s.proposed ? "g-edge proposed" : "g-edge"}
+                d={`M${x1} ${y1}L${x2} ${y2}`}
+                markerEnd={s.proposed ? "url(#arr-p)" : "url(#arr)"}
+              />
+              <text
+                className={s.proposed ? "g-el proposed" : "g-el"}
+                x={(x1 + x2) / 2}
+                y={(y1 + y2) / 2}
+                textAnchor="middle"
+              >
                 {s.types.join(", ")}
               </text>
               <g className="g-node" transform={`translate(${x} ${y})`}>
@@ -142,6 +165,12 @@ export function LocalGraph(props: { detail: ObservationDetail }) {
       <dl className="legend" style={{ gridTemplateColumns: "auto 1fr" }}>
         <dt>Solid edge</dt>
         <dd>Relationship, pointing from source to target</dd>
+        {all.some((s) => s.proposed) && (
+          <>
+            <dt style={{ color: "var(--proposed)" }}>Dashed edge</dt>
+            <dd>proposed Relationship</dd>
+          </>
+        )}
       </dl>
       <p className="hint">{kindLabel(detail.kind)} at the centre.</p>
     </>

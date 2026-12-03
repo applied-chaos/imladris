@@ -65,6 +65,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/agent-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tokens
+         * @description Agent tokens that may act in this Incident, including expired ones; revoked ones are gone.
+         */
+        get: operations["list_tokens_api_incidents__incident_code__agent_tokens_get"];
+        put?: never;
+        /**
+         * Issue Token
+         * @description Issue a bearer token for an Agent. The token is returned once and cannot be read again.
+         */
+        post: operations["issue_token_api_incidents__incident_code__agent_tokens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/agent-tokens/{token_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke Token
+         * @description Withdraw the token from this Incident; when no Incident remains it is revoked outright.
+         */
+        delete: operations["revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/audit": {
         parameters: {
             query?: never;
@@ -139,7 +183,7 @@ export interface paths {
         head?: never;
         /**
          * Edit Event
-         * @description Change an Event. Only a Lead may set its Review State.
+         * @description Change an Event. Accept or reject it through the review queue.
          */
         patch: operations["edit_event_api_incidents__incident_code__events__event_code__patch"];
         trace?: never;
@@ -483,6 +527,8 @@ export interface paths {
         /**
          * Relationship Graph
          * @description The Relationship neighbourhood of an Observation, `depth` hops out, with filters.
+         *
+         *     Rejected Relationships are never drawn.
          */
         get: operations["relationship_graph_api_incidents__incident_code__graph_get"];
         put?: never;
@@ -785,6 +831,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Queue
+         * @description Proposed claims awaiting review, newest first. Counts ignore the filters.
+         */
+        get: operations["review_queue_api_incidents__incident_code__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Claims
+         * @description Accept several claims at once; refused, changing nothing, if any is Unsupported.
+         */
+        post: operations["accept_claims_api_incidents__incident_code__review_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Claim
+         * @description A claim with its Citations, support chain and the Findings that rely on it.
+         */
+        get: operations["get_claim_api_incidents__incident_code__review__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/{code}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Claim
+         * @description Accept a proposed claim, or reverse a rejection. Agents cannot review.
+         */
+        post: operations["accept_claim_api_incidents__incident_code__review__code__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/review/{code}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Claim
+         * @description Reject a claim with a reason; Findings relying on it become Unsupported.
+         */
+        post: operations["reject_claim_api_incidents__incident_code__review__code__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/timeline": {
         parameters: {
             query?: never;
@@ -931,6 +1077,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AgentCount */
+        AgentCount: {
+            /** Count */
+            count: number;
+            /** Name */
+            name: string;
+        };
         /** AuditEntryOut */
         AuditEntryOut: {
             /** Action */
@@ -1032,6 +1185,11 @@ export interface components {
             title: string;
             type: components["schemas"]["EvidenceType"];
         };
+        /** BulkAcceptIn */
+        BulkAcceptIn: {
+            /** Codes */
+            codes: string[];
+        };
         /** CitationIn */
         CitationIn: {
             /**
@@ -1084,6 +1242,91 @@ export interface components {
             stance: components["schemas"]["Stance"];
             /** Statement */
             statement: string;
+        };
+        /** ClaimCitation */
+        ClaimCitation: {
+            /** Code */
+            code: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding" | "event";
+            /** Label */
+            label: string;
+            /** Locator */
+            locator: string;
+            stance: components["schemas"]["Stance"];
+        };
+        /** ClaimDetail */
+        ClaimDetail: {
+            /** Author */
+            author: string;
+            /**
+             * Author Issuer
+             * @description For an Agent author, the human who issued its latest token
+             */
+            author_issuer: string | null;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Citations */
+            citations: components["schemas"]["ClaimCitation"][];
+            /** Claim */
+            claim: string;
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /**
+             * Counted Links
+             * @description Supporting Citations that count toward support
+             */
+            counted_links: number;
+            kind: components["schemas"]["ReviewKind"];
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            /** Reason */
+            reason: string;
+            /** Relied On By */
+            relied_on_by: components["schemas"]["ReliantFinding"][];
+            review_state: components["schemas"]["ReviewState"];
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By */
+            reviewed_by: string | null;
+            support: components["schemas"]["SupportState"];
+            support_detail: components["schemas"]["SupportOut"];
+        };
+        /** ClaimOut */
+        ClaimOut: {
+            /** Author */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Claim */
+            claim: string;
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /**
+             * Counted Links
+             * @description Supporting Citations that count toward support
+             */
+            counted_links: number;
+            kind: components["schemas"]["ReviewKind"];
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            proposed_at: string;
+            review_state: components["schemas"]["ReviewState"];
+            support: components["schemas"]["SupportState"];
         };
         /** ClientConfig */
         ClientConfig: {
@@ -1367,8 +1610,6 @@ export interface components {
             /** Original Timestamp */
             original_timestamp?: string | null;
             precision?: components["schemas"]["Precision"] | null;
-            /** @description Lead only; a human decides proposed claims */
-            review_state?: components["schemas"]["ReviewState"] | null;
             /** Source Zone */
             source_zone?: string | null;
             /** Threat Actors */
@@ -1607,6 +1848,12 @@ export interface components {
         /** FindingCitationOut */
         FindingCitationOut: {
             /**
+             * Author
+             * @description Author of the cited claim; who cited it, for Evidence
+             */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /**
              * Cited At
              * Format: date-time
              */
@@ -1624,7 +1871,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
             /** Locator */
@@ -1639,6 +1886,8 @@ export interface components {
              * @description Evidence the caller is not named on: details withheld
              */
             restricted: boolean;
+            /** @description Of the cited claim; Evidence is always accepted */
+            review_state: components["schemas"]["ReviewState"];
             /** Sha256 */
             sha256: string | null;
             stance: components["schemas"]["Stance"];
@@ -1660,6 +1909,7 @@ export interface components {
         };
         /** FindingDetail */
         FindingDetail: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Citations */
             citations: components["schemas"]["FindingCitationOut"][];
             /** Cited By */
@@ -1677,6 +1927,7 @@ export interface components {
             narrative: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
+            review_state: components["schemas"]["ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -1728,6 +1979,7 @@ export interface components {
         };
         /** FindingSummary */
         FindingSummary: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Code */
             code: string;
             /** Confidence */
@@ -1737,6 +1989,7 @@ export interface components {
             created_by: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
+            review_state: components["schemas"]["ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -1771,6 +2024,7 @@ export interface components {
         };
         /** GraphEdge */
         GraphEdge: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Citations */
             citations: components["schemas"]["GraphCitation"][];
             /** Code */
@@ -1782,6 +2036,8 @@ export interface components {
             created_by: string;
             /** Description */
             description: string;
+            /** @description `proposed` edges are drawn dashed */
+            review_state: components["schemas"]["ReviewState"];
             /** Source */
             source: string;
             /** Start Time */
@@ -2027,6 +2283,11 @@ export interface components {
             fields: components["schemas"]["MergeFieldOut"][];
             /** Moves */
             moves: components["schemas"]["MergeMoveOut"][];
+            /**
+             * Proposed
+             * @description Moving claims still awaiting review; a Merge keeps their Review State
+             */
+            proposed: components["schemas"]["ProposedMove"][];
             survivor: components["schemas"]["ObservationOut"];
         };
         /** MergeRecordOut */
@@ -2221,11 +2482,33 @@ export interface components {
          * @enum {string}
          */
         Problem: "no_evidence" | "cycle" | "rejected" | "proposed";
+        /** ProposedMove */
+        ProposedMove: {
+            /** Author */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Code */
+            code: string;
+        };
         /**
          * Protocol
          * @enum {string}
          */
         Protocol: "tcp" | "udp";
+        /** QueueOut */
+        QueueOut: {
+            /** Agents */
+            agents: components["schemas"]["AgentCount"][];
+            /**
+             * Counts
+             * @description Proposed claims per kind, plus `all`
+             */
+            counts: {
+                [key: string]: number;
+            };
+            /** Items */
+            items: components["schemas"]["ClaimOut"][];
+        };
         /** Refutation */
         Refutation: {
             /** Code */
@@ -2234,7 +2517,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
         };
@@ -2268,6 +2551,7 @@ export interface components {
         };
         /** RelationshipOut */
         RelationshipOut: {
+            author_kind: components["schemas"]["PrincipalKind"];
             /** Citations */
             citations: components["schemas"]["CitationOut"][];
             /** Code */
@@ -2284,6 +2568,7 @@ export interface components {
             created_by: string;
             /** Description */
             description: string;
+            review_state: components["schemas"]["ReviewState"];
             source: components["schemas"]["RelationshipRef"];
             /** Start Time */
             start_time: string | null;
@@ -2315,6 +2600,13 @@ export interface components {
                 components["schemas"]["Kind"],
                 components["schemas"]["Kind"]
             ][] | null;
+        };
+        /** ReliantFinding */
+        ReliantFinding: {
+            /** Code */
+            code: string;
+            /** Statement */
+            statement: string;
         };
         /**
          * Resolution
@@ -2377,10 +2669,30 @@ export interface components {
             named_members: string[];
         };
         /**
+         * ReviewFilter
+         * @enum {string}
+         */
+        ReviewFilter: "accepted" | "include_proposed";
+        /** ReviewIn */
+        ReviewIn: {
+            /**
+             * Reason
+             * @description Required to reject
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * ReviewKind
+         * @description Kinds of claim that have a Review State; later features add members and widen the CHECK.
+         * @enum {string}
+         */
+        ReviewKind: "finding" | "relationship" | "event";
+        /**
          * ReviewState
          * @enum {string}
          */
-        ReviewState: "proposed" | "accepted" | "rejected";
+        ReviewState: "accepted" | "proposed" | "rejected";
         /**
          * Role
          * @enum {string}
@@ -2519,7 +2831,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "evidence" | "relationship" | "finding";
+            kind: "evidence" | "relationship" | "finding" | "event";
             /** Label */
             label: string;
         };
@@ -2626,6 +2938,105 @@ export interface components {
              */
             uncited: number;
         };
+        /** TokenIssue */
+        TokenIssue: {
+            /**
+             * Agent
+             * @description Agent identity, e.g. agent:triage-bot
+             */
+            agent: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Required; at most 90 days ahead
+             */
+            expires_at: string;
+            /**
+             * Incidents
+             * @description Further Incident codes the token may act in; the issuer must lead each
+             * @default []
+             */
+            incidents: string[];
+            /**
+             * Scopes
+             * @description `read` is always included; `propose` lets the Agent add claims
+             * @default [
+             *       "read",
+             *       "propose"
+             *     ]
+             */
+            scopes: components["schemas"]["TokenScope"][];
+        };
+        /** TokenIssued */
+        TokenIssued: {
+            /** Agent */
+            agent: string;
+            /** Expired */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incidents */
+            incidents: string[];
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Issued By */
+            issued_by: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Scopes */
+            scopes: components["schemas"]["TokenScope"][];
+            /**
+             * Token
+             * @description The bearer token. Shown once; only its hash is kept
+             */
+            token: string;
+        };
+        /** TokenOut */
+        TokenOut: {
+            /** Agent */
+            agent: string;
+            /** Expired */
+            expired: boolean;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Incidents */
+            incidents: string[];
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Issued By */
+            issued_by: string;
+            /** Last Used At */
+            last_used_at: string | null;
+            /** Scopes */
+            scopes: components["schemas"]["TokenScope"][];
+        };
+        /**
+         * TokenScope
+         * @enum {string}
+         */
+        TokenScope: "read" | "propose" | "import";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -2752,6 +3163,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["IncidentOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tokens_api_incidents__incident_code__agent_tokens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    issue_token_api_incidents__incident_code__agent_tokens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TokenIssue"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenIssued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3679,6 +4186,8 @@ export interface operations {
                 since?: string | null;
                 /** @description Window end */
                 until?: string | null;
+                /** @description `accepted` hides proposed Relationships */
+                review_state?: components["schemas"]["ReviewFilter"];
             };
             header?: never;
             path: {
@@ -4427,6 +4936,179 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_queue_api_incidents__incident_code__review_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["ReviewKind"] | null;
+                agent?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QueueOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_claims_api_incidents__incident_code__review_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkAcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_claim_api_incidents__incident_code__review__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_claim_api_incidents__incident_code__review__code__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_claim_api_incidents__incident_code__review__code__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimDetail"];
+                };
             };
             /** @description Validation Error */
             422: {

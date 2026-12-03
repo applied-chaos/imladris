@@ -14,6 +14,7 @@ export interface GraphQuery {
   type: string | null;
   since: string | null;
   until: string | null;
+  reviewState: "accepted" | "include_proposed";
 }
 
 export function useGraph(incident: string, q: GraphQuery) {
@@ -23,6 +24,7 @@ export function useGraph(incident: string, q: GraphQuery) {
   if (q.type) params.set("type", q.type);
   if (q.since) params.set("since", q.since);
   if (q.until) params.set("until", q.until);
+  if (q.reviewState === "accepted") params.set("review_state", "accepted");
   return useQuery({
     queryKey: ["incidents", incident, "graph", params.toString()],
     queryFn: () => http<GraphOut>("GET", `/incidents/${incident}/graph?${params}`),

@@ -402,6 +402,19 @@ function MergeFlow(props: { absorbedCode: string; survivorCode: string }) {
           </span>
         </li>
       </ul>
+      {p.proposed.length > 0 && (
+        <div className="callout callout--proposed">
+          <Icon name="proposed" style={{ color: "var(--proposed)" }} />
+          <div>
+            <strong>Moved claims stay proposed.</strong>{" "}
+            <span className="muted">
+              {p.proposed.map((c) => c.code).join(", ")} came from{" "}
+              {[...new Set(p.proposed.map((c) => c.author))].join(", ")} and keep their Review State
+              until reviewed.
+            </span>
+          </div>
+        </div>
+      )}
       <div className="callout">
         <Icon name="i-undo" style={{ color: "var(--supports)" }} />
         <div>

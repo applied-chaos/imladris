@@ -55,12 +55,23 @@ export interface Neighbour {
   name: string;
   type: string;
   direction: "outgoing" | "incoming";
+  proposed: boolean;
 }
 
 export function neighbours(detail: Schemas["ObservationDetail"]): Neighbour[] {
   return [
-    ...detail.outgoing.map((r) => ({ ...r.target, type: r.type, direction: "outgoing" as const })),
-    ...detail.incoming.map((r) => ({ ...r.source, type: r.type, direction: "incoming" as const })),
+    ...detail.outgoing.map((r) => ({
+      ...r.target,
+      type: r.type,
+      direction: "outgoing" as const,
+      proposed: r.review_state === "proposed",
+    })),
+    ...detail.incoming.map((r) => ({
+      ...r.source,
+      type: r.type,
+      direction: "incoming" as const,
+      proposed: r.review_state === "proposed",
+    })),
   ];
 }
 

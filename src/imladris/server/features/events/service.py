@@ -31,6 +31,7 @@ from imladris.server.features.evidence.models import Evidence
 from imladris.server.features.incidents.access import IncidentAccess
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation
+from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 
 def skew_label(seconds: int) -> str:
@@ -165,6 +166,15 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
             )
         )
     }
+    states = dict(
+        session.execute(
+            sa.select(ClaimReview.claim_id, ClaimReview.state).where(
+                ClaimReview.claim_kind == ReviewKind.EVENT,
+                ClaimReview.claim_id.in_(ids),
+                ClaimReview.deleted_at.is_(None),
+            )
+        ).all()
+    )
     skew_by_host = skews(session, incident)
     out: list[EventOut] = []
     for e in events:
@@ -196,7 +206,7 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
                 recorded_at=e.recorded_at,
                 citation_count=n,
                 uncited=n == 0,
-                review_state=e.review_state,
+                review_state=states.get(e.id, ReviewState.ACCEPTED),
                 import_code=e.import_code,
             )
         )

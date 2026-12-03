@@ -163,3 +163,10 @@
   align-items: baseline;
   flex-wrap: wrap;
 }
+.g .g-edge.proposed {
+  stroke: var(--proposed);
+  stroke-dasharray: 5 4;
+}
+.g .g-el.proposed {
+  fill: var(--proposed);
+}

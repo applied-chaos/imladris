@@ -1,0 +1,53 @@
+import json
+
+import pytest
+from agents_support import as_agent
+from cli_support import Cli
+from support import Api
+
+
+@pytest.fixture
+def cli(api: Api) -> Cli:
+    api.sign_in("m.arden")
+    runner = Cli(api)
+    runner("j.okafor", "incidents", "create", "Finance intrusion", "--member", "m.arden:analyst")
+    return runner
+
+
+def test_lead_issues_lists_and_revokes_a_token(cli: Cli) -> None:
+    issued = json.loads(
+        cli("j.okafor", "--json", "agents", "issue", "INC-0001", "agent:triage-bot", "--days", "30")
+    )
+    assert issued["token"].startswith("imt_")
+    assert issued["scopes"] == ["read", "propose"]
+
+    listed = cli("m.arden", "agents", "list", "INC-0001")
+    assert "agent:triage-bot" in listed
+    assert issued["token"] not in listed
+
+    cli("j.okafor", "agents", "revoke", "INC-0001", issued["id"])
+    assert "agent:triage-bot" not in cli("m.arden", "agents", "list", "INC-0001")
+
+
+def test_review_list_show_accept_and_reject(cli: Cli, api: Api) -> None:
+    token = json.loads(
+        cli("j.okafor", "--json", "agents", "issue", "INC-0001", "agent:triage-bot", "--days", "5")
+    )["token"]
+    agent = as_agent(api, token)
+    for statement in ("Spray", "Exfiltration"):
+        assert (
+            agent.post("/api/incidents/INC-0001/findings", json={"statement": statement})
+        ).status_code == 201
+
+    listing = cli("m.arden", "review", "list", "INC-0001")
+    assert "FD-001" in listing
+    assert "agent:triage-bot" in listing
+    assert "2 proposed" in listing
+    assert "Spray" in cli("m.arden", "review", "show", "INC-0001", "FD-001")
+
+    cli("m.arden", "review", "accept", "INC-0001", "FD-001", "--reason", "Checked logs")
+    out = cli("m.arden", "review", "reject", "INC-0001", "FD-002", "--reason", "No evidence")
+    assert "rejected" in out
+    assert "0 proposed" in cli("m.arden", "review", "list", "INC-0001")
+    failure = cli.fails("m.arden", "review", "reject", "INC-0001", "FD-001", "--reason", " ")
+    assert "reason" in failure.lower()

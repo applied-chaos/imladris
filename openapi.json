@@ -1,6 +1,24 @@
 {
   "components": {
     "schemas": {
+      "AgentCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "title": "AgentCount",
+        "type": "object"
+      },
       "AuditEntryOut": {
         "properties": {
           "action": {
@@ -233,6 +251,25 @@
         "title": "Body_upload_evidence_api_incidents__incident_code__evidence_post",
         "type": "object"
       },
+      "BulkAcceptIn": {
+        "properties": {
+          "codes": {
+            "items": {
+              "pattern": "^[A-Z]+-\\d+$",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "codes"
+        ],
+        "title": "BulkAcceptIn",
+        "type": "object"
+      },
       "CitationIn": {
         "properties": {
           "evidence": {
@@ -334,6 +371,260 @@
           "stance"
         ],
         "title": "CitedBy",
+        "type": "object"
+      },
+      "ClaimCitation": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "evidence",
+              "relationship",
+              "finding",
+              "event"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "stance",
+          "label",
+          "locator",
+          "excerpt"
+        ],
+        "title": "ClaimCitation",
+        "type": "object"
+      },
+      "ClaimDetail": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "author_issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an Agent author, the human who issued its latest token",
+            "title": "Author Issuer"
+          },
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counted_links": {
+            "description": "Supporting Citations that count toward support",
+            "title": "Counted Links",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReviewKind"
+          },
+          "proposed_at": {
+            "format": "date-time",
+            "title": "Proposed At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "relied_on_by": {
+            "items": {
+              "$ref": "#/components/schemas/ReliantFinding"
+            },
+            "title": "Relied On By",
+            "type": "array"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "support": {
+            "$ref": "#/components/schemas/SupportState"
+          },
+          "support_detail": {
+            "$ref": "#/components/schemas/SupportOut"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "claim",
+          "author",
+          "author_kind",
+          "review_state",
+          "support",
+          "counted_links",
+          "confidence",
+          "confidence_label",
+          "proposed_at",
+          "author_issuer",
+          "reviewed_by",
+          "reviewed_at",
+          "reason",
+          "citations",
+          "support_detail",
+          "relied_on_by"
+        ],
+        "title": "ClaimDetail",
+        "type": "object"
+      },
+      "ClaimOut": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "counted_links": {
+            "description": "Supporting Citations that count toward support",
+            "title": "Counted Links",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ReviewKind"
+          },
+          "proposed_at": {
+            "format": "date-time",
+            "title": "Proposed At",
+            "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "support": {
+            "$ref": "#/components/schemas/SupportState"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "claim",
+          "author",
+          "author_kind",
+          "review_state",
+          "support",
+          "counted_links",
+          "confidence",
+          "confidence_label",
+          "proposed_at"
+        ],
+        "title": "ClaimOut",
         "type": "object"
       },
       "ClientConfig": {
@@ -1060,17 +1351,6 @@
               }
             ]
           },
-          "review_state": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ReviewState"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Lead only; a human decides proposed claims"
-          },
           "source_zone": {
             "anyOf": [
               {
@@ -1620,6 +1900,14 @@
       },
       "FindingCitationOut": {
         "properties": {
+          "author": {
+            "description": "Author of the cited claim; who cited it, for Evidence",
+            "title": "Author",
+            "type": "string"
+          },
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "cited_at": {
             "format": "date-time",
             "title": "Cited At",
@@ -1642,7 +1930,8 @@
             "enum": [
               "evidence",
               "relationship",
-              "finding"
+              "finding",
+              "event"
             ],
             "title": "Kind",
             "type": "string"
@@ -1664,6 +1953,10 @@
             "description": "Evidence the caller is not named on: details withheld",
             "title": "Restricted",
             "type": "boolean"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState",
+            "description": "Of the cited claim; Evidence is always accepted"
           },
           "sha256": {
             "anyOf": [
@@ -1696,7 +1989,10 @@
           "sha256",
           "restricted",
           "cited_by",
-          "cited_at"
+          "cited_at",
+          "review_state",
+          "author",
+          "author_kind"
         ],
         "title": "FindingCitationOut",
         "type": "object"
@@ -1736,6 +2032,9 @@
       },
       "FindingDetail": {
         "properties": {
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/FindingCitationOut"
@@ -1797,6 +2096,9 @@
             "title": "Problems",
             "type": "array"
           },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
           "state": {
             "$ref": "#/components/schemas/SupportState"
           },
@@ -1838,6 +2140,8 @@
           "problems",
           "why",
           "created_by",
+          "author_kind",
+          "review_state",
           "updated_at",
           "narrative",
           "citations",
@@ -1957,6 +2261,9 @@
       },
       "FindingSummary": {
         "properties": {
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -1992,6 +2299,9 @@
             },
             "title": "Problems",
             "type": "array"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
           },
           "state": {
             "$ref": "#/components/schemas/SupportState"
@@ -2031,6 +2341,8 @@
           "problems",
           "why",
           "created_by",
+          "author_kind",
+          "review_state",
           "updated_at"
         ],
         "title": "FindingSummary",
@@ -2088,6 +2400,9 @@
       },
       "GraphEdge": {
         "properties": {
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/GraphCitation"
@@ -2127,6 +2442,10 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState",
+            "description": "`proposed` edges are drawn dashed"
           },
           "source": {
             "title": "Source",
@@ -2176,6 +2495,8 @@
           "confidence_label",
           "description",
           "created_by",
+          "author_kind",
+          "review_state",
           "citations"
         ],
         "title": "GraphEdge",
@@ -2719,6 +3040,14 @@
             "title": "Moves",
             "type": "array"
           },
+          "proposed": {
+            "description": "Moving claims still awaiting review; a Merge keeps their Review State",
+            "items": {
+              "$ref": "#/components/schemas/ProposedMove"
+            },
+            "title": "Proposed",
+            "type": "array"
+          },
           "survivor": {
             "$ref": "#/components/schemas/ObservationOut"
           }
@@ -2727,7 +3056,8 @@
           "survivor",
           "absorbed",
           "fields",
-          "moves"
+          "moves",
+          "proposed"
         ],
         "title": "MergePreviewOut",
         "type": "object"
@@ -3300,6 +3630,28 @@
         "title": "Problem",
         "type": "string"
       },
+      "ProposedMove": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "author",
+          "author_kind"
+        ],
+        "title": "ProposedMove",
+        "type": "object"
+      },
       "Protocol": {
         "enum": [
           "tcp",
@@ -3307,6 +3659,39 @@
         ],
         "title": "Protocol",
         "type": "string"
+      },
+      "QueueOut": {
+        "properties": {
+          "agents": {
+            "items": {
+              "$ref": "#/components/schemas/AgentCount"
+            },
+            "title": "Agents",
+            "type": "array"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "description": "Proposed claims per kind, plus `all`",
+            "title": "Counts",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ClaimOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "counts",
+          "agents"
+        ],
+        "title": "QueueOut",
+        "type": "object"
       },
       "Refutation": {
         "properties": {
@@ -3318,7 +3703,8 @@
             "enum": [
               "evidence",
               "relationship",
-              "finding"
+              "finding",
+              "event"
             ],
             "title": "Kind",
             "type": "string"
@@ -3416,6 +3802,9 @@
       },
       "RelationshipOut": {
         "properties": {
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
           "citations": {
             "items": {
               "$ref": "#/components/schemas/CitationOut"
@@ -3460,6 +3849,9 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
           },
           "source": {
             "$ref": "#/components/schemas/RelationshipRef"
@@ -3507,6 +3899,8 @@
           "confidence_label",
           "description",
           "created_by",
+          "author_kind",
+          "review_state",
           "created_at",
           "citations"
         ],
@@ -3577,6 +3971,24 @@
           "pairs"
         ],
         "title": "RelationshipTypeOut",
+        "type": "object"
+      },
+      "ReliantFinding": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "statement"
+        ],
+        "title": "ReliantFinding",
         "type": "object"
       },
       "Resolution": {
@@ -3711,10 +4123,41 @@
         "title": "Restriction",
         "type": "object"
       },
+      "ReviewFilter": {
+        "enum": [
+          "accepted",
+          "include_proposed"
+        ],
+        "title": "ReviewFilter",
+        "type": "string"
+      },
+      "ReviewIn": {
+        "properties": {
+          "reason": {
+            "default": "",
+            "description": "Required to reject",
+            "maxLength": 2000,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "title": "ReviewIn",
+        "type": "object"
+      },
+      "ReviewKind": {
+        "description": "Kinds of claim that have a Review State; later features add members and widen the CHECK.",
+        "enum": [
+          "finding",
+          "relationship",
+          "event"
+        ],
+        "title": "ReviewKind",
+        "type": "string"
+      },
       "ReviewState": {
         "enum": [
-          "proposed",
           "accepted",
+          "proposed",
           "rejected"
         ],
         "title": "ReviewState",
@@ -4003,7 +4446,8 @@
             "enum": [
               "evidence",
               "relationship",
-              "finding"
+              "finding",
+              "event"
             ],
             "title": "Kind",
             "type": "string"
@@ -4258,6 +4702,204 @@
         "title": "TimelineOut",
         "type": "object"
       },
+      "TokenIssue": {
+        "properties": {
+          "agent": {
+            "description": "Agent identity, e.g. agent:triage-bot",
+            "pattern": "^agent:[a-z0-9][a-z0-9._-]{0,62}$",
+            "title": "Agent",
+            "type": "string"
+          },
+          "expires_at": {
+            "description": "Required; at most 90 days ahead",
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "incidents": {
+            "default": [],
+            "description": "Further Incident codes the token may act in; the issuer must lead each",
+            "items": {
+              "type": "string"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "scopes": {
+            "default": [
+              "read",
+              "propose"
+            ],
+            "description": "`read` is always included; `propose` lets the Agent add claims",
+            "items": {
+              "$ref": "#/components/schemas/TokenScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "agent",
+          "expires_at"
+        ],
+        "title": "TokenIssue",
+        "type": "object"
+      },
+      "TokenIssued": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "incidents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "issued_by": {
+            "title": "Issued By",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/TokenScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "token": {
+            "description": "The bearer token. Shown once; only its hash is kept",
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "agent",
+          "issued_by",
+          "issued_at",
+          "scopes",
+          "expires_at",
+          "expired",
+          "last_used_at",
+          "incidents",
+          "token"
+        ],
+        "title": "TokenIssued",
+        "type": "object"
+      },
+      "TokenOut": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "incidents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "issued_by": {
+            "title": "Issued By",
+            "type": "string"
+          },
+          "last_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used At"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/TokenScope"
+            },
+            "title": "Scopes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "agent",
+          "issued_by",
+          "issued_at",
+          "scopes",
+          "expires_at",
+          "expired",
+          "last_used_at",
+          "incidents"
+        ],
+        "title": "TokenOut",
+        "type": "object"
+      },
+      "TokenScope": {
+        "enum": [
+          "read",
+          "propose",
+          "import"
+        ],
+        "title": "TokenScope",
+        "type": "string"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -4480,6 +5122,168 @@
         "summary": "Get Incident",
         "tags": [
           "incidents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/agent-tokens": {
+      "get": {
+        "description": "Agent tokens that may act in this Incident, including expired ones; revoked ones are gone.",
+        "operationId": "list_tokens_api_incidents__incident_code__agent_tokens_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TokenOut"
+                  },
+                  "title": "Response List Tokens Api Incidents  Incident Code  Agent Tokens Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Tokens",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "description": "Issue a bearer token for an Agent. The token is returned once and cannot be read again.",
+        "operationId": "issue_token_api_incidents__incident_code__agent_tokens_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenIssue"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenIssued"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Issue Token",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/agent-tokens/{token_id}": {
+      "delete": {
+        "description": "Withdraw the token from this Incident; when no Incident remains it is revoked outright.",
+        "operationId": "revoke_token_api_incidents__incident_code__agent_tokens__token_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Token Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revoke Token",
+        "tags": [
+          "agents"
         ]
       }
     },
@@ -4764,7 +5568,7 @@
         ]
       },
       "patch": {
-        "description": "Change an Event. Only a Lead may set its Review State.",
+        "description": "Change an Event. Accept or reject it through the review queue.",
         "operationId": "edit_event_api_incidents__incident_code__events__event_code__patch",
         "parameters": [
           {
@@ -6269,7 +7073,7 @@
     },
     "/api/incidents/{incident_code}/graph": {
       "get": {
-        "description": "The Relationship neighbourhood of an Observation, `depth` hops out, with filters.",
+        "description": "The Relationship neighbourhood of an Observation, `depth` hops out, with filters.\n\nRejected Relationships are never drawn.",
         "operationId": "relationship_graph_api_incidents__incident_code__graph_get",
         "parameters": [
           {
@@ -6383,6 +7187,17 @@
               ],
               "description": "Window end",
               "title": "Until"
+            }
+          },
+          {
+            "description": "`accepted` hides proposed Relationships",
+            "in": "query",
+            "name": "review_state",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/ReviewFilter",
+              "default": "include_proposed",
+              "description": "`accepted` hides proposed Relationships"
             }
           }
         ],
@@ -7803,6 +8618,347 @@
         "summary": "Uncite For Relationship",
         "tags": [
           "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/review": {
+      "get": {
+        "description": "Proposed claims awaiting review, newest first. Counts ignore the filters.",
+        "operationId": "review_queue_api_incidents__incident_code__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReviewKind"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "agent",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Agent"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Review Queue",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/review/accept": {
+      "post": {
+        "description": "Accept several claims at once; refused, changing nothing, if any is Unsupported.",
+        "operationId": "accept_claims_api_incidents__incident_code__review_accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClaimOut"
+                  },
+                  "title": "Response Accept Claims Api Incidents  Incident Code  Review Accept Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Claims",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/review/{code}": {
+      "get": {
+        "description": "A claim with its Citations, support chain and the Findings that rely on it.",
+        "operationId": "get_claim_api_incidents__incident_code__review__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]+-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Claim",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/review/{code}/accept": {
+      "post": {
+        "description": "Accept a proposed claim, or reverse a rejection. Agents cannot review.",
+        "operationId": "accept_claim_api_incidents__incident_code__review__code__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]+-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Claim",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/review/{code}/reject": {
+      "post": {
+        "description": "Reject a claim with a reason; Findings relying on it become Unsupported.",
+        "operationId": "reject_claim_api_incidents__incident_code__review__code__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]+-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reject Claim",
+        "tags": [
+          "review"
         ]
       }
     },

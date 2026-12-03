@@ -46,6 +46,7 @@ export function GraphPage() {
   const [depth, setDepth] = useState<GraphQuery["depth"]>(2);
   const [expand, setExpand] = useState<string[]>([]);
   const [type, setType] = useState<string | null>(null);
+  const [reviewState, setReviewState] = useState<GraphQuery["reviewState"]>("include_proposed");
   const [from, setFrom] = useState(0);
   const [to, setTo] = useState(100);
   const [arrangement, setArrangement] = useState<LayoutName>("force");
@@ -63,6 +64,7 @@ export function GraphPage() {
     type,
     since: from > 0 ? new Date(at(from)).toISOString() : null,
     until: to < 100 ? new Date(at(to)).toISOString() : null,
+    reviewState,
   };
   const { data: graph, error } = useGraph(incident.code, query);
 
@@ -121,6 +123,12 @@ export function GraphPage() {
             <div className="panel-head">
               <span className="code">{edge.code}</span>
               <strong className="mono">{edge.type}</strong>
+              <span
+                className={edge.review_state === "proposed" ? "review review--proposed" : "review"}
+                style={{ marginLeft: "auto" }}
+              >
+                {edge.review_state}
+              </span>
             </div>
             <div className="panel-body section">
               <p style={{ margin: 0, color: "var(--text-strong)" }}>
@@ -134,13 +142,45 @@ export function GraphPage() {
                 {nameOf(edge.target)?.name}
               </p>
               <dl className="legend" style={{ gridTemplateColumns: "auto 1fr" }}>
+                <dt>Review State</dt>
+                <dd>
+                  <span
+                    className={
+                      edge.review_state === "proposed" ? "review review--proposed" : "review"
+                    }
+                  >
+                    {edge.review_state}
+                  </span>
+                  {edge.review_state === "proposed" && (
+                    <>
+                      {" "}
+                      <span className="muted">not counted until accepted</span>
+                    </>
+                  )}
+                </dd>
                 <dt>Confidence</dt>
                 <dd>
                   <Confidence edge={edge} />
                 </dd>
                 <dt>Author</dt>
-                <dd>{edge.created_by}</dd>
+                <dd>
+                  {edge.author_kind === "agent" ? (
+                    <span className="mark">
+                      <Icon name="i-agent" />
+                      {edge.created_by}
+                    </span>
+                  ) : (
+                    edge.created_by
+                  )}
+                </dd>
               </dl>
+              {edge.review_state === "proposed" && (
+                <div className="chips">
+                  <Link className="btn btn--sm" to={`${base}/review`}>
+                    Review {edge.code}
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
           <section className="section" aria-labelledby="cit-h">
@@ -230,6 +270,7 @@ export function GraphPage() {
   );
 
   const nextHops = depth < 3 ? ` · ${depth + 1} hops adds ${graph.next_hop_adds}` : "";
+  const proposedCount = graph.edges.filter((e) => e.review_state === "proposed").length;
 
   return (
     <Work
@@ -273,6 +314,25 @@ export function GraphPage() {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="grp" role="group" aria-label="Review State">
+            <span className="label">Review State</span>
+            <button
+              className="chip"
+              type="button"
+              aria-pressed={reviewState === "accepted"}
+              onClick={() => change(() => setReviewState("accepted"))}
+            >
+              Accepted only
+            </button>
+            <button
+              className="chip"
+              type="button"
+              aria-pressed={reviewState === "include_proposed"}
+              onClick={() => change(() => setReviewState("include_proposed"))}
+            >
+              Include proposed
+            </button>
           </div>
         </div>
         <div className="tool-row">
@@ -371,6 +431,7 @@ export function GraphPage() {
         <span className="sum">
           {graph.nodes.length} of {graph.total_observations} Observations · {graph.edges.length}{" "}
           Relationships
+          {proposedCount > 0 && ` · ${proposedCount} proposed`}
         </span>
       </div>
     </Work>

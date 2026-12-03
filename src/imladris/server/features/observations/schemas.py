@@ -15,8 +15,10 @@ from pydantic import (
     model_validator,
 )
 
+from imladris.server.auth import PrincipalKind
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
 from imladris.server.features.observations.models import Kind
+from imladris.server.features.review.models import ReviewState
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 ObservationCode = Annotated[str, StringConstraints(pattern=r"^[A-Z]{2}-\d+$")]
@@ -276,6 +278,8 @@ class RelationshipOut(BaseModel):
     confidence_label: Confidence | None
     description: str
     created_by: str
+    author_kind: PrincipalKind
+    review_state: ReviewState
     created_at: datetime
     citations: list[CitationOut]
 
@@ -321,11 +325,20 @@ class MergeMoveOut(BaseModel):
     count: int
 
 
+class ProposedMove(BaseModel):
+    code: str
+    author: str
+    author_kind: PrincipalKind
+
+
 class MergePreviewOut(BaseModel):
     survivor: ObservationOut
     absorbed: ObservationOut
     fields: list[MergeFieldOut]
     moves: list[MergeMoveOut]
+    proposed: list[ProposedMove] = Field(
+        description="Moving claims still awaiting review; a Merge keeps their Review State"
+    )
 
 
 class MergeOut(BaseModel):

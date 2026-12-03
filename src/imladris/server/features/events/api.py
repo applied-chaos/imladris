@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import AwareDatetime
 
 from imladris.server.audit import AuditEntry, utcnow
-from imladris.server.auth import DbSession, Principal, PrincipalKind
+from imladris.server.auth import DbSession, Principal
 from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn
@@ -19,7 +19,6 @@ from imladris.server.features.events.models import (
     ClockSkew,
     Event,
     EventKind,
-    ReviewState,
     SavedFilter,
     TimelineExport,
 )
@@ -52,7 +51,7 @@ from imladris.server.features.events.service import (
 from imladris.server.features.evidence.api import _named
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.audit_masks import audit_mask
-from imladris.server.features.incidents.models import Role
+from imladris.server.features.review.models import ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["events"])
 
@@ -107,11 +106,6 @@ def create_event(body: EventIn, access: AsAnalyst, session: DbSession) -> EventD
     """Record an Event. An Agent's Events start `proposed`; a human's start `accepted`."""
     _check_range(body.time, body.end_time)
     incident = access.incident
-    state = (
-        ReviewState.PROPOSED
-        if access.principal.kind == PrincipalKind.AGENT
-        else ReviewState.ACCEPTED
-    )
     event = Event(
         incident_id=incident.id,
         code=next_code(session, "EVT", incident_id=incident.id),
@@ -122,7 +116,6 @@ def create_event(body: EventIn, access: AsAnalyst, session: DbSession) -> EventD
         precision=body.precision,
         original_timestamp=body.original_timestamp,
         source_zone=body.source_zone,
-        review_state=state,
     )
     session.add(event)
     session.flush()
@@ -150,10 +143,8 @@ def get_event(event_code: EventPath, access: AsViewer, session: DbSession) -> Ev
 def edit_event(
     event_code: EventPath, body: EventPatch, access: AsAnalyst, session: DbSession
 ) -> EventDetail:
-    """Change an Event. Only a Lead may set its Review State."""
+    """Change an Event. Accept or reject it through the review queue."""
     event = find_event(session, access.incident, event_code)
-    if body.review_state is not None and not access.role.at_least(Role.LEAD):
-        raise HTTPException(403, "Requires the lead role")
     changes = body.model_dump(
         exclude_unset=True, exclude={"observations", "threat_actors", "attack_patterns", "time"}
     )

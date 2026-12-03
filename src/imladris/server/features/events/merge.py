@@ -4,9 +4,11 @@ from typing import Any
 import sqlalchemy as sa
 from sqlalchemy.orm import Session
 
-from imladris.server.features.events.models import EventLink
-from imladris.server.features.observations.merge import PARTICIPANTS, Participant
+from imladris.server.auth import Principal
+from imladris.server.features.events.models import Event, EventLink
+from imladris.server.features.observations.merge import PARTICIPANTS, PROPOSED_SOURCES, Participant
 from imladris.server.features.observations.models import Observation
+from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 
 def _links(session: Session, observation: Observation) -> list[EventLink]:
@@ -61,4 +63,25 @@ def _restore(session: Session, absorbed: Observation, stored: Any) -> None:
         link.deleted_by = None
 
 
+def _proposed(
+    session: Session, absorbed: Observation, survivor: Observation
+) -> list[tuple[str, Principal]]:
+    event_ids = {link.event_id for link in _links(session, absorbed)}
+    rows = session.execute(
+        sa.select(Event, Principal)
+        .join(ClaimReview, ClaimReview.claim_id == Event.id)
+        .join(Principal, Principal.id == Event.created_by)
+        .where(
+            Event.id.in_(event_ids),
+            Event.deleted_at.is_(None),
+            ClaimReview.claim_kind == ReviewKind.EVENT,
+            ClaimReview.state == ReviewState.PROPOSED,
+            ClaimReview.deleted_at.is_(None),
+        )
+        .order_by(Event.code)
+    )
+    return [(e.code, who) for e, who in rows]
+
+
+PROPOSED_SOURCES.append(_proposed)
 PARTICIPANTS.append(Participant("events", "Events", None, _count, _move, _restore))
