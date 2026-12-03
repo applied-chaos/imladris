@@ -6,7 +6,7 @@ from fastapi import APIRouter, HTTPException, Path, Query
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import utcnow
-from imladris.server.auth import CurrentPrincipal, DbSession, Principal
+from imladris.server.auth import CurrentPrincipal, DbSession, usernames
 from imladris.server.features.reference_data.models import (
     ProposalAction,
     ProposalState,
@@ -39,17 +39,10 @@ def _out(session: Session, items: list[ReferenceProposal]) -> list[ProposalOut]:
     refs = {
         r.id: r for r in session.scalars(sa.select(ReferenceItem).where(ReferenceItem.id.in_(ids)))
     }
-    people = {
-        pid: name
-        for pid, name in session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_(
-                    {p.created_by for p in items}
-                    | {p.reviewed_by for p in items if p.reviewed_by is not None}
-                )
-            )
-        ).all()
-    }
+    people = usernames(
+        session,
+        {p.created_by for p in items} | {p.reviewed_by for p in items if p.reviewed_by is not None},
+    )
     out: list[ProposalOut] = []
     for p in items:
         target_id = p.result_id or p.reference_id

@@ -45,8 +45,11 @@ export function recordedClock(iso: string): string {
   return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
 }
 
-export function skewTitle(skew: Schemas["SkewOut"]): string {
-  return `Clock Skew ${skew.label} on ${skew.host.code}, backed by ${skew.evidence.join(", ")}`;
+export function skewTitle(skew: Schemas["SkewOut"], otherHosts: string[] = []): string {
+  const base = `Clock Skew ${skew.label} on ${skew.host.code}, backed by ${skew.evidence.join(", ")}`;
+  return otherHosts.length === 0
+    ? base
+    : `${base}. Also linked to ${otherHosts.join(", ")}, whose Clock Skew is not applied`;
 }
 
 export const GAP_MINUTES = 120;

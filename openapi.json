@@ -1271,6 +1271,14 @@
             "title": "Original Timestamp",
             "type": "string"
           },
+          "other_skew_hosts": {
+            "description": "Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied",
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Skew Hosts",
+            "type": "array"
+          },
           "precision": {
             "$ref": "#/components/schemas/Precision"
           },
@@ -1344,6 +1352,7 @@
           "original_timestamp",
           "source_zone",
           "skew",
+          "other_skew_hosts",
           "hosts",
           "user_accounts",
           "observations",
@@ -1530,6 +1539,14 @@
             "title": "Original Timestamp",
             "type": "string"
           },
+          "other_skew_hosts": {
+            "description": "Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied",
+            "items": {
+              "type": "string"
+            },
+            "title": "Other Skew Hosts",
+            "type": "array"
+          },
           "precision": {
             "$ref": "#/components/schemas/Precision"
           },
@@ -1603,6 +1620,7 @@
           "original_timestamp",
           "source_zone",
           "skew",
+          "other_skew_hosts",
           "hosts",
           "user_accounts",
           "observations",
@@ -5202,6 +5220,28 @@
           "total_lines"
         ],
         "title": "Preview",
+        "type": "object"
+      },
+      "PrincipalHitOut": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "username",
+          "display_name",
+          "kind"
+        ],
+        "title": "PrincipalHitOut",
         "type": "object"
       },
       "PrincipalKind": {
@@ -15299,7 +15339,7 @@
     },
     "/api/principals": {
       "get": {
-        "description": "Humans who have signed in, matched by username or name, for adding as members.",
+        "description": "Humans who have signed in, matched by username or name, for adding as members.\n\nHumans only: Agent tokens cannot list people.",
         "operationId": "search_principals_api_principals_get",
         "parameters": [
           {
@@ -15320,7 +15360,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/PrincipalOut"
+                    "$ref": "#/components/schemas/PrincipalHitOut"
                   },
                   "title": "Response Search Principals Api Principals Get",
                   "type": "array"

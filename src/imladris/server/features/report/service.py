@@ -226,11 +226,11 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
     ]
     for e in timeline.events:
         if e.review_state is not ReviewState.ACCEPTED:
-            why: ExcludedReason = (
+            left_out: ExcludedReason = (
                 "proposed" if e.review_state is ReviewState.PROPOSED else "rejected"
             )
-            excluded.append(Excluded(code=e.code, reason=why, detail=_LEFT_OUT[why]))
-    ids = {
+            excluded.append(Excluded(code=e.code, reason=left_out, detail=_LEFT_OUT[left_out]))
+    event_ids = {
         code: event_id
         for code, event_id in session.execute(
             sa.select(Event.code, Event.id).where(
@@ -238,7 +238,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
             )
         )
     }
-    cited = exportable_citations(session, incident, [ids[e.code] for e in accepted])
+    cited = exportable_citations(session, incident, [event_ids[e.code] for e in accepted])
     events: list[ReportEvent] = []
     for e in accepted:
         numbers = [
@@ -249,7 +249,7 @@ def build_report(session: Session, incident: Incident) -> ReportOut:
                 Stance(c["stance"]),
                 e.code,
             )
-            for c in cited.get(ids[e.code], [])
+            for c in cited.get(event_ids[e.code], [])
         ]
         events.append(_event_view(e, list(dict.fromkeys(numbers))))
 

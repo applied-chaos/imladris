@@ -135,6 +135,9 @@ class EventOut(BaseModel):
     original_timestamp: str
     source_zone: str
     skew: SkewOut | None
+    other_skew_hosts: list[str] = Field(
+        description="Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied"
+    )
     hosts: list[ObservationRef]
     user_accounts: list[ObservationRef]
     observations: list[ObservationRef] = Field(description="Every linked Observation")

@@ -133,7 +133,7 @@ _EVIDENCE_PUBLIC_FIELDS = (
     "deleted_by",
 )
 audit_mask("evidence", _hidden_audit, _EVIDENCE_PUBLIC_FIELDS)
-audit_mask("evidence_named_member", _hidden_audit)
+audit_mask("evidence_named_member", _hidden_audit, ())
 
 
 def _out(session: Session, access: IncidentAccess, items: list[Evidence]) -> list[EvidenceView]:

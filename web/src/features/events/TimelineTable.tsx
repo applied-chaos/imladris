@@ -33,7 +33,7 @@ function TimeCell(props: { event: EventOut }) {
   return (
     <td className="tm">
       {event.skew && (
-        <span className="skew" title={skewTitle(event.skew)}>
+        <span className="skew" title={skewTitle(event.skew, event.other_skew_hosts)}>
           <Icon name="i-clock" />
           {event.skew.label}
         </span>

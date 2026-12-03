@@ -300,6 +300,14 @@ describe("SCR-INC-MEMBERS Agents and tokens", () => {
     expect(await screen.findByText(/Use a date like/)).toBeVisible();
   });
 
+  it("shows the Agents section with an empty state when no tokens exist", async () => {
+    serve("analyst", { "GET /incidents/INC-0031/agent-tokens": () => [] });
+    renderAt("/incidents/INC-0031/members");
+
+    expect(await screen.findByRole("heading", { name: "Agents", level: 2 })).toBeVisible();
+    expect(screen.getByText("No Agent has a token for this Incident.")).toBeVisible();
+  });
+
   it("hides token controls from non-Leads but still lists Agents", async () => {
     serve("analyst", { "GET /incidents/INC-0031/agent-tokens": () => TOKENS });
     renderAt("/incidents/INC-0031/members");

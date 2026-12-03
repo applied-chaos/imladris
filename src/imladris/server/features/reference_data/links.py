@@ -5,7 +5,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Path, Query
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import DbSession, Principal
+from imladris.server.auth import DbSession, Principal, usernames
 from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
@@ -59,13 +59,7 @@ def link_out(
             sa.select(ReferenceItem).where(ReferenceItem.id.in_({x.reference_id for x in links}))
         )
     }
-    authors = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_({x.created_by for x in links})
-            )
-        ).all()
-    )
+    authors = usernames(session, {x.created_by for x in links})
     cites = citations_for(session, ClaimType.REFERENCE_LINK, [x.id for x in links], viewer=viewer)
     states = claim_states(session, ReviewKind.REFERENCE_LINK, [x.id for x in links])
     return [

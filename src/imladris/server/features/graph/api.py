@@ -4,12 +4,13 @@ from datetime import datetime
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal, PrincipalKind
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.evidence.models import Evidence, EvidenceNamedMember
+from imladris.server.features.graph.neighbourhood import adjacency, neighbourhood
 from imladris.server.features.graph.schemas import (
     GraphCitation,
     GraphEdge,
@@ -111,7 +112,9 @@ def relationship_graph(
     expand: Annotated[
         list[ObservationCode] | None, Query(description="Nodes to open a hop")
     ] = None,
-    type: Annotated[list[str] | None, Query(description="Only these Relationship types")] = None,
+    relationship_type: Annotated[
+        list[str] | None, Query(alias="type", description="Only these Relationship types")
+    ] = None,
     since: Annotated[datetime | None, Query(description="Window start")] = None,
     until: Annotated[datetime | None, Query(description="Window end")] = None,
     review_state: Annotated[
@@ -133,7 +136,7 @@ def relationship_graph(
     }
     by_code = {o.code: o for o in observations.values()}
     if root not in by_code:
-        raise HTTPException(404, "Observation not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Observation not found")
     live = list(
         session.scalars(
             sa.select(Relationship)
@@ -160,27 +163,19 @@ def relationship_graph(
     wanted = [
         r
         for r in live
-        if (not type or r.type in type)
+        if (not relationship_type or r.type in relationship_type)
         and _overlaps(r, since, until)
         and r.source_id in observations
         and r.target_id in observations
     ]
-    adjacent: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
-    for r in wanted:
-        adjacent[r.source_id].add(r.target_id)
-        adjacent[r.target_id].add(r.source_id)
-
-    root_id = by_code[root].id
-    depths = {root_id: 0}
-    frontier = {root_id}
-    for hop in range(1, depth + 1):
-        frontier = {n for f in frontier for n in adjacent[f]} - depths.keys()
-        depths.update(dict.fromkeys(frontier, hop))
-    next_hop_adds = len({n for f in frontier for n in adjacent[f]} - depths.keys())
-    for code in expand or []:
-        if code in by_code and by_code[code].id in depths:
-            opened = adjacent[by_code[code].id] - depths.keys()
-            depths.update(dict.fromkeys(opened, depths[by_code[code].id] + 1))
+    adjacent = adjacency((r.source_id, r.target_id) for r in wanted)
+    hood = neighbourhood(
+        adjacent,
+        by_code[root].id,
+        depth,
+        [by_code[code].id for code in expand or [] if code in by_code],
+    )
+    depths = hood.depths
 
     edges = [r for r in wanted if r.source_id in depths and r.target_id in depths]
     people = {
@@ -203,7 +198,7 @@ def relationship_graph(
                 kind=Kind(observations[i].kind),
                 name=observations[i].name,
                 depth=depths[i],
-                hidden_neighbours=len(adjacent[i] - depths.keys()),
+                hidden_neighbours=len(adjacent.get(i, set()) - depths.keys()),
                 verdicts=verdicts.get(i, []),
             )
             for i in ordered
@@ -227,6 +222,6 @@ def relationship_graph(
             for r in edges
         ],
         total_observations=len(observations),
-        next_hop_adds=next_hop_adds,
+        next_hop_adds=hood.next_hop_adds,
         available_types=available,
     )

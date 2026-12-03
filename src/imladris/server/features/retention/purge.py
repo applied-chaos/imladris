@@ -1,7 +1,5 @@
 """Purge: the only hard delete. Removes an expired closed Incident, leaves a tombstone."""
 
-# ruff: noqa: S608 (identifiers in the SQL below come from the catalog, never from input)
-
 import hashlib
 import uuid
 from dataclasses import dataclass
@@ -16,6 +14,7 @@ from imladris.server.audit import utcnow
 from imladris.server.auth import Principal
 from imladris.server.blobs import BlobStore, lock_blob
 from imladris.server.features.evidence.models import Evidence, Storage
+from imladris.server.features.incidents.access import lock_incident
 from imladris.server.features.incidents.models import Incident, IncidentStatus
 from imladris.server.features.retention.models import IncidentTombstone, RetentionPeriod
 from imladris.server.features.retention.service import live_retention
@@ -41,24 +40,21 @@ CASE_DATA_LABELS = {
 @dataclass(frozen=True)
 class Owned:
     table: str
-    where: str
+    where: sa.ColumnElement[bool]
 
 
 def owned_tables(session: Session) -> list[Owned]:
-    """Every table holding the Incident's rows, children before parents, found from the schema.
-
-    A table is owned when it has an `incident_id` column or a foreign key into an owned table, so a
-    feature added later is purged without anyone remembering to list it here.
-    """
+    """Tables holding the Incident's rows (`incident_id` or an FK to one), children first."""
     conn = session.connection()
-    owned = {"incident": "id = :incident"}
+    incident: sa.BindParameter[uuid.UUID] = sa.bindparam("incident")
+    owned: dict[str, sa.ColumnElement[bool]] = {"incident": sa.column("id") == incident}
     direct = conn.execute(
         sa.text(
             "SELECT table_name FROM information_schema.columns "
             "WHERE table_schema = 'public' AND column_name = 'incident_id'"
         )
     ).scalars()
-    owned.update({t: "incident_id = :incident" for t in direct if t not in _KEEP})
+    owned.update({t: sa.column("incident_id") == incident for t in direct if t not in _KEEP})
     fks = conn.execute(
         sa.text("""
             SELECT c.conrelid::regclass::text, a.attname, c.confrelid::regclass::text, pa.attname
@@ -74,8 +70,10 @@ def owned_tables(session: Session) -> list[Owned]:
         grew = False
         for child, column, parent, parent_column in fks:
             if parent in owned and child not in owned and child not in _KEEP:
-                owned[child] = (
-                    f"{column} IN (SELECT {parent_column} FROM {parent} WHERE {owned[parent]})"
+                owned[child] = sa.column(column).in_(
+                    sa.select(sa.column(parent_column))
+                    .select_from(sa.table(parent))
+                    .where(owned[parent])
                 )
                 grew = True
     deleted_first: TopologicalSorter[str] = TopologicalSorter()
@@ -101,10 +99,9 @@ def case_data_counts(session: Session, incident: Incident) -> list[tuple[str, in
         (
             label,
             session.execute(
-                sa.text(
-                    f"SELECT count(*) FROM {table} WHERE incident_id = :i AND deleted_at IS NULL"
-                ),
-                {"i": incident.id},
+                sa.select(sa.func.count())
+                .select_from(sa.table(table))
+                .where(sa.column("incident_id") == incident.id, sa.column("deleted_at").is_(None))
             ).scalar_one(),
         )
         for table, label in CASE_DATA_LABELS.items()
@@ -140,10 +137,7 @@ def eligibility(session: Session, incident: Incident) -> RetentionPeriod:
 
 
 def sweep_blobs(session: Session, blobs: BlobStore, tombstone: IncidentTombstone) -> None:
-    """Delete the Incident's bytes unless another Evidence row still holds the same content.
-
-    Safe to repeat after a crash: it finishes whatever is left and then stamps the tombstone.
-    """
+    """Delete the Incident's bytes unless other Evidence holds the same content; safe to repeat."""
     if tombstone.blobs_removed_at is not None:
         return
     for sha256 in sorted({m["sha256"] for m in tombstone.manifest if m["stored"]}):
@@ -158,8 +152,7 @@ def sweep_blobs(session: Session, blobs: BlobStore, tombstone: IncidentTombstone
 def purge(
     session: Session, blobs: BlobStore, incident: Incident, confirm: str, admin: Principal
 ) -> IncidentTombstone:
-    session.execute(sa.select(Incident.id).where(Incident.id == incident.id).with_for_update())
-    session.refresh(incident)
+    lock_incident(session, incident)
     if confirm != incident.code:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT, f"Type {incident.code} to confirm"
@@ -183,16 +176,17 @@ def purge(
     )
     tables = owned_tables(session)
     session.expunge_all()
+    session.add(tombstone)
+    session.flush()
     session.execute(
         sa.text("SELECT set_config(:name, :value, true)"),
         {"name": PURGING_SETTING, "value": str(incident_id)},
     )
     for owned in tables:
         session.execute(
-            sa.text(f"DELETE FROM {owned.table} WHERE {owned.where}"), {"incident": incident_id}
+            sa.delete(sa.table(owned.table)).where(owned.where), {"incident": incident_id}
         )
     session.execute(sa.text("DELETE FROM code_counter WHERE scope = :i"), {"i": incident_id})
-    session.add(tombstone)
     session.commit()
     sweep_blobs(session, blobs, tombstone)
     return tombstone

@@ -20,11 +20,8 @@ class AuditMask:
 _masks: dict[str, AuditMask] = {}
 
 
-def audit_mask(entity_type: str, hidden: Hidden, keep: Collection[str] = ()) -> None:
-    """Register which audit entries of `entity_type` the caller may only see in part.
-
-    `hidden` returns the ids of entries to cut down; only the `keep` fields stay.
-    """
+def audit_mask(entity_type: str, hidden: Hidden, keep: Collection[str]) -> None:
+    """Entries of `entity_type` that `hidden` returns ids for show only their `keep` fields."""
     _masks[entity_type] = AuditMask(hidden, frozenset(keep))
 
 
@@ -41,6 +38,3 @@ def apply_masks(
 
 def masked(snapshot: dict[str, object] | None, keep: Collection[str]) -> dict[str, object] | None:
     return None if snapshot is None else {k: v for k, v in snapshot.items() if k in keep}
-
-
-__all__ = ["AuditMask", "apply_masks", "audit_mask", "masked"]

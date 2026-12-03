@@ -182,6 +182,16 @@ def test_lead_reopens_a_closed_incident_and_it_is_audited(api: Api, incident: st
     )
 
 
+def test_reopening_keeps_the_original_open_time_and_dates_the_status_from_the_reopen(
+    api: Api, incident: str
+) -> None:
+    opened = api.as_("j.okafor").get(status_path(incident)).json()["phases"][0]["reached_at"]
+    close(api, incident)
+    out = reopen(api, incident)
+    assert out["phases"][0]["reached_at"] == opened
+    assert out["since"] == out["changes"][0]["at"]
+
+
 def test_reopen_rules(api: Api, incident: str) -> None:
     reopen(api, incident, expect=409)
     close(api, incident)

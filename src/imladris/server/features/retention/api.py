@@ -1,9 +1,11 @@
+import uuid
+
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import utcnow
-from imladris.server.auth import DbSession, Principal
+from imladris.server.auth import DbSession, usernames
 from imladris.server.blobs import BlobStore
 from imladris.server.features.incidents.models import Incident, IncidentStatus
 from imladris.server.features.retention import purge as purging
@@ -26,12 +28,7 @@ from imladris.server.features.retention.schemas import (
 router = APIRouter(prefix="/admin/retention", tags=["retention"])
 
 
-def _usernames(session: Session) -> dict[object, str]:
-    return {pid: name for pid, name in session.execute(sa.select(Principal.id, Principal.username))}
-
-
-def _tombstone_out(session: Session, t: IncidentTombstone) -> TombstoneOut:
-    names = _usernames(session)
+def _tombstone_out(t: IncidentTombstone, names: dict[uuid.UUID, str]) -> TombstoneOut:
     return TombstoneOut(
         code=t.code,
         title=t.title,
@@ -49,7 +46,6 @@ def _tombstone_out(session: Session, t: IncidentTombstone) -> TombstoneOut:
 
 
 def _overview(session: Session) -> RetentionOverviewOut:
-    names = _usernames(session)
     live = session.execute(
         sa.select(Incident, RetentionPeriod)
         .join(RetentionPeriod, RetentionPeriod.incident_id == Incident.id)
@@ -60,6 +56,15 @@ def _overview(session: Session) -> RetentionOverviewOut:
         )
     ).all()
     stamp = utcnow()
+    tombstones = list(
+        session.scalars(sa.select(IncidentTombstone).order_by(IncidentTombstone.purged_at.desc()))
+    )
+    names = usernames(
+        session,
+        {r.created_by for _, r in live}
+        | {t.retention_set_by for t in tombstones}
+        | {t.purged_by for t in tombstones},
+    )
     closed = [
         ClosedIncidentOut(
             code=i.code,
@@ -73,9 +78,6 @@ def _overview(session: Session) -> RetentionOverviewOut:
         )
         for i, r in live
     ]
-    tombstones = list(
-        session.scalars(sa.select(IncidentTombstone).order_by(IncidentTombstone.purged_at.desc()))
-    )
     closed += [
         ClosedIncidentOut(
             code=t.code,
@@ -94,7 +96,7 @@ def _overview(session: Session) -> RetentionOverviewOut:
         default_years=service.default_years(session),
         allowed_years=list(service.ALLOWED_YEARS),
         closed=closed,
-        tombstones=[_tombstone_out(session, t) for t in tombstones],
+        tombstones=[_tombstone_out(t, names) for t in tombstones],
     )
 
 
@@ -171,4 +173,6 @@ def purge(
         tombstone = purging.purge(session, blobs, incident, body.confirm, admin)
     else:
         purging.sweep_blobs(session, blobs, tombstone)
-    return _tombstone_out(session, tombstone)
+    return _tombstone_out(
+        tombstone, usernames(session, {tombstone.purged_by, tombstone.retention_set_by})
+    )
