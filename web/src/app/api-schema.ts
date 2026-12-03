@@ -1256,6 +1256,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Report
+         * @description The Incident Report as it stands: accepted, supported Findings and the accepted Timeline,
+         *     footnoted to Evidence. Restricted Evidence is shown by code and hash only.
+         */
+        get: operations["get_report_api_incidents__incident_code__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/report/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve
+         * @description Approve the Report as it stands. Approving unchanged content again changes nothing; a
+         *     change to the Findings, Timeline excerpt or footnotes starts the next draft.
+         */
+        post: operations["approve_api_incidents__incident_code__report_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/report/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Report
+         * @description Download the Report as Markdown or PDF. The export is recorded in the audit history with
+         *     the SHA-256 of the file, also sent as `X-Export-SHA256`.
+         */
+        post: operations["export_report_api_incidents__incident_code__report_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/review": {
         parameters: {
             query?: never;
@@ -2620,6 +2683,18 @@ export interface components {
          * @enum {string}
          */
         EvidenceType: "file" | "log_extract" | "command_output" | "screenshot" | "written_observation";
+        /** Excluded */
+        Excluded: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "unsupported" | "refuted" | "proposed" | "rejected";
+        };
         /**
          * ExportFormat
          * @enum {string}
@@ -2940,6 +3015,36 @@ export interface components {
             updated_at: string;
             /** Why */
             why: string | null;
+        };
+        /** Footnote */
+        Footnote: {
+            /** Evidence */
+            evidence: string;
+            /** Excerpt */
+            excerpt: string;
+            /** Locator */
+            locator: string;
+            /** Number */
+            number: number;
+            /**
+             * Refutes
+             * @description Claims this Citation refutes
+             */
+            refutes: string[];
+            /** Restricted */
+            restricted: boolean;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Supports
+             * @description Claims this Citation supports
+             */
+            supports: string[];
+            /**
+             * Title
+             * @description Blank for Restricted Evidence
+             */
+            title: string;
         };
         /** GraphCitation */
         GraphCitation: {
@@ -4111,6 +4216,15 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** Refuting */
+        Refuting: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+            /** Footnotes */
+            footnotes: number[];
+        };
         /** RejectIn */
         RejectIn: {
             /** Reason */
@@ -4216,6 +4330,129 @@ export interface components {
              * @description Why the Incident is reopened
              */
             note: string;
+        };
+        /** ReportCounts */
+        ReportCounts: {
+            /** Citations */
+            citations: number;
+            /** Events */
+            events: number;
+            /** Excluded */
+            excluded: number;
+            /** Findings */
+            findings: number;
+        };
+        /** ReportEvent */
+        ReportEvent: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /**
+             * Duration Minutes
+             * @description Whole minutes, for a range
+             */
+            duration_minutes: number | null;
+            /** End Time */
+            end_time: string | null;
+            /** Footnotes */
+            footnotes: number[];
+            /** Hosts */
+            hosts: string[];
+            /**
+             * Skew
+             * @description Clock Skew applied, for example +3m12s
+             */
+            skew: string | null;
+            /**
+             * Time
+             * Format: date-time
+             * @description Skew applied
+             */
+            time: string;
+            /**
+             * Uncited
+             * @description No Evidence; never true for a system record
+             */
+            uncited: boolean;
+        };
+        /** ReportExportIn */
+        ReportExportIn: {
+            format: components["schemas"]["ReportFormat"];
+        };
+        /** ReportFinding */
+        ReportFinding: {
+            /** Code */
+            code: string;
+            /**
+             * Footnotes
+             * @description Supporting Citations, by footnote number
+             */
+            footnotes: number[];
+            /**
+             * Refuting
+             * @description Refuting Citations, by footnote number
+             */
+            refuting: number[];
+            /** Statement */
+            statement: string;
+        };
+        /**
+         * ReportFormat
+         * @enum {string}
+         */
+        ReportFormat: "markdown" | "pdf" | "json";
+        /** ReportOut */
+        ReportOut: {
+            /** Contained At */
+            contained_at: string | null;
+            /**
+             * Content Sha256
+             * @description Hash of the findings, Timeline excerpt and footnotes
+             */
+            content_sha256: string;
+            counts: components["schemas"]["ReportCounts"];
+            /** Events */
+            events: components["schemas"]["ReportEvent"][];
+            /** Excluded */
+            excluded: components["schemas"]["Excluded"][];
+            /** Findings */
+            findings: components["schemas"]["ReportFinding"][];
+            /** Footnotes */
+            footnotes: components["schemas"]["Footnote"][];
+            /** Incident Code */
+            incident_code: string;
+            incident_status: components["schemas"]["IncidentStatus"];
+            /** Incident Title */
+            incident_title: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opened By */
+            opened_by: string;
+            /** Refuting */
+            refuting: components["schemas"]["Refuting"][];
+            /** Summary */
+            summary: string;
+            /** Uncited Events */
+            uncited_events: string[];
+            version: components["schemas"]["ReportVersion"];
+        };
+        /** ReportVersion */
+        ReportVersion: {
+            /** Approved */
+            approved: boolean;
+            /** Approved At */
+            approved_at: string | null;
+            /** Approved By */
+            approved_by: string | null;
+            /**
+             * Label
+             * @description `draft 3`, or `approved v2` while nothing has changed since
+             */
+            label: string;
         };
         /**
          * Resolution
@@ -7592,6 +7829,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_incidents__incident_code__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_incidents__incident_code__report_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportVersion"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_report_api_incidents__incident_code__report_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
             };
             /** @description Validation Error */
             422: {

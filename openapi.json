@@ -2042,6 +2042,35 @@
         "title": "EvidenceType",
         "type": "string"
       },
+      "Excluded": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "unsupported",
+              "refuted",
+              "proposed",
+              "rejected"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "reason",
+          "detail"
+        ],
+        "title": "Excluded",
+        "type": "object"
+      },
       "ExportFormat": {
         "enum": [
           "pdf",
@@ -2814,6 +2843,68 @@
           "updated_at"
         ],
         "title": "FindingSummary",
+        "type": "object"
+      },
+      "Footnote": {
+        "properties": {
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "refutes": {
+            "description": "Claims this Citation refutes",
+            "items": {
+              "type": "string"
+            },
+            "title": "Refutes",
+            "type": "array"
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "boolean"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "supports": {
+            "description": "Claims this Citation supports",
+            "items": {
+              "type": "string"
+            },
+            "title": "Supports",
+            "type": "array"
+          },
+          "title": {
+            "description": "Blank for Restricted Evidence",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "evidence",
+          "title",
+          "locator",
+          "excerpt",
+          "sha256",
+          "restricted",
+          "supports",
+          "refutes"
+        ],
+        "title": "Footnote",
         "type": "object"
       },
       "GraphCitation": {
@@ -5991,6 +6082,32 @@
         "title": "Refutation",
         "type": "object"
       },
+      "Refuting": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "footnotes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Footnotes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "count",
+          "footnotes"
+        ],
+        "title": "Refuting",
+        "type": "object"
+      },
       "RejectIn": {
         "properties": {
           "reason": {
@@ -6318,6 +6435,334 @@
           "note"
         ],
         "title": "ReopenIn",
+        "type": "object"
+      },
+      "ReportCounts": {
+        "properties": {
+          "citations": {
+            "title": "Citations",
+            "type": "integer"
+          },
+          "events": {
+            "title": "Events",
+            "type": "integer"
+          },
+          "excluded": {
+            "title": "Excluded",
+            "type": "integer"
+          },
+          "findings": {
+            "title": "Findings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "findings",
+          "excluded",
+          "events",
+          "citations"
+        ],
+        "title": "ReportCounts",
+        "type": "object"
+      },
+      "ReportEvent": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whole minutes, for a range",
+            "title": "Duration Minutes"
+          },
+          "end_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Time"
+          },
+          "footnotes": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Footnotes",
+            "type": "array"
+          },
+          "hosts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hosts",
+            "type": "array"
+          },
+          "skew": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Clock Skew applied, for example +3m12s",
+            "title": "Skew"
+          },
+          "time": {
+            "description": "Skew applied",
+            "format": "date-time",
+            "title": "Time",
+            "type": "string"
+          },
+          "uncited": {
+            "description": "No Evidence; never true for a system record",
+            "title": "Uncited",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "time",
+          "end_time",
+          "duration_minutes",
+          "description",
+          "hosts",
+          "skew",
+          "footnotes",
+          "uncited"
+        ],
+        "title": "ReportEvent",
+        "type": "object"
+      },
+      "ReportExportIn": {
+        "properties": {
+          "format": {
+            "$ref": "#/components/schemas/ReportFormat"
+          }
+        },
+        "required": [
+          "format"
+        ],
+        "title": "ReportExportIn",
+        "type": "object"
+      },
+      "ReportFinding": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "footnotes": {
+            "description": "Supporting Citations, by footnote number",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Footnotes",
+            "type": "array"
+          },
+          "refuting": {
+            "description": "Refuting Citations, by footnote number",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Refuting",
+            "type": "array"
+          },
+          "statement": {
+            "title": "Statement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "statement",
+          "footnotes",
+          "refuting"
+        ],
+        "title": "ReportFinding",
+        "type": "object"
+      },
+      "ReportFormat": {
+        "enum": [
+          "markdown",
+          "pdf",
+          "json"
+        ],
+        "title": "ReportFormat",
+        "type": "string"
+      },
+      "ReportOut": {
+        "properties": {
+          "contained_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contained At"
+          },
+          "content_sha256": {
+            "description": "Hash of the findings, Timeline excerpt and footnotes",
+            "title": "Content Sha256",
+            "type": "string"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/ReportCounts"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ReportEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/Excluded"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/ReportFinding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "footnotes": {
+            "items": {
+              "$ref": "#/components/schemas/Footnote"
+            },
+            "title": "Footnotes",
+            "type": "array"
+          },
+          "incident_code": {
+            "title": "Incident Code",
+            "type": "string"
+          },
+          "incident_status": {
+            "$ref": "#/components/schemas/IncidentStatus"
+          },
+          "incident_title": {
+            "title": "Incident Title",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "opened_by": {
+            "title": "Opened By",
+            "type": "string"
+          },
+          "refuting": {
+            "items": {
+              "$ref": "#/components/schemas/Refuting"
+            },
+            "title": "Refuting",
+            "type": "array"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "uncited_events": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Uncited Events",
+            "type": "array"
+          },
+          "version": {
+            "$ref": "#/components/schemas/ReportVersion"
+          }
+        },
+        "required": [
+          "incident_code",
+          "incident_title",
+          "incident_status",
+          "opened_at",
+          "opened_by",
+          "contained_at",
+          "summary",
+          "version",
+          "findings",
+          "events",
+          "footnotes",
+          "excluded",
+          "refuting",
+          "uncited_events",
+          "counts",
+          "content_sha256"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportVersion": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "boolean"
+          },
+          "approved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved At"
+          },
+          "approved_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By"
+          },
+          "label": {
+            "description": "`draft 3`, or `approved v2` while nothing has changed since",
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "approved",
+          "approved_by",
+          "approved_at"
+        ],
+        "title": "ReportVersion",
         "type": "object"
       },
       "Resolution": {
@@ -13088,6 +13533,161 @@
         "summary": "Uncite For Relationship",
         "tags": [
           "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/report": {
+      "get": {
+        "description": "The Incident Report as it stands: accepted, supported Findings and the accepted Timeline,\nfootnoted to Evidence. Restricted Evidence is shown by code and hash only.",
+        "operationId": "get_report_api_incidents__incident_code__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Report",
+        "tags": [
+          "report"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/report/approve": {
+      "post": {
+        "description": "Approve the Report as it stands. Approving unchanged content again changes nothing; a\nchange to the Findings, Timeline excerpt or footnotes starts the next draft.",
+        "operationId": "approve_api_incidents__incident_code__report_approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportVersion"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Approve",
+        "tags": [
+          "report"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/report/export": {
+      "post": {
+        "description": "Download the Report as Markdown or PDF. The export is recorded in the audit history with\nthe SHA-256 of the file, also sent as `X-Export-SHA256`.",
+        "operationId": "export_report_api_incidents__incident_code__report_export_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Export Report",
+        "tags": [
+          "report"
         ]
       }
     },
