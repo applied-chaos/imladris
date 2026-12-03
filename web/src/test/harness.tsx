@@ -13,6 +13,13 @@ export class Reply {
   ) {}
 }
 
+/** Element `i` of `items`, failing the test when it is missing. */
+export function nth<T>(items: ArrayLike<T> | null | undefined, i: number): T {
+  const item = items?.[i];
+  if (item === undefined) throw new Error(`no item at index ${i}`);
+  return item;
+}
+
 /** A non-200 response, e.g. `reply(404, { detail: "Incident not found" })`. */
 export const reply = (status: number, body?: unknown) => new Reply(status, body);
 
