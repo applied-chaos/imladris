@@ -2,7 +2,7 @@ import uuid
 from typing import Annotated
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, HTTPException, Path, Query, status
 from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal, PrincipalKind
@@ -70,14 +70,17 @@ def _find(session: Session, incident: Incident, code: str) -> Verdict:
         )
     )
     if found is None:
-        raise HTTPException(404, "Verdict not found")
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Verdict not found")
     return found
 
 
 def record_verdict(session: Session, incident: Incident, code: str, body: VerdictIn) -> Verdict:
     observation = find_observation(session, incident, code)
     if not any(c.stance == Stance.SUPPORTS for c in body.citations):
-        raise HTTPException(422, "A Verdict needs at least one supporting Citation")
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            "A Verdict needs at least one supporting Citation",
+        )
     verdict = Verdict(
         incident_id=incident.id,
         code=next_code(session, "VD", incident_id=incident.id),
@@ -184,6 +187,8 @@ def uncite_for_verdict(
         )
     ).all()
     if supporting == [citation_id]:
-        raise HTTPException(409, "A Verdict needs a supporting Citation; withdraw the Verdict")
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "A Verdict needs a supporting Citation; withdraw the Verdict"
+        )
     remove_citation(session, access.incident, citation_id)
     session.commit()
