@@ -45,11 +45,18 @@ export function Frame(props: {
   );
 }
 
-export function Work(props: { children: ReactNode; aside?: ReactNode; status: ReactNode }) {
+export function Work(props: {
+  children: ReactNode;
+  aside?: ReactNode;
+  status: ReactNode;
+  mainClassName?: string;
+}) {
   return (
     <>
       <div className={props.aside ? "work work--aside" : "work"}>
-        <main className="main">{props.children}</main>
+        <main className={props.mainClassName ? `main ${props.mainClassName}` : "main"}>
+          {props.children}
+        </main>
         {props.aside}
       </div>
       <footer className="status-line" aria-live="polite">

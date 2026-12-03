@@ -1,0 +1,150 @@
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { Schemas } from "../../app/http";
+import { fakeApi, incident, renderAt, reply } from "../../test/harness";
+
+const GRAPH: Schemas["GraphOut"] = {
+  root: "HO-003",
+  depth: 2,
+  total_observations: 88,
+  next_hop_adds: 6,
+  available_types: ["assigned-to", "communicates-with"],
+  nodes: [
+    { code: "HO-003", kind: "host", name: "fs-fin-01", depth: 0, hidden_neighbours: 0 },
+    { code: "IP-012", kind: "ip_address", name: "185.220.101.47", depth: 1, hidden_neighbours: 0 },
+    { code: "IP-014", kind: "ip_address", name: "10.20.4.11", depth: 1, hidden_neighbours: 3 },
+  ],
+  edges: [
+    {
+      code: "RL-038",
+      type: "communicates-with",
+      source: "HO-003",
+      target: "IP-012",
+      start_time: null,
+      stop_time: null,
+      confidence: 50,
+      confidence_label: "med",
+      description: "",
+      created_by: "agent:triage-bot",
+      citations: [
+        {
+          id: "c1",
+          evidence: "EV-031",
+          evidence_title: "Sysmon EVTX export",
+          restricted: false,
+          stance: "supports",
+          locator: "record 21377",
+          excerpt: "NetworkConnect to 185.220.101.47:443",
+        },
+        {
+          id: "c2",
+          evidence: "EV-027",
+          evidence_title: null,
+          restricted: true,
+          stance: "supports",
+          locator: "",
+          excerpt: "",
+        },
+      ],
+    },
+    {
+      code: "RL-034",
+      type: "assigned-to",
+      source: "IP-014",
+      target: "HO-003",
+      start_time: null,
+      stop_time: null,
+      confidence: null,
+      confidence_label: null,
+      description: "",
+      created_by: "m.arden",
+      citations: [],
+    },
+  ],
+};
+
+function serve() {
+  return fakeApi({
+    "GET /incidents": () => [incident()],
+    "GET /incidents/INC-0031": () => incident(),
+    "GET /incidents/INC-0031/graph": () => GRAPH,
+  });
+}
+
+const queries = (api: ReturnType<typeof fakeApi>) =>
+  api.calls.filter((c) => c.path.endsWith("/graph"));
+
+describe("SCR-GRAPH", () => {
+  it("draws the neighbourhood with the node and relationship counts", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    expect(await screen.findByRole("button", { name: "HO-003 fs-fin-01" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "IP-012 185.220.101.47" })).toBeInTheDocument();
+    expect(screen.getByText(/3 of 88 Observations · 2 Relationships/)).toBeInTheDocument();
+    expect(screen.getByText(/3 nodes · 3 hops adds 6/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "2 hops" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("asks for another depth when a hop chip is chosen", async () => {
+    const api = serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await screen.findByRole("button", { name: "HO-003 fs-fin-01" });
+    await userEvent.click(screen.getByRole("button", { name: "3 hops" }));
+    await waitFor(() => expect(queries(api).length).toBe(2));
+    expect(screen.getByRole("button", { name: "3 hops" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("expands one node with its plus badge", async () => {
+    const api = serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Expand IP-014 by one hop, adds 3 nodes" }),
+    );
+    await waitFor(() => expect(queries(api).length).toBe(2));
+  });
+
+  it("filters by Relationship type and time range", async () => {
+    const urls: string[] = [];
+    fakeApi({
+      "GET /incidents": () => [incident()],
+      "GET /incidents/INC-0031": () => incident(),
+      "GET /incidents/INC-0031/graph": ({ url }) => {
+        urls.push(url.search);
+        return GRAPH;
+      },
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await screen.findByRole("button", { name: "HO-003 fs-fin-01" });
+    await userEvent.selectOptions(screen.getByLabelText("Relationship type"), "assigned-to");
+    await waitFor(() => expect(urls.some((u) => u.includes("type=assigned-to"))).toBe(true));
+    fireEvent.change(screen.getByLabelText("From"), { target: { value: "40" } });
+    await waitFor(() => expect(urls.some((u) => u.includes("since="))).toBe(true));
+  });
+
+  it("shows the Citations of a selected Relationship, linking Evidence and hiding Restricted detail", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "RL-038 HO-003 communicates-with IP-012" }),
+    );
+    const table = await screen.findByRole("table", { name: "Citations of RL-038" });
+    expect(within(table).getByRole("link", { name: "EV-031" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/evidence/EV-031",
+    );
+    expect(within(table).getByText("Sysmon EVTX export")).toBeInTheDocument();
+    expect(within(table).getByText("Restricted Evidence")).toBeInTheDocument();
+    expect(screen.getByText(/2 Citations/)).toBeInTheDocument();
+  });
+
+  it("explains an unreachable record", async () => {
+    fakeApi({
+      "GET /incidents": () => [incident()],
+      "GET /incidents/INC-0031": () => incident(),
+      "GET /incidents/INC-0031/graph": () => reply(404, { detail: "Observation not found" }),
+    });
+    renderAt("/incidents/INC-0031/observations/HO-099/graph");
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+});

@@ -377,6 +377,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/graph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Relationship Graph
+         * @description The Relationship neighbourhood of an Observation, `depth` hops out, with filters.
+         */
+        get: operations["relationship_graph_api_incidents__incident_code__graph_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/hosts/{host_code}/clock-skew": {
         parameters: {
             query?: never;
@@ -1372,6 +1392,90 @@ export interface components {
             sha256?: string | null;
             /** Size Bytes */
             size_bytes?: number | null;
+        };
+        /** GraphCitation */
+        GraphCitation: {
+            /** Evidence */
+            evidence: string;
+            /**
+             * Evidence Title
+             * @description Null when the Evidence is Restricted to you
+             */
+            evidence_title: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /** Id */
+            id: string;
+            /** Locator */
+            locator: string;
+            /** Restricted */
+            restricted: boolean;
+            stance: components["schemas"]["Stance"];
+        };
+        /** GraphEdge */
+        GraphEdge: {
+            /** Citations */
+            citations: components["schemas"]["GraphCitation"][];
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** Description */
+            description: string;
+            /** Source */
+            source: string;
+            /** Start Time */
+            start_time: string | null;
+            /** Stop Time */
+            stop_time: string | null;
+            /** Target */
+            target: string;
+            /** Type */
+            type: string;
+        };
+        /** GraphNode */
+        GraphNode: {
+            /** Code */
+            code: string;
+            /**
+             * Depth
+             * @description Hops from the root; 0 is the root
+             */
+            depth: number;
+            /**
+             * Hidden Neighbours
+             * @description Neighbours (after filters) not in the view
+             */
+            hidden_neighbours: number;
+            kind: components["schemas"]["Kind"];
+            /** Name */
+            name: string;
+        };
+        /** GraphOut */
+        GraphOut: {
+            /**
+             * Available Types
+             * @description Relationship types in this Incident
+             */
+            available_types: string[];
+            /** Depth */
+            depth: number;
+            /** Edges */
+            edges: components["schemas"]["GraphEdge"][];
+            /**
+             * Next Hop Adds
+             * @description Nodes one more hop from the root would add
+             */
+            next_hop_adds: number;
+            /** Nodes */
+            nodes: components["schemas"]["GraphNode"][];
+            /** Root */
+            root: string;
+            /** Total Observations */
+            total_observations: number;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -2758,6 +2862,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Verification"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    relationship_graph_api_incidents__incident_code__graph_get: {
+        parameters: {
+            query: {
+                root: string;
+                depth?: number;
+                /** @description Nodes to open a hop */
+                expand?: string[] | null;
+                /** @description Only these Relationship types */
+                type?: string[] | null;
+                /** @description Window start */
+                since?: string | null;
+                /** @description Window end */
+                until?: string | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraphOut"];
                 };
             };
             /** @description Validation Error */
