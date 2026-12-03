@@ -104,3 +104,67 @@ def test_delete_relationship(cli: Cli) -> None:
     cli("m.arden", "relationships", "add", "INC-0001", "HO-001", "related-to", "HO-002")
     cli("m.arden", "relationships", "delete", "INC-0001", "RL-001")
     assert "RL-001" not in cli("m.arden", "relationships", "list", "INC-0001")
+
+
+def test_merge_preview_merge_list_and_unmerge(
+    cli: Cli, tmp_path_factory: pytest.TempPathFactory
+) -> None:
+    add(cli, "ip", "10.20.4.11")
+    add(cli, "ip", "10.20.4.12")
+    evidence = tmp_path_factory.mktemp("ev") / "a.log"
+    evidence.write_bytes(b"x\n")
+    cli(
+        "m.arden",
+        "evidence",
+        "add",
+        "INC-0001",
+        str(evidence),
+        "--title",
+        "Log",
+        "--collected-at",
+        "2026-11-29T01:12:00Z",
+    )
+    preview = cli(
+        "m.arden", "observations", "merge", "INC-0001", "IP-002", "--into", "IP-001", "--preview"
+    )
+    assert "address" in preview
+    assert "conflict" in preview
+
+    failed = cli.fails(
+        "m.arden",
+        "observations",
+        "merge",
+        "INC-0001",
+        "IP-002",
+        "--into",
+        "IP-001",
+        "--cite",
+        "EV-001",
+    )
+    assert "address" in failed
+
+    done = cli(
+        "m.arden",
+        "observations",
+        "merge",
+        "INC-0001",
+        "IP-002",
+        "--into",
+        "IP-001",
+        "--cite",
+        "EV-001",
+        "--keep",
+        "address=survivor",
+        "--locator",
+        "record 1",
+    )
+    assert "IP-002" in done
+    assert "IP-001" in done
+
+    listing = cli("m.arden", "observations", "merges", "INC-0001", "IP-001")
+    assert "IP-002" in listing
+    merge_id = json.loads(cli("m.arden", "--json", "observations", "merges", "INC-0001", "IP-001"))[
+        0
+    ]["id"]
+    assert "reversed" in cli("m.arden", "observations", "unmerge", "INC-0001", merge_id).lower()
+    assert "IP-002" in cli("m.arden", "observations", "list", "INC-0001")

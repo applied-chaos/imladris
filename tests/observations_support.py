@@ -19,3 +19,21 @@ HOST: dict[str, object] = {
     "os": "Windows Server 2019",
     "host_type": "virtual",
 }
+
+
+def link(
+    api: Api, incident: str, body: Mapping[str, object], user: str = "m.arden"
+) -> tuple[int, dict[str, Any]]:
+    response = api.as_(user).post(f"/api/incidents/{incident}/relationships", json=body)
+    return response.status_code, response.json()
+
+
+def evidence(api: Api, incident: str, content: bytes = b"line1\nline2\n") -> str:
+    response = api.as_("m.arden").post(
+        f"/api/incidents/{incident}/evidence",
+        data={"title": "Log", "type": "log_extract", "collected_at": "2026-11-29T01:12:00Z"},
+        files={"file": ("a.log", content)},
+    )
+    assert response.status_code == 201, response.text
+    code: str = response.json()["code"]
+    return code
