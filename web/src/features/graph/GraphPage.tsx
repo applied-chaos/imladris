@@ -7,7 +7,6 @@ import { kindLabel } from "../observations/format";
 import { type GraphEdge, type GraphQuery, useGraph } from "./api";
 import { GraphCanvas, SHAPE_DEFS } from "./GraphCanvas";
 import { type LayoutName, layout } from "./layout";
-import "../observations/observations.css";
 import "./graph.css";
 
 const DEPTHS = [1, 2, 3] as const;

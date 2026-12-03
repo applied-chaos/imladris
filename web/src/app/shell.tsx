@@ -6,6 +6,13 @@ import { useSession } from "./session";
 /** A notice shown at the top of every page's main column, e.g. that the Incident is read-only. */
 export const NoticeContext = createContext<ReactNode>(null);
 
+const ScopeContext = createContext("");
+
+/** Names the feature whose stylesheet applies to the pages below; Work puts it on the page root as `f-<name>`. */
+export function FeatureScope(props: { name: string; children: ReactNode }) {
+  return <ScopeContext value={`f-${props.name}`}>{props.children}</ScopeContext>;
+}
+
 export function Frame(props: {
   railLabel: string;
   rail: ReactNode;
@@ -55,9 +62,11 @@ export function Work(props: {
   mainClassName?: string;
 }) {
   const notice = useContext(NoticeContext);
+  const scope = useContext(ScopeContext);
+  const classes = ["work", props.aside ? "work--aside" : "", scope].filter(Boolean).join(" ");
   return (
     <>
-      <div className={props.aside ? "work work--aside" : "work"}>
+      <div className={classes}>
         <main className={props.mainClassName ? `main ${props.mainClassName}` : "main"}>
           {notice}
           {props.children}

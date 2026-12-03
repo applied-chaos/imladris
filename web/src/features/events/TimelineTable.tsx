@@ -19,10 +19,10 @@ function names(refs: { name: string }[]) {
   return refs.map((r) => r.name).join(", ");
 }
 
-function Dash(props: { title: string }) {
+function None(props: { title: string }) {
   return (
-    <span className="muted" title={props.title}>
-      —
+    <span className="none muted" title={props.title}>
+      <span className="sr">none</span>
     </span>
   );
 }
@@ -64,7 +64,11 @@ function Cell(props: { column: string; event: EventOut }) {
     case "description":
       return <td>{e.description}</td>;
     case "host":
-      return <td className="host">{e.hosts.length ? names(e.hosts) : "—"}</td>;
+      return (
+        <td className="host">
+          {e.hosts.length ? names(e.hosts) : <None title="No Host recorded" />}
+        </td>
+      );
     case "user_account":
       return e.user_accounts.length ? (
         <td className="acct" title={e.user_accounts.map((a) => `${a.code} ${a.name}`).join(", ")}>
@@ -72,19 +76,19 @@ function Cell(props: { column: string; event: EventOut }) {
         </td>
       ) : (
         <td>
-          <Dash title="No User Account recorded" />
+          <None title="No User Account recorded" />
         </td>
       );
     case "threat_actor":
       return (
         <td>
-          {e.threat_actors.length ? e.threat_actors.join(", ") : <Dash title="None linked" />}
+          {e.threat_actors.length ? e.threat_actors.join(", ") : <None title="None linked" />}
         </td>
       );
     case "attack_pattern":
       return (
         <td className="mono">
-          {e.attack_patterns.length ? e.attack_patterns.join(", ") : <Dash title="None linked" />}
+          {e.attack_patterns.length ? e.attack_patterns.join(", ") : <None title="None linked" />}
         </td>
       );
     case "author":
@@ -133,7 +137,7 @@ function Cell(props: { column: string; event: EventOut }) {
         </td>
       );
     case "import":
-      return <td className="code">{e.import_code ?? "—"}</td>;
+      return <td className="code">{e.import_code ?? <None title="Not imported" />}</td>;
     default:
       return <td />;
   }

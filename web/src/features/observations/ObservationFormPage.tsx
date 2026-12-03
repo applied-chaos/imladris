@@ -21,7 +21,6 @@ import {
   RelationshipFields,
   toRelationshipIn,
 } from "./RelationshipFields";
-import "../evidence/evidence.css";
 import "./observations.css";
 
 function build(kind: Kind, f: Fields): ObservationBody {

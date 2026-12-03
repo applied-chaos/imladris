@@ -25,7 +25,6 @@ import { type Fields, KindFields } from "./KindFields";
 import { LocalGraph } from "./LocalGraph";
 import { RelationshipFields, toRelationshipIn } from "./RelationshipFields";
 import { AddVerdictAside, VerdictList } from "./VerdictPanel";
-import "../evidence/evidence.css";
 import "./observations.css";
 
 type Tab = "relationships" | "citations" | "history";

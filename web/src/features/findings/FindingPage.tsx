@@ -33,7 +33,6 @@ import {
 } from "./format";
 import { AuthorMark, ConfidenceBadge, ReviewMark, StanceMark, SupportMark } from "./marks";
 import { SupportChain } from "./SupportChain";
-import "../evidence/evidence.css";
 import "./findings.css";
 
 type Tab = "citations" | "cited-by" | "history";

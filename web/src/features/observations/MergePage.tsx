@@ -98,7 +98,7 @@ function Steps(props: { step: Step; merged: boolean }) {
   ];
   return (
     <nav aria-label="Merge steps">
-      <ol className="steps">
+      <ol className="stepper">
         {items.map((s) => {
           const done = props.merged || s.n < props.step;
           const current = !props.merged && s.n === props.step;
