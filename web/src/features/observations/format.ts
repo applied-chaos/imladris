@@ -11,6 +11,10 @@ export const KINDS: { kind: Kind; label: string; prefix: string }[] = [
   { kind: "network", label: "Network", prefix: "NW" },
   { kind: "service", label: "Service", prefix: "SV" },
   { kind: "file", label: "File", prefix: "FI" },
+  { kind: "user_account", label: "User Account", prefix: "UA" },
+  { kind: "identity", label: "Identity", prefix: "ID" },
+  { kind: "threat_actor", label: "Threat Actor", prefix: "TA" },
+  { kind: "exposure", label: "Exposure", prefix: "EX" },
 ];
 
 export const kindLabel = (kind: Kind) => KINDS.find((k) => k.kind === kind)?.label ?? kind;
@@ -75,11 +79,35 @@ export function neighbours(detail: Schemas["ObservationDetail"]): Neighbour[] {
   ];
 }
 
+export const THREAT_ACTOR_TYPES = [
+  "activist",
+  "competitor",
+  "crime-syndicate",
+  "criminal",
+  "hacker",
+  "insider-accidental",
+  "insider-disgruntled",
+  "nation-state",
+  "sensationalist",
+  "spy",
+  "terrorist",
+  "unknown",
+];
+export const IDENTITY_CLASSES = [
+  "individual",
+  "group",
+  "system",
+  "organization",
+  "class",
+  "unspecified",
+];
+export const EXPOSURE_STATUSES = ["suspected", "confirmed", "exploited", "remediated"] as const;
+
 export function attributeRows(
   kind: Kind,
-  a: Record<string, string | number | null>,
+  a: Record<string, string | number | string[] | null>,
 ): [string, string][] {
-  const table: Record<Kind, [string, string | number | null | undefined][]> = {
+  const table: Record<Kind, [string, string | number | string[] | null | undefined][]> = {
     host: [
       ["Name", a.name],
       ["Operating system", a.os],
@@ -106,8 +134,29 @@ export function attributeRows(
       ["Size (bytes)", a.size_bytes],
       ["Host", a.host],
     ],
+    user_account: [
+      ["Account type", a.account_type],
+      ["Login", a.login],
+    ],
+    identity: [
+      ["Name", a.name],
+      ["Identity class", a.identity_class],
+    ],
+    threat_actor: [
+      ["Name", a.name],
+      ["Threat actor types", a.threat_actor_types],
+    ],
+    exposure: [
+      ["Affected", a.target],
+      ["Vulnerability", a.vulnerability],
+      ["Described weakness", a.weakness],
+      ["Status", a.status],
+      ["Confidence", a.confidence],
+    ],
   };
   return table[kind].flatMap(([k, v]) =>
-    v === null || v === undefined || v === "" ? [] : [[k, String(v)]],
+    v === null || v === undefined || v === "" || (Array.isArray(v) && v.length === 0)
+      ? []
+      : [[k, Array.isArray(v) ? v.join(", ") : String(v)]],
   );
 }

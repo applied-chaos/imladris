@@ -1,28 +1,9 @@
 from typing import Any
 
 import pytest
+from merge_support import merge
 from observations_support import HOST, create, evidence, link
 from support import Api
-
-
-def merge(
-    api: Api,
-    incident: str,
-    absorbed: str,
-    into: str,
-    *,
-    resolutions: dict[str, str] | None = None,
-    citations: list[dict[str, Any]] | None = None,
-    user: str = "m.arden",
-) -> Any:
-    return api.as_(user).post(
-        f"/api/incidents/{incident}/observations/{absorbed}/merge",
-        json={
-            "into": into,
-            "resolutions": resolutions or {},
-            "citations": citations if citations is not None else [{"evidence": "EV-001"}],
-        },
-    )
 
 
 @pytest.fixture
@@ -160,7 +141,7 @@ def test_preview_lists_fields_and_what_moves(api: Api, world: str) -> None:
         "state": "conflict",
     }
     moves = {m["name"]: m["count"] for m in preview["moves"]}
-    assert moves == {"relationships": 2, "citations": 1, "events": 0}
+    assert moves == {"relationships": 2, "verdicts": 0, "citations": 1, "events": 0}
 
 
 @pytest.mark.parametrize(

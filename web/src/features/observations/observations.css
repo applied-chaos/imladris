@@ -69,6 +69,12 @@
 .aside .g .g-el {
   stroke: var(--panel);
 }
+.cols > * {
+  min-width: 0;
+}
+.cols .attrs dd {
+  overflow-wrap: anywhere;
+}
 .cols {
   display: grid;
   grid-template-columns: 1.25fr 1fr 1fr;

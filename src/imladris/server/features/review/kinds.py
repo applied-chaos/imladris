@@ -11,8 +11,10 @@ from sqlalchemy.orm import Session
 from imladris.server.features.events.models import Event
 from imladris.server.features.findings.models import Finding
 from imladris.server.features.incidents.models import Incident
-from imladris.server.features.observations.models import Relationship
+from imladris.server.features.observations.models import Observation, Relationship
+from imladris.server.features.reference_data.models import ReferenceItem, ReferenceLink
 from imladris.server.features.review.models import ReviewKind
+from imladris.server.features.verdicts.models import Verdict
 
 
 @dataclass(frozen=True)
@@ -42,9 +44,10 @@ def register_claim_kind(claim_kind: ClaimKind) -> None:
     CLAIM_KINDS[claim_kind.kind] = claim_kind
 
 
-def kind_for_code(code: str) -> ClaimKind | None:
+def kinds_for_code(code: str) -> list[ClaimKind]:
+    """Relationships and Reference Data links share the RL prefix, so a code can match two."""
     prefix = code.partition("-")[0]
-    return next((k for k in CLAIM_KINDS.values() if k.prefix == prefix), None)
+    return [k for k in CLAIM_KINDS.values() if k.prefix == prefix]
 
 
 def _findings(session: Session, incident: Incident, code: str | None) -> list[Claim]:
@@ -96,3 +99,55 @@ register_claim_kind(
     ClaimKind(ReviewKind.RELATIONSHIP, "Relationship", "RL", Relationship, _relationships)
 )
 register_claim_kind(ClaimKind(ReviewKind.EVENT, "Event", "EVT", Event, _events))
+
+
+def _verdicts(session: Session, incident: Incident, code: str | None) -> list[Claim]:
+    query = (
+        sa.select(Verdict, Observation.name)
+        .join(Observation, Observation.id == Verdict.observation_id)
+        .where(Verdict.incident_id == incident.id, Verdict.deleted_at.is_(None))
+    )
+    if code:
+        query = query.where(Verdict.code == code)
+    return [
+        Claim(
+            ReviewKind.VERDICT,
+            v.id,
+            v.code,
+            f"{name} is {v.verdict}",
+            v.confidence,
+            v.created_by,
+            v.created_at,
+        )
+        for v, name in session.execute(query)
+    ]
+
+
+def _reference_links(session: Session, incident: Incident, code: str | None) -> list[Claim]:
+    query = (
+        sa.select(ReferenceLink, ReferenceItem.name)
+        .join(ReferenceItem, ReferenceItem.id == ReferenceLink.reference_id)
+        .where(ReferenceLink.incident_id == incident.id, ReferenceLink.deleted_at.is_(None))
+    )
+    if code:
+        query = query.where(ReferenceLink.code == code)
+    return [
+        Claim(
+            ReviewKind.REFERENCE_LINK,
+            x.id,
+            x.code,
+            f"{x.type} {name}",
+            x.confidence,
+            x.created_by,
+            x.created_at,
+        )
+        for x, name in session.execute(query)
+    ]
+
+
+register_claim_kind(ClaimKind(ReviewKind.VERDICT, "Verdict", "VD", Verdict, _verdicts))
+register_claim_kind(
+    ClaimKind(
+        ReviewKind.REFERENCE_LINK, "Link to Reference Data", "RL", ReferenceLink, _reference_links
+    )
+)

@@ -11,9 +11,50 @@ const GRAPH: Schemas["GraphOut"] = {
   next_hop_adds: 6,
   available_types: ["assigned-to", "communicates-with"],
   nodes: [
-    { code: "HO-003", kind: "host", name: "fs-fin-01", depth: 0, hidden_neighbours: 0 },
-    { code: "IP-012", kind: "ip_address", name: "185.220.101.47", depth: 1, hidden_neighbours: 0 },
-    { code: "IP-014", kind: "ip_address", name: "10.20.4.11", depth: 1, hidden_neighbours: 3 },
+    {
+      code: "HO-003",
+      kind: "host",
+      name: "fs-fin-01",
+      depth: 0,
+      hidden_neighbours: 0,
+      verdicts: [],
+    },
+    {
+      code: "IP-012",
+      kind: "ip_address",
+      name: "185.220.101.47",
+      depth: 1,
+      hidden_neighbours: 0,
+      verdicts: [
+        {
+          code: "VD-001",
+          verdict: "malicious",
+          review_state: "accepted",
+          confidence: 85,
+          confidence_label: "high",
+          created_by: "m.arden",
+          created_by_agent: false,
+        },
+      ],
+    },
+    {
+      code: "IP-014",
+      kind: "ip_address",
+      name: "10.20.4.11",
+      depth: 1,
+      hidden_neighbours: 3,
+      verdicts: [
+        {
+          code: "VD-006",
+          verdict: "suspicious",
+          review_state: "proposed",
+          confidence: null,
+          confidence_label: null,
+          created_by: "agent:triage-bot",
+          created_by_agent: true,
+        },
+      ],
+    },
   ],
   edges: [
     {
@@ -88,6 +129,26 @@ describe("SCR-GRAPH", () => {
     expect(screen.getByText(/3 of 88 Observations · 2 Relationships/)).toBeInTheDocument();
     expect(screen.getByText(/3 nodes · 3 hops adds 6/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "2 hops" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("marks nodes with Verdicts and lists them, and the toggle hides both", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await screen.findByRole("button", { name: "HO-003 fs-fin-01" });
+    const toggle = screen.getByRole("button", { name: "Show Verdicts" });
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("verdict-mark-IP-012")).toHaveClass("bad");
+    expect(screen.getByTestId("verdict-mark-IP-014")).toHaveClass("proposed");
+    expect(screen.queryByTestId("verdict-mark-HO-003")).toBeNull();
+    const panel = screen.getByRole("heading", { name: "Verdicts in view" }).closest("section");
+    expect(panel).not.toBeNull();
+    expect(within(panel as HTMLElement).getByText("malicious")).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByText("proposed")).toBeInTheDocument();
+    expect(within(panel as HTMLElement).getByText("agent:triage-bot")).toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByTestId("verdict-mark-IP-012")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Verdicts in view" })).toBeNull();
   });
 
   it("asks for another depth when a hop chip is chosen", async () => {
@@ -196,7 +257,7 @@ describe("SCR-GRAPH", () => {
       await screen.findByRole("button", { name: "RL-038 HO-003 communicates-with IP-012" }),
     );
     expect(await screen.findByText("not counted until accepted")).toBeInTheDocument();
-    expect(screen.getByText("agent:triage-bot")).toBeInTheDocument();
+    expect(screen.getAllByText("agent:triage-bot").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Review RL-038" })).toHaveAttribute(
       "href",
       "/incidents/INC-0031/review",

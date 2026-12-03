@@ -156,6 +156,21 @@
         "title": "Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post",
         "type": "object"
       },
+      "Body_import_bundle_api_reference_data_import_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_bundle_api_reference_data_import_post",
+        "type": "object"
+      },
       "Body_upload_evidence_api_incidents__incident_code__evidence_post": {
         "properties": {
           "collected_at": {
@@ -342,6 +357,12 @@
             "title": "Locator",
             "type": "string"
           },
+          "restricted": {
+            "default": false,
+            "description": "Restricted Evidence the caller is not named on; details are blank",
+            "title": "Restricted",
+            "type": "boolean"
+          },
           "stance": {
             "$ref": "#/components/schemas/Stance"
           }
@@ -357,6 +378,37 @@
           "cited_at"
         ],
         "title": "CitationOut",
+        "type": "object"
+      },
+      "CiteIn": {
+        "properties": {
+          "claim": {
+            "description": "Code of the claim that cites this Evidence",
+            "pattern": "^[A-Z]{2,3}-\\d+$",
+            "title": "Claim",
+            "type": "string"
+          },
+          "excerpt": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "locator": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Locator",
+            "type": "string"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance",
+            "default": "supports"
+          }
+        },
+        "required": [
+          "claim"
+        ],
+        "title": "CiteIn",
         "type": "object"
       },
       "CitedBy": {
@@ -381,6 +433,52 @@
         "title": "CitedBy",
         "type": "object"
       },
+      "CitedByOut": {
+        "properties": {
+          "citation_id": {
+            "title": "Citation Id",
+            "type": "string"
+          },
+          "cited_by": {
+            "title": "Cited By",
+            "type": "string"
+          },
+          "claim": {
+            "description": "Code of the claim: FD-007, RL-033, VD-002, EX-001",
+            "title": "Claim",
+            "type": "string"
+          },
+          "claim_type": {
+            "$ref": "#/components/schemas/ClaimType"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "citation_id",
+          "claim_type",
+          "claim",
+          "summary",
+          "stance",
+          "locator",
+          "review_state",
+          "cited_by"
+        ],
+        "title": "CitedByOut",
+        "type": "object"
+      },
       "ClaimCitation": {
         "properties": {
           "code": {
@@ -396,7 +494,9 @@
               "evidence",
               "relationship",
               "finding",
-              "event"
+              "event",
+              "verdict",
+              "reference_link"
             ],
             "title": "Kind",
             "type": "string"
@@ -634,6 +734,20 @@
         ],
         "title": "ClaimOut",
         "type": "object"
+      },
+      "ClaimType": {
+        "description": "Kinds of record that can cite Evidence; later features add members and widen the CHECK.",
+        "enum": [
+          "relationship",
+          "event",
+          "clock_skew",
+          "finding",
+          "observation",
+          "verdict",
+          "reference_link"
+        ],
+        "title": "ClaimType",
+        "type": "string"
       },
       "ClientConfig": {
         "properties": {
@@ -1511,6 +1625,11 @@
       "EvidenceOut": {
         "description": "An item as seen by someone who may see its content.",
         "properties": {
+          "cited_by": {
+            "description": "Live Citations of this item by claims in the Incident",
+            "title": "Cited By",
+            "type": "integer"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -1665,6 +1784,7 @@
           "redacted_from",
           "redacted_copies",
           "custody_entries",
+          "cited_by",
           "restricted",
           "named_members"
         ],
@@ -1884,6 +2004,108 @@
         "title": "ExportOut",
         "type": "object"
       },
+      "ExposureAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "STIX 0-100",
+            "title": "Confidence"
+          },
+          "kind": {
+            "const": "exposure",
+            "default": "exposure",
+            "title": "Kind",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExposureStatus",
+            "default": "suspected"
+          },
+          "target": {
+            "description": "Code of the Host or Service that is affected",
+            "pattern": "^[A-Z]{2}-\\d+$",
+            "title": "Target",
+            "type": "string"
+          },
+          "vulnerability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "CVE id of a Vulnerability in Reference Data",
+            "title": "Vulnerability"
+          },
+          "weakness": {
+            "default": "",
+            "description": "A weakness described in the Analyst's own words, instead of a Vulnerability",
+            "maxLength": 5000,
+            "title": "Weakness",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target"
+        ],
+        "title": "ExposureAttrs",
+        "type": "object"
+      },
+      "ExposureStatus": {
+        "enum": [
+          "suspected",
+          "confirmed",
+          "exploited",
+          "remediated"
+        ],
+        "title": "ExposureStatus",
+        "type": "string"
+      },
+      "ExternalReference": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Description",
+            "type": "string"
+          },
+          "external_id": {
+            "default": "",
+            "maxLength": 255,
+            "title": "External Id",
+            "type": "string"
+          },
+          "source": {
+            "maxLength": 255,
+            "title": "Source",
+            "type": "string"
+          },
+          "url": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "ExternalReference",
+        "type": "object"
+      },
       "FieldState": {
         "enum": [
           "identical",
@@ -2045,7 +2267,9 @@
               "evidence",
               "relationship",
               "finding",
-              "event"
+              "event",
+              "verdict",
+              "reference_link"
             ],
             "title": "Kind",
             "type": "string"
@@ -2638,6 +2862,15 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "verdicts": {
+            "default": [],
+            "description": "Live Verdicts on the Observation",
+            "items": {
+              "$ref": "#/components/schemas/GraphVerdict"
+            },
+            "title": "Verdicts",
+            "type": "array"
           }
         },
         "required": [
@@ -2704,6 +2937,60 @@
         "title": "GraphOut",
         "type": "object"
       },
+      "GraphVerdict": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "created_by_agent": {
+            "title": "Created By Agent",
+            "type": "boolean"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/VerdictValue"
+          }
+        },
+        "required": [
+          "code",
+          "verdict",
+          "review_state",
+          "confidence",
+          "confidence_label",
+          "created_by",
+          "created_by_agent"
+        ],
+        "title": "GraphVerdict",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2744,6 +3031,30 @@
           "entity"
         ],
         "title": "HistoryEntry",
+        "type": "object"
+      },
+      "HistoryOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "text"
+        ],
+        "title": "HistoryOut",
         "type": "object"
       },
       "HostAttrs": {
@@ -2819,6 +3130,71 @@
         "title": "HostType",
         "type": "string"
       },
+      "IdentityAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "identity_class": {
+            "$ref": "#/components/schemas/IdentityClass",
+            "default": "unspecified"
+          },
+          "kind": {
+            "const": "identity",
+            "default": "identity",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "IdentityAttrs",
+        "type": "object"
+      },
+      "IdentityClass": {
+        "enum": [
+          "individual",
+          "group",
+          "system",
+          "organization",
+          "class",
+          "unspecified"
+        ],
+        "title": "IdentityClass",
+        "type": "string"
+      },
+      "ImportOut": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "skipped": {
+            "description": "Objects ignored: revoked, deprecated or of another type",
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "counts",
+          "skipped"
+        ],
+        "title": "ImportOut",
+        "type": "object"
+      },
       "IncidentCreate": {
         "properties": {
           "members": {
@@ -2846,6 +3222,71 @@
           "title"
         ],
         "title": "IncidentCreate",
+        "type": "object"
+      },
+      "IncidentLinkOut": {
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "incident": {
+            "title": "Incident",
+            "type": "string"
+          },
+          "link": {
+            "pattern": "^RL-\\d+$",
+            "title": "Link",
+            "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/LinkType"
+          }
+        },
+        "required": [
+          "incident",
+          "link",
+          "type",
+          "source",
+          "source_name",
+          "review_state",
+          "created_by",
+          "confidence",
+          "confidence_label"
+        ],
+        "title": "IncidentLinkOut",
         "type": "object"
       },
       "IncidentOut": {
@@ -3028,9 +3469,169 @@
           "domain_name",
           "network",
           "service",
-          "file"
+          "file",
+          "user_account",
+          "identity",
+          "threat_actor",
+          "exposure"
         ],
         "title": "Kind",
+        "type": "string"
+      },
+      "LinkIn": {
+        "properties": {
+          "citations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CitationIn"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "STIX 0-100",
+            "title": "Confidence"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 5000,
+            "title": "Description",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "pattern": "^REF-(TA|IS|AP|VU)-\\d+$",
+                "type": "string"
+              },
+              {
+                "pattern": "^T\\d{4}(\\.\\d{3})?$",
+                "type": "string"
+              }
+            ],
+            "description": "REF- code or ATT&CK id",
+            "title": "Reference"
+          },
+          "source": {
+            "description": "Code of the Observation, Finding or Event",
+            "pattern": "^[A-Z]{2,3}-\\d+$",
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/LinkType"
+          }
+        },
+        "required": [
+          "type",
+          "source",
+          "reference"
+        ],
+        "title": "LinkIn",
+        "type": "object"
+      },
+      "LinkOut": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/ReferenceRelated"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_type": {
+            "$ref": "#/components/schemas/SourceType"
+          },
+          "type": {
+            "$ref": "#/components/schemas/LinkType"
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "source_type",
+          "source",
+          "source_name",
+          "reference",
+          "confidence",
+          "confidence_label",
+          "description",
+          "review_state",
+          "created_by",
+          "created_at",
+          "citations"
+        ],
+        "title": "LinkOut",
+        "type": "object"
+      },
+      "LinkType": {
+        "enum": [
+          "uses",
+          "attributed-to"
+        ],
+        "title": "LinkType",
         "type": "string"
       },
       "ManifestEntryOut": {
@@ -3126,6 +3727,12 @@
                 "type": "integer"
               },
               {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -3145,6 +3752,12 @@
               },
               {
                 "type": "integer"
+              },
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
               },
               {
                 "type": "null"
@@ -3398,12 +4011,26 @@
                   "type": "integer"
                 },
                 {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
                   "type": "null"
                 }
               ]
             },
             "title": "Attributes",
             "type": "object"
+          },
+          "citations": {
+            "description": "Evidence cited for the Observation itself",
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
           },
           "code": {
             "title": "Code",
@@ -3471,7 +4098,8 @@
           "updated_at",
           "relationships",
           "outgoing",
-          "incoming"
+          "incoming",
+          "citations"
         ],
         "title": "ObservationDetail",
         "type": "object"
@@ -3486,6 +4114,12 @@
                 },
                 {
                   "type": "integer"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
                 },
                 {
                   "type": "null"
@@ -3554,6 +4188,17 @@
         "additionalProperties": false,
         "description": "Fields to change; any field the Observation's kind does not have is rejected.",
         "properties": {
+          "account_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Type"
+          },
           "address": {
             "anyOf": [
               {
@@ -3575,6 +4220,17 @@
               }
             ],
             "title": "Cidr"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
           },
           "first_seen": {
             "anyOf": [
@@ -3610,6 +4266,16 @@
               }
             ]
           },
+          "identity_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IdentityClass"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "last_seen": {
             "anyOf": [
               {
@@ -3621,6 +4287,17 @@
               }
             ],
             "title": "Last Seen"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login"
           },
           "md5": {
             "anyOf": [
@@ -3731,6 +4408,42 @@
             ],
             "title": "Size Bytes"
           },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExposureStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}-\\d+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "threat_actor_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ThreatActorType"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threat Actor Types"
+          },
           "version": {
             "anyOf": [
               {
@@ -3741,6 +4454,28 @@
               }
             ],
             "title": "Version"
+          },
+          "vulnerability": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vulnerability"
+          },
+          "weakness": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weakness"
           }
         },
         "title": "ObservationPatch",
@@ -3902,6 +4637,153 @@
         "title": "Problem",
         "type": "string"
       },
+      "ProposalAction": {
+        "enum": [
+          "create",
+          "edit"
+        ],
+        "title": "ProposalAction",
+        "type": "string"
+      },
+      "ProposalIn": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ProposalAction"
+          },
+          "create": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferenceIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "edit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferencePatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "pattern": "^REF-(TA|IS|AP|VU)-\\d+$",
+                "type": "string"
+              },
+              {
+                "pattern": "^T\\d{4}(\\.\\d{3})?$",
+                "type": "string"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Item to change; required for an edit",
+            "title": "Reference"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "ProposalIn",
+        "type": "object"
+      },
+      "ProposalOut": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ProposalAction"
+          },
+          "change": {
+            "additionalProperties": true,
+            "title": "Change",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RefKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "proposed_at": {
+            "format": "date-time",
+            "title": "Proposed At",
+            "type": "string"
+          },
+          "proposed_by": {
+            "title": "Proposed By",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the item being changed or, once accepted, added",
+            "title": "Reference"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          },
+          "state": {
+            "$ref": "#/components/schemas/ProposalState"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "state",
+          "kind",
+          "name",
+          "reference",
+          "change",
+          "proposed_by",
+          "proposed_at",
+          "reviewed_by",
+          "reason"
+        ],
+        "title": "ProposalOut",
+        "type": "object"
+      },
+      "ProposalState": {
+        "enum": [
+          "proposed",
+          "accepted",
+          "rejected"
+        ],
+        "title": "ProposalState",
+        "type": "string"
+      },
       "ProposedMove": {
         "properties": {
           "author": {
@@ -4052,6 +4934,498 @@
         "title": "QueueOut",
         "type": "object"
       },
+      "RefAttributes": {
+        "additionalProperties": false,
+        "description": "Per-kind facts; a field that does not apply to the item's kind is rejected.",
+        "properties": {
+          "aliases": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aliases"
+          },
+          "cvss_score": {
+            "anyOf": [
+              {
+                "maximum": 10.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cvss Score"
+          },
+          "external_references": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ExternalReference"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External References"
+          },
+          "motivation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivation"
+          },
+          "platforms": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Platforms"
+          },
+          "products": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Products"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published"
+          },
+          "tactics": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tactics"
+          },
+          "threat_actor_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threat Actor Types"
+          }
+        },
+        "title": "RefAttributes",
+        "type": "object"
+      },
+      "RefKind": {
+        "enum": [
+          "threat_actor",
+          "intrusion_set",
+          "attack_pattern",
+          "vulnerability"
+        ],
+        "title": "RefKind",
+        "type": "string"
+      },
+      "ReferenceDetail": {
+        "properties": {
+          "attack_patterns": {
+            "description": "Attack Patterns this item `uses`",
+            "title": "Attack Patterns",
+            "type": "integer"
+          },
+          "attributed_to": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceRelated"
+            },
+            "title": "Attributed To",
+            "type": "array"
+          },
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "hidden_incidents": {
+            "description": "Incidents the caller cannot open; a count only",
+            "title": "Hidden Incidents",
+            "type": "integer"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryOut"
+            },
+            "title": "History",
+            "type": "array"
+          },
+          "incidents": {
+            "description": "Incidents the caller can open that link to this item",
+            "title": "Incidents",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RefKind"
+          },
+          "linked_in": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentLinkOut"
+            },
+            "title": "Linked In",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "used_by": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceRelated"
+            },
+            "title": "Used By",
+            "type": "array"
+          },
+          "uses": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceRelated"
+            },
+            "title": "Uses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "external_id",
+          "description",
+          "attributes",
+          "updated_at",
+          "created_by",
+          "attack_patterns",
+          "incidents",
+          "uses",
+          "used_by",
+          "attributed_to",
+          "linked_in",
+          "hidden_incidents",
+          "history"
+        ],
+        "title": "ReferenceDetail",
+        "type": "object"
+      },
+      "ReferenceIn": {
+        "properties": {
+          "attributes": {
+            "$ref": "#/components/schemas/RefAttributes",
+            "default": {}
+          },
+          "description": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description",
+            "type": "string"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "ATT&CK id (T1110.003) or CVE id; required for those kinds",
+            "title": "External Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RefKind"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "title": "ReferenceIn",
+        "type": "object"
+      },
+      "ReferenceList": {
+        "properties": {
+          "can_edit": {
+            "description": "Leads and Admins change Reference Data directly",
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "can_propose": {
+            "description": "Analysts propose changes for review",
+            "title": "Can Propose",
+            "type": "boolean"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/RefKind"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "last_sync": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SyncOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "can_edit",
+          "can_propose",
+          "items",
+          "total",
+          "counts",
+          "last_sync"
+        ],
+        "title": "ReferenceList",
+        "type": "object"
+      },
+      "ReferenceOut": {
+        "properties": {
+          "attack_patterns": {
+            "description": "Attack Patterns this item `uses`",
+            "title": "Attack Patterns",
+            "type": "integer"
+          },
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "incidents": {
+            "description": "Incidents the caller can open that link to this item",
+            "title": "Incidents",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RefKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "external_id",
+          "description",
+          "attributes",
+          "updated_at",
+          "created_by",
+          "attack_patterns",
+          "incidents"
+        ],
+        "title": "ReferenceOut",
+        "type": "object"
+      },
+      "ReferencePatch": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefAttributes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Fields given replace the stored values; others are kept"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "ReferencePatch",
+        "type": "object"
+      },
+      "ReferenceRelated": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "external_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "External Id"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/RefKind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "external_id"
+        ],
+        "title": "ReferenceRelated",
+        "type": "object"
+      },
       "Refutation": {
         "properties": {
           "code": {
@@ -4063,7 +5437,9 @@
               "evidence",
               "relationship",
               "finding",
-              "event"
+              "event",
+              "verdict",
+              "reference_link"
             ],
             "title": "Kind",
             "type": "string"
@@ -4079,6 +5455,50 @@
           "label"
         ],
         "title": "Refutation",
+        "type": "object"
+      },
+      "RejectIn": {
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RejectIn",
+        "type": "object"
+      },
+      "RelatedIn": {
+        "properties": {
+          "target": {
+            "anyOf": [
+              {
+                "pattern": "^REF-(TA|IS|AP|VU)-\\d+$",
+                "type": "string"
+              },
+              {
+                "pattern": "^T\\d{4}(\\.\\d{3})?$",
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Target"
+          },
+          "type": {
+            "$ref": "#/components/schemas/LinkType"
+          }
+        },
+        "required": [
+          "type",
+          "target"
+        ],
+        "title": "RelatedIn",
         "type": "object"
       },
       "RelationshipIn": {
@@ -4378,6 +5798,11 @@
       "RestrictedEvidenceOut": {
         "description": "A Restricted item as seen by a member who is not named: it exists, and its hash.",
         "properties": {
+          "cited_by": {
+            "description": "Live Citations of this item by claims in the Incident",
+            "title": "Cited By",
+            "type": "integer"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -4473,6 +5898,7 @@
           "redacted_from",
           "redacted_copies",
           "custody_entries",
+          "cited_by",
           "leads",
           "named_members"
         ],
@@ -4611,7 +6037,9 @@
         "enum": [
           "finding",
           "relationship",
-          "event"
+          "event",
+          "verdict",
+          "reference_link"
         ],
         "title": "ReviewKind",
         "type": "string"
@@ -4843,6 +6271,15 @@
         "title": "SkewOut",
         "type": "object"
       },
+      "SourceType": {
+        "enum": [
+          "observation",
+          "finding",
+          "event"
+        ],
+        "title": "SourceType",
+        "type": "string"
+      },
       "Stance": {
         "enum": [
           "supports",
@@ -4998,7 +6435,9 @@
               "evidence",
               "relationship",
               "finding",
-              "event"
+              "event",
+              "verdict",
+              "reference_link"
             ],
             "title": "Kind",
             "type": "string"
@@ -5098,6 +6537,81 @@
           "refuted"
         ],
         "title": "SupportState",
+        "type": "string"
+      },
+      "SyncOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "at",
+          "counts"
+        ],
+        "title": "SyncOut",
+        "type": "object"
+      },
+      "ThreatActorAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "const": "threat_actor",
+            "default": "threat_actor",
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "threat_actor_types": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ThreatActorType"
+            },
+            "title": "Threat Actor Types",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ThreatActorAttrs",
+        "type": "object"
+      },
+      "ThreatActorType": {
+        "enum": [
+          "activist",
+          "competitor",
+          "crime-syndicate",
+          "criminal",
+          "hacker",
+          "insider-accidental",
+          "insider-disgruntled",
+          "nation-state",
+          "sensationalist",
+          "spy",
+          "terrorist",
+          "unknown"
+        ],
+        "title": "ThreatActorType",
         "type": "string"
       },
       "TimelineFilter": {
@@ -5533,6 +7047,36 @@
         "title": "TombstoneOut",
         "type": "object"
       },
+      "UserAccountAttrs": {
+        "additionalProperties": false,
+        "properties": {
+          "account_type": {
+            "description": "STIX account-type-ov value, for example windows-domain, unix, ssh",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Account Type",
+            "type": "string"
+          },
+          "kind": {
+            "const": "user_account",
+            "default": "user_account",
+            "title": "Kind",
+            "type": "string"
+          },
+          "login": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Login",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_type",
+          "login"
+        ],
+        "title": "UserAccountAttrs",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -5572,6 +7116,130 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "VerdictIn": {
+        "properties": {
+          "citations": {
+            "description": "Evidence; at least one must support the Verdict",
+            "items": {
+              "$ref": "#/components/schemas/CitationIn"
+            },
+            "minItems": 1,
+            "title": "Citations",
+            "type": "array"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "STIX 0-100",
+            "title": "Confidence"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/VerdictValue"
+          }
+        },
+        "required": [
+          "verdict",
+          "citations"
+        ],
+        "title": "VerdictIn",
+        "type": "object"
+      },
+      "VerdictOut": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitationOut"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "created_by_agent": {
+            "title": "Created By Agent",
+            "type": "boolean"
+          },
+          "observation": {
+            "title": "Observation",
+            "type": "string"
+          },
+          "observation_name": {
+            "title": "Observation Name",
+            "type": "string"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState"
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/VerdictValue"
+          }
+        },
+        "required": [
+          "code",
+          "observation",
+          "observation_name",
+          "verdict",
+          "confidence",
+          "confidence_label",
+          "review_state",
+          "created_by",
+          "created_by_agent",
+          "created_at",
+          "citations"
+        ],
+        "title": "VerdictOut",
+        "type": "object"
+      },
+      "VerdictValue": {
+        "enum": [
+          "malicious",
+          "suspicious",
+          "benign",
+          "unknown"
+        ],
+        "title": "VerdictValue",
+        "type": "string"
       },
       "Verification": {
         "properties": {
@@ -6893,6 +8561,138 @@
         "summary": "Get Evidence",
         "tags": [
           "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/cite": {
+      "post": {
+        "description": "Cite this item for an existing claim: a Relationship, Finding, Verdict, Observation or\nReference Data link, by its code.",
+        "operationId": "cite_api_incidents__incident_code__evidence__evidence_code__cite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CiteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitedByOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cite",
+        "tags": [
+          "citations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/cited-by": {
+      "get": {
+        "description": "The claims in this Incident that cite the item, with Stance, locator and Review State.\nRestricted Evidence: only named members (the list pages show a count).",
+        "operationId": "cited_by_api_incidents__incident_code__evidence__evidence_code__cited_by_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CitedByOut"
+                  },
+                  "title": "Response Cited By Api Incidents  Incident Code  Evidence  Evidence Code  Cited By Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cited By",
+        "tags": [
+          "citations"
         ]
       }
     },
@@ -8599,7 +10399,7 @@
         ]
       },
       "post": {
-        "description": "Record a Host, IP Address, Domain Name, Network, Service or File seen in this Incident.",
+        "description": "Record something seen in this Incident: a Host, IP Address, Domain Name, Network, Service,\nFile, User Account, Identity, Threat Actor or Exposure.",
         "operationId": "create_observation_api_incidents__incident_code__observations_post",
         "parameters": [
           {
@@ -8620,11 +10420,15 @@
                 "discriminator": {
                   "mapping": {
                     "domain_name": "#/components/schemas/DomainNameAttrs",
+                    "exposure": "#/components/schemas/ExposureAttrs",
                     "file": "#/components/schemas/FileAttrs",
                     "host": "#/components/schemas/HostAttrs",
+                    "identity": "#/components/schemas/IdentityAttrs",
                     "ip_address": "#/components/schemas/IpAddressAttrs",
                     "network": "#/components/schemas/NetworkAttrs",
-                    "service": "#/components/schemas/ServiceAttrs"
+                    "service": "#/components/schemas/ServiceAttrs",
+                    "threat_actor": "#/components/schemas/ThreatActorAttrs",
+                    "user_account": "#/components/schemas/UserAccountAttrs"
                   },
                   "propertyName": "kind"
                 },
@@ -8646,6 +10450,18 @@
                   },
                   {
                     "$ref": "#/components/schemas/FileAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/UserAccountAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/IdentityAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ThreatActorAttrs"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ExposureAttrs"
                   }
                 ],
                 "title": "Body"
@@ -8808,6 +10624,137 @@
           }
         ],
         "summary": "Edit Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/citations": {
+      "post": {
+        "description": "Cite Evidence for an Observation itself, for example the Evidence behind an Exposure.",
+        "operationId": "cite_for_observation_api_incidents__incident_code__observations__code__citations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cite For Observation",
+        "tags": [
+          "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/citations/{citation_id}": {
+      "delete": {
+        "description": "Withdraw a Citation added in error; it stays in the audit log.",
+        "operationId": "uncite_for_observation_api_incidents__incident_code__observations__code__citations__citation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "citation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Citation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uncite For Observation",
         "tags": [
           "observations"
         ]
@@ -9013,6 +10960,407 @@
         "summary": "List Merges",
         "tags": [
           "observations"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/observations/{code}/verdicts": {
+      "post": {
+        "description": "Declare an Observation malicious, suspicious, benign or unknown. A Verdict is a claim:\nit needs a supporting Citation, and an agent's starts proposed (ADR 0003, 0006).",
+        "operationId": "add_verdict_api_incidents__incident_code__observations__code__verdicts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerdictIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Verdict",
+        "tags": [
+          "verdicts"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/reference-links": {
+      "get": {
+        "description": "Links from this Incident's records to Reference Data, optionally for one record or item.",
+        "operationId": "list_links_api_incidents__incident_code__reference_links_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{2,3}-\\d+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Source"
+            }
+          },
+          {
+            "description": "REF- code or ATT&CK id",
+            "in": "query",
+            "name": "reference",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "REF- code or ATT&CK id",
+              "title": "Reference"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LinkOut"
+                  },
+                  "title": "Response List Links Api Incidents  Incident Code  Reference Links Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Links",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      },
+      "post": {
+        "description": "Record that a Threat Actor is `attributed-to` an Intrusion Set, or that a Threat Actor,\nEvent or Finding `uses` an Attack Pattern. A claim with its own Citations and Review State.",
+        "operationId": "create_link_api_incidents__incident_code__reference_links_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Link",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/reference-links/{code}": {
+      "delete": {
+        "description": "Remove a link recorded in error; it stays in the audit log.",
+        "operationId": "delete_link_api_incidents__incident_code__reference_links__code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^RL-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Link",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/reference-links/{code}/citations": {
+      "post": {
+        "description": "Cite an item of Evidence for a link.",
+        "operationId": "cite_link_api_incidents__incident_code__reference_links__code__citations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^RL-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cite Link",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/reference-links/{code}/citations/{citation_id}": {
+      "delete": {
+        "operationId": "uncite_link_api_incidents__incident_code__reference_links__code__citations__citation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^RL-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "citation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Citation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uncite Link",
+        "tags": [
+          "reference-data",
+          "reference-data"
         ]
       }
     },
@@ -10531,6 +12879,347 @@
         ]
       }
     },
+    "/api/incidents/{incident_code}/verdicts": {
+      "get": {
+        "description": "Verdicts in the Incident, optionally for one Observation, value or Review State.",
+        "operationId": "list_verdicts_api_incidents__incident_code__verdicts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "observation",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^[A-Z]{2}-\\d+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Observation"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verdict",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/VerdictValue"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verdict"
+            }
+          },
+          {
+            "in": "query",
+            "name": "review_state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReviewState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VerdictOut"
+                  },
+                  "title": "Response List Verdicts Api Incidents  Incident Code  Verdicts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Verdicts",
+        "tags": [
+          "verdicts"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/verdicts/{code}": {
+      "delete": {
+        "description": "Withdraw a Verdict recorded in error; it stays in the audit log.",
+        "operationId": "withdraw_verdict_api_incidents__incident_code__verdicts__code__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^VD-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Withdraw Verdict",
+        "tags": [
+          "verdicts"
+        ]
+      },
+      "get": {
+        "operationId": "get_verdict_api_incidents__incident_code__verdicts__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^VD-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerdictOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Verdict",
+        "tags": [
+          "verdicts"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/verdicts/{code}/citations": {
+      "post": {
+        "description": "Cite an item of Evidence for a Verdict.",
+        "operationId": "cite_for_verdict_api_incidents__incident_code__verdicts__code__citations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^VD-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CitationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cite For Verdict",
+        "tags": [
+          "verdicts"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/verdicts/{code}/citations/{citation_id}": {
+      "delete": {
+        "description": "Withdraw a Citation; the last supporting one cannot go while the Verdict stands.",
+        "operationId": "uncite_for_verdict_api_incidents__incident_code__verdicts__code__citations__citation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "pattern": "^VD-\\d+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "citation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Citation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Uncite For Verdict",
+        "tags": [
+          "verdicts"
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "description": "The signed-in Author.",
@@ -10609,6 +13298,567 @@
         "summary": "Search Principals",
         "tags": [
           "principals"
+        ]
+      }
+    },
+    "/api/reference-data": {
+      "get": {
+        "description": "Shared Reference Data of one kind, with the size of every kind for the tabs.",
+        "operationId": "list_reference_data_api_reference_data_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RefKind",
+              "default": "intrusion_set"
+            }
+          },
+          {
+            "description": "Matches code, name, id or alias",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Matches code, name, id or alias",
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Reference Data",
+        "tags": [
+          "reference-data"
+        ]
+      },
+      "post": {
+        "description": "Add an item; Leads and Admins only.",
+        "operationId": "create_reference_item_api_reference_data_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferenceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Reference Item",
+        "tags": [
+          "reference-data"
+        ]
+      }
+    },
+    "/api/reference-data/import": {
+      "post": {
+        "description": "Load an offline STIX 2.1 bundle (MITRE ATT&CK, CVEs). Idempotent. Leads and Admins.",
+        "operationId": "import_bundle_api_reference_data_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_bundle_api_reference_data_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Import Bundle",
+        "tags": [
+          "reference-data"
+        ]
+      }
+    },
+    "/api/reference-data/proposals": {
+      "get": {
+        "description": "Proposals awaiting review, newest first. Leads and Admins see all; others their own.",
+        "operationId": "list_proposals_api_reference_data_proposals_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ProposalState"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProposalOut"
+                  },
+                  "title": "Response List Proposals Api Reference Data Proposals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Proposals",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      },
+      "post": {
+        "description": "An Analyst proposes adding or changing an item; a Lead or Admin reviews it. Leads and\nAdmins change Reference Data directly and are refused here.",
+        "operationId": "propose_api_reference_data_proposals_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Propose",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      }
+    },
+    "/api/reference-data/proposals/{proposal_id}/accept": {
+      "post": {
+        "description": "Apply the proposed change to Reference Data.",
+        "operationId": "accept_proposal_api_reference_data_proposals__proposal_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Accept Proposal",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      }
+    },
+    "/api/reference-data/proposals/{proposal_id}/reject": {
+      "post": {
+        "operationId": "reject_proposal_api_reference_data_proposals__proposal_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reject Proposal",
+        "tags": [
+          "reference-data",
+          "reference-data"
+        ]
+      }
+    },
+    "/api/reference-data/{ref}": {
+      "get": {
+        "description": "One item with what it uses, where your Incidents link to it, and its history.\nIncidents you cannot open are a count only.",
+        "operationId": "get_reference_item_api_reference_data__ref__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$",
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Reference Item",
+        "tags": [
+          "reference-data"
+        ]
+      },
+      "patch": {
+        "description": "Change a name, description or attributes; the old values stay in the history.",
+        "operationId": "edit_reference_item_api_reference_data__ref__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$",
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReferencePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Reference Item",
+        "tags": [
+          "reference-data"
+        ]
+      }
+    },
+    "/api/reference-data/{ref}/relations": {
+      "post": {
+        "description": "State that an Intrusion Set or Threat Actor `uses` an Attack Pattern, or that a Threat\nActor is `attributed-to` an Intrusion Set.",
+        "operationId": "add_relation_api_reference_data__ref__relations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ref",
+            "required": true,
+            "schema": {
+              "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$",
+              "title": "Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelatedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReferenceDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Relation",
+        "tags": [
+          "reference-data"
         ]
       }
     }

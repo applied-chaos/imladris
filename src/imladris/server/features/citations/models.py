@@ -20,6 +20,9 @@ class ClaimType(enum.StrEnum):
     EVENT = "event"
     CLOCK_SKEW = "clock_skew"
     FINDING = "finding"
+    OBSERVATION = "observation"
+    VERDICT = "verdict"
+    REFERENCE_LINK = "reference_link"
 
 
 class Citation(Base, Record):

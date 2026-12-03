@@ -15,13 +15,16 @@ import {
   useObservation,
   useObservationHistory,
   useObservations,
+  useReferenceLinks,
   useRelationshipTypes,
   useUnmerge,
+  useVerdicts,
 } from "./api";
-import { attributeRows, kindLabel, timeRange } from "./format";
+import { attributeRows, EXPOSURE_STATUSES, kindLabel, timeRange } from "./format";
 import { type Fields, KindFields } from "./KindFields";
 import { LocalGraph } from "./LocalGraph";
 import { RelationshipFields, toRelationshipIn } from "./RelationshipFields";
+import { AddVerdictAside, VerdictList } from "./VerdictPanel";
 import "../evidence/evidence.css";
 import "./observations.css";
 
@@ -164,9 +167,12 @@ function RelationshipsTab(props: { detail: ObservationDetail; base: string }) {
 }
 
 function CitationsTab(props: { detail: ObservationDetail; evidenceBase: string }) {
-  const rows = [...props.detail.outgoing, ...props.detail.incoming].flatMap((r) =>
-    r.citations.map((c) => ({ rel: r.code, c })),
-  );
+  const rows = [
+    ...props.detail.citations.map((c) => ({ rel: props.detail.code, c })),
+    ...[...props.detail.outgoing, ...props.detail.incoming].flatMap((r) =>
+      r.citations.map((c) => ({ rel: r.code, c })),
+    ),
+  ];
   if (rows.length === 0) {
     return (
       <div className="empty">
@@ -180,7 +186,7 @@ function CitationsTab(props: { detail: ObservationDetail; evidenceBase: string }
       <caption className="sr">Citations for the Relationships of {props.detail.code}</caption>
       <thead>
         <tr>
-          <th scope="col">Relationship</th>
+          <th scope="col">Claim</th>
           <th scope="col">Evidence</th>
           <th scope="col">Stance</th>
           <th scope="col">Locator</th>
@@ -324,8 +330,11 @@ function EditPanel(props: { detail: ObservationDetail; code: string; onDone: () 
     e.preventDefault();
     const changes = Object.fromEntries(
       Object.entries(fields)
-        .filter(([k, v]) => v !== initial[k])
-        .map(([k, v]) => [k, k === "port" ? Number(v) : v]),
+        .filter(([k, v]) => v !== initial[k] && k !== "intrusion_set" && k !== "attr_conf")
+        .map(([k, v]) => [
+          k,
+          k === "port" ? Number(v) : k === "threat_actor_types" ? v.split(",").filter(Boolean) : v,
+        ]),
     );
     edit.mutate(changes, { onSuccess: props.onDone });
   }
@@ -334,12 +343,28 @@ function EditPanel(props: { detail: ObservationDetail; code: string; onDone: () 
     <form className="form" aria-label={`Edit ${detail.code}`} onSubmit={submit}>
       <fieldset className="fieldset">
         <legend>Edit {kindLabel(detail.kind)}</legend>
-        <KindFields
-          kind={detail.kind}
-          fields={fields}
-          set={set}
-          hosts={all.filter((o) => o.kind === "host")}
-        />
+        {detail.kind === "exposure" ? (
+          <div className="field">
+            <label htmlFor="status">Status</label>
+            <select
+              className="select"
+              id="status"
+              value={fields.status ?? "suspected"}
+              onChange={(e) => set("status", e.target.value)}
+            >
+              {EXPOSURE_STATUSES.map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        ) : (
+          <KindFields
+            kind={detail.kind}
+            fields={fields}
+            set={set}
+            hosts={all.filter((o) => o.kind === "host")}
+          />
+        )}
       </fieldset>
       {edit.error && (
         <div className="inline-warn" role="alert">
@@ -368,6 +393,13 @@ export function ObservationDetailPage() {
   const { data: types = [] } = useRelationshipTypes(incident.code);
   const { data: evidence = [] } = useEvidenceList(incident.code);
   const addRelationship = useCreateRelationship(incident.code);
+  const { data: verdicts = [] } = useVerdicts(incident.code, obsCode);
+  const { data: attributions = [] } = useReferenceLinks(
+    incident.code,
+    obsCode,
+    detail?.kind === "threat_actor",
+  );
+  const [addingVerdict, setAddingVerdict] = useState(false);
   const [tab, setTab] = useState<Tab>("relationships");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -392,10 +424,9 @@ export function ObservationDetailPage() {
   }
 
   const rows = attributeRows(detail.kind, detail.attributes);
-  const citationCount = [...detail.outgoing, ...detail.incoming].reduce(
-    (n, r) => n + r.citations.length,
-    0,
-  );
+  const citationCount =
+    [...detail.outgoing, ...detail.incoming].reduce((n, r) => n + r.citations.length, 0) +
+    detail.citations.length;
   const tabs: { id: Tab; label: string; n?: number }[] = [
     {
       id: "relationships",
@@ -406,7 +437,7 @@ export function ObservationDetailPage() {
     { id: "history", label: "History" },
   ];
 
-  const aside = (
+  const graphAside = (
     <aside className="aside" aria-labelledby="lg-h">
       <div className="section-head">
         <h2 id="lg-h">Local graph</h2>
@@ -422,6 +453,18 @@ export function ObservationDetailPage() {
         Explore graph
       </Link>
     </aside>
+  );
+
+  const aside = addingVerdict ? (
+    <AddVerdictAside
+      incidentCode={incident.code}
+      obs={{ code: detail.code, name: detail.name }}
+      evidence={evidence}
+      existing={verdicts}
+      onDone={() => setAddingVerdict(false)}
+    />
+  ) : (
+    graphAside
   );
 
   return (
@@ -515,6 +558,78 @@ export function ObservationDetailPage() {
               ))}
             </dl>
           </section>
+          <section className="section" aria-labelledby="vd-h">
+            <div className="section-head">
+              <h2 id="vd-h">Verdict</h2>
+            </div>
+            <div className="panel">
+              <div className="panel-body section">
+                <VerdictList
+                  verdicts={verdicts}
+                  kindLabel={kindLabel(detail.kind)}
+                  evidenceBase={`/incidents/${incident.code}/evidence`}
+                />
+                {canEdit && !detail.merged_into && (
+                  <div>
+                    <button className="btn" type="button" onClick={() => setAddingVerdict(true)}>
+                      <Icon name="i-plus" />
+                      Add Verdict
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+          {detail.kind === "threat_actor" && (
+            <section className="section" aria-labelledby="at-h">
+              <div className="section-head">
+                <h2 id="at-h">Attribution</h2>
+              </div>
+              <div className="panel">
+                <div className="panel-body section">
+                  {attributions.filter((l) => l.type === "attributed-to").length === 0 ? (
+                    <p className="muted">Not attributed to an Intrusion Set.</p>
+                  ) : (
+                    <ul className="rel">
+                      {attributions
+                        .filter((l) => l.type === "attributed-to")
+                        .map((l) => (
+                          <li
+                            key={l.code}
+                            className={l.review_state === "proposed" ? "is-proposed" : undefined}
+                          >
+                            <div className="line">
+                              <span className="code">{l.code}</span>
+                              <code>attributed-to</code>
+                              <span className="code">{l.reference.code}</span>
+                              <span>{l.reference.name}</span>
+                              <span
+                                className={
+                                  l.review_state === "proposed"
+                                    ? "review review--proposed"
+                                    : "review"
+                                }
+                              >
+                                {l.review_state}
+                              </span>
+                              {l.confidence_label && (
+                                <span className="confidence" data-level={l.confidence_label}>
+                                  <i aria-hidden="true">
+                                    <b />
+                                  </i>
+                                  {l.confidence_label}
+                                </span>
+                              )}
+                            </div>
+                            <span className="muted">{l.created_by}</span>
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
           {detail.kind === "host" && (
             <ClockSkewSection incident={incident.code} host={detail.code} canEdit={canEdit} />
           )}

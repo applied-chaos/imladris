@@ -164,3 +164,26 @@ def test_unknown_root_is_404_and_non_members_cannot_look(api: Api, chain: str) -
         .status_code
         == 404
     )
+
+
+def test_nodes_carry_their_verdicts(api: Api, incident: str) -> None:
+    create(api, incident, {"kind": "host", "name": "fs-fin-01"})
+    create(api, incident, {"kind": "ip_address", "address": "185.220.101.47"})
+    ev = str(upload(api, incident)["code"])
+    link(api, incident, "HO-001", "communicates-with", "IP-001")
+    api.as_("m.arden").post(
+        f"/api/incidents/{incident}/observations/IP-001/verdicts",
+        json={"verdict": "malicious", "confidence": 85, "citations": [{"evidence": ev}]},
+    )
+    graph = (
+        api.as_("r.lindqvist")
+        .get(f"/api/incidents/{incident}/graph", params={"root": "HO-001"})
+        .json()
+    )
+    nodes = {n["code"]: n for n in graph["nodes"]}
+    assert nodes["HO-001"]["verdicts"] == []
+    [verdict] = nodes["IP-001"]["verdicts"]
+    assert verdict["code"] == "VD-001"
+    assert verdict["verdict"] == "malicious"
+    assert verdict["review_state"] == "accepted"
+    assert verdict["confidence_label"] == "high"

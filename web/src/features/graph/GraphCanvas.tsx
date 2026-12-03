@@ -9,6 +9,10 @@ const SHAPES: Record<GraphNode["kind"], string> = {
   network: "n-network",
   service: "n-ip",
   file: "n-file",
+  user_account: "n-user-account",
+  identity: "n-identity",
+  threat_actor: "n-threat-actor",
+  exposure: "n-exposure",
 };
 
 export const SHAPE_DEFS = (
@@ -27,12 +31,32 @@ export const SHAPE_DEFS = (
       <path d="M-11-15H4L11-8V15H-11Z" />
       <path fill="none" d="M4-15V-8H11" />
     </g>
+    <g id="n-user-account">
+      <path d="M-8-14H8L16 0 8 14H-8L-16 0Z" />
+    </g>
+    <g id="n-identity">
+      <circle cy="-6" r="6" />
+      <path d="M-12 14a12 10 0 0 1 24 0Z" />
+    </g>
+    <g id="n-threat-actor">
+      <path d="M0-15 15 11H-15Z" />
+    </g>
+    <g id="n-exposure">
+      <path d="M-14-6 0-14 14-6V6L0 14-14 6Z" />
+    </g>
     <g id="n-network">
       <ellipse rx="20" ry="12" />
       <ellipse rx="10" ry="5" />
     </g>
   </>
 );
+
+function verdictClass(n: GraphNode): string {
+  const counted = n.verdicts.filter((v) => v.review_state !== "rejected");
+  const accepted = counted.some((v) => v.review_state === "accepted");
+  const bad = counted.some((v) => v.verdict === "malicious" || v.verdict === "suspicious");
+  return `g-verdict ${accepted ? (bad ? "bad" : "ok") : "proposed"}`;
+}
 
 const activate = (fn: () => void) => (e: KeyboardEvent) => {
   if (e.key === "Enter" || e.key === " ") {
@@ -73,6 +97,7 @@ export function GraphCanvas(props: {
   onEdge: (code: string) => void;
   onNode: (code: string) => void;
   onExpand: (code: string) => void;
+  showVerdicts: boolean;
 }) {
   const { positions, zoom } = props;
   const w = WIDTH / zoom;
@@ -175,6 +200,17 @@ export function GraphCanvas(props: {
             >
               {sel && <circle className="selring" r="28" />}
               <use href={`#${SHAPES[n.kind]}`} />
+              {props.showVerdicts && n.verdicts.length > 0 && (
+                <g
+                  className={verdictClass(n)}
+                  data-testid={`verdict-mark-${n.code}`}
+                  transform="translate(-22 -14)"
+                >
+                  <title>{n.verdicts.map((v) => `${v.code} ${v.verdict}`).join(", ")}</title>
+                  <circle r="8" />
+                  <path d="M0-4V1M0 3.5V4" />
+                </g>
+              )}
               <text className="nc" x="0" y="38" textAnchor="middle">
                 {n.code}
               </text>

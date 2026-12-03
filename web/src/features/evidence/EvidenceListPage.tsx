@@ -222,6 +222,9 @@ export function EvidenceListPage() {
                   Collected at
                 </th>
                 <th scope="col">Collected by</th>
+                <th scope="col" className="num">
+                  Cited by
+                </th>
                 <th scope="col">Markers</th>
               </tr>
             </thead>
@@ -258,6 +261,7 @@ export function EvidenceListPage() {
                   <td className="hash num">{shortHash(e.sha256)}</td>
                   <td className="num">{utcMinutes(e.collected_at)}</td>
                   <td>{e.collected_by}</td>
+                  <td className="num">{e.cited_by}</td>
                   <td>
                     <Markers item={e} base={base} />
                   </td>

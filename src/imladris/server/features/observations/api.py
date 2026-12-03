@@ -40,6 +40,7 @@ from imladris.server.features.observations.models import (
 )
 from imladris.server.features.observations.schemas import (
     KIND_MODELS,
+    ExposureAttrs,
     MergeIn,
     MergeOut,
     MergePreviewOut,
@@ -56,6 +57,7 @@ from imladris.server.features.observations.schemas import (
     confidence_label,
 )
 from imladris.server.features.observations.vocabulary import RELATIONSHIP_TYPES
+from imladris.server.features.reference_data.models import ReferenceItem, RefKind
 from imladris.server.features.review.models import ClaimReview, ReviewKind, ReviewState
 
 router = APIRouter(prefix="/incidents/{incident_code}", tags=["observations"])
@@ -71,6 +73,26 @@ def _check_host(session: Session, incident: Incident, code: str | None) -> None:
     host = session.scalar(sa.select(Observation).where(*live(incident), Observation.code == code))
     if host is None or host.kind != Kind.HOST:
         raise HTTPException(422, f"{code} is not a Host in this Incident")
+
+
+def _check_exposure(session: Session, incident: Incident, attrs: object) -> None:
+    if not isinstance(attrs, ExposureAttrs):
+        return
+    target = session.scalar(
+        sa.select(Observation).where(*live(incident), Observation.code == attrs.target)
+    )
+    if target is None or target.kind not in (Kind.HOST, Kind.SERVICE):
+        raise HTTPException(422, f"{attrs.target} is not a Host or Service in this Incident")
+    if attrs.vulnerability and not session.scalar(
+        sa.select(ReferenceItem.id).where(
+            ReferenceItem.kind == RefKind.VULNERABILITY,
+            ReferenceItem.natural_key == attrs.vulnerability,
+            ReferenceItem.deleted_at.is_(None),
+        )
+    ):
+        raise HTTPException(
+            422, f"{attrs.vulnerability} is not in Reference Data; describe the weakness instead"
+        )
 
 
 def _updated(session: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, datetime]:
@@ -123,7 +145,9 @@ def _out(session: Session, items: list[Observation]) -> list[ObservationOut]:
     ]
 
 
-def _relationships(session: Session, items: list[Relationship]) -> list[RelationshipOut]:
+def _relationships(
+    session: Session, items: list[Relationship], viewer: Principal
+) -> list[RelationshipOut]:
     ends = {
         o.id: o
         for o in session.scalars(
@@ -149,7 +173,7 @@ def _relationships(session: Session, items: list[Relationship]) -> list[Relation
             )
         ).all()
     )
-    cites = citations_for(session, ClaimType.RELATIONSHIP, [r.id for r in items])
+    cites = citations_for(session, ClaimType.RELATIONSHIP, [r.id for r in items], viewer=viewer)
 
     def ref(oid: uuid.UUID) -> RelationshipRef:
         o = ends[oid]
@@ -180,9 +204,11 @@ def _relationships(session: Session, items: list[Relationship]) -> list[Relation
 def create_observation(
     body: ObservationIn, access: AsAnalyst, session: DbSession
 ) -> ObservationOut:
-    """Record a Host, IP Address, Domain Name, Network, Service or File seen in this Incident."""
+    """Record something seen in this Incident: a Host, IP Address, Domain Name, Network, Service,
+    File, User Account, Identity, Threat Actor or Exposure."""
     incident = access.incident
     _check_host(session, incident, getattr(body, "host", None))
+    _check_exposure(session, incident, body)
     ensure_key_free(session, incident, body.kind, body.natural_key())
     observation = Observation(
         incident_id=incident.id,
@@ -238,12 +264,43 @@ def get_observation(
         )
         .order_by(Relationship.code)
     ).all()
-    out = _relationships(session, list(rels))
+    out = _relationships(session, list(rels), access.principal)
+    cites = citations_for(
+        session, ClaimType.OBSERVATION, [observation.id], viewer=access.principal
+    )[observation.id]
     return ObservationDetail(
         **base.model_dump(),
         outgoing=[r for r in out if r.source.code == code],
         incoming=[r for r in out if r.target.code == code],
+        citations=cites,
     )
+
+
+@router.post("/observations/{code}/citations", status_code=201)
+def cite_for_observation(
+    code: ObservationPath, body: CitationIn, access: AsAnalyst, session: DbSession
+) -> CitationOut:
+    """Cite Evidence for an Observation itself, for example the Evidence behind an Exposure."""
+    observation = find_observation(session, access.incident, code)
+    citation = add_citation(session, access.incident, ClaimType.OBSERVATION, observation.id, body)
+    session.commit()
+    return next(
+        c
+        for c in citations_for(
+            session, ClaimType.OBSERVATION, [observation.id], viewer=access.principal
+        )[observation.id]
+        if c.id == citation.id
+    )
+
+
+@router.delete("/observations/{code}/citations/{citation_id}", status_code=204)
+def uncite_for_observation(
+    code: ObservationPath, citation_id: uuid.UUID, access: AsAnalyst, session: DbSession
+) -> None:
+    """Withdraw a Citation added in error; it stays in the audit log."""
+    find_observation(session, access.incident, code)
+    remove_citation(session, access.incident, citation_id)
+    session.commit()
 
 
 @router.patch("/observations/{code}")
@@ -267,6 +324,7 @@ def edit_observation(
     except ValidationError as exc:
         raise HTTPException(422, exc.errors(include_url=False, include_context=False)) from exc
     _check_host(session, access.incident, getattr(merged, "host", None))
+    _check_exposure(session, access.incident, merged)
     ensure_key_free(session, access.incident, kind, merged.natural_key(), other_than=observation.id)
     observation.natural_key = merged.natural_key()
     observation.name = merged.display()
@@ -344,7 +402,7 @@ def create_relationship(
     for cite in body.citations:
         add_citation(session, incident, ClaimType.RELATIONSHIP, relationship.id, cite)
     session.commit()
-    return _relationships(session, [relationship])[0]
+    return _relationships(session, [relationship], access.principal)[0]
 
 
 @router.get("/relationships")
@@ -360,14 +418,18 @@ def list_relationships(
     if observation:
         oid = find_observation(session, access.incident, observation).id
         query = query.where(sa.or_(Relationship.source_id == oid, Relationship.target_id == oid))
-    return _relationships(session, list(session.scalars(query.order_by(Relationship.code))))
+    return _relationships(
+        session, list(session.scalars(query.order_by(Relationship.code))), access.principal
+    )
 
 
 @router.get("/relationships/{code}")
 def get_relationship(
     code: RelationshipPath, access: AsViewer, session: DbSession
 ) -> RelationshipOut:
-    return _relationships(session, [_find_relationship(session, access.incident, code)])[0]
+    return _relationships(
+        session, [_find_relationship(session, access.incident, code)], access.principal
+    )[0]
 
 
 @router.delete("/relationships/{code}", status_code=204)
@@ -394,13 +456,13 @@ def cite_for_relationship(
     relationship = _find_relationship(session, access.incident, code)
     citation = add_citation(session, access.incident, ClaimType.RELATIONSHIP, relationship.id, body)
     session.commit()
-    return _one(session, citation)
+    return _one(session, citation, access.principal)
 
 
-def _one(session: Session, citation: Citation) -> CitationOut:
+def _one(session: Session, citation: Citation, viewer: Principal) -> CitationOut:
     return next(
         c
-        for c in citations_for(session, ClaimType.RELATIONSHIP, [citation.claim_id])[
+        for c in citations_for(session, ClaimType.RELATIONSHIP, [citation.claim_id], viewer=viewer)[
             citation.claim_id
         ]
         if c.id == citation.id
@@ -504,7 +566,7 @@ def merge_observation(
         id=record.id,
         absorbed=code,
         survivor=_out(session, [survivor])[0],
-        duplicate_of=_relationships(session, [duplicate])[0],
+        duplicate_of=_relationships(session, [duplicate], access.principal)[0],
         moves=count,
     )
 

@@ -4,6 +4,12 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.client import fail
+from imladris.cli.options import (
+    Excerpt,
+    Locator,
+    Stance,
+    confidence_value,
+)
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -20,6 +26,10 @@ class Kind(StrEnum):
     NETWORK = "network"
     SERVICE = "service"
     FILE = "file"
+    USER_ACCOUNT = "user-account"
+    IDENTITY = "identity"
+    THREAT_ACTOR = "threat-actor"
+    EXPOSURE = "exposure"
 
 
 class ApiKind(StrEnum):
@@ -29,6 +39,10 @@ class ApiKind(StrEnum):
     NETWORK = "network"
     SERVICE = "service"
     FILE = "file"
+    USER_ACCOUNT = "user_account"
+    IDENTITY = "identity"
+    THREAT_ACTOR = "threat_actor"
+    EXPOSURE = "exposure"
 
 
 _API_KIND = {
@@ -38,6 +52,10 @@ _API_KIND = {
     Kind.NETWORK: "network",
     Kind.SERVICE: "service",
     Kind.FILE: "file",
+    Kind.USER_ACCOUNT: "user_account",
+    Kind.IDENTITY: "identity",
+    Kind.THREAT_ACTOR: "threat_actor",
+    Kind.EXPOSURE: "exposure",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -45,6 +63,10 @@ _VALUE_FIELD = {
     Kind.DOMAIN: "name",
     Kind.NETWORK: "cidr",
     Kind.FILE: "name",
+    Kind.USER_ACCOUNT: "login",
+    Kind.IDENTITY: "name",
+    Kind.THREAT_ACTOR: "name",
+    Kind.EXPOSURE: "target",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
@@ -55,6 +77,24 @@ Version = Annotated[str | None, typer.Option(help="Service: version")]
 Path = Annotated[str | None, typer.Option("--path", help="File: path")]
 Sha256 = Annotated[str | None, typer.Option(help="File: SHA-256")]
 Size = Annotated[int | None, typer.Option(help="File: size in bytes")]
+AccountType = Annotated[
+    str | None, typer.Option(help="User Account: STIX account-type, e.g. windows-domain")
+]
+IdentityClass = Annotated[
+    str | None, typer.Option(help="Identity: individual, group, system, organization, ...")
+]
+ActorTypes = Annotated[
+    list[str] | None, typer.Option("--threat-actor-type", help="Threat Actor: type; repeatable")
+]
+Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
+Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
+ExposureStatus = Annotated[
+    str | None,
+    typer.Option("--status", help="Exposure: suspected, confirmed, exploited, remediated"),
+]
+ExposureConfidence = Annotated[
+    str | None, typer.Option("--confidence", help="Exposure: none, low, med, high or 0-100")
+]
 
 
 def _fields(**options: Any) -> dict[str, Any]:
@@ -103,6 +143,12 @@ def _render_one(o: dict[str, Any]) -> str:
             rows,
             ["CODE", "DIRECTION", "TYPE", "OTHER RECORD", "TIME RANGE", "CONFIDENCE", "CITATIONS"],
         )
+    cites = o.get("citations") or []
+    if cites:
+        text += "\n\n" + table(
+            [(c["id"], c["evidence"], c["stance"], c["locator"] or "-") for c in cites],
+            ["CITATION", "EVIDENCE", "STANCE", "LOCATOR"],
+        )
     return text
 
 
@@ -149,8 +195,18 @@ def add(
     path: Path = None,
     sha256: Sha256 = None,
     size_bytes: Size = None,
+    account_type: AccountType = None,
+    identity_class: IdentityClass = None,
+    threat_actor_types: ActorTypes = None,
+    cve: Cve = None,
+    weakness: Weakness = None,
+    exposure_status: ExposureStatus = None,
+    confidence: ExposureConfidence = None,
 ) -> None:
-    """Record an Observation. Natural keys are unique within the Incident."""
+    """Record an Observation. Natural keys are unique within the Incident.
+
+    VALUE is the login of a User Account, the name of an Identity or Threat Actor, or the
+    code of the Host or Service an Exposure affects."""
     st = state(ctx)
     body: dict[str, Any] = {"kind": _API_KIND[kind]}
     if kind is Kind.SERVICE:
@@ -169,6 +225,13 @@ def add(
         path=path,
         sha256=sha256,
         size_bytes=size_bytes,
+        account_type=account_type,
+        identity_class=identity_class,
+        threat_actor_types=threat_actor_types,
+        vulnerability=cve,
+        weakness=weakness,
+        status=exposure_status,
+        confidence=confidence_value(confidence),
     )
     created = st.api.post(_base(code), body)
     emit(st, created, lambda o: f"Recorded {o['code']} {o['name']}")
@@ -188,6 +251,15 @@ def edit(
     path: Path = None,
     sha256: Sha256 = None,
     size_bytes: Size = None,
+    login: Annotated[str | None, typer.Option(help="User Account: login")] = None,
+    account_type: AccountType = None,
+    identity_class: IdentityClass = None,
+    threat_actor_types: ActorTypes = None,
+    target: Annotated[str | None, typer.Option(help="Exposure: Host or Service code")] = None,
+    cve: Cve = None,
+    weakness: Weakness = None,
+    exposure_status: ExposureStatus = None,
+    confidence: ExposureConfidence = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
     st = state(ctx)
@@ -201,11 +273,45 @@ def edit(
         path=path,
         sha256=sha256,
         size_bytes=size_bytes,
+        login=login,
+        account_type=account_type,
+        identity_class=identity_class,
+        threat_actor_types=threat_actor_types,
+        target=target,
+        vulnerability=cve,
+        weakness=weakness,
+        status=exposure_status,
+        confidence=confidence_value(confidence),
     )
     if not body:
         fail("Nothing to change")
     updated = st.api.patch(f"{_base(code)}/{observation}", body)
     emit(st, updated, lambda o: f"Updated {o['code']} {o['name']}")
+
+
+@app.command()
+def cite(
+    ctx: typer.Context,
+    code: str,
+    observation: str,
+    evidence: str,
+    stance: Stance = "supports",
+    locator: Locator = "",
+    excerpt: Excerpt = "",
+) -> None:
+    """Cite Evidence for an Observation itself, such as the Evidence behind an Exposure."""
+    st = state(ctx)
+    body = {"evidence": evidence, "stance": stance, "locator": locator, "excerpt": excerpt}
+    made = st.api.post(f"{_base(code)}/{observation}/citations", body)
+    emit(st, made, lambda c: f"{observation} now cites {c['evidence']} ({c['stance']})")
+
+
+@app.command()
+def uncite(ctx: typer.Context, code: str, observation: str, citation_id: str) -> None:
+    """Withdraw a Citation added in error; it stays in the audit log."""
+    st = state(ctx)
+    st.api.delete(f"{_base(code)}/{observation}/citations/{citation_id}")
+    emit(st, {"withdrawn": citation_id}, lambda _: f"Withdrew Citation {citation_id}")
 
 
 def _render_preview(p: dict[str, Any]) -> str:
