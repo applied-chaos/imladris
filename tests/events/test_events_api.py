@@ -1,0 +1,150 @@
+from events_support import event, evidence, host, skew
+from support import Api
+
+
+def test_event_keeps_honest_time_precision_original_and_zone(api: Api, incident: str) -> None:
+    ev = event(
+        api,
+        incident,
+        time="2026-11-28T04:25:48+02:00",
+        end_time="2026-11-28T03:52:00Z",
+        precision="minute",
+        original_timestamp="28/11/2026 04:25:48 EET",
+        source_zone="Europe/Helsinki",
+        kind="authentication",
+    )
+    assert ev["code"] == "EVT-001"
+    assert ev["time"].startswith("2026-11-28T02:25:48")
+    assert ev["end_time"].startswith("2026-11-28T03:52:00")
+    assert (ev["precision"], ev["source_zone"]) == ("minute", "Europe/Helsinki")
+    assert ev["original_timestamp"] == "28/11/2026 04:25:48 EET"
+    assert ev["recorded_at"]
+    assert ev["review_state"] == "accepted"
+    assert ev["author"] == "m.arden"
+
+
+def test_event_validation(api: Api, incident: str) -> None:
+    event(api, incident, time="2026-11-28T02:25:48", expect=422)
+    event(api, incident, end_time="2026-11-28T01:00:00Z", expect=422)
+    event(api, incident, source_zone="Mars/Olympus", expect=422)
+    event(api, incident, observations=["HO-009"], expect=422)
+    event(api, incident, user="r.lindqvist", expect=403)
+
+
+def test_agent_events_start_proposed(api: Api, incident: str) -> None:
+    import sqlalchemy as sa
+
+    from imladris.server.config import Settings
+
+    engine = sa.create_engine(api.client.app.state.settings.database_url)  # type: ignore[attr-defined]
+    with engine.begin() as conn:
+        conn.execute(sa.text("UPDATE principal SET kind = 'agent' WHERE username = 'm.arden'"))
+    engine.dispose()
+    assert event(api, incident)["review_state"] == "proposed"
+    assert isinstance(api.client.app.state.settings, Settings)  # type: ignore[attr-defined]
+
+
+def test_only_a_lead_sets_review_state(api: Api, incident: str) -> None:
+    event(api, incident)
+    path = f"/api/incidents/{incident}/events/EVT-001"
+    assert api.as_("m.arden").patch(path, json={"review_state": "rejected"}).status_code == 403
+    done = api.as_("j.okafor").patch(path, json={"review_state": "rejected"})
+    assert done.json()["review_state"] == "rejected"
+
+
+def test_links_citations_and_uncited_flag(api: Api, incident: str) -> None:
+    ho = host(api, incident)
+    ev = evidence(api, incident)
+    cited = event(
+        api,
+        incident,
+        observations=[ho],
+        threat_actors=["TA-001"],
+        attack_patterns=["T1021.001"],
+        citations=[{"evidence": ev, "locator": "line 2", "excerpt": "ACCEPT"}],
+    )
+    assert [h["code"] for h in cited["hosts"]] == [ho]
+    assert (cited["threat_actors"], cited["attack_patterns"]) == (["TA-001"], ["T1021.001"])
+    assert cited["citation_count"] == 1
+    assert cited["uncited"] is False
+    assert cited["citations"][0]["excerpt"] == "ACCEPT"
+    assert event(api, incident)["uncited"] is True
+
+    event(api, incident, expect=201)
+    bad = api.as_("m.arden").post(
+        f"/api/incidents/{incident}/events/EVT-002/citations", json={"evidence": "EV-099"}
+    )
+    assert bad.status_code == 422
+
+    base = f"/api/incidents/{incident}/events/EVT-001"
+    edited = api.as_("m.arden").patch(base, json={"observations": [], "attack_patterns": []})
+    assert edited.json()["hosts"] == []
+    assert edited.json()["attack_patterns"] == []
+    cid = edited.json()["citations"][0]["id"]
+    assert api.as_("m.arden").delete(f"{base}/citations/{cid}").status_code == 204
+    assert api.as_("m.arden").get(base).json()["uncited"] is True
+    assert api.as_("m.arden").delete(base).status_code == 204
+    assert api.as_("m.arden").get(base).status_code == 404
+
+
+def test_restricted_evidence_shows_only_code_and_hash_to_others(api: Api, incident: str) -> None:
+    api.sign_in("k.mensah")
+    ev = evidence(api, incident, restricted_to="m.arden")
+    ok = event(api, incident, citations=[{"evidence": ev, "excerpt": "secret", "locator": "l1"}])
+    assert ok["citations"][0]["excerpt"] == "secret"
+    seen = api.as_("r.lindqvist").get(f"/api/incidents/{incident}/events/EVT-001").json()
+    [c] = seen["citations"]
+    assert c["restricted"] is True
+    assert (c["excerpt"], c["locator"], c["evidence_title"]) == ("", "", "")
+    assert c["evidence"] == ev
+    assert len(c["sha256"]) == 64
+    assert seen["citation_count"] == 1
+
+
+def test_clock_skew_needs_evidence_and_shifts_the_event_time(api: Api, incident: str) -> None:
+    ho = host(api, incident)
+    ev = evidence(api, incident)
+    url = f"/api/incidents/{incident}/hosts/{ho}/clock-skew"
+    no_evidence = api.as_("m.arden").put(url, json={"offset_seconds": 192, "citations": []})
+    assert no_evidence.status_code == 422
+    assert api.as_("m.arden").get(url).status_code == 404
+
+    out = skew(api, incident, ho, 192, ev)
+    assert (out["label"], out["evidence"], out["host"]["code"]) == ("+3m12s", [ev], ho)
+
+    shifted = event(api, incident, observations=[ho], time="2026-11-28T02:25:48Z")
+    assert shifted["time"].startswith("2026-11-28T02:29:00")
+    assert shifted["recorded_time"].startswith("2026-11-28T02:25:48")
+    assert shifted["skew"]["offset_seconds"] == 192
+
+    skew(api, incident, ho, -60, ev)
+    again = api.as_("m.arden").get(f"/api/incidents/{incident}/events/EVT-001").json()
+    assert again["time"].startswith("2026-11-28T02:24:48")
+    assert [
+        s["offset_seconds"]
+        for s in api.as_("m.arden").get(f"/api/incidents/{incident}/clock-skews").json()
+    ] == [-60]
+    assert api.as_("m.arden").delete(url).status_code == 204
+    assert api.as_("m.arden").get(url).status_code == 404
+
+
+def test_clock_skew_only_on_hosts(api: Api, incident: str) -> None:
+    from observations_support import create
+
+    ip = create(api, incident, {"kind": "ip_address", "address": "10.0.0.1"})["code"]
+    ev = evidence(api, incident)
+    response = api.as_("m.arden").put(
+        f"/api/incidents/{incident}/hosts/{ip}/clock-skew",
+        json={"offset_seconds": 5, "citations": [{"evidence": ev}]},
+    )
+    assert response.status_code == 422
+
+
+def test_audit_log_hides_restricted_excerpts_from_others(api: Api, incident: str) -> None:
+    api.sign_in("k.mensah")
+    ev = evidence(api, incident, restricted_to="m.arden")
+    event(api, incident, citations=[{"evidence": ev, "excerpt": "AUDIT-SECRET"}])
+    url = f"/api/incidents/{incident}/audit"
+    assert "AUDIT-SECRET" in api.as_("m.arden").get(url).text
+    assert "AUDIT-SECRET" not in api.as_("j.okafor").get(url).text
+    assert "AUDIT-SECRET" not in api.as_("r.lindqvist").get(url).text
