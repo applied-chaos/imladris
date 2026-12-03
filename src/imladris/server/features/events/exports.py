@@ -17,6 +17,7 @@ from imladris.server.features.events.models import ExportFormat
 from imladris.server.features.events.schemas import COLUMNS, EventOut, ExportIn, TimelineOut
 
 _NUMBER = re.compile(r"^[+-]?\d+(\.\d+)?$")
+EXTENSION_SCHEMA = "https://imladris.invalid/stix/extensions/event-1.0.0.json"
 _STIX_NS = uuid.UUID("6f1d6f3e-4b0c-5f0a-9d58-2a9c0f1d0a11")
 
 
@@ -175,10 +176,12 @@ def _sid(kind: str, name: str) -> str:
 
 
 def render_stix(ctx: ExportContext, tl: TimelineOut) -> Rendered:
-    """STIX 2.1 bundle; Events are custom `x-imladris-event` objects (ADR 0008)."""
+    """STIX 2.1 bundle; Events are `x-imladris-event` objects under an extension (ADR 0008)."""
     stamp = iso(ctx.generated_at)
     base = {"spec_version": "2.1", "created": stamp, "modified": stamp}
     incident_id = _sid("incident", ctx.incident_code)
+    maker_id = _sid("identity", "imladris")
+    definition_id = _sid("extension-definition", "imladris-event")
     objects: list[dict[str, Any]] = [
         {
             "type": "incident",
@@ -186,9 +189,27 @@ def render_stix(ctx: ExportContext, tl: TimelineOut) -> Rendered:
             "name": ctx.incident_code,
             **base,
             "description": ctx.incident_title,
-        }
+        },
+        {
+            "type": "identity",
+            "id": maker_id,
+            "name": "imladris",
+            "identity_class": "system",
+            **base,
+        },
+        {
+            "type": "extension-definition",
+            "id": definition_id,
+            "created_by_ref": maker_id,
+            "name": "imladris Event",
+            "description": "A Timeline Event with Clock Skew, Review State and Citations.",
+            "schema": EXTENSION_SCHEMA,
+            "version": "1.0.0",
+            "extension_types": ["new-sdo"],
+            **base,
+        },
     ]
-    seen: set[str] = {incident_id}
+    seen: set[str] = {incident_id, maker_id, definition_id}
 
     def add(obj: dict[str, Any]) -> str:
         if obj["id"] not in seen:
@@ -211,6 +232,7 @@ def render_stix(ctx: ExportContext, tl: TimelineOut) -> Rendered:
             "type": "x-imladris-event",
             "id": event_id,
             **base,
+            "extensions": {definition_id: {"extension_type": "new-sdo"}},
             "created_by_ref": author,
             "name": e.code,
             "description": e.description,
@@ -224,7 +246,6 @@ def render_stix(ctx: ExportContext, tl: TimelineOut) -> Rendered:
             "x_imladris_review_state": e.review_state.value,
             "x_imladris_observations": [r.code for r in e.observations],
             "x_imladris_citations": ctx.citations.get(e.code, []),
-            "confidence": 100 if e.review_state.value == "accepted" else 0,
         }
         objects.append(event)
         seen.add(event_id)
@@ -267,12 +288,25 @@ def render_stix(ctx: ExportContext, tl: TimelineOut) -> Rendered:
 FONTS = Path(__file__).parent / "fonts"
 
 
+class _Paper(FPDF):
+    code = ""
+
+    def footer(self) -> None:
+        self.set_y(-12)
+        self.set_font("DejaVu", "", 8)
+        self.cell(0, 5, f"{self.code} Timeline", align="L")
+        self.set_x(-50)
+        self.cell(40, 5, f"Page {self.page_no()} of {{nb}}", align="R")
+
+
 def render_pdf(ctx: ExportContext, tl: TimelineOut) -> Rendered:
     """Printable report on light paper: the shown columns, then Citations as footnotes."""
     keys = [c.key for c in tl.columns]
-    pdf = FPDF(orientation="L", format="A4")
+    pdf = _Paper(orientation="L", format="A4")
+    pdf.code = ctx.incident_code
     pdf.add_font("DejaVu", "", str(FONTS / "DejaVuSans.ttf"))
     pdf.add_font("DejaVu", "B", str(FONTS / "DejaVuSans-Bold.ttf"))
+    pdf.alias_nb_pages()
     pdf.set_creation_date(ctx.generated_at)
     pdf.set_compression(False)
     pdf.set_title(f"{ctx.incident_code} Timeline")

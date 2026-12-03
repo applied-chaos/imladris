@@ -1676,6 +1676,8 @@ export interface paths {
         /**
          * Search Principals
          * @description Humans who have signed in, matched by username or name, for adding as members.
+         *
+         *     Humans only: Agent tokens cannot list people.
          */
         get: operations["search_principals_api_principals_get"];
         put?: never;
@@ -2392,6 +2394,11 @@ export interface components {
             observations: components["schemas"]["ObservationRef"][];
             /** Original Timestamp */
             original_timestamp: string;
+            /**
+             * Other Skew Hosts
+             * @description Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied
+             */
+            other_skew_hosts: string[];
             precision: components["schemas"]["Precision"];
             /**
              * Recorded At
@@ -2499,6 +2506,11 @@ export interface components {
             observations: components["schemas"]["ObservationRef"][];
             /** Original Timestamp */
             original_timestamp: string;
+            /**
+             * Other Skew Hosts
+             * @description Other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied
+             */
+            other_skew_hosts: string[];
             precision: components["schemas"]["Precision"];
             /**
              * Recorded At
@@ -3873,6 +3885,14 @@ export interface components {
             start: number;
             /** Total Lines */
             total_lines: number;
+        };
+        /** PrincipalHitOut */
+        PrincipalHitOut: {
+            /** Display Name */
+            display_name: string;
+            kind: components["schemas"]["PrincipalKind"];
+            /** Username */
+            username: string;
         };
         /**
          * PrincipalKind
@@ -8660,7 +8680,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PrincipalOut"][];
+                    "application/json": components["schemas"]["PrincipalHitOut"][];
                 };
             };
             /** @description Validation Error */

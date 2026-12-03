@@ -6,7 +6,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry
-from imladris.server.auth import Principal
+from imladris.server.auth import Principal, usernames
 from imladris.server.codes import next_code
 from imladris.server.features.incidents.models import Membership, Role
 from imladris.server.features.reference_data.models import (
@@ -124,13 +124,7 @@ def to_out(
             .group_by(AuditEntry.entity_id)
         ).all()
     )
-    names = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_({i.created_by for i in items})
-            )
-        ).all()
-    )
+    names = usernames(session, {i.created_by for i in items})
     counts = incident_counts(session, principal, ids)
     return [
         ReferenceOut(

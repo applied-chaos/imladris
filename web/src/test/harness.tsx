@@ -230,6 +230,7 @@ export function eventOut(overrides: Partial<Schemas["EventOut"]> = {}): Schemas[
     uncited: false,
     system: false,
     skew: skewOut(),
+    other_skew_hosts: [],
     ...overrides,
   };
 }

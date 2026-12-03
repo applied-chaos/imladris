@@ -149,10 +149,7 @@ def _parse(bundle: object) -> list[_Object]:
 
 
 def load_bundle(session: Session, bundle: object, origin: str) -> tuple[dict[str, int], int]:
-    """Upsert every usable object; safe to run again with the same or a newer bundle.
-
-    Returns counts of items created or changed by kind and the number of objects skipped.
-    """
+    """Upsert every usable object (safe to repeat); returns counts changed per kind and skips."""
     objects = _parse(bundle)
     by_stix: dict[str, ReferenceItem] = {}
     counts = {k.value: 0 for k in RefKind}

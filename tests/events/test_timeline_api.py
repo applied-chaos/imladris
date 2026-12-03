@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import re
 from typing import Any
 
 import pytest
@@ -87,7 +88,6 @@ def test_filters(api: Api, incident: str, world: dict[str, str]) -> None:
 
 
 def test_time_range_uses_skew_applied_time(api: Api, incident: str, world: object) -> None:
-    # EVT-002 is 02:25:48 recorded but 02:29:00 after skew
     assert codes(
         timeline(api, incident, **{"from": "2026-11-28T02:28:00Z", "to": "2026-11-28T02:29:30Z"})
     ) == ["EVT-002"]
@@ -99,7 +99,6 @@ def test_time_range_uses_skew_applied_time(api: Api, incident: str, world: objec
         )
         == []
     )
-    # a range Event overlapping the window matches
     assert "EVT-004" in codes(timeline(api, incident, **{"from": "2026-11-28T02:35:00Z"}))
 
 
@@ -245,6 +244,23 @@ def test_stix_bundle(api: Api, incident: str, world: dict[str, str]) -> None:
     assert ev["x_imladris_clock_skew_seconds"] == 192
 
 
+def test_stix_events_are_an_extension_and_carry_review_state_not_confidence(
+    api: Api, incident: str, world: object
+) -> None:
+    objects = export(api, incident, "stix").json()["objects"]
+    definitions = [o for o in objects if o["type"] == "extension-definition"]
+    assert len(definitions) == 1
+    definition = definitions[0]
+    assert definition["extension_types"] == ["new-sdo"]
+    assert definition["created_by_ref"] in {o["id"] for o in objects}
+    events = [o for o in objects if o["type"] == "x-imladris-event"]
+    assert len(events) == 4
+    for e in events:
+        assert e["extensions"] == {definition["id"]: {"extension_type": "new-sdo"}}
+        assert "confidence" not in e
+        assert e["x_imladris_review_state"] in {"accepted", "proposed", "rejected"}
+
+
 def pdf_text(pdf: bytes) -> str:
     return "".join(p.extract_text() for p in PdfReader(io.BytesIO(pdf)).pages)
 
@@ -253,6 +269,14 @@ def test_pdf_export(api: Api, incident: str, world: object) -> None:
     response = export(api, incident, "pdf", columns=["description", "host", "citations"])
     assert response.content.startswith(b"%PDF")
     assert response.headers["content-disposition"].endswith('-timeline.pdf"')
+
+
+def test_pdf_footer_names_the_incident_and_counts_pages(
+    api: Api, incident: str, world: object
+) -> None:
+    text = pdf_text(export(api, incident, "pdf").content)
+    assert "INC-0001 Timeline" in text
+    assert re.search(r"Page 1 of \d+", text)
 
 
 def test_restricted_excerpts_are_never_exported(api: Api, incident: str) -> None:
@@ -290,3 +314,21 @@ def test_pdf_renders_non_latin1_text(api: Api, incident: str) -> None:
     got = pdf_text(pdf)
     assert text in got.replace("\n", " ")
     assert "?" not in got.replace(" ", "")
+
+
+def test_an_event_on_two_skewed_hosts_applies_the_first_and_names_the_other(
+    api: Api, incident: str, world: dict[str, str]
+) -> None:
+    skew(api, incident, world["ho2"], 60, world["ev"])
+    event(api, incident, description="Lateral", observations=[world["ho1"], world["ho2"]])
+
+    lateral = next(e for e in timeline(api, incident)["events"] if e["description"] == "Lateral")
+
+    assert lateral["skew"]["host"]["code"] == world["ho1"]
+    assert lateral["other_skew_hosts"] == [world["ho2"]]
+
+
+def test_an_event_with_one_skewed_host_names_no_other(
+    api: Api, incident: str, world: dict[str, str]
+) -> None:
+    assert all(e["other_skew_hosts"] == [] for e in timeline(api, incident)["events"])

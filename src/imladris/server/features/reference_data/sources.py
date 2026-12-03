@@ -1,8 +1,6 @@
 """What an Incident's `uses` and `attributed-to` links can start from.
 
-Observations and Findings are resolved here. The Events feature registers its own resolver in
-`SOURCES` so this module never imports it.
-"""
+Events register their resolver in `SOURCES`, so this module never imports them."""
 
 import uuid
 from collections.abc import Callable

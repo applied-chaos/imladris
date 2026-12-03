@@ -5,7 +5,7 @@ import sqlalchemy as sa
 from fastapi import APIRouter, File, HTTPException, Path, Query, UploadFile
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import CurrentPrincipal, DbSession, Principal
+from imladris.server.auth import CurrentPrincipal, DbSession, Principal, usernames
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.models import Observation
 from imladris.server.features.observations.schemas import confidence_label
@@ -201,13 +201,7 @@ def _detail(session: Session, principal: Principal, item: ReferenceItem) -> Refe
             sa.select(Incident).where(Incident.id.in_({x.incident_id for x in shown}))
         )
     }
-    authors = dict(
-        session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_({x.created_by for x in shown})
-            )
-        ).all()
-    )
+    authors = usernames(session, {x.created_by for x in shown})
     names: dict[object, SourceName] = {}
     for x in shown:
         o = session.get(Observation, x.source_id) if x.source_type == "observation" else None

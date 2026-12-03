@@ -7,7 +7,7 @@ import sqlalchemy as sa
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
-from imladris.server.auth import Principal
+from imladris.server.auth import Principal, usernames
 from imladris.server.features.citations.models import Citation, ClaimType
 from imladris.server.features.citations.service import citations_for
 from imladris.server.features.events.models import (
@@ -240,14 +240,7 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
             .group_by(Citation.claim_id)
         )
     }
-    authors = {
-        pid: name
-        for pid, name in session.execute(
-            sa.select(Principal.id, Principal.username).where(
-                Principal.id.in_({e.created_by for e in events})
-            )
-        )
-    }
+    authors = usernames(session, {e.created_by for e in events})
     states = dict(
         session.execute(
             sa.select(ClaimReview.claim_id, ClaimReview.state).where(
@@ -284,7 +277,8 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
         linked = [o for _, o in pairs if o is not None]
         refs = [ObservationRef(code=o.code, kind=o.kind, name=o.name) for o in linked]
         hosts = [r for r in refs if r.kind == "host"]
-        skew = next((skew_by_host[o.id] for o in linked if o.id in skew_by_host), None)
+        skewed = sorted((o for o in linked if o.id in skew_by_host), key=lambda o: o.code)
+        skew = skew_by_host[skewed[0].id] if skewed else None
         shift = timedelta(seconds=skew.offset_seconds if skew else 0)
         n = counts.get(e.id, 0)
         out.append(
@@ -299,6 +293,7 @@ def event_views(session: Session, incident: Incident, events: Sequence[Event]) -
                 original_timestamp=e.original_timestamp,
                 source_zone=e.source_zone,
                 skew=skew,
+                other_skew_hosts=[o.code for o in skewed[1:]],
                 hosts=hosts,
                 user_accounts=[r for r in refs if r.kind == "user_account"],
                 observations=refs,
