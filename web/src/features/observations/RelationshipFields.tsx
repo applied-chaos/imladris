@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { Icon } from "../../app/icon";
-import type { EvidenceOut } from "../evidence/api";
+import type { EvidenceView } from "../evidence/api";
 import type { ObservationOut, RelationshipIn, RelationshipTypeOut } from "./api";
 import {
   CONFIDENCE_LABELS,
@@ -60,7 +60,7 @@ export function RelationshipFields(props: {
   recordKind: Kind;
   candidates: ObservationOut[];
   types: RelationshipTypeOut[];
-  evidence: EvidenceOut[];
+  evidence: EvidenceView[];
   submitLabel?: string;
   onAdd: (draft: RelationshipDraft) => void;
 }) {
@@ -198,7 +198,7 @@ export function RelationshipFields(props: {
               <option value="">Choose Evidence</option>
               {props.evidence.map((e) => (
                 <option key={e.code} value={e.code}>
-                  {e.code} {e.title}
+                  {e.view === "full" ? `${e.code} ${e.title}` : e.code}
                 </option>
               ))}
             </select>
