@@ -44,3 +44,7 @@ def test_cannot_escape_web_dir(web_client: TestClient) -> None:
 
 def test_no_web_dir_serves_api_only(api: Api) -> None:
     assert api.client.get("/").status_code == 404
+
+
+def test_healthz_is_not_swallowed_by_the_spa(web_client: TestClient) -> None:
+    assert web_client.get("/healthz").json() == {"status": "ok"}

@@ -7,7 +7,7 @@ docker run --rm -e ... ghcr.io/applied-chaos/imladris imladris-server migrate   
 docker run -d -p 8000:8000 -e ... -v imladris-evidence:/var/lib/imladris/evidence ghcr.io/applied-chaos/imladris
 ```
 
-Other commands: `imladris-server load-reference FILE` (STIX bundle) and `imladris-server serve`. The healthcheck polls `/api/config`.
+Other commands: `imladris-server load-reference FILE` (STIX bundle) and `imladris-server serve`. The healthcheck polls `/healthz`, which returns 200 `{"status": "ok"}` when the database answers and 503 `{"status": "unavailable"}` when it does not.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
