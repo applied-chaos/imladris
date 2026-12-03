@@ -119,6 +119,48 @@ describe("SCR-MERGE Merge flow", () => {
     expect(router.state.location.search).toBe("?into=IP-014");
   });
 
+  it("shows the Source Import of both records", async () => {
+    serve({
+      "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => ({
+        ...PREVIEW,
+        survivor: {
+          ...SURVIVOR,
+          source_import: {
+            code: "IM-007",
+            author: "s.patel",
+            author_kind: "human",
+            review_state: "accepted",
+          },
+        },
+        absorbed: {
+          ...ABSORBED,
+          source_import: {
+            code: "IM-009",
+            author: "agent:edr-import",
+            author_kind: "agent",
+            review_state: "proposed",
+          },
+        },
+      }),
+    });
+    renderAt(URL);
+
+    const row = (await screen.findByRole("rowheader", { name: "Source Import" })).closest("tr");
+    if (!row) throw new Error("no row");
+    const cells = within(row).getAllByRole("cell");
+    expect(cells[0]).toHaveTextContent("IM-007 by s.patel accepted");
+    expect(cells[1]).toHaveTextContent("IM-009 by agent:edr-import proposed");
+  });
+
+  it("says none for records no Import created", async () => {
+    serve();
+    renderAt(URL);
+
+    const row = (await screen.findByRole("rowheader", { name: "Source Import" })).closest("tr");
+    if (!row) throw new Error("no row");
+    expect(within(row).getAllByText("none")).toHaveLength(2);
+  });
+
   it("warns that moved claims stay proposed, naming them and their Authors", async () => {
     serve({
       "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => ({

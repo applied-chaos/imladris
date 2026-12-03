@@ -159,6 +159,7 @@ export function observation(
     created_at: "2026-11-28T02:40:00Z",
     updated_at: "2026-12-02T17:08:00Z",
     relationships: 0,
+    source_import: null,
     ...overrides,
   };
 }

@@ -190,3 +190,12 @@ def parse_bundle(raw: bytes, content_type: str | None) -> BundleIn:
     if not isinstance(header, dict):
         raise BundleError(["line 1: the header must be a JSON object"])
     return _validate({**header, "records": parsed[1:]}, [n for n, _ in lines[1:]])
+
+
+def schema_text() -> str:
+    """The published JSON Schema, as committed in import-bundle.schema.json."""
+    return json.dumps(BundleIn.model_json_schema(), indent=2, sort_keys=True) + "\n"
+
+
+if __name__ == "__main__":
+    print(schema_text(), end="")

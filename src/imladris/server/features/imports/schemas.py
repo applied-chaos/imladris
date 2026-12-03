@@ -33,7 +33,7 @@ class WarningGroup(BaseModel):
     type: RecordType
 
 
-class ImportOut(BaseModel):
+class ImportSummary(BaseModel):
     code: str
     source: str
     bundle_version: str
@@ -55,7 +55,7 @@ class ImportOut(BaseModel):
     rolled_back_by: str | None
 
 
-class ImportDetail(ImportOut):
+class ImportDetail(ImportSummary):
     counts: list[TypeCount]
     validation_warnings: list[WarningGroup]
 

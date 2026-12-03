@@ -3048,6 +3048,20 @@ export interface components {
             /** Warnings */
             warnings: number;
         };
+        /** ImportOut */
+        ImportOut: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped
+             * @description Objects ignored: revoked, deprecated or of another type
+             */
+            skipped: number;
+            /** Source */
+            source: string;
+        };
         /** ImportRecordOut */
         ImportRecordOut: {
             /** Code */
@@ -3081,6 +3095,47 @@ export interface components {
              */
             already_imported: boolean;
             batch: components["schemas"]["ImportDetail"];
+        };
+        /** ImportSummary */
+        ImportSummary: {
+            /** Author */
+            author: string;
+            /**
+             * Author Issuer
+             * @description For an Agent author, the human who issued its latest token
+             */
+            author_issuer: string | null;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Bundle Version */
+            bundle_version: string;
+            /** Code */
+            code: string;
+            /** Created */
+            created: number;
+            /** Matched */
+            matched: number;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Records */
+            records: number;
+            /** @description `proposed` while any claim this Import created awaits review */
+            review_state: components["schemas"]["ReviewState"];
+            /** Rolled Back At */
+            rolled_back_at: string | null;
+            /** Rolled Back By */
+            rolled_back_by: string | null;
+            /**
+             * Sha256
+             * @description Of the bundle bytes as received
+             */
+            sha256: string;
+            /** Source */
+            source: string;
+            /** Warnings */
+            warnings: number;
         };
         /** IncidentCreate */
         IncidentCreate: {
@@ -4611,61 +4666,6 @@ export interface components {
             message: string;
             type: components["schemas"]["RecordType"];
         };
-        /** ImportOut */
-        imladris__server__features__imports__schemas__ImportOut: {
-            /** Author */
-            author: string;
-            /**
-             * Author Issuer
-             * @description For an Agent author, the human who issued its latest token
-             */
-            author_issuer: string | null;
-            author_kind: components["schemas"]["PrincipalKind"];
-            /** Bundle Version */
-            bundle_version: string;
-            /** Code */
-            code: string;
-            /** Created */
-            created: number;
-            /** Matched */
-            matched: number;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** Records */
-            records: number;
-            /** @description `proposed` while any claim this Import created awaits review */
-            review_state: components["schemas"]["ReviewState"];
-            /** Rolled Back At */
-            rolled_back_at: string | null;
-            /** Rolled Back By */
-            rolled_back_by: string | null;
-            /**
-             * Sha256
-             * @description Of the bundle bytes as received
-             */
-            sha256: string;
-            /** Source */
-            source: string;
-            /** Warnings */
-            warnings: number;
-        };
-        /** ImportOut */
-        imladris__server__features__reference_data__schemas__ImportOut: {
-            /** Counts */
-            counts: {
-                [key: string]: number;
-            };
-            /**
-             * Skipped
-             * @description Objects ignored: revoked, deprecated or of another type
-             */
-            skipped: number;
-            /** Source */
-            source: string;
-        };
     };
     responses: never;
     parameters: never;
@@ -6026,7 +6026,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["imladris__server__features__imports__schemas__ImportOut"][];
+                    "application/json": components["schemas"]["ImportSummary"][];
                 };
             };
             /** @description Validation Error */
@@ -8017,7 +8017,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["imladris__server__features__reference_data__schemas__ImportOut"];
+                    "application/json": components["schemas"]["ImportOut"];
                 };
             };
             /** @description Validation Error */

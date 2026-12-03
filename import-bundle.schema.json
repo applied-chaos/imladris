@@ -1,0 +1,513 @@
+{
+  "$defs": {
+    "CitationIn": {
+      "properties": {
+        "evidence": {
+          "description": "Code of the Evidence in this Incident",
+          "pattern": "^EV-\\d+$",
+          "title": "Evidence",
+          "type": "string"
+        },
+        "excerpt": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "locator": {
+          "default": "",
+          "description": "Line range, offset or record id",
+          "maxLength": 500,
+          "title": "Locator",
+          "type": "string"
+        },
+        "stance": {
+          "$ref": "#/$defs/Stance",
+          "default": "supports"
+        }
+      },
+      "required": [
+        "evidence"
+      ],
+      "title": "CitationIn",
+      "type": "object"
+    },
+    "EventKind": {
+      "enum": [
+        "authentication",
+        "execution",
+        "network",
+        "file",
+        "other"
+      ],
+      "title": "EventKind",
+      "type": "string"
+    },
+    "EventRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "attack_patterns": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Attack Patterns",
+          "type": "array"
+        },
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "description": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "end_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Set for a range",
+          "title": "End Time"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EventKind",
+          "default": "other"
+        },
+        "observations": {
+          "description": "Observation ids or codes",
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Observations",
+          "type": "array"
+        },
+        "original_timestamp": {
+          "default": "",
+          "description": "As found in the source",
+          "maxLength": 200,
+          "title": "Original Timestamp",
+          "type": "string"
+        },
+        "precision": {
+          "$ref": "#/$defs/Precision",
+          "default": "second"
+        },
+        "source_zone": {
+          "default": "UTC",
+          "title": "Source Zone",
+          "type": "string"
+        },
+        "threat_actors": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Threat Actors",
+          "type": "array"
+        },
+        "time": {
+          "description": "When it happened, UTC, as the source clock recorded it",
+          "format": "date-time",
+          "title": "Time",
+          "type": "string"
+        },
+        "type": {
+          "const": "event",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "time",
+        "type",
+        "id"
+      ],
+      "title": "EventRecord",
+      "type": "object"
+    },
+    "FindingCitation": {
+      "additionalProperties": false,
+      "properties": {
+        "excerpt": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Excerpt",
+          "type": "string"
+        },
+        "locator": {
+          "default": "",
+          "maxLength": 500,
+          "title": "Locator",
+          "type": "string"
+        },
+        "stance": {
+          "$ref": "#/$defs/Stance",
+          "default": "supports"
+        },
+        "target": {
+          "description": "A Relationship, Event or Finding record id, or the code of any record (EV-, RL-, EVT-, FD-) already in the Incident",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        }
+      },
+      "required": [
+        "target"
+      ],
+      "title": "FindingCitation",
+      "type": "object"
+    },
+    "FindingRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/FindingCitation"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "narrative": {
+          "default": "",
+          "maxLength": 20000,
+          "title": "Narrative",
+          "type": "string"
+        },
+        "statement": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Statement",
+          "type": "string"
+        },
+        "type": {
+          "const": "finding",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "statement"
+      ],
+      "title": "FindingRecord",
+      "type": "object"
+    },
+    "ObservationRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "additionalProperties": true,
+          "description": "Attributes exactly as POST /observations accepts them, `kind` included. `host` (Service, File) and `target` (Exposure) may name another record by its id.",
+          "title": "Data",
+          "type": "object"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "const": "observation",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "data"
+      ],
+      "title": "ObservationRecord",
+      "type": "object"
+    },
+    "Precision": {
+      "enum": [
+        "second",
+        "minute",
+        "hour",
+        "day"
+      ],
+      "title": "Precision",
+      "type": "string"
+    },
+    "RelationshipRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "relationship_type": {
+          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+          "title": "Relationship Type",
+          "type": "string"
+        },
+        "source": {
+          "description": "An Observation record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "start_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Start Time"
+        },
+        "stop_time": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Stop Time"
+        },
+        "target": {
+          "description": "An Observation record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "type": {
+          "const": "relationship",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "relationship_type",
+        "source",
+        "target"
+      ],
+      "title": "RelationshipRecord",
+      "type": "object"
+    },
+    "Stance": {
+      "enum": [
+        "supports",
+        "refutes"
+      ],
+      "title": "Stance",
+      "type": "string"
+    },
+    "VerdictRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "minItems": 1,
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "STIX 0-100",
+          "title": "Confidence"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "observation": {
+          "description": "An Observation record id or code",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Observation",
+          "type": "string"
+        },
+        "type": {
+          "const": "verdict",
+          "title": "Type",
+          "type": "string"
+        },
+        "verdict": {
+          "$ref": "#/$defs/VerdictValue"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "observation",
+        "verdict",
+        "citations"
+      ],
+      "title": "VerdictRecord",
+      "type": "object"
+    },
+    "VerdictValue": {
+      "enum": [
+        "malicious",
+        "suspicious",
+        "benign",
+        "unknown"
+      ],
+      "title": "VerdictValue",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "An Import Bundle. Evidence is not a record type: bytes are uploaded as Evidence, and a\nbundle cites it by code.",
+  "properties": {
+    "bundle_version": {
+      "description": "Currently 1.0",
+      "title": "Bundle Version",
+      "type": "string"
+    },
+    "records": {
+      "items": {
+        "discriminator": {
+          "mapping": {
+            "event": "#/$defs/EventRecord",
+            "finding": "#/$defs/FindingRecord",
+            "observation": "#/$defs/ObservationRecord",
+            "relationship": "#/$defs/RelationshipRecord",
+            "verdict": "#/$defs/VerdictRecord"
+          },
+          "propertyName": "type"
+        },
+        "oneOf": [
+          {
+            "$ref": "#/$defs/ObservationRecord"
+          },
+          {
+            "$ref": "#/$defs/RelationshipRecord"
+          },
+          {
+            "$ref": "#/$defs/EventRecord"
+          },
+          {
+            "$ref": "#/$defs/FindingRecord"
+          },
+          {
+            "$ref": "#/$defs/VerdictRecord"
+          }
+        ]
+      },
+      "title": "Records",
+      "type": "array"
+    },
+    "source": {
+      "description": "Where the data came from, for example `EDR export` or `nmap scan`",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    }
+  },
+  "required": [
+    "bundle_version",
+    "source",
+    "records"
+  ],
+  "title": "BundleIn",
+  "type": "object"
+}

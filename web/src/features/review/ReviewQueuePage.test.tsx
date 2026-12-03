@@ -19,6 +19,7 @@ function claim(overrides: Partial<Claim> = {}): Claim {
     confidence: 50,
     confidence_label: "med",
     proposed_at: new Date(Date.now() - 26 * 3600_000).toISOString(),
+    import_code: null,
     ...overrides,
   };
 }
@@ -41,6 +42,7 @@ const ITEMS = [
     claim: "wks-fin-14 communicates-with 10.0.0.4",
     author: "agent:edr-import",
     counted_links: 1,
+    import_code: "IM-009",
   }),
 ];
 
@@ -51,6 +53,8 @@ const QUEUE: Schemas["QueueOut"] = {
     { name: "agent:edr-import", count: 1 },
     { name: "agent:triage-bot", count: 2 },
   ],
+  imports: [{ code: "IM-009", count: 1 }],
+  without_import: 2,
 };
 
 function detail(c: Claim, extra: Partial<Schemas["ClaimDetail"]> = {}): Schemas["ClaimDetail"] {
@@ -171,6 +175,24 @@ describe("SCR-REVIEW review queue", () => {
     );
     await userEvent.selectOptions(screen.getByLabelText("Agent"), "agent:edr-import");
     await waitFor(() => expect(screen.getByLabelText("Agent")).toHaveValue("agent:edr-import"));
+  });
+
+  it("shows the Import of each claim and filters by it", async () => {
+    const api = serve();
+    renderAt("/incidents/INC-0031/review");
+    const table = await screen.findByRole("table", { name: "Proposed claims" });
+
+    expect(within(table).getByRole("link", { name: "IM-009" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/imports/IM-009",
+    );
+    expect(screen.getByRole("option", { name: "IM-009 (1)" })).toBeVisible();
+    expect(screen.getByRole("option", { name: "No Import (2)" })).toBeVisible();
+
+    await userEvent.selectOptions(screen.getByLabelText("Import"), "IM-009");
+    await waitFor(() =>
+      expect(api.calls.some((c) => c.path === "/incidents/INC-0031/review")).toBe(true),
+    );
   });
 
   it("shows the selected claim with Citations, support chain and Findings that rely on it", async () => {
@@ -295,7 +317,13 @@ describe("SCR-REVIEW review queue", () => {
   });
 
   it("shows an empty state when nothing awaits review", async () => {
-    serve("lead", { items: [], counts: { all: 0, finding: 0, relationship: 0 }, agents: [] });
+    serve("lead", {
+      items: [],
+      counts: { all: 0, finding: 0, relationship: 0 },
+      agents: [],
+      imports: [],
+      without_import: 0,
+    });
     renderAt("/incidents/INC-0031/review");
 
     expect(await screen.findByText("Nothing is waiting for review.")).toBeVisible();

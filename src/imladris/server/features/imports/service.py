@@ -16,8 +16,8 @@ from imladris.server.features.findings.support import NodeKey
 from imladris.server.features.imports.models import ImportBatch, ImportRecord, Outcome, RecordType
 from imladris.server.features.imports.schemas import (
     ImportDetail,
-    ImportOut,
     ImportRecordOut,
+    ImportSummary,
     ReviewCounts,
     SourceImport,
     TypeCount,
@@ -267,8 +267,10 @@ def summaries(session: Session, batches: list[ImportBatch]) -> list[ImportDetail
     return out
 
 
-def as_summary(detail: ImportDetail) -> ImportOut:
-    return ImportOut.model_validate(detail.model_dump(exclude={"counts", "validation_warnings"}))
+def as_summary(detail: ImportDetail) -> ImportSummary:
+    return ImportSummary.model_validate(
+        detail.model_dump(exclude={"counts", "validation_warnings"})
+    )
 
 
 def import_codes(session: Session, incident: Incident) -> dict[tuple[str, uuid.UUID], str]:

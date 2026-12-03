@@ -19,10 +19,10 @@ from imladris.server.features.imports.schemas import (
     AcceptSkipped,
     ImportCode,
     ImportDetail,
-    ImportOut,
     ImportRecordOut,
     ImportRecordsOut,
     ImportResult,
+    ImportSummary,
     RollbackIn,
     RollbackPreview,
 )
@@ -144,7 +144,7 @@ def create_import(
 
 
 @router.get("/incidents/{incident_code}/imports")
-def list_imports(access: AsViewer, session: DbSession) -> list[ImportOut]:
+def list_imports(access: AsViewer, session: DbSession) -> list[ImportSummary]:
     """Imports into the Incident, newest first."""
     batches = list(
         session.scalars(

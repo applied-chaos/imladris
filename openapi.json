@@ -3322,6 +3322,33 @@
         "title": "ImportDetail",
         "type": "object"
       },
+      "ImportOut": {
+        "properties": {
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "skipped": {
+            "description": "Objects ignored: revoked, deprecated or of another type",
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "counts",
+          "skipped"
+        ],
+        "title": "ImportOut",
+        "type": "object"
+      },
       "ImportRecordOut": {
         "properties": {
           "code": {
@@ -3411,6 +3438,113 @@
           "already_imported"
         ],
         "title": "ImportResult",
+        "type": "object"
+      },
+      "ImportSummary": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "author_issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an Agent author, the human who issued its latest token",
+            "title": "Author Issuer"
+          },
+          "author_kind": {
+            "$ref": "#/components/schemas/PrincipalKind"
+          },
+          "bundle_version": {
+            "title": "Bundle Version",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "integer"
+          },
+          "matched": {
+            "title": "Matched",
+            "type": "integer"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "records": {
+            "title": "Records",
+            "type": "integer"
+          },
+          "review_state": {
+            "$ref": "#/components/schemas/ReviewState",
+            "description": "`proposed` while any claim this Import created awaits review"
+          },
+          "rolled_back_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rolled Back At"
+          },
+          "rolled_back_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rolled Back By"
+          },
+          "sha256": {
+            "description": "Of the bundle bytes as received",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "source",
+          "bundle_version",
+          "sha256",
+          "author",
+          "author_kind",
+          "author_issuer",
+          "received_at",
+          "review_state",
+          "records",
+          "created",
+          "matched",
+          "warnings",
+          "rolled_back_at",
+          "rolled_back_by"
+        ],
+        "title": "ImportSummary",
         "type": "object"
       },
       "IncidentCreate": {
@@ -7372,140 +7506,6 @@
         ],
         "title": "WarningGroup",
         "type": "object"
-      },
-      "imladris__server__features__imports__schemas__ImportOut": {
-        "properties": {
-          "author": {
-            "title": "Author",
-            "type": "string"
-          },
-          "author_issuer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "For an Agent author, the human who issued its latest token",
-            "title": "Author Issuer"
-          },
-          "author_kind": {
-            "$ref": "#/components/schemas/PrincipalKind"
-          },
-          "bundle_version": {
-            "title": "Bundle Version",
-            "type": "string"
-          },
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "created": {
-            "title": "Created",
-            "type": "integer"
-          },
-          "matched": {
-            "title": "Matched",
-            "type": "integer"
-          },
-          "received_at": {
-            "format": "date-time",
-            "title": "Received At",
-            "type": "string"
-          },
-          "records": {
-            "title": "Records",
-            "type": "integer"
-          },
-          "review_state": {
-            "$ref": "#/components/schemas/ReviewState",
-            "description": "`proposed` while any claim this Import created awaits review"
-          },
-          "rolled_back_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rolled Back At"
-          },
-          "rolled_back_by": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Rolled Back By"
-          },
-          "sha256": {
-            "description": "Of the bundle bytes as received",
-            "title": "Sha256",
-            "type": "string"
-          },
-          "source": {
-            "title": "Source",
-            "type": "string"
-          },
-          "warnings": {
-            "title": "Warnings",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "code",
-          "source",
-          "bundle_version",
-          "sha256",
-          "author",
-          "author_kind",
-          "author_issuer",
-          "received_at",
-          "review_state",
-          "records",
-          "created",
-          "matched",
-          "warnings",
-          "rolled_back_at",
-          "rolled_back_by"
-        ],
-        "title": "ImportOut",
-        "type": "object"
-      },
-      "imladris__server__features__reference_data__schemas__ImportOut": {
-        "properties": {
-          "counts": {
-            "additionalProperties": {
-              "type": "integer"
-            },
-            "title": "Counts",
-            "type": "object"
-          },
-          "skipped": {
-            "description": "Objects ignored: revoked, deprecated or of another type",
-            "title": "Skipped",
-            "type": "integer"
-          },
-          "source": {
-            "title": "Source",
-            "type": "string"
-          }
-        },
-        "required": [
-          "source",
-          "counts",
-          "skipped"
-        ],
-        "title": "ImportOut",
-        "type": "object"
       }
     },
     "securitySchemes": {
@@ -10135,7 +10135,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/imladris__server__features__imports__schemas__ImportOut"
+                    "$ref": "#/components/schemas/ImportSummary"
                   },
                   "title": "Response List Imports Api Incidents  Incident Code  Imports Get",
                   "type": "array"
@@ -14147,7 +14147,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/imladris__server__features__reference_data__schemas__ImportOut"
+                  "$ref": "#/components/schemas/ImportOut"
                 }
               }
             },
