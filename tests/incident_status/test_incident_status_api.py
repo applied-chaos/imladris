@@ -47,7 +47,6 @@ def close(api: Api, incident: str) -> None:
 def test_new_incident_is_open_with_the_phases_laid_out(api: Api, incident: str) -> None:
     out = api.as_("r.lindqvist").get(status_path(incident)).json()
     assert out["status"] == "open"
-    assert out["opened_by"] == "j.okafor"
     assert out["next"] == "contained"
     assert [(p["status"], p["state"]) for p in out["phases"]] == [
         ("open", "current"),
@@ -58,7 +57,13 @@ def test_new_incident_is_open_with_the_phases_laid_out(api: Api, incident: str) 
     ]
     assert out["phases"][0]["reached_at"] is not None
     assert out["phases"][1]["reached_at"] is None
-    assert out["changes"] == []
+    [opened] = out["changes"]
+    assert (opened["event"], opened["from_status"], opened["to_status"]) == (
+        "EVT-001",
+        None,
+        "open",
+    )
+    assert (opened["note"], opened["by"]) == ("Incident opened", "j.okafor")
     assert out["read_only"] is False
     assert out["close_blocked"] == "An Incident must pass through recovered before it can close."
 
@@ -70,16 +75,15 @@ def test_lead_moves_the_incident_forward_and_each_change_is_an_event(
     assert out["status"] == "contained"
     assert out["next"] == "eradicated"
     assert [p["state"] for p in out["phases"]] == ["done", "current", "next", "next", "next"]
-    [change] = out["changes"]
+    change = out["changes"][0]
     assert (change["from_status"], change["to_status"]) == ("open", "contained")
     assert change["note"] == "VPN account disabled"
     assert change["by"] == "j.okafor"
-    assert change["event"] == "EVT-001"
+    assert change["event"] == "EVT-002"
 
     assert api.as_("m.arden").get(f"/api/incidents/{incident}").json()["status"] == "contained"
     timeline = api.as_("m.arden").get(f"/api/incidents/{incident}/timeline").json()
-    [row] = timeline["events"]
-    assert row["code"] == "EVT-001"
+    row = next(e for e in timeline["events"] if e["code"] == "EVT-002")
     assert "open → contained" in row["description"]
     assert "VPN account disabled" in row["description"]
     assert row["author"] == "j.okafor"
@@ -90,9 +94,10 @@ def test_status_changes_are_audited(api: Api, incident: str) -> None:
     move(api, incident, "contained", "Isolated fs-fin-01")
     audit = api.as_("j.okafor").get(f"/api/incidents/{incident}/audit").json()
     changes = [e for e in audit if e["entity_type"] == "incident_status_change"]
-    assert len(changes) == 1
+    assert len(changes) == 2
     assert changes[0]["after"]["note"] == "Isolated fs-fin-01"
     assert changes[0]["after"]["to_status"] == "contained"
+    assert changes[1]["after"]["to_status"] == "open"
 
 
 def test_only_the_next_phase_is_allowed_and_a_note_is_required(api: Api, incident: str) -> None:
@@ -122,7 +127,13 @@ def test_closing_needs_recovered_then_makes_the_incident_read_only(api: Api, inc
     assert out["read_only"] is True
     assert out["next"] is None
     assert [p["state"] for p in out["phases"]] == ["done", "done", "done", "done", "current"]
-    assert [c["event"] for c in out["changes"]] == ["EVT-004", "EVT-003", "EVT-002", "EVT-001"]
+    assert [c["event"] for c in out["changes"]] == [
+        "EVT-005",
+        "EVT-004",
+        "EVT-003",
+        "EVT-002",
+        "EVT-001",
+    ]
 
     base = f"/api/incidents/{incident}"
     event(api, incident, expect=409)
@@ -152,7 +163,7 @@ def test_lead_reopens_a_closed_incident_and_it_is_audited(api: Api, incident: st
     assert (latest["from_status"], latest["to_status"]) == ("closed", "open")
     assert latest["kind"] == "reopen"
     assert latest["note"] == "Beaconing resumed on wks-fin-14"
-    assert latest["event"] == "EVT-005"
+    assert latest["event"] == "EVT-006"
 
     event(api, incident)
     audit = api.as_("j.okafor").get(f"/api/incidents/{incident}/audit").json()
@@ -186,12 +197,12 @@ def test_reopened_incident_can_run_the_phases_again(api: Api, incident: str) -> 
     reopen(api, incident)
     out = move(api, incident, "contained", "Second containment")
     assert out["phases"][1]["state"] == "current"
-    assert len(out["changes"]) == 6
+    assert len(out["changes"]) == 7
 
 
 def test_status_events_are_not_editable_or_deletable(api: Api, incident: str) -> None:
     move(api, incident, "contained")
-    path = f"/api/incidents/{incident}/events/EVT-001"
+    path = f"/api/incidents/{incident}/events/EVT-002"
     assert api.as_("m.arden").patch(path, json={"description": "edited"}).status_code == 409
     assert api.as_("m.arden").delete(path).status_code == 409
     own = event(api, incident)
@@ -205,4 +216,4 @@ def test_status_event_sits_among_other_events_by_time(api: Api, incident: str) -
     event(api, incident, time="2026-11-28T02:25:48Z")
     move(api, incident, "contained")
     rows = api.as_("m.arden").get(f"/api/incidents/{incident}/timeline").json()["events"]
-    assert [r["code"] for r in rows] == ["EVT-001", "EVT-002"]
+    assert [r["code"] for r in rows] == ["EVT-002", "EVT-001", "EVT-003"]

@@ -10,8 +10,9 @@ import {
 } from "react-router";
 import { incidentNav } from "../../app/features";
 import { ApiError } from "../../app/http";
+import { Icon } from "../../app/icon";
 import { ROLE_LABEL } from "../../app/roles";
-import { Frame, Loading, Work } from "../../app/shell";
+import { Frame, Loading, NoticeContext, Work } from "../../app/shell";
 import { type IncidentOut, useIncident, useIncidents } from "./api";
 import "./incidents.css";
 
@@ -22,10 +23,39 @@ export interface RouteHandle {
 
 const IncidentContext = createContext<IncidentOut | null>(null);
 
+const RealRoleContext = createContext<IncidentOut["your_role"] | null>(null);
+
+/** The Incident as the UI should treat it: a closed Incident is read-only, so everyone is a Viewer. */
 export function useCurrentIncident(): IncidentOut {
   const incident = useContext(IncidentContext);
   if (!incident) throw new Error("useCurrentIncident outside an Incident route");
   return incident;
+}
+
+/** Only Incident Status uses this: a Lead reopens a closed Incident. */
+export function useIsLead(): boolean {
+  return useContext(RealRoleContext) === "lead";
+}
+
+function ReadOnlyNotice(props: { code: string; isLead: boolean }) {
+  return (
+    <div className="callout" role="note">
+      <Icon name="i-lock" />
+      <div>
+        <strong>This Incident is closed and read-only.</strong>{" "}
+        <span className="muted">
+          {props.isLead ? (
+            <>
+              Reopen it from <Link to={`/incidents/${props.code}/status`}>Incident Status</Link> to
+              make changes.
+            </>
+          ) : (
+            "A Lead can reopen it."
+          )}
+        </span>
+      </div>
+    </div>
+  );
 }
 
 function Switcher(props: { incident: IncidentOut }) {
@@ -139,10 +169,16 @@ export function IncidentLayout() {
       </Work>
     );
   } else {
+    const closed = incident.status === "closed";
+    const isLead = incident.your_role === "lead";
     body = (
-      <IncidentContext value={incident}>
-        <Outlet />
-      </IncidentContext>
+      <RealRoleContext value={incident.your_role}>
+        <IncidentContext value={closed ? { ...incident, your_role: "viewer" } : incident}>
+          <NoticeContext value={closed ? <ReadOnlyNotice code={code} isLead={isLead} /> : null}>
+            <Outlet />
+          </NoticeContext>
+        </IncidentContext>
+      </RealRoleContext>
     );
   }
 

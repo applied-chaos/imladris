@@ -13,7 +13,7 @@ def test_event_keeps_honest_time_precision_original_and_zone(api: Api, incident:
         source_zone="Europe/Helsinki",
         kind="authentication",
     )
-    assert ev["code"] == "EVT-001"
+    assert ev["code"] == "EVT-002"
     assert ev["time"].startswith("2026-11-28T02:25:48")
     assert ev["end_time"].startswith("2026-11-28T03:52:00")
     assert (ev["precision"], ev["source_zone"]) == ("minute", "Europe/Helsinki")
@@ -46,7 +46,7 @@ def test_agent_events_start_proposed(api: Api, incident: str) -> None:
 
 def test_only_a_lead_sets_review_state(api: Api, incident: str) -> None:
     event(api, incident)
-    path = f"/api/incidents/{incident}/events/EVT-001"
+    path = f"/api/incidents/{incident}/events/EVT-002"
     assert api.as_("m.arden").patch(path, json={"review_state": "rejected"}).status_code == 403
     done = api.as_("j.okafor").patch(path, json={"review_state": "rejected"})
     assert done.json()["review_state"] == "rejected"
@@ -72,11 +72,11 @@ def test_links_citations_and_uncited_flag(api: Api, incident: str) -> None:
 
     event(api, incident, expect=201)
     bad = api.as_("m.arden").post(
-        f"/api/incidents/{incident}/events/EVT-002/citations", json={"evidence": "EV-099"}
+        f"/api/incidents/{incident}/events/EVT-003/citations", json={"evidence": "EV-099"}
     )
     assert bad.status_code == 422
 
-    base = f"/api/incidents/{incident}/events/EVT-001"
+    base = f"/api/incidents/{incident}/events/EVT-002"
     edited = api.as_("m.arden").patch(base, json={"observations": [], "attack_patterns": []})
     assert edited.json()["hosts"] == []
     assert edited.json()["attack_patterns"] == []
@@ -92,7 +92,7 @@ def test_restricted_evidence_shows_only_code_and_hash_to_others(api: Api, incide
     ev = evidence(api, incident, restricted_to="m.arden")
     ok = event(api, incident, citations=[{"evidence": ev, "excerpt": "secret", "locator": "l1"}])
     assert ok["citations"][0]["excerpt"] == "secret"
-    seen = api.as_("r.lindqvist").get(f"/api/incidents/{incident}/events/EVT-001").json()
+    seen = api.as_("r.lindqvist").get(f"/api/incidents/{incident}/events/EVT-002").json()
     [c] = seen["citations"]
     assert c["restricted"] is True
     assert (c["excerpt"], c["locator"], c["evidence_title"]) == ("", "", "")
@@ -118,7 +118,7 @@ def test_clock_skew_needs_evidence_and_shifts_the_event_time(api: Api, incident:
     assert shifted["skew"]["offset_seconds"] == 192
 
     skew(api, incident, ho, -60, ev)
-    again = api.as_("m.arden").get(f"/api/incidents/{incident}/events/EVT-001").json()
+    again = api.as_("m.arden").get(f"/api/incidents/{incident}/events/EVT-002").json()
     assert again["time"].startswith("2026-11-28T02:24:48")
     assert [
         s["offset_seconds"]

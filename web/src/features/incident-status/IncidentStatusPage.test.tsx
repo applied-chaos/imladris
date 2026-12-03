@@ -15,7 +15,6 @@ function status(
   return {
     status: current,
     since: times[Math.min(at, 1)] ?? times[0] ?? "",
-    opened_by: "j.okafor",
     next: NAMES[at + 1] ?? null,
     read_only: current === "closed",
     close_blocked:
@@ -27,20 +26,30 @@ function status(
       state: i < at ? "done" : i === at ? "current" : "next",
       reached_at: i === 0 ? (times[0] ?? null) : i <= at ? (times[1] ?? null) : null,
     })),
-    changes:
-      at === 0
+    changes: [
+      ...(at === 0
         ? []
         : [
             {
               event: "EVT-118",
               at: "2026-11-30T11:05:00Z",
-              from_status: "open",
-              to_status: "contained",
-              kind: "advance",
+              from_status: "open" as const,
+              to_status: "contained" as const,
+              kind: "advance" as const,
               note: "VPN account svc_backup disabled.",
               by: "j.okafor",
             },
-          ],
+          ]),
+      {
+        event: "EVT-115",
+        at: "2026-11-28T09:20:00Z",
+        from_status: null,
+        to_status: "open" as const,
+        kind: "advance" as const,
+        note: "Incident opened",
+        by: "j.okafor",
+      },
+    ],
     ...overrides,
   };
 }
@@ -77,8 +86,10 @@ describe("SCR-INC-STATUS Incident Status controls", () => {
     const events = within(screen.getByRole("region", { name: "Status changes as Events" }));
     expect(events.getByText("EVT-118")).toBeVisible();
     expect(events.getByText("VPN account svc_backup disabled.")).toBeVisible();
+    expect(events.getByText("EVT-115")).toBeVisible();
     const audit = within(screen.getByRole("region", { name: "Audit" }));
     expect(audit.getByText("Incident opened")).toBeVisible();
+    expect(audit.getByText("none")).toBeVisible();
     expect(screen.getByText("2 status changes · read-write")).toBeVisible();
     expect(screen.getByText("next: eradicated")).toBeVisible();
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(
@@ -165,6 +176,32 @@ describe("SCR-INC-STATUS Incident Status controls", () => {
         body: { note: "Beaconing resumed" },
       }),
     );
+  });
+
+  it("marks a closed Incident read-only on every page and hides write controls", async () => {
+    serve("closed", "lead", {
+      "GET /incidents/INC-0031/members": () => [],
+      "GET /incidents/INC-0031/audit": () => [],
+    });
+    renderAt("/incidents/INC-0031/members");
+
+    const note = await screen.findByRole("note");
+    expect(note).toHaveTextContent("This Incident is closed and read-only.");
+    expect(within(note).getByRole("link", { name: "Incident Status" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/status",
+    );
+    expect(screen.queryByRole("button", { name: "Add member" })).not.toBeInTheDocument();
+  });
+
+  it("tells a closed Incident's non-Lead that a Lead can reopen it", async () => {
+    serve("closed", "analyst", {
+      "GET /incidents/INC-0031/members": () => [],
+      "GET /incidents/INC-0031/audit": () => [],
+    });
+    renderAt("/incidents/INC-0031/members");
+
+    expect(await screen.findByRole("note")).toHaveTextContent("A Lead can reopen it.");
   });
 
   it("gives non-Leads the history without the controls", async () => {

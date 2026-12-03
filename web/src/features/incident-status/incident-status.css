@@ -1,11 +1,11 @@
-.steps {
+.phase-steps {
   display: flex;
   gap: calc(var(--u) * 2);
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.steps li {
+.phase-steps li {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -15,54 +15,54 @@
   color: var(--muted);
   font-size: var(--t-sm);
 }
-.steps .step-name {
+.phase-steps .step-name {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 2);
   font-weight: 700;
   color: var(--muted);
 }
-.steps svg {
+.phase-steps svg {
   width: 14px;
   height: 14px;
 }
-.steps .dot {
+.phase-steps .dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: currentColor;
 }
-.steps .ring {
+.phase-steps .ring {
   width: 8px;
   height: 8px;
   border-radius: 50%;
   border: 1px solid currentColor;
 }
-.steps li[data-state="done"] {
+.phase-steps li[data-state="done"] {
   border-top-color: var(--supports);
 }
-.steps li[data-state="done"] .step-name {
+.phase-steps li[data-state="done"] .step-name {
   color: var(--supports);
 }
-.steps li[aria-current="step"] {
+.phase-steps li[aria-current="step"] {
   border-top-color: var(--warn);
 }
-.steps li[aria-current="step"] .step-name {
+.phase-steps li[aria-current="step"] .step-name {
   color: var(--text-strong);
 }
-.steps .when {
+.phase-steps .when {
   font-family: var(--mono);
   font-size: var(--t-xs);
   letter-spacing: -0.04em;
 }
-.evt {
+.status-evt {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
 }
-.evt li {
+.status-evt li {
   display: grid;
   grid-template-columns: 72px 168px 1fr;
   gap: calc(var(--u) * 3);
@@ -70,14 +70,14 @@
   border-bottom: 1px solid var(--rule);
   align-items: baseline;
 }
-.evt .note {
+.status-evt .note {
   color: var(--text);
 }
-.evt .by {
+.status-evt .by {
   color: var(--muted);
   font-size: var(--t-sm);
 }
-.rules {
+.status-rules {
   margin: 0;
   padding-left: calc(var(--u) * 5);
   color: var(--muted);
@@ -86,7 +86,7 @@
   flex-direction: column;
   gap: var(--u);
 }
-.why {
+.close-why {
   display: block;
   font-size: var(--t-xs);
   color: var(--muted);

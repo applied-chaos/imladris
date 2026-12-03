@@ -1993,11 +1993,6 @@ export interface components {
             close_blocked: string | null;
             /** @description Null once closed */
             next: components["schemas"]["IncidentStatus"] | null;
-            /**
-             * Opened By
-             * @description Who opened the Incident; its first status is open
-             */
-            opened_by: string;
             /** Phases */
             phases: components["schemas"]["PhaseOut"][];
             /** Read Only */
@@ -2618,7 +2613,8 @@ export interface components {
              * @description Code of the Event on the Timeline
              */
             event: string;
-            from_status: components["schemas"]["IncidentStatus"];
+            /** @description Null for the Incident opening */
+            from_status: components["schemas"]["IncidentStatus"] | null;
             kind: components["schemas"]["ChangeKind"];
             /** Note */
             note: string;

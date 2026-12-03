@@ -38,7 +38,7 @@ class PhaseOut(BaseModel):
 class StatusChangeOut(BaseModel):
     event: str = Field(description="Code of the Event on the Timeline")
     at: datetime
-    from_status: IncidentStatus
+    from_status: IncidentStatus | None = Field(description="Null for the Incident opening")
     to_status: IncidentStatus
     kind: ChangeKind
     note: str
@@ -48,7 +48,6 @@ class StatusChangeOut(BaseModel):
 class IncidentStatusOut(BaseModel):
     status: IncidentStatus
     since: datetime
-    opened_by: str = Field(description="Who opened the Incident; its first status is open")
     next: IncidentStatus | None = Field(description="Null once closed")
     read_only: bool
     close_blocked: str | None = Field(description="Why Close Incident is unavailable, if it is")

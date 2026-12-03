@@ -1,10 +1,8 @@
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException
 
-from imladris.server.audit import utcnow
 from imladris.server.auth import DbSession, Principal
-from imladris.server.codes import next_code
-from imladris.server.features.events.models import Event, EventKind, Precision, ReviewState
+from imladris.server.features.events.models import Event
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incident_status.schemas import (
     ChangeKind,
@@ -15,9 +13,9 @@ from imladris.server.features.incident_status.schemas import (
     StatusChangeIn,
     StatusChangeOut,
 )
+from imladris.server.features.incident_status.service import record_change
 from imladris.server.features.incidents.access import (
     AsViewer,
-    IncidentAccess,
     LeadEvenIfClosed,
 )
 from imladris.server.features.incidents.models import Incident, IncidentStatus
@@ -66,13 +64,9 @@ def _out(session: DbSession, incident: Incident) -> IncidentStatusOut:
         for i, phase in enumerate(PHASES)
     ]
     following = PHASES[position + 1] if position + 1 < len(PHASES) else None
-    opened_by = session.scalar(
-        sa.select(Principal.username).where(Principal.id == incident.created_by)
-    )
     return IncidentStatusOut(
         status=current,
         since=reached[current],
-        opened_by=opened_by or "",
         next=following,
         read_only=current is IncidentStatus.CLOSED,
         close_blocked=None if current is IncidentStatus.RECOVERED else CLOSE_BLOCKED,
@@ -92,35 +86,6 @@ def _out(session: DbSession, incident: Incident) -> IncidentStatusOut:
             for c, code, who in reversed(changes)
         ],
     )
-
-
-def _record(
-    session: DbSession, access: IncidentAccess, to: IncidentStatus, note: str, wording: str
-) -> None:
-    incident = access.incident
-    previous = incident.status
-    event = Event(
-        incident_id=incident.id,
-        code=next_code(session, "EVT", incident_id=incident.id),
-        kind=EventKind.OTHER,
-        description=f"Incident Status {wording}: {previous.value} → {to.value}. {note}",
-        starts_at=utcnow(),
-        precision=Precision.SECOND,
-        review_state=ReviewState.ACCEPTED,
-    )
-    session.add(event)
-    session.flush()
-    incident.status = to
-    session.add(
-        IncidentStatusChange(
-            incident_id=incident.id,
-            event_id=event.id,
-            from_status=previous,
-            to_status=to,
-            note=note,
-        )
-    )
-    session.commit()
 
 
 def _lock(session: DbSession, incident: Incident) -> None:
@@ -150,7 +115,8 @@ def change_status(
         raise HTTPException(
             422, f"From {incident.status.value} the only next phase is {expected.value}"
         )
-    _record(session, access, body.to, body.note, "changed")
+    record_change(session, incident, incident.status, body.to, body.note, "changed")
+    session.commit()
     return _out(session, incident)
 
 
@@ -161,5 +127,6 @@ def reopen(body: ReopenIn, access: LeadEvenIfClosed, session: DbSession) -> Inci
     _lock(session, incident)
     if incident.status is not IncidentStatus.CLOSED:
         raise HTTPException(409, "Only a closed Incident can be reopened")
-    _record(session, access, IncidentStatus.OPEN, body.note, "reopened")
+    record_change(session, incident, incident.status, IncidentStatus.OPEN, body.note, "reopened")
+    session.commit()
     return _out(session, incident)

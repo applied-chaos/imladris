@@ -2518,11 +2518,6 @@
             ],
             "description": "Null once closed"
           },
-          "opened_by": {
-            "description": "Who opened the Incident; its first status is open",
-            "title": "Opened By",
-            "type": "string"
-          },
           "phases": {
             "items": {
               "$ref": "#/components/schemas/PhaseOut"
@@ -2546,7 +2541,6 @@
         "required": [
           "status",
           "since",
-          "opened_by",
           "next",
           "read_only",
           "close_blocked",
@@ -4120,7 +4114,15 @@
             "type": "string"
           },
           "from_status": {
-            "$ref": "#/components/schemas/IncidentStatus"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncidentStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null for the Incident opening"
           },
           "kind": {
             "$ref": "#/components/schemas/ChangeKind"

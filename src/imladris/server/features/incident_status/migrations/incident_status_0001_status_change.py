@@ -14,7 +14,7 @@ def upgrade() -> None:
             id uuid PRIMARY KEY,
             incident_id uuid NOT NULL REFERENCES incident (id),
             event_id uuid NOT NULL REFERENCES event (id),
-            from_status varchar(32) NOT NULL
+            from_status varchar(32)
                 CHECK (from_status IN ('open', 'contained', 'eradicated', 'recovered', 'closed')),
             to_status varchar(32) NOT NULL
                 CHECK (to_status IN ('open', 'contained', 'eradicated', 'recovered', 'closed')),
@@ -23,7 +23,7 @@ def upgrade() -> None:
             created_by uuid NOT NULL REFERENCES principal (id),
             deleted_at timestamptz,
             deleted_by uuid REFERENCES principal (id),
-            CHECK (from_status <> to_status)
+            CHECK (from_status IS NULL OR from_status <> to_status)
         );
         CREATE UNIQUE INDEX incident_status_change_event ON incident_status_change (event_id);
         CREATE INDEX incident_status_change_incident

@@ -2,7 +2,7 @@ import { type FormEvent, useId, useState } from "react";
 import { utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
-import { useCurrentIncident } from "../incidents/IncidentLayout";
+import { useCurrentIncident, useIsLead } from "../incidents/IncidentLayout";
 import {
   type IncidentStatusOut,
   type Phase,
@@ -18,7 +18,7 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 function Steps(props: { phases: Phase[] }) {
   return (
     <nav aria-label="Incident Status phases">
-      <ol className="steps">
+      <ol className="phase-steps">
         {props.phases.map((p) => (
           <li
             key={p.status}
@@ -57,13 +57,18 @@ function Events(props: { changes: StatusChange[] }) {
       {props.changes.length === 0 ? (
         <p className="muted">No status changes yet.</p>
       ) : (
-        <ol className="evt">
+        <ol className="status-evt">
           {props.changes.map((c) => (
             <li key={c.event}>
               <span className="code">{c.event}</span>
               <span className="mono">{utcMinutes(c.at)}</span>
               <div>
-                <Chip status={c.from_status} /> → <Chip status={c.to_status} />
+                {c.from_status && (
+                  <>
+                    <Chip status={c.from_status} /> →{" "}
+                  </>
+                )}
+                <Chip status={c.to_status} />
                 <div className="note">{c.note}</div>
                 <div className="by">{c.by}, Lead</div>
               </div>
@@ -77,7 +82,6 @@ function Events(props: { changes: StatusChange[] }) {
 
 function Audit(props: { status: IncidentStatusOut }) {
   const { status } = props;
-  const opened = status.phases[0]?.reached_at;
   return (
     <section className="section" aria-labelledby="aud-h">
       <div className="section-head">
@@ -102,7 +106,11 @@ function Audit(props: { status: IncidentStatusOut }) {
             <tr key={c.event}>
               <td>{c.kind === "reopen" ? "Incident reopened" : "Incident Status"}</td>
               <td>
-                <Chip status={c.from_status} />
+                {c.from_status ? (
+                  <Chip status={c.from_status} />
+                ) : (
+                  <span className="muted">none</span>
+                )}
               </td>
               <td>
                 <Chip status={c.to_status} />
@@ -112,18 +120,6 @@ function Audit(props: { status: IncidentStatusOut }) {
               <td className="num">{utcMinutes(c.at)}</td>
             </tr>
           ))}
-          {opened && (
-            <tr>
-              <td>Incident Status</td>
-              <td className="muted">none</td>
-              <td>
-                <Chip status="open" />
-              </td>
-              <td>{status.opened_by}</td>
-              <td>Incident opened</td>
-              <td className="num">{utcMinutes(opened)}</td>
-            </tr>
-          )}
         </tbody>
       </table>
     </section>
@@ -187,7 +183,7 @@ function ChangeForm(props: { code: string; status: IncidentStatusOut }) {
             {!closing && <Icon name="i-lock" />}
             Close Incident
           </button>
-          <span className="why" id={`${uid}-close-why`}>
+          <span className="close-why" id={`${uid}-close-why`}>
             {status.close_blocked
               ? `Not available: ${status.close_blocked.charAt(0).toLowerCase()}${status.close_blocked.slice(1)}`
               : "Closing makes the Incident read-only until a Lead reopens it."}
@@ -248,7 +244,7 @@ function ReopenForm(props: { code: string }) {
 export function IncidentStatusPage() {
   const incident = useCurrentIncident();
   const { data: status } = useIncidentStatus(incident.code);
-  const isLead = incident.your_role === "lead";
+  const isLead = useIsLead();
   const closed = status?.read_only ?? false;
 
   const aside = status && (
@@ -266,7 +262,7 @@ export function IncidentStatusPage() {
         <p className="muted">Only a Lead can change Incident Status.</p>
       )}
       <div className="section">
-        <ul className="rules">
+        <ul className="status-rules">
           <li>Only a Lead can change Incident Status.</li>
           <li>Closing makes the Incident read-only until a Lead reopens it.</li>
           <li>A Retention Period is set when the Incident closes.</li>
@@ -281,7 +277,7 @@ export function IncidentStatusPage() {
       <span>{status.status}</span>
       {status.next && <span>next: {status.next}</span>}
       <span className="end">
-        {status.changes.length + 1} status changes · {closed ? "read-only" : "read-write"}
+        {status.changes.length} status changes · {closed ? "read-only" : "read-write"}
       </span>
     </>
   ) : (
