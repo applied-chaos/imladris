@@ -1,11 +1,13 @@
 import { type FormEvent, useId, useState } from "react";
-import { utcMinutes } from "../../app/format";
+import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident, useIsLead } from "../incidents/IncidentLayout";
 import {
   type IncidentStatusOut,
   type Phase,
+  RETENTION_YEARS,
+  type RetentionYears,
   type StatusChange,
   useChangeStatus,
   useIncidentStatus,
@@ -131,11 +133,14 @@ function ChangeForm(props: { code: string; status: IncidentStatusOut }) {
   const uid = useId();
   const change = useChangeStatus(props.code);
   const [note, setNote] = useState("");
+  const [years, setYears] = useState<RetentionYears>(status.default_retention_years);
   const next = status.next;
   const closing = next === "closed";
 
   const submit = (to: NonNullable<typeof next>) => {
-    change.mutate({ to, note }, { onSuccess: () => setNote("") });
+    change.mutate(to === "closed" ? { to, note, retention_years: years } : { to, note }, {
+      onSuccess: () => setNote(""),
+    });
   };
 
   return (
@@ -172,6 +177,27 @@ function ChangeForm(props: { code: string; status: IncidentStatusOut }) {
         )}
       </form>
       <div className="section">
+        {closing && (
+          <div className="field">
+            <label htmlFor={`${uid}-years`}>Retention Period</label>
+            <select
+              className="select"
+              id={`${uid}-years`}
+              aria-describedby={`${uid}-years-hint`}
+              value={years}
+              onChange={(e) => setYears(Number(e.target.value) as RetentionYears)}
+            >
+              {RETENTION_YEARS.map((n) => (
+                <option key={n} value={n}>
+                  {plural(n, "year")}
+                </option>
+              ))}
+            </select>
+            <span className="hint" id={`${uid}-years-hint`}>
+              How long the Incident is kept after closing. An Admin can then approve a Purge.
+            </span>
+          </div>
+        )}
         <div>
           <button
             className={closing ? "btn btn--primary" : "btn"}
@@ -267,6 +293,13 @@ export function IncidentStatusPage() {
           <li>Closing makes the Incident read-only until a Lead reopens it.</li>
           <li>A Retention Period is set when the Incident closes.</li>
         </ul>
+        {status.retention && (
+          <p className="muted">
+            Retention Period: {plural(status.retention.years, "year")}, set by{" "}
+            {status.retention.set_by}, expires{" "}
+            {utcMinutes(status.retention.expires_at).slice(0, 10)}.
+          </p>
+        )}
       </div>
     </aside>
   );

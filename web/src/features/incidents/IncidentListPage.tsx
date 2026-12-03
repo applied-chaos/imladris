@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { INCIDENT_STATUSES, type IncidentStatus, ROLE_LABEL } from "../../app/roles";
+import { useSession } from "../../app/session";
 import { Frame, Loading, Work } from "../../app/shell";
 import { type IncidentOut, useIncidents } from "./api";
 import { NewIncidentForm } from "./NewIncidentForm";
@@ -41,6 +42,7 @@ function sorted(incidents: IncidentOut[], sort: Sort): IncidentOut[] {
 }
 
 export function IncidentListPage() {
+  const { me } = useSession();
   const { data: incidents, isPending, error } = useIncidents();
   const [status, setStatus] = useState<IncidentStatus | "all">("all");
   const [query, setQuery] = useState("");
@@ -94,6 +96,7 @@ export function IncidentListPage() {
           <Link to="/" aria-current="page">
             Incidents
           </Link>
+          {me.is_admin && <Link to="/admin/retention">Retention and Purge</Link>}
         </nav>
       }
       crumbs={<span aria-current="page">Incidents</span>}

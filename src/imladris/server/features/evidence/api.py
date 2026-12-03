@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, aliased
 
 from imladris.server.audit import AuditEntry, utcnow
 from imladris.server.auth import DbSession, Principal, PrincipalKind
-from imladris.server.blobs import BlobStore, hash_stream
+from imladris.server.blobs import BlobStore, hash_stream, lock_blob
 from imladris.server.codes import next_code
 from imladris.server.features.citations.models import Citation
 from imladris.server.features.evidence.models import (
@@ -446,6 +446,7 @@ def _store_upload(
         raise HTTPException(422, "sha256 does not match the uploaded bytes")
     if redacted_from is not None and digest == redacted_from.sha256:
         raise HTTPException(422, "The redacted copy is identical to the original")
+    lock_blob(session, digest)
     blobs.put(file.file, digest)
     return _save(
         session,

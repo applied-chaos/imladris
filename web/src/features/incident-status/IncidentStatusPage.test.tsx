@@ -50,6 +50,16 @@ function status(
         by: "j.okafor",
       },
     ],
+    retention:
+      current === "closed"
+        ? {
+            years: 2,
+            closed_at: "2026-12-01T10:00:00Z",
+            expires_at: "2028-12-01T10:00:00Z",
+            set_by: "j.okafor",
+          }
+        : null,
+    default_retention_years: 2,
     ...overrides,
   };
 }
@@ -141,9 +151,45 @@ describe("SCR-INC-STATUS Incident Status controls", () => {
       expect(api.calls).toContainEqual({
         method: "POST",
         path: "/incidents/INC-0031/status",
-        body: { to: "closed", note: "Handed back" },
+        body: { to: "closed", note: "Handed back", retention_years: 2 },
       }),
     );
+  });
+
+  it("lets a Lead pick the Retention Period when closing", async () => {
+    const api = serve("recovered", "lead", {
+      "POST /incidents/INC-0031/status": () => status("closed"),
+    });
+    renderAt("/incidents/INC-0031/status");
+
+    await userEvent.type(await screen.findByLabelText("Note for the Event"), "Handed back");
+    const period = screen.getByLabelText("Retention Period");
+    expect(period).toHaveValue("2");
+    await userEvent.selectOptions(period, "5 years");
+    await userEvent.click(screen.getByRole("button", { name: "Close Incident" }));
+
+    await waitFor(() =>
+      expect(api.calls).toContainEqual({
+        method: "POST",
+        path: "/incidents/INC-0031/status",
+        body: { to: "closed", note: "Handed back", retention_years: 5 },
+      }),
+    );
+  });
+
+  it("offers no Retention Period before the Incident can close, and shows it once closed", async () => {
+    serve("contained");
+    renderAt("/incidents/INC-0031/status");
+    await screen.findByLabelText("Note for the Event");
+    expect(screen.queryByLabelText("Retention Period")).not.toBeInTheDocument();
+  });
+
+  it("shows a closed Incident's Retention Period", async () => {
+    serve("closed");
+    renderAt("/incidents/INC-0031/status");
+    expect(
+      await screen.findByText("Retention Period: 2 years, set by j.okafor, expires 2028-12-01."),
+    ).toBeVisible();
   });
 
   it("shows the API's refusal", async () => {
