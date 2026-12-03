@@ -5,6 +5,7 @@ from typing import Annotated
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response, status
 from pydantic import AwareDatetime
+from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry, utcnow
 from imladris.server.auth import DbSession, Principal
@@ -90,13 +91,13 @@ EventPath = Annotated[str, Path(pattern=r"^EVT-\d+$")]
 HostPath = Annotated[str, Path(pattern=r"^[A-Z]{2}-\d+$")]
 
 
-def _detail(session: DbSession, access: IncidentAccess, event: Event) -> EventDetail:
+def _detail(session: Session, access: IncidentAccess, event: Event) -> EventDetail:
     [view] = event_views(session, access.incident, [event])
     cites = citation_views(session, access, ClaimType.EVENT, [event.id])[event.id]
     return EventDetail(**view.model_dump(), citations=cites)
 
 
-def _citing_findings(session: DbSession, event: Event) -> list[str]:
+def _citing_findings(session: Session, event: Event) -> list[str]:
     return list(
         session.scalars(
             sa.select(Finding.code)
@@ -112,7 +113,7 @@ def _citing_findings(session: DbSession, event: Event) -> list[str]:
     )
 
 
-def _ensure_changeable(session: DbSession, event: Event) -> None:
+def _ensure_changeable(session: Session, event: Event) -> None:
     """An Incident Status Event is the record of that change, so it stays as written."""
     if session.scalar(
         sa.select(IncidentStatusChange.id).where(
@@ -182,7 +183,7 @@ def delete_event(event_code: EventPath, access: AsAnalyst, session: DbSession) -
     session.commit()
 
 
-def _own_citation(session: DbSession, event: Event, citation_id: uuid.UUID) -> None:
+def _own_citation(session: Session, event: Event, citation_id: uuid.UUID) -> None:
     owned = session.scalar(
         sa.select(Citation.id).where(
             Citation.id == citation_id,
@@ -214,7 +215,7 @@ def uncite_event(
     session.commit()
 
 
-def _host(session: DbSession, access: IncidentAccess, code: str) -> uuid.UUID:
+def _host(session: Session, access: IncidentAccess, code: str) -> uuid.UUID:
     host = observation_by_code(session, access.incident, code)
     if host.kind != "host":
         raise HTTPException(
@@ -310,7 +311,7 @@ def get_timeline(
     return build_timeline(session, access.incident, filters, _columns(columns))
 
 
-def _saved_out(session: DbSession, row: SavedFilter) -> SavedFilterOut:
+def _saved_out(session: Session, row: SavedFilter) -> SavedFilterOut:
     username = session.scalar(sa.select(Principal.username).where(Principal.id == row.created_by))
     return SavedFilterOut(
         id=row.id,
@@ -322,7 +323,7 @@ def _saved_out(session: DbSession, row: SavedFilter) -> SavedFilterOut:
     )
 
 
-def _saved(session: DbSession, access: IncidentAccess, filter_id: uuid.UUID) -> SavedFilter:
+def _saved(session: Session, access: IncidentAccess, filter_id: uuid.UUID) -> SavedFilter:
     row = session.scalar(
         sa.select(SavedFilter).where(
             SavedFilter.id == filter_id,

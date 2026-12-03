@@ -3,6 +3,7 @@ from typing import Annotated
 import sqlalchemy as sa
 from fastapi import APIRouter, HTTPException, Path, status
 from pydantic import BaseModel, Field
+from sqlalchemy.orm import Session
 
 from imladris.server.auth import DbSession, Principal
 from imladris.server.features.citations import claims
@@ -38,7 +39,7 @@ class CiteIn(BaseModel):
     excerpt: str = Field(default="", max_length=5000)
 
 
-def _evidence(session: DbSession, incident_id: object, code: str) -> Evidence:
+def _evidence(session: Session, incident_id: object, code: str) -> Evidence:
     found = session.scalar(
         sa.select(Evidence).where(
             Evidence.incident_id == incident_id,
@@ -51,7 +52,7 @@ def _evidence(session: DbSession, incident_id: object, code: str) -> Evidence:
     return found
 
 
-def _require_named(session: DbSession, evidence: Evidence, principal: Principal) -> None:
+def _require_named(session: Session, evidence: Evidence, principal: Principal) -> None:
     if hidden_among(session, principal, [evidence.id]):
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "Restricted Evidence: only named members may see its content"

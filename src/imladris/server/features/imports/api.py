@@ -4,6 +4,7 @@ from typing import Annotated, Any
 
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response, status
+from sqlalchemy.orm import Session
 
 from imladris.server.audit import utcnow
 from imladris.server.auth import CurrentPrincipal, DbSession
@@ -88,7 +89,7 @@ async def raw_body(request: Request) -> RawBody:
     return RawBody(data, request.headers.get("content-type"))
 
 
-def _find(session: DbSession, access: IncidentAccess, code: str) -> ImportBatch:
+def _find(session: Session, access: IncidentAccess, code: str) -> ImportBatch:
     found = session.scalar(
         sa.select(ImportBatch).where(
             ImportBatch.incident_id == access.incident.id,
@@ -101,7 +102,7 @@ def _find(session: DbSession, access: IncidentAccess, code: str) -> ImportBatch:
     return found
 
 
-def _detail(session: DbSession, batch: ImportBatch) -> ImportDetail:
+def _detail(session: Session, batch: ImportBatch) -> ImportDetail:
     return summaries(session, [batch])[0]
 
 
