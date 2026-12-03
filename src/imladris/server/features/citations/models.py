@@ -17,6 +17,7 @@ class ClaimType(enum.StrEnum):
     """Kinds of record that can cite Evidence; later features add members and widen the CHECK."""
 
     RELATIONSHIP = "relationship"
+    FINDING = "finding"
 
 
 class Citation(Base, Record):

@@ -284,6 +284,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Findings
+         * @description Findings in the Incident, newest first, with how well each is supported.
+         *
+         *     `support=unsupported` lists the Findings whose chains do not all end in Evidence.
+         */
+        get: operations["list_findings_api_incidents__incident_code__findings_get"];
+        put?: never;
+        /**
+         * Create Finding
+         * @description State a Finding, optionally citing Evidence, Relationships and other Findings.
+         */
+        post: operations["create_finding_api_incidents__incident_code__findings_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/findings/{finding_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Finding
+         * @description A Finding with its Citations, support chain, the Findings citing it and its history.
+         */
+        get: operations["get_finding_api_incidents__incident_code__findings__finding_code__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Finding
+         * @description Remove a Finding recorded in error; it stays in the audit log.
+         *
+         *     Refused while another Finding cites it.
+         */
+        delete: operations["delete_finding_api_incidents__incident_code__findings__finding_code__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit Finding
+         * @description Change the statement, narrative or Confidence; send `confidence: null` to clear it.
+         */
+        patch: operations["edit_finding_api_incidents__incident_code__findings__finding_code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/findings/{finding_code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cite For Finding
+         * @description Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-), with a Stance.
+         */
+        post: operations["cite_for_finding_api_incidents__incident_code__findings__finding_code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/findings/{finding_code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Uncite For Finding
+         * @description Withdraw a Citation added in error; it stays in the audit log.
+         */
+        delete: operations["uncite_for_finding_api_incidents__incident_code__findings__finding_code__citations__citation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/graph": {
         parameters: {
             query?: never;
@@ -764,6 +860,14 @@ export interface components {
             locator: string;
             stance: components["schemas"]["Stance"];
         };
+        /** CitedBy */
+        CitedBy: {
+            /** Code */
+            code: string;
+            stance: components["schemas"]["Stance"];
+            /** Statement */
+            statement: string;
+        };
         /** ClientConfig */
         ClientConfig: {
             /** Oidc Audience */
@@ -991,6 +1095,173 @@ export interface components {
             /** Size Bytes */
             size_bytes?: number | null;
         };
+        /** FindingCitationIn */
+        FindingCitationIn: {
+            /**
+             * Excerpt
+             * @default
+             */
+            excerpt: string;
+            /**
+             * Locator
+             * @description Line range, offset or record id
+             * @default
+             */
+            locator: string;
+            /** @default supports */
+            stance: components["schemas"]["Stance"];
+            /**
+             * Target
+             * @description Code of Evidence, a Relationship or a Finding
+             */
+            target: string;
+        };
+        /** FindingCitationOut */
+        FindingCitationOut: {
+            /**
+             * Cited At
+             * Format: date-time
+             */
+            cited_at: string;
+            /** Cited By */
+            cited_by: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding";
+            /** Label */
+            label: string;
+            /** Locator */
+            locator: string;
+            /**
+             * Note
+             * @description What the target itself rests on, e.g. 'cites EV-014'
+             */
+            note: string;
+            /**
+             * Restricted
+             * @description Evidence the caller is not named on: details withheld
+             */
+            restricted: boolean;
+            /** Sha256 */
+            sha256: string | null;
+            stance: components["schemas"]["Stance"];
+            /** Target */
+            target: string;
+        };
+        /** FindingCounts */
+        FindingCounts: {
+            /** All */
+            all: number;
+            /** Cycle */
+            cycle: number;
+            /** Refuted */
+            refuted: number;
+            /** Supported */
+            supported: number;
+            /** Unsupported */
+            unsupported: number;
+        };
+        /** FindingDetail */
+        FindingDetail: {
+            /** Citations */
+            citations: components["schemas"]["FindingCitationOut"][];
+            /** Cited By */
+            cited_by: components["schemas"]["CitedBy"][];
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** History */
+            history: components["schemas"]["HistoryEntry"][];
+            /** Narrative */
+            narrative: string;
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+            state: components["schemas"]["SupportState"];
+            /** Statement */
+            statement: string;
+            support: components["schemas"]["SupportOut"];
+            /** Supported */
+            supported: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Why */
+            why: string | null;
+        };
+        /** FindingIn */
+        FindingIn: {
+            /**
+             * Citations
+             * @default []
+             */
+            citations: components["schemas"]["FindingCitationIn"][];
+            /**
+             * Confidence
+             * @description STIX 0-100
+             */
+            confidence?: number | null;
+            /**
+             * Narrative
+             * @default
+             */
+            narrative: string;
+            /** Statement */
+            statement: string;
+        };
+        /** FindingList */
+        FindingList: {
+            counts: components["schemas"]["FindingCounts"];
+            /** Items */
+            items: components["schemas"]["FindingSummary"][];
+        };
+        /** FindingPatch */
+        FindingPatch: {
+            /** Confidence */
+            confidence?: number | null;
+            /** Narrative */
+            narrative?: string | null;
+            /** Statement */
+            statement?: string | null;
+        };
+        /** FindingSummary */
+        FindingSummary: {
+            /** Code */
+            code: string;
+            /** Confidence */
+            confidence: number | null;
+            confidence_label: components["schemas"]["Confidence"] | null;
+            /** Created By */
+            created_by: string;
+            /** Problems */
+            problems: components["schemas"]["Problem"][];
+            state: components["schemas"]["SupportState"];
+            /** Statement */
+            statement: string;
+            /** Supported */
+            supported: boolean;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Why */
+            why: string | null;
+        };
         /** GraphCitation */
         GraphCitation: {
             /** Evidence */
@@ -1079,6 +1350,20 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HistoryEntry */
+        HistoryEntry: {
+            /** Action */
+            action: string;
+            /** Author */
+            author: string;
+            /** Entity */
+            entity: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
         };
         /** HostAttrs */
         HostAttrs: {
@@ -1430,10 +1715,27 @@ export interface components {
             username: string;
         };
         /**
+         * Problem
+         * @enum {string}
+         */
+        Problem: "no_evidence" | "cycle" | "rejected" | "proposed";
+        /**
          * Protocol
          * @enum {string}
          */
         Protocol: "tcp" | "udp";
+        /** Refutation */
+        Refutation: {
+            /** Code */
+            code: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding";
+            /** Label */
+            label: string;
+        };
         /** RelationshipIn */
         RelationshipIn: {
             /**
@@ -1617,6 +1919,66 @@ export interface components {
          * @enum {string}
          */
         Storage: "stored" | "external";
+        /**
+         * SupportFilter
+         * @enum {string}
+         */
+        SupportFilter: "all" | "supported" | "unsupported" | "refuted" | "cycle";
+        /** SupportNode */
+        SupportNode: {
+            /**
+             * Children
+             * @default []
+             */
+            children: components["schemas"]["SupportNode"][];
+            /** Code */
+            code: string;
+            /** Counted */
+            counted: boolean;
+            /**
+             * End
+             * @description How this branch ends; null when it continues into children
+             */
+            end: components["schemas"]["Problem"] | "evidence" | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "evidence" | "relationship" | "finding";
+            /** Label */
+            label: string;
+        };
+        /** SupportOut */
+        SupportOut: {
+            /** Counted Links */
+            counted_links: number;
+            /** Problems */
+            problems: components["schemas"]["SupportProblem"][];
+            /** Refuted */
+            refuted: boolean;
+            /** Refuted By */
+            refuted_by: components["schemas"]["Refutation"][];
+            state: components["schemas"]["SupportState"];
+            /**
+             * Supported
+             * @description True only when every counted chain ends in Evidence
+             */
+            supported: boolean;
+            tree: components["schemas"]["SupportNode"];
+        };
+        /** SupportProblem */
+        SupportProblem: {
+            /** Detail */
+            detail: string;
+            kind: components["schemas"]["Problem"];
+            /** Path */
+            path: string[];
+        };
+        /**
+         * SupportState
+         * @enum {string}
+         */
+        SupportState: "supported" | "unsupported" | "refuted";
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -2181,6 +2543,239 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Verification"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_findings_api_incidents__incident_code__findings_get: {
+        parameters: {
+            query?: {
+                support?: components["schemas"]["SupportFilter"];
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_finding_api_incidents__incident_code__findings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_finding_api_incidents__incident_code__findings__finding_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_finding_api_incidents__incident_code__findings__finding_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_finding_api_incidents__incident_code__findings__finding_code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_for_finding_api_incidents__incident_code__findings__finding_code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FindingCitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FindingCitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_for_finding_api_incidents__incident_code__findings__finding_code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                finding_code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
