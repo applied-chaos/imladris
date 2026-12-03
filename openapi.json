@@ -56,6 +56,88 @@
         "title": "AuditEntryOut",
         "type": "object"
       },
+      "Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post": {
+        "properties": {
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "collected_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collected By"
+          },
+          "collection_method": {
+            "default": "",
+            "title": "Collection Method",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          },
+          "restricted_to": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restricted To"
+          },
+          "source_system": {
+            "default": "",
+            "title": "Source System",
+            "type": "string"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "pattern": "^EV-\\d+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/EvidenceType"
+          }
+        },
+        "required": [
+          "file",
+          "title",
+          "type",
+          "collected_at"
+        ],
+        "title": "Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post",
+        "type": "object"
+      },
       "Body_upload_evidence_api_incidents__incident_code__evidence_post": {
         "properties": {
           "collected_at": {
@@ -89,6 +171,20 @@
             "format": "binary",
             "title": "File",
             "type": "string"
+          },
+          "restricted_to": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restricted To"
           },
           "sha256": {
             "anyOf": [
@@ -166,7 +262,8 @@
           "accessed",
           "transferred",
           "exported",
-          "verified"
+          "verified",
+          "redaction_created"
         ],
         "title": "CustodyAction",
         "type": "string"
@@ -246,6 +343,7 @@
         "type": "object"
       },
       "EvidenceOut": {
+        "description": "An item as seen by someone who may see its content.",
         "properties": {
           "code": {
             "title": "Code",
@@ -293,6 +391,36 @@
               }
             ],
             "title": "Filename"
+          },
+          "named_members": {
+            "description": "Empty unless the item is restricted",
+            "items": {
+              "type": "string"
+            },
+            "title": "Named Members",
+            "type": "array"
+          },
+          "redacted_copies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Redacted Copies",
+            "type": "array"
+          },
+          "redacted_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redacted From"
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "boolean"
           },
           "saved_at": {
             "format": "date-time",
@@ -342,6 +470,12 @@
           },
           "type": {
             "$ref": "#/components/schemas/EvidenceType"
+          },
+          "view": {
+            "const": "full",
+            "default": "full",
+            "title": "View",
+            "type": "string"
           }
         },
         "required": [
@@ -362,7 +496,11 @@
           "saved_at",
           "supersedes",
           "superseded_by",
-          "custody_entries"
+          "redacted_from",
+          "redacted_copies",
+          "custody_entries",
+          "restricted",
+          "named_members"
         ],
         "title": "EvidenceOut",
         "type": "object"
@@ -417,6 +555,14 @@
               }
             ],
             "title": "Filename"
+          },
+          "restricted_to": {
+            "description": "Usernames of the named members who may see the content. Empty: not restricted. The person saving it and the collector are always named.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Restricted To",
+            "type": "array"
           },
           "sha256": {
             "pattern": "^[0-9a-f]{64}$",
@@ -709,6 +855,129 @@
           "is_admin"
         ],
         "title": "PrincipalOut",
+        "type": "object"
+      },
+      "RestrictedEvidenceOut": {
+        "description": "A Restricted item as seen by a member who is not named: it exists, and its hash.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "collected_by": {
+            "title": "Collected By",
+            "type": "string"
+          },
+          "custody_entries": {
+            "title": "Custody Entries",
+            "type": "integer"
+          },
+          "leads": {
+            "description": "Leads of the Incident, who can grant access",
+            "items": {
+              "type": "string"
+            },
+            "title": "Leads",
+            "type": "array"
+          },
+          "named_members": {
+            "description": "Filled in only for a Lead, who manages access",
+            "items": {
+              "type": "string"
+            },
+            "title": "Named Members",
+            "type": "array"
+          },
+          "redacted_copies": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Redacted Copies",
+            "type": "array"
+          },
+          "redacted_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redacted From"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "superseded_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Superseded By",
+            "type": "array"
+          },
+          "supersedes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes"
+          },
+          "view": {
+            "const": "restricted",
+            "default": "restricted",
+            "title": "View",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "sha256",
+          "size_bytes",
+          "collected_at",
+          "collected_by",
+          "supersedes",
+          "superseded_by",
+          "redacted_from",
+          "redacted_copies",
+          "custody_entries",
+          "leads",
+          "named_members"
+        ],
+        "title": "RestrictedEvidenceOut",
+        "type": "object"
+      },
+      "Restriction": {
+        "description": "Who may see a Restricted item's content.",
+        "properties": {
+          "named_members": {
+            "description": "Usernames; each must be a member of the Incident",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Named Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "named_members"
+        ],
+        "title": "Restriction",
         "type": "object"
       },
       "Role": {
@@ -1082,7 +1351,21 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/EvidenceOut"
+                    "discriminator": {
+                      "mapping": {
+                        "full": "#/components/schemas/EvidenceOut",
+                        "restricted": "#/components/schemas/RestrictedEvidenceOut"
+                      },
+                      "propertyName": "view"
+                    },
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/EvidenceOut"
+                      },
+                      {
+                        "$ref": "#/components/schemas/RestrictedEvidenceOut"
+                      }
+                    ]
                   },
                   "title": "Response List Evidence Api Incidents  Incident Code  Evidence Get",
                   "type": "array"
@@ -1142,7 +1425,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EvidenceOut"
+                  "discriminator": {
+                    "mapping": {
+                      "full": "#/components/schemas/EvidenceOut",
+                      "restricted": "#/components/schemas/RestrictedEvidenceOut"
+                    },
+                    "propertyName": "view"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EvidenceOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RestrictedEvidenceOut"
+                    }
+                  ],
+                  "title": "Response Upload Evidence Api Incidents  Incident Code  Evidence Post"
                 }
               }
             },
@@ -1201,7 +1499,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EvidenceOut"
+                  "discriminator": {
+                    "mapping": {
+                      "full": "#/components/schemas/EvidenceOut",
+                      "restricted": "#/components/schemas/RestrictedEvidenceOut"
+                    },
+                    "propertyName": "view"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EvidenceOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RestrictedEvidenceOut"
+                    }
+                  ],
+                  "title": "Response Register Evidence Api Incidents  Incident Code  Evidence Register Post"
                 }
               }
             },
@@ -1259,7 +1572,22 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EvidenceOut"
+                  "discriminator": {
+                    "mapping": {
+                      "full": "#/components/schemas/EvidenceOut",
+                      "restricted": "#/components/schemas/RestrictedEvidenceOut"
+                    },
+                    "propertyName": "view"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EvidenceOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RestrictedEvidenceOut"
+                    }
+                  ],
+                  "title": "Response Get Evidence Api Incidents  Incident Code  Evidence  Evidence Code  Get"
                 }
               }
             },
@@ -1341,7 +1669,7 @@
     },
     "/api/incidents/{incident_code}/evidence/{evidence_code}/custody": {
       "get": {
-        "description": "The Chain of Custody, oldest first. Append-only.",
+        "description": "The Chain of Custody, oldest first. Append-only.\n\nMembers who are not named on Restricted Evidence see only `collected` and\n`redaction_created` entries; `number` keeps its true position, so gaps show.",
         "operationId": "list_custody_api_incidents__incident_code__evidence__evidence_code__custody_get",
         "parameters": [
           {
@@ -1550,6 +1878,246 @@
           }
         ],
         "summary": "Preview Evidence",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/redactions": {
+      "post": {
+        "description": "Upload a copy with sensitive content removed as a new item, linked `redacted_from`.\n\nThe original is not changed; its Chain of Custody gains a `redaction_created` entry. Only\nsomeone who may see the original's content can do this. The copy is not restricted unless\n`restricted_to` says so.",
+        "operationId": "create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_redaction_api_incidents__incident_code__evidence__evidence_code__redactions_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "full": "#/components/schemas/EvidenceOut",
+                      "restricted": "#/components/schemas/RestrictedEvidenceOut"
+                    },
+                    "propertyName": "view"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EvidenceOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RestrictedEvidenceOut"
+                    }
+                  ],
+                  "title": "Response Create Redaction Api Incidents  Incident Code  Evidence  Evidence Code  Redactions Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Redaction",
+        "tags": [
+          "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/evidence/{evidence_code}/restriction": {
+      "delete": {
+        "description": "Make the content visible to every member again. Lead only.",
+        "operationId": "lift_restriction_api_incidents__incident_code__evidence__evidence_code__restriction_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "full": "#/components/schemas/EvidenceOut",
+                      "restricted": "#/components/schemas/RestrictedEvidenceOut"
+                    },
+                    "propertyName": "view"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EvidenceOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RestrictedEvidenceOut"
+                    }
+                  ],
+                  "title": "Response Lift Restriction Api Incidents  Incident Code  Evidence  Evidence Code  Restriction Delete"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Lift Restriction",
+        "tags": [
+          "evidence"
+        ]
+      },
+      "put": {
+        "description": "Restrict the content to exactly these named members. Lead only; replaces any earlier list.\n\nOther members still see that the item exists and its hash. The Evidence row itself is not\nchanged; the change is recorded in the audit log.",
+        "operationId": "restrict_evidence_api_incidents__incident_code__evidence__evidence_code__restriction_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "evidence_code",
+            "required": true,
+            "schema": {
+              "pattern": "^EV-\\d+$",
+              "title": "Evidence Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Restriction"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "discriminator": {
+                    "mapping": {
+                      "full": "#/components/schemas/EvidenceOut",
+                      "restricted": "#/components/schemas/RestrictedEvidenceOut"
+                    },
+                    "propertyName": "view"
+                  },
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EvidenceOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RestrictedEvidenceOut"
+                    }
+                  ],
+                  "title": "Response Restrict Evidence Api Incidents  Incident Code  Evidence  Evidence Code  Restriction Put"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Restrict Evidence",
         "tags": [
           "evidence"
         ]

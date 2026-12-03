@@ -95,12 +95,17 @@ class Api:
     def post(self, path: str, body: object) -> Any:
         return self.request("POST", path, json=body)
 
-    def upload(self, path: str, fields: dict[str, str], filename: str, content: IO[bytes]) -> Any:
+    def upload(
+        self, path: str, fields: dict[str, str | list[str]], filename: str, content: IO[bytes]
+    ) -> Any:
         return self.request("POST", path, data=fields, files={"file": (filename, content)})
 
     def download(self, path: str) -> bytes:
         content: bytes = self.request("GET", path, raw=True)
         return content
+
+    def put(self, path: str, body: object) -> Any:
+        return self.request("PUT", path, json=body)
 
     def patch(self, path: str, body: object) -> Any:
         return self.request("PATCH", path, json=body)
