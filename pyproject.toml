@@ -28,6 +28,7 @@ dev = [
     "httpx2>=2.17.1",
     "mypy>=2.4.1",
     "pytest>=9.2.0",
+    "python-multipart>=0.0.34",
     "ruff>=0.17.6",
     "testcontainers[postgres]>=4.15.0",
 ]
@@ -43,12 +44,13 @@ ignore = ["B008"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
+"dev/**" = ["S105", "S106"]
 
 [tool.mypy]
 strict = true
 python_version = "3.13"
 plugins = ["pydantic.mypy"]
-files = ["src", "tests"]
+files = ["src", "tests", "dev"]
 
 [[tool.mypy.overrides]]
 module = ["testcontainers.*"]

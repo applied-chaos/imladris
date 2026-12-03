@@ -57,9 +57,7 @@ class Response(Protocol):
 
 
 class HttpClient(Protocol):
-    def request(
-        self, method: str, url: str, *, json: Any = ..., params: Any = ...
-    ) -> Response: ...
+    def request(self, method: str, url: str, *, json: Any = ..., params: Any = ...) -> Response: ...
 
 
 @dataclass
