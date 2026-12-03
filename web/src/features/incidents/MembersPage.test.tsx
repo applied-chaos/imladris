@@ -88,7 +88,7 @@ describe("SCR-INC-MEMBERS membership", () => {
     expect(within(memberRow("r.lindqvist")).getByText("Rut Lindqvist")).toBeVisible();
     expect(screen.getByText("3 Members")).toBeVisible();
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent(
-      "Incidents/INC-0031/Members",
+      "INC-0031/Members",
     );
     expect(screen.getByText("last change 2026-11-30 09:12 UTC by j.okafor")).toBeVisible();
   });

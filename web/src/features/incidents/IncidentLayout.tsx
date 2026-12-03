@@ -125,8 +125,6 @@ export function IncidentLayout() {
 
   const crumbs = (
     <>
-      <Link to="/">Incidents</Link>
-      <span aria-hidden="true">/</span>
       {section ? (
         <>
           <Link to={`/incidents/${code}`}>{code}</Link>

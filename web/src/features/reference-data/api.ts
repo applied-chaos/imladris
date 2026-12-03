@@ -88,3 +88,29 @@ export function useReviewProposal() {
     onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
   });
 }
+
+export type ReferencePatch = Schemas["ReferencePatch"];
+
+export function useEditReference(code: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (edit: ReferencePatch) =>
+      http<ReferenceOut>("PATCH", `/reference-data/${code}`, edit),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
+  });
+}
+
+export function useProposeEdit(code: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (edit: ReferencePatch) =>
+      http<ProposalOut>("POST", "/reference-data/proposals", {
+        action: "edit",
+        reference: code,
+        edit,
+      }),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.all }),
+  });
+}
