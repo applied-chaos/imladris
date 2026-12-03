@@ -4,6 +4,75 @@
  */
 
 export interface paths {
+    "/api/admin/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description Closed Incidents with their Retention Periods, and the tombstones of purged ones.
+         *
+         *     Metadata only: an Admin never sees an Incident's contents.
+         */
+        get: operations["overview_api_admin_retention_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/retention/default": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Default
+         * @description Set the default Retention Period for Incidents closed from now on.
+         */
+        put: operations["set_default_api_admin_retention_default_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/retention/incidents/{incident_code}/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview
+         * @description What a Purge of this closed Incident would remove and keep.
+         */
+        get: operations["preview_api_admin_retention_incidents__incident_code__purge_get"];
+        put?: never;
+        /**
+         * Purge
+         * @description Approve the Purge of an expired closed Incident.
+         *
+         *     Removes its Evidence bytes and case data and leaves a tombstone. Repeating the request for an
+         *     Incident already purged finishes any byte removal still pending and returns the tombstone.
+         */
+        post: operations["purge_api_admin_retention_incidents__incident_code__purge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/config": {
         parameters: {
             query?: never;
@@ -1867,6 +1936,32 @@ export interface components {
             /** Oidc Issuer */
             oidc_issuer: string;
         };
+        /** ClosedIncidentOut */
+        ClosedIncidentOut: {
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            purge: components["schemas"]["PurgeState"];
+            /** Set By */
+            set_by: string;
+            status: components["schemas"]["IncidentStatus"];
+            /** Title */
+            title: string;
+            /**
+             * Years
+             * @enum {integer}
+             */
+            years: 1 | 2 | 3 | 5;
+        };
         /** ColumnOut */
         ColumnOut: {
             /** Key */
@@ -1879,6 +1974,13 @@ export interface components {
          * @enum {string}
          */
         Confidence: "none" | "low" | "med" | "high";
+        /** CountOut */
+        CountOut: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+        };
         /**
          * CustodyAction
          * @enum {string}
@@ -1921,6 +2023,15 @@ export interface components {
              * @description Hash of the copy handed over; the server checks it matches
              */
             sha256?: string | null;
+        };
+        /** DefaultIn */
+        DefaultIn: {
+            /**
+             * Years
+             * @description Applies to Incidents closed afterwards
+             * @enum {integer}
+             */
+            years: 1 | 2 | 3 | 5;
         };
         /** DomainNameAttrs */
         DomainNameAttrs: {
@@ -2883,12 +2994,20 @@ export interface components {
              * @description Why Close Incident is unavailable, if it is
              */
             close_blocked: string | null;
+            /**
+             * Default Retention Years
+             * @description Offered when closing
+             * @enum {integer}
+             */
+            default_retention_years: 1 | 2 | 3 | 5;
             /** @description Null once closed */
             next: components["schemas"]["IncidentStatus"] | null;
             /** Phases */
             phases: components["schemas"]["PhaseOut"][];
             /** Read Only */
             read_only: boolean;
+            /** @description The Retention Period while the Incident is closed */
+            retention: components["schemas"]["RetentionOut"] | null;
             /**
              * Since
              * Format: date-time
@@ -2975,6 +3094,23 @@ export interface components {
          * @enum {string}
          */
         LinkType: "uses" | "attributed-to";
+        /** ManifestEntryOut */
+        ManifestEntryOut: {
+            /**
+             * Code
+             * @description Evidence code in the purged Incident
+             */
+            code: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /**
+             * Stored
+             * @description False for external Evidence, which has no bytes here
+             */
+            stored: boolean;
+        };
         /** MemberIn */
         MemberIn: {
             role: components["schemas"]["Role"];
@@ -3359,6 +3495,51 @@ export interface components {
          * @enum {string}
          */
         Protocol: "tcp" | "udp";
+        /** PurgeIn */
+        PurgeIn: {
+            /**
+             * Confirm
+             * @description The Incident code, typed exactly
+             */
+            confirm: string;
+        };
+        /** PurgePreviewOut */
+        PurgePreviewOut: {
+            /** Case Data */
+            case_data: components["schemas"]["CountOut"][];
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
+            /** Code */
+            code: string;
+            /** Eligible */
+            eligible: boolean;
+            /** Evidence Bytes */
+            evidence_bytes: number;
+            /**
+             * Evidence Items
+             * @description Evidence with stored bytes
+             */
+            evidence_items: number;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Manifest Hashes */
+            manifest_hashes: number;
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PurgeState
+         * @enum {string}
+         */
+        PurgeState: "not_yet" | "eligible" | "purged";
         /** QueueOut */
         QueueOut: {
             /** Agents */
@@ -3725,6 +3906,46 @@ export interface components {
              */
             named_members: string[];
         };
+        /** RetentionOut */
+        RetentionOut: {
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Set By */
+            set_by: string;
+            /**
+             * Years
+             * @enum {integer}
+             */
+            years: 1 | 2 | 3 | 5;
+        };
+        /** RetentionOverviewOut */
+        RetentionOverviewOut: {
+            /** Allowed Years */
+            allowed_years: (1 | 2 | 3 | 5)[];
+            /**
+             * Closed
+             * @description Closed Incidents and purged ones
+             */
+            closed: components["schemas"]["ClosedIncidentOut"][];
+            /**
+             * Default Years
+             * @enum {integer}
+             */
+            default_years: 1 | 2 | 3 | 5;
+            /**
+             * Tombstones
+             * @description Newest purge first
+             */
+            tombstones: components["schemas"]["TombstoneOut"][];
+        };
         /**
          * ReviewFilter
          * @enum {string}
@@ -3870,6 +4091,11 @@ export interface components {
              * @description Recorded on the Timeline and in the audit
              */
             note: string;
+            /**
+             * Retention Years
+             * @description Retention Period when closing; the system default when omitted
+             */
+            retention_years?: (1 | 2 | 3 | 5) | null;
             /** @description The phase after the current one */
             to: components["schemas"]["IncidentStatus"];
         };
@@ -4164,6 +4390,51 @@ export interface components {
          * @enum {string}
          */
         TokenScope: "read" | "propose" | "import";
+        /** TombstoneOut */
+        TombstoneOut: {
+            /**
+             * Bytes Removed
+             * @description False until the stored bytes are gone
+             */
+            bytes_removed: boolean;
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            closed_at: string;
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Manifest */
+            manifest: components["schemas"]["ManifestEntryOut"][];
+            /** Manifest Sha256 */
+            manifest_sha256: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /**
+             * Purged At
+             * Format: date-time
+             */
+            purged_at: string;
+            /** Purged By */
+            purged_by: string;
+            /** Retention Set By */
+            retention_set_by: string;
+            /**
+             * Retention Years
+             * @enum {integer}
+             */
+            retention_years: 1 | 2 | 3 | 5;
+            /** Title */
+            title: string;
+        };
         /** UserAccountAttrs */
         UserAccountAttrs: {
             /**
@@ -4257,6 +4528,125 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    overview_api_admin_retention_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionOverviewOut"];
+                };
+            };
+        };
+    };
+    set_default_api_admin_retention_default_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefaultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetentionOverviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_admin_retention_incidents__incident_code__purge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurgePreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purge_api_admin_retention_incidents__incident_code__purge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurgeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TombstoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     client_config_api_config_get: {
         parameters: {
             query?: never;

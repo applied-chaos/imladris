@@ -19,6 +19,8 @@ from imladris.server.features.incidents.access import (
     LeadEvenIfClosed,
 )
 from imladris.server.features.incidents.models import Incident, IncidentStatus
+from imladris.server.features.retention import service as retention
+from imladris.server.features.retention.schemas import RetentionOut
 
 router = APIRouter(prefix="/incidents/{incident_code}/status", tags=["incident status"])
 
@@ -64,6 +66,12 @@ def _out(session: DbSession, incident: Incident) -> IncidentStatusOut:
         for i, phase in enumerate(PHASES)
     ]
     following = PHASES[position + 1] if position + 1 < len(PHASES) else None
+    period = retention.live_retention(session, incident)
+    set_by = (
+        session.scalar(sa.select(Principal.username).where(Principal.id == period.created_by))
+        if period
+        else None
+    )
     return IncidentStatusOut(
         status=current,
         since=reached[current],
@@ -71,6 +79,15 @@ def _out(session: DbSession, incident: Incident) -> IncidentStatusOut:
         read_only=current is IncidentStatus.CLOSED,
         close_blocked=None if current is IncidentStatus.RECOVERED else CLOSE_BLOCKED,
         phases=phases,
+        retention=RetentionOut(
+            years=period.years,
+            closed_at=period.closed_at,
+            expires_at=period.expires_at,
+            set_by=set_by,
+        )
+        if period and set_by
+        else None,
+        default_retention_years=retention.default_years(session),
         changes=[
             StatusChangeOut(
                 event=code,
@@ -115,6 +132,10 @@ def change_status(
         raise HTTPException(
             422, f"From {incident.status.value} the only next phase is {expected.value}"
         )
+    if body.to is IncidentStatus.CLOSED:
+        retention.start_retention(session, incident, body.retention_years)
+    elif body.retention_years is not None:
+        raise HTTPException(422, "A Retention Period is set only when the Incident closes")
     record_change(session, incident, incident.status, body.to, body.note, "changed")
     session.commit()
     return _out(session, incident)
@@ -127,6 +148,7 @@ def reopen(body: ReopenIn, access: LeadEvenIfClosed, session: DbSession) -> Inci
     _lock(session, incident)
     if incident.status is not IncidentStatus.CLOSED:
         raise HTTPException(409, "Only a closed Incident can be reopened")
+    retention.clear_retention(session, incident)
     record_change(session, incident, incident.status, IncidentStatus.OPEN, body.note, "reopened")
     session.commit()
     return _out(session, incident)
