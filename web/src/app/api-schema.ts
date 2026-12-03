@@ -129,6 +129,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/clock-skews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Clock Skews */
+        get: operations["list_clock_skews_api_incidents__incident_code__clock_skews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Event
+         * @description Record an Event. An Agent's Events start `proposed`; a human's start `accepted`.
+         */
+        post: operations["create_event_api_incidents__incident_code__events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events/{event_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Event */
+        get: operations["get_event_api_incidents__incident_code__events__event_code__get"];
+        put?: never;
+        post?: never;
+        /** Delete Event */
+        delete: operations["delete_event_api_incidents__incident_code__events__event_code__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit Event
+         * @description Change an Event. Only a Lead may set its Review State.
+         */
+        patch: operations["edit_event_api_incidents__incident_code__events__event_code__patch"];
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events/{event_code}/citations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cite Event */
+        post: operations["cite_event_api_incidents__incident_code__events__event_code__citations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/events/{event_code}/citations/{citation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Uncite Event */
+        delete: operations["uncite_event_api_incidents__incident_code__events__event_code__citations__citation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/evidence": {
         parameters: {
             query?: never;
@@ -441,6 +534,28 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/hosts/{host_code}/clock-skew": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Clock Skew */
+        get: operations["get_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_get"];
+        /**
+         * Set Clock Skew
+         * @description Record the Clock Skew of a Host, backed by Evidence. It replaces the Host's earlier skew.
+         */
+        put: operations["set_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_put"];
+        post?: never;
+        /** Clear Clock Skew */
+        delete: operations["clear_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -816,6 +931,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Timeline
+         * @description Events in skew-applied time order, filtered. Read-only: the Timeline has no write routes.
+         */
+        get: operations["get_timeline_api_incidents__incident_code__timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Export Timeline
+         * @description Export the Timeline with the given filter and columns.
+         *
+         *     Excerpts of Restricted Evidence are never included. The export is recorded in the
+         *     audit history with the SHA-256 of the file, also sent as `X-Export-SHA256`.
+         */
+        post: operations["export_timeline_api_incidents__incident_code__timeline_export_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Exports
+         * @description Past exports, newest first.
+         */
+        get: operations["list_exports_api_incidents__incident_code__timeline_exports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/filters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Saved Filters */
+        get: operations["list_saved_filters_api_incidents__incident_code__timeline_filters_get"];
+        put?: never;
+        /**
+         * Save Filter
+         * @description Save the filters and the column set under a name.
+         */
+        post: operations["save_filter_api_incidents__incident_code__timeline_filters_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/timeline/filters/{filter_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace Filter */
+        put: operations["replace_filter_api_incidents__incident_code__timeline_filters__filter_id__put"];
+        post?: never;
+        /** Delete Filter */
+        delete: operations["delete_filter_api_incidents__incident_code__timeline_filters__filter_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me": {
         parameters: {
             query?: never;
@@ -1077,7 +1294,7 @@ export interface components {
             reason: string;
             /** Relied On By */
             relied_on_by: components["schemas"]["ReliantFinding"][];
-            review_state: components["schemas"]["ReviewState"];
+            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
             /** Reviewed At */
             reviewed_at: string | null;
             /** Reviewed By */
@@ -1108,7 +1325,7 @@ export interface components {
              * Format: date-time
              */
             proposed_at: string;
-            review_state: components["schemas"]["ReviewState"];
+            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
             support: components["schemas"]["SupportState"];
         };
         /** ClientConfig */
@@ -1119,6 +1336,13 @@ export interface components {
             oidc_client_id: string;
             /** Oidc Issuer */
             oidc_issuer: string;
+        };
+        /** ColumnOut */
+        ColumnOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /**
          * Confidence
@@ -1180,6 +1404,220 @@ export interface components {
              * @description DNS name; lower-cased, trailing dot removed
              */
             name: string;
+        };
+        /** EventCitationOut */
+        EventCitationOut: {
+            /**
+             * Cited At
+             * Format: date-time
+             */
+            cited_at: string;
+            /** Cited By */
+            cited_by: string;
+            /** Evidence */
+            evidence: string;
+            /** Evidence Title */
+            evidence_title: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Locator */
+            locator: string;
+            /**
+             * Restricted
+             * @description True when the reader may not see the Evidence content
+             */
+            restricted: boolean;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "supports" | "refutes";
+        };
+        /** EventDetail */
+        EventDetail: {
+            /** Attack Patterns */
+            attack_patterns: string[];
+            /** Author */
+            author: string;
+            /** Citation Count */
+            citation_count: number;
+            /** Citations */
+            citations: components["schemas"]["EventCitationOut"][];
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** End Time */
+            end_time: string | null;
+            /** Hosts */
+            hosts: components["schemas"]["ObservationRef"][];
+            /** Import Code */
+            import_code: string | null;
+            kind: components["schemas"]["EventKind"];
+            /**
+             * Observations
+             * @description Every linked Observation
+             */
+            observations: components["schemas"]["ObservationRef"][];
+            /** Original Timestamp */
+            original_timestamp: string;
+            precision: components["schemas"]["Precision"];
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Recorded Time
+             * Format: date-time
+             * @description As the source clock recorded it, no skew
+             */
+            recorded_time: string;
+            review_state: components["schemas"]["imladris__server__features__events__models__ReviewState"];
+            skew: components["schemas"]["SkewOut"] | null;
+            /** Source Zone */
+            source_zone: string;
+            /** Threat Actors */
+            threat_actors: string[];
+            /**
+             * Time
+             * Format: date-time
+             * @description Skew applied
+             */
+            time: string;
+            /** Uncited */
+            uncited: boolean;
+            /** User Accounts */
+            user_accounts: components["schemas"]["ObservationRef"][];
+        };
+        /** EventIn */
+        EventIn: {
+            /** Attack Patterns */
+            attack_patterns?: string[];
+            /** Citations */
+            citations?: components["schemas"]["CitationIn"][];
+            /** Description */
+            description: string;
+            /**
+             * End Time
+             * @description Set for a range
+             */
+            end_time?: string | null;
+            /** @default other */
+            kind: components["schemas"]["EventKind"];
+            /** Observations */
+            observations?: string[];
+            /**
+             * Original Timestamp
+             * @description As found in the source
+             * @default
+             */
+            original_timestamp: string;
+            /** @default second */
+            precision: components["schemas"]["Precision"];
+            /**
+             * Source Zone
+             * @default UTC
+             */
+            source_zone: string;
+            /** Threat Actors */
+            threat_actors?: string[];
+            /**
+             * Time
+             * Format: date-time
+             * @description When it happened, UTC, as the source clock recorded it
+             */
+            time: string;
+        };
+        /**
+         * EventKind
+         * @enum {string}
+         */
+        EventKind: "authentication" | "execution" | "network" | "file" | "other";
+        /** EventOut */
+        EventOut: {
+            /** Attack Patterns */
+            attack_patterns: string[];
+            /** Author */
+            author: string;
+            /** Citation Count */
+            citation_count: number;
+            /** Code */
+            code: string;
+            /** Description */
+            description: string;
+            /** End Time */
+            end_time: string | null;
+            /** Hosts */
+            hosts: components["schemas"]["ObservationRef"][];
+            /** Import Code */
+            import_code: string | null;
+            kind: components["schemas"]["EventKind"];
+            /**
+             * Observations
+             * @description Every linked Observation
+             */
+            observations: components["schemas"]["ObservationRef"][];
+            /** Original Timestamp */
+            original_timestamp: string;
+            precision: components["schemas"]["Precision"];
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /**
+             * Recorded Time
+             * Format: date-time
+             * @description As the source clock recorded it, no skew
+             */
+            recorded_time: string;
+            review_state: components["schemas"]["imladris__server__features__events__models__ReviewState"];
+            skew: components["schemas"]["SkewOut"] | null;
+            /** Source Zone */
+            source_zone: string;
+            /** Threat Actors */
+            threat_actors: string[];
+            /**
+             * Time
+             * Format: date-time
+             * @description Skew applied
+             */
+            time: string;
+            /** Uncited */
+            uncited: boolean;
+            /** User Accounts */
+            user_accounts: components["schemas"]["ObservationRef"][];
+        };
+        /** EventPatch */
+        EventPatch: {
+            /** Attack Patterns */
+            attack_patterns?: string[] | null;
+            /** Description */
+            description?: string | null;
+            /** End Time */
+            end_time?: string | null;
+            kind?: components["schemas"]["EventKind"] | null;
+            /** Observations */
+            observations?: string[] | null;
+            /** Original Timestamp */
+            original_timestamp?: string | null;
+            precision?: components["schemas"]["Precision"] | null;
+            /** @description Lead only; a human decides proposed claims */
+            review_state?: components["schemas"]["ReviewState-Input"] | null;
+            /** Source Zone */
+            source_zone?: string | null;
+            /** Threat Actors */
+            threat_actors?: string[] | null;
+            /** Time */
+            time?: string | null;
         };
         /**
          * EvidenceOut
@@ -1303,6 +1741,56 @@ export interface components {
          */
         EvidenceType: "file" | "log_extract" | "command_output" | "screenshot" | "written_observation";
         /**
+         * ExportFormat
+         * @enum {string}
+         */
+        ExportFormat: "pdf" | "csv" | "json" | "stix";
+        /** ExportIn */
+        ExportIn: {
+            /** Columns */
+            columns?: string[];
+            filters?: components["schemas"]["TimelineFilter-Input"];
+            format: components["schemas"]["ExportFormat"];
+            /**
+             * Include Citations
+             * @default true
+             */
+            include_citations: boolean;
+            /**
+             * Include Original
+             * @default false
+             */
+            include_original: boolean;
+            /**
+             * Include Proposed
+             * @description False drops proposed Events even if the filter allows them
+             * @default true
+             */
+            include_proposed: boolean;
+        };
+        /** ExportOut */
+        ExportOut: {
+            /** Event Count */
+            event_count: number;
+            /**
+             * Exported At
+             * Format: date-time
+             */
+            exported_at: string;
+            /** Exported By */
+            exported_by: string;
+            format: components["schemas"]["ExportFormat"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /**
          * FieldState
          * @enum {string}
          */
@@ -1401,7 +1889,7 @@ export interface components {
              */
             restricted: boolean;
             /** @description Of the cited claim; Evidence is always accepted */
-            review_state: components["schemas"]["ReviewState"];
+            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
             /** Sha256 */
             sha256: string | null;
             stance: components["schemas"]["Stance"];
@@ -1441,7 +1929,7 @@ export interface components {
             narrative: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
-            review_state: components["schemas"]["ReviewState"];
+            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -1503,7 +1991,7 @@ export interface components {
             created_by: string;
             /** Problems */
             problems: components["schemas"]["Problem"][];
-            review_state: components["schemas"]["ReviewState"];
+            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
             state: components["schemas"]["SupportState"];
             /** Statement */
             statement: string;
@@ -1551,7 +2039,7 @@ export interface components {
             /** Description */
             description: string;
             /** @description `proposed` edges are drawn dashed */
-            review_state: components["schemas"]["ReviewState"];
+            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
             /** Source */
             source: string;
             /** Start Time */
@@ -1948,6 +2436,20 @@ export interface components {
             /** Version */
             version?: string | null;
         };
+        /** ObservationRef */
+        ObservationRef: {
+            /** Code */
+            code: string;
+            /** Kind */
+            kind: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * Precision
+         * @enum {string}
+         */
+        Precision: "second" | "minute" | "hour" | "day";
         /** Preview */
         Preview: {
             /** Filename */
@@ -2068,7 +2570,7 @@ export interface components {
             created_by: string;
             /** Description */
             description: string;
-            review_state: components["schemas"]["ReviewState"];
+            review_state: components["schemas"]["imladris__server__features__review__models__ReviewState"];
             source: components["schemas"]["RelationshipRef"];
             /** Start Time */
             start_time: string | null;
@@ -2192,7 +2694,7 @@ export interface components {
          * ReviewState
          * @enum {string}
          */
-        ReviewState: "accepted" | "proposed" | "rejected";
+        "ReviewState-Input": "proposed" | "accepted" | "rejected";
         /**
          * Role
          * @enum {string}
@@ -2201,6 +2703,34 @@ export interface components {
         /** RoleChange */
         RoleChange: {
             role: components["schemas"]["Role"];
+        };
+        /** SavedFilterIn */
+        SavedFilterIn: {
+            /** Columns */
+            columns?: string[];
+            filters?: components["schemas"]["TimelineFilter-Input"];
+            /** Name */
+            name: string;
+        };
+        /** SavedFilterOut */
+        SavedFilterOut: {
+            /** Columns */
+            columns: string[];
+            filters: components["schemas"]["TimelineFilter-Output"];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Saved At
+             * Format: date-time
+             */
+            saved_at: string;
+            /** Saved By */
+            saved_by: string;
         };
         /** ServiceAttrs */
         ServiceAttrs: {
@@ -2227,6 +2757,46 @@ export interface components {
              * @default
              */
             version: string;
+        };
+        /** SkewIn */
+        SkewIn: {
+            /**
+             * Citations
+             * @description Evidence backing the skew
+             */
+            citations: components["schemas"]["CitationIn"][];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Offset Seconds
+             * @description Seconds to add to the Host's recorded times
+             */
+            offset_seconds: number;
+        };
+        /** SkewOut */
+        SkewOut: {
+            /** Evidence */
+            evidence: string[];
+            host: components["schemas"]["ObservationRef"];
+            /**
+             * Label
+             * @description For example +3m12s
+             */
+            label: string;
+            /** Note */
+            note: string;
+            /** Offset Seconds */
+            offset_seconds: number;
+            /**
+             * Recorded At
+             * Format: date-time
+             */
+            recorded_at: string;
+            /** Recorded By */
+            recorded_by: string;
         };
         /**
          * Stance
@@ -2298,6 +2868,126 @@ export interface components {
          * @enum {string}
          */
         SupportState: "supported" | "unsupported" | "refuted";
+        /** TimelineFilter */
+        "TimelineFilter-Input": {
+            /**
+             * Attack Pattern
+             * @default
+             */
+            attack_pattern: string;
+            /**
+             * Author
+             * @default
+             */
+            author: string;
+            /**
+             * Citations
+             * @default all
+             * @enum {string}
+             */
+            citations: "all" | "cites" | "without";
+            /** Host */
+            host?: string[];
+            kind?: components["schemas"]["EventKind"] | null;
+            /**
+             * Observation
+             * @description Linked to any of these Observations
+             */
+            observation?: string[];
+            /** Review State */
+            review_state?: components["schemas"]["ReviewState-Input"][];
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Threat Actor
+             * @default
+             */
+            threat_actor: string;
+            /**
+             * Time From
+             * @description Skew-applied, UTC
+             */
+            time_from?: string | null;
+            /** Time To */
+            time_to?: string | null;
+            /** User Account */
+            user_account?: string[];
+        };
+        /** TimelineFilter */
+        "TimelineFilter-Output": {
+            /**
+             * Attack Pattern
+             * @default
+             */
+            attack_pattern: string;
+            /**
+             * Author
+             * @default
+             */
+            author: string;
+            /**
+             * Citations
+             * @default all
+             * @enum {string}
+             */
+            citations: "all" | "cites" | "without";
+            /** Host */
+            host?: string[];
+            kind?: components["schemas"]["EventKind"] | null;
+            /**
+             * Observation
+             * @description Linked to any of these Observations
+             */
+            observation?: string[];
+            /** Review State */
+            review_state?: components["schemas"]["imladris__server__features__events__models__ReviewState"][];
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /**
+             * Threat Actor
+             * @default
+             */
+            threat_actor: string;
+            /**
+             * Time From
+             * @description Skew-applied, UTC
+             */
+            time_from?: string | null;
+            /** Time To */
+            time_to?: string | null;
+            /** User Account */
+            user_account?: string[];
+        };
+        /** TimelineOut */
+        TimelineOut: {
+            /** Available Columns */
+            available_columns: components["schemas"]["ColumnOut"][];
+            /**
+             * Columns
+             * @description The columns shown, in order
+             */
+            columns: components["schemas"]["ColumnOut"][];
+            /** Events */
+            events: components["schemas"]["EventOut"][];
+            /** Matched */
+            matched: number;
+            /**
+             * Total
+             * @description Events in the Incident, before filtering
+             */
+            total: number;
+            /**
+             * Uncited
+             * @description Matched Events without Evidence
+             */
+            uncited: number;
+        };
         /** TokenIssue */
         TokenIssue: {
             /**
@@ -2422,6 +3112,16 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /**
+         * ReviewState
+         * @enum {string}
+         */
+        imladris__server__features__events__models__ReviewState: "proposed" | "accepted" | "rejected";
+        /**
+         * ReviewState
+         * @enum {string}
+         */
+        imladris__server__features__review__models__ReviewState: "accepted" | "proposed" | "rejected";
     };
     responses: never;
     parameters: never;
@@ -2652,6 +3352,237 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditEntryOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_clock_skews_api_incidents__incident_code__clock_skews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkewOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_event_api_incidents__incident_code__events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_event_api_incidents__incident_code__events__event_code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_event_api_incidents__incident_code__events__event_code__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_event_api_incidents__incident_code__events__event_code__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cite_event_api_incidents__incident_code__events__event_code__citations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CitationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventCitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    uncite_event_api_incidents__incident_code__events__event_code__citations__citation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_code: string;
+                citation_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3334,6 +4265,104 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GraphOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SkewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SkewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4140,6 +5169,251 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ClaimDetail"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_timeline_api_incidents__incident_code__timeline_get: {
+        parameters: {
+            query?: {
+                columns?: string[] | null;
+                review_state?: components["schemas"]["ReviewState-Input"][] | null;
+                host?: string[] | null;
+                user_account?: string[] | null;
+                from?: string | null;
+                to?: string | null;
+                kind?: components["schemas"]["EventKind"] | null;
+                text?: string;
+                threat_actor?: string;
+                attack_pattern?: string;
+                author?: string;
+                citations?: string;
+                observation?: string[] | null;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_timeline_api_incidents__incident_code__timeline_export_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_exports_api_incidents__incident_code__timeline_exports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_saved_filters_api_incidents__incident_code__timeline_filters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_filter_api_incidents__incident_code__timeline_filters_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedFilterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replace_filter_api_incidents__incident_code__timeline_filters__filter_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filter_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavedFilterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedFilterOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_filter_api_incidents__incident_code__timeline_filters__filter_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                filter_id: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

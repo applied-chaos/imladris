@@ -81,6 +81,12 @@ function serve(extra: Parameters<typeof fakeApi>[0] = {}) {
     "GET /incidents": () => [incident()],
     "GET /incidents/INC-0031": () => incident(),
     "GET /incidents/INC-0031/observations": () => [SURVIVOR, ABSORBED, observation()],
+    "GET /incidents/INC-0031/timeline": ({ url }) => ({
+      events: (url.searchParams.get("observation") === "IP-019"
+        ? ["EVT-104", "EVT-107"]
+        : ["EVT-101", "EVT-102", "EVT-103"]
+      ).map((code) => ({ code })),
+    }),
     "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => PREVIEW,
     "GET /incidents/INC-0031/observations/IP-014": () => DETAIL_S,
     "GET /incidents/INC-0031/observations/IP-019": () => DETAIL_A,
@@ -147,6 +153,10 @@ describe("SCR-MERGE Merge flow", () => {
     expect(within(table).getByText("IP-019 absorbed")).toBeVisible();
     expect(within(table).getByText(/RL-034/)).toBeVisible();
     expect(within(table).getByText(/RL-042/)).toBeVisible();
+    const events = (await within(table).findByRole("rowheader", { name: "Events" })).closest("tr");
+    expect(within(events as HTMLElement).getByText("3")).toBeVisible();
+    expect(within(events as HTMLElement).getByText(/2 linked to IP-019/)).toBeVisible();
+    expect(within(events as HTMLElement).getByText("EVT-104")).toBeVisible();
 
     const group = screen.getByRole("radiogroup", { name: "Keep Address" });
     expect(within(group).getByRole("radio", { name: "IP-014 value" })).toBeChecked();

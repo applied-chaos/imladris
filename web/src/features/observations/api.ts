@@ -43,6 +43,20 @@ export function useObservation(code: string, obs: string) {
   });
 }
 
+export function useLinkedEvents(code: string, obs: string) {
+  const { http } = useSession();
+  return useQuery({
+    queryKey: [...observationKeys.one(code, obs), "events"],
+    queryFn: async () => {
+      const out = await http<{ events: { code: string }[] }>(
+        "GET",
+        `${base(code)}/timeline?observation=${encodeURIComponent(obs)}&columns=event`,
+      );
+      return out.events.map((e) => e.code);
+    },
+  });
+}
+
 export function useRelationshipTypes(code: string) {
   const { http } = useSession();
   return useQuery({

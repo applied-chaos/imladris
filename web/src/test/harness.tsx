@@ -183,6 +183,46 @@ export function relationship(
   };
 }
 
+export function skewOut(overrides: Partial<Schemas["SkewOut"]> = {}): Schemas["SkewOut"] {
+  return {
+    host: { code: "HO-003", kind: "host", name: "fs-fin-01" },
+    offset_seconds: 192,
+    label: "+3m12s",
+    note: "",
+    evidence: ["EV-031"],
+    recorded_by: "m.arden",
+    recorded_at: "2026-11-29T10:00:00Z",
+    ...overrides,
+  };
+}
+
+export function eventOut(overrides: Partial<Schemas["EventOut"]> = {}): Schemas["EventOut"] {
+  return {
+    code: "EVT-106",
+    kind: "authentication",
+    description: "svc_backup authenticates to fs-fin-01 over SMB (logon type 3)",
+    time: "2026-11-28T02:29:00Z",
+    end_time: null,
+    precision: "second",
+    original_timestamp: "2026-11-28 02:25:48",
+    source_zone: "UTC",
+    recorded_time: "2026-11-28T02:25:48Z",
+    recorded_at: "2026-11-29T10:00:00Z",
+    author: "j.okafor",
+    review_state: "accepted",
+    import_code: null,
+    hosts: [{ code: "HO-003", kind: "host", name: "fs-fin-01" }],
+    user_accounts: [],
+    observations: [{ code: "HO-003", kind: "host", name: "fs-fin-01" }],
+    threat_actors: [],
+    attack_patterns: [],
+    citation_count: 1,
+    uncited: false,
+    skew: skewOut(),
+    ...overrides,
+  };
+}
+
 export function finding(
   overrides: Partial<Schemas["FindingDetail"]> = {},
 ): Schemas["FindingDetail"] {
