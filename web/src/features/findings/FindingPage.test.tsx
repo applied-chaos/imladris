@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../app/http";
@@ -37,6 +37,9 @@ const citation = (over: Partial<Schemas["FindingCitationOut"]>): Schemas["Findin
   restricted: false,
   cited_by: "j.okafor",
   cited_at: "2026-12-02T10:00:00Z",
+  review_state: "accepted",
+  author: "j.okafor",
+  author_kind: "human",
   ...over,
 });
 
@@ -225,6 +228,7 @@ describe("SCR-FD-SUPPORTED Finding: Supported, with support chain", () => {
     expect(within(facts).getByText("Supported")).toBeVisible();
     expect(within(facts).getByText("high")).toBeVisible();
     expect(within(facts).getByText("j.okafor")).toBeVisible();
+    expect(within(facts).getByText("accepted")).toBeVisible();
     expect(within(facts).getByText("2026-12-02 23:41 UTC")).toBeVisible();
     expect(screen.getByText(/The Threat Actor authenticated/)).toBeVisible();
     expect(screen.getByText("1 Citation refutes this Finding.")).toBeVisible();
@@ -248,11 +252,13 @@ describe("SCR-FD-SUPPORTED Finding: Supported, with support chain", () => {
     expect(
       within(evidenceRow?.[2] as HTMLElement).getByRole("link", { name: "vpn-auth.log" }),
     ).toHaveAttribute("href", "/incidents/INC-0031/evidence/EV-014");
-    expect(evidenceRow?.[4]).toHaveTextContent("9f3c4b…e21a");
+    expect(evidenceRow?.[3]).toHaveTextContent("accepted");
+    expect(evidenceRow?.[4]).toHaveTextContent("j.okafor");
+    expect(evidenceRow?.[5]).toHaveTextContent("9f3c4b…e21a");
     expect(relRow?.[0]).toHaveTextContent("RL-033");
     expect(relRow?.[2]).toHaveTextContent("185.220.101.47 authenticated-as svc_backup");
     expect(relRow?.[2]).toHaveTextContent("cites EV-014, EV-019");
-    expect(relRow?.[4]).toHaveTextContent("via Evidence");
+    expect(relRow?.[5]).toHaveTextContent("via Evidence");
     expect(refuteRow?.[1]).toHaveTextContent("refutes");
   });
 
@@ -453,5 +459,77 @@ describe("Finding actions", () => {
     });
     renderAt(at("FD-099"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Finding not found");
+  });
+});
+
+describe("SCR-FD proposed links and rejecting a Finding", () => {
+  const proposedLink = citation({
+    id: "p1",
+    target: "FD-004",
+    kind: "finding",
+    label: "Password spray against VPN",
+    note: "Finding · not counted until accepted",
+    locator: "",
+    excerpt: "",
+    sha256: null,
+    review_state: "proposed",
+    author: "agent:triage-bot",
+    author_kind: "agent",
+  });
+  const withProposed = finding({ ...SUPPORTED, citations: [citation({}), proposedLink] });
+
+  it("marks a proposed link, names its agent Author and offers Review", async () => {
+    serve(withProposed);
+    renderAt(at("FD-007"));
+
+    await screen.findByRole("heading", { level: 1 });
+    const row = within(screen.getByRole("table", { name: "Citations" }))
+      .getByRole("button", { name: "FD-004" })
+      .closest("tr") as HTMLElement;
+    expect(row).toHaveClass("is-proposed");
+    expect(within(row).getByText("proposed")).toHaveClass("review--proposed");
+    expect(within(row).getByText("agent:triage-bot")).toBeVisible();
+    expect(within(row).getByRole("link", { name: "Review" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/review",
+    );
+  });
+
+  it("shows who relies on a Finding and rejects it with a reason", async () => {
+    let state: "accepted" | "rejected" = "accepted";
+    const api = serve(SUPPORTED, "analyst", {
+      "GET /incidents/INC-0031/findings/FD-007": () => ({ ...SUPPORTED, review_state: state }),
+      "GET /incidents/INC-0031/review/FD-007": () => ({
+        code: "FD-007",
+        relied_on_by: [{ code: "FD-012", statement: "Foothold for lateral movement" }],
+      }),
+      "POST /incidents/INC-0031/review/FD-007/reject": () => {
+        state = "rejected";
+        return reply(200, {});
+      },
+    });
+    renderAt(at("FD-007"));
+
+    await userEvent.click(await screen.findByRole("button", { name: "Reject Finding" }));
+    expect(await screen.findByRole("heading", { name: "If you reject FD-007" })).toBeVisible();
+    expect(await screen.findByText("Foothold for lateral movement")).toBeVisible();
+    expect(screen.getByText("1 Finding relies on FD-007.")).toBeVisible();
+    const confirm = screen.getByRole("button", { name: "Confirm rejection" });
+    expect(confirm).toBeDisabled();
+    await userEvent.type(screen.getByLabelText("Reason (required to reject)"), "Wrong host");
+    await userEvent.click(confirm);
+
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({ reason: "Wrong host" }),
+    );
+    const facts = (await screen.findByText("Support")).closest("dl") as HTMLElement;
+    await waitFor(() => expect(within(facts).getByText("rejected")).toBeVisible());
+  });
+
+  it("gives Viewers no Reject Finding button", async () => {
+    serve(SUPPORTED, "viewer");
+    renderAt(at("FD-007"));
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByRole("button", { name: "Reject Finding" })).toBeNull();
   });
 });

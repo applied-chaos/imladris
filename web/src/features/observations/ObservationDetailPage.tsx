@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from "react";
 import { Link, useParams } from "react-router";
-import { utcMinutes } from "../../app/format";
+import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useEvidenceList } from "../evidence/api";
@@ -49,7 +49,7 @@ function RelationshipRows(props: {
   return (
     <>
       <tr className="group">
-        <th scope="rowgroup" colSpan={6}>
+        <th scope="rowgroup" colSpan={7}>
           {props.title}
           <span className="n">{props.rels.length}</span>
         </th>
@@ -57,7 +57,7 @@ function RelationshipRows(props: {
       {props.rels.map((r) => {
         const other = r[props.side];
         return (
-          <tr key={r.code}>
+          <tr key={r.code} className={r.review_state === "proposed" ? "is-proposed" : undefined}>
             <td className="code">{r.code}</td>
             <td className="mono">{r.type}</td>
             <td>
@@ -65,10 +65,23 @@ function RelationshipRows(props: {
                 {other.code}
               </Link>{" "}
               {other.name}
+              {r.author_kind === "agent" && (
+                <span className="excerpt" style={{ whiteSpace: "nowrap" }}>
+                  <Icon name="i-agent" style={{ width: 12, height: 12, verticalAlign: -2 }} />{" "}
+                  {r.created_by}
+                </span>
+              )}
             </td>
             <td className="num">{timeRange(r.start_time, r.stop_time)}</td>
             <td>
               <Confidence rel={r} />
+            </td>
+            <td>
+              <span
+                className={r.review_state === "proposed" ? "review review--proposed" : "review"}
+              >
+                {r.review_state}
+              </span>
             </td>
             <td className="num">{r.citations.length}</td>
           </tr>
@@ -90,38 +103,62 @@ function RelationshipsTab(props: { detail: ObservationDetail; base: string }) {
       </div>
     );
   }
+  const proposed = [...detail.outgoing, ...detail.incoming].filter(
+    (r) => r.review_state === "proposed",
+  );
   return (
-    <table className="table">
-      <caption className="sr">Relationships of {detail.code}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Code</th>
-          <th scope="col">Type</th>
-          <th scope="col">Other record</th>
-          <th scope="col" className="num">
-            Time range (UTC)
-          </th>
-          <th scope="col">Confidence</th>
-          <th scope="col" className="num">
-            Citations
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        <RelationshipRows
-          title={`Outgoing from ${detail.code}`}
-          rels={detail.outgoing}
-          side="target"
-          base={base}
-        />
-        <RelationshipRows
-          title={`Incoming to ${detail.code}`}
-          rels={detail.incoming}
-          side="source"
-          base={base}
-        />
-      </tbody>
-    </table>
+    <>
+      {proposed.length > 0 && (
+        <div className="callout callout--proposed">
+          <Icon name="proposed" style={{ color: "var(--proposed)" }} />
+          <div>
+            <strong>
+              {plural(proposed.length, "Relationship")} {proposed.length === 1 ? "is" : "are"}{" "}
+              proposed.
+            </strong>{" "}
+            <span className="muted">
+              {proposed.map((r) => r.code).join(", ")} {proposed.length === 1 ? "does" : "do"} not
+              count toward any Finding until accepted.{" "}
+              <Link to={`${base.replace(/\/observations$/, "")}/review`}>
+                {proposed.length === 1 ? `Review ${proposed[0]?.code}` : "Review queue"}
+              </Link>
+            </span>
+          </div>
+        </div>
+      )}
+      <table className="table">
+        <caption className="sr">Relationships of {detail.code}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Code</th>
+            <th scope="col">Type</th>
+            <th scope="col">Other record</th>
+            <th scope="col" className="num">
+              Time range (UTC)
+            </th>
+            <th scope="col">Confidence</th>
+            <th scope="col">Review State</th>
+            <th scope="col" className="num">
+              Citations
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <RelationshipRows
+            title={`Outgoing from ${detail.code}`}
+            rels={detail.outgoing}
+            side="target"
+            base={base}
+          />
+          <RelationshipRows
+            title={`Incoming to ${detail.code}`}
+            rels={detail.incoming}
+            side="source"
+            base={base}
+          />
+        </tbody>
+      </table>
+    </>
   );
 }
 

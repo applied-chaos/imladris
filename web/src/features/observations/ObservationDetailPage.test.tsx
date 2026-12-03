@@ -83,16 +83,55 @@ describe("SCR-OBS-DETAIL Observation record", () => {
     const table = screen.getByRole("table", { name: "Relationships of HO-003" });
     const rows = within(table).getAllByRole("row");
     expect(rows.map((r) => r.textContent)).toEqual([
-      "CodeTypeOther recordTime range (UTC)ConfidenceCitations",
+      "CodeTypeOther recordTime range (UTC)ConfidenceReview StateCitations",
       "Outgoing from HO-0031",
-      "RL-040found-onFI-021 rclone.exe2026-11-28 03:05 → 03:52low0",
+      "RL-040found-onFI-021 rclone.exe2026-11-28 03:05 → 03:52lowaccepted0",
       "Incoming to HO-0031",
-      "RL-034assigned-toIP-014 10.20.4.112026-11-01 00:00 → nowhigh1",
+      "RL-034assigned-toIP-014 10.20.4.112026-11-01 00:00 → nowhighaccepted1",
     ]);
     expect(within(table).getByRole("link", { name: "FI-021" })).toHaveAttribute(
       "href",
       "/incidents/INC-0031/observations/FI-021",
     );
+  });
+
+  it("marks a proposed Relationship, names its agent Author and links to Review", async () => {
+    const proposed = relationship({
+      code: "RL-038",
+      type: "communicates-with",
+      source: { code: "HO-003", kind: "host", name: "fs-fin-01" },
+      target: { code: "IP-012", kind: "ip_address", name: "185.220.101.47" },
+      created_by: "agent:triage-bot",
+      author_kind: "agent",
+      review_state: "proposed",
+    });
+    serve("analyst", {
+      "GET /incidents/INC-0031/observations/HO-003": () => ({
+        ...DETAIL,
+        outgoing: [proposed],
+      }),
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003");
+
+    const table = await screen.findByRole("table", { name: "Relationships of HO-003" });
+    const row = within(table).getByText("RL-038").closest("tr") as HTMLElement;
+    expect(row).toHaveClass("is-proposed");
+    expect(within(row).getByText("proposed")).toHaveClass("review--proposed");
+    expect(within(row).getByText("agent:triage-bot")).toBeVisible();
+    expect(screen.getByText("1 Relationship is proposed.")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Review RL-038" })).toHaveAttribute(
+      "href",
+      "/incidents/INC-0031/review",
+    );
+    const graph = screen.getByRole("img", { name: /One-hop graph around HO-003/ });
+    expect(graph.querySelector(".g-edge.proposed")).not.toBeNull();
+  });
+
+  it("shows no proposed callout when every Relationship is accepted", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    await screen.findByRole("table", { name: "Relationships of HO-003" });
+    expect(screen.queryByText(/is proposed\./)).toBeNull();
   });
 
   it("draws the one-hop local graph with each neighbour and edge label", async () => {

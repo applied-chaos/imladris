@@ -37,3 +37,21 @@ export function ConfidenceBadge(props: { level: FindingSummary["confidence_label
     </span>
   );
 }
+
+export function ReviewMark(props: { state: FindingSummary["review_state"] }) {
+  return (
+    <span className={props.state === "proposed" ? "review review--proposed" : "review"}>
+      {props.state}
+    </span>
+  );
+}
+
+export function AuthorMark(props: { name: string; kind: FindingSummary["author_kind"] }) {
+  if (props.kind !== "agent") return <>{props.name}</>;
+  return (
+    <span className="mark">
+      <Icon name="i-agent" />
+      {props.name}
+    </span>
+  );
+}
