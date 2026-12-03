@@ -87,5 +87,17 @@ def incident_cli(api: Api, tmp_path: Path) -> Cli:
     runner("j.okafor", "reference-data", "import", str(bundle))
     log = tmp_path / "a.log"
     log.write_text("line1\nline2\n")
-    runner("m.arden", "evidence", "add", "INC-0001", str(log), "--title", "Log")
+    runner(
+        "m.arden",
+        "evidence",
+        "add",
+        "INC-0001",
+        str(log),
+        "--title",
+        "Log",
+        "--source",
+        "fw-edge-02",
+        "--method",
+        "Exported from the console",
+    )
     return runner
