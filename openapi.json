@@ -4267,6 +4267,14 @@
             "title": "Display Name",
             "type": "string"
           },
+          "restricted_evidence": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Restricted Evidence",
+            "type": "array"
+          },
           "role": {
             "$ref": "#/components/schemas/Role"
           },

@@ -12,6 +12,7 @@ from imladris.server.features.incident_status.service import record_change
 from imladris.server.features.incidents.access import AsLead, AsViewer
 from imladris.server.features.incidents.audit_masks import apply_masks, masked
 from imladris.server.features.incidents.counters import count_all, incident_counter
+from imladris.server.features.incidents.member_access import restricted_names
 from imladris.server.features.incidents.models import Incident, IncidentStatus, Membership, Role
 from imladris.server.features.incidents.schemas import (
     AuditEntryOut,
@@ -155,6 +156,7 @@ def list_members(access: AsViewer, session: DbSession) -> list[MemberOut]:
         .where(Membership.incident_id == access.incident.id, Membership.deleted_at.is_(None))
         .order_by(Membership.created_at, member.username)
     )
+    named = restricted_names(session, access)
     return [
         MemberOut(
             username=p.username,
@@ -162,6 +164,7 @@ def list_members(access: AsViewer, session: DbSession) -> list[MemberOut]:
             role=m.role,
             added_by=added_by,
             added_at=m.created_at,
+            restricted_evidence=named.get(p.username, []),
         )
         for m, p, added_by in rows
     ]

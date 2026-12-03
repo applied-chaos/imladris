@@ -44,6 +44,7 @@ from imladris.server.features.incidents.access import (
     active_membership,
 )
 from imladris.server.features.incidents.audit_masks import audit_mask
+from imladris.server.features.incidents.member_access import restricted_names_source
 from imladris.server.features.incidents.models import Incident, Membership, Role
 
 router = APIRouter(prefix="/incidents/{incident_code}/evidence", tags=["evidence"])
@@ -134,6 +135,26 @@ _EVIDENCE_PUBLIC_FIELDS = (
 )
 audit_mask("evidence", _hidden_audit, _EVIDENCE_PUBLIC_FIELDS)
 audit_mask("evidence_named_member", _hidden_audit)
+
+
+@restricted_names_source
+def _restricted_names(session: Session, access: IncidentAccess) -> dict[str, list[str]]:
+    rows = session.execute(
+        sa.select(Principal.username, Evidence.code)
+        .join(EvidenceNamedMember, EvidenceNamedMember.principal_id == Principal.id)
+        .join(Evidence, Evidence.id == EvidenceNamedMember.evidence_id)
+        .where(
+            EvidenceNamedMember.incident_id == access.incident.id,
+            EvidenceNamedMember.deleted_at.is_(None),
+            Evidence.deleted_at.is_(None),
+        )
+        .order_by(Evidence.code)
+    )
+    names: dict[str, list[str]] = {}
+    for username, code in rows:
+        if access.role is Role.LEAD or username == access.principal.username:
+            names.setdefault(username, []).append(code)
+    return names
 
 
 def _out(session: Session, access: IncidentAccess, items: list[Evidence]) -> list[EvidenceView]:

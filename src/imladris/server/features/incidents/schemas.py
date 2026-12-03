@@ -39,6 +39,7 @@ class MemberOut(BaseModel):
     role: Role
     added_by: str
     added_at: datetime
+    restricted_evidence: list[str] = []
 
 
 class RoleChange(BaseModel):

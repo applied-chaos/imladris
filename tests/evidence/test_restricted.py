@@ -272,3 +272,28 @@ def test_the_audit_log_does_not_leak_restricted_content_to_members_who_are_not_n
         assert secret in named
     assert LOG_SHA in outsider
     assert "EV-001" in outsider
+
+
+def test_the_member_list_tells_a_lead_which_restricted_evidence_names_each_member(
+    api: Api, incident: str
+) -> None:
+    restricted_upload(api, incident, ["j.okafor"])
+
+    members = api.as_("j.okafor").get(f"/api/incidents/{incident}/members").json()
+
+    named = {m["username"]: m["restricted_evidence"] for m in members}
+    assert named["j.okafor"] == ["EV-001"]
+    assert named["m.arden"] == ["EV-001"]
+    assert named["r.lindqvist"] == []
+
+
+def test_the_member_list_shows_a_non_lead_only_their_own_restricted_access(
+    api: Api, incident: str
+) -> None:
+    restricted_upload(api, incident, ["j.okafor"])
+
+    members = api.as_("m.arden").get(f"/api/incidents/{incident}/members").json()
+
+    named = {m["username"]: m["restricted_evidence"] for m in members}
+    assert named["m.arden"] == ["EV-001"]
+    assert named["j.okafor"] == []

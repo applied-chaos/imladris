@@ -3585,6 +3585,11 @@ export interface components {
             added_by: string;
             /** Display Name */
             display_name: string;
+            /**
+             * Restricted Evidence
+             * @default []
+             */
+            restricted_evidence: string[];
             role: components["schemas"]["Role"];
             /** Username */
             username: string;

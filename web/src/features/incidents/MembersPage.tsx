@@ -1,4 +1,5 @@
 import { type FormEvent, useState } from "react";
+import { Link } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon } from "../../app/icon";
 import { RoleSelect } from "../../app/RoleSelect";
@@ -321,6 +322,16 @@ function MemberRow(props: { member: MemberOut; isLead: boolean; lastLead: boolea
         {opened && <span className="muted"> (opened Incident)</span>}
       </td>
       <td className="num">{utcMinutes(member.added_at)}</td>
+      <td>
+        {member.restricted_evidence.length === 0 ? (
+          <span className="muted">none</span>
+        ) : (
+          <span className="mark mark--restricted">
+            <Icon name="i-lock" />
+            <span className="code">{member.restricted_evidence.join(", ")}</span> named
+          </span>
+        )}
+      </td>
       {isLead && (
         <td className="num">
           {locked ? (
@@ -408,6 +419,11 @@ export function MembersPage() {
         <div className="head-text">
           <h1>Members and Agents</h1>
         </div>
+        <div className="head-actions">
+          <Link className="btn" to={`/incidents/${incident.code}/status`}>
+            Incident Status
+          </Link>
+        </div>
       </div>
 
       {isLead && lastLead && leads[0] && (
@@ -439,6 +455,7 @@ export function MembersPage() {
                 <th scope="col" className="num">
                   Added at
                 </th>
+                <th scope="col">Restricted Evidence access</th>
                 {isLead && (
                   <th scope="col">
                     <span className="sr">Actions</span>
@@ -459,6 +476,10 @@ export function MembersPage() {
             </tbody>
           </table>
         )}
+        <p className="muted" style={{ fontSize: "var(--t-sm)" }}>
+          Restricted Evidence is visible only to the members named on it. Change the names from the
+          Evidence item, not here.
+        </p>
       </section>
 
       {tokens.length > 0 && <AgentsSection code={incident.code} isLead={isLead} tokens={tokens} />}
