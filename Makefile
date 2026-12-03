@@ -26,4 +26,5 @@ fmt:
 
 openapi:
 	uv run python -m imladris.server.openapi > openapi.json
+	uv run python -m imladris.server.features.imports.bundle > import-bundle.schema.json
 	cd web && npm run -s gen:api

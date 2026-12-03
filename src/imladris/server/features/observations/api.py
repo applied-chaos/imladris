@@ -17,6 +17,7 @@ from imladris.server.features.citations.service import (
     citations_for,
     remove_citation,
 )
+from imladris.server.features.imports.service import source_imports
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer
 from imladris.server.features.incidents.models import Incident
 from imladris.server.features.observations.lookup import (
@@ -115,6 +116,7 @@ def _out(session: Session, items: list[Observation]) -> list[ObservationOut]:
         ).all()
     )
     updated = _updated(session, ids)
+    sources = source_imports(session, items[0].incident_id, ids) if items else {}
     targets = {o.merged_into_id: o.merged_into_id for o in items if o.merged_into_id is not None}
     merged_codes = dict(
         session.execute(
@@ -140,6 +142,7 @@ def _out(session: Session, items: list[Observation]) -> list[ObservationOut]:
             updated_at=updated.get(o.id, o.created_at),
             relationships=counts.get(o.id, 0),
             merged_into=merged_codes.get(o.merged_into_id) if o.merged_into_id else None,
+            source_import=sources.get(o.id),
         )
         for o in items
     ]
@@ -200,13 +203,7 @@ def _relationships(
     ]
 
 
-@router.post("/observations", status_code=201)
-def create_observation(
-    body: ObservationIn, access: AsAnalyst, session: DbSession
-) -> ObservationOut:
-    """Record something seen in this Incident: a Host, IP Address, Domain Name, Network, Service,
-    File, User Account, Identity, Threat Actor or Exposure."""
-    incident = access.incident
+def record_observation(session: Session, incident: Incident, body: ObservationIn) -> Observation:
     _check_host(session, incident, getattr(body, "host", None))
     _check_exposure(session, incident, body)
     ensure_key_free(session, incident, body.kind, body.natural_key())
@@ -219,6 +216,17 @@ def create_observation(
         attributes=body.model_dump(mode="json", exclude={"kind"}),
     )
     session.add(observation)
+    session.flush()
+    return observation
+
+
+@router.post("/observations", status_code=201)
+def create_observation(
+    body: ObservationIn, access: AsAnalyst, session: DbSession
+) -> ObservationOut:
+    """Record something seen in this Incident: a Host, IP Address, Domain Name, Network, Service,
+    File, User Account, Identity, Threat Actor or Exposure."""
+    observation = record_observation(session, access.incident, body)
     session.commit()
     return _out(session, [observation])[0]
 
@@ -359,12 +367,7 @@ def _find_relationship(session: Session, incident: Incident, code: str) -> Relat
     return found
 
 
-@router.post("/relationships", status_code=201)
-def create_relationship(
-    body: RelationshipIn, access: AsAnalyst, session: DbSession
-) -> RelationshipOut:
-    """Link two Observations with a typed, directed Relationship, optionally citing Evidence."""
-    incident = access.incident
+def record_relationship(session: Session, incident: Incident, body: RelationshipIn) -> Relationship:
     rtype = RELATIONSHIP_TYPES.get(body.type)
     if rtype is None:
         raise HTTPException(422, f"Unknown Relationship type {body.type}")
@@ -401,6 +404,15 @@ def create_relationship(
     session.flush()
     for cite in body.citations:
         add_citation(session, incident, ClaimType.RELATIONSHIP, relationship.id, cite)
+    return relationship
+
+
+@router.post("/relationships", status_code=201)
+def create_relationship(
+    body: RelationshipIn, access: AsAnalyst, session: DbSession
+) -> RelationshipOut:
+    """Link two Observations with a typed, directed Relationship, optionally citing Evidence."""
+    relationship = record_relationship(session, access.incident, body)
     session.commit()
     return _relationships(session, [relationship], access.principal)[0]
 

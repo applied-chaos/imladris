@@ -36,8 +36,14 @@ def active_membership(
     )
 
 
-def agent_role(session: DbSession, request: Request, incident: Incident) -> Role | None:
-    """An Agent acts only in the Incidents its token names, never above Analyst."""
+def agent_role(
+    session: DbSession,
+    request: Request,
+    incident: Incident,
+    scope: TokenScope = TokenScope.PROPOSE,
+) -> Role | None:
+    """An Agent acts only in the Incidents its token names, never above Analyst, and only at
+    Analyst when its token carries the scope the endpoint needs (`propose` unless it says)."""
     grant = agent_grant(request)
     if grant is None or not session.scalar(
         sa.select(AgentTokenIncident.id).where(
@@ -47,10 +53,12 @@ def agent_role(session: DbSession, request: Request, incident: Incident) -> Role
         )
     ):
         return None
-    return Role.ANALYST if TokenScope.PROPOSE in grant.scopes else Role.VIEWER
+    return Role.ANALYST if scope in grant.scopes else Role.VIEWER
 
 
-def require_role(minimum: Role, *, even_if_closed: bool = False) -> Callable[..., IncidentAccess]:
+def require_role(
+    minimum: Role, *, even_if_closed: bool = False, token_scope: TokenScope = TokenScope.PROPOSE
+) -> Callable[..., IncidentAccess]:
     """Dependency: the caller must be a member of the Incident with at least `minimum`.
 
     Non-members, Admins included, get 404 so an Incident's existence is not disclosed.
@@ -70,13 +78,17 @@ def require_role(minimum: Role, *, even_if_closed: bool = False) -> Callable[...
         role: Role | None = None
         if incident is not None:
             if principal.kind is PrincipalKind.AGENT:
-                role = agent_role(session, request, incident)
+                role = agent_role(session, request, incident, token_scope)
             else:
                 membership = active_membership(session, incident, principal)
                 role = membership.role if membership else None
         if incident is None or role is None:
             raise HTTPException(status.HTTP_404_NOT_FOUND, "Incident not found")
         if not role.at_least(minimum):
+            if principal.kind is PrincipalKind.AGENT and token_scope is not TokenScope.PROPOSE:
+                raise HTTPException(
+                    status.HTTP_403_FORBIDDEN, f"The token needs the {token_scope} scope"
+                )
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires the {minimum} role")
         if (
             minimum.at_least(Role.ANALYST)
@@ -95,4 +107,7 @@ def require_role(minimum: Role, *, even_if_closed: bool = False) -> Callable[...
 AsViewer = Annotated[IncidentAccess, Depends(require_role(Role.VIEWER))]
 AsAnalyst = Annotated[IncidentAccess, Depends(require_role(Role.ANALYST))]
 AsLead = Annotated[IncidentAccess, Depends(require_role(Role.LEAD))]
+AsImporter = Annotated[
+    IncidentAccess, Depends(require_role(Role.ANALYST, token_scope=TokenScope.IMPORT))
+]
 LeadEvenIfClosed = Annotated[IncidentAccess, Depends(require_role(Role.LEAD, even_if_closed=True))]

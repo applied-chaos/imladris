@@ -34,7 +34,7 @@ CASE_DATA_LABELS = {
     "finding": "Findings",
     "verdict": "Verdicts",
     "reference_link": "Reference Data links",
-    "import_bundle": "Imports",
+    "import_batch": "Imports",
 }
 
 

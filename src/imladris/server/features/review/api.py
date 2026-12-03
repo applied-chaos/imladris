@@ -17,6 +17,7 @@ from imladris.server.features.findings.support import (
     load_graph,
     reliant_findings,
 )
+from imladris.server.features.imports.service import import_codes
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.observations.schemas import confidence_label
 from imladris.server.features.review import service
@@ -29,6 +30,7 @@ from imladris.server.features.review.schemas import (
     ClaimCode,
     ClaimDetail,
     ClaimOut,
+    ImportCount,
     QueueOut,
     ReliantFinding,
     ReviewIn,
@@ -64,6 +66,7 @@ def _out(
     graph: Graph,
     state: ReviewState,
     authors: dict[uuid.UUID, tuple[str, PrincipalKind]],
+    imports: dict[tuple[str, uuid.UUID], str],
 ) -> ClaimOut:
     support = evaluate_claim(graph, _key(claim)) if _key(claim) in graph.codes else None
     name, kind = authors[claim.author_id]
@@ -79,6 +82,7 @@ def _out(
         confidence=claim.confidence,
         confidence_label=confidence_label(claim.confidence),
         proposed_at=claim.created_at,
+        import_code=imports.get((claim.kind.value, claim.id)),
     )
 
 
@@ -92,6 +96,14 @@ def review_queue(
     session: DbSession,
     kind: Annotated[ReviewKind | None, Query()] = None,
     agent: Annotated[str | None, Query()] = None,
+    import_code: Annotated[
+        str | None,
+        Query(
+            alias="import",
+            pattern=r"^(IM-\d+|none)$",
+            description="An Import code, or `none` for claims no Import created",
+        ),
+    ] = None,
 ) -> QueueOut:
     """Proposed claims awaiting review, newest first. Counts ignore the filters."""
     found = service.reviews(session, access.incident)
@@ -104,16 +116,26 @@ def review_queue(
     graph = load_graph(session, access.incident, hidden_evidence(session, access))
     per_kind = Counter(c.kind for c in claims)
     per_agent = Counter(authors[c.author_id][0] for c in claims)
+    imports = import_codes(session, access.incident)
+    per_import = Counter(imports.get((c.kind.value, c.id)) for c in claims)
     shown = [
         c
         for c in claims
-        if (kind is None or c.kind is kind) and (agent is None or authors[c.author_id][0] == agent)
+        if (kind is None or c.kind is kind)
+        and (agent is None or authors[c.author_id][0] == agent)
+        and (import_code is None or imports.get((c.kind.value, c.id), "none") == import_code)
     ]
     shown.sort(key=lambda c: (c.created_at, c.code), reverse=True)
     return QueueOut(
-        items=[_out(c, graph, ReviewState.PROPOSED, authors) for c in shown],
+        items=[_out(c, graph, ReviewState.PROPOSED, authors, imports) for c in shown],
         counts={"all": len(claims), **{k.value: per_kind[k] for k in CLAIM_KINDS}},
         agents=[AgentCount(name=n, count=c) for n, c in sorted(per_agent.items())],
+        imports=[
+            ImportCount(code=n, count=c)
+            for n, c in sorted(per_import.items(), key=lambda x: x[0] or "")
+            if n
+        ],
+        without_import=per_import[None],
     )
 
 
@@ -136,7 +158,13 @@ def _detail(session: Session, access: IncidentAccess, claim: Claim) -> ClaimDeta
     )
     key = _key(claim)
     authors = _authors(session, {claim.author_id})
-    out = _out(claim, graph, service.state_of(found, claim.kind, claim.id), authors)
+    out = _out(
+        claim,
+        graph,
+        service.state_of(found, claim.kind, claim.id),
+        authors,
+        import_codes(session, access.incident),
+    )
     support = evaluate_claim(graph, key)
     issuer = (
         session.scalar(
@@ -242,4 +270,5 @@ def accept_claims(body: BulkAcceptIn, access: AsReviewer, session: DbSession) ->
     graph = load_graph(session, access.incident, hidden_evidence(session, access))
     found = service.reviews(session, access.incident)
     authors = _authors(session, {c.author_id for c in claims})
-    return [_out(c, graph, service.state_of(found, c.kind, c.id), authors) for c in claims]
+    imports = import_codes(session, access.incident)
+    return [_out(c, graph, service.state_of(found, c.kind, c.id), authors, imports) for c in claims]

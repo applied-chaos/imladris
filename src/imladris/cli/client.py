@@ -66,6 +66,8 @@ class HttpClient(Protocol):
         params: Any = ...,
         data: Any = ...,
         files: Any = ...,
+        content: Any = ...,
+        headers: Any = ...,
     ) -> Response: ...
 
 
@@ -83,7 +85,9 @@ class Api:
             except ValueError:
                 detail = response.text
             if not isinstance(detail, str):
-                detail = "; ".join(str(d.get("msg", d)) for d in detail)
+                detail = "; ".join(
+                    str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail
+                )
             fail(f"{response.status_code}: {detail}")
         if raw:
             return response.content
@@ -99,6 +103,9 @@ class Api:
         self, path: str, fields: dict[str, str | list[str]], filename: str, content: IO[bytes]
     ) -> Any:
         return self.request("POST", path, data=fields, files={"file": (filename, content)})
+
+    def send_bytes(self, path: str, content: bytes, content_type: str) -> Any:
+        return self.request("POST", path, content=content, headers={"content-type": content_type})
 
     def download(self, path: str) -> bytes:
         content: bytes = self.request("GET", path, raw=True)

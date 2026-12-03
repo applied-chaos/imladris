@@ -18,6 +18,7 @@ from pydantic import (
 
 from imladris.server.auth import PrincipalKind
 from imladris.server.features.citations.schemas import CitationIn, CitationOut
+from imladris.server.features.imports.schemas import SourceImport
 from imladris.server.features.observations.models import Kind
 from imladris.server.features.review.models import ReviewState
 
@@ -350,6 +351,9 @@ class ObservationOut(BaseModel):
     relationships: int
     merged_into: str | None = Field(
         default=None, description="Code of the surviving Observation if this is a Merge tombstone"
+    )
+    source_import: SourceImport | None = Field(
+        default=None, description="The Import that created it; null for manual entry"
     )
 
 

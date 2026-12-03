@@ -206,7 +206,8 @@ export function ReviewQueuePage() {
   const canReview = incident.your_role !== "viewer";
   const [kind, setKind] = useState("");
   const [agent, setAgent] = useState("");
-  const { data, isPending, error } = useQueue(code, kind, agent);
+  const [imported, setImported] = useState("");
+  const { data, isPending, error } = useQueue(code, kind, agent, imported);
   const { data: all } = useQueue(code);
   const { accept, reject, acceptMany } = useReviewActions(code);
   const [search] = useSearchParams();
@@ -384,6 +385,23 @@ export function ReviewQueuePage() {
             ))}
           </select>
         </div>
+        <div className="field">
+          <label htmlFor="f-import">Import</label>
+          <select
+            className="select"
+            id="f-import"
+            value={imported}
+            onChange={(e) => setImported(e.target.value)}
+          >
+            <option value="">All Imports</option>
+            {(all?.imports ?? []).map((i) => (
+              <option key={i.code} value={i.code}>
+                {i.code} ({i.count})
+              </option>
+            ))}
+            <option value="none">No Import ({all?.without_import ?? 0})</option>
+          </select>
+        </div>
       </div>
 
       {canReview && (
@@ -483,7 +501,13 @@ export function ReviewQueuePage() {
                 <td>
                   <Author claim={c} />
                 </td>
-                <td className="muted">none</td>
+                <td className={c.import_code ? "code" : "muted"}>
+                  {c.import_code ? (
+                    <Link to={`/incidents/${code}/imports/${c.import_code}`}>{c.import_code}</Link>
+                  ) : (
+                    "none"
+                  )}
+                </td>
                 <td>
                   <SupportMark claim={c} />
                 </td>

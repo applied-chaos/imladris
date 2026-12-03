@@ -32,6 +32,7 @@ class ClaimOut(BaseModel):
     confidence: int | None
     confidence_label: Confidence | None
     proposed_at: datetime
+    import_code: str | None = Field(description="The Import that created the claim, if any")
 
 
 class AgentCount(BaseModel):
@@ -39,10 +40,17 @@ class AgentCount(BaseModel):
     count: int
 
 
+class ImportCount(BaseModel):
+    code: str
+    count: int
+
+
 class QueueOut(BaseModel):
     items: list[ClaimOut]
     counts: dict[str, int] = Field(description="Proposed claims per kind, plus `all`")
     agents: list[AgentCount]
+    imports: list[ImportCount] = Field(description="Proposed claims per Import")
+    without_import: int = Field(description="Proposed claims that no Import created")
 
 
 class ClaimCitation(BaseModel):

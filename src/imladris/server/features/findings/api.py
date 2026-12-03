@@ -253,6 +253,8 @@ def _citations(
     ):
         kind = KIND_OF[link.target_type]
         key: NodeKey = (kind, link.target_id)
+        if key not in graph.codes:
+            continue
         if kind in ("relationship", "event"):
             cited = [
                 graph.codes[("evidence", x.target)]
@@ -325,10 +327,9 @@ def _detail(session: Session, access: IncidentAccess, finding: Finding) -> Findi
     )
 
 
-def _cite(
-    session: Session, access: IncidentAccess, finding: Finding, body: FindingCitationIn
+def cite_target(
+    session: Session, incident: Incident, finding: Finding, body: FindingCitationIn
 ) -> uuid.UUID:
-    incident = access.incident
     if body.target.startswith("EV-"):
         citation = add_citation(
             session,
@@ -398,12 +399,10 @@ def _cite(
     return link.id
 
 
-@router.post("", status_code=201)
-def create_finding(body: FindingIn, access: AsAnalyst, session: DbSession) -> FindingDetail:
-    """State a Finding, optionally citing Evidence, Relationships, Events and other Findings."""
+def record_finding(session: Session, incident: Incident, body: FindingIn) -> Finding:
     finding = Finding(
-        incident_id=access.incident.id,
-        code=next_code(session, "FD", incident_id=access.incident.id),
+        incident_id=incident.id,
+        code=next_code(session, "FD", incident_id=incident.id),
         statement=body.statement,
         narrative=body.narrative,
         confidence=body.confidence,
@@ -411,7 +410,14 @@ def create_finding(body: FindingIn, access: AsAnalyst, session: DbSession) -> Fi
     session.add(finding)
     session.flush()
     for cite in body.citations:
-        _cite(session, access, finding, cite)
+        cite_target(session, incident, finding, cite)
+    return finding
+
+
+@router.post("", status_code=201)
+def create_finding(body: FindingIn, access: AsAnalyst, session: DbSession) -> FindingDetail:
+    """State a Finding, optionally citing Evidence, Relationships, Events and other Findings."""
+    finding = record_finding(session, access.incident, body)
     session.commit()
     return _detail(session, access, finding)
 
@@ -487,7 +493,7 @@ def cite_for_finding(
 ) -> FindingCitationOut:
     """Cite Evidence (EV-), a Relationship (RL-), an Event (EVT-) or a Finding (FD-)."""
     finding = _find(session, access.incident, finding_code)
-    citation_id = _cite(session, access, finding, body)
+    citation_id = cite_target(session, access.incident, finding, body)
     session.commit()
     detail = _detail(session, access, finding)
     return next(c for c in detail.citations if c.id == citation_id)

@@ -129,6 +129,31 @@ function Steps(props: { step: Step; merged: boolean }) {
   );
 }
 
+function SourceImport(props: { source: MergePreview["survivor"]["source_import"] }) {
+  const src = props.source;
+  if (!src) return <span className="muted">none</span>;
+  return (
+    <>
+      {src.code} by{" "}
+      {src.author_kind === "agent" ? (
+        <span className="mark">
+          <Icon name="i-agent" />
+          {src.author}
+        </span>
+      ) : (
+        src.author
+      )}{" "}
+      <span
+        className={
+          src.review_state === "accepted" ? "review" : `review review--${src.review_state}`
+        }
+      >
+        {src.review_state}
+      </span>
+    </>
+  );
+}
+
 function Compare(props: {
   incident: string;
   preview: MergePreview;
@@ -180,6 +205,15 @@ function Compare(props: {
               </td>
             </tr>
           ))}
+          <tr>
+            <th scope="row">Source Import</th>
+            <td className="survives">
+              <SourceImport source={preview.survivor.source_import} />
+            </td>
+            <td>
+              <SourceImport source={preview.absorbed.source_import} />
+            </td>
+          </tr>
           <tr>
             <th scope="row">Relationships</th>
             <td className="survives">

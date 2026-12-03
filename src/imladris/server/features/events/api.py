@@ -6,6 +6,7 @@ from typing import Annotated
 import sqlalchemy as sa
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import AwareDatetime
+from sqlalchemy.orm import Session
 
 from imladris.server.audit import AuditEntry, utcnow
 from imladris.server.auth import DbSession, Principal
@@ -54,6 +55,7 @@ from imladris.server.features.findings.models import Finding, FindingLink, LinkT
 from imladris.server.features.incident_status.models import IncidentStatusChange
 from imladris.server.features.incidents.access import AsAnalyst, AsViewer, IncidentAccess
 from imladris.server.features.incidents.audit_masks import audit_mask
+from imladris.server.features.incidents.models import Incident
 from imladris.server.features.reference_data.links import remove_link
 from imladris.server.features.review.models import ReviewState
 
@@ -131,11 +133,8 @@ def _ensure_changeable(session: DbSession, event: Event) -> None:
         raise HTTPException(409, f"{event.code} records an Incident Status change and is fixed")
 
 
-@router.post("/events", status_code=201)
-def create_event(body: EventIn, access: AsAnalyst, session: DbSession) -> EventDetail:
-    """Record an Event. An Agent's Events start `proposed`; a human's start `accepted`."""
+def record_event(session: Session, incident: Incident, body: EventIn) -> Event:
     _check_range(body.time, body.end_time)
-    incident = access.incident
     event = Event(
         incident_id=incident.id,
         code=next_code(session, "EVT", incident_id=incident.id),
@@ -160,6 +159,13 @@ def create_event(body: EventIn, access: AsAnalyst, session: DbSession) -> EventD
     for citation in body.citations:
         add_citation(session, incident, ClaimType.EVENT, event.id, citation)
     session.flush()
+    return event
+
+
+@router.post("/events", status_code=201)
+def create_event(body: EventIn, access: AsAnalyst, session: DbSession) -> EventDetail:
+    """Record an Event. An Agent's Events start `proposed`; a human's start `accepted`."""
+    event = record_event(session, access.incident, body)
     session.commit()
     return _detail(session, access, event)
 

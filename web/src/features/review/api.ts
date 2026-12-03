@@ -10,19 +10,20 @@ export type ClaimKind = Schemas["ReviewKind"];
 const base = (code: string) => `/incidents/${code}/review`;
 
 export const reviewKeys = {
-  queue: (code: string, kind: string, agent: string) =>
-    ["incidents", code, "review", "queue", kind, agent] as const,
+  queue: (code: string, kind: string, agent: string, imported: string) =>
+    ["incidents", code, "review", "queue", kind, agent, imported] as const,
   claim: (code: string, claim: string) => ["incidents", code, "review", "claim", claim] as const,
 };
 
-export function useQueue(code: string, kind = "", agent = "") {
+export function useQueue(code: string, kind = "", agent = "", imported = "") {
   const { http } = useSession();
   const params = new URLSearchParams();
   if (kind) params.set("kind", kind);
   if (agent) params.set("agent", agent);
+  if (imported) params.set("import", imported);
   const query = params.size > 0 ? `?${params}` : "";
   return useQuery({
-    queryKey: reviewKeys.queue(code, kind, agent),
+    queryKey: reviewKeys.queue(code, kind, agent, imported),
     queryFn: () => http<Queue>("GET", `${base(code)}${query}`),
   });
 }
