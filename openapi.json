@@ -834,6 +834,239 @@
         "title": "FileAttrs",
         "type": "object"
       },
+      "GraphCitation": {
+        "properties": {
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "evidence_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when the Evidence is Restricted to you",
+            "title": "Evidence Title"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "locator": {
+            "title": "Locator",
+            "type": "string"
+          },
+          "restricted": {
+            "title": "Restricted",
+            "type": "boolean"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/Stance"
+          }
+        },
+        "required": [
+          "id",
+          "evidence",
+          "evidence_title",
+          "restricted",
+          "stance",
+          "locator",
+          "excerpt"
+        ],
+        "title": "GraphCitation",
+        "type": "object"
+      },
+      "GraphEdge": {
+        "properties": {
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/GraphCitation"
+            },
+            "title": "Citations",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "confidence_label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "start_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Time"
+          },
+          "stop_time": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Time"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "type",
+          "source",
+          "target",
+          "start_time",
+          "stop_time",
+          "confidence",
+          "confidence_label",
+          "description",
+          "created_by",
+          "citations"
+        ],
+        "title": "GraphEdge",
+        "type": "object"
+      },
+      "GraphNode": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "depth": {
+            "description": "Hops from the root; 0 is the root",
+            "title": "Depth",
+            "type": "integer"
+          },
+          "hidden_neighbours": {
+            "description": "Neighbours (after filters) not in the view",
+            "title": "Hidden Neighbours",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/Kind"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "name",
+          "depth",
+          "hidden_neighbours"
+        ],
+        "title": "GraphNode",
+        "type": "object"
+      },
+      "GraphOut": {
+        "properties": {
+          "available_types": {
+            "description": "Relationship types in this Incident",
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Types",
+            "type": "array"
+          },
+          "depth": {
+            "title": "Depth",
+            "type": "integer"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/GraphEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "next_hop_adds": {
+            "description": "Nodes one more hop from the root would add",
+            "title": "Next Hop Adds",
+            "type": "integer"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/GraphNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "root": {
+            "title": "Root",
+            "type": "string"
+          },
+          "total_observations": {
+            "title": "Total Observations",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "root",
+          "depth",
+          "nodes",
+          "edges",
+          "total_observations",
+          "next_hop_adds",
+          "available_types"
+        ],
+        "title": "GraphOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3434,6 +3667,158 @@
         "summary": "Verify Evidence",
         "tags": [
           "evidence"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/graph": {
+      "get": {
+        "description": "The Relationship neighbourhood of an Observation, `depth` hops out, with filters.",
+        "operationId": "relationship_graph_api_incidents__incident_code__graph_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "root",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Z]{2}-\\d+$",
+              "title": "Root",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "depth",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 3,
+              "minimum": 1,
+              "title": "Depth",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Nodes to open a hop",
+            "in": "query",
+            "name": "expand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "pattern": "^[A-Z]{2}-\\d+$",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Nodes to open a hop",
+              "title": "Expand"
+            }
+          },
+          {
+            "description": "Only these Relationship types",
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these Relationship types",
+              "title": "Type"
+            }
+          },
+          {
+            "description": "Window start",
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window start",
+              "title": "Since"
+            }
+          },
+          {
+            "description": "Window end",
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Window end",
+              "title": "Until"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Relationship Graph",
+        "tags": [
+          "graph"
         ]
       }
     },

@@ -377,6 +377,12 @@ export function ObservationDetailPage() {
         </span>
       </div>
       <LocalGraph detail={detail} />
+      <Link
+        className="btn btn--sm"
+        to={`/incidents/${incident.code}/observations/${detail.code}/graph`}
+      >
+        Explore graph
+      </Link>
     </aside>
   );
 
