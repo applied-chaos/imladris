@@ -4,10 +4,11 @@ import { Icon } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
 import { kindLabel } from "../observations/format";
-import { type GraphEdge, type GraphQuery, useGraph } from "./api";
+import { type GraphEdge, type GraphNode, type GraphQuery, useGraph } from "./api";
 import { GraphCanvas, SHAPE_DEFS } from "./GraphCanvas";
 import { type LayoutName, layout } from "./layout";
 import "../observations/observations.css";
+import { AddCitation } from "./AddCitation";
 import "./graph.css";
 
 const DEPTHS = [1, 2, 3] as const;
@@ -28,6 +29,13 @@ const KEY_KINDS = [
   { kind: "threat_actor", shape: "n-threat-actor" },
   { kind: "exposure", shape: "n-exposure" },
 ] as const;
+
+function endpointText(n: GraphNode): string {
+  const words = [
+    ...new Set(n.verdicts.filter((v) => v.review_state !== "rejected").map((v) => v.verdict)),
+  ];
+  return words.length > 0 ? `${kindLabel(n.kind)}, ${words.join(", ")} Verdict` : kindLabel(n.kind);
+}
 
 const day = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
@@ -182,13 +190,16 @@ export function GraphPage() {
                   )}
                 </dd>
               </dl>
-              {edge.review_state === "proposed" && (
-                <div className="chips">
-                  <Link className="btn btn--sm" to={`${base}/review`}>
+              <div className="chips">
+                {edge.review_state === "proposed" && (
+                  <Link className="btn btn--sm" to={`${base}/review?claim=${edge.code}`}>
                     Review {edge.code}
                   </Link>
-                </div>
-              )}
+                )}
+                {incident.your_role !== "viewer" && (
+                  <AddCitation incident={incident.code} relationship={edge.code} />
+                )}
+              </div>
             </div>
           </div>
           <section className="section" aria-labelledby="cit-h">
@@ -235,6 +246,25 @@ export function GraphPage() {
                 </tbody>
               </table>
             )}
+          </section>
+          <section className="section" aria-labelledby="ends-h">
+            <div className="section-head">
+              <h2 id="ends-h">Endpoints</h2>
+            </div>
+            <p className="muted" style={{ margin: 0, fontSize: "var(--t-sm)" }}>
+              {[edge.source, edge.target].map((c, i) => {
+                const n = nameOf(c);
+                return (
+                  <span key={c}>
+                    {i > 0 && " · "}
+                    <Link className="code" to={`${base}/observations/${c}`}>
+                      {c}
+                    </Link>{" "}
+                    {n ? endpointText(n) : ""}
+                  </span>
+                );
+              })}
+            </p>
           </section>
         </>
       ) : (

@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../../app/http";
 import { useSession } from "../../app/session";
 
@@ -29,5 +29,15 @@ export function useGraph(incident: string, q: GraphQuery) {
     queryKey: ["incidents", incident, "graph", params.toString()],
     queryFn: () => http<GraphOut>("GET", `/incidents/${incident}/graph?${params}`),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useAddRelationshipCitation(incident: string, relationship: string) {
+  const { http } = useSession();
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (body: Schemas["CitationIn"]) =>
+      http("POST", `/incidents/${incident}/relationships/${relationship}/citations`, body),
+    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", incident, "graph"] }),
   });
 }

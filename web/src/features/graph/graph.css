@@ -164,30 +164,17 @@
   flex-wrap: wrap;
 }
 
-.g .g-verdict circle {
-  fill: var(--surface, #fff);
-  stroke-width: 1.6;
+.g .g-verdict {
+  color: var(--supports);
 }
-.g .g-verdict path {
+.g .g-verdict.bad {
+  color: var(--refutes);
+}
+.g .g-verdict.proposed {
+  color: var(--proposed);
+}
+.g .g-verdict svg {
   fill: none;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-.g .g-verdict.bad circle,
-.g .g-verdict.bad path {
-  stroke: var(--refutes);
-}
-.g .g-verdict.ok circle,
-.g .g-verdict.ok path {
-  stroke: var(--supports);
-}
-.g .g-verdict.proposed circle {
-  stroke: var(--proposed);
-  stroke-dasharray: 3 2;
-  fill: var(--proposed-wash);
-}
-.g .g-verdict.proposed path {
-  stroke: var(--proposed);
 }
 .g .g-edge.proposed {
   stroke: var(--proposed);
@@ -195,4 +182,12 @@
 }
 .g .g-el.proposed {
   fill: var(--proposed);
+}
+.aside .table.cites {
+  table-layout: fixed;
+  width: 100%;
+}
+.aside .table.cites td,
+.aside .table.cites th {
+  overflow-wrap: anywhere;
 }

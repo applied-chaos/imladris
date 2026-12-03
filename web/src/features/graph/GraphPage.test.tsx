@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Schemas } from "../../app/http";
-import { fakeApi, incident, renderAt, reply } from "../../test/harness";
+import { closestTo, evidence, fakeApi, incident, renderAt, reply } from "../../test/harness";
 
 const GRAPH: Schemas["GraphOut"] = {
   root: "HO-003",
@@ -140,6 +140,10 @@ describe("SCR-GRAPH", () => {
     expect(screen.getByTestId("verdict-mark-IP-012")).toHaveClass("bad");
     expect(screen.getByTestId("verdict-mark-IP-014")).toHaveClass("proposed");
     expect(screen.queryByTestId("verdict-mark-HO-003")).toBeNull();
+    expect(within(screen.getByTestId("verdict-mark-IP-012")).getByText("malicious")).toBeVisible();
+    expect(
+      within(screen.getByTestId("verdict-mark-IP-014")).getByText("suspicious · proposed"),
+    ).toBeVisible();
     const panel = screen.getByRole("heading", { name: "Verdicts in view" }).closest("section");
     expect(panel).not.toBeNull();
     expect(within(panel as HTMLElement).getByText("malicious")).toBeInTheDocument();
@@ -260,7 +264,58 @@ describe("SCR-GRAPH", () => {
     expect(screen.getAllByText("agent:triage-bot").length).toBeGreaterThan(0);
     expect(screen.getByRole("link", { name: "Review RL-038" })).toHaveAttribute(
       "href",
-      "/incidents/INC-0031/review",
+      "/incidents/INC-0031/review?claim=RL-038",
     );
+  });
+
+  it("names the endpoints of the selected Relationship with their Verdicts", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "RL-038 HO-003 communicates-with IP-012" }),
+    );
+    const section = closestTo(await screen.findByRole("heading", { name: "Endpoints" }), "section");
+    expect(within(section).getByText(/Host/)).toBeVisible();
+    expect(within(section).getByText(/IP Address, malicious Verdict/)).toBeVisible();
+  });
+
+  it("adds a Citation to the selected Relationship", async () => {
+    const api = fakeApi({
+      "GET /incidents": () => [incident()],
+      "GET /incidents/INC-0031": () => incident(),
+      "GET /incidents/INC-0031/graph": () => GRAPH,
+      "GET /incidents/INC-0031/evidence": () => [evidence({ code: "EV-031", title: "Sysmon" })],
+      "POST /incidents/INC-0031/relationships/RL-038/citations": () => reply(201, {}),
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "RL-038 HO-003 communicates-with IP-012" }),
+    );
+    await userEvent.click(await screen.findByRole("button", { name: "Add Citation" }));
+    await userEvent.selectOptions(await screen.findByLabelText("Evidence"), "EV-031");
+    await userEvent.type(screen.getByLabelText("Locator"), "record 5");
+    await userEvent.click(screen.getByRole("button", { name: "Save Citation" }));
+    await waitFor(() =>
+      expect(api.calls.find((c) => c.method === "POST")?.body).toEqual({
+        evidence: "EV-031",
+        stance: "supports",
+        locator: "record 5",
+        excerpt: "",
+      }),
+    );
+  });
+
+  it("offers no Add Citation to a Viewer", async () => {
+    fakeApi({
+      "GET /incidents": () => [incident({ your_role: "viewer" })],
+      "GET /incidents/INC-0031": () => incident({ your_role: "viewer" }),
+      "GET /incidents/INC-0031/graph": () => GRAPH,
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003/graph");
+    await userEvent.click(
+      await screen.findByRole("button", { name: "RL-038 HO-003 communicates-with IP-012" }),
+    );
+    await screen.findByRole("heading", { name: "Endpoints" });
+    expect(screen.queryByRole("button", { name: "Add Citation" })).toBeNull();
   });
 });
