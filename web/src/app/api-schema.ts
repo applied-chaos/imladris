@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/import-bundle/schema": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Bundle Schema
+         * @description The JSON Schema of the current Import Bundle, for parsers and agents to validate against.
+         */
+        get: operations["bundle_schema_api_import_bundle_schema_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents": {
         parameters: {
             query?: never;
@@ -601,6 +621,153 @@ export interface paths {
         post?: never;
         /** Clear Clock Skew */
         delete: operations["clear_clock_skew_api_incidents__incident_code__hosts__host_code__clock_skew_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Imports
+         * @description Imports into the Incident, newest first.
+         */
+        get: operations["list_imports_api_incidents__incident_code__imports_get"];
+        put?: never;
+        /**
+         * Create Import
+         * @description Load an Import Bundle as one Import, all or nothing. Records are matched by natural key,
+         *     so sending the same material again changes nothing. An Agent's claims land `proposed`; its
+         *     token needs the `import` scope.
+         */
+        post: operations["create_import_api_incidents__incident_code__imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/imports/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Import
+         * @description An Import: Author, source, bundle hash, counts by record type and validation warnings.
+         */
+        get: operations["get_import_api_incidents__incident_code__imports__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/imports/{code}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Valid
+         * @description Accept every proposed claim the Import created that is Supported; leave the rest.
+         */
+        post: operations["accept_valid_api_incidents__incident_code__imports__code__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/imports/{code}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Import Records
+         * @description The records an Import created or matched, tombstoned ones included.
+         */
+        get: operations["list_import_records_api_incidents__incident_code__imports__code__records_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/imports/{code}/records/{record_code}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore Record
+         * @description Bring one rolled-back record back, with its Citations and links.
+         */
+        post: operations["restore_record_api_incidents__incident_code__imports__code__records__record_code__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/imports/{code}/rollback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Roll Back
+         * @description Tombstone every record the Import created, in one step. Nothing is deleted; each record
+         *     can be restored on its own. A Lead, or the human who made the Import, may do this.
+         */
+        post: operations["roll_back_api_incidents__incident_code__imports__code__rollback_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/incidents/{incident_code}/imports/{code}/rollback-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Rollback
+         * @description What a rollback would tombstone, and the claims by others that depend on it.
+         */
+        get: operations["preview_rollback_api_incidents__incident_code__imports__code__rollback_preview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1543,6 +1710,20 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptResult */
+        AcceptResult: {
+            /** Accepted */
+            accepted: string[];
+            /** Skipped */
+            skipped: components["schemas"]["AcceptSkipped"][];
+        };
+        /** AcceptSkipped */
+        AcceptSkipped: {
+            /** Code */
+            code: string;
+            /** Reason */
+            reason: string;
+        };
         /** AgentCount */
         AgentCount: {
             /** Count */
@@ -1808,6 +1989,11 @@ export interface components {
              * @description Supporting Citations that count toward support
              */
             counted_links: number;
+            /**
+             * Import Code
+             * @description The Import that created the claim, if any
+             */
+            import_code: string | null;
             kind: components["schemas"]["ReviewKind"];
             /**
              * Proposed At
@@ -1843,6 +2029,11 @@ export interface components {
              * @description Supporting Citations that count toward support
              */
             counted_links: number;
+            /**
+             * Import Code
+             * @description The Import that created the claim, if any
+             */
+            import_code: string | null;
             kind: components["schemas"]["ReviewKind"];
             /**
              * Proposed At
@@ -1921,6 +2112,20 @@ export interface components {
              * @description Hash of the copy handed over; the server checks it matches
              */
             sha256?: string | null;
+        };
+        /** Dependent */
+        Dependent: {
+            /** Author */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Cites */
+            cites: string;
+            /** Claim */
+            claim: string;
+            /** Effect */
+            effect: string;
+            /** Kind */
+            kind: string;
         };
         /** DomainNameAttrs */
         DomainNameAttrs: {
@@ -2791,19 +2996,91 @@ export interface components {
          * @enum {string}
          */
         IdentityClass: "individual" | "group" | "system" | "organization" | "class" | "unspecified";
-        /** ImportOut */
-        ImportOut: {
-            /** Counts */
-            counts: {
-                [key: string]: number;
-            };
+        /** ImportCount */
+        ImportCount: {
+            /** Code */
+            code: string;
+            /** Count */
+            count: number;
+        };
+        /** ImportDetail */
+        ImportDetail: {
+            /** Author */
+            author: string;
             /**
-             * Skipped
-             * @description Objects ignored: revoked, deprecated or of another type
+             * Author Issuer
+             * @description For an Agent author, the human who issued its latest token
              */
-            skipped: number;
+            author_issuer: string | null;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Bundle Version */
+            bundle_version: string;
+            /** Code */
+            code: string;
+            /** Counts */
+            counts: components["schemas"]["TypeCount"][];
+            /** Created */
+            created: number;
+            /** Matched */
+            matched: number;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Records */
+            records: number;
+            /** @description `proposed` while any claim this Import created awaits review */
+            review_state: components["schemas"]["ReviewState"];
+            /** Rolled Back At */
+            rolled_back_at: string | null;
+            /** Rolled Back By */
+            rolled_back_by: string | null;
+            /**
+             * Sha256
+             * @description Of the bundle bytes as received
+             */
+            sha256: string;
             /** Source */
             source: string;
+            /** Validation Warnings */
+            validation_warnings: components["schemas"]["WarningGroup"][];
+            /** Warnings */
+            warnings: number;
+        };
+        /** ImportRecordOut */
+        ImportRecordOut: {
+            /** Code */
+            code: string;
+            outcome: components["schemas"]["Outcome"];
+            /** Record */
+            record: string;
+            /** @description Null for Observations */
+            review_state: components["schemas"]["ReviewState"] | null;
+            /**
+             * Tombstoned
+             * @description Rolled back and not restored
+             */
+            tombstoned: boolean;
+            type: components["schemas"]["RecordType"];
+            /** Warnings */
+            warnings: string[];
+        };
+        /** ImportRecordsOut */
+        ImportRecordsOut: {
+            /** Items */
+            items: components["schemas"]["ImportRecordOut"][];
+            /** Total */
+            total: number;
+        };
+        /** ImportResult */
+        ImportResult: {
+            /**
+             * Already Imported
+             * @description True when this exact bundle is already loaded; nothing was changed
+             */
+            already_imported: boolean;
+            batch: components["schemas"]["ImportDetail"];
         };
         /** IncidentCreate */
         IncidentCreate: {
@@ -3138,6 +3415,8 @@ export interface components {
             outgoing: components["schemas"]["RelationshipOut"][];
             /** Relationships */
             relationships: number;
+            /** @description The Import that created it; null for manual entry */
+            source_import?: components["schemas"]["SourceImport"] | null;
             /**
              * Updated At
              * Format: date-time
@@ -3169,6 +3448,8 @@ export interface components {
             name: string;
             /** Relationships */
             relationships: number;
+            /** @description The Import that created it; null for manual entry */
+            source_import?: components["schemas"]["SourceImport"] | null;
             /**
              * Updated At
              * Format: date-time
@@ -3238,6 +3519,11 @@ export interface components {
             /** Name */
             name: string;
         };
+        /**
+         * Outcome
+         * @enum {string}
+         */
+        Outcome: "created" | "matched";
         /** PhaseOut */
         PhaseOut: {
             /**
@@ -3370,9 +3656,24 @@ export interface components {
             counts: {
                 [key: string]: number;
             };
+            /**
+             * Imports
+             * @description Proposed claims per Import
+             */
+            imports: components["schemas"]["ImportCount"][];
             /** Items */
             items: components["schemas"]["ClaimOut"][];
+            /**
+             * Without Import
+             * @description Proposed claims that no Import created
+             */
+            without_import: number;
         };
+        /**
+         * RecordType
+         * @enum {string}
+         */
+        RecordType: "observation" | "relationship" | "event" | "finding" | "verdict";
         /**
          * RefAttributes
          * @description Per-kind facts; a field that does not apply to the item's kind is rejected.
@@ -3725,6 +4026,15 @@ export interface components {
              */
             named_members: string[];
         };
+        /** ReviewCounts */
+        ReviewCounts: {
+            /** Accepted */
+            accepted: number;
+            /** Proposed */
+            proposed: number;
+            /** Rejected */
+            rejected: number;
+        };
         /**
          * ReviewFilter
          * @enum {string}
@@ -3758,6 +4068,27 @@ export interface components {
         /** RoleChange */
         RoleChange: {
             role: components["schemas"]["Role"];
+        };
+        /** RollbackIn */
+        RollbackIn: {
+            /**
+             * Confirm
+             * @description The Import code, typed to confirm
+             */
+            confirm: string;
+        };
+        /** RollbackPreview */
+        RollbackPreview: {
+            /** Code */
+            code: string;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /** Dependents */
+            dependents: components["schemas"]["Dependent"][];
+            /** Total */
+            total: number;
         };
         /** SavedFilterIn */
         SavedFilterIn: {
@@ -3852,6 +4183,15 @@ export interface components {
             recorded_at: string;
             /** Recorded By */
             recorded_by: string;
+        };
+        /** SourceImport */
+        SourceImport: {
+            /** Author */
+            author: string;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Code */
+            code: string;
+            review_state: components["schemas"]["ReviewState"];
         };
         /**
          * SourceType
@@ -4164,6 +4504,21 @@ export interface components {
          * @enum {string}
          */
         TokenScope: "read" | "propose" | "import";
+        /** TypeCount */
+        TypeCount: {
+            /** Created */
+            created: number;
+            /** Matched */
+            matched: number;
+            /**
+             * Records
+             * @description Records this Import created or matched
+             */
+            records: number;
+            /** @description Review State of the created records; null for Observations, which are not claims */
+            review: components["schemas"]["ReviewCounts"] | null;
+            type: components["schemas"]["RecordType"];
+        };
         /** UserAccountAttrs */
         UserAccountAttrs: {
             /**
@@ -4248,6 +4603,69 @@ export interface components {
             /** Sha256 */
             sha256: string;
         };
+        /** WarningGroup */
+        WarningGroup: {
+            /** Count */
+            count: number;
+            /** Message */
+            message: string;
+            type: components["schemas"]["RecordType"];
+        };
+        /** ImportOut */
+        imladris__server__features__imports__schemas__ImportOut: {
+            /** Author */
+            author: string;
+            /**
+             * Author Issuer
+             * @description For an Agent author, the human who issued its latest token
+             */
+            author_issuer: string | null;
+            author_kind: components["schemas"]["PrincipalKind"];
+            /** Bundle Version */
+            bundle_version: string;
+            /** Code */
+            code: string;
+            /** Created */
+            created: number;
+            /** Matched */
+            matched: number;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /** Records */
+            records: number;
+            /** @description `proposed` while any claim this Import created awaits review */
+            review_state: components["schemas"]["ReviewState"];
+            /** Rolled Back At */
+            rolled_back_at: string | null;
+            /** Rolled Back By */
+            rolled_back_by: string | null;
+            /**
+             * Sha256
+             * @description Of the bundle bytes as received
+             */
+            sha256: string;
+            /** Source */
+            source: string;
+            /** Warnings */
+            warnings: number;
+        };
+        /** ImportOut */
+        imladris__server__features__reference_data__schemas__ImportOut: {
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+            /**
+             * Skipped
+             * @description Objects ignored: revoked, deprecated or of another type
+             */
+            skipped: number;
+            /** Source */
+            source: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -4273,6 +4691,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClientConfig"];
+                };
+            };
+        };
+    };
+    bundle_schema_api_import_bundle_schema_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
@@ -5569,6 +6009,288 @@ export interface operations {
             };
         };
     };
+    list_imports_api_incidents__incident_code__imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["imladris__server__features__imports__schemas__ImportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_import_api_incidents__incident_code__imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        /** @description An Import Bundle: JSON, or NDJSON (header on the first line, one record per line). See GET /api/import-bundle/schema. */
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+                "application/x-ndjson": string;
+            };
+        };
+        responses: {
+            /** @description This exact bundle is already loaded */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_import_api_incidents__incident_code__imports__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_valid_api_incidents__incident_code__imports__code__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_import_records_api_incidents__incident_code__imports__code__records_get: {
+        parameters: {
+            query?: {
+                type?: components["schemas"]["RecordType"] | null;
+                review_state?: components["schemas"]["ReviewState"] | null;
+                warnings_only?: boolean;
+                /** @description Only records with this warning */
+                warning?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRecordsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_record_api_incidents__incident_code__imports__code__records__record_code__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                record_code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportRecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    roll_back_api_incidents__incident_code__imports__code__rollback_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RollbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_rollback_api_incidents__incident_code__imports__code__rollback_preview_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RollbackPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_members_api_incidents__incident_code__members_get: {
         parameters: {
             query?: never;
@@ -6477,6 +7199,8 @@ export interface operations {
             query?: {
                 kind?: components["schemas"]["ReviewKind"] | null;
                 agent?: string | null;
+                /** @description An Import code, or `none` for claims no Import created */
+                import?: string | null;
             };
             header?: never;
             path: {
@@ -7293,7 +8017,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportOut"];
+                    "application/json": components["schemas"]["imladris__server__features__reference_data__schemas__ImportOut"];
                 };
             };
             /** @description Validation Error */

@@ -74,16 +74,7 @@ def _find(session: Session, incident: Incident, code: str) -> Verdict:
     return found
 
 
-@router.post("/observations/{code}/verdicts", status_code=201)
-def add_verdict(
-    code: Annotated[str, Path(pattern=r"^[A-Z]{2}-\d+$")],
-    body: VerdictIn,
-    access: AsAnalyst,
-    session: DbSession,
-) -> VerdictOut:
-    """Declare an Observation malicious, suspicious, benign or unknown. A Verdict is a claim:
-    it needs a supporting Citation, and an agent's starts proposed (ADR 0003, 0006)."""
-    incident = access.incident
+def record_verdict(session: Session, incident: Incident, code: str, body: VerdictIn) -> Verdict:
     observation = find_observation(session, incident, code)
     if not any(c.stance == Stance.SUPPORTS for c in body.citations):
         raise HTTPException(422, "A Verdict needs at least one supporting Citation")
@@ -98,6 +89,19 @@ def add_verdict(
     session.flush()
     for cite in body.citations:
         add_citation(session, incident, ClaimType.VERDICT, verdict.id, cite)
+    return verdict
+
+
+@router.post("/observations/{code}/verdicts", status_code=201)
+def add_verdict(
+    code: Annotated[str, Path(pattern=r"^[A-Z]{2}-\d+$")],
+    body: VerdictIn,
+    access: AsAnalyst,
+    session: DbSession,
+) -> VerdictOut:
+    """Declare an Observation malicious, suspicious, benign or unknown. A Verdict is a claim:
+    it needs a supporting Citation, and an agent's starts proposed (ADR 0003, 0006)."""
+    verdict = record_verdict(session, access.incident, code, body)
     session.commit()
     return verdict_out(session, [verdict], access.principal)[0]
 
