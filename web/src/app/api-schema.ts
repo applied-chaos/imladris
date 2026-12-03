@@ -3226,6 +3226,18 @@ export interface components {
              */
             subject: string;
         };
+        /** HistoryOut */
+        HistoryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
+            /** Text */
+            text: string;
+        };
         /** HostAttrs */
         HostAttrs: {
             /** First Seen */
@@ -3794,6 +3806,18 @@ export interface components {
              */
             updated_at: string;
         };
+        /** ObservationHistoryOut */
+        ObservationHistoryOut: {
+            /** Entries */
+            entries: components["schemas"]["HistoryEntryOut"][];
+            /**
+             * Next Cursor
+             * @description Pass as `cursor` for the next page
+             */
+            next_cursor: number | null;
+            /** Total */
+            total: number;
+        };
         /** ObservationOut */
         ObservationOut: {
             /** Attributes */
@@ -4146,7 +4170,7 @@ export interface components {
              */
             hidden_incidents: number;
             /** History */
-            history: components["schemas"]["imladris__server__features__reference_data__schemas__HistoryOut"][];
+            history: components["schemas"]["HistoryOut"][];
             /**
              * Incidents
              * @description Incidents the caller can open that link to this item
@@ -5248,30 +5272,6 @@ export interface components {
             /** Message */
             message: string;
             type: components["schemas"]["RecordType"];
-        };
-        /** HistoryOut */
-        imladris__server__features__observations__history__HistoryOut: {
-            /** Entries */
-            entries: components["schemas"]["HistoryEntryOut"][];
-            /**
-             * Next Cursor
-             * @description Pass as `cursor` for the next page
-             */
-            next_cursor: number | null;
-            /** Total */
-            total: number;
-        };
-        /** HistoryOut */
-        imladris__server__features__reference_data__schemas__HistoryOut: {
-            /**
-             * At
-             * Format: date-time
-             */
-            at: string;
-            /** By */
-            by: string;
-            /** Text */
-            text: string;
         };
     };
     responses: never;
@@ -7408,7 +7408,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["imladris__server__features__observations__history__HistoryOut"];
+                    "application/json": components["schemas"]["ObservationHistoryOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,4 +1,3 @@
-
 import sqlalchemy as sa
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -60,7 +59,7 @@ class HistoryEntryOut(BaseModel):
     changes: list[HistoryChange]
 
 
-class HistoryOut(BaseModel):
+class ObservationHistoryOut(BaseModel):
     total: int
     entries: list[HistoryEntryOut]
     next_cursor: int | None = Field(description="Pass as `cursor` for the next page")
@@ -181,7 +180,7 @@ def observation_history(
     *,
     limit: int,
     cursor: int | None,
-) -> HistoryOut:
+) -> ObservationHistoryOut:
     scope = sa.and_(
         AuditEntry.incident_id == observation.incident_id, _touching(session, observation)
     )
@@ -193,7 +192,7 @@ def observation_history(
     rows = session.execute(page.order_by(AuditEntry.id.desc()).limit(limit + 1)).all()
     shown = rows[:limit]
     cut = apply_masks(session, access, [e for e, _ in shown])
-    return HistoryOut(
+    return ObservationHistoryOut(
         total=total,
         entries=[
             _entry(

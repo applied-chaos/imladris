@@ -68,6 +68,12 @@ function serve(role: Schemas["Role"] = "analyst", extra: Parameters<typeof fakeA
     "GET /incidents/INC-0031/relationship-types": () => TYPES,
     "GET /incidents/INC-0031/clock-skews": () => [],
     "GET /incidents/INC-0031/observations/HO-003/merges": () => [],
+    "GET /incidents/INC-0031/observations/HO-003/history": () => ({
+      total: 0,
+      entries: [],
+      next_cursor: null,
+    }),
+    "GET /incidents/INC-0031/timeline": () => ({ events: [] }),
     "GET /incidents/INC-0031/evidence": () => [
       evidence({ code: "EV-031", title: "Sysmon export" }),
     ],
@@ -160,32 +166,98 @@ describe("SCR-OBS-DETAIL Observation record", () => {
     expect(within(table).getByText("supports")).toBeVisible();
   });
 
-  it("shows this record's history from the audit log", async () => {
-    serve("analyst", {
-      "GET /incidents/INC-0031/audit": () => [
-        {
-          occurred_at: "2026-12-02T17:08:00Z",
-          author: "m.arden",
-          entity_type: "observation",
-          action: "update",
-          before: null,
-          after: { code: "HO-003" },
-        },
-        {
-          occurred_at: "2026-12-02T17:09:00Z",
-          author: "j.okafor",
-          entity_type: "observation",
-          action: "update",
-          before: null,
-          after: { code: "IP-014" },
-        },
-      ],
+  it("shows this record's history with readable actions, changed fields and load more", async () => {
+    const pages = [
+      {
+        total: 3,
+        next_cursor: 7,
+        entries: [
+          {
+            id: 9,
+            occurred_at: "2026-12-02T17:09:00Z",
+            author: "j.okafor",
+            subject: "Observation HO-003",
+            action: "edited",
+            changes: [{ field: "os", before: "Windows 2019", after: "Windows 2022" }],
+          },
+          {
+            id: 8,
+            occurred_at: "2026-12-02T17:08:00Z",
+            author: "m.arden",
+            subject: "Relationship RL-040",
+            action: "created",
+            changes: [],
+          },
+        ],
+      },
+      {
+        total: 3,
+        next_cursor: null,
+        entries: [
+          {
+            id: 7,
+            occurred_at: "2026-12-02T17:00:00Z",
+            author: "m.arden",
+            subject: "Observation HO-003",
+            action: "created",
+            changes: [],
+          },
+        ],
+      },
+    ];
+    const api = serve("analyst", {
+      "GET /incidents/INC-0031/observations/HO-003/history": ({ url }) =>
+        url.searchParams.get("cursor") === "7" ? pages[1] : pages[0],
     });
     renderAt("/incidents/INC-0031/observations/HO-003");
-    await userEvent.click(await screen.findByRole("link", { name: /History/ }));
+    const tab = await screen.findByRole("link", { name: /History/ });
+    expect(await within(tab).findByText("3")).toBeVisible();
+    await userEvent.click(tab);
     const table = await screen.findByRole("table", { name: "History of HO-003" });
-    expect(within(table).getAllByRole("row")).toHaveLength(2);
-    expect(within(table).getByText("m.arden")).toBeVisible();
+    expect(within(table).getByText("Relationship RL-040")).toBeVisible();
+    expect(within(table).getByText(/Windows 2019/)).toBeVisible();
+    expect(within(table).getByText(/Windows 2022/)).toBeVisible();
+    expect(within(table).getAllByRole("row")).toHaveLength(3);
+    await userEvent.click(screen.getByRole("button", { name: "Load more" }));
+    await waitFor(() => expect(within(table).getAllByRole("row")).toHaveLength(4));
+    expect(screen.queryByRole("button", { name: "Load more" })).toBeNull();
+    expect(api.calls.some((c) => c.path.endsWith("/history"))).toBe(true);
+  });
+
+  it("lists the Events linked to this record on an Events tab", async () => {
+    serve("analyst", {
+      "GET /incidents/INC-0031/timeline": ({ url }) => {
+        expect(url.searchParams.get("observation")).toBe("HO-003");
+        return {
+          events: [
+            {
+              code: "EVT-104",
+              kind: "observed",
+              description: "rclone started",
+              time: "2026-11-28T02:48:00Z",
+              review_state: "proposed",
+              citation_count: 2,
+            },
+            {
+              code: "EVT-105",
+              kind: "observed",
+              description: "Share enumerated",
+              time: "2026-11-28T02:50:00Z",
+              review_state: "accepted",
+              citation_count: 0,
+            },
+          ],
+        };
+      },
+    });
+    renderAt("/incidents/INC-0031/observations/HO-003");
+    const tab = await screen.findByRole("link", { name: /Events/ });
+    expect(await within(tab).findByText("2")).toBeVisible();
+    await userEvent.click(tab);
+    const table = await screen.findByRole("table", { name: "Events of HO-003" });
+    expect(within(table).getByText("EVT-104")).toBeVisible();
+    expect(within(table).getByText("rclone started")).toBeVisible();
+    expect(within(table).getByText("proposed")).toHaveClass("review--proposed");
   });
 
   it("adds a Relationship pointing the right way and with a confidence", async () => {
@@ -291,7 +363,6 @@ describe("SCR-OBS-DETAIL Observation record", () => {
       reversed_at: null,
     };
     const api = serve("analyst", {
-      "GET /incidents/INC-0031/audit": () => [],
       "GET /incidents/INC-0031/observations/HO-003/merges": () => [record],
       "POST /incidents/INC-0031/merges/m1/reverse": () => ({ ...record, reversed: true }),
     });

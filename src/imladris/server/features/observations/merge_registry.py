@@ -58,10 +58,8 @@ def _no_collisions(pair: MergePair) -> Collisions:
 
 @dataclass(frozen=True)
 class Participant[S]:
-    """A record type that moves from the absorbed Observation to the survivor.
-
-    `mover` returns a snapshot of type S, stored as JSON; `restorer` gets it back to undo the move.
-    """
+    """A record type that follows a Merge; `mover` returns a snapshot of type S (stored as JSON)
+    that `restorer` later uses to undo exactly what moved."""
 
     name: str
     label: str

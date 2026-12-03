@@ -3321,6 +3321,30 @@
         "title": "HistoryEntryOut",
         "type": "object"
       },
+      "HistoryOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "by": {
+            "title": "By",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "by",
+          "text"
+        ],
+        "title": "HistoryOut",
+        "type": "object"
+      },
       "HostAttrs": {
         "additionalProperties": false,
         "properties": {
@@ -4754,6 +4778,40 @@
         "title": "ObservationDetail",
         "type": "object"
       },
+      "ObservationHistoryOut": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Pass as `cursor` for the next page",
+            "title": "Next Cursor"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "entries",
+          "next_cursor"
+        ],
+        "title": "ObservationHistoryOut",
+        "type": "object"
+      },
       "ObservationOut": {
         "properties": {
           "attributes": {
@@ -5815,7 +5873,7 @@
           },
           "history": {
             "items": {
-              "$ref": "#/components/schemas/imladris__server__features__reference_data__schemas__HistoryOut"
+              "$ref": "#/components/schemas/HistoryOut"
             },
             "title": "History",
             "type": "array"
@@ -8474,64 +8532,6 @@
           "type"
         ],
         "title": "WarningGroup",
-        "type": "object"
-      },
-      "imladris__server__features__observations__history__HistoryOut": {
-        "properties": {
-          "entries": {
-            "items": {
-              "$ref": "#/components/schemas/HistoryEntryOut"
-            },
-            "title": "Entries",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Pass as `cursor` for the next page",
-            "title": "Next Cursor"
-          },
-          "total": {
-            "title": "Total",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "total",
-          "entries",
-          "next_cursor"
-        ],
-        "title": "HistoryOut",
-        "type": "object"
-      },
-      "imladris__server__features__reference_data__schemas__HistoryOut": {
-        "properties": {
-          "at": {
-            "format": "date-time",
-            "title": "At",
-            "type": "string"
-          },
-          "by": {
-            "title": "By",
-            "type": "string"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "at",
-          "by",
-          "text"
-        ],
-        "title": "HistoryOut",
         "type": "object"
       }
     },
@@ -12705,7 +12705,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/imladris__server__features__observations__history__HistoryOut"
+                  "$ref": "#/components/schemas/ObservationHistoryOut"
                 }
               }
             },

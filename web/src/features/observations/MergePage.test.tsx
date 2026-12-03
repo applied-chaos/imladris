@@ -178,6 +178,27 @@ describe("SCR-MERGE Merge flow", () => {
     expect(within(aside).getByText(/agent:edr-import/)).toBeVisible();
   });
 
+  it("says which children already exist on the survivor and merge into it", async () => {
+    serve({
+      "GET /incidents/INC-0031/observations/IP-019/merge-preview": () => ({
+        ...PREVIEW,
+        moves: [
+          {
+            name: "references",
+            label: "Services and Files on the Host",
+            count: 2,
+            collisions: [{ absorbed: "SV-001", survivor: "SV-003" }],
+          },
+        ],
+      }),
+    });
+    renderAt(URL);
+    const aside = await screen.findByRole("complementary", { name: "What moves" });
+    expect(
+      within(aside).getByText(/SV-001 already exists on IP-014 as SV-003 and merges into it/),
+    ).toBeVisible();
+  });
+
   it("shows no proposed warning when nothing proposed moves", async () => {
     serve();
     renderAt(URL);
