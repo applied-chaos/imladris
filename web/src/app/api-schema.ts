@@ -1419,6 +1419,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/incidents/{incident_code}/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Find records in this Incident by code, title or name, Evidence hash prefix, or Observation
+         *     value. Restricted Evidence matches by code only, and its title is withheld from members who
+         *     are not named.
+         */
+        get: operations["search_api_incidents__incident_code__search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/incidents/{incident_code}/status": {
         parameters: {
             query?: never;
@@ -3184,6 +3206,11 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * HitKind
+         * @enum {string}
+         */
+        HitKind: "observation" | "relationship" | "event" | "finding" | "verdict" | "evidence" | "import";
         /** HostAttrs */
         HostAttrs: {
             /** First Seen */
@@ -4650,6 +4677,21 @@ export interface components {
             saved_at: string;
             /** Saved By */
             saved_by: string;
+        };
+        /** SearchHit */
+        SearchHit: {
+            /** Code */
+            code: string;
+            kind: components["schemas"]["HitKind"];
+            /** Path */
+            path: string;
+            /** Title */
+            title: string | null;
+        };
+        /** SearchResults */
+        SearchResults: {
+            /** Hits */
+            hits: components["schemas"]["SearchHit"][];
         };
         /** ServiceAttrs */
         ServiceAttrs: {
@@ -8100,6 +8142,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClaimDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_incidents__incident_code__search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+            };
+            header?: never;
+            path: {
+                incident_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
                 };
             };
             /** @description Validation Error */

@@ -3278,6 +3278,19 @@
         "title": "HistoryOut",
         "type": "object"
       },
+      "HitKind": {
+        "enum": [
+          "observation",
+          "relationship",
+          "event",
+          "finding",
+          "verdict",
+          "evidence",
+          "import"
+        ],
+        "title": "HitKind",
+        "type": "string"
+      },
       "HostAttrs": {
         "additionalProperties": false,
         "properties": {
@@ -7192,6 +7205,56 @@
           "saved_at"
         ],
         "title": "SavedFilterOut",
+        "type": "object"
+      },
+      "SearchHit": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/HitKind"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "required": [
+          "kind",
+          "code",
+          "title",
+          "path"
+        ],
+        "title": "SearchHit",
+        "type": "object"
+      },
+      "SearchResults": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "title": "Hits",
+            "type": "array"
+          }
+        },
+        "required": [
+          "hits"
+        ],
+        "title": "SearchResults",
         "type": "object"
       },
       "ServiceAttrs": {
@@ -14048,6 +14111,66 @@
         "summary": "Reject Claim",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/incidents/{incident_code}/search": {
+      "get": {
+        "description": "Find records in this Incident by code, title or name, Evidence hash prefix, or Observation\nvalue. Restricted Evidence matches by code only, and its title is withheld from members who\nare not named.",
+        "operationId": "search_api_incidents__incident_code__search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_code",
+            "required": true,
+            "schema": {
+              "pattern": "^INC-\\d+$",
+              "title": "Incident Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 200,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search",
+        "tags": [
+          "search"
         ]
       }
     },

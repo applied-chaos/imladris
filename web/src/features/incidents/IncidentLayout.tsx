@@ -13,6 +13,7 @@ import { ApiError } from "../../app/http";
 import { Icon } from "../../app/icon";
 import { ROLE_LABEL } from "../../app/roles";
 import { Frame, Loading, NoticeContext, Work } from "../../app/shell";
+import { IncidentSearch } from "../search/IncidentSearch";
 import { type IncidentOut, useIncident, useIncidents } from "./api";
 import "./incidents.css";
 
@@ -203,6 +204,7 @@ export function IncidentLayout() {
       railLabel="Incident navigation"
       rail={rail}
       crumbs={crumbs}
+      search={<IncidentSearch code={code} />}
       {...(incident ? { role: ROLE_LABEL[incident.your_role] } : {})}
     >
       {body}
