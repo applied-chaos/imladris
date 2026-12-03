@@ -23,16 +23,10 @@ import {
   useUncite,
   useUnlinkAttackPattern,
 } from "./api";
-import {
-  CONFIDENCE_CHOICES,
-  CONFIDENCE_VALUE,
-  type ConfidenceChoice,
-  choiceOf,
-  citesNoEvidence,
-  findNode,
-} from "./format";
+import { CONFIDENCE_CHOICES, CONFIDENCE_VALUE, type ConfidenceChoice, choiceOf } from "./format";
 import { AuthorMark, ConfidenceBadge, ReviewMark, StanceMark, SupportMark } from "./marks";
 import { SupportChain } from "./SupportChain";
+import { citesNoEvidence, findNode } from "./support-tree";
 import "../evidence/evidence.css";
 import "./findings.css";
 

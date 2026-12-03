@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "../../app/http";
 import { useSession } from "../../app/session";
+import { incidentKeys } from "../incidents/api";
+import { referenceKeys } from "../reference-data/api";
 
 export type ObservationOut = Schemas["ObservationOut"];
 export type ObservationDetail = Schemas["ObservationDetail"];
@@ -31,6 +33,10 @@ export const observationKeys = {
   merges: (code: string, obs: string) =>
     ["incidents", code, "observations", obs, "merges"] as const,
   audit: (code: string) => ["incidents", code, "audit", "observations"] as const,
+  relationships: (code: string) => ["incidents", code, "relationships", "list"] as const,
+  verdicts: (code: string) => ["incidents", code, "verdicts"] as const,
+  referenceLinks: (code: string, obs: string) =>
+    ["incidents", code, "reference-links", obs] as const,
 };
 
 export function useObservations(code: string) {
@@ -136,7 +142,7 @@ export function useMerge(code: string, obs: string) {
   return useMutation({
     mutationFn: (body: MergeIn) =>
       http<MergeOut>("POST", `${base(code)}/observations/${obs}/merge`, body),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: incidentKeys.one(code) }),
   });
 }
 
@@ -153,14 +159,14 @@ export function useUnmerge(code: string) {
   const client = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => http<MergeRecord>("POST", `${base(code)}/merges/${id}/reverse`),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: incidentKeys.one(code) }),
   });
 }
 
 export function useVerdicts(code: string, obs: string) {
   const { http } = useSession();
   return useQuery({
-    queryKey: ["incidents", code, "verdicts", obs] as const,
+    queryKey: [...observationKeys.verdicts(code), obs] as const,
     queryFn: () => http<VerdictOut[]>("GET", `${base(code)}/verdicts?observation=${obs}`),
   });
 }
@@ -171,14 +177,14 @@ export function useAddVerdict(code: string, obs: string) {
   return useMutation({
     mutationFn: (body: VerdictIn) =>
       http<VerdictOut>("POST", `${base(code)}/observations/${obs}/verdicts`, body),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["incidents", code, "verdicts"] }),
+    onSuccess: () => client.invalidateQueries({ queryKey: observationKeys.verdicts(code) }),
   });
 }
 
 export function useReferenceSearch(kind: string, q: string, enabled = true) {
   const { http } = useSession();
   return useQuery({
-    queryKey: ["reference-data", kind, q] as const,
+    queryKey: referenceKeys.search(kind, q),
     queryFn: () =>
       http<ReferenceList>("GET", `/reference-data?kind=${kind}&q=${encodeURIComponent(q)}`),
     enabled,
@@ -188,7 +194,7 @@ export function useReferenceSearch(kind: string, q: string, enabled = true) {
 export function useReferenceLinks(code: string, obs: string, enabled: boolean) {
   const { http } = useSession();
   return useQuery({
-    queryKey: ["incidents", code, "reference-links", obs] as const,
+    queryKey: observationKeys.referenceLinks(code, obs),
     queryFn: () => http<ReferenceLinkOut[]>("GET", `${base(code)}/reference-links?source=${obs}`),
     enabled,
   });

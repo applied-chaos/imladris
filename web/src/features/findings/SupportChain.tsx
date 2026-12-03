@@ -1,7 +1,8 @@
 import { plural } from "../../app/format";
 import { Icon, type IconName } from "../../app/icon";
 import type { FindingDetail, SupportNode } from "./api";
-import { endsInEvidence, supportKindLabel } from "./format";
+import { supportKindLabel } from "./format";
+import { chainSummary } from "./support-tree";
 
 type End = NonNullable<SupportNode["end"]>;
 
@@ -87,8 +88,7 @@ export function SupportTree(props: {
   const root = support.tree;
   const selected = props.selected ?? "";
   const onSelect = props.onSelect ?? (() => undefined);
-  const counted = root.children.filter((c) => c.counted);
-  const ok = root.children.filter(endsInEvidence).length;
+  const { ok, total, counted } = chainSummary(root);
   const supported = support.supported;
   return (
     <div className="tree" role="group" aria-labelledby={props.labelledBy} aria-label={props.label}>
@@ -107,8 +107,8 @@ export function SupportTree(props: {
           style={{ color: supported ? "var(--supports)" : "var(--warn)" }}
         />
         {supported
-          ? `Supported: ${plural(counted.length, "counted chain")}, all end in Evidence`
-          : `Unsupported: ${ok} of ${root.children.length} chains end in Evidence`}
+          ? `Supported: ${plural(counted, "counted chain")}, all end in Evidence`
+          : `Unsupported: ${ok} of ${total} chains end in Evidence`}
       </p>
       {root.children.length > 0 && (
         <Branches nodes={root.children} selected={selected} onSelect={onSelect} />
