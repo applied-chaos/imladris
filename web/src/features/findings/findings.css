@@ -1,9 +1,4 @@
 :where(.f-findings) {
-  .table th.num,
-  .table td.num {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
   .table .stmt {
     max-width: 40ch;
     color: var(--text-strong);
@@ -35,118 +30,6 @@
     .cit td:last-child {
       display: none;
     }
-  }
-  .tree,
-  .tree ul {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .tree ul {
-    margin-left: calc(var(--u) * 3);
-    padding-left: calc(var(--u) * 4);
-  }
-  .tree li {
-    position: relative;
-    padding: calc(var(--u) * 1) 0;
-  }
-  .tree ul > li::before {
-    content: "";
-    position: absolute;
-    left: calc(var(--u) * -4);
-    top: 0;
-    bottom: 0;
-    border-left: 1px solid var(--muted);
-  }
-  .tree ul > li:last-child::before {
-    bottom: auto;
-    height: calc(var(--u) * 5);
-  }
-  .tree ul > li::after {
-    content: "";
-    position: absolute;
-    left: calc(var(--u) * -4);
-    top: calc(var(--u) * 5);
-    width: calc(var(--u) * 3);
-    border-top: 1px solid var(--muted);
-  }
-  .tree li.is-proposed::after {
-    border-top-style: dashed;
-    border-color: var(--proposed);
-  }
-  .tree li.is-muted {
-    opacity: 0.8;
-  }
-  .node {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 2px calc(var(--u) * 2);
-    padding: calc(var(--u) * 1.5) calc(var(--u) * 2);
-    border: 1px solid var(--rule);
-    border-radius: var(--radius);
-    background: var(--inset);
-    color: var(--text);
-    text-decoration: none;
-  }
-  .node:hover {
-    border-color: var(--rule-strong);
-  }
-  .node .kind {
-    font-size: var(--t-xs);
-    color: var(--muted);
-  }
-  .node .lbl {
-    flex-basis: 100%;
-    font-size: var(--t-sm);
-  }
-  .node.is-proposed {
-    border-style: dashed;
-    border-color: var(--proposed);
-    background: var(--proposed-wash);
-  }
-  .node.is-selected {
-    border-color: var(--action);
-    background: var(--panel-2);
-    box-shadow: 0 0 0 1px var(--action);
-  }
-  .node--root .lbl {
-    color: var(--text-strong);
-    font-weight: 700;
-  }
-  .end {
-    display: flex;
-    align-items: center;
-    gap: calc(var(--u) * 1.5);
-    margin: calc(var(--u) * 1) 0 0 calc(var(--u) * 2);
-    font-size: var(--t-xs);
-    font-weight: 700;
-  }
-  .end svg {
-    width: 14px;
-    height: 14px;
-    flex-shrink: 0;
-  }
-  .end--ok {
-    color: var(--supports);
-  }
-  .end--open {
-    color: var(--warn);
-  }
-  .end--prop {
-    color: var(--proposed);
-  }
-  .end--ref,
-  .end--refd {
-    color: var(--refutes);
-  }
-  .tree--flat ul {
-    margin: 0;
-    padding: 0;
-  }
-  .tree--flat li::before,
-  .tree--flat li::after {
-    display: none;
   }
   .grp {
     margin: 0;
@@ -238,12 +121,6 @@
     align-items: baseline;
     flex-wrap: wrap;
     padding: calc(var(--u) * 2) calc(var(--u) * 2);
-  }
-  button.node {
-    font: inherit;
-    text-align: left;
-    cursor: pointer;
-    width: 100%;
   }
   .linkbtn {
     background: none;

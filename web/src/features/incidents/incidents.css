@@ -1,9 +1,4 @@
 :where(.f-incidents) {
-  .table th.num,
-  .table td.num {
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
   .th-sort {
     color: inherit;
     text-decoration: none;
