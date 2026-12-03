@@ -60,6 +60,9 @@ class ReliantFinding(BaseModel):
 
 
 class ClaimDetail(ClaimOut):
+    author_issuer: str | None = Field(
+        description="For an Agent author, the human who issued its latest token"
+    )
     reviewed_by: str | None
     reviewed_at: datetime | None
     reason: str

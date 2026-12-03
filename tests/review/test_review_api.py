@@ -21,6 +21,16 @@ def test_agent_claims_start_proposed_and_human_claims_accepted(api: Api, inciden
     assert q["agents"] == [{"name": "agent:triage-bot", "count": 2}]
 
 
+def test_claim_detail_names_who_issued_the_agents_token(api: Api, incident: str) -> None:
+    rl = proposed_relationship(api, incident)
+    mine = finding(api, incident, "Mine")
+
+    shown = api.as_("m.arden").get(f"/api/incidents/{incident}/review/{rl}").json()
+    assert shown["author_issuer"] == "j.okafor"
+    own = api.as_("m.arden").get(f"/api/incidents/{incident}/review/{mine['code']}").json()
+    assert own["author_issuer"] is None
+
+
 def test_queue_filters_by_kind_and_agent(api: Api, incident: str) -> None:
     rl = proposed_relationship(api, incident)
 

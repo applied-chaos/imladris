@@ -1047,6 +1047,11 @@ export interface components {
         ClaimDetail: {
             /** Author */
             author: string;
+            /**
+             * Author Issuer
+             * @description For an Agent author, the human who issued its latest token
+             */
+            author_issuer: string | null;
             author_kind: components["schemas"]["PrincipalKind"];
             /** Citations */
             citations: components["schemas"]["ClaimCitation"][];

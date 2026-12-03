@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { plural, utcMinutes } from "../../app/format";
 import { Icon, type IconName } from "../../app/icon";
 import { Loading, Work } from "../../app/shell";
 import { ConfidenceBadge } from "../findings/marks";
+import { SupportTree } from "../findings/SupportChain";
 import { useCurrentIncident } from "../incidents/IncidentLayout";
-import { type ClaimDetail, type ClaimOut, useClaim, useQueue, useReviewActions } from "./api";
+import { type ClaimOut, useClaim, useQueue, useReviewActions } from "./api";
 import "./review.css";
 
 type Support = ClaimOut["support"];
-type Node = ClaimDetail["support_detail"]["tree"];
 
 const KIND_LABEL: Record<string, string> = {
   finding: "Finding",
@@ -22,19 +22,6 @@ const SUPPORT: Record<Support, { icon: IconName; label: string }> = {
   unsupported: { icon: "dr", label: "Unsupported" },
   refuted: { icon: "cocked", label: "Refuted" },
 };
-const END: Record<string, { cls: string; icon: IconName; color: string; text: string }> = {
-  evidence: { cls: "ok", icon: "fix", color: "var(--supports)", text: "ends in Evidence" },
-  no_evidence: { cls: "open", icon: "dr", color: "var(--warn)", text: "no Evidence" },
-  cycle: { cls: "open", icon: "dr", color: "var(--warn)", text: "cycle: depends on itself" },
-  proposed: {
-    cls: "prop",
-    icon: "proposed",
-    color: "var(--proposed)",
-    text: "proposed, not counted",
-  },
-  rejected: { cls: "ref", icon: "refutes", color: "var(--refutes)", text: "rejected link" },
-};
-
 function age(iso: string): string {
   const hours = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3600_000));
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`;
@@ -64,35 +51,6 @@ function SupportMark(props: { claim: ClaimOut }) {
   );
 }
 
-function Chain(props: { node: Node }) {
-  const { node } = props;
-  const end = node.end ? END[node.end] : undefined;
-  const proposed = node.end === "proposed";
-  return (
-    <li className={proposed ? "is-proposed" : undefined}>
-      <span className={`node${proposed ? " is-proposed" : ""}`}>
-        <span className="code">{node.code}</span>
-        <span className="kind">{kindLabel(node.kind)}</span>
-        {node.label && <span className="lbl">{node.label}</span>}
-      </span>
-      {end && (
-        <p className={`end end--${end.cls}`}>
-          <Icon name={end.icon} style={{ color: end.color }} />
-          {end.text}
-        </p>
-      )}
-      {node.children.length > 0 && (
-        <ul>
-          {node.children.map((c, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: the same code can appear on several branches
-            <Chain key={`${c.code}#${i}`} node={c} />
-          ))}
-        </ul>
-      )}
-    </li>
-  );
-}
-
 function Detail(props: {
   code: string;
   claim: string;
@@ -107,7 +65,6 @@ function Detail(props: {
   const { data: c, isPending } = useClaim(props.code, props.claim);
   if (isPending || !c) return <Loading what="claim" />;
   const { support_detail: sd } = c;
-  const counted = sd.tree.children.filter((n) => n.counted);
   const reliance = c.relied_on_by;
   return (
     <>
@@ -124,6 +81,7 @@ function Detail(props: {
         <dt>Author</dt>
         <dd>
           <Author claim={c} full />
+          {c.author_issuer && <span className="muted"> token issued by {c.author_issuer}</span>}
         </dd>
         <dt>Confidence</dt>
         <dd>
@@ -236,30 +194,7 @@ function Detail(props: {
         <p className="rule">
           Supported: every supporting Citation traces back to Evidence. Proposed links don't count.
         </p>
-        <div className="tree" role="group" aria-label={`Support chain of ${c.code}`}>
-          <span className="node node--root">
-            <span className="code">{c.code}</span>
-            <span className="kind">{kindLabel(c.kind)}</span>
-            <span className="lbl">{c.claim}</span>
-          </span>
-          <p className={`end ${sd.supported ? "end--ok" : "end--open"}`}>
-            <Icon
-              name={sd.supported ? "fix" : "dr"}
-              style={{ color: sd.supported ? "var(--supports)" : "var(--warn)" }}
-            />
-            {sd.supported
-              ? `Supported: ${plural(counted.length, "counted chain")}, all end in Evidence`
-              : `Unsupported: ${counted.filter((n) => n.end === "evidence").length} of ${counted.length} chains end in Evidence`}
-          </p>
-          {sd.tree.children.length > 0 && (
-            <ul>
-              {sd.tree.children.map((n, i) => (
-                // biome-ignore lint/suspicious/noArrayIndexKey: the same code can appear on several branches
-                <Chain key={`${n.code}#${i}`} node={n} />
-              ))}
-            </ul>
-          )}
-        </div>
+        <SupportTree support={sd} label={`Support chain of ${c.code}`} />
       </div>
     </>
   );
@@ -274,7 +209,8 @@ export function ReviewQueuePage() {
   const { data, isPending, error } = useQueue(code, kind, agent);
   const { data: all } = useQueue(code);
   const { accept, reject, acceptMany } = useReviewActions(code);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [search] = useSearchParams();
+  const [picked, setPicked] = useState<string | null>(search.get("claim"));
   const [checked, setChecked] = useState<ReadonlySet<string>>(new Set());
   const [reason, setReason] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);

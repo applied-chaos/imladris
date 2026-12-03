@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 import imladris.server.features.review.hooks  # noqa: F401  (registers the proposing hook)
-from imladris.server.auth import DbSession, Principal, PrincipalKind
+from imladris.server.auth import AgentToken, DbSession, Principal, PrincipalKind
 from imladris.server.features.findings.api import hidden_evidence
 from imladris.server.features.findings.schemas import SupportState
 from imladris.server.features.findings.support import (
@@ -138,8 +138,20 @@ def _detail(session: Session, access: IncidentAccess, claim: Claim) -> ClaimDeta
     authors = _authors(session, {claim.author_id})
     out = _out(claim, graph, service.state_of(found, claim.kind, claim.id), authors)
     support = evaluate_claim(graph, key)
+    issuer = (
+        session.scalar(
+            sa.select(Principal.username)
+            .join(AgentToken, AgentToken.created_by == Principal.id)
+            .where(AgentToken.principal_id == claim.author_id)
+            .order_by(AgentToken.created_at.desc())
+            .limit(1)
+        )
+        if out.author_kind is PrincipalKind.AGENT
+        else None
+    )
     return ClaimDetail(
         **out.model_dump(),
+        author_issuer=issuer,
         reviewed_by=reviewer,
         reviewed_at=review.reviewed_at if review else None,
         reason=review.reason if review else "",

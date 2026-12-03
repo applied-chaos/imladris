@@ -421,6 +421,18 @@
             "title": "Author",
             "type": "string"
           },
+          "author_issuer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an Agent author, the human who issued its latest token",
+            "title": "Author Issuer"
+          },
           "author_kind": {
             "$ref": "#/components/schemas/PrincipalKind"
           },
@@ -529,6 +541,7 @@
           "confidence",
           "confidence_label",
           "proposed_at",
+          "author_issuer",
           "reviewed_by",
           "reviewed_at",
           "reason",

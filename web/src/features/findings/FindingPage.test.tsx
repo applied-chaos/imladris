@@ -491,7 +491,7 @@ describe("SCR-FD proposed links and rejecting a Finding", () => {
     expect(within(row).getByText("agent:triage-bot")).toBeVisible();
     expect(within(row).getByRole("link", { name: "Review" })).toHaveAttribute(
       "href",
-      "/incidents/INC-0031/review",
+      "/incidents/INC-0031/review?claim=FD-004",
     );
   });
 
@@ -510,8 +510,9 @@ describe("SCR-FD proposed links and rejecting a Finding", () => {
     });
     renderAt(at("FD-007"));
 
-    await userEvent.click(await screen.findByRole("button", { name: "Reject Finding" }));
     expect(await screen.findByRole("heading", { name: "If you reject FD-007" })).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: "Reject Finding" }));
+    expect(screen.getByLabelText("Reason (required to reject)")).toHaveFocus();
     expect(await screen.findByText("Foothold for lateral movement")).toBeVisible();
     expect(screen.getByText("1 Finding relies on FD-007.")).toBeVisible();
     const confirm = screen.getByRole("button", { name: "Confirm rejection" });
@@ -526,10 +527,25 @@ describe("SCR-FD proposed links and rejecting a Finding", () => {
     await waitFor(() => expect(within(facts).getByText("rejected")).toBeVisible());
   });
 
-  it("gives Viewers no Reject Finding button", async () => {
+  it("shows the Author the outcome and reason of a rejection", async () => {
+    serve({ ...SUPPORTED, review_state: "rejected" }, "viewer", {
+      "GET /incidents/INC-0031/review/FD-007": () => ({
+        code: "FD-007",
+        relied_on_by: [],
+        reviewed_by: "m.arden",
+        reason: "Wrong host",
+      }),
+    });
+    renderAt(at("FD-007"));
+
+    expect(await screen.findByText("by m.arden: Wrong host")).toBeVisible();
+  });
+
+  it("gives Viewers no Reject Finding button but still shows what relies on it", async () => {
     serve(SUPPORTED, "viewer");
     renderAt(at("FD-007"));
-    await screen.findByRole("heading", { level: 1 });
+    expect(await screen.findByRole("heading", { name: "If you reject FD-007" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Reject Finding" })).toBeNull();
+    expect(screen.queryByLabelText("Reason (required to reject)")).toBeNull();
   });
 });

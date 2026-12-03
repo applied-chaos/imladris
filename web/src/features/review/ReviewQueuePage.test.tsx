@@ -56,6 +56,7 @@ const QUEUE: Schemas["QueueOut"] = {
 function detail(c: Claim, extra: Partial<Schemas["ClaimDetail"]> = {}): Schemas["ClaimDetail"] {
   return {
     ...c,
+    author_issuer: c.author_kind === "agent" ? "m.arden" : null,
     reviewed_by: null,
     reviewed_at: null,
     reason: "",
@@ -190,6 +191,14 @@ describe("SCR-REVIEW review queue", () => {
       "/incidents/INC-0031/findings/FD-008",
     );
     expect(within(aside).getByText(/flags 1 Finding that relies on it/)).toBeVisible();
+  });
+
+  it("names who issued the Agent's token and opens on the claim in the link", async () => {
+    serve();
+    renderAt("/incidents/INC-0031/review?claim=RL-042");
+
+    expect(await screen.findByText(/token issued by m.arden/)).toBeVisible();
+    expect(await screen.findByRole("heading", { name: /RL-042/ })).toBeVisible();
   });
 
   it("accepts the selected claim", async () => {
