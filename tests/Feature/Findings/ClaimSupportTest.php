@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Observations\Observation;
 use App\Observations\Verdict;
-use App\ReferenceData\ReferenceLink;
 use App\Records\ReviewState;
+use App\ReferenceData\ReferenceLink;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
@@ -65,7 +65,7 @@ it('breaks a Finding when its Verdict is rejected, is on a rejected Observation,
     $s->viewer->get(CLAIM_FINDINGS.'/FD-001')->assertJsonPath('supported', false)->assertJsonPath('support.problems.0.kind', 'rejected');
 });
 
-it('drops a withdrawn Verdict from a Finding's Citations without breaking its other Evidence', function (): void {
+it('drops a withdrawn Verdict from a Finding without breaking its other Evidence', function (): void {
     [$s, , $ip] = claimScene();
     $s->analyst->post(CLAIM_BASE."/observations/{$ip}/verdicts", ['verdict' => 'malicious', 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
     $s->analyst->post(CLAIM_FINDINGS, ['statement' => 'Scanner is hostile', 'citations' => [['target' => 'EV-001'], ['target' => 'VD-001']]])->assertCreated();

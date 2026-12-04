@@ -14,8 +14,8 @@ use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
-use App\ReferenceData\ReferenceLink;
 use App\Records\ReviewState;
+use App\ReferenceData\ReferenceLink;
 use Illuminate\Support\Facades\DB;
 
 /** Reads an Incident's claims, Citations and Review States into a `SupportGraph`. */
