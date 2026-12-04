@@ -37,7 +37,7 @@ it('finds Observations and claims by their words', function (): void {
     [$s, $d] = searchScene();
 
     $hits = Json::rows($s->viewer->get(SEARCH.'?q=EVIL'), 'hits');
-    expect(array_map(static fn (array $h): string => "{$h['kind']}:{$h['code']}", $hits))->toBe([
+    expect(array_map(static fn (array $h): string => (is_string($h['kind']) ? $h['kind'] : '').':'.(is_string($h['code']) ? $h['code'] : ''), $hits))->toBe([
         "observation:{$d}", 'finding:FD-001',
     ]);
     expect($hits[0]['path'])->toBe("/incidents/INC-0001/observations/{$d}");

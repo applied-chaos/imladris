@@ -6,6 +6,9 @@ use App\Graph\Neighbourhood;
 use App\Records\ReviewState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
@@ -30,8 +33,11 @@ function chain(): array
     return [$s, $codes];
 }
 
-/** @return array<string, int> */
-function depths(Illuminate\Testing\TestResponse $r): array
+/**
+ * @param  TestResponse<Response>  $r
+ * @return array<string, int>
+ */
+function depths(TestResponse $r): array
 {
     $out = [];
     foreach (Json::rows($r, 'nodes') as $n) {
@@ -91,8 +97,8 @@ it('hides rejected Observations and shows the Review State and Verdicts of the r
     $r = $s->viewer->get(GRAPH.'?root='.$c['a'].'&depth=1')->assertOk();
     $nodes = array_column(Json::rows($r, 'nodes'), null, 'code');
     expect($nodes)->not->toHaveKey($c['f'])
-        ->and($nodes['HO-007']['review_state'])->toBe('proposed')->and($nodes['HO-007']['author_kind'])->toBe('agent')
-        ->and($nodes[$c['b']]['verdicts'][0]['verdict'])->toBe('malicious');
+        ->and($nodes['HO-007']['review_state'])->toBe('proposed')->and($nodes['HO-007']['author_kind'])->toBe('agent');
+    $r->assertJsonPath('nodes.1.code', $c['b'])->assertJsonPath('nodes.1.verdicts.0.verdict', 'malicious');
     $r2 = $s->viewer->get(GRAPH.'?root='.$c['a'].'&depth=2');
     expect(depths($r2))->not->toHaveKey($c['f']);
 });
@@ -103,7 +109,7 @@ it('shows Citations on edges but hides Restricted Evidence detail from members n
     $analyst = DB::table('principals')->where('username', 'analyst')->value('id');
     DB::table('evidence_named_members')->insert(['id' => (string) Str::uuid(), 'incident_id' => DB::table('incidents')->value('id'), 'evidence_id' => DB::table('evidence')->value('id'), 'principal_id' => $analyst, 'version' => 1, 'author_id' => $analyst, 'created_at' => now(), 'updated_at' => now()]);
 
-    $cited = static function (Tests\Support\Api $who) use ($s, $c): array {
+    $cited = static function (Api $who) use ($s, $c): array {
         $edges = Json::rows($s->get('graph?root='.$c['a'].'&depth=1', $who), 'edges');
         $edge = array_values(array_filter($edges, static fn (array $e): bool => $e['type'] === 'communicates-with'))[0];
         assert(is_array($edge['citations']) && is_array($edge['citations'][0]));

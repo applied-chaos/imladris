@@ -67,7 +67,7 @@ final class IncidentSearch
         return $query->where('incident_id', $incident->id)
             ->where(static function (Builder $w) use ($columns, $like): void {
                 foreach ($columns as $column) {
-                    $w->orWhereRaw("lower({$column}) like ?", [$like]);
+                    $w->orWhereLike($column, $like);
                 }
             })
             ->orderBy('code')->limit(self::PER_KIND);

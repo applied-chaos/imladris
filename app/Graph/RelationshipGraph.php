@@ -51,7 +51,7 @@ final class RelationshipGraph
 
         $allowed = $review === ReviewFilter::Accepted ? [ReviewState::Accepted] : [ReviewState::Accepted, ReviewState::Proposed];
         $observations = $everything->filter(static fn (Observation $o): bool => in_array($o->review_state, $allowed, true)
-            || ($o->id === $rootObservation->id && $o->review_state !== ReviewState::Rejected));
+            || ($o->id === $rootObservation->id && $o->review_state !== ReviewState::Rejected))->all();
 
         $live = Relationship::query()->where('incident_id', $incident->id)->with('author')->orderBy('code')->get()
             ->filter(static fn (Relationship $r): bool => in_array($r->review_state, $allowed, true))->values();
@@ -60,14 +60,14 @@ final class RelationshipGraph
 
         $wanted = $live->filter(static fn (Relationship $r): bool => ($types === [] || in_array($r->type, $types, true))
             && self::overlaps($r, $since, $until)
-            && $observations->has($r->source_id) && $observations->has($r->target_id))->values();
+            && isset($observations[$r->source_id], $observations[$r->target_id]))->values();
 
         $adjacent = Neighbourhood::adjacency($wanted->map(static fn (Relationship $r): array => [$r->source_id, $r->target_id])->all());
         $expandIds = array_values(array_filter(array_map(static fn (string $c): ?string => $byCode->get($c)?->id, $expand)));
         $hood = Neighbourhood::reach($adjacent, $rootObservation->id, $depth, $expandIds);
 
         $edges = $wanted->filter(static fn (Relationship $r): bool => isset($hood->depths[$r->source_id], $hood->depths[$r->target_id]))->values();
-        $citations = $this->presenter->citations(ClaimType::Relationship, $edges->map(static fn (Relationship $r): string => $r->id)->all(), $viewer);
+        $citations = $this->presenter->citations(ClaimType::Relationship, array_values($edges->map(static fn (Relationship $r): string => $r->id)->all()), $viewer);
         $verdicts = $this->verdicts(array_keys($hood->depths));
 
         $ids = array_keys($hood->depths);
