@@ -14,20 +14,23 @@ use Illuminate\Http\Request;
 final class AuditController extends Controller
 {
     /**
-     * An Incident's audit log, newest first.
+     * An Incident's audit log, newest first; with `after`, the entries past that sequence, oldest first (for clients catching up after a reconnect).
      *
      * @return list<AuditEntryData>
      */
-    #[Response(200, 'Audit entries in descending sequence', type: 'list<AuditEntryData>')]
+    #[Response(200, 'Audit entries in descending sequence, or ascending when `after` is given', type: 'list<AuditEntryData>')]
     public function index(Request $request, string $code): array
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
-        $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:1000']]);
+        $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:1000'], 'after' => ['sometimes', 'integer', 'min:0']]);
         $limit = $request->integer('limit', 200);
 
-        return array_values(AuditEntry::query()->with('author')
-            ->where('incident_id', $access->incident->id)
-            ->orderByDesc('sequence')->limit($limit)->get()
+        $query = AuditEntry::query()->with('author')->where('incident_id', $access->incident->id);
+        $query = $request->has('after')
+            ? $query->where('sequence', '>', $request->integer('after'))->orderBy('sequence')
+            : $query->orderByDesc('sequence');
+
+        return array_values($query->limit($limit)->get()
             ->map(static fn (AuditEntry $entry): AuditEntryData => new AuditEntryData(
                 $entry->sequence,
                 $entry->occurred_at->toIso8601String(),

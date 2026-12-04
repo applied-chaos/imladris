@@ -24,6 +24,11 @@ final class Incident extends Record
         return $this->id;
     }
 
+    protected function auditCode(): string
+    {
+        return $this->code;
+    }
+
     protected function casts(): array
     {
         return [

@@ -88,3 +88,10 @@ Every later record type (Observation, Event, Finding and so on) reuses this; do 
 - **Access**: `IncidentAccess::require($principal, $code, Role::X)` in every Incident route. Non-members, Admins without membership and Agents not bound to it get 404; members below the role get 403. Admin is `Principal::is_admin` and only opens system settings. Agents get Analyst access only in the one Incident their active token is bound to (`App\Agents`); use `requireHuman` for routes people only and `requireReviewer` for accepting or rejecting claims.
 - **API shape**: controllers return spatie Data objects or accept a `FormRequest` (Scramble reads its rules). `DataToSchema` handles scalars, enums, nullable, nested Data and `#[DataCollectionOf]` arrays; extend it for anything else. Incident codes are `INC-0001` style, allocated gap-free under a lock on the settings row.
 - **Tests**: `Tests\Support\Api::as($principal)` calls the API with a real Passport bearer token; `Api::rows()` types list responses for Larastan. Pest `$this->x` properties are invisible to Larastan, so share setup with plain functions.
+
+## Live updates (ADR 0016)
+
+- `Record::audit()` dispatches `App\Incidents\AuditEntryRecorded` after commit for every audit row with an Incident. It broadcasts on private channel `incident.{code}` (event `audit.recorded`) `{record_type, code, action, sequence}` and never content. `code` is the record's `auditCode()` (Incident code; null for records without one, override it on new record types that have one).
+- Broadcasts queue on `broadcasts`, which the Horizon supervisor watches. Delivery order is not guaranteed; clients order by `sequence` and catch up with `GET /api/incidents/{code}/audit?after=N` (ascending).
+- Channels are authorised in `routes/channels.php` for browser sessions only (`/broadcasting/auth`, `web` + `auth:web`): Incident members, no Admins or Agents without membership.
+- Tests run with `BROADCAST_CONNECTION=reverb` (fake keys, signing only) so channel auth works; fake `Illuminate\Broadcasting\BroadcastEvent` with `Queue::fake()` to assert broadcasts.

@@ -150,7 +150,7 @@
         "/incidents/{code}/audit": {
             "get": {
                 "operationId": "incidents.audit",
-                "summary": "An Incident's audit log, newest first",
+                "summary": "An Incident's audit log, newest first; with `after`, the entries past that sequence, oldest first (for clients catching up after a reconnect)",
                 "tags": [
                     "Audit"
                 ],
@@ -171,11 +171,19 @@
                             "minimum": 1,
                             "maximum": 1000
                         }
+                    },
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Audit entries in descending sequence",
+                        "description": "Audit entries in descending sequence, or ascending when `after` is given",
                         "content": {
                             "application/json": {
                                 "schema": {
