@@ -13,6 +13,7 @@ use App\Records\Tlp;
  *
  * @property Tlp $default_tlp
  * @property Pap $default_pap
+ * @property int $default_retention_years
  */
 final class SystemSettings extends Record
 {
@@ -32,6 +33,6 @@ final class SystemSettings extends Record
 
     protected function casts(): array
     {
-        return [...parent::casts(), 'default_tlp' => Tlp::class, 'default_pap' => Pap::class];
+        return [...parent::casts(), 'default_tlp' => Tlp::class, 'default_pap' => Pap::class, 'default_retention_years' => 'integer'];
     }
 }

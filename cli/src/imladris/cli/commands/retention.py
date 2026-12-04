@@ -1,8 +1,12 @@
+import time
 from typing import Annotated, Any
 
 import typer
 
+from imladris.cli.client import fail
 from imladris.cli.output import emit, state, table, utc
+
+POLL_SECONDS = 1.0
 
 app = typer.Typer(
     name="retention",
@@ -80,13 +84,32 @@ def preview(ctx: typer.Context, code: str) -> None:
     emit(st, p, render)
 
 
+def _await(st: Any, code: str, timeout: int) -> dict[str, Any]:
+    """The Purge runs as a job: poll the overview until its tombstone says the bytes are gone."""
+    deadline = time.monotonic() + timeout
+    while True:
+        overview = st.api.get("/admin/retention")
+        for tombstone in overview["tombstones"]:
+            if tombstone["code"] == code and tombstone["bytes_removed"]:
+                done: dict[str, Any] = tombstone
+                return done
+        if time.monotonic() >= deadline:
+            fail(f"The Purge of {code} has not finished; repeat `retention purge` to resume it")
+        time.sleep(POLL_SECONDS)
+
+
 @app.command()
 def purge(
     ctx: typer.Context,
     code: str,
     confirm: Annotated[str, typer.Option(help="The Incident code again, to confirm")],
+    wait: Annotated[bool, typer.Option(help="Wait for the Purge job to finish")] = True,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait")] = 600,
 ) -> None:
     """Purge an expired closed Incident. Irreversible; repeat it to finish a partial purge."""
     st = state(ctx)
-    done = st.api.post(f"/admin/retention/incidents/{code}/purge", {"confirm": confirm})
-    emit(st, done, _render_tombstone)
+    queued = st.api.post(f"/admin/retention/incidents/{code}/purge", {"confirm": confirm})
+    if not wait:
+        emit(st, queued, lambda q: f"Purge of {q['code']} queued")
+        return
+    emit(st, _await(st, code, timeout), _render_tombstone)

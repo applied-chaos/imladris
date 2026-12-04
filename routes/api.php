@@ -28,6 +28,7 @@ use App\Http\Controllers\RelationshipController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SavedFilterController;
 use App\Http\Controllers\SearchController;
@@ -47,6 +48,14 @@ Route::middleware('principal')->group(function (): void {
 
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('api.settings.update');
+
+    Route::prefix('/admin/retention')->where(['code' => 'INC-\d+'])->group(function (): void {
+        Route::get('/', [RetentionController::class, 'index'])->name('api.retention.index');
+        Route::put('/default', [RetentionController::class, 'setDefault'])->name('api.retention.default');
+        Route::get('/incidents/{code}/purge', [RetentionController::class, 'preview'])->name('api.retention.preview');
+        Route::post('/incidents/{code}/purge', [RetentionController::class, 'purge'])->name('api.retention.purge');
+        Route::get('/tombstones/{code}', [RetentionController::class, 'tombstone'])->name('api.retention.tombstone');
+    });
 
     Route::get('/import-bundle/schema', [ImportController::class, 'schema'])->name('api.imports.schema');
     Route::get('/evidence/upload-policy', UploadPolicyController::class)->name('api.evidence.upload-policy');
