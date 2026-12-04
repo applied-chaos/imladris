@@ -99,7 +99,7 @@ final class ReferenceLinkHandler extends RecordHandler
     /** @return list<Record> */
     public function children(Record $record): array
     {
-        return array_values(Citation::query()->on(ClaimType::ReferenceLink, $record->getKey())->get()->all());
+        return array_values(Citation::withTrashed()->on(ClaimType::ReferenceLink, $record->getKey())->get()->all());
     }
 
     public function needs(Record $record): array

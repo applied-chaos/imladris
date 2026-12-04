@@ -90,6 +90,7 @@ final class ApplyContext
             'local_id' => $localId,
             'outcome' => $applied->outcome,
             'warnings' => $applied->warnings,
+            'added' => [],
             'position' => $this->position++,
         ]);
     }

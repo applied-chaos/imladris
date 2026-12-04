@@ -108,8 +108,8 @@ final class FindingHandler extends RecordHandler
     public function children(Record $record): array
     {
         return [
-            ...Citation::query()->on(ClaimType::Finding, $record->getKey())->get()->all(),
-            ...FindingLink::query()->where('finding_id', $record->getKey())->get()->all(),
+            ...Citation::withTrashed()->on(ClaimType::Finding, $record->getKey())->get()->all(),
+            ...FindingLink::withTrashed()->where('finding_id', $record->getKey())->get()->all(),
         ];
     }
 

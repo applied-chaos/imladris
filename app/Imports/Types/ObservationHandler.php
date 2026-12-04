@@ -115,7 +115,7 @@ final class ObservationHandler extends RecordHandler
     /** @return list<Record> */
     public function children(Record $record): array
     {
-        return array_values(Citation::query()->on(ClaimType::Observation, $record->getKey())->get()->all());
+        return array_values(Citation::withTrashed()->on(ClaimType::Observation, $record->getKey())->get()->all());
     }
 
     /**

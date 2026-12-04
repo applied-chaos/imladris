@@ -129,6 +129,11 @@ Route::middleware('principal')->group(function (): void {
             Route::get('/', [ImportController::class, 'index'])->name('api.imports.index');
             Route::post('/', [ImportController::class, 'store'])->name('api.imports.store');
             Route::get('/{import}', [ImportController::class, 'show'])->name('api.imports.show');
+            Route::get('/{import}/records', [ImportController::class, 'records'])->name('api.imports.records');
+            Route::get('/{import}/rollback-preview', [ImportController::class, 'preview'])->name('api.imports.rollback-preview');
+            Route::post('/{import}/rollback', [ImportController::class, 'rollback'])->name('api.imports.rollback');
+            Route::post('/{import}/records/{record}/restore', [ImportController::class, 'restore'])->where('record', '[A-Z]{2,3}-\d+')->name('api.imports.restore');
+            Route::post('/{import}/accept', [ImportController::class, 'accept'])->name('api.imports.accept');
         });
 
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');

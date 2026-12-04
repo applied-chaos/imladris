@@ -91,7 +91,7 @@ final class RelationshipHandler extends RecordHandler
     /** @return list<Record> */
     public function children(Record $record): array
     {
-        return array_values(Citation::query()->on(ClaimType::Relationship, $record->getKey())->get()->all());
+        return array_values(Citation::withTrashed()->on(ClaimType::Relationship, $record->getKey())->get()->all());
     }
 
     public function needs(Record $record): array

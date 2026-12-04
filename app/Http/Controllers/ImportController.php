@@ -4,8 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Data\AcceptImportData;
+use App\Data\AcceptSkippedData;
 use App\Data\ImportData;
+use App\Data\ImportRecordData;
+use App\Data\ImportRecordsData;
 use App\Data\ImportResultData;
+use App\Data\RollbackPreviewData;
+use App\Imports\AcceptImport;
+use App\Imports\ImportLedger;
+use App\Imports\ImportRecord;
+use App\Imports\Outcome;
+use App\Imports\RecordType;
+use App\Imports\RollbackImport;
+use App\Records\ReviewState;
+use Illuminate\Validation\Rule;
 use App\Imports\BundleReader;
 use App\Imports\Import;
 use App\Imports\ImportPresenter;
@@ -18,11 +31,18 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 final class ImportController extends Controller
 {
-    public function __construct(private readonly Imports $imports, private readonly ImportPresenter $presenter) {}
+    public function __construct(
+        private readonly Imports $imports,
+        private readonly ImportPresenter $presenter,
+        private readonly ImportLedger $ledger,
+        private readonly RollbackImport $rollbacks,
+        private readonly AcceptImport $accepting,
+    ) {}
 
     /**
      * The JSON Schema of the current Import Bundle (v2), for parsers and Agents to validate against before sending.
@@ -95,5 +115,100 @@ final class ImportController extends Controller
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
 
         return $this->presenter->imports([$this->imports->find($access->incident, $import)])[0];
+    }
+
+    /**
+     * The records an Import created or matched, tombstoned ones included, with the filters the review screen needs.
+     */
+    #[Response(200, 'The records', type: 'ImportRecordsData')]
+    public function records(Request $request, string $code, string $import): ImportRecordsData
+    {
+        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $request->validate([
+            'type' => ['sometimes', Rule::enum(RecordType::class)],
+            'review_state' => ['sometimes', Rule::enum(ReviewState::class)],
+            'warnings_only' => ['sometimes', 'boolean'],
+            'warning' => ['sometimes', 'string'],
+            'limit' => ['sometimes', 'integer', 'min:1', 'max:500'],
+            'offset' => ['sometimes', 'integer', 'min:0'],
+        ]);
+        $batch = $this->imports->find($access->incident, $import);
+        $rows = $this->ledger->rows([$batch->id]);
+        $states = $this->ledger->states($rows);
+        $gone = $this->ledger->tombstoned($rows);
+        $picked = $rows->filter(fn (ImportRecord $r): bool => ! ($request->has('type') && $r->record_type->value !== $request->string('type')->toString())
+            && ! ($request->has('review_state') && ($states[$r->record_id] ?? null)?->value !== $request->string('review_state')->toString())
+            && ! ($request->boolean('warnings_only') && $r->warnings === [])
+            && ! ($request->has('warning') && ! in_array($request->string('warning')->toString(), $r->warnings, true)))->values();
+        $page = $picked->slice($request->integer('offset'), $request->integer('limit', 100));
+        $text = $this->ledger->describe($page);
+
+        return new ImportRecordsData($picked->count(), array_values($page->map(static fn (ImportRecord $r): ImportRecordData => new ImportRecordData(
+            $r->code,
+            $r->record_type,
+            $text[$r->record_id] ?? '',
+            $r->outcome,
+            array_values($r->warnings),
+            $states[$r->record_id] ?? ReviewState::Accepted,
+            isset($gone[$r->record_id]),
+        ))->all()));
+    }
+
+    /**
+     * What a rollback would tombstone, and the claims by others that depend on it.
+     */
+    #[Response(200, 'The preview', type: 'RollbackPreviewData')]
+    public function preview(Request $request, string $code, string $import): RollbackPreviewData
+    {
+        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $batch = $this->imports->find($access->incident, $import);
+        $plan = $this->rollbacks->preview($access->incident, $batch);
+
+        return new RollbackPreviewData($batch->code, $plan['counts'], $plan['total'], $plan['dependents']);
+    }
+
+    /**
+     * Tombstone every record the Import created, in one step; type the Import code in `confirm`. Nothing is deleted and each record can be restored on its own. Evidence is left in place (ADR 0020). A Lead or the person who made the Import may do this.
+     */
+    #[Response(200, 'The rolled-back Import', type: 'ImportData')]
+    public function rollback(Request $request, string $code, string $import): JsonResponse
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
+        $batch = $this->imports->find($access->incident, $import);
+        if ($access->role !== Role::Lead && $batch->author_id !== $principal->id) {
+            throw new AccessDeniedHttpException("Only a Lead or the Import's own Author can roll it back");
+        }
+        $request->validate(['confirm' => ['required', 'string', 'in:'.$batch->code]], ['confirm.in' => "Type {$batch->code} to confirm"]);
+
+        return response()->json($this->presenter->imports([$this->rollbacks->rollback($batch, $principal)])[0]);
+    }
+
+    /**
+     * Bring one rolled-back record back with its Citations and links. Restore Observations before the claims that use them.
+     */
+    #[Response(200, 'The restored record', type: 'ImportRecordData')]
+    public function restore(Request $request, string $code, string $import, string $record): JsonResponse
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
+        $batch = $this->imports->find($access->incident, $import);
+        $row = $this->rollbacks->restore($access->incident, $batch, $record, $principal);
+        $rows = new \Illuminate\Database\Eloquent\Collection([$row]);
+
+        return response()->json(new ImportRecordData($row->code, $row->record_type, $this->ledger->describe($rows)[$row->record_id] ?? '', $row->outcome, array_values($row->warnings), $this->ledger->states($rows)[$row->record_id] ?? ReviewState::Accepted, false));
+    }
+
+    /**
+     * Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why.
+     */
+    #[Response(200, 'What was accepted and what was left', type: 'AcceptImportData')]
+    public function accept(Request $request, string $code, string $import): JsonResponse
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::requireReviewer($principal, $code);
+        $result = ($this->accepting)($access->incident, $this->imports->find($access->incident, $import), $principal);
+
+        return response()->json(new AcceptImportData($result['accepted'], array_map(static fn (array $s): AcceptSkippedData => new AcceptSkippedData($s['code'], $s['reason']), $result['skipped'])));
     }
 }

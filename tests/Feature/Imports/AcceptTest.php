@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\DB;
+use Tests\Support\Bundles;
+use Tests\Support\ObservationScene;
+
+/** An Agent Import: a Host, an IP, a cited Verdict, a Finding that cites EV-001 and the Verdict, and an unsupported Finding. */
+function agentImport(): ObservationScene
+{
+    $s = ObservationScene::make();
+    $evidence = ObservationScene::evidence();
+    $cite = [['evidence' => 'EV-001', 'sha256' => $evidence->sha256]];
+    $s->agent->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([
+        Bundles::host('h1', 'fs-01'),
+        ['type' => 'verdict', 'id' => 'v1', 'observation' => 'h1', 'verdict' => 'suspicious', 'citations' => $cite],
+        ['type' => 'finding', 'id' => 'f1', 'statement' => 'Supported through the Verdict', 'citations' => [['target' => 'v1']]],
+        ['type' => 'finding', 'id' => 'f2', 'statement' => 'Nothing behind this one'],
+    ]), JSON_THROW_ON_ERROR))->assertCreated()->assertJsonPath('batch.review_state', 'proposed');
+
+    return $s;
+}
+
+it('accepts the proposed claims that are Supported and leaves the rest proposed with the reason', function (): void {
+    $s = agentImport();
+
+    $result = $s->analyst->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertOk()
+        ->assertJsonPath('skipped.0.code', 'FD-002')->json();
+
+    expect($result['accepted'])->toBe(['HO-001', 'VD-001', 'FD-001'])
+        ->and(DB::table('findings')->orderBy('code')->pluck('review_state', 'code')->all())->toBe(['FD-001' => 'accepted', 'FD-002' => 'proposed'])
+        ->and(DB::table('verdicts')->value('review_state'))->toBe('accepted');
+    $s->viewer->get('/api/incidents/INC-0001/imports/IM-001')->assertJsonPath('review_state', 'proposed');
+});
+
+it('is repeatable', function (): void {
+    $s = agentImport();
+    $s->analyst->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertOk();
+
+    $s->analyst->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertOk()->assertJsonPath('accepted', [])->assertJsonCount(1, 'skipped');
+});
+
+it('is for people who can review, not Viewers or Agents', function (): void {
+    $s = agentImport();
+
+    $s->viewer->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertForbidden();
+    $s->agent->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertForbidden();
+    $s->outsider->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertNotFound();
+});
