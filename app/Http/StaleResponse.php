@@ -104,7 +104,7 @@ final class StaleResponse
             $record = $request->route('record');
             assert(is_string($record));
 
-            return new StaleMarkings($message, new MarkingsData($record, Markings::tlp($current, $incident), Markings::pap($current, $incident), $current->version));
+            return new StaleMarkings($message, new MarkingsData($record, Markings::tlp($current, $incident), Markings::pap($current, $incident), $current->version, $current->tlp === null, $current->pap === null));
         }
 
         return match (true) {

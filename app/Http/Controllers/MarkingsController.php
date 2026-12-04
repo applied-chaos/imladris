@@ -40,6 +40,6 @@ final class MarkingsController extends Controller
 
     private static function view(Incident $incident, string $code, Record $record): MarkingsData
     {
-        return new MarkingsData($code, Markings::tlp($record, $incident), Markings::pap($record, $incident), $record->version);
+        return new MarkingsData($code, Markings::tlp($record, $incident), Markings::pap($record, $incident), $record->version, $record->tlp === null, $record->pap === null);
     }
 }

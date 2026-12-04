@@ -13,5 +13,9 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class MarkingsData extends Data
 {
-    public function __construct(public string $code, public Tlp $tlp, public Pap $pap, public int $version) {}
+    /**
+     * @param  bool  $tlp_inherited  true while the record has no TLP of its own and follows the Incident default
+     * @param  bool  $pap_inherited  true while the record has no PAP of its own and follows the Incident default
+     */
+    public function __construct(public string $code, public Tlp $tlp, public Pap $pap, public int $version, public bool $tlp_inherited, public bool $pap_inherited) {}
 }

@@ -8048,6 +8048,9 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "evidence_bytes": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -10031,13 +10034,21 @@
                     },
                     "version": {
                         "type": "integer"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "code",
                     "tlp",
                     "pap",
-                    "version"
+                    "version",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "MarkingsData"
             },
