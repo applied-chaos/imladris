@@ -1,7 +1,7 @@
 import json
 import os
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import IO, Any, NoReturn, Protocol
@@ -129,9 +129,14 @@ def _error_detail(response: Response) -> str:
     return detail
 
 
+def _storage_client() -> httpx.Client:
+    return httpx.Client(timeout=600)
+
+
 @dataclass
 class Api:
     http: HttpClient
+    storage: httpx.Client = field(default_factory=_storage_client)
 
     def request(self, method: str, path: str, *, raw: bool = False, **kwargs: Any) -> Any:
         response = self.http.request(method, f"/api{path}", **kwargs)
@@ -153,6 +158,16 @@ class Api:
         self, path: str, fields: dict[str, str | list[str]], filename: str, content: IO[bytes]
     ) -> Any:
         return self.request("POST", path, data=fields, files={"file": (filename, content)})
+
+    def put_part(self, url: str, content: bytes) -> str:
+        """PUT one part to a presigned storage URL (no imladris credentials) and return its ETag."""
+        response = self.storage.put(url, content=content)
+        if response.is_error:
+            fail(f"Storage refused a part: {response.status_code}")
+        etag: str | None = response.headers.get("ETag")
+        if etag is None:
+            fail("Storage did not return an ETag for a part")
+        return etag
 
     def send_bytes(self, path: str, content: bytes, content_type: str) -> Any:
         return self.request("POST", path, content=content, headers={"content-type": content_type})

@@ -32,6 +32,7 @@ x-app: &app
     AWS_BUCKET: imladris-evidence
     AWS_ENDPOINT: http://minio:9000
     AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    EVIDENCE_S3_PUBLIC_ENDPOINT: http://localhost:${MINIO_PORT:-9000}
   depends_on:
     postgres: { condition: service_healthy }
     valkey: { condition: service_healthy }

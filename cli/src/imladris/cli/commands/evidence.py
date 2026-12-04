@@ -15,7 +15,7 @@ from imladris.cli.options import (
     citation_body,
     incident_path,
 )
-from imladris.cli.output import emit, state, table, utc
+from imladris.cli.output import State, emit, state, table, utc
 
 app = typer.Typer(
     name="evidence",
@@ -30,6 +30,11 @@ class EvidenceType(StrEnum):
     COMMAND_OUTPUT = "command_output"
     SCREENSHOT = "screenshot"
     WRITTEN_OBSERVATION = "written_observation"
+
+
+class UploadPath(StrEnum):
+    INLINE = "inline"
+    MULTIPART = "multipart"
 
 
 class Handover(StrEnum):
@@ -65,6 +70,31 @@ def sha256_of(path: Path) -> tuple[str, int]:
             digest.update(chunk)
             size += len(chunk)
     return digest.hexdigest(), size
+
+
+def _upload(st: State, code: str, file: Path, fields: dict[str, Any]) -> dict[str, Any]:
+    """Upload through the path the server names for this file's size."""
+    sha, size = sha256_of(file)
+    policy = st.api.get("/evidence/upload-policy", params={"size_bytes": size})
+    if UploadPath(policy["path"]) is UploadPath.INLINE:
+        with file.open("rb") as fh:
+            created: dict[str, Any] = st.api.upload(
+                _base(code), fields | {"sha256": sha}, file.name, fh
+            )
+        return created
+    begun = st.api.post(
+        f"{_base(code)}/uploads",
+        fields | {"sha256": sha, "size_bytes": size, "filename": file.name},
+    )
+    parts = []
+    with file.open("rb") as fh:
+        for part in begun["parts"]:
+            etag = st.api.put_part(part["url"], fh.read(begun["part_bytes"]))
+            parts.append({"number": part["number"], "etag": etag})
+    completed: dict[str, Any] = st.api.post(
+        f"{_base(code)}/{begun['evidence']['code']}/complete", {"parts": parts}
+    )
+    return completed
 
 
 def _collected_at(value: datetime | None) -> str:
@@ -120,8 +150,8 @@ def _render_list(items: list[dict[str, Any]]) -> str:
     rows = [
         (
             e["code"],
-            e["title"] if e["view"] == "full" else "Restricted, content hidden",
-            e["type"] if e["view"] == "full" else "restricted",
+            e["title"] if e.get("view", "full") == "full" else "Restricted, content hidden",
+            e["type"] if e.get("view", "full") == "full" else "restricted",
             _size(e["size_bytes"]),
             _short(e["sha256"]),
             utc(e["collected_at"]),
@@ -150,22 +180,22 @@ def _links(e: dict[str, Any]) -> list[tuple[str, str]]:
     return [
         (label, text)
         for label, text in (
-            ("Redacted from", e["redacted_from"] or ""),
-            ("Redacted copies", ", ".join(e["redacted_copies"])),
+            ("Redacted from", e.get("redacted_from") or ""),
+            ("Redacted copies", ", ".join(e.get("redacted_copies", []))),
         )
         if text
     ]
 
 
 def _render_one(e: dict[str, Any]) -> str:
-    if e["view"] == "restricted":
+    if e.get("view") == "restricted":
         return _render_restricted(e)
     supersession = []
     if e["supersedes"]:
         supersession.append(f"supersedes {e['supersedes']}")
     if e["superseded_by"]:
         supersession.append(f"superseded by {', '.join(e['superseded_by'])}")
-    where = e["external_location"] or "stored by imladris"
+    where = e.get("external_location") or "stored by imladris"
     lines = [
         ("Evidence", f"{e['code']}  {e['title']}"),
         ("Type", e["type"]),
@@ -176,12 +206,15 @@ def _render_one(e: dict[str, Any]) -> str:
         ("Source", e["source_system"] or "not recorded"),
         ("Method", e["collection_method"] or "not recorded"),
         ("Collected", f"{utc(e['collected_at'])} by {e['collected_by']}"),
-        ("Saved", f"{utc(e['saved_at'])} by {e['saved_by']}"),
+        ("Saved", f"{utc(e['saved_at'])} by {e.get('saved_by', e['collected_by'])}"),
+        *([("Status", e["status"])] if e.get("status", "registered") != "registered" else []),
         ("Supersession", "; ".join(supersession) or "none"),
         *_links(e),
         (
             "Access",
-            f"Restricted to {', '.join(e['named_members'])}" if e["restricted"] else "All members",
+            f"Restricted to {', '.join(e['named_members'])}"
+            if e.get("restricted")
+            else "All members",
         ),
         ("Custody entries", str(e["custody_entries"])),
     ]
@@ -241,9 +274,11 @@ def add(
     supersedes: Supersedes = None,
     restrict_to: RestrictTo = None,
 ) -> None:
-    """Upload a file. It is hashed here first and the server confirms the hash."""
+    """Upload a file. It is hashed here first and the server confirms the hash.
+
+    Large files go straight to storage in parts and stay pending until verified.
+    """
     st = state(ctx)
-    sha, _ = sha256_of(file)
     fields = _meta(
         title,
         kind,
@@ -254,10 +289,8 @@ def add(
         collected_by,
         supersedes,
         restrict_to,
-    ) | {"sha256": sha}
-    with file.open("rb") as fh:
-        created = st.api.upload(_base(code), fields, file.name, fh)
-    emit(st, created, _render_one)
+    )
+    emit(st, _upload(st, code, file, fields), _render_one)
 
 
 @app.command()
@@ -422,15 +455,18 @@ def verify(ctx: typer.Context, code: str, evidence: str) -> None:
     """Re-hash the stored bytes and compare with the recorded SHA-256."""
     st = state(ctx)
     result = st.api.post(f"{_base(code)}/{evidence}/verify", {})
+    queued = result.get("status") == "queued"
     emit(
         st,
         result,
         lambda r: (
-            f"sha256 {r['sha256']}\n"
+            "Verification queued; the outcome will appear in the Chain of Custody"
+            if queued
+            else f"sha256 {r['sha256']}\n"
             + ("matches the recorded hash" if r["matches"] else "DOES NOT MATCH the recorded hash")
         ),
     )
-    if not result["matches"]:
+    if not queued and not result["matches"]:
         raise typer.Exit(2)
 
 
