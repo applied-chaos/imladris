@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue';
 import { collectionMethods, toUtcIso, typeOptions } from '@/components/evidence/evidence';
 import { hashFile } from '@/components/evidence/hash';
 import { describeError, newSession, uploadEvidence } from '@/components/evidence/upload';
@@ -13,12 +13,15 @@ import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
+import UploadProgress from '@/components/ui/UploadProgress.vue';
+import { stageLabel, type UploadStage } from '@/components/ui/uploadStage';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
 import { formatBytes } from '@/lib/format';
 import { parseRole, roleLabel } from '@/lib/roles';
 import { useAuth, useIncident } from '@/lib/shared';
+import { isAbort, useUnloadGuard } from '@/lib/upload';
 
 defineOptions({ layout: [IncidentLayout, { narrow: true }] });
 
@@ -39,7 +42,11 @@ const sent = ref(0);
 const uploading = ref(false);
 const failure = ref('');
 const errors = ref<Record<string, string[]>>({});
+const stage = ref<UploadStage | null>(null);
+const progressEl = useTemplateRef<HTMLElement>('progressEl');
 let abort: AbortController | null = null;
+let sending: AbortController | null = null;
+useUnloadGuard(computed(() => uploading.value && stage.value === 'uploading'));
 let session = newSession();
 
 const methods: readonly string[] = collectionMethods;
@@ -89,6 +96,8 @@ async function choose(next: File | undefined): Promise<void> {
     hashed.value = 0;
     hashError.value = '';
     path.value = null;
+    stage.value = null;
+    failure.value = '';
     session = newSession();
     if (form.title === '') {
         form.title = next.name;
@@ -131,6 +140,10 @@ async function submit(): Promise<void> {
     failure.value = '';
     errors.value = {};
     sent.value = 0;
+    stage.value = 'uploading';
+    sending = new AbortController();
+    // The submit button is far below the File panel, so bring the progress into view.
+    void nextTick(() => progressEl.value?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
     try {
         const evidence = await uploadEvidence(
             base,
@@ -148,20 +161,34 @@ async function submit(): Promise<void> {
             },
             path.value,
             ownMarkings.value,
-            (done) => (sent.value = done),
+            (done) => {
+                sent.value = done;
+                if (done >= upload.size) {
+                    // Inline: the server is hashing and registering; multipart: it is completing the parts, and settling re-hashes.
+                    stage.value = path.value === 'multipart' ? 'verifying' : 'processing';
+                }
+            },
             session,
+            sending.signal,
         );
+        stage.value = 'done';
         router.visit(incidentPath(code, `evidence/${evidence.code}`));
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
             errors.value = error.errors;
         }
-        failure.value = describeError(error);
+        stage.value = 'failed';
+        failure.value = isAbort(error)
+            ? 'Cancelled. Start upload again to carry on; parts already stored are kept.'
+            : describeError(error);
         uploading.value = false;
     }
 }
 
-onBeforeUnmount(() => abort?.abort());
+onBeforeUnmount(() => {
+    abort?.abort();
+    sending?.abort();
+});
 const err = (field: string): string | undefined => errors.value[field]?.[0];
 </script>
 
@@ -171,8 +198,6 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
     </PageHeader>
 
     <form class="stack stack--lg" aria-label="Add Evidence" @submit.prevent="submit">
-        <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
-
         <Panel title="File">
             <div class="stack">
                 <!-- biome-ignore lint/a11y/noStaticElementInteractions: drop target only, the file input is the keyboard path -->
@@ -201,9 +226,16 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
                     <p v-if="hash" class="small muted">SHA-256 <span class="hash mono">{{ hash }}</span>. The server checks its own hash against this one.</p>
                     <p v-else class="small muted">Hash so far is not final. The upload starts when you press Start upload after it completes, and the server checks its own hash against this one.</p>
                 </div>
-                <div v-if="uploading" class="stack stack--sm">
-                    <div class="row row--wrap"><span class="label">Upload</span><span class="grow"></span><span class="small muted">{{ formatBytes(sent) }} of {{ file ? formatBytes(file.size) : '' }}, {{ percent(sent) }}%</span></div>
-                    <div class="progress" role="progressbar" aria-label="Upload" :aria-valuenow="percent(sent)" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${percent(sent)}%` }"></i></div>
+                <div v-if="file && stage" ref="progressEl">
+                    <UploadProgress
+                    :name="file.name"
+                    :size="file.size"
+                    :loaded="sent"
+                    :stage="stage"
+                    :message="stage === 'failed' ? failure : undefined"
+                    :cancellable="stage === 'uploading'"
+                    @cancel="sending?.abort()"
+                    />
                 </div>
             </div>
         </Panel>
@@ -282,7 +314,7 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
             <Btn variant="primary" type="submit" :disabled="!ready">{{ uploading ? 'Uploading' : 'Start upload' }}</Btn>
         </div>
         <p class="small muted text-right">
-            {{ file === null ? 'Choose a file to begin.' : hash === null ? 'Start upload unlocks when the SHA-256 is complete.' : 'Ready to upload.' }}
+            {{ uploading && stage ? `${stageLabel[stage]}${stage === 'uploading' ? `, ${percent(sent)}%` : ''}` : file === null ? 'Choose a file to begin.' : hash === null ? 'Start upload unlocks when the SHA-256 is complete.' : 'Ready to upload.' }}
         </p>
     </form>
 </template>

@@ -13,11 +13,14 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Tabs from '@/components/ui/Tabs.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
+import UploadProgress from '@/components/ui/UploadProgress.vue';
+import { jobStage, type UploadStage } from '@/components/ui/uploadStage';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 import * as states from '@/lib/states';
+import { isAbort, upload as sendFile, useUnloadGuard } from '@/lib/upload';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -156,6 +159,26 @@ const importing = ref(false);
 const run = ref<App.Data.ReferenceImportData | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
 
+interface Transfer {
+    name: string;
+    size: number;
+    loaded: number;
+    stage: UploadStage;
+    message: string;
+}
+const transfer = ref<Transfer | null>(null);
+let controller: AbortController | null = null;
+useUnloadGuard(computed(() => transfer.value?.stage === 'uploading'));
+
+function follow(job: App.Data.ReferenceImportData): void {
+    if (transfer.value === null) {
+        return;
+    }
+    transfer.value.stage = jobStage(job.status);
+    const counts = Object.entries(job.counts ?? {}).map(([name, count]) => `${count} ${name.replace(/_/g, ' ')}`).join(', ');
+    transfer.value.message = job.status === 'failed' ? (job.error ?? 'The import failed.') : job.status === 'succeeded' ? counts : '';
+}
+
 const inFlight = (job: App.Data.ReferenceImportData): boolean => job.status === 'queued' || job.status === 'running';
 
 async function settleImport(job: App.Data.ReferenceImportData): Promise<void> {
@@ -170,18 +193,23 @@ const importPoll = usePolling(
             return true;
         }
         run.value = await api.get<App.Data.ReferenceImportData>(`/api/reference-data/imports/${run.value.id}`);
+        follow(run.value);
         if (inFlight(run.value)) {
             return false;
         }
         await settleImport(run.value);
         return true;
     },
-    { intervalMs: 1000, maxTries: 120 },
+    { intervalMs: 1000, maxTries: 600 },
 );
 
 watch(importPoll.failed, (message) => {
     if (message !== null) {
         importing.value = false;
+        if (transfer.value !== null) {
+            transfer.value.stage = 'failed';
+            transfer.value.message = message;
+        }
         toast(message, 'bad');
     }
 });
@@ -193,11 +221,25 @@ async function upload(event: Event): Promise<void> {
         return;
     }
     importing.value = true;
+    run.value = null;
+    controller = new AbortController();
+    const view: Transfer = reactive({ name: file.name, size: file.size, loaded: 0, stage: 'uploading', message: '' });
+    transfer.value = view;
     try {
         const body = new FormData();
         body.append('file', file);
-        const job = await api.post<App.Data.ReferenceImportData>('/api/reference-data/imports', body);
+        const job = await sendFile<App.Data.ReferenceImportData>('POST', '/api/reference-data/imports', body, {
+            signal: controller.signal,
+            onProgress: ({ loaded, total }) => {
+                view.loaded = Math.min(file.size, Math.floor((loaded / total) * file.size));
+                if (loaded >= total) {
+                    view.stage = 'processing';
+                }
+            },
+        });
+        view.loaded = file.size;
         run.value = job;
+        follow(job);
         if (inFlight(job)) {
             importPoll.start();
         } else {
@@ -205,7 +247,8 @@ async function upload(event: Event): Promise<void> {
         }
     } catch (error) {
         importing.value = false;
-        toast(errorMessage(error), 'bad');
+        view.stage = 'failed';
+        view.message = isAbort(error) ? 'Cancelled. Nothing was imported.' : errorMessage(error);
     } finally {
         input.value = '';
     }
@@ -281,6 +324,10 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
             </template>
         </template>
     </PageHeader>
+
+    <div v-if="transfer" class="mb-16">
+        <UploadProgress :name="transfer.name" :size="transfer.size" :loaded="transfer.loaded" :stage="transfer.stage" :message="transfer.message" :cancellable="transfer.stage === 'uploading'" @cancel="controller?.abort()" />
+    </div>
 
     <section v-if="run || sync" class="panel mb-16" aria-label="Last sync">
         <div class="panel-body row row--wrap gap-12-20">

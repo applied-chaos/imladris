@@ -22,12 +22,15 @@ import Panel from '@/components/ui/Panel.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
+import UploadProgress from '@/components/ui/UploadProgress.vue';
+import type { UploadStage } from '@/components/ui/uploadStage';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
 import { capitalise, errorMessage, formatBytes, formatUtc, plural } from '@/lib/format';
 import { useAuth, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
+import { isAbort, upload, useUnloadGuard } from '@/lib/upload';
 
 defineOptions({ layout: [IncidentLayout, { split: true }] });
 
@@ -137,15 +140,24 @@ async function lift(): Promise<void> {
     }
 }
 
-const redact = reactive({ open: false, file: null as File | null, title: '', error: '', errors: {} as Record<string, string[]> });
+const redact = reactive({ open: false, file: null as File | null, title: '', error: '', errors: {} as Record<string, string[]>, stage: null as UploadStage | null, sent: 0 });
+let redacting: AbortController | null = null;
+useUnloadGuard(computed(() => redact.stage === 'uploading' || redact.stage === 'processing'));
+
+function closeRedact(): void {
+    redacting?.abort();
+    redact.open = false;
+}
 
 function pickFile(event: Event): void {
     const input = event.target;
     redact.file = input instanceof HTMLInputElement ? (input.files?.[0] ?? null) : null;
+    redact.stage = redact.file === null ? null : 'ready';
+    redact.error = '';
 }
 
 function openRedact(): void {
-    Object.assign(redact, { open: true, file: null, title: full.value === null ? '' : `${full.value.title}, redacted`, error: '', errors: {} });
+    Object.assign(redact, { open: true, file: null, title: full.value === null ? '' : `${full.value.title}, redacted`, error: '', errors: {}, stage: null, sent: 0 });
 }
 
 async function createRedaction(): Promise<void> {
@@ -164,12 +176,26 @@ async function createRedaction(): Promise<void> {
     body.append('collected_at', original.collected_at);
     body.append('collected_by', original.collected_by);
     body.append('file', redact.file);
+    const size = redact.file.size;
+    redact.stage = 'uploading';
+    redact.sent = 0;
+    redacting = new AbortController();
     try {
-        const created = await api.post<App.Data.EvidenceData>(`${base.value}/redactions`, body);
+        const created = await upload<App.Data.EvidenceData>('POST', `${base.value}/redactions`, body, {
+            signal: redacting.signal,
+            onProgress: ({ loaded, total }) => {
+                redact.sent = Math.min(size, Math.floor((loaded / total) * size));
+                if (loaded >= total) {
+                    redact.stage = 'processing';
+                }
+            },
+        });
+        redact.stage = 'done';
         router.visit(incidentPath(code, `evidence/${created.code}`));
     } catch (error) {
+        redact.stage = 'failed';
         redact.errors = error instanceof ApiError ? error.errors : {};
-        redact.error = message(error);
+        redact.error = isAbort(error) ? 'Cancelled. No redaction was created.' : message(error);
     } finally {
         busy.value = null;
     }
@@ -367,21 +393,20 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
         <div class="dialog-foot"><Btn @click="liftDialog = false">Cancel</Btn><Btn variant="danger" :disabled="busy === 'lift'" @click="lift">Lift restriction</Btn></div>
     </Dialog>
 
-    <Dialog :open="redact.open" :title="`Create redaction of ${evidenceCode}`" @close="redact.open = false">
+    <Dialog :open="redact.open" :title="`Create redaction of ${evidenceCode}`" @close="closeRedact">
         <form @submit.prevent="createRedaction">
             <div class="dialog-body">
-                <Alert v-if="redact.error" tone="bad" role="alert"><p>{{ redact.error }}</p></Alert>
                 <div class="dropzone">
                     <Icon name="upload" size="lg" />
-                    <div v-if="redact.file"><b>{{ redact.file.name }}</b> <span class="muted">{{ formatBytes(redact.file.size) }}</span></div>
                     <label class="small"><input class="sr" type="file" required @change="pickFile" /><span class="link-btn">Choose the redacted file</span>. Redactions use the inline path, so the file must be under {{ formatBytes(page.threshold_bytes) }}.</label>
                 </div>
+                <UploadProgress v-if="redact.file && redact.stage" :name="redact.file.name" :size="redact.file.size" :loaded="redact.sent" :stage="redact.stage" :message="redact.stage === 'failed' ? redact.error : undefined" :cancellable="redact.stage === 'uploading'" @cancel="redacting?.abort()" />
                 <Field v-slot="{ id, describedBy, invalid }" label="Title" :error="redact.errors.title?.[0]">
                     <input :id="id" v-model="redact.title" class="input" required maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />
                 </Field>
                 <Alert><p>This creates new Evidence with <span class="code">redacted_from</span> {{ evidenceCode }}. A file with the same hash as the original is refused, and a <span class="code">redaction_created</span> entry is added to the original's Chain of Custody. The new item is not restricted unless you restrict it.</p></Alert>
             </div>
-            <div class="dialog-foot"><Btn @click="redact.open = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="busy === 'redact' || redact.file === null">Create redaction</Btn></div>
+            <div class="dialog-foot"><Btn @click="closeRedact">Cancel</Btn><Btn variant="primary" type="submit" :disabled="busy === 'redact' || redact.file === null">Create redaction</Btn></div>
         </form>
     </Dialog>
 

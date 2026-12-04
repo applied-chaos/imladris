@@ -92,14 +92,22 @@ export async function request<T = never>(
     }
 
     const response = await fetch(url, init);
-    const text = await response.text();
+    return settle(response.ok, response.status, response.statusText, await response.text(), parse);
+}
+
+/** Turns a finished response into `T` or an `ApiError`; shared with the XHR upload helper so both fail alike. */
+export function settle<T = never>(
+    ok: boolean,
+    status: number,
+    statusText: string,
+    text: string,
+    parse?: (raw: unknown) => T,
+): T {
     const parsed: unknown = text === '' ? undefined : parseJson(text);
-    if (!response.ok) {
+    if (!ok) {
         const message =
-            isRecord(parsed) && typeof parsed.message === 'string'
-                ? parsed.message
-                : response.statusText;
-        throw new ApiError(response.status, parsed, message);
+            isRecord(parsed) && typeof parsed.message === 'string' ? parsed.message : statusText;
+        throw new ApiError(status, parsed, message);
     }
     // The one place JSON becomes T; the route's documented Data class vouches for the shape unless `parse` checks it.
     return parse === undefined ? (parsed as T) : parse(parsed);

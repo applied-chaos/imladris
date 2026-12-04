@@ -12,6 +12,19 @@ vi.mock('@/lib/api', () => ({
     },
 }));
 
+const send = vi.fn();
+vi.mock('@/lib/upload', () => ({
+    isAbort: (e: unknown) => e instanceof Error && e.name === 'AbortError',
+    send: (...args: unknown[]) => send(...args),
+    upload: vi.fn(),
+}));
+
+const reply = (etag: string | null, status = 200) => ({
+    ok: status < 300,
+    status,
+    header: (name: string) => (name === 'ETag' ? etag : null),
+});
+
 const { newSession, putPart, uploadEvidence } = await import('./upload');
 
 const fields = {
@@ -38,14 +51,12 @@ afterEach(() => {
 describe('multipart upload retry', () => {
     it('reuses the pending item and stored parts after a failed part', async () => {
         post.mockResolvedValueOnce(begun).mockResolvedValue(undefined);
-        const fetchMock = vi
-            .fn()
-            .mockResolvedValueOnce(new Response('', { headers: { ETag: '"a"' } }))
+        send.mockReset()
+            .mockResolvedValueOnce(reply('"a"'))
             .mockRejectedValueOnce(new Error('network'))
             .mockRejectedValueOnce(new Error('network'))
             .mockRejectedValueOnce(new Error('network'))
-            .mockResolvedValueOnce(new Response('', { headers: { ETag: '"b"' } }));
-        vi.stubGlobal('fetch', fetchMock);
+            .mockResolvedValueOnce(reply('"b"'));
         vi.stubGlobal('setTimeout', (fn: () => void) => fn());
         const session = newSession();
         const file = new File(['abcd'], 'f.txt');
@@ -75,7 +86,7 @@ describe('multipart upload retry', () => {
 
         const begins = post.mock.calls.filter(([url]) => String(url).endsWith('/evidence/uploads'));
         expect(begins).toHaveLength(1);
-        expect(fetchMock).toHaveBeenCalledTimes(5);
+        expect(send).toHaveBeenCalledTimes(5);
         expect(post).toHaveBeenLastCalledWith('/api/incidents/INC-0001/evidence/EV-001/complete', {
             parts: [
                 { number: 1, etag: '"a"' },
@@ -87,11 +98,30 @@ describe('multipart upload retry', () => {
 
 describe('putPart', () => {
     it('backs off between attempts', async () => {
-        vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
+        send.mockReset().mockRejectedValue(new Error('down'));
         const waits: number[] = [];
         await expect(
-            putPart('u', new Blob(['x']), async (ms) => void waits.push(ms)),
+            putPart('u', new Blob(['x']), { wait: async (ms) => void waits.push(ms) }),
         ).rejects.toThrow('down');
         expect(waits).toEqual([500, 1000]);
+    });
+
+    it('does not retry a cancelled part', async () => {
+        const error = new Error('cancelled');
+        error.name = 'AbortError';
+        send.mockReset().mockRejectedValue(error);
+        await expect(putPart('u', new Blob(['x']))).rejects.toBe(error);
+        expect(send).toHaveBeenCalledTimes(1);
+    });
+
+    it('reports bytes within the part, never past its size', async () => {
+        send.mockReset().mockImplementation(async (_m, _u, _b, options) => {
+            options.onProgress({ loaded: 2, total: 9 });
+            options.onProgress({ loaded: 9, total: 9 });
+            return reply('"e"');
+        });
+        const seen: number[] = [];
+        await putPart('u', new Blob(['abcd']), { onProgress: (n) => seen.push(n) });
+        expect(seen).toEqual([2, 4]);
     });
 });

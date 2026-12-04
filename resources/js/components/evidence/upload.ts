@@ -1,5 +1,6 @@
 import type { Pap, Tlp } from '@/components/markings/markings';
 import { ApiError, api } from '@/lib/api';
+import { isAbort, send, upload } from '@/lib/upload';
 
 export interface UploadFields {
     title: string;
@@ -43,19 +44,29 @@ export function inlineForm(fields: UploadFields, file: File, sha256?: string): F
 
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function putPart(
-    url: string,
-    body: Blob,
-    wait: (ms: number) => Promise<void> = sleep,
-): Promise<string> {
+export interface PartOptions {
+    wait?: (ms: number) => Promise<void>;
+    /** Bytes of this part sent so far; starts over on a retry. */
+    onProgress?: (loaded: number) => void;
+    signal?: AbortSignal;
+}
+
+export async function putPart(url: string, body: Blob, options: PartOptions = {}): Promise<string> {
+    const { wait = sleep, onProgress, signal } = options;
     let last: unknown;
     for (let attempt = 0; attempt < 3; attempt += 1) {
         if (attempt > 0) {
             await wait(500 * 2 ** (attempt - 1));
+            onProgress?.(0);
         }
         try {
-            const response = await fetch(url, { method: 'PUT', body });
-            const etag = response.headers.get('ETag');
+            const response = await send('PUT', url, body, {
+                ...(signal === undefined ? {} : { signal }),
+                ...(onProgress === undefined
+                    ? {}
+                    : { onProgress: ({ loaded }) => onProgress(Math.min(loaded, body.size)) }),
+            });
+            const etag = response.header('ETag');
             if (response.ok && etag !== null) {
                 return etag;
             }
@@ -65,6 +76,9 @@ export async function putPart(
                     : `Storage answered ${response.status}.`,
             );
         } catch (error) {
+            if (isAbort(error)) {
+                throw error;
+            }
             last = error;
         }
     }
@@ -95,12 +109,21 @@ export async function uploadEvidence(
     markings: Markings,
     onProgress: (sent: number) => void,
     session: UploadSession = newSession(),
+    signal?: AbortSignal,
 ): Promise<App.Data.EvidenceData> {
+    const abortable = signal === undefined ? {} : { signal };
     let evidence: App.Data.EvidenceData;
     if (path === 'inline') {
-        evidence = await api.post<App.Data.EvidenceData>(
+        evidence = await upload<App.Data.EvidenceData>(
+            'POST',
             `${base}/evidence`,
             inlineForm(fields, file, sha256),
+            {
+                ...abortable,
+                // The form's own framing is a few hundred bytes over the file.
+                onProgress: ({ loaded, total }) =>
+                    onProgress(Math.min(file.size, Math.floor((loaded / total) * file.size))),
+            },
         );
         onProgress(file.size);
     } else {
@@ -117,7 +140,14 @@ export async function uploadEvidence(
         for (const part of begun.parts) {
             const [from, to] = partRange(part.number, begun.part_bytes, file.size);
             if (!session.etags.has(part.number)) {
-                session.etags.set(part.number, await putPart(part.url, file.slice(from, to)));
+                const before = sent;
+                session.etags.set(
+                    part.number,
+                    await putPart(part.url, file.slice(from, to), {
+                        ...abortable,
+                        onProgress: (loaded) => onProgress(before + loaded),
+                    }),
+                );
             }
             sent += to - from;
             onProgress(sent);
