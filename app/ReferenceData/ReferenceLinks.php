@@ -16,6 +16,7 @@ use App\Observations\Observations;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
 use App\Timeline\Event;
+use App\Timeline\EventKind;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -119,7 +120,7 @@ final class ReferenceLinks
     private function source(Incident $incident, LinkType $type, string $code): array
     {
         if (str_starts_with($code, 'EVT-')) {
-            $event = Event::query()->where('incident_id', $incident->id)->where('code', $code)->first()
+            $event = Event::query()->where('incident_id', $incident->id)->where('code', $code)->where('kind', '!=', EventKind::IncidentStatus->value)->first()
                 ?? throw ValidationException::withMessages(['source' => ["{$code} is not an Event in this Incident."]]);
             if ($type !== LinkType::Uses) {
                 throw ValidationException::withMessages(['source' => ['An Event can only use an Attack Pattern.']]);

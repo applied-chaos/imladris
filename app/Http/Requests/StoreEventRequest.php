@@ -22,7 +22,7 @@ final class StoreEventRequest extends FormRequest
             'description' => ['required', 'string', 'min:1', 'max:2000'],
             'time' => ['required', new AwareTimestamp],
             'end_time' => ['nullable', new AwareTimestamp],
-            'kind' => ['sometimes', Rule::enum(EventKind::class)],
+            'kind' => ['sometimes', Rule::enum(EventKind::class)->except(EventKind::IncidentStatus)],
             'precision' => ['sometimes', Rule::enum(Precision::class)],
             'original_timestamp' => ['nullable', 'string', 'max:200'],
             'source_zone' => ['sometimes', new SourceZone],

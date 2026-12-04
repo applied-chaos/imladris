@@ -52,6 +52,12 @@ final class Event extends Record
         ];
     }
 
+    /** Recorded by an Incident Status change, not claimed by an analyst: no Evidence needed, not reviewable, not editable. */
+    public function isStatusChange(): bool
+    {
+        return $this->kind === EventKind::IncidentStatus;
+    }
+
     /** @return BelongsTo<Principal, $this> */
     public function author(): BelongsTo
     {

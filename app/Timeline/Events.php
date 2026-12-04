@@ -85,6 +85,7 @@ final class Events
      */
     public function edit(Event $event, int $version, array $columns, ?array $observations, ?array $threatActors, ?array $attackPatterns, Principal $author): Event
     {
+        self::refuseStatusChange($event);
         $incident = Incident::query()->findOrFail($event->incident_id);
 
         return DB::transaction(function () use ($incident, $event, $version, $columns, $observations, $threatActors, $attackPatterns, $author): Event {
@@ -120,6 +121,7 @@ final class Events
      */
     public function delete(Event $event, int $version, Principal $author): void
     {
+        self::refuseStatusChange($event);
         DB::transaction(function () use ($event, $version, $author): void {
             $event->tombstone($version, $author);
 
@@ -144,7 +146,16 @@ final class Events
      */
     public function cite(Incident $incident, Event $event, NewCitation $cite, Principal $author): Citation
     {
+        self::refuseStatusChange($event);
         return $this->citations->add($incident, ClaimType::Event, $event->id, $cite, $author);
+    }
+
+    /** @throws ConflictHttpException */
+    public static function refuseStatusChange(Event $event): void
+    {
+        if ($event->isStatusChange()) {
+            throw new ConflictHttpException("{$event->code} records an Incident Status change and cannot be changed.");
+        }
     }
 
     /**
