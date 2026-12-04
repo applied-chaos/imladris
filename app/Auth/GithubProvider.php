@@ -15,7 +15,6 @@ use RuntimeException;
 /**
  * GitHub OAuth app sign-in. Socialite's driver fixes the github.com URLs and keeps only a verified primary
  * email; this one takes the URLs from config (GitHub Enterprise Server) and keeps whether the email is verified.
- * All HTTP goes through the Http facade, like OidcProvider.
  */
 final class GithubProvider extends AbstractProvider
 {

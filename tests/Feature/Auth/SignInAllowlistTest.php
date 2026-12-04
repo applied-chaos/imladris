@@ -30,16 +30,15 @@ function allowEntry(AllowlistKind $kind, string $value, bool $admin = false, ?st
     ]);
 }
 
-/** Only `$names` count as on the allowlist from the environment. */
-function envAllowlist(string ...$names): void
+function onlyEnvAllowlist(string ...$names): void
 {
     config(['signin.allowlist' => $names, 'signin.admins' => []]);
 }
 
 describe('refusals', function (): void {
     it('refuses a person who is not on the allowlist and creates no Principal', function (): void {
-        FakeIdentityProvider::install('mallory', groups: ['imladris-admins'], allowed: false);
-        envAllowlist('someone.else');
+        FakeIdentityProvider::install('mallory', groups: ['imladris-admins'], allowlisted: false);
+        onlyEnvAllowlist('someone.else');
 
         FakeGithub::signIn('oidc')->assertForbidden()->assertSee('not allowed to sign in');
 
@@ -48,8 +47,8 @@ describe('refusals', function (): void {
     });
 
     it('lets nobody in while the allowlist is empty', function (): void {
-        FakeIdentityProvider::install(groups: ['imladris-admins'], allowed: false);
-        envAllowlist();
+        FakeIdentityProvider::install(groups: ['imladris-admins'], allowlisted: false);
+        onlyEnvAllowlist();
 
         FakeGithub::signIn('oidc')->assertForbidden();
 
@@ -62,7 +61,7 @@ describe('refusals', function (): void {
         FakeGithub::signIn('oidc')->assertRedirect('/');
         $before = Principal::query()->sole()->only(['username', 'display_name', 'is_admin', 'updated_at']);
 
-        envAllowlist();
+        onlyEnvAllowlist();
         $idp->claims = ['sub' => 'sub-1', 'preferred_username' => 'renamed', 'name' => 'Renamed', 'groups' => ['imladris-admins']];
         FakeGithub::signIn('oidc')->assertForbidden();
 
@@ -70,9 +69,9 @@ describe('refusals', function (): void {
     });
 
     it('never matches an email entry with an unverified email', function (string $provider): void {
-        FakeIdentityProvider::install(email: 'eve@example.test', emailVerified: false, allowed: false);
-        FakeGithub::install(email: 'eve@example.test', verified: false, allowed: false);
-        envAllowlist('eve@example.test');
+        FakeIdentityProvider::install(email: 'eve@example.test', emailVerified: false, allowlisted: false);
+        FakeGithub::install(email: 'eve@example.test', verified: false, allowlisted: false);
+        onlyEnvAllowlist('eve@example.test');
 
         FakeGithub::signIn($provider)->assertForbidden();
 
@@ -81,12 +80,12 @@ describe('refusals', function (): void {
 
     it('lets a plain username entry match the primary provider only', function (): void {
         FakeIdentityProvider::install();
-        FakeGithub::install('octo', allowed: false);
-        envAllowlist('octo');
+        FakeGithub::install('octo', allowlisted: false);
+        onlyEnvAllowlist('octo');
 
         FakeGithub::signIn('github')->assertForbidden();
 
-        envAllowlist('github:octo');
+        onlyEnvAllowlist('github:octo');
         FakeGithub::signIn('github')->assertRedirect('/');
     });
 
@@ -169,23 +168,23 @@ describe('linking by verified email', function (): void {
 
 describe('Admin', function (): void {
     it('makes an Admin of a person whose matching entry has the Admin flag', function (): void {
-        FakeIdentityProvider::install(email: 'jo@example.test', allowed: false);
-        envAllowlist();
+        FakeIdentityProvider::install(email: 'jo@example.test', allowlisted: false);
+        onlyEnvAllowlist();
         allowEntry(AllowlistKind::Email, 'jo@example.test', admin: true);
 
         BrowserSession::login()->get('/api/me')->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
     });
 
     it('lets AUTH_ADMINS in as Admins', function (): void {
-        FakeGithub::install('octo', allowed: false);
+        FakeGithub::install('octo', allowlisted: false);
         config(['signin.allowlist' => [], 'signin.admins' => ['github:octo']]);
 
         BrowserSession::login('github')->get('/api/me')->assertJson(['username' => 'octo', 'is_admin' => true]);
     });
 
     it('takes Admin away at the recheck once the flag is cleared', function (): void {
-        FakeGithub::install('octo', allowed: false);
-        envAllowlist();
+        FakeGithub::install('octo', allowlisted: false);
+        onlyEnvAllowlist();
         $entry = allowEntry(AllowlistKind::Username, 'octo', admin: true, provider: 'github');
         $browser = BrowserSession::login('github');
 
@@ -204,8 +203,8 @@ describe('Admin', function (): void {
 
 describe('recheck', function (): void {
     it('ends sessions and revokes tokens at the next recheck once the entry is removed', function (): void {
-        FakeGithub::install('octo', allowed: false);
-        envAllowlist();
+        FakeGithub::install('octo', allowlisted: false);
+        onlyEnvAllowlist();
         $entry = allowEntry(AllowlistKind::Username, 'octo', provider: 'github');
         $browser = BrowserSession::login('github');
         $device = DeviceLogin::start();
@@ -229,7 +228,7 @@ describe('recheck', function (): void {
         DeviceLogin::approve($browser, $device['user_code']);
         $tokens = DeviceLogin::tokens($device['device_code']);
 
-        envAllowlist();
+        onlyEnvAllowlist();
         travel(16)->minutes();
 
         getJson('/api/me', ['Authorization' => 'Bearer '.$tokens['access_token']])->assertUnauthorized();

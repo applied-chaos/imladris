@@ -27,7 +27,7 @@ final class SignInController extends Controller
         return view('auth.login', [
             'providers' => array_map(
                 static fn (string $name): array => ['name' => $name, 'label' => $providers->label($name)],
-                $providers->enabled(),
+                $providers->available(),
             ),
         ]);
     }

@@ -13,8 +13,6 @@ interface SignInProvider
     public function redirect(): RedirectResponse;
 
     /**
-     * The identity behind the current callback request.
-     *
      * @throws InvalidStateException
      * @throws RequestException
      * @throws InvalidIdentity

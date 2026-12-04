@@ -29,13 +29,12 @@ final class FakeGithub
         $this->emails = $email === null ? [] : [['email' => $email, 'primary' => true, 'verified' => $verified]];
     }
 
-    /** Puts `$login` on the allowlist as `github:<login>` unless `$allowed` is false. */
     public static function install(
         string $login = 'octo',
         int $id = 4242,
         ?string $email = null,
         bool $verified = true,
-        bool $allowed = true,
+        bool $allowlisted = true,
     ): self {
         config([
             'signin.providers' => [...array_filter(config()->array('signin.providers', ['oidc']), static fn (mixed $p): bool => is_string($p) && $p !== 'github'), 'github'],
@@ -47,7 +46,7 @@ final class FakeGithub
                 'api_url' => self::API,
             ],
         ]);
-        if ($allowed) {
+        if ($allowlisted) {
             config(['signin.allowlist' => [...config()->array('signin.allowlist', []), 'github:'.$login]]);
         }
 
@@ -63,8 +62,6 @@ final class FakeGithub
     }
 
     /**
-     * Runs the browser side of a sign-in through `$provider` and returns the callback response.
-     *
      * @return TestResponse<Response>
      */
     public static function signIn(string $provider): TestResponse

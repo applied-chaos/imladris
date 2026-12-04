@@ -27,8 +27,6 @@ final class FakeIdentityProvider
     }
 
     /**
-     * Puts `$username` on the allowlist (from the environment) unless `$allowed` is false.
-     *
      * @param  list<string>  $groups
      */
     public static function install(
@@ -37,9 +35,9 @@ final class FakeIdentityProvider
         string $subject = 'sub-1',
         ?string $email = null,
         bool $emailVerified = true,
-        bool $allowed = true,
+        bool $allowlisted = true,
     ): self {
-        if ($allowed) {
+        if ($allowlisted) {
             config(['signin.allowlist' => [...config()->array('signin.allowlist', []), $username]]);
         }
 

@@ -11,8 +11,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Turns a provider's identity into a Principal (ADR 0025): match the identity, else link by verified email,
- * else create. The allowlist is decided before anything is written, so a refusal leaves no trace.
+ * The allowlist is decided before anything is written, so a refusal leaves no trace (ADR 0025).
  */
 final readonly class SignIn
 {
@@ -32,8 +31,6 @@ final readonly class SignIn
     }
 
     /**
-     * Re-evaluates admission and Admin from `$identities` (refreshed, unsaved) and saves them, as the recheck does.
-     *
      * @param  list<Identity>  $identities
      *
      * @throws NotAllowed
@@ -107,7 +104,6 @@ final readonly class SignIn
         return $admission->admin;
     }
 
-    /** Only a verified email links, and only to the one person holding it verified. */
     private function linkTarget(ProviderIdentity $incoming): ?Principal
     {
         $email = $incoming->verifiedEmail();
@@ -128,7 +124,6 @@ final readonly class SignIn
         return is_string($owner) ? Principal::query()->where('kind', PrincipalKind::Human)->find($owner) : null;
     }
 
-    /** A non-primary provider's username yields to one already taken, as `provider:username`. */
     private function newUsername(ProviderIdentity $incoming): string
     {
         if ($incoming->provider === $this->providers->primary()

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
-/** Who a sign-in provider says this person is, as of this sign-in or refresh. */
 final readonly class ProviderIdentity
 {
     public function __construct(

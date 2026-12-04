@@ -11,8 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One sign-in provider's account for a Principal (ADR 0025).
- *
  * @property string $id
  * @property string $principal_id
  * @property string $provider
@@ -55,7 +53,6 @@ final class Identity extends Model
         );
     }
 
-    /** Takes what the provider says now; the refresh token only when it sent one. */
     public function absorb(ProviderIdentity $identity): self
     {
         $this->fill([

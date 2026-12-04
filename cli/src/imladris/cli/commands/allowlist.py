@@ -44,7 +44,6 @@ def _render(data: dict[str, Any]) -> str:
 
 
 def _parse(value: str) -> dict[str, Any]:
-    """Mirror the server's environment parsing: `@` is an email, `provider:name` a username."""
     text = value.strip().lower()
     if "@" in text:
         return {"kind": "email", "value": text}

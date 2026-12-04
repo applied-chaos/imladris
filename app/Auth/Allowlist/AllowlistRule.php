@@ -6,7 +6,6 @@ namespace App\Auth\Allowlist;
 
 use App\Auth\ProviderIdentity;
 
-/** One way in: an email, or a username on one provider (ADR 0025). Values are lower case. */
 final readonly class AllowlistRule
 {
     public function __construct(
@@ -17,7 +16,6 @@ final readonly class AllowlistRule
         public ?AllowlistEntry $entry = null,
     ) {}
 
-    /** An environment entry: `a@b.c` is an email, `github:alice` a username on GitHub, `alice` a username on the primary provider. */
     public static function parse(string $text, bool $isAdmin): ?self
     {
         $text = mb_strtolower(trim($text));

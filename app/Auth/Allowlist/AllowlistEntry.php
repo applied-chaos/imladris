@@ -9,8 +9,6 @@ use App\Records\Record;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An allowlist entry managed by Admins; system-wide, so it has no Incident (ADR 0025).
- *
  * @property AllowlistKind $kind
  * @property string|null $provider
  * @property string $value

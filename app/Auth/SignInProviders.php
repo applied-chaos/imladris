@@ -6,15 +6,12 @@ namespace App\Auth;
 
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/** The providers named in AUTH_PROVIDERS, in order; the first is the primary (ADR 0025). */
 final class SignInProviders
 {
     /**
-     * Enabled and configured providers.
-     *
      * @return list<string>
      */
-    public function enabled(): array
+    public function available(): array
     {
         $names = [];
         foreach (config()->array('signin.providers') as $name) {
@@ -36,7 +33,7 @@ final class SignInProviders
     /** @throws NotFoundHttpException for a provider that is unknown, disabled or not configured */
     public function get(string $name): SignInProvider
     {
-        if (! in_array($name, $this->enabled(), true)) {
+        if (! in_array($name, $this->available(), true)) {
             throw new NotFoundHttpException;
         }
 

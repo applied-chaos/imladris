@@ -61,7 +61,7 @@ final readonly class RecheckGroups
             return RecheckResult::Current;
         }
 
-        $enabled = $this->providers->enabled();
+        $enabled = $this->providers->available();
         $identities = [];
         foreach ($principal->identities()->get() as $identity) {
             // A provider switched off no longer vouches for anyone.
@@ -88,7 +88,6 @@ final readonly class RecheckGroups
         return RecheckResult::Current;
     }
 
-    /** Absorbs what the provider says now into `$identity` (unsaved). */
     private function refreshed(Identity $identity, SignInProvider $provider): RecheckResult
     {
         $stored = $identity->refresh_token;

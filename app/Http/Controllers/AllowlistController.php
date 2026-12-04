@@ -19,7 +19,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Validation\ValidationException;
 
-/** Who may sign in (ADR 0025). Environment entries are listed but cannot be changed here. */
 final class AllowlistController extends Controller
 {
     public function __construct(private readonly Allowlist $allowlist) {}
