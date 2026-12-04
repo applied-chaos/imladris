@@ -18,6 +18,8 @@ use App\Data\ObservationDetailData;
 use App\Data\ProposedMoveData;
 use App\Data\RelationshipData;
 use App\Data\RelationshipRefData;
+use App\Evidence\EvidenceAccess;
+use App\Models\Principal;
 use App\Observations\Merge\FieldComparison;
 use App\Observations\Merge\MergeMove;
 use App\Observations\Merge\MergePreview;
@@ -58,15 +60,15 @@ final class ObservationPresenter
         return $this->observations([$observation])[0];
     }
 
-    public function detail(Observation $observation): ObservationDetailData
+    public function detail(Observation $observation, Principal $viewer): ObservationDetailData
     {
-        $relationships = $this->relationships(array_values(Merge\RelationshipsParticipant::touching($observation)->all()));
+        $relationships = $this->relationships(array_values(Merge\RelationshipsParticipant::touching($observation)->all()), $viewer);
 
         return ObservationDetailData::withLinks(
             $this->observation($observation),
             array_values(array_filter($relationships, static fn (RelationshipData $r): bool => $r->source->code === $observation->code)),
             array_values(array_filter($relationships, static fn (RelationshipData $r): bool => $r->target->code === $observation->code)),
-            $this->citations(ClaimType::Observation, [$observation->id])[$observation->id] ?? [],
+            $this->citations(ClaimType::Observation, [$observation->id], $viewer)[$observation->id] ?? [],
         );
     }
 
@@ -74,10 +76,10 @@ final class ObservationPresenter
      * @param  list<Relationship>  $relationships
      * @return list<RelationshipData>
      */
-    public function relationships(array $relationships): array
+    public function relationships(array $relationships, Principal $viewer): array
     {
         $items = (new Collection($relationships))->load(['author', 'source', 'target']);
-        $citations = $this->citations(ClaimType::Relationship, array_map(static fn (Relationship $r): string => $r->id, $relationships));
+        $citations = $this->citations(ClaimType::Relationship, array_map(static fn (Relationship $r): string => $r->id, $relationships), $viewer);
 
         return array_values($items->map(static fn (Relationship $r): RelationshipData => new RelationshipData(
             $r->code,
@@ -99,25 +101,30 @@ final class ObservationPresenter
     }
 
     /**
-     * Live Citations per claim, oldest first.
+     * Live Citations per claim, oldest first. Restricted Evidence the viewer is not named on shows its code only.
      *
      * @param  list<string>  $claimIds
      * @return array<string, list<CitationData>>
      */
-    public function citations(ClaimType $type, array $claimIds): array
+    public function citations(ClaimType $type, array $claimIds, Principal $viewer): array
     {
+        $citations = Citation::query()->with(['evidence', 'author'])->where('claim_type', $type)->whereIn('claim_id', $claimIds)
+            ->orderBy('created_at')->orderBy('id')->get();
+        $hidden = EvidenceAccess::hiddenFrom($viewer, array_values(array_unique(array_map(static fn (Citation $c): string => $c->evidence_id, $citations->all()))));
+
         $grouped = [];
-        foreach (Citation::query()->with(['evidence', 'author'])->where('claim_type', $type)->whereIn('claim_id', $claimIds)
-            ->orderBy('created_at')->orderBy('id')->get() as $citation) {
-            $grouped[$citation->claim_id][] = CitationData::fromCitation($citation);
+        foreach ($citations as $citation) {
+            $grouped[$citation->claim_id][] = CitationData::fromCitation($citation, in_array($citation->evidence_id, $hidden, true));
         }
 
         return $grouped;
     }
 
-    public function citation(Citation $citation): CitationData
+    public function citation(Citation $citation, Principal $viewer): CitationData
     {
-        return CitationData::fromCitation($citation->loadMissing(['evidence', 'author']));
+        $citation->loadMissing(['evidence', 'author']);
+
+        return CitationData::fromCitation($citation, EvidenceAccess::hiddenFrom($viewer, [$citation->evidence_id]) !== []);
     }
 
     public function preview(Observation $absorbed, Observation $survivor, MergePreview $preview): MergePreviewData
@@ -134,9 +141,9 @@ final class ObservationPresenter
     }
 
     /** @param list<MergeMove> $moves */
-    public function merged(ObservationMerge $merge, Observation $absorbed, Observation $survivor, array $moves): MergeData
+    public function merged(ObservationMerge $merge, Observation $absorbed, Observation $survivor, array $moves, Principal $viewer): MergeData
     {
-        $duplicate = $this->relationships([$merge->duplicateOf])[0];
+        $duplicate = $this->relationships([$merge->duplicateOf], $viewer)[0];
 
         return new MergeData($merge->id, $absorbed->code, $this->observation($survivor), $duplicate, array_map(self::move(...), $moves));
     }

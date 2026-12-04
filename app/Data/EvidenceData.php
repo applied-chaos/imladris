@@ -15,7 +15,11 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class EvidenceData extends Data
 {
-    /** @param list<string> $superseded_by */
+    /**
+     * @param  list<string>  $superseded_by
+     * @param  list<string>  $redacted_copies
+     * @param  list<string>  $named_members  empty unless the item is restricted
+     */
     public function __construct(
         public string $code,
         public string $title,
@@ -35,9 +39,18 @@ final class EvidenceData extends Data
         public array $superseded_by,
         public int $custody_entries,
         public int $version,
+        #[LiteralTypeScriptType('\'full\'')]
+        public string $view,
+        public ?string $redacted_from,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $redacted_copies,
+        public bool $restricted,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $named_members,
     ) {}
 
-    public static function fromEvidence(Evidence $evidence): self
+    /** @param list<string> $namedMembers */
+    public static function fromEvidence(Evidence $evidence, array $namedMembers = []): self
     {
         return new self(
             $evidence->code,
@@ -57,6 +70,11 @@ final class EvidenceData extends Data
             array_values($evidence->supersededBy->map(static fn (Evidence $newer): string => $newer->code)->sort()->all()),
             $evidence->custody()->count(),
             $evidence->version,
+            'full',
+            $evidence->redactedFrom?->code,
+            array_values($evidence->redactedCopies->map(static fn (Evidence $copy): string => $copy->code)->sort()->all()),
+            $namedMembers !== [],
+            $namedMembers,
         );
     }
 }

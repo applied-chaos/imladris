@@ -74,9 +74,10 @@ final class ObservationController extends Controller
     #[Response(200, 'The Observation with its Relationships and Citations', type: 'ObservationDetailData')]
     public function show(Request $request, string $code, string $observation): ObservationDetailData
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Viewer);
 
-        return $this->presenter->detail($this->observations->find($access->incident, $observation, tombstones: true));
+        return $this->presenter->detail($this->observations->find($access->incident, $observation, tombstones: true), $principal);
     }
 
     /**
@@ -108,10 +109,11 @@ final class ObservationController extends Controller
     #[Response(200, 'A page of history', type: 'ObservationHistoryData')]
     public function history(Request $request, string $code, string $observation, History $history): ObservationHistoryData
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Viewer);
         $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:200'], 'cursor' => ['sometimes', 'integer', 'min:1']]);
         $item = $this->observations->find($access->incident, $observation, tombstones: true);
 
-        return $history->for($item, $request->integer('limit', 50), $request->has('cursor') ? $request->integer('cursor') : null);
+        return $history->for($item, $principal, $request->integer('limit', 50), $request->has('cursor') ? $request->integer('cursor') : null);
     }
 }

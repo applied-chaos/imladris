@@ -34,7 +34,7 @@ final class ObservationCitationController extends Controller
         $item = $this->observations->find($access->incident, $observation);
         $citation = $this->citations->add($access->incident, ClaimType::Observation, $item->id, $request->citation(), $principal);
 
-        return response()->json($this->presenter->citation($citation), 201);
+        return response()->json($this->presenter->citation($citation, $principal), 201);
     }
 
     /**
@@ -57,7 +57,7 @@ final class ObservationCitationController extends Controller
             $current = $stale->current;
             assert($current instanceof Citation);
 
-            return response()->json(new StaleCitation($stale->getMessage(), $this->presenter->citation($current)), 409);
+            return response()->json(new StaleCitation($stale->getMessage(), $this->presenter->citation($current, $principal)), 409);
         }
 
         return response()->noContent();

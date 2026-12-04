@@ -62,6 +62,9 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/uploads', [EvidenceUploadController::class, 'begin'])->name('api.evidence.uploads.begin');
             Route::post('/{evidence}/complete', [EvidenceUploadController::class, 'complete'])->name('api.evidence.uploads.complete');
             Route::get('/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
+            Route::put('/{evidence}/restriction', [EvidenceController::class, 'restrict'])->name('api.evidence.restrict');
+            Route::delete('/{evidence}/restriction', [EvidenceController::class, 'lift'])->name('api.evidence.lift');
+            Route::post('/{evidence}/redactions', [EvidenceController::class, 'redact'])->name('api.evidence.redact');
             Route::get('/{evidence}/custody', [EvidenceController::class, 'custody'])->name('api.evidence.custody');
             Route::post('/{evidence}/custody', [EvidenceController::class, 'recordCustody'])->name('api.evidence.custody.record');
             Route::get('/{evidence}/content', [EvidenceController::class, 'content'])->name('api.evidence.content');

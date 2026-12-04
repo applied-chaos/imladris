@@ -21,6 +21,12 @@ final class CustodyEntryData extends Data
         public bool $hash_verified,
     ) {}
 
+    /** Only the action, time and hash flag: who acted and what the entry says could name content. */
+    public function withoutDetail(): self
+    {
+        return new self($this->number, $this->occurred_at, $this->action, '', '', $this->hash_verified);
+    }
+
     public static function fromEntry(CustodyEntry $entry, int $number): self
     {
         $by = $entry->by;

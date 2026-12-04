@@ -50,6 +50,7 @@ locator: string,
 excerpt: string,
 cited_by: string,
 cited_at: string,
+restricted: boolean,
 version: number,
 };
 export type CustodyEntryData = {
@@ -78,6 +79,11 @@ supersedes: string | null,
 superseded_by: string[],
 custody_entries: number,
 version: number,
+view: 'full',
+redacted_from: string | null,
+redacted_copies: string[],
+restricted: boolean,
+named_members: string[],
 };
 export type HealthChecks = {
 database: App.Health.CheckStatus,
@@ -330,6 +336,21 @@ code: string,
 kind: App.Observations.Kind,
 name: string,
 };
+export type RestrictedEvidenceData = {
+view: 'restricted',
+code: string,
+sha256: string,
+size_bytes: number,
+collected_at: string,
+collected_by: string,
+supersedes: string | null,
+superseded_by: string[],
+redacted_from: string | null,
+redacted_copies: string[],
+custody_entries: number,
+leads: string[],
+named_members: string[],
+};
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
@@ -379,7 +400,7 @@ checked_at: string | null,
 };
 }
 namespace Evidence {
-export type CustodyAction = 'collected' | 'accessed' | 'transferred' | 'exported' | 'verified';
+export type CustodyAction = 'collected' | 'accessed' | 'transferred' | 'exported' | 'verified' | 'restriction_changed' | 'redaction_created';
 export type EvidenceStatus = 'pending' | 'registered' | 'failed';
 export type EvidenceType = 'file' | 'log_extract' | 'command_output' | 'screenshot' | 'written_observation';
 export type UploadPart = {

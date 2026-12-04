@@ -31,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $collected_at
  * @property string $collected_by
  * @property string|null $supersedes_id
+ * @property string|null $redacted_from_id
  * @property-read Principal $collector
  * @property-read Collection<int, Evidence> $supersededBy
  */
@@ -80,6 +81,18 @@ final class Evidence extends Record
     public function supersededBy(): HasMany
     {
         return $this->hasMany(self::class, 'supersedes_id');
+    }
+
+    /** @return BelongsTo<self, $this> */
+    public function redactedFrom(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'redacted_from_id');
+    }
+
+    /** @return HasMany<self, $this> */
+    public function redactedCopies(): HasMany
+    {
+        return $this->hasMany(self::class, 'redacted_from_id');
     }
 
     /** @return HasMany<CustodyEntry, $this> */

@@ -21,20 +21,23 @@ final class CitationData extends Data
         public string $excerpt,
         public string $cited_by,
         public string $cited_at,
+        public bool $restricted,
         public int $version,
     ) {}
 
-    public static function fromCitation(Citation $citation): self
+    /** @param bool $restricted Restricted Evidence the viewer is not named on: its title, locator and excerpt are blank */
+    public static function fromCitation(Citation $citation, bool $restricted): self
     {
         return new self(
             $citation->id,
             $citation->evidence->code,
-            $citation->evidence->title,
+            $restricted ? '' : $citation->evidence->title,
             $citation->stance,
-            $citation->locator,
-            $citation->excerpt,
+            $restricted ? '' : $citation->locator,
+            $restricted ? '' : $citation->excerpt,
             $citation->author->username,
             (string) $citation->created_at?->toIso8601String(),
+            $restricted,
             $citation->version,
         );
     }

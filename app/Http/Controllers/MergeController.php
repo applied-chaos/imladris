@@ -58,7 +58,7 @@ final class MergeController extends Controller
 
         $merge = $this->merger->merge($access->incident, $absorbed, $survivor, $request->resolutions(), $request->citations(), $principal);
 
-        return response()->json($this->presenter->merged($merge, $absorbed, $survivor->refresh(), $moves), 201);
+        return response()->json($this->presenter->merged($merge, $absorbed, $survivor->refresh(), $moves, $principal), 201);
     }
 
     /**

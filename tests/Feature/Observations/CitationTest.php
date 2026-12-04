@@ -61,3 +61,22 @@ it('lets Analysts and Agents cite, not Viewers or outsiders', function (): void 
     $s->outsider->post($url, ['evidence' => 'EV-001'])->assertNotFound();
     $s->agent->post($url, ['evidence' => 'EV-001'])->assertCreated()->assertJsonPath('cited_by', 'agent:triage-bot');
 });
+
+it('shows only the code of Restricted Evidence to members not named on it, in the Citation and its history', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'fs-01']);
+    ObservationScene::evidence();
+    $s->analyst->post("/api/incidents/INC-0001/observations/{$host}/citations", ['evidence' => 'EV-001', 'locator' => 'line 9', 'excerpt' => 'secret quote'])->assertCreated();
+    $s->lead->put('/api/incidents/INC-0001/evidence/EV-001/restriction', ['named_members' => ['lead']])->assertOk();
+
+    $s->viewer->get("/api/incidents/INC-0001/observations/{$host}")->assertOk()
+        ->assertJsonPath('citations.0.evidence', 'EV-001')->assertJsonPath('citations.0.restricted', true)
+        ->assertJsonPath('citations.0.evidence_title', '')->assertJsonPath('citations.0.locator', '')->assertJsonPath('citations.0.excerpt', '');
+    $s->lead->get("/api/incidents/INC-0001/observations/{$host}")
+        ->assertJsonPath('citations.0.restricted', false)->assertJsonPath('citations.0.excerpt', 'secret quote');
+
+    $quoted = static fn (array $entries): bool => str_contains(json_encode($entries, JSON_THROW_ON_ERROR), 'secret quote');
+    expect($quoted(Json::rows($s->viewer->get("/api/incidents/INC-0001/observations/{$host}/history"), 'entries')))->toBeFalse()
+        ->and($quoted(Json::rows($s->lead->get("/api/incidents/INC-0001/observations/{$host}/history"), 'entries')))->toBeTrue()
+        ->and(str_contains($s->viewer->get('/api/incidents/INC-0001/audit')->getContent() ?: '', 'secret quote'))->toBeFalse();
+});

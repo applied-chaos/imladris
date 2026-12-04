@@ -7,6 +7,8 @@ namespace App\Observations;
 use App\Data\HistoryChangeData;
 use App\Data\HistoryEntryData;
 use App\Data\ObservationHistoryData;
+use App\Evidence\EvidenceAccess;
+use App\Models\Principal;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -33,7 +35,7 @@ final class History
         'moved', 'merged_into_id',
     ];
 
-    public function for(Observation $observation, int $limit, ?int $cursor): ObservationHistoryData
+    public function for(Observation $observation, Principal $viewer, int $limit, ?int $cursor): ObservationHistoryData
     {
         $scope = $this->touching($observation);
         $total = (clone $scope)->count();
@@ -43,10 +45,11 @@ final class History
             ->get(['audit_log.*', 'principals.username as author_name'])->all();
         $shown = array_slice($rows, 0, $limit);
         $names = $this->names($shown);
+        $hidden = $this->hiddenEvidence($shown, $viewer);
 
         return new ObservationHistoryData(
             $total,
-            array_map(fn (stdClass $row): HistoryEntryData => $this->entry($row, $names), $shown),
+            array_map(fn (stdClass $row): HistoryEntryData => $this->entry($row, $names, $hidden), $shown),
             count($rows) > $limit && $shown !== [] ? self::int(end($shown)->sequence) : null,
         );
     }
@@ -103,12 +106,39 @@ final class History
         return $names;
     }
 
-    /** @param array<string, string> $names */
-    private function entry(stdClass $row, array $names): HistoryEntryData
+    /**
+     * Restricted Evidence the viewer is not named on: Citations of it keep their Evidence code but lose locator and excerpt.
+     *
+     * @param  list<stdClass>  $rows
+     * @return list<string>
+     */
+    private function hiddenEvidence(array $rows, Principal $viewer): array
+    {
+        $ids = [];
+        foreach ($rows as $row) {
+            if ($row->entity_type === 'citations') {
+                foreach ([self::snapshot($row->before), self::snapshot($row->after)] as $snapshot) {
+                    $ids[] = self::str($snapshot['evidence_id'] ?? null);
+                }
+            }
+        }
+
+        return EvidenceAccess::hiddenFrom($viewer, array_values(array_unique(array_filter($ids))));
+    }
+
+    /**
+     * @param  array<string, string>  $names
+     * @param  list<string>  $hidden
+     */
+    private function entry(stdClass $row, array $names, array $hidden): HistoryEntryData
     {
         $before = self::snapshot($row->before);
         $after = self::snapshot($row->after);
         $type = is_string($row->entity_type) ? $row->entity_type : '';
+        if ($type === 'citations' && in_array(self::str($after['evidence_id'] ?? $before['evidence_id'] ?? null), $hidden, true)) {
+            $before = array_diff_key($before, ['locator' => 0, 'excerpt' => 0]);
+            $after = array_diff_key($after, ['locator' => 0, 'excerpt' => 0]);
+        }
         $code = $after['code'] ?? $before['code'] ?? ($type === 'citations' ? ($names[self::str($after['evidence_id'] ?? $before['evidence_id'] ?? null)] ?? null) : null);
 
         return new HistoryEntryData(

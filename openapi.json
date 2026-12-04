@@ -220,13 +220,20 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "Evidence in descending code order",
+                        "description": "Evidence in descending code order; items the caller is not named on are hash-only",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/EvidenceData"
+                                        "anyOf": [
+                                            {
+                                                "$ref": "#/components/schemas/EvidenceData"
+                                            },
+                                            {
+                                                "$ref": "#/components/schemas/RestrictedEvidenceData"
+                                            }
+                                        ]
                                     }
                                 }
                             }
@@ -303,7 +310,166 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The Evidence",
+                        "description": "The Evidence, or its hash-only stub when the caller is not named on a Restricted item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/EvidenceData"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/RestrictedEvidenceData"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}/restriction": {
+            "put": {
+                "operationId": "evidence.restrict",
+                "summary": "Restrict the content to exactly these named members (Lead only), replacing any earlier list. A Lead who is not\nnamed may add themselves; every change is a `restriction_changed` custody entry all members see, without names",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RestrictEvidenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Evidence as the caller now sees it",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/EvidenceData"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/RestrictedEvidenceData"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "evidence.lift",
+                "summary": "Make the content visible to every member again (Lead only). Recorded in the Chain of Custody",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Evidence as the caller now sees it",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/EvidenceData"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/RestrictedEvidenceData"
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}/redactions": {
+            "post": {
+                "operationId": "evidence.redact",
+                "summary": "Upload a copy with sensitive content removed as a new item linked `redacted_from`. The original is not changed;\nits Chain of Custody gains `redaction_created`. Needs access to the original's content",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RedactEvidenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new Evidence",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -311,6 +477,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2689,6 +2858,15 @@
                         ],
                         "pattern": "^EV-\\d+$"
                     },
+                    "restricted_to": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "size_bytes": {
                         "type": "integer",
                         "minimum": 1
@@ -2751,6 +2929,9 @@
                     "cited_at": {
                         "type": "string"
                     },
+                    "restricted": {
+                        "type": "boolean"
+                    },
                     "version": {
                         "type": "integer"
                     }
@@ -2764,6 +2945,7 @@
                     "excerpt",
                     "cited_by",
                     "cited_at",
+                    "restricted",
                     "version"
                 ],
                 "title": "CitationData"
@@ -2858,7 +3040,9 @@
                     "accessed",
                     "transferred",
                     "exported",
-                    "verified"
+                    "verified",
+                    "restriction_changed",
+                    "redaction_created"
                 ],
                 "title": "CustodyAction"
             },
@@ -2956,6 +3140,30 @@
                     },
                     "version": {
                         "type": "integer"
+                    },
+                    "view": {
+                        "type": "string"
+                    },
+                    "redacted_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "redacted_copies": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "restricted": {
+                        "type": "boolean"
+                    },
+                    "named_members": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
@@ -2975,7 +3183,12 @@
                     "supersedes",
                     "superseded_by",
                     "custody_entries",
-                    "version"
+                    "version",
+                    "view",
+                    "redacted_from",
+                    "redacted_copies",
+                    "restricted",
+                    "named_members"
                 ],
                 "title": "EvidenceData"
             },
@@ -4225,6 +4438,76 @@
                 ],
                 "title": "RecordCustodyRequest"
             },
+            "RedactEvidenceRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/EvidenceType"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "source_system": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "collection_method": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "collected_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "(Z|[+-]\\d{2}:?\\d{2})$"
+                    },
+                    "collected_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "supersedes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^EV-\\d+$"
+                    },
+                    "restricted_to": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream"
+                    }
+                },
+                "required": [
+                    "title",
+                    "type",
+                    "source_system",
+                    "collection_method",
+                    "collected_at",
+                    "file"
+                ],
+                "title": "RedactEvidenceRequest"
+            },
             "RefKind": {
                 "type": "string",
                 "description": "The STIX 2.1 object types held as Reference Data (ADR 0008).\n",
@@ -4682,6 +4965,100 @@
                     "both"
                 ],
                 "title": "Resolution"
+            },
+            "RestrictEvidenceRequest": {
+                "type": "object",
+                "properties": {
+                    "named_members": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "named_members"
+                ],
+                "title": "RestrictEvidenceRequest"
+            },
+            "RestrictedEvidenceData": {
+                "type": "object",
+                "properties": {
+                    "view": {
+                        "type": "string"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "size_bytes": {
+                        "type": "integer"
+                    },
+                    "collected_at": {
+                        "type": "string"
+                    },
+                    "collected_by": {
+                        "type": "string"
+                    },
+                    "supersedes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "superseded_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "redacted_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "redacted_copies": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "custody_entries": {
+                        "type": "integer"
+                    },
+                    "leads": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "named_members": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "view",
+                    "code",
+                    "sha256",
+                    "size_bytes",
+                    "collected_at",
+                    "collected_by",
+                    "supersedes",
+                    "superseded_by",
+                    "redacted_from",
+                    "redacted_copies",
+                    "custody_entries",
+                    "leads",
+                    "named_members"
+                ],
+                "title": "RestrictedEvidenceData"
             },
             "ReviewState": {
                 "type": "string",
@@ -5741,6 +6118,15 @@
                             "null"
                         ],
                         "pattern": "^EV-\\d+$"
+                    },
+                    "restricted_to": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
                     },
                     "file": {
                         "type": "string",
