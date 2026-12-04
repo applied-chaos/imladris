@@ -94,7 +94,15 @@ export const sections: Section[] = [
         icon: 'export',
         group: 'manage',
         path: 'exports',
-        enabled: false,
+        enabled: true,
+    },
+    {
+        id: 'markings',
+        label: 'Markings',
+        icon: 'tag',
+        group: 'manage',
+        path: 'markings',
+        enabled: true,
     },
     {
         id: 'report',

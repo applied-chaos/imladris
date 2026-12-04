@@ -197,6 +197,16 @@ named_members: string[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 };
+export type ExportsPageData = {
+default_ceiling: App.Records.Tlp,
+stix: App.Data.StixExportData[],
+bundles: App.Data.BundleExportData[],
+timeline: App.Data.TimelineExportData[],
+reports: App.Data.ReportExportData[],
+can_bundle: boolean,
+can_name_individuals: boolean,
+closed: boolean,
+};
 export type FindingCitationData = {
 id: string,
 target: string,
@@ -445,11 +455,31 @@ sha256: string,
 size_bytes: number,
 status: string,
 };
+export type MarkingRowData = {
+code: string,
+type: string,
+label: string | null,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+version: number,
+};
 export type MarkingsData = {
 code: string,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 version: number,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type MarkingsPageData = {
+default_tlp: App.Records.Tlp,
+default_pap: App.Records.Pap,
+rows: App.Data.MarkingRowData[],
+inheriting: number,
+can_edit: boolean,
+can_loosen: boolean,
 };
 export type MemberData = {
 username: string,
@@ -1106,6 +1136,11 @@ finished_at: string | null,
 version: number,
 ceiling: App.Records.Tlp,
 omitted_above_ceiling: number | null,
+};
+export type TimelineExportPageData = {
+default_ceiling: App.Records.Tlp,
+exports: App.Data.TimelineExportData[],
+filters: Record<string, any>,
 };
 export type TimelineFilterData = {
 review_state: ("proposed" | "accepted" | "rejected")[],
