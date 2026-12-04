@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\IncidentData;
+use App\Data\StaleIncident;
 use App\Http\Requests\StoreIncidentRequest;
 use App\Http\Requests\UpdateIncidentRequest;
 use App\Incidents\Incident;
@@ -88,7 +89,7 @@ final class IncidentController extends Controller
      * Change an Incident's title, summary or default markings (Lead only). Send the `version` you read.
      */
     #[Response(200, 'The updated Incident', type: 'IncidentData')]
-    #[Response(409, 'Stale version; the body carries the current Incident', type: 'StaleIncident')]
+    #[Response(409, 'Stale version; the body carries the current Incident', type: StaleIncident::class)]
     public function update(UpdateIncidentRequest $request, string $code): IncidentData
     {
         $principal = $this->principal($request);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\StixExportData;
+use App\Http\ExportDownload;
 use App\Http\Requests\ExportStixRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
@@ -73,11 +74,6 @@ final class StixExportController extends Controller
         $item = $this->exports->find($access->incident, $export);
         $content = $this->exports->content($item);
 
-        return response($content, 200, [
-            'Content-Type' => 'application/stix+json;version=2.1',
-            'Content-Disposition' => "attachment; filename=\"{$access->incident->code}-stix.json\"",
-            'X-Export-SHA256' => (string) $item->sha256,
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return ExportDownload::file($content, 'application/stix+json;version=2.1', "{$access->incident->code}-stix.json", $item->sha256);
     }
 }

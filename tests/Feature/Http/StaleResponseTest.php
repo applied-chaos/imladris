@@ -25,6 +25,7 @@ it('answers a stale Event edit and a stale Citation withdrawal with the current 
         ->assertConflict()->assertJsonPath('current.code', $event)->assertJsonStructure(['message', 'current' => ['description']]);
 
     $id = $s->analyst->post(STALE_BASE."/events/{$event}/citations", ['evidence' => 'EV-001'])->assertCreated()->json('id');
+    assert(is_string($id));
     $s->analyst->delete(STALE_BASE."/events/{$event}/citations/{$id}?version=9")
         ->assertConflict()->assertJsonPath('current.id', $id)->assertJsonPath('current.evidence', 'EV-001');
 });
@@ -34,6 +35,7 @@ it('answers a stale Observation Citation withdrawal with the current Citation', 
     ObservationScene::evidence();
     $ip = $s->record('ip_address', ['address' => '203.0.113.9']);
     $id = $s->analyst->post(STALE_BASE."/observations/{$ip}/citations", ['evidence' => 'EV-001'])->assertCreated()->json('id');
+    assert(is_string($id));
 
     $s->analyst->delete(STALE_BASE."/observations/{$ip}/citations/{$id}?version=9")
         ->assertConflict()->assertJsonPath('current.id', $id);
@@ -47,6 +49,7 @@ it('answers a stale Finding edit and Finding Citation withdrawal with the curren
     $s->analyst->patch(STALE_BASE.'/findings/FD-001', ['version' => 9, 'statement' => 'Other'])
         ->assertConflict()->assertJsonPath('current.code', 'FD-001');
     $id = $s->analyst->get(STALE_BASE.'/findings/FD-001')->json('citations.0.id');
+    assert(is_string($id));
     $s->analyst->delete(STALE_BASE."/findings/FD-001/citations/{$id}?version=9")
         ->assertConflict()->assertJsonPath('current.id', $id);
 });

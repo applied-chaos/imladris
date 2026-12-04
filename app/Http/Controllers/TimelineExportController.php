@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\TimelineExportData;
+use App\Http\ExportDownload;
 use App\Http\Requests\ExportTimelineRequest;
 use App\Http\Requests\TimelineExportListRequest;
 use App\Incidents\IncidentAccess;
@@ -73,12 +74,7 @@ final class TimelineExportController extends Controller
         $item = $this->exports->find($access->incident, $export);
         $content = $this->exports->content($item);
 
-        return response($content, 200, [
-            'Content-Type' => $item->format->mediaType(),
-            'Content-Disposition' => "attachment; filename=\"{$access->incident->code}-timeline.{$item->format->extension()}\"",
-            'X-Export-SHA256' => (string) $item->sha256,
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return ExportDownload::file($content, $item->format->mediaType(), "{$access->incident->code}-timeline.{$item->format->extension()}", $item->sha256);
     }
 
     private static function view(TimelineExport $e): TimelineExportData

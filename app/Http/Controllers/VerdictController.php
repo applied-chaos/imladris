@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Citations\Citations;
 use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
+use App\Data\StaleVerdict;
 use App\Data\VerdictData;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\StoreVerdictRequest;
@@ -88,7 +89,7 @@ final class VerdictController extends Controller
      * Withdraw a Verdict recorded in error, with its Citations; it stays in the audit log. Send its `version`.
      */
     #[Response(204, 'Withdrawn')]
-    #[Response(409, 'Stale version; the body carries the current Verdict', type: 'StaleVerdict')]
+    #[Response(409, 'Stale version; the body carries the current Verdict', type: StaleVerdict::class)]
     public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

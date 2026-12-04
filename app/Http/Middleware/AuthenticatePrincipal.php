@@ -38,7 +38,9 @@ final class AuthenticatePrincipal
                 Authenticate::class.':web',
             ];
 
-        /** @var Response */
-        return $this->pipeline->send($request)->through($stack)->then($next);
+        $response = $this->pipeline->send($request)->through($stack)->then($next);
+        assert($response instanceof Response);
+
+        return $response;
     }
 }

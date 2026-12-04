@@ -8,6 +8,8 @@ use App\Citations\Citations;
 use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Data\ReferenceLinkData;
+use App\Data\StaleReferenceLink;
+use App\Findings\Finding;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\ReferenceLinkListRequest;
 use App\Http\Requests\StoreReferenceLinkRequest;
@@ -65,7 +67,7 @@ final class ReferenceLinkController extends Controller
     }
 
     /**
-     * An Incident's links to Reference Data in code order, optionally for one source record or one Reference Data item (REF- code or ATT&CK id).
+     * An Incident's links to Reference Data in code order, optionally for one source record (Observation, Event or Finding) or one Reference Data item (REF- code or ATT&CK id).
      *
      * @return list<ReferenceLinkData>
      */
@@ -77,9 +79,11 @@ final class ReferenceLinkController extends Controller
 
         try {
             $wanted = $request->string('source')->toString();
-            $source = ! $request->has('source') ? null : (str_starts_with($wanted, 'EVT-')
-                ? Event::query()->where('incident_id', $access->incident->id)->where('code', $wanted)->first() ?? throw new NotFoundHttpException("{$wanted} is not an Event in this Incident.")
-                : $this->observations->find($access->incident, $wanted, tombstones: true));
+            $source = ! $request->has('source') ? null : match (true) {
+                str_starts_with($wanted, 'EVT-') => Event::query()->where('incident_id', $access->incident->id)->where('code', $wanted)->first() ?? throw new NotFoundHttpException("{$wanted} is not an Event in this Incident."),
+                str_starts_with($wanted, 'FD-') => Finding::query()->where('incident_id', $access->incident->id)->where('code', $wanted)->first() ?? throw new NotFoundHttpException("{$wanted} is not a Finding in this Incident."),
+                default => $this->observations->find($access->incident, $wanted, tombstones: true),
+            };
         } catch (NotFoundHttpException $missing) {
             throw ValidationException::withMessages(['source' => [$missing->getMessage()]]);
         }
@@ -101,7 +105,7 @@ final class ReferenceLinkController extends Controller
      * Remove a link recorded in error, with its Citations; it stays in the audit log. Send its `version`.
      */
     #[Response(204, 'Withdrawn')]
-    #[Response(409, 'Stale version; the body carries the current link', type: 'StaleReferenceLink')]
+    #[Response(409, 'Stale version; the body carries the current link', type: StaleReferenceLink::class)]
     public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

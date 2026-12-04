@@ -9,6 +9,7 @@ use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Data\RelationshipData;
 use App\Data\RelationshipTypeData;
+use App\Data\StaleRelationship;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\RelationshipListRequest;
 use App\Http\Requests\StoreRelationshipRequest;
@@ -116,7 +117,7 @@ final class RelationshipController extends Controller
      * Remove a Relationship recorded in error, with its Citations; it stays in the audit log. Send its `version`.
      */
     #[Response(204, 'Withdrawn')]
-    #[Response(409, 'Stale version, or a duplicate-of recorded by a Merge; a stale body carries the current Relationship', type: 'StaleRelationship')]
+    #[Response(409, 'Stale version, or a duplicate-of recorded by a Merge; a stale body carries the current Relationship', type: StaleRelationship::class)]
     public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

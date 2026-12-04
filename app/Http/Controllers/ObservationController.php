@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\ObservationData;
 use App\Data\ObservationDetailData;
 use App\Data\ObservationHistoryData;
+use App\Data\StaleObservation;
 use App\Http\Requests\ObservationHistoryRequest;
 use App\Http\Requests\ObservationListRequest;
 use App\Http\Requests\StoreObservationRequest;
@@ -79,7 +80,7 @@ final class ObservationController extends Controller
      * Change an Observation's attributes; send the `version` you read. Earlier values stay in the history. A merged Observation cannot be edited.
      */
     #[Response(200, 'The updated Observation', type: 'ObservationData')]
-    #[Response(409, 'Stale version, a key already recorded or a merged Observation; a stale body carries the current Observation', type: 'StaleObservation')]
+    #[Response(409, 'Stale version, a key already recorded or a merged Observation; a stale body carries the current Observation', type: StaleObservation::class)]
     public function update(UpdateObservationRequest $request, string $code, string $observation): ObservationData
     {
         $principal = $this->principal($request);

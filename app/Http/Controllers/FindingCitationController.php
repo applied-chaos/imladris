@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Data\StaleFindingCitation;
 use App\Findings\FindingPresenter;
 use App\Findings\Findings;
 use App\Http\Requests\CiteFindingRequest;
@@ -35,7 +36,7 @@ final class FindingCitationController extends Controller
      * Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`.
      */
     #[Response(204, 'Withdrawn')]
-    #[Response(409, 'Stale version; the body carries the current Citation', type: 'StaleFindingCitation')]
+    #[Response(409, 'Stale version; the body carries the current Citation', type: StaleFindingCitation::class)]
     public function destroy(VersionRequest $request, string $code, string $finding, string $citation): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\MemberData;
+use App\Data\StaleMember;
 use App\Http\Requests\AddMemberRequest;
 use App\Http\Requests\UpdateMemberRequest;
 use App\Http\Requests\VersionRequest;
@@ -60,7 +61,7 @@ final class MemberController extends Controller
      * @return list<MemberData>
      */
     #[Response(200, 'The members after the change', type: 'list<MemberData>')]
-    #[Response(409, 'Stale version, or the last Lead; a stale body carries the current member', type: 'StaleMember')]
+    #[Response(409, 'Stale version, or the last Lead; a stale body carries the current member', type: StaleMember::class)]
     public function update(UpdateMemberRequest $request, string $code, string $username): array
     {
         $principal = $this->principal($request);
@@ -84,7 +85,7 @@ final class MemberController extends Controller
      * Remove a member (Lead only); the membership is kept as a tombstone. Send `?version=` of the member.
      */
     #[Response(204, 'Removed')]
-    #[Response(409, 'Stale version, or the last Lead; a stale body carries the current member', type: 'StaleMember')]
+    #[Response(409, 'Stale version, or the last Lead; a stale body carries the current member', type: StaleMember::class)]
     public function destroy(VersionRequest $request, string $code, string $username): JsonResponse
     {
         $principal = $this->principal($request);

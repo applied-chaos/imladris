@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\FindingDetailData;
 use App\Data\FindingListData;
+use App\Data\StaleFinding;
 use App\Findings\Finding;
 use App\Findings\FindingPresenter;
 use App\Findings\Findings;
@@ -65,7 +66,7 @@ final class FindingController extends Controller
      * Change the statement, narrative or Confidence; send the `version` you read. `confidence: null` clears it.
      */
     #[Response(200, 'The updated Finding with its support', type: 'FindingDetailData')]
-    #[Response(409, 'Stale version; the body carries the current Finding', type: 'StaleFinding')]
+    #[Response(409, 'Stale version; the body carries the current Finding', type: StaleFinding::class)]
     public function update(UpdateFindingRequest $request, string $code, string $finding): FindingDetailData
     {
         $principal = $this->principal($request);
@@ -81,7 +82,7 @@ final class FindingController extends Controller
      * Remove a Finding recorded in error; it and its Citations stay in the history. Send `?version=`. Refused while another Finding cites it.
      */
     #[Response(204, 'Removed')]
-    #[Response(409, 'Stale version (body carries the current Finding) or cited by another Finding', type: 'StaleFinding')]
+    #[Response(409, 'Stale version (body carries the current Finding) or cited by another Finding', type: StaleFinding::class)]
     public function destroy(VersionRequest $request, string $code, string $finding): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

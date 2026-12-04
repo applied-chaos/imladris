@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\SettingsData;
+use App\Data\StaleSettings;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Records\Pap;
 use App\Records\Tlp;
@@ -30,7 +31,7 @@ final class SettingsController extends Controller
      * Change system settings (Admin only). Send the `version` you read.
      */
     #[Response(200, 'The updated settings', type: 'SettingsData')]
-    #[Response(409, 'Stale version; the body carries the current settings', type: 'StaleSettings')]
+    #[Response(409, 'Stale version; the body carries the current settings', type: StaleSettings::class)]
     public function update(UpdateSettingsRequest $request): SettingsData
     {
         $principal = $this->principal($request);

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\ReportData;
 use App\Data\ReportSummaryData;
+use App\Data\StaleReport;
 use App\Http\Requests\ApproveReportRequest;
 use App\Http\Requests\GenerateReportRequest;
 use App\Incidents\IncidentAccess;
@@ -59,7 +60,7 @@ final class ReportController extends Controller
      * Approve the Report (Lead, a person). Approving an approved Report changes nothing. Only an approved Report can be exported.
      */
     #[Response(200, 'The approved Report', type: 'ReportData')]
-    #[Response(409, 'Stale version; the body carries the current Report', type: 'StaleReport')]
+    #[Response(409, 'Stale version; the body carries the current Report', type: StaleReport::class)]
     public function approve(ApproveReportRequest $request, string $code, string $report): JsonResponse
     {
         $principal = $this->principal($request);

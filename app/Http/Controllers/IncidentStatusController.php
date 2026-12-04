@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Data\StaleIncident;
 use App\Http\Requests\ChangeStatusRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
@@ -23,7 +24,7 @@ final class IncidentStatusController extends Controller
      * Move the Incident to another status (Lead, a person). Each change is recorded as an Event on the Timeline. `closed` makes the Incident read-only and starts its Retention Period (`retention_years` 1, 2, 3 or 5, else the system default); a Lead reopens it by moving it to any other status, which ends the period. Send the `version` you read.
      */
     #[Response(200, 'The updated Incident', type: 'IncidentData')]
-    #[Response(409, 'Stale version; the body carries the current Incident', type: 'StaleIncident')]
+    #[Response(409, 'Stale version; the body carries the current Incident', type: StaleIncident::class)]
     public function update(ChangeStatusRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);

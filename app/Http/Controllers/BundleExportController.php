@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Bundles\BundleExport;
 use App\Bundles\BundleExports;
 use App\Data\BundleExportData;
+use App\Http\ExportDownload;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use Dedoc\Scramble\Attributes\Response;
@@ -66,11 +67,6 @@ final class BundleExportController extends Controller
         $item = $this->exports->find($access->incident, $export);
         $content = $this->exports->content($item);
 
-        return response($content, 200, [
-            'Content-Type' => 'application/json',
-            'Content-Disposition' => "attachment; filename=\"{$access->incident->code}-bundle.json\"",
-            'X-Export-SHA256' => (string) $item->sha256,
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return ExportDownload::file($content, 'application/json', "{$access->incident->code}-bundle.json", $item->sha256);
     }
 }

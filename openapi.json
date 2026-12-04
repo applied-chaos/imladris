@@ -131,6 +131,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current token",
                         "content": {
@@ -140,9 +143,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -576,6 +576,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Clock Skew",
                         "content": {
@@ -585,12 +591,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
@@ -725,6 +725,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Event",
                         "content": {
@@ -734,12 +740,6 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -797,19 +797,19 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/events/{event}/citations": {
+        "/incidents/{code}/events/{claim}/citations": {
             "post": {
                 "operationId": "events.citations.store",
-                "summary": "Cite registered Evidence for an Event. Pending or failed Evidence is refused",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
                 "tags": [
                     "EventCitation"
                 ],
@@ -823,7 +823,7 @@
                         }
                     },
                     {
-                        "name": "event",
+                        "name": "claim",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -852,16 +852,13 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/events/{event}/citations/{citation}": {
+        "/incidents/{code}/events/{claim}/citations/{citation}": {
             "delete": {
                 "operationId": "events.citations.destroy",
                 "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
@@ -878,7 +875,7 @@
                         }
                     },
                     {
-                        "name": "event",
+                        "name": "claim",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -915,7 +912,7 @@
                         }
                     },
                     "409": {
-                        "description": "Stale version; the body carries the current Citation",
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -924,11 +921,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -1467,11 +1464,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -1831,6 +1828,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Finding",
                         "content": {
@@ -1840,12 +1843,6 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -1903,11 +1900,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2039,6 +2036,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Citation",
                         "content": {
@@ -2048,12 +2051,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
@@ -2149,11 +2146,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2439,11 +2436,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2520,15 +2517,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "confirm": {
-                                        "type": "string"
-                                    }
-                                },
-                                "required": [
-                                    "confirm"
-                                ]
+                                "$ref": "#/components/schemas/ConfirmImportRequest"
                             }
                         }
                     }
@@ -2582,11 +2571,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2843,6 +2832,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Incident",
                         "content": {
@@ -2852,9 +2844,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2897,6 +2886,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Incident",
                         "content": {
@@ -2906,9 +2898,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -2959,16 +2948,6 @@
                             }
                         }
                     },
-                    "409": {
-                        "description": "Stale version; the body carries the current markings",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/StaleMarkings"
-                                }
-                            }
-                        }
-                    },
                     "403": {
                         "description": "Loosening a marking needs a Lead",
                         "content": {
@@ -2993,6 +2972,16 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current markings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleMarkings"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -3125,6 +3114,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version, or the last Lead; a stale body carries the current member",
                         "content": {
@@ -3134,9 +3126,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -3184,6 +3173,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version, or the last Lead; a stale body carries the current member",
                         "content": {
@@ -3193,9 +3185,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -3245,11 +3234,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -3699,19 +3688,19 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/observations/{observation}/citations": {
+        "/incidents/{code}/observations/{claim}/citations": {
             "post": {
                 "operationId": "observations.citations.store",
-                "summary": "Cite registered Evidence for the Observation itself, for example the Evidence behind an Exposure. Pending or failed Evidence is refused",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
                 "tags": [
                     "ObservationCitation"
                 ],
@@ -3725,7 +3714,7 @@
                         }
                     },
                     {
-                        "name": "observation",
+                        "name": "claim",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -3754,16 +3743,13 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/observations/{observation}/citations/{citation}": {
+        "/incidents/{code}/observations/{claim}/citations/{citation}": {
             "delete": {
                 "operationId": "observations.citations.destroy",
                 "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
@@ -3780,7 +3766,7 @@
                         }
                     },
                     {
-                        "name": "observation",
+                        "name": "claim",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -3817,7 +3803,7 @@
                         }
                     },
                     "409": {
-                        "description": "Stale version; the body carries the current Citation",
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3826,11 +3812,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -4085,18 +4071,7 @@
                     "content": {
                         "multipart/form-data": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "file": {
-                                        "type": "string",
-                                        "format": "binary",
-                                        "contentMediaType": "application/octet-stream",
-                                        "description": "Maximum file size: 204800 kilobytes."
-                                    }
-                                },
-                                "required": [
-                                    "file"
-                                ]
+                                "$ref": "#/components/schemas/ReferenceImportUploadRequest"
                             }
                         }
                     }
@@ -4154,7 +4129,7 @@
         "/incidents/{code}/reference-links": {
             "get": {
                 "operationId": "reference-links.index",
-                "summary": "An Incident's links to Reference Data in code order, optionally for one source record or one Reference Data item (REF- code or ATT&CK id)",
+                "summary": "An Incident's links to Reference Data in code order, optionally for one source record (Observation, Event or Finding) or one Reference Data item (REF- code or ATT&CK id)",
                 "tags": [
                     "ReferenceLink"
                 ],
@@ -4198,11 +4173,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -4313,6 +4288,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current link",
                         "content": {
@@ -4322,12 +4303,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
@@ -4447,11 +4422,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -4625,16 +4600,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "type": "object",
-                                "properties": {
-                                    "reason": {
-                                        "type": "string",
-                                        "maxLength": 2000
-                                    }
-                                },
-                                "required": [
-                                    "reason"
-                                ]
+                                "$ref": "#/components/schemas/RejectProposalRequest"
                             }
                         }
                     }
@@ -4650,6 +4616,9 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Already reviewed",
                         "content": {
@@ -4659,9 +4628,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -4739,11 +4705,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -4885,11 +4851,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -5009,11 +4975,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -5180,6 +5146,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Report",
                         "content": {
@@ -5189,12 +5161,6 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -5546,6 +5512,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current period",
                         "content": {
@@ -5555,12 +5527,6 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -6125,22 +6091,22 @@
                     }
                 },
                 "responses": {
-                    "409": {
-                        "description": "Stale version (body carries the current filter) or the name is taken",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/StaleSavedFilter"
-                                }
-                            }
-                        }
-                    },
                     "200": {
                         "description": "The saved filter",
                         "content": {
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/SavedFilterData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version (body carries the current filter) or the name is taken",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleSavedFilter"
                                 }
                             }
                         }
@@ -6197,6 +6163,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current filter",
                         "content": {
@@ -6206,12 +6178,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
@@ -6308,16 +6274,6 @@
                             }
                         }
                     },
-                    "409": {
-                        "description": "Stale version; the body carries the current settings",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/StaleSettings"
-                                }
-                            }
-                        }
-                    },
                     "403": {
                         "description": "Access denied",
                         "content": {
@@ -6339,6 +6295,16 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current settings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleSettings"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -7094,11 +7060,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -7188,6 +7154,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version; the body carries the current Verdict",
                         "content": {
@@ -7197,12 +7169,6 @@
                                 }
                             }
                         }
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
@@ -7322,11 +7288,11 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -8146,6 +8112,21 @@
                     "high"
                 ],
                 "title": "Confidence"
+            },
+            "ConfirmImportRequest": {
+                "type": "object",
+                "properties": {
+                    "confirm": {
+                        "type": "string",
+                        "enum": [
+                            ""
+                        ]
+                    }
+                },
+                "required": [
+                    "confirm"
+                ],
+                "title": "ConfirmImportRequest"
             },
             "CountData": {
                 "type": "object",
@@ -11498,6 +11479,21 @@
                 ],
                 "title": "ReferenceImportData"
             },
+            "ReferenceImportUploadRequest": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Maximum file size: 204800 kilobytes."
+                    }
+                },
+                "required": [
+                    "file"
+                ],
+                "title": "ReferenceImportUploadRequest"
+            },
             "ReferenceItemData": {
                 "type": "object",
                 "properties": {
@@ -11738,6 +11734,19 @@
                     "label"
                 ],
                 "title": "RefutationData"
+            },
+            "RejectProposalRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "RejectProposalRequest"
             },
             "RelateReferenceRequest": {
                 "type": "object",

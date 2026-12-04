@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\ProposalData;
+use App\Data\StaleProposal;
 use App\Http\Requests\ProposalListRequest;
 use App\Http\Requests\ProposeReferenceRequest;
 use App\Http\Requests\RejectProposalRequest;
@@ -74,7 +75,7 @@ final class ReferenceProposalController extends Controller
      * Apply the proposed change to Reference Data (Lead or Admin).
      */
     #[Response(200, 'The accepted proposal', type: 'ProposalData')]
-    #[Response(409, 'Already reviewed, or the change clashes with the current data', type: 'StaleProposal')]
+    #[Response(409, 'Already reviewed, or the change clashes with the current data', type: StaleProposal::class)]
     public function accept(Request $request, string $id): JsonResponse
     {
         $principal = $this->principal($request);
@@ -87,7 +88,7 @@ final class ReferenceProposalController extends Controller
      * Reject the proposed change with a reason (Lead or Admin).
      */
     #[Response(200, 'The rejected proposal', type: 'ProposalData')]
-    #[Response(409, 'Already reviewed', type: 'StaleProposal')]
+    #[Response(409, 'Already reviewed', type: StaleProposal::class)]
     public function reject(RejectProposalRequest $request, string $id): JsonResponse
     {
         $principal = $this->principal($request);

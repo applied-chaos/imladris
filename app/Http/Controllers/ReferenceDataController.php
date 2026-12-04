@@ -9,6 +9,7 @@ use App\Data\ReferenceDetailData;
 use App\Data\ReferenceItemData;
 use App\Data\ReferenceListData;
 use App\Data\ReferenceSyncData;
+use App\Data\StaleReference;
 use App\Http\Requests\ReferenceListRequest;
 use App\Http\Requests\RelateReferenceRequest;
 use App\Http\Requests\StoreReferenceRequest;
@@ -93,7 +94,7 @@ final class ReferenceDataController extends Controller
      * Change an item's name, description or attributes (Lead or Admin). Attributes given replace the stored keys; send the `version` you read.
      */
     #[Response(200, 'The updated item', type: 'ReferenceItemData')]
-    #[Response(409, 'Stale version; the body carries the current item', type: 'StaleReference')]
+    #[Response(409, 'Stale version; the body carries the current item', type: StaleReference::class)]
     public function update(UpdateReferenceRequest $request, string $ref): ReferenceItemData
     {
         $principal = $this->principal($request);

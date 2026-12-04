@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\SavedFilterData;
+use App\Data\StaleSavedFilter;
 use App\Http\Requests\SavedFilterRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
@@ -48,7 +49,7 @@ final class SavedFilterController extends Controller
      * Replace a saved filter's name, filters and columns; send the `version` you read.
      */
     #[Response(200, 'The saved filter', type: 'SavedFilterData')]
-    #[Response(409, 'Stale version (body carries the current filter) or the name is taken', type: 'StaleSavedFilter')]
+    #[Response(409, 'Stale version (body carries the current filter) or the name is taken', type: StaleSavedFilter::class)]
     public function update(SavedFilterRequest $request, string $code, string $filter): SavedFilterData
     {
         $principal = $this->principal($request);
@@ -62,7 +63,7 @@ final class SavedFilterController extends Controller
      * Delete a saved filter; it stays in the history. Send `?version=`.
      */
     #[Response(204, 'Deleted')]
-    #[Response(409, 'Stale version; the body carries the current filter', type: 'StaleSavedFilter')]
+    #[Response(409, 'Stale version; the body carries the current filter', type: StaleSavedFilter::class)]
     public function destroy(VersionRequest $request, string $code, string $filter): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

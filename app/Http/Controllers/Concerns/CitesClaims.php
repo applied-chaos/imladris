@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Concerns;
 
 use App\Citations\Citation;
+use App\Data\StaleCitation;
 use App\Http\Requests\CiteRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
@@ -35,7 +36,7 @@ trait CitesClaims
      * Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`.
      */
     #[Response(204, 'Withdrawn')]
-    #[Response(409, 'Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation', type: 'StaleCitation')]
+    #[Response(409, 'Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation', type: StaleCitation::class)]
     public function uncite(VersionRequest $request, string $code, string $claim, string $citation): \Illuminate\Http\Response|JsonResponse
     {
         $principal = $this->principal($request);

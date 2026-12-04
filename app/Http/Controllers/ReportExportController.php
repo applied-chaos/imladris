@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\ReportExportData;
+use App\Http\ExportDownload;
 use App\Http\Requests\ExportReportRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
@@ -71,11 +72,6 @@ final class ReportExportController extends Controller
         $item = $this->exports->find($this->reports->find($access->incident, $report), $export);
         $content = $this->exports->content($item);
 
-        return response($content, 200, [
-            'Content-Type' => $item->format->mediaType(),
-            'Content-Disposition' => "attachment; filename=\"{$access->incident->code}-{$item->report->code}.{$item->format->extension()}\"",
-            'X-Export-SHA256' => (string) $item->sha256,
-            'X-Content-Type-Options' => 'nosniff',
-        ]);
+        return ExportDownload::file($content, $item->format->mediaType(), "{$access->incident->code}-{$item->report->code}.{$item->format->extension()}", $item->sha256);
     }
 }

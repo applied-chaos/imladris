@@ -83,3 +83,12 @@ it('keeps links to people who can write and members who can read', function (): 
     $s->viewer->get(LINKS)->assertOk()->assertJsonCount(1);
     $s->outsider->get(LINKS)->assertNotFound();
 });
+
+it('filters links by an Event or Finding source as well as an Observation', function (): void {
+    [$s] = actorScene();
+    $s->analyst->post('/api/incidents/INC-0001/findings', ['statement' => 'Phishing in', 'citations' => [['target' => 'EV-001']]])->assertCreated();
+    $s->analyst->post(LINKS, ['type' => 'uses', 'source' => 'FD-001', 'reference' => 'T1566'])->assertCreated();
+
+    expect(Json::column($s->get('reference-links?source=FD-001'), 'code'))->toBe(['LK-001']);
+    $s->get('reference-links?source=FD-009')->assertUnprocessable()->assertJsonValidationErrors('source');
+});

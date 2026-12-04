@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\PurgePreviewData;
 use App\Data\PurgeRequestedData;
 use App\Data\RetentionOverviewData;
+use App\Data\StaleRetention;
 use App\Data\TombstoneData;
 use App\Http\Requests\ChangeRetentionRequest;
 use App\Http\Requests\DefaultRetentionRequest;
@@ -64,7 +65,7 @@ final class RetentionController extends Controller
      * Change one closed Incident's Retention Period (Admin). Send the period's `version` from the overview; the expiry is recalculated from the closing date.
      */
     #[Response(200, 'The retention overview', type: 'RetentionOverviewData')]
-    #[Response(409, 'Stale version; the body carries the current period', type: 'StaleRetention')]
+    #[Response(409, 'Stale version; the body carries the current period', type: StaleRetention::class)]
     public function change(ChangeRetentionRequest $request, string $code): RetentionOverviewData
     {
         $admin = $this->admin($request);

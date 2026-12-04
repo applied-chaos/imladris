@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\EventDetailData;
+use App\Data\StaleEvent;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
 use App\Http\Requests\VersionRequest;
@@ -50,7 +51,7 @@ final class EventController extends Controller
      * Change an Event; send the `version` you read. A list of links (`observations`, `threat_actors`) replaces that list; `end_time: null` makes it a point in time.
      */
     #[Response(200, 'The updated Event', type: 'EventDetailData')]
-    #[Response(409, 'Stale version; the body carries the current Event', type: 'StaleEvent')]
+    #[Response(409, 'Stale version; the body carries the current Event', type: StaleEvent::class)]
     public function update(UpdateEventRequest $request, string $code, string $event): EventDetailData
     {
         $principal = $this->principal($request);
@@ -66,7 +67,7 @@ final class EventController extends Controller
      * Remove an Event recorded in error; it, its links and its Citations stay in the history. Send `?version=`. Refused while a Finding cites it.
      */
     #[Response(204, 'Removed')]
-    #[Response(409, 'Stale version (body carries the current Event) or cited by a Finding', type: 'StaleEvent')]
+    #[Response(409, 'Stale version (body carries the current Event) or cited by a Finding', type: StaleEvent::class)]
     public function destroy(VersionRequest $request, string $code, string $event): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

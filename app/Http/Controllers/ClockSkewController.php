@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\SkewData;
+use App\Data\StaleClockSkew;
 use App\Http\Requests\ClockSkewRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
@@ -60,7 +61,7 @@ final class ClockSkewController extends Controller
      * Remove the Host's Clock Skew; it stays in the history. Send `?version=`.
      */
     #[Response(204, 'Removed')]
-    #[Response(409, 'Stale version; the body carries the current Clock Skew', type: 'StaleClockSkew')]
+    #[Response(409, 'Stale version; the body carries the current Clock Skew', type: StaleClockSkew::class)]
     public function destroy(VersionRequest $request, string $code, string $host): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);

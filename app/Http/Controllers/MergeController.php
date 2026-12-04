@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\MergePreviewData;
 use App\Data\MergeRecordData;
+use App\Data\StaleObservation;
 use App\Http\Requests\MergeObservationRequest;
 use App\Http\Requests\MergePreviewRequest;
 use App\Incidents\Incident;
@@ -48,7 +49,7 @@ final class MergeController extends Controller
      * Merge this Observation into another. Send `version` of this Observation and `into_version` of the survivor, as read in the preview: record `duplicate-of` with Citations, move its Relationships, Citations and dependants to the survivor and leave a tombstone. Reversible. People only: an Agent cannot conclude that two records are one.
      */
     #[Response(201, 'The Merge', type: 'MergeData')]
-    #[Response(409, 'Stale version of this Observation (`version`) or the survivor (`into_version`), or one already merged; a stale body carries the current Observation', type: 'StaleObservation')]
+    #[Response(409, 'Stale version of this Observation (`version`) or the survivor (`into_version`), or one already merged; a stale body carries the current Observation', type: StaleObservation::class)]
     public function store(MergeObservationRequest $request, string $code, string $observation): JsonResponse
     {
         $principal = $this->principal($request);

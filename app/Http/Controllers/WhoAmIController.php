@@ -17,9 +17,6 @@ final class WhoAmIController extends Controller
     #[Response(200, 'The authenticated principal', type: 'PrincipalData')]
     public function __invoke(Request $request): PrincipalData
     {
-        /** @var Principal $principal */
-        $principal = $request->user();
-
-        return PrincipalData::fromPrincipal($principal);
+        return PrincipalData::fromPrincipal($this->principal($request));
     }
 }

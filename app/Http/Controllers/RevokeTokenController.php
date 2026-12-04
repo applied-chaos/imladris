@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Agents\AgentTokens;
-use App\Models\Principal;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +20,7 @@ final class RevokeTokenController extends Controller
     #[Response(204, 'The token and its refresh token are revoked')]
     public function __invoke(Request $request): \Illuminate\Http\Response
     {
-        /** @var Principal $principal */
-        $principal = $request->user();
+        $principal = $this->principal($request);
         $tokenId = $principal->currentTokenId();
 
         if ($tokenId !== null) {

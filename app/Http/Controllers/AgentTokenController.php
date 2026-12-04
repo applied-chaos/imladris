@@ -8,6 +8,7 @@ use App\Agents\AgentToken;
 use App\Agents\AgentTokens;
 use App\Data\AgentTokenData;
 use App\Data\AgentTokenIssued;
+use App\Data\StaleAgentToken;
 use App\Http\Requests\IssueAgentTokenRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
@@ -60,7 +61,7 @@ final class AgentTokenController extends Controller
      * Revoke a token (Analyst or Lead). Send `?version=` of the token; revoking a revoked token succeeds.
      */
     #[Response(204, 'Revoked')]
-    #[Response(409, 'Stale version; the body carries the current token', type: 'StaleAgentToken')]
+    #[Response(409, 'Stale version; the body carries the current token', type: StaleAgentToken::class)]
     public function destroy(VersionRequest $request, string $code, string $id): JsonResponse
     {
         $principal = $this->principal($request);
