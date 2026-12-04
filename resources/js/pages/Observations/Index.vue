@@ -114,7 +114,7 @@ const other = computed(() =>
         <template #head>
             <tr>
                 <th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th>
-                <th scope="col">Markings</th><th scope="col" class="num">Events</th><th scope="col" class="num">Updated (UTC)</th>
+                <th scope="col" class="hide-narrow">Markings</th><th scope="col" class="num">Events</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
         <tr v-if="list.rows.length === 0">
@@ -131,7 +131,7 @@ const other = computed(() =>
             </td>
             <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
             <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
-            <td>
+            <td class="hide-narrow">
                 <RecordMarkings :tlp="row.observation.tlp" :pap="row.observation.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" />
             </td>
             <td class="num">{{ row.events }}</td>

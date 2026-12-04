@@ -107,8 +107,8 @@ async function clear(): Promise<void> {
         <Dialog :open="open" :title="`${skew ? 'Replace' : 'Set'} Clock Skew on ${host}`" @close="open = false">
             <form @submit.prevent="save">
                 <div class="dialog-body stack">
-                    <Field label="Offset in seconds" hint="Seconds to add to this Host's recorded times, for example 94 or -3600." :error="errors.offset_seconds?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="form.seconds" class="input" type="number" step="1" min="-604800" max="604800" required :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
-                    <Field label="Evidence code" hint="The Evidence that shows the offset, for example EV-031." :error="errors['citations.0.evidence']?.[0] ?? errors.citations?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="form.evidence" class="input" required pattern="EV-\d+" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                    <Field label="Offset in seconds" hint="Seconds to add to this Host's recorded times, for example 94 or -3600." :error="errors.offset_seconds?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="form.seconds" class="input input--num" type="number" step="1" min="-604800" max="604800" required :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                    <Field label="Evidence code" hint="The Evidence that shows the offset, for example EV-031." :error="errors['citations.0.evidence']?.[0] ?? errors.citations?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="form.evidence" class="input input--code" required pattern="EV-\d+" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
                     <Field label="Locator" optional v-slot="{ id }"><input :id="id" v-model="form.locator" class="input" /></Field>
                     <Field label="Note" optional :error="errors.note?.[0]" v-slot="{ id }"><textarea :id="id" v-model="form.note" class="textarea" maxlength="1000"></textarea></Field>
                 </div>

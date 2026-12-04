@@ -23,7 +23,7 @@ import { parseRole, roleLabel } from '@/lib/roles';
 import { useAuth, useIncident } from '@/lib/shared';
 import { isAbort, useUnloadGuard } from '@/lib/upload';
 
-defineOptions({ layout: [IncidentLayout, { narrow: true }] });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ page: App.Data.EvidenceNewPageData }>();
 
@@ -193,7 +193,8 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
 </script>
 
 <template>
-    <PageHeader title="Add Evidence" :crumbs="[{ label: code, href: incidentPath(code) }, { label: 'Evidence', href: incidentPath(code, 'evidence') }, { label: 'Add Evidence' }]">
+    <div class="measure">
+    <PageHeader title="Add Evidence" :crumbs="[{ label: 'Evidence', href: incidentPath(code, 'evidence') }, { label: 'Add Evidence' }]">
         <template #meta><span>Evidence cannot be edited once saved. To correct it, add new Evidence that supersedes it.</span></template>
     </PageHeader>
 
@@ -255,7 +256,7 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
                     <select :id="id" v-model="form.collected_by" class="select"><option v-for="name in people" :key="name">{{ name }}</option></select>
                 </Field>
                 <Field v-slot="{ id, describedBy, invalid }" label="Collected at (UTC)" :error="err('collected_at') ?? (collectedIso === null ? 'Use the form 2026-12-03 07:30' : undefined)">
-                    <input :id="id" v-model="form.collected_at" class="input" required :aria-describedby="describedBy" :aria-invalid="invalid" />
+                    <input :id="id" v-model="form.collected_at" class="input input--time" required :aria-describedby="describedBy" :aria-invalid="invalid" />
                 </Field>
                 <Field v-slot="{ id, describedBy, invalid }" class="full" label="Source" hint="Where it was taken from and how, so a reader can repeat it." :error="err('source_system')">
                     <input :id="id" v-model="form.source_system" class="input" required maxlength="500" :aria-describedby="describedBy" :aria-invalid="invalid" />
@@ -304,19 +305,20 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
                     <span v-else class="hint">Uploader and collector are always named.</span>
                 </div>
                 <Field v-slot="{ id, describedBy, invalid }" label="Supersedes" optional hint="The older item stays on record and is marked superseded. You need content access to it." :error="err('supersedes')">
-                    <input :id="id" v-model="form.supersedes" class="input mono" placeholder="EV-025" pattern="EV-\d+" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                    <input :id="id" v-model="form.supersedes" class="input input--code mono" placeholder="EV-025" pattern="EV-\d+" :aria-describedby="describedBy" :aria-invalid="invalid" />
                 </Field>
             </div>
         </Panel>
 
-        <div class="row justify-end">
-            <Btn :href="incidentPath(code, 'evidence')">Cancel</Btn>
-            <Btn variant="primary" type="submit" :disabled="!ready">{{ uploading ? 'Uploading' : 'Start upload' }}</Btn>
-        </div>
-        <p class="small muted text-right">
+        <div class="row">
+        <p id="start-hint" class="small muted grow" aria-live="polite">
             {{ uploading && stage ? `${stageLabel[stage]}${stage === 'uploading' ? `, ${percent(sent)}%` : ''}` : file === null ? 'Choose a file to begin.' : hash === null ? 'Start upload unlocks when the SHA-256 is complete.' : 'Ready to upload.' }}
         </p>
+            <Btn :href="incidentPath(code, 'evidence')">Cancel</Btn>
+            <Btn variant="primary" type="submit" aria-describedby="start-hint" :disabled="!ready">{{ uploading ? 'Uploading' : 'Start upload' }}</Btn>
+        </div>
     </form>
+    </div>
 </template>
 
 <style scoped>

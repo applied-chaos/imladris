@@ -76,7 +76,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
 </script>
 
 <template>
-    <PageHeader title="Evidence" :crumbs="[{ label: code, href: incidentPath(code) }, { label: 'Evidence' }]">
+    <PageHeader title="Evidence">
         <template #meta><span>{{ items.length }} items in {{ code }}</span><span>Immutable once registered</span></template>
         <template v-if="page.can_add" #actions><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>
     </PageHeader>

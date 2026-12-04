@@ -6,6 +6,7 @@ import MarkingsDialog from '@/components/markings/MarkingsDialog.vue';
 import { rank } from '@/components/markings/markings';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import Alert from '@/components/ui/Alert.vue';
+import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -15,7 +16,6 @@ import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 
@@ -47,7 +47,7 @@ function saved(): void {
 </script>
 
 <template>
-    <PageHeader :crumbs="[{ label: code, href: incidentPath(code) }, { label: 'Markings' }]" title="Markings">
+    <PageHeader title="Markings">
         <template #meta>
             <span>Every marked record of {{ code }}, inherited markings included</span>
             <span>{{ plural(markings.inheriting, 'record') }} {{ markings.inheriting === 1 ? 'follows' : 'follow' }} the default</span>
@@ -56,8 +56,40 @@ function saved(): void {
 
     <LiveBanner />
 
-    <div class="grid-2 top">
-        <Panel title="How markings are decided">
+    <div class="stack top">
+        <Alert tone="info" icon="ceiling">
+            <p>
+                <b>Export effect.</b>
+                With the default ceiling (TLP:{{ markings.default_tlp }}),
+                <template v-if="aboveDefault.length > 0">{{ aboveDefault.map((row) => row.code).join(', ') }} {{ aboveDefault.length === 1 ? 'is' : 'are' }} stricter and left out of Reports and Timeline exports. Raise the ceiling to include {{ aboveDefault.length === 1 ? 'it' : 'them' }}.</template>
+                <template v-else>no record listed is stricter, so none is left out of Reports and Timeline exports.</template>
+            </p>
+        </Alert>
+        <DataTable v-if="markings.rows.length > 0" :caption="`Markings of every record of ${code}`">
+            <template #head>
+                <tr>
+                    <th scope="col">Code</th>
+                    <th scope="col">Record</th>
+                    <th scope="col">Markings</th>
+                    <th v-if="markings.can_edit" scope="col"><span class="sr">Actions</span></th>
+                </tr>
+            </template>
+            <tr v-for="row in markings.rows" :key="row.code">
+                <td><Code :code="row.code" :incident="code" /></td>
+                <td class="wrap">
+                    <Badge square>{{ row.type_label }}</Badge> {{ row.label ?? 'Restricted' }}
+                    <span class="sub">{{ overrideNote(row) }}</span>
+                </td>
+                <td><RecordMarkings :tlp="row.tlp" :pap="row.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" /></td>
+                <td v-if="markings.can_edit" class="num"><Btn size="sm" @click="editing = row">Change<span class="sr"> markings of {{ row.code }}</span></Btn></td>
+            </tr>
+        </DataTable>
+        <EmptyState v-else title="No marked record yet" icon="tag">Records appear here once the Incident has Observations, Evidence or claims. An Analyst can make a single record stricter from its page.</EmptyState>
+    </div>
+
+    <details class="how-details">
+        <summary>How markings are decided</summary>
+        <Panel>
             <div class="stack">
                 <p class="small">Each record has a TLP and a PAP. A record with no override of its own shows the Incident default, drawn with an outline. An override is drawn solid.</p>
                 <dl class="dl how">
@@ -76,37 +108,7 @@ function saved(): void {
                 </ul>
             </div>
         </Panel>
-        <div class="stack">
-            <Alert tone="info" icon="ceiling">
-                <p>
-                    <b>Export effect.</b>
-                    With the default ceiling (TLP:{{ markings.default_tlp }}),
-                    <template v-if="aboveDefault.length > 0">{{ aboveDefault.map((row) => row.code).join(', ') }} {{ aboveDefault.length === 1 ? 'is' : 'are' }} stricter and left out of Reports and Timeline exports. Raise the ceiling to include {{ aboveDefault.length === 1 ? 'it' : 'them' }}.</template>
-                    <template v-else>no record listed is stricter, so none is left out of Reports and Timeline exports.</template>
-                </p>
-            </Alert>
-            <DataTable v-if="markings.rows.length > 0" :caption="`Markings of every record of ${code}`">
-                <template #head>
-                    <tr>
-                        <th scope="col">Code</th>
-                        <th scope="col">Record</th>
-                        <th scope="col">Markings</th>
-                        <th v-if="markings.can_edit" scope="col"><span class="sr">Actions</span></th>
-                    </tr>
-                </template>
-                <tr v-for="row in markings.rows" :key="row.code">
-                    <td><Code :code="row.code" :incident="code" /></td>
-                    <td class="wrap">
-                        {{ row.label ?? 'Restricted' }}, {{ row.type_label }}
-                        <span class="sub">{{ overrideNote(row) }}</span>
-                    </td>
-                    <td><RecordMarkings :tlp="row.tlp" :pap="row.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" /></td>
-                    <td v-if="markings.can_edit" class="num"><Btn size="sm" @click="editing = row">Change<span class="sr"> markings of {{ row.code }}</span></Btn></td>
-                </tr>
-            </DataTable>
-            <EmptyState v-else title="No marked record yet" icon="tag">Records appear here once the Incident has Observations, Evidence or claims. An Analyst can make a single record stricter from its page.</EmptyState>
-        </div>
-    </div>
+    </details>
 
     <MarkingsDialog v-if="editing" :open="true" :incident="code" :record="editing" :label="editing.label ?? undefined" :may-loosen="markings.can_loosen" @close="editing = null" @saved="saved" @stale="router.reload({ only: ['markings'] })" />
 </template>
@@ -114,16 +116,20 @@ function saved(): void {
 <style scoped>
 .top {
     margin-bottom: 24px;
-    align-items: start;
+}
+.how-details > summary {
+    cursor: pointer;
+    margin-bottom: 12px;
+    font-weight: 500;
 }
 .how {
     grid-template-columns: 120px minmax(0, 1fr);
 }
 .rules {
     margin: 0;
-    padding-left: 18px;
+    padding-left: 20px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
 }
 </style>

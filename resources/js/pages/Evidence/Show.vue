@@ -224,7 +224,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
 
 <template>
     <div>
-        <PageHeader :crumbs="[{ label: code, href: incidentPath(code) }, { label: 'Evidence', href: incidentPath(code, 'evidence') }, { label: evidenceCode }]" :code="evidenceCode" :title="full ? full.title : 'Restricted Evidence'">
+        <PageHeader :crumbs="[{ label: 'Evidence', href: incidentPath(code, 'evidence') }, { label: evidenceCode }]" :code="evidenceCode" :title="full ? full.title : 'Restricted Evidence'">
             <template #meta>
                 <template v-if="full">
                     <StateBadge :table="states.evidenceStatus" :state="full.status" />

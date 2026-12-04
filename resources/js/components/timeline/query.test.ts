@@ -42,11 +42,14 @@ describe('filterQuery', () => {
 });
 
 describe('time helpers', () => {
-    it('round trips datetime-local values as UTC', () => {
+    it('reads and writes UTC instants as typed', () => {
         expect(fromInputTime('2026-11-27T08:30')).toBe('2026-11-27T08:30:00Z');
         expect(fromInputTime('2026-11-27T08:30:05')).toBe('2026-11-27T08:30:05Z');
         expect(fromInputTime('')).toBeNull();
-        expect(toInputTime('2026-11-27T08:30:00Z')).toBe('2026-11-27T08:30');
+        expect(fromInputTime(' 2026-11-27 08:30 ')).toBe('2026-11-27T08:30:00Z');
+        expect(fromInputTime('2026-11-27T08:30:05Z')).toBe('2026-11-27T08:30:05Z');
+        expect(fromInputTime('yesterday')).toBe('yesterday');
+        expect(toInputTime('2026-11-27T08:30:00Z')).toBe('2026-11-27T08:30:00Z');
         expect(toInputTime(null)).toBe('');
     });
 

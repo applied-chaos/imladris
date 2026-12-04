@@ -25,7 +25,8 @@ const code = computed(() => incident.value.code);
 const list = computed(() => incidentPath(code.value, 'observations'));
 
 const root = ref(props.observations.some((item) => item.code === props.root) ? props.root : (props.observations[0]?.code ?? ''));
-const depth = ref(2);
+// Depth 3 is the most the API draws; a small Incident shows nearly everything without the user asking.
+const depth = ref(props.observations.length < 25 ? 3 : 2);
 const includeProposed = ref(true);
 const showVerdicts = ref(true);
 const layoutName = ref<LayoutName>('layered');
@@ -238,7 +239,7 @@ const filteredRoots = computed(() => {
         <div>
             <PageHeader title="Graph">
                 <template #meta>
-                    <span>{{ visibleNodes.length }} of {{ graph?.total_observations ?? 0 }} Observations in view</span><span class="sep"></span>
+                    <span>Showing {{ visibleNodes.length }} of {{ plural(graph?.total_observations ?? 0, 'Observation') }}</span><span class="sep"></span>
                     <span>{{ plural(visibleEdges.length, 'Relationship') }}</span>
                     <template v-if="proposedEdges > 0"><span class="sep"></span><span>{{ proposedEdges }} Proposed</span></template>
                     <span class="sep"></span><span>Read-only, layout not saved</span>
@@ -253,7 +254,7 @@ const filteredRoots = computed(() => {
                 <div class="toolbar">
                     <label class="row small gap-6">
                         <span class="muted">Root</span>
-                        <input v-model="rootQuery" class="input sel-90" type="search" placeholder="Find" aria-label="Find a root Observation" />
+                        <input v-model="rootQuery" class="input find" type="search" placeholder="Find" aria-label="Find a root Observation" />
                         <select v-model="root" class="select sel-200" aria-label="Root Observation">
                             <option v-for="item in filteredRoots" :key="item.code" :value="item.code">{{ item.code }} {{ item.name }}</option>
                         </select>
@@ -343,12 +344,15 @@ const filteredRoots = computed(() => {
                         <p v-else class="muted pad-24">{{ loading ? 'Loading the graph.' : 'No graph loaded.' }}</p>
                     </div>
                     <div class="panel-foot btn--flat">
+                        <details class="legend-fold">
+                        <summary class="small muted">Legend</summary>
                         <div class="legend">
                             <span><i class="swatch"></i>Solid line: accepted Relationship, with its type on the line</span>
                             <span><i class="swatch swatch--p"></i>Dashed line with a Proposed label: not counted until a person accepts it</span>
                             <span><i class="swatch swatch--s"></i>Heavy purple line and node outline: selected</span>
                             <span><Icon name="v-malicious" size="sm" class="text-bad" />Malicious: the Observation has a Verdict</span>
                         </div>
+                        </details>
                     </div>
                 </section>
             </template>
@@ -426,6 +430,9 @@ const filteredRoots = computed(() => {
 .gc .tt { font: 500 10px var(--font); fill: var(--text-2); }
 .gc .n:focus-visible { outline: none; }
 .gc .n:focus-visible rect { stroke: var(--focus); stroke-width: 3; }
+.find { width: 160px; height: 30px; }
+.legend-fold > summary { cursor: pointer; }
+.legend-fold[open] > summary { margin-bottom: 8px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: var(--t-xs); color: var(--text-2); }
 .legend span { display: inline-flex; align-items: center; gap: 8px; }
 .swatch { width: 28px; height: 0; border-top: 2px solid var(--text-3); }

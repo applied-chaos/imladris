@@ -2,7 +2,7 @@
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue';
 import Btn from './Btn.vue';
 
-const props = defineProps<{ open: boolean; title: string; wide?: boolean }>();
+const props = defineProps<{ open: boolean; title: string; wide?: boolean; size?: 'sm' | 'md' | 'lg' }>();
 const emit = defineEmits<{ close: [] }>();
 const titleId = useId();
 const root = ref<HTMLElement | null>(null);
@@ -57,7 +57,7 @@ onBeforeUnmount(() => returnTo?.focus());
 <template>
     <Teleport to="body">
         <div v-if="open" class="scrim">
-            <div ref="root" class="dialog" :class="{ 'dialog--wide': wide }" role="dialog" aria-modal="true" :aria-labelledby="titleId" @keydown="onKey">
+            <div ref="root" class="dialog" :class="`dialog--${size ?? (wide ? 'lg' : 'md')}`" role="dialog" aria-modal="true" :aria-labelledby="titleId" @keydown="onKey">
                 <div class="dialog-head">
                     <h2 :id="titleId">{{ title }}</h2>
                     <Btn variant="ghost" size="sm" icon="x" icon-only aria-label="Close" @click="emit('close')" />

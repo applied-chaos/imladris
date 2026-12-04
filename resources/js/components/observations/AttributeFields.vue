@@ -56,7 +56,7 @@ const has = (name: string, option: string): boolean => {
                         <option v-for="choice in refs(spec)" :key="choice.code" :value="choice.code">{{ choice.code }} {{ choice.name }}</option>
                     </select>
                     <textarea v-else-if="spec.type === 'textarea'" :id="id" class="textarea" rows="3" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLTextAreaElement).value)"></textarea>
-                    <input v-else :id="id" class="input" :class="{ 'is-invalid': invalid, mono: spec.type === 'instant' }" :type="spec.type === 'number' ? 'number' : 'text'" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLInputElement).value)" />
+                    <input v-else :id="id" class="input" :class="{ 'is-invalid': invalid, mono: spec.type === 'instant', 'input--time': spec.type === 'instant', 'input--num': spec.type === 'number' }" :type="spec.type === 'number' ? 'number' : 'text'" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLInputElement).value)" />
                 </Field>
             </div>
         </template>

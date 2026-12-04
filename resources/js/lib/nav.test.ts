@@ -35,4 +35,9 @@ describe('pathFor', () => {
         expect(pathFor('INC-0001', 'HO-014')).toBe('/incidents/INC-0001/observations/HO-014');
         expect(pathFor('INC-0001', 'agent:x')).toBe('/incidents/INC-0001');
     });
+
+    it('never points an Event or Clock Skew at a page that does not exist', () => {
+        expect(pathFor('INC-0001', 'EVT-001')).toBe('/incidents/INC-0001/timeline?text=EVT-001');
+        expect(pathFor('INC-0001', 'CS-001')).toBe('/incidents/INC-0001');
+    });
 });

@@ -105,7 +105,7 @@ function created(code: string): void {
     <DataTable :caption="`Findings in ${incident.code}, newest first`">
         <template #head>
             <tr>
-                <th scope="col">Code</th><th scope="col">Statement</th><th scope="col">Support</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num">Updated (UTC)</th>
+                <th scope="col">Code</th><th scope="col">Statement</th><th scope="col">Support</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col" class="hide-narrow">Author</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
         <tr v-for="f in rows" :key="f.code">
@@ -114,7 +114,7 @@ function created(code: string): void {
             <td><StateBadge :table="states.supportState" :state="findingSupportKey(f)" /></td>
             <td><ConfidenceBar :value="f.confidence" /></td>
             <td><StateBadge :table="states.reviewState" :state="f.review_state" /></td>
-            <td><Author :username="f.created_by" /></td>
+            <td class="hide-narrow"><Author :username="f.created_by" /></td>
             <td class="num"><Time :at="f.updated_at" /></td>
         </tr>
         <tr v-if="rows.length === 0">

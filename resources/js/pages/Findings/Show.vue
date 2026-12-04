@@ -189,6 +189,8 @@ function cited(): void {
                     <dt>Version</dt><dd class="mono">{{ f.version }}</dd>
                 </dl>
             </Panel>
+            <component :is="f.citations.length === 0 ? 'details' : 'div'" class="aside-fold">
+            <summary v-if="f.citations.length === 0">Support chain and how Support works</summary>
             <Panel title="Support chain">
                 <template #head><StateBadge :table="states.supportState" :state="supportKey" /></template>
                 <SupportTree :node="f.support.tree" :refuted-by="refuting" :label="`Support chain of ${f.code}`" />
@@ -197,6 +199,7 @@ function cited(): void {
             <Panel v-if="f.state === 'unsupported'" title="How Support works">
                 <p class="small">Every supporting chain must end in Evidence. A proposed link is not counted, a rejected link or a cycle breaks the chain, and a missing Evidence citation leaves it open. Refuting Citations are listed apart.</p>
             </Panel>
+            </component>
         </aside>
     </div>
 
@@ -207,3 +210,9 @@ function cited(): void {
         <div class="dialog-foot"><Btn @click="removing = false">Keep it</Btn><Btn variant="danger" @click="remove">Remove {{ f.code }}</Btn></div>
     </Dialog>
 </template>
+
+<style scoped>
+.aside-fold > * + * { margin-top: 16px; }
+.aside-fold > summary { cursor: pointer; font-weight: 500; }
+.aside-fold > summary + * { margin-top: 12px; }
+</style>

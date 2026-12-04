@@ -104,13 +104,19 @@ export function queryString(query: Query): string {
     return text === '' ? '' : `?${text}`;
 }
 
-/** `2026-11-27T00:00:00Z` to the value of a `datetime-local` input, and back (the input has no zone, we mean UTC; with `step=1` it carries seconds). */
+/** Instants are typed as UTC text (`2026-11-27T00:00:00Z`) everywhere; a native datetime control would follow the browser locale. */
 export function toInputTime(iso: string | null): string {
-    return iso === null ? '' : iso.slice(0, 16);
+    return iso ?? '';
 }
 
+/** Normalises `2026-11-27 08:30` or `2026-11-27T08:30:05` to a full instant; anything else goes to the server as typed, which names the problem. */
 export function fromInputTime(value: string): string | null {
-    return value === '' ? null : `${value.length === 16 ? `${value}:00` : value}Z`;
+    const text = value.trim();
+    if (text === '') {
+        return null;
+    }
+    const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?Z?$/.exec(text);
+    return match === null ? text : `${match[1]}T${match[2]}${match[3] ?? ':00'}Z`;
 }
 
 export function parseCodes(text: string): string[] {

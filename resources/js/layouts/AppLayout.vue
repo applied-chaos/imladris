@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import TopSearch from '@/components/search/TopSearch.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
 import { incidentPath } from '@/lib/codes';
@@ -34,8 +34,23 @@ function focusSearch(event: KeyboardEvent): void {
         document.querySelector<HTMLInputElement>('.top-search input')?.focus();
     }
 }
+// Only navigations dim the page; background reloads and polling keep state and must not flicker.
+const busy = ref(false);
+const removers = [
+    router.on('start', (event) => {
+        busy.value = event.detail.visit.preserveState !== true;
+    }),
+    router.on('finish', () => {
+        busy.value = false;
+    }),
+];
 onMounted(() => document.addEventListener('keydown', focusSearch));
-onBeforeUnmount(() => document.removeEventListener('keydown', focusSearch));
+onBeforeUnmount(() => {
+    document.removeEventListener('keydown', focusSearch);
+    for (const remove of removers) {
+        remove();
+    }
+});
 </script>
 
 <template>
@@ -63,7 +78,7 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusSearch));
             </div>
         </header>
         <slot name="side" />
-        <main id="main" class="main" :class="{ 'main--narrow': props.narrow, 'main--split': props.split }" tabindex="-1">
+        <main id="main" class="main" :class="{ 'main--narrow': props.narrow, 'main--split': props.split }" tabindex="-1" :aria-busy="busy">
             <slot />
         </main>
         <ToastHost />

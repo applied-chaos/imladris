@@ -17,7 +17,7 @@ describe('evidence helpers', () => {
     });
 
     it('labels types with spaces', () => {
-        expect(typeLabel('log_extract')).toBe('log extract');
+        expect(typeLabel('log_extract')).toBe('Log extract');
     });
 });
 

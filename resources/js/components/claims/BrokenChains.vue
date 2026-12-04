@@ -45,3 +45,8 @@ function last(problem: App.Data.SupportProblemData): string {
         </ul>
     </Panel>
 </template>
+
+<style scoped>
+/* The panel head already draws the line above the first row. */
+li:first-child { border-top: 0; }
+</style>

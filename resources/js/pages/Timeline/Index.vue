@@ -3,6 +3,7 @@ import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import ObservationPicker from '@/components/observations/ObservationPicker.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
     clock,
@@ -203,7 +204,7 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const add = reactive({ description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: '' });
+const add = reactive({ description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[] });
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
 interface EventBody {
@@ -221,15 +222,14 @@ async function addEvent(): Promise<void> {
     if (add.end !== '') {
         body.end_time = fromInputTime(add.end);
     }
-    const observations = parseCodes(add.observations);
-    if (observations.length > 0) {
-        body.observations = observations;
+    if (add.observations.length > 0) {
+        body.observations = add.observations;
     }
     try {
         const created = await api.post<App.Data.EventData>(`${apiBase.value}/events`, body);
         toast(`${created.code} recorded.`);
         addOpen.value = false;
-        Object.assign(add, { description: '', time: '', end: '', observations: '' });
+        Object.assign(add, { description: '', time: '', end: '', observations: [] });
         router.reload({ only: ['page'] });
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
@@ -243,6 +243,8 @@ async function addEvent(): Promise<void> {
 }
 
 const linkColumns: readonly string[] = ['host', 'user_account', 'threat_actor', 'attack_pattern'];
+// Dropped under 1100px so Citations and Markings stay on screen; Columns still lists them.
+const narrowHidden: readonly string[] = ['precision', 'host'];
 function linksOf(e: App.Data.EventData, key: string): { text: string; title?: string }[] {
     switch (key) {
         case 'host':
@@ -303,7 +305,7 @@ function note(e: App.Data.EventData): string | null {
     <LiveBanner :show="() => router.reload({ only: ['page'] })" />
 
     <StatsStrip label="Timeline key numbers">
-        <Stat label="Total" :value="page.timeline.total" :note="`Events in ${code}`" />
+        <Stat label="Total" :value="page.timeline.total" :note="`Events in ${code}, status changes included`" />
         <Stat label="Matched" :value="page.timeline.matched" note="by the current filter" />
         <Stat label="Uncited" :value="page.timeline.uncited" note="of the matched, no Evidence" icon="alert" />
     </StatsStrip>
@@ -333,8 +335,8 @@ function note(e: App.Data.EventData): string | null {
             </Field>
         </FilterPopover>
         <FilterPopover label="Time range" :summary="summaries.range" @open="openDraft" @apply="patch({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="patch({ time_from: null, time_to: null })">
-            <Field label="From (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.from" class="input" type="datetime-local" /></Field>
-            <Field label="To (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.to" class="input" type="datetime-local" /></Field>
+            <Field label="From (UTC)" hint="For example 2026-12-04T09:00:00Z" v-slot="{ id }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04T09:00:00Z" /></Field>
+            <Field label="To (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04T17:00:00Z" /></Field>
         </FilterPopover>
         <span class="grow"></span>
         <div ref="savedRoot" class="saved">
@@ -359,7 +361,7 @@ function note(e: App.Data.EventData): string | null {
             <tr>
                 <template v-for="col in columns" :key="col.key">
                     <th v-if="col.key === 'time'" scope="col">Time (UTC, skew applied)</th>
-                    <th v-else scope="col" :class="{ num: col.key === 'citations' }">{{ col.label }}</th>
+                    <th v-else scope="col" :class="{ num: col.key === 'citations', 'hide-narrow': narrowHidden.includes(col.key) }">{{ col.label }}</th>
                 </template>
                 <th scope="col">Markings</th>
             </tr>
@@ -367,10 +369,10 @@ function note(e: App.Data.EventData): string | null {
         <tr v-for="e in events" :key="e.code" :class="{ 'is-status': isStatus(e) }">
             <template v-for="col in columns" :key="col.key">
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
-                <td v-else-if="col.key === 'precision'">{{ e.precision }}</td>
+                <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
                 <td v-else-if="col.key === 'description'" class="wrap">{{ e.description }}<span v-if="note(e)" class="sub">{{ note(e) }}</span></td>
-                <td v-else-if="linkColumns.includes(col.key)" class="nowrap">
+                <td v-else-if="linkColumns.includes(col.key)" class="nowrap" :class="{ 'hide-narrow': narrowHidden.includes(col.key) }">
                     <template v-if="linksOf(e, col.key).length > 0"><span v-for="link in linksOf(e, col.key)" :key="link.text" class="code" :title="link.title">{{ link.text }} </span></template>
                     <span v-else class="muted">none</span>
                 </td>
@@ -419,12 +421,12 @@ function note(e: App.Data.EventData): string | null {
             <div class="dialog-body stack">
                 <Field label="Description" :error="addErrors.description?.[0]" v-slot="{ id, describedBy, invalid }"><textarea :id="id" v-model="add.description" class="textarea" :aria-describedby="describedBy" :aria-invalid="invalid" required maxlength="2000"></textarea></Field>
                 <div class="grid-3 two-col">
-                    <Field label="Time (UTC)" hint="As the source clock recorded it" :error="addErrors.time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.time" class="input" type="datetime-local" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" required /></Field>
-                    <Field label="End time (UTC)" optional :error="addErrors.end_time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.end" class="input" type="datetime-local" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                    <Field label="Time (UTC)" hint="As the source clock recorded it" :error="addErrors.time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.time" class="input input--time mono" placeholder="2026-12-04T23:03:00Z" :aria-describedby="describedBy" :aria-invalid="invalid" required /></Field>
+                    <Field label="End time (UTC)" optional :error="addErrors.end_time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.end" class="input input--time mono" placeholder="2026-12-04T23:09:00Z" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
                     <Field label="Kind" v-slot="{ id }"><select :id="id" v-model="add.kind" class="select"><option v-for="k in recordableKinds" :key="k.value" :value="k.value">{{ k.label }}</option></select></Field>
                     <Field label="Precision" v-slot="{ id }"><select :id="id" v-model="add.precision" class="select"><option v-for="p in precisions" :key="p" :value="p">{{ p }}</option></select></Field>
                 </div>
-                <Field label="Linked Observations" optional hint="Codes such as HO-001, UA-002" :error="addErrors['observations.0']?.[0] ?? addErrors.observations?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.observations" class="input" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                <Field label="Linked Observations" optional hint="Hosts, accounts and anything else this Event is about" :error="addErrors['observations.0']?.[0] ?? addErrors.observations?.[0]" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.observations" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
             </div>
             <div class="dialog-foot"><Btn @click="addOpen = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="adding">Add Event</Btn></div>
         </form>

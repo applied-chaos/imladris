@@ -6,7 +6,10 @@ export function isFull(item: EvidenceView): item is App.Data.EvidenceData {
     return item.view === 'full';
 }
 
-export const typeLabel = (type: App.Evidence.EvidenceType): string => type.replaceAll('_', ' ');
+export const typeLabel = (type: App.Evidence.EvidenceType): string => {
+    const text = type.replaceAll('_', ' ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+};
 
 const EVIDENCE_TYPES = [
     'file',

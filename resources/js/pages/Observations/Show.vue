@@ -9,6 +9,7 @@ import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
+import { changeLines } from '@/components/observations/historyText';
 import { kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import { skewFor } from '@/components/timeline/query';
@@ -340,7 +341,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
         <section class="panel mb-20" aria-labelledby="h-attr">
             <div class="panel-head"><h2 id="h-attr">Attributes</h2></div>
             <div class="panel-body">
-                <dl v-if="attributeRows.length > 0" class="dl compare-grid">
+                <dl v-if="attributeRows.length > 0" class="dl dl--wide">
                     <template v-for="row in attributeRows" :key="row.key">
                         <dt>{{ row.label }}</dt>
                         <dd>
@@ -445,8 +446,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                             <span class="feed-icon"><Icon :name="historyIcon(entry.action)" /></span>
                             <div class="feed-body">
                                 <b>{{ entry.subject }}</b> {{ entry.action }} by <Author :username="entry.author" />
-                                <template v-for="change in entry.changes" :key="change.field">
-                                    <br /><span class="small muted">{{ change.field }}: "{{ change.before }}" to "{{ change.after }}"</span>
+                                <template v-for="line in changeLines(entry.action, entry.changes)" :key="line">
+                                    <br /><span class="small muted">{{ line }}</span>
                                 </template>
                                 <span class="time">{{ formatUtc(entry.occurred_at) }} UTC</span>
                             </div>

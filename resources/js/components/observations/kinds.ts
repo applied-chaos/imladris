@@ -73,7 +73,7 @@ const THREAT_ACTOR_TYPES = [
 /** Mirrors each Kind's rules in `app/Observations/Kinds`; the server stays the judge and its errors are shown per field. */
 export const kindFields: Record<Kind, FieldSpec[]> = {
     host: [
-        { name: 'name', label: 'Name', required: true },
+        { name: 'name', label: 'Name', required: true, full: true },
         {
             name: 'host_type',
             label: 'Host type',
@@ -95,7 +95,7 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
         },
     ],
     ip_address: [{ name: 'address', label: 'Address', required: true, hint: 'IPv4 or IPv6' }],
-    domain_name: [{ name: 'name', label: 'Domain name', required: true }],
+    domain_name: [{ name: 'name', label: 'Domain name', required: true, full: true }],
     network: [{ name: 'cidr', label: 'CIDR', required: true, hint: 'For example 10.20.0.0/16' }],
     service: [
         {
@@ -117,7 +117,7 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
         },
     ],
     file: [
-        { name: 'name', label: 'Name' },
+        { name: 'name', label: 'Name', full: true },
         { name: 'path', label: 'Path' },
         { name: 'sha256', label: 'SHA-256', hint: 'A file needs a hash, or a name and a Host' },
         { name: 'sha1', label: 'SHA-1' },
@@ -135,7 +135,7 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
         { name: 'login', label: 'Login', required: true },
     ],
     identity: [
-        { name: 'name', label: 'Name', required: true },
+        { name: 'name', label: 'Name', required: true, full: true },
         {
             name: 'identity_class',
             label: 'Class',
@@ -144,7 +144,7 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
         },
     ],
     threat_actor: [
-        { name: 'name', label: 'Name', required: true },
+        { name: 'name', label: 'Name', required: true, full: true },
         {
             name: 'threat_actor_types',
             label: 'Types',

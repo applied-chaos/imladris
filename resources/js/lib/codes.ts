@@ -3,8 +3,6 @@
 const sectionOf: Record<string, string> = {
     EV: 'evidence',
     FD: 'findings',
-    EVT: 'timeline',
-    CS: 'timeline',
     RL: 'observations',
     VD: 'observations',
     LK: 'observations',
@@ -15,11 +13,16 @@ export function incidentPath(incident: string, section = ''): string {
     return `/incidents/${incident}${section === '' ? '' : `/${section}`}`;
 }
 
-/** `/incidents/INC-0001/findings/FD-001` for `FD-001`; the code itself when the prefix is unknown. */
+/** `/incidents/INC-0001/findings/FD-001` for `FD-001`; the Incident root when the code has no page. */
 export function pathFor(incident: string, code: string): string {
     const prefix = /^([A-Z]+)-\d+$/.exec(code)?.[1];
     if (prefix === undefined) {
         return incidentPath(incident);
+    }
+    // Events have no page of their own: the Timeline search matches their code. A Clock Skew belongs to a Host
+    // the code does not name, so it has no page either.
+    if (prefix === 'EVT') {
+        return `${incidentPath(incident, 'timeline')}?text=${code}`;
     }
     const section =
         sectionOf[prefix] ?? (observationPrefixes.includes(prefix) ? 'observations' : undefined);

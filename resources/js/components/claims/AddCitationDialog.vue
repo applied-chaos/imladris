@@ -54,7 +54,7 @@ async function save(): Promise<void> {
     <Dialog :open="open" title="Add Citation" @close="emit('close')">
         <form id="citation-form" class="dialog-body stack" @submit.prevent="save">
             <Field v-slot="{ id, describedBy, invalid }" label="Target" hint="A code: EV-014, RL-033, VD-002, LK-001, EVT-113 or FD-004." :error="errors.target?.[0]">
-                <input :id="id" v-model="form.target" class="input mono" required placeholder="EV-014" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                <input :id="id" v-model="form.target" class="input input--code mono" required placeholder="EV-014" :aria-describedby="describedBy" :aria-invalid="invalid" />
             </Field>
             <StanceChoice v-model="form.stance" />
             <Field v-slot="{ id, describedBy, invalid }" label="Locator" optional hint="Record id, line range or offset." :error="errors.locator?.[0]">
