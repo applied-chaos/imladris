@@ -119,6 +119,17 @@ s3.imladris.example.org {
 
 Open `APP_URL`, sign in as the person named in `AUTH_ADMINS` and create the first Incident.
 
+### 5. Load Reference Data
+
+ATT&CK techniques and known-exploited CVEs come from public sources. Load them once, and again whenever you want the latest (a rerun only changes what changed), as a Lead or Admin:
+
+```sh
+docker compose exec horizon php artisan reference-data:import attack --as=alice   # MITRE ATT&CK Enterprise
+docker compose exec horizon php artisan reference-data:import kev --as=alice      # CISA Known Exploited Vulnerabilities
+```
+
+Without internet access, download the files elsewhere and pass `--file=PATH` (any other STIX 2.1 bundle loads with `reference-data:import stix --file=PATH`). From a workstation the CLI does the same: `imladris parse kev known_exploited_vulnerabilities.json -o kev.json`, then `imladris reference-data import kev.json`.
+
 ### Upgrade
 
 Read the release notes, set `IMLADRIS_VERSION` to the new version, then:

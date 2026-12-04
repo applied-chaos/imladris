@@ -13,6 +13,7 @@ from imladris.cli.options import incident_path
 from imladris.cli.output import State, state
 from imladris.cli.parsers import csv_mapping
 from imladris.cli.parsers import evtx as evtx_parser
+from imladris.cli.parsers import kev as kev_parser
 from imladris.cli.parsers import linux as linux_parser
 from imladris.cli.parsers import nmap as nmap_parser
 
@@ -52,6 +53,29 @@ def nmap(
         typer.echo(text, nl=False)
     else:
         typer.echo(f"Wrote {len(bundle['records'])} records to {out}", err=True)
+
+
+@app.command()
+def kev(
+    file: Annotated[
+        Path,
+        typer.Argument(
+            exists=True, dir_okay=False, help="known_exploited_vulnerabilities.json from CISA"
+        ),
+    ],
+    out: Annotated[Path | None, typer.Option("--out", "-o", help="Write here, not stdout")] = None,
+) -> None:
+    """Convert the CISA KEV catalogue to a STIX bundle for `reference-data import`."""
+    try:
+        bundle = kev_parser.convert(file.read_bytes())
+    except kev_parser.KevError as exc:
+        fail(str(exc))
+    text = json.dumps(bundle, indent=2) + "\n"
+    if out is None:
+        typer.echo(text, nl=False)
+    else:
+        out.write_text(text)
+        typer.echo(f"Wrote {len(bundle['objects'])} Vulnerabilities to {out}", err=True)
 
 
 def _wait_registered(st: State, incident: str, item: dict[str, Any], timeout: int) -> str:

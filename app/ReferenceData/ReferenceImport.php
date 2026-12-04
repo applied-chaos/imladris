@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\ReferenceData;
 
+use App\Models\Principal;
 use App\Records\Record;
 use Carbon\CarbonImmutable;
 
@@ -21,6 +22,18 @@ use Carbon\CarbonImmutable;
  */
 final class ReferenceImport extends Record
 {
+    /** A queued import of the bundle already stored at `$path`; the caller runs or dispatches the job. */
+    public static function queue(string $id, string $source, string $path, Principal $author): self
+    {
+        return self::query()->forceCreate([
+            'id' => $id,
+            'source' => mb_substr($source, 0, 255),
+            'path' => $path,
+            'status' => ImportStatus::Queued,
+            'author_id' => $author->id,
+        ]);
+    }
+
     protected function auditIncidentId(): ?string
     {
         return null;

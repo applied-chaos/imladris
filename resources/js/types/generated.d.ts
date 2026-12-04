@@ -1477,6 +1477,9 @@ export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
 export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
 export type RelationType = 'uses' | 'attributed-to';
+namespace Sources {
+export type ReferenceSource = 'attack' | 'kev' | 'stix';
+}
 }
 namespace Reports {
 export type ReportFormat = 'markdown' | 'pdf';

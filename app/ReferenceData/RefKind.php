@@ -74,7 +74,7 @@ enum RefKind: string
             self::Vulnerability => new KindProfile(
                 'REF-VU', 4,
                 ['cvss_score' => ['cvss_score', StixShape::Number], 'published' => ['published', StixShape::Text], 'products' => ['products', StixShape::Strings]],
-                [],
+                ['cvss_score', 'published', 'products'],
                 ExternalId::CVE, 'A Vulnerability needs a CVE id such as CVE-2020-0796', ['cve'],
                 namedByExternalId: true, keyedByExternalId: true,
             ),

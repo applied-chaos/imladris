@@ -1,0 +1,52 @@
+{
+  "type": "bundle",
+  "id": "bundle--c15b5d0e-6a0c-5ebf-ba21-242cd7a9a52e",
+  "objects": [
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--5ac99885-1e41-546f-9a1b-1183d78d86df",
+      "created": "2026-12-04T00:00:00.000Z",
+      "modified": "2026-12-04T00:00:00.000Z",
+      "name": "CVE-2026-139934",
+      "description": "Microsoft Azure API Management Incorrect Authorization Vulnerability\n\nMicrosoft Azure API Management contains an incorrect authorization vulnerability that allows an unauthenticated remote attacker to send specially crafted requests to affected APIM Classic instances and perform unauthorized administrative operations, including secrets-management operations.\n\nAdded to the CISA KEV catalogue on 2026-12-04. Known ransomware campaign use: Unknown.",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2026-139934",
+          "url": "https://www.cve.org/CVERecord?id=CVE-2026-139934"
+        },
+        {
+          "source_name": "cisa-kev",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "products": [
+        "Microsoft Azure API Management (APIM)"
+      ]
+    },
+    {
+      "type": "vulnerability",
+      "spec_version": "2.1",
+      "id": "vulnerability--8a87381f-0290-5d94-b4d6-12f7b8c944d0",
+      "created": "2026-11-18T00:00:00.000Z",
+      "modified": "2026-11-18T00:00:00.000Z",
+      "name": "CVE-2024-10441",
+      "description": "Synology DiskStation Manager (DSM) Improper Encoding or Escaping of Output Vulnerability\n\nSynology DSM contains an improper encoding or escaping of output vulnerability in the system plugin daemon in Synology BeeStation OS (BSM) that could allow a remote attacker to execute arbitrary code via unspecified vectors.\n\nAdded to the CISA KEV catalogue on 2026-11-18. Known ransomware campaign use: Known.",
+      "external_references": [
+        {
+          "source_name": "cve",
+          "external_id": "CVE-2024-10441",
+          "url": "https://www.cve.org/CVERecord?id=CVE-2024-10441"
+        },
+        {
+          "source_name": "cisa-kev",
+          "url": "https://www.cisa.gov/known-exploited-vulnerabilities-catalog"
+        }
+      ],
+      "products": [
+        "Synology DiskStation Manager (DSM)"
+      ]
+    }
+  ]
+}

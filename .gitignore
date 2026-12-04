@@ -47,3 +47,6 @@ dist/
 /resources/js/wayfinder
 /resources/js/types/typescript-transformer-manifest.json
 /storage/framework/phpstan
+
+# Agent worktrees
+/.claude/worktrees/

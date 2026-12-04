@@ -8,7 +8,6 @@ use App\Data\ReferenceImportData;
 use App\Http\Access\RequiresReferenceEditor;
 use App\Http\Requests\ReferenceImportUploadRequest;
 use App\ReferenceData\ImportReferenceBundle;
-use App\ReferenceData\ImportStatus;
 use App\ReferenceData\ReferenceAccess;
 use App\ReferenceData\ReferenceImport;
 use Dedoc\Scramble\Attributes\Response;
@@ -17,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 
 final class ReferenceImportController extends Controller
 {
@@ -32,15 +32,9 @@ final class ReferenceImportController extends Controller
         assert($file instanceof UploadedFile);
 
         $id = (string) Str::uuid7();
-        $path = $file->storeAs('reference-imports', "{$id}.json");
+        $path = $file->storeAs('reference-imports', "{$id}.json") ?: throw new RuntimeException('The upload could not be stored');
         $import = DB::transaction(function () use ($id, $path, $file, $principal): ReferenceImport {
-            $import = ReferenceImport::query()->forceCreate([
-                'id' => $id,
-                'source' => mb_substr($file->getClientOriginalName(), 0, 255),
-                'path' => $path,
-                'status' => ImportStatus::Queued,
-                'author_id' => $principal->id,
-            ]);
+            $import = ReferenceImport::queue($id, $file->getClientOriginalName(), $path, $principal);
             ImportReferenceBundle::dispatch($id)->afterCommit();
 
             return $import;

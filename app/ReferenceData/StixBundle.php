@@ -128,12 +128,17 @@ final readonly class StixBundle
                 StixShape::Strings => self::strings($entry[$property] ?? null),
                 StixShape::Aliases => array_values(array_filter(self::strings($entry[$property] ?? null), static fn (string $alias): bool => $alias !== $name)),
                 StixShape::Text => self::string($entry[$property] ?? null),
-                StixShape::Number => null,
+                StixShape::Number => self::score($entry[$property] ?? null),
                 StixShape::Phases => self::phases($entry[$property] ?? null),
             };
         }
 
         return new StixObject($kind, $stixId, $name, self::string($entry['description'] ?? null), $key, $external, $attributes);
+    }
+
+    private static function score(mixed $raw): int|float|null
+    {
+        return (is_int($raw) || is_float($raw)) && $raw >= 0 && $raw <= 10 ? $raw : null;
     }
 
     /** @return list<string> */
