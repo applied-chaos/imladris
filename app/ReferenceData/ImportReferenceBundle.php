@@ -42,7 +42,7 @@ final class ImportReferenceBundle implements ShouldQueue
                 }
                 $raw = $locked->path === null ? null : Storage::get($locked->path);
                 if ($raw === null) {
-                    throw new InvalidBundle('The uploaded file is no longer available');
+                    throw new InvalidBundle('The uploaded file is not in storage. The web service and the workers must share one disk: set FILESYSTEM_DISK=s3 on both');
                 }
                 $result = $load(StixBundle::parse($raw), $author);
                 $locked->change($locked->version, [

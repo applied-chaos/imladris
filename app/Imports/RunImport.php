@@ -34,7 +34,7 @@ final class RunImport implements ShouldQueue
         }
         $raw = $import->path === null ? null : Storage::get($import->path);
         if ($raw === null) {
-            $this->refuse(['The uploaded bundle is no longer available']);
+            $this->refuse(['The uploaded bundle is not in storage. The web service and the workers must share one disk: set FILESYSTEM_DISK=s3 on both']);
 
             return;
         }

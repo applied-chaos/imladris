@@ -59,6 +59,7 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
 FROM ${PHP_BASE}:${PHP_TAG}-cli AS cli
 ENV PUID=10001 \
     PGID=10001 \
+    PHP_MEMORY_LIMIT=1G \
     LARAVEL_OPTIMIZE=true \
     APP_ENV=production \
     APP_DEBUG=false

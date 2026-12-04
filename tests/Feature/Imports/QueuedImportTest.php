@@ -59,6 +59,19 @@ it('fails a refused bundle in the worker with its problems and changes nothing',
     $s->analyst->postRaw(Bundles::IMPORTS, json_encode($bundle, JSON_THROW_ON_ERROR))->assertStatus(202)->assertJsonPath('batch.code', 'IM-002');
 });
 
+it('fails with the storage cause when the worker cannot read the upload', function (): void {
+    $s = queuedScene();
+    $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01')]), JSON_THROW_ON_ERROR))->assertStatus(202);
+    foreach (Storage::allFiles() as $file) {
+        Storage::delete($file);
+    }
+
+    runQueued(Bundles::firstImportId());
+
+    $s->viewer->get(Bundles::IMPORTS.'/IM-001')->assertJsonPath('status', 'failed')
+        ->assertJsonPath('problems.0', fn (string $p): bool => str_contains($p, 'FILESYSTEM_DISK'));
+});
+
 it('runs a job twice without applying twice', function (): void {
     $s = queuedScene();
     $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01')]), JSON_THROW_ON_ERROR))->assertStatus(202);

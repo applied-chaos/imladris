@@ -144,6 +144,17 @@ it('fails a bundle that is not STIX and keeps everything else, without retrying'
     Storage::assertDirectoryEmpty('reference-imports');
 });
 
+it('fails with the storage cause when the worker cannot read the upload', function (): void {
+    $s = ReferenceScene::make();
+    $id = queueImport($s->lead, StixBundles::attack());
+    Storage::deleteDirectory('reference-imports');
+
+    runJob($id);
+
+    $s->lead->get("/api/reference-data/imports/{$id}")->assertJsonPath('status', 'failed')
+        ->assertJsonPath('error', fn (string $error): bool => str_contains($error, 'FILESYSTEM_DISK'));
+});
+
 it('marks the import failed when the job gives up', function (): void {
     $s = ReferenceScene::make();
     $id = queueImport($s->lead, StixBundles::attack());

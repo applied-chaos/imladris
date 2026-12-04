@@ -161,8 +161,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
     </div>
     <div v-else class="split">
         <div>
-            <PageHeader :crumbs="[{ label: 'Report', href: `/incidents/${incident.code}/reports` }, { label: report.code }]">
-                <template #title><span class="code">{{ report.code }}</span>Incident Report</template>
+            <PageHeader :crumbs="[{ label: 'Report', href: `/incidents/${incident.code}/reports` }, { label: report.code }]" :code="report.code" title="Incident Report">
                 <template #meta>
                     <Badge :tone="approved ? 'ok' : 'warn'" :icon="approved ? 'check' : 'pencil'">{{ approved ? 'Approved' : 'Draft' }}</Badge>
                     <span>Export Ceiling <Icon name="ceiling" size="sm" /> <span class="markings"><MarkingBadge kind="TLP" :value="content.ceiling" /></span></span>

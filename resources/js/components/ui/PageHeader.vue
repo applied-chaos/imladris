@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { useShared } from '@/lib/shared';
+import { pageTitle } from '@/lib/title';
 import Icon from './Icon.vue';
 
 export interface Crumb {
@@ -8,10 +11,14 @@ export interface Crumb {
 }
 
 /** `heading` is `h2` for a header inside a page that already has its h1. */
-withDefaults(defineProps<{ crumbs?: Crumb[]; title?: string; code?: string; heading?: 'h1' | 'h2' }>(), { heading: 'h1' });
+const props = withDefaults(defineProps<{ crumbs?: Crumb[]; title?: string; code?: string; heading?: 'h1' | 'h2' }>(), { heading: 'h1' });
+
+const page = useShared();
+const documentTitle = computed(() => pageTitle({ code: props.code, title: props.title, incident: page.props.incident?.incident.code }));
 </script>
 
 <template>
+    <Head v-if="heading === 'h1'" :title="documentTitle" />
     <nav v-if="crumbs && crumbs.length > 0" class="crumbs" aria-label="Breadcrumb">
         <template v-for="(crumb, index) in crumbs" :key="crumb.label">
             <Icon v-if="index > 0" name="chevron-right" size="sm" />
