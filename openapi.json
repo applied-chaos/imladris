@@ -2862,7 +2862,7 @@
         "/incidents/{code}/status": {
             "post": {
                 "operationId": "incidents.status",
-                "summary": "Move the Incident to another status (Lead, a person). Each change is recorded as an Event on the Timeline. `closed` makes the Incident read-only; a Lead reopens it by moving it to any other status. Send the `version` you read",
+                "summary": "Move the Incident to another status (Lead, a person). Each change is recorded as an Event on the Timeline. `closed` makes the Incident read-only and starts its Retention Period (`retention_years` 1, 2, 3 or 5, else the system default); a Lead reopens it by moving it to any other status, which ends the period. Send the `version` you read",
                 "tags": [
                     "IncidentStatus"
                 ],
@@ -5462,6 +5462,178 @@
                 }
             }
         },
+        "/admin/retention": {
+            "get": {
+                "operationId": "retention.index",
+                "summary": "Closed Incidents with their Retention Periods and Purge state, and the tombstones of purged ones (Admin). Metadata only",
+                "tags": [
+                    "Retention"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The retention overview",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetentionOverviewData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/retention/default": {
+            "put": {
+                "operationId": "retention.default",
+                "summary": "Set the default Retention Period for Incidents closed from now on (Admin)",
+                "tags": [
+                    "Retention"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/DefaultRetentionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The retention overview",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetentionOverviewData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/admin/retention/incidents/{code}/purge": {
+            "get": {
+                "operationId": "retention.preview",
+                "summary": "What a Purge of this closed Incident would remove and keep (Admin)",
+                "tags": [
+                    "Retention"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The preview",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurgePreviewData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "retention.purge",
+                "summary": "Approve the Purge of an expired closed Incident (Admin). `confirm` must be the Incident code, typed exactly. It runs as a job that deletes the Incident's rows, audit history and stored Evidence and leaves a tombstone: follow it with `GET /api/admin/retention/tombstones/{code}` until `bytes_removed` is true. Repeating the request for a purged Incident finishes any byte removal still pending",
+                "tags": [
+                    "Retention"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurgeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "The Purge is queued",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurgeRequestedData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "The Incident is not closed with an expired Retention Period",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/admin/retention/tombstones/{code}": {
+            "get": {
+                "operationId": "retention.tombstone",
+                "summary": "What a Purge left behind, and whether the stored bytes are gone yet (Admin)",
+                "tags": [
+                    "Retention"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The tombstone",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TombstoneData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/incidents/{code}/review": {
             "get": {
                 "operationId": "review.index",
@@ -7326,6 +7498,16 @@
                         "type": "integer",
                         "minimum": 1
                     },
+                    "retention_years": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RetentionYears"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
                     "reason": {
                         "type": [
                             "string",
@@ -7574,6 +7756,42 @@
                 ],
                 "title": "ClockSkewRequest"
             },
+            "ClosedIncidentData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "closed_at": {
+                        "type": "string"
+                    },
+                    "set_by": {
+                        "type": "string"
+                    },
+                    "years": {
+                        "$ref": "#/components/schemas/RetentionYears"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "purge": {
+                        "$ref": "#/components/schemas/PurgeState"
+                    }
+                },
+                "required": [
+                    "code",
+                    "title",
+                    "closed_at",
+                    "set_by",
+                    "years",
+                    "expires_at",
+                    "purge"
+                ],
+                "title": "ClosedIncidentData"
+            },
             "CompleteUploadRequest": {
                 "type": "object",
                 "properties": {
@@ -7615,6 +7833,22 @@
                     "high"
                 ],
                 "title": "Confidence"
+            },
+            "CountData": {
+                "type": "object",
+                "properties": {
+                    "label": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "label",
+                    "count"
+                ],
+                "title": "CountData"
             },
             "CustodyAction": {
                 "type": "string",
@@ -7660,6 +7894,18 @@
                     "hash_verified"
                 ],
                 "title": "CustodyEntryData"
+            },
+            "DefaultRetentionRequest": {
+                "type": "object",
+                "properties": {
+                    "years": {
+                        "$ref": "#/components/schemas/RetentionYears"
+                    }
+                },
+                "required": [
+                    "years"
+                ],
+                "title": "DefaultRetentionRequest"
             },
             "EventData": {
                 "type": "object",
@@ -9301,6 +9547,16 @@
                     },
                     "counts": {
                         "$ref": "#/components/schemas/IncidentCounts"
+                    },
+                    "retention": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RetentionData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -9382,6 +9638,30 @@
                     "uses"
                 ],
                 "title": "LinkType"
+            },
+            "ManifestEntryData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "size_bytes": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "sha256",
+                    "size_bytes",
+                    "status"
+                ],
+                "title": "ManifestEntryData"
             },
             "MarkingsData": {
                 "type": "object",
@@ -10455,6 +10735,90 @@
                     "author_kind"
                 ],
                 "title": "ProposedMoveData"
+            },
+            "PurgePreviewData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "closed_at": {
+                        "type": "string"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "eligible": {
+                        "type": "boolean"
+                    },
+                    "evidence_items": {
+                        "type": "integer"
+                    },
+                    "evidence_bytes": {
+                        "type": "integer"
+                    },
+                    "case_data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CountData"
+                        }
+                    },
+                    "manifest_hashes": {
+                        "type": "integer"
+                    },
+                    "manifest_sha256": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "title",
+                    "closed_at",
+                    "expires_at",
+                    "eligible",
+                    "evidence_items",
+                    "evidence_bytes",
+                    "case_data",
+                    "manifest_hashes",
+                    "manifest_sha256"
+                ],
+                "title": "PurgePreviewData"
+            },
+            "PurgeRequest": {
+                "type": "object",
+                "properties": {
+                    "confirm": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "confirm"
+                ],
+                "title": "PurgeRequest"
+            },
+            "PurgeRequestedData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "PurgeRequestedData"
+            },
+            "PurgeState": {
+                "type": "string",
+                "enum": [
+                    "not_yet",
+                    "eligible",
+                    "purged"
+                ],
+                "title": "PurgeState"
             },
             "RecordCustodyRequest": {
                 "type": "object",
@@ -11634,6 +11998,71 @@
                     "pap"
                 ],
                 "title": "RestrictedEvidenceData"
+            },
+            "RetentionData": {
+                "type": "object",
+                "properties": {
+                    "years": {
+                        "$ref": "#/components/schemas/RetentionYears"
+                    },
+                    "closed_at": {
+                        "type": "string"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "set_by": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "years",
+                    "closed_at",
+                    "expires_at",
+                    "set_by"
+                ],
+                "title": "RetentionData"
+            },
+            "RetentionOverviewData": {
+                "type": "object",
+                "properties": {
+                    "default_years": {
+                        "type": "integer"
+                    },
+                    "allowed_years": {
+                        "type": "object"
+                    },
+                    "closed": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClosedIncidentData"
+                        }
+                    },
+                    "tombstones": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TombstoneData"
+                        }
+                    }
+                },
+                "required": [
+                    "default_years",
+                    "allowed_years",
+                    "closed",
+                    "tombstones"
+                ],
+                "title": "RetentionOverviewData"
+            },
+            "RetentionYears": {
+                "type": "integer",
+                "description": "The Retention Periods an Incident can be given.\n",
+                "enum": [
+                    1,
+                    2,
+                    3,
+                    5
+                ],
+                "title": "RetentionYears"
             },
             "ReviewAgentCountData": {
                 "type": "object",
@@ -13834,6 +14263,65 @@
                 ],
                 "title": "Tlp"
             },
+            "TombstoneData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "opened_at": {
+                        "type": "string"
+                    },
+                    "closed_at": {
+                        "type": "string"
+                    },
+                    "purged_at": {
+                        "type": "string"
+                    },
+                    "purged_by": {
+                        "type": "string"
+                    },
+                    "retention_years": {
+                        "$ref": "#/components/schemas/RetentionYears"
+                    },
+                    "retention_set_by": {
+                        "type": "string"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "manifest": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ManifestEntryData"
+                        }
+                    },
+                    "manifest_sha256": {
+                        "type": "string"
+                    },
+                    "bytes_removed": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "title",
+                    "opened_at",
+                    "closed_at",
+                    "purged_at",
+                    "purged_by",
+                    "retention_years",
+                    "retention_set_by",
+                    "expires_at",
+                    "manifest",
+                    "manifest_sha256",
+                    "bytes_removed"
+                ],
+                "title": "TombstoneData"
+            },
             "UpdateEventRequest": {
                 "type": "object",
                 "properties": {
@@ -14656,7 +15144,7 @@
                     }
                 }
             },
-            "ModelNotFoundException": {
+            "NotFoundHttpException": {
                 "description": "Not found",
                 "content": {
                     "application/json": {
@@ -14675,7 +15163,7 @@
                     }
                 }
             },
-            "NotFoundHttpException": {
+            "ModelNotFoundException": {
                 "description": "Not found",
                 "content": {
                     "application/json": {

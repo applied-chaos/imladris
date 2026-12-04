@@ -9,6 +9,7 @@ use App\Incidents\IncidentStatus;
 use App\Incidents\Role;
 use App\Records\Pap;
 use App\Records\Tlp;
+use App\Retention\RetentionPeriod;
 use Carbon\CarbonInterface;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -28,9 +29,10 @@ final class IncidentData extends Data
         public string $created_at,
         public string $last_activity_at,
         public IncidentCounts $counts,
+        public ?RetentionData $retention = null,
     ) {}
 
-    public static function fromIncident(Incident $incident, Role $role, ?CarbonInterface $lastActivity, int $members): self
+    public static function fromIncident(Incident $incident, Role $role, ?CarbonInterface $lastActivity, int $members, ?RetentionPeriod $retention = null): self
     {
         return new self(
             $incident->code,
@@ -44,6 +46,7 @@ final class IncidentData extends Data
             (string) $incident->created_at?->toIso8601String(),
             ($lastActivity ?? $incident->created_at)?->toIso8601String() ?? '',
             new IncidentCounts($members),
+            $retention === null ? null : RetentionData::of($retention),
         );
     }
 }

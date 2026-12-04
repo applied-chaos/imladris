@@ -78,6 +78,19 @@ code: string,
 statement: string,
 stance: App.Citations.Stance,
 };
+export type ClosedIncidentData = {
+code: string,
+title: string,
+closed_at: string,
+set_by: string,
+years: App.Retention.RetentionYears,
+expires_at: string,
+purge: App.Retention.PurgeState,
+};
+export type CountData = {
+label: string,
+count: number,
+};
 export type CustodyEntryData = {
 number: number,
 occurred_at: string,
@@ -390,6 +403,13 @@ version: number,
 created_at: string,
 last_activity_at: string,
 counts: App.Data.IncidentCounts,
+retention: App.Data.RetentionData | null,
+};
+export type ManifestEntryData = {
+code: string,
+sha256: string,
+size_bytes: number,
+status: string,
 };
 export type MarkingsData = {
 code: string,
@@ -528,6 +548,21 @@ export type ProposedMoveData = {
 code: string,
 author: string,
 author_kind: App.Models.PrincipalKind,
+};
+export type PurgePreviewData = {
+code: string,
+title: string,
+closed_at: string,
+expires_at: string,
+eligible: boolean,
+evidence_items: number,
+evidence_bytes: number,
+case_data: App.Data.CountData[],
+manifest_hashes: number,
+manifest_sha256: string,
+};
+export type PurgeRequestedData = {
+code: string,
 };
 export type ReferenceCountsData = {
 threat_actor: number,
@@ -742,6 +777,18 @@ leads: string[],
 named_members: string[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+};
+export type RetentionData = {
+years: App.Retention.RetentionYears,
+closed_at: string,
+expires_at: string,
+set_by: string,
+};
+export type RetentionOverviewData = {
+default_years: number,
+allowed_years: number[],
+closed: App.Data.ClosedIncidentData[],
+tombstones: App.Data.TombstoneData[],
 };
 export type ReviewAgentCountData = {
 name: string,
@@ -988,6 +1035,20 @@ attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
 };
+export type TombstoneData = {
+code: string,
+title: string,
+opened_at: string,
+closed_at: string,
+purged_at: string,
+purged_by: string,
+retention_years: App.Retention.RetentionYears,
+retention_set_by: string,
+expires_at: string,
+manifest: App.Data.ManifestEntryData[],
+manifest_sha256: string,
+bytes_removed: boolean,
+};
 export type UploadPolicyData = {
 path: App.Evidence.UploadPath,
 threshold_bytes: number,
@@ -1081,6 +1142,10 @@ export type RelationType = 'uses' | 'attributed-to';
 namespace Reports {
 export type ReportFormat = 'markdown' | 'pdf';
 export type ReportStatus = 'draft' | 'approved';
+}
+namespace Retention {
+export type PurgeState = 'not_yet' | 'eligible' | 'purged';
+export type RetentionYears = 1 | 2 | 3 | 5;
 }
 namespace Review {
 export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';

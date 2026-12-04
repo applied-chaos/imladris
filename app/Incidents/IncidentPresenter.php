@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Incidents;
 
 use App\Data\IncidentData;
+use App\Retention\RetentionPeriod;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +26,9 @@ final class IncidentPresenter
             ->selectRaw('incident_id, max(occurred_at) as last')->groupBy('incident_id')
             ->pluck('last', 'incident_id');
 
-        return array_map(static function (array $pair) use ($members, $activity): IncidentData {
+        $periods = RetentionPeriod::query()->with('author')->whereIn('incident_id', $ids)->get()->keyBy('incident_id');
+
+        return array_map(static function (array $pair) use ($members, $activity, $periods): IncidentData {
             [$incident, $role] = $pair;
             $last = $activity[$incident->id] ?? null;
             $count = $members[$incident->id] ?? 0;
@@ -35,6 +38,7 @@ final class IncidentPresenter
                 $role,
                 is_string($last) ? CarbonImmutable::parse($last) : null,
                 is_numeric($count) ? (int) $count : 0,
+                $periods->get($incident->id),
             );
         }, $pairs);
     }

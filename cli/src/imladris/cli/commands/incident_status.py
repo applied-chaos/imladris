@@ -25,6 +25,10 @@ def _render(view: dict[str, Any]) -> str:
     head = f"{i['code']} is {i['status']} (version {i['version']})"
     if i["status"] == "closed":
         head += ", read-only until a Lead reopens it"
+        period = i.get("retention")
+        if period:
+            expires = utc(period["expires_at"])[:10]
+            head += f"\nRetention Period {period['years']} years, expires {expires}"
     if not view["changes"]:
         return head
     rows = [
@@ -33,9 +37,18 @@ def _render(view: dict[str, Any]) -> str:
     return f"{head}\n\n{table(rows, ['EVENT', 'WHEN', 'BY', 'CHANGE'])}"
 
 
-def _change(ctx: typer.Context, code: str, status: str, note: str, version: int) -> None:
+def _change(
+    ctx: typer.Context,
+    code: str,
+    status: str,
+    note: str,
+    version: int,
+    retention_years: int | None = None,
+) -> None:
     st = state(ctx)
-    body = {"status": status, "version": version, "reason": note}
+    body: dict[str, Any] = {"status": status, "version": version, "reason": note}
+    if retention_years is not None:
+        body["retention_years"] = retention_years
     emit(
         st,
         st.api.post(f"/incidents/{code}/status", body),
@@ -58,10 +71,15 @@ def set_(
     to: Annotated[str, typer.Argument(help="open, contained, eradicated, recovered or closed")],
     version: Version,
     note: Note = "",
+    retention_years: Annotated[
+        int | None,
+        typer.Option(help="1, 2, 3 or 5 when closing; the system default if omitted"),
+    ] = None,
 ) -> None:
     """Move the Incident to another status; the change becomes an Event on the Timeline.
-    Closing makes it read-only for everyone until a Lead reopens it."""
-    _change(ctx, code, to, note, version)
+    Closing makes it read-only for everyone until a Lead reopens it, and starts its Retention
+    Period."""
+    _change(ctx, code, to, note, version, retention_years)
 
 
 @app.command()
