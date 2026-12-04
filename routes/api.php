@@ -28,6 +28,7 @@ use App\Http\Controllers\ReferenceProposalController;
 use App\Http\Controllers\RelationshipController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
+use App\Http\Controllers\StixExportController;
 use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
@@ -208,6 +209,13 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/{report}/exports', [ReportExportController::class, 'store'])->name('api.reports.exports.store');
             Route::get('/{report}/exports/{export}', [ReportExportController::class, 'show'])->whereUuid('export')->name('api.reports.exports.show');
             Route::get('/{report}/exports/{export}/download', [ReportExportController::class, 'download'])->whereUuid('export')->name('api.reports.exports.download');
+        });
+
+        Route::prefix('/stix-exports')->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
+            Route::get('/', [StixExportController::class, 'index'])->name('api.stix-exports.index');
+            Route::post('/', [StixExportController::class, 'store'])->name('api.stix-exports.store');
+            Route::get('/{export}', [StixExportController::class, 'show'])->whereUuid('export')->name('api.stix-exports.show');
+            Route::get('/{export}/download', [StixExportController::class, 'download'])->whereUuid('export')->name('api.stix-exports.download');
         });
 
         Route::prefix('/bundle-exports')->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
