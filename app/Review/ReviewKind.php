@@ -13,6 +13,8 @@ use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\Record;
 use App\ReferenceData\ReferenceLink;
+use App\Timeline\ClockSkew;
+use App\Timeline\Event;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /** The records a person reviews. A ticket adding a claim record adds its case here, with a prefix. */
@@ -24,6 +26,8 @@ enum ReviewKind: string
     case Verdict = 'verdict';
     case ReferenceLink = 'reference_link';
     case Observation = 'observation';
+    case Event = 'event';
+    case ClockSkew = 'clock_skew';
 
     /** @return class-string<Record> */
     public function model(): string
@@ -34,6 +38,8 @@ enum ReviewKind: string
             self::Verdict => Verdict::class,
             self::ReferenceLink => ReferenceLink::class,
             self::Observation => Observation::class,
+            self::Event => Event::class,
+            self::ClockSkew => ClockSkew::class,
         };
     }
 
@@ -45,6 +51,8 @@ enum ReviewKind: string
             self::Verdict => NodeKind::Verdict,
             self::ReferenceLink => NodeKind::ReferenceLink,
             self::Observation => NodeKind::Observation,
+            self::Event => NodeKind::Event,
+            self::ClockSkew => NodeKind::ClockSkew,
         };
     }
 
@@ -56,13 +64,15 @@ enum ReviewKind: string
             self::Verdict => ClaimType::Verdict,
             self::ReferenceLink => ClaimType::ReferenceLink,
             self::Observation => ClaimType::Observation,
+            self::Event => ClaimType::Event,
+            self::ClockSkew => ClaimType::ClockSkew,
         };
     }
 
-    /** Observations stand on what was seen, so accepting one does not need Evidence. */
+    /** Observations stand on what was seen, and a Clock Skew always carries its own Citation, so accepting either does not need Support. */
     public function needsSupport(): bool
     {
-        return $this !== self::Observation;
+        return $this !== self::Observation && $this !== self::ClockSkew;
     }
 
     /** The kind a code belongs to, or null when no reviewable record has such a prefix. */
@@ -76,6 +86,8 @@ enum ReviewKind: string
             $prefix === 'RL' => self::Relationship,
             $prefix === 'VD' => self::Verdict,
             $prefix === 'LK' => self::ReferenceLink,
+            $prefix === 'EVT' => self::Event,
+            $prefix === 'CS' => self::ClockSkew,
             in_array($prefix, $observationPrefixes, true) => self::Observation,
             default => null,
         };

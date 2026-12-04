@@ -22,15 +22,16 @@ final class ReferenceLinkPresenter
      */
     public function links(array $links, Principal $viewer): array
     {
-        $items = (new Collection($links))->load(['author', 'reference', 'observation']);
+        $items = (new Collection($links))->load(['author', 'reference']);
+        $sources = ReferenceLinks::sources($links);
         $citations = $this->presenter->citations(ClaimType::ReferenceLink, array_map(static fn (ReferenceLink $l): string => $l->id, $links), $viewer);
 
         return array_values($items->map(static fn (ReferenceLink $l): ReferenceLinkData => new ReferenceLinkData(
             $l->code,
             $l->type,
             $l->source_type,
-            $l->observation->code,
-            $l->observation->name,
+            $sources[$l->id]['code'],
+            $sources[$l->id]['name'],
             ReferenceRelatedData::fromItem($l->reference),
             $l->confidence,
             Confidence::label($l->confidence),

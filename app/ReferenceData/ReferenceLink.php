@@ -8,10 +8,11 @@ use App\Models\Principal;
 use App\Observations\Observation;
 use App\Records\Record;
 use App\Records\ReviewState;
+use App\Timeline\Event;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An Incident's claim that a Threat Actor is `attributed-to` an Intrusion Set or `uses` an Attack Pattern. The source is polymorphic, so it has no foreign key.
+ * An Incident's claim that a Threat Actor is `attributed-to` an Intrusion Set or that a Threat Actor or Event `uses` an Attack Pattern. The source is polymorphic, so it has no foreign key.
  *
  * @property string $incident_id
  * @property string $code
@@ -23,7 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $description
  * @property ReviewState $review_state
  * @property-read ReferenceItem $reference
- * @property-read Observation $observation
+ * @property-read Observation $observation  when the source is an Observation
+ * @property-read Event $event  when the source is an Event
  * @property-read Principal $author
  */
 final class ReferenceLink extends Record
@@ -53,6 +55,12 @@ final class ReferenceLink extends Record
     public function observation(): BelongsTo
     {
         return $this->belongsTo(Observation::class, 'source_id');
+    }
+
+    /** @return BelongsTo<Event, $this> */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class, 'source_id');
     }
 
     /** @return BelongsTo<Principal, $this> */

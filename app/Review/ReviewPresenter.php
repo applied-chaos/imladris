@@ -58,7 +58,7 @@ final class ReviewPresenter
 
         return new ReviewQueueData(
             array_map(fn (Claim $c): ReviewClaimData => $this->summary($c, $graph, $imports), $shown),
-            new ReviewCountsData(count($proposed), $perKind(ReviewKind::Finding), $perKind(ReviewKind::Relationship), $perKind(ReviewKind::Verdict), $perKind(ReviewKind::ReferenceLink), $perKind(ReviewKind::Observation)),
+            new ReviewCountsData(count($proposed), $perKind(ReviewKind::Finding), $perKind(ReviewKind::Relationship), $perKind(ReviewKind::Verdict), $perKind(ReviewKind::ReferenceLink), $perKind(ReviewKind::Observation), $perKind(ReviewKind::Event), $perKind(ReviewKind::ClockSkew)),
             array_map(static fn (string $name, int $count): ReviewAgentCountData => new ReviewAgentCountData($name, $count), array_keys($perAgent), array_values($perAgent)),
             array_map(static fn (string $code, int $count): ReviewImportCountData => new ReviewImportCountData($code, $count), array_keys($perImport), array_values($perImport)),
         );
@@ -134,7 +134,7 @@ final class ReviewPresenter
     /** @return list<ReviewCitationData> */
     private function citations(Claim $claim, SupportGraph $graph, Principal $viewer): array
     {
-        if ($claim->kind !== ReviewKind::Observation) {
+        if ($claim->kind !== ReviewKind::Observation && $claim->kind !== ReviewKind::ClockSkew) {
             return array_map(static fn ($link): ReviewCitationData => new ReviewCitationData(
                 $graph->code($link->target),
                 $link->target->kind,

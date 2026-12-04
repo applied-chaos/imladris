@@ -7,6 +7,7 @@ namespace App\Graph;
 use App\Citations\ClaimType;
 use App\Data\GraphData;
 use App\Data\GraphEdgeData;
+use App\Data\GraphEventData;
 use App\Data\GraphNodeData;
 use App\Data\GraphVerdictData;
 use App\Incidents\Incident;
@@ -18,6 +19,9 @@ use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\Confidence;
 use App\Records\ReviewState;
+use App\Timeline\Event;
+use App\Timeline\EventLink;
+use App\Timeline\EventViews;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
@@ -26,7 +30,7 @@ final class RelationshipGraph
 {
     public const MAX_DEPTH = 3;
 
-    public function __construct(private readonly ObservationPresenter $presenter) {}
+    public function __construct(private readonly ObservationPresenter $presenter, private readonly EventViews $eventViews) {}
 
     /**
      * @param  list<string>  $expand  codes of nodes to open one more hop
@@ -69,6 +73,7 @@ final class RelationshipGraph
         $edges = $wanted->filter(static fn (Relationship $r): bool => isset($hood->depths[$r->source_id], $hood->depths[$r->target_id]))->values();
         $citations = $this->presenter->citations(ClaimType::Relationship, array_values($edges->map(static fn (Relationship $r): string => $r->id)->all()), $viewer);
         $verdicts = $this->verdicts(array_keys($hood->depths));
+        $events = $this->events($incident, array_keys($hood->depths), $allowed);
 
         $ids = array_keys($hood->depths);
         usort($ids, static fn (string $a, string $b): int => [$hood->depths[$a], $observations[$a]->code] <=> [$hood->depths[$b], $observations[$b]->code]);
@@ -85,6 +90,7 @@ final class RelationshipGraph
                 $hood->depths[$id],
                 count(Neighbourhood::unseen($adjacent, [$id], $hood->depths)),
                 $verdicts[$id] ?? [],
+                $events[$id] ?? [],
             ), $ids),
             array_values($edges->map(static fn (Relationship $r): GraphEdgeData => new GraphEdgeData(
                 $r->code,
@@ -115,6 +121,37 @@ final class RelationshipGraph
         }
 
         return ! ($until !== null && $r->start_time !== null && $r->start_time->gt($until));
+    }
+
+    /**
+     * @param  list<string>  $observationIds
+     * @param  list<ReviewState>  $allowed
+     * @return array<string, list<GraphEventData>> by Observation id, ordered by Clock Skew-applied time
+     */
+    private function events(Incident $incident, array $observationIds, array $allowed): array
+    {
+        $links = EventLink::query()->whereIn('observation_id', $observationIds)->get();
+        $events = Event::query()->whereIn('id', $links->pluck('event_id')->all())->whereIn('review_state', $allowed)->get();
+        $views = [];
+        foreach ($this->eventViews->summaries($incident, array_values($events->all())) as $view) {
+            $views[$view->code] = $view;
+        }
+        $byId = $events->keyBy('id');
+
+        $out = [];
+        foreach ($links as $link) {
+            $event = $byId->get($link->event_id);
+            if ($event === null) {
+                continue;
+            }
+            $view = $views[$event->code];
+            $out[$link->observation_id][] = new GraphEventData($view->code, $view->description, $view->time, $view->review_state, $view->author_kind);
+        }
+        foreach ($out as &$list) {
+            usort($list, static fn (GraphEventData $a, GraphEventData $b): int => [$a->time, $a->code] <=> [$b->time, $b->code]);
+        }
+
+        return $out;
     }
 
     /**

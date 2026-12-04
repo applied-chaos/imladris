@@ -3,7 +3,7 @@ namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
 namespace Citations {
-export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding';
+export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew';
 export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
@@ -73,6 +73,58 @@ action: App.Evidence.CustodyAction,
 by: string,
 detail: string,
 hash_verified: boolean,
+};
+export type EventData = {
+code: string,
+kind: App.Timeline.EventKind,
+description: string,
+time: string,
+end_time: string | null,
+recorded_time: string,
+precision: App.Timeline.Precision,
+original_timestamp: string,
+source_zone: string,
+skew: App.Data.SkewData | null,
+other_skew_hosts: string[],
+hosts: App.Data.ObservationRefData[],
+user_accounts: App.Data.ObservationRefData[],
+observations: App.Data.ObservationRefData[],
+threat_actors: string[],
+attack_patterns: string[],
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+citation_count: number,
+uncited: boolean,
+review_state: App.Records.ReviewState,
+version: number,
+};
+export type EventDetailData = {
+code: string,
+kind: App.Timeline.EventKind,
+description: string,
+time: string,
+end_time: string | null,
+recorded_time: string,
+precision: App.Timeline.Precision,
+original_timestamp: string,
+source_zone: string,
+skew: App.Data.SkewData | null,
+other_skew_hosts: string[],
+hosts: App.Data.ObservationRefData[],
+user_accounts: App.Data.ObservationRefData[],
+observations: App.Data.ObservationRefData[],
+threat_actors: string[],
+attack_patterns: string[],
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+citation_count: number,
+uncited: boolean,
+review_state: App.Records.ReviewState,
+version: number,
+citations: App.Data.CitationData[],
+cited_by: string[],
 };
 export type EvidenceData = {
 code: string,
@@ -185,6 +237,13 @@ author_kind: App.Models.PrincipalKind,
 review_state: App.Records.ReviewState,
 citations: App.Data.CitationData[],
 };
+export type GraphEventData = {
+code: string,
+description: string,
+time: string,
+review_state: App.Records.ReviewState,
+author_kind: App.Models.PrincipalKind,
+};
 export type GraphNodeData = {
 code: string,
 kind: App.Observations.Kind,
@@ -194,6 +253,7 @@ review_state: App.Records.ReviewState,
 depth: number,
 hidden_neighbours: number,
 verdicts: App.Data.GraphVerdictData[],
+events: App.Data.GraphEventData[],
 };
 export type GraphVerdictData = {
 code: string,
@@ -406,6 +466,11 @@ total: number,
 entries: App.Data.HistoryEntryData[],
 next_cursor: number | null,
 };
+export type ObservationRefData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
 export type PreviewData = {
 filename: string | null,
 start: number,
@@ -604,6 +669,8 @@ relationship: number,
 verdict: number,
 reference_link: number,
 observation: number,
+event: number,
+clock_skew: number,
 };
 export type ReviewDetailData = {
 code: string,
@@ -642,6 +709,15 @@ counts: Record<string, number>,
 total: number,
 dependents: App.Data.ImportDependentData[],
 };
+export type SavedFilterData = {
+id: string,
+name: string,
+filters: App.Data.TimelineFilterData,
+columns: string[],
+saved_by: string,
+saved_at: string,
+version: number,
+};
 export type SearchHitData = {
 kind: App.Search.HitKind,
 code: string,
@@ -656,6 +732,18 @@ default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
 version: number,
 };
+export type SkewData = {
+code: string,
+review_state: App.Records.ReviewState,
+host: App.Data.ObservationRefData,
+offset_seconds: number,
+label: string,
+note: string,
+evidence: string[],
+recorded_by: string,
+recorded_at: string,
+version: number,
+};
 export type StaleAgentToken = {
 message: string,
 current: App.Data.AgentTokenData,
@@ -663,6 +751,14 @@ current: App.Data.AgentTokenData,
 export type StaleCitation = {
 message: string,
 current: App.Data.CitationData,
+};
+export type StaleClockSkew = {
+message: string,
+current: App.Data.SkewData,
+};
+export type StaleEvent = {
+message: string,
+current: App.Data.EventData,
 };
 export type StaleFinding = {
 message: string,
@@ -700,6 +796,10 @@ export type StaleRelationship = {
 message: string,
 current: App.Data.RelationshipData,
 };
+export type StaleSavedFilter = {
+message: string,
+current: App.Data.SavedFilterData,
+};
 export type StaleSettings = {
 message: string,
 current: App.Data.SettingsData,
@@ -729,6 +829,45 @@ export type SupportProblemData = {
 kind: App.Findings.Support.Problem,
 path: string[],
 detail: string,
+};
+export type TimelineColumnData = {
+key: string,
+label: string,
+};
+export type TimelineData = {
+total: number,
+matched: number,
+uncited: number,
+columns: App.Data.TimelineColumnData[],
+available_columns: App.Data.TimelineColumnData[],
+events: App.Data.EventData[],
+};
+export type TimelineExportData = {
+id: string,
+format: App.Timeline.ExportFormat,
+status: App.Timeline.ExportStatus,
+sha256: string | null,
+size_bytes: number | null,
+event_count: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+};
+export type TimelineFilterData = {
+review_state: ("proposed" | "accepted" | "rejected")[],
+host: string[],
+user_account: string[],
+observation: string[],
+time_from: string | null,
+time_to: string | null,
+kind: App.Timeline.EventKind | null,
+text: string,
+threat_actor: string,
+attack_pattern: string,
+author: string,
+citations: App.Timeline.CitationFilter,
 };
 export type UploadPolicyData = {
 path: App.Evidence.UploadPath,
@@ -767,11 +906,11 @@ export type UploadPath = 'inline' | 'multipart';
 export type VerificationStatus = 'complete' | 'queued';
 }
 namespace Findings {
-export type LinkTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link';
+export type LinkTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event';
 export type SupportFilter = 'all' | 'supported' | 'unsupported' | 'refuted' | 'cycle';
 namespace Support {
 export type BranchEnd = 'evidence' | 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
-export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link';
+export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link' | 'event' | 'clock_skew';
 export type Problem = 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
 export type SupportState = 'supported' | 'unsupported' | 'refuted';
 }
@@ -811,7 +950,7 @@ export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 }
 namespace ReferenceData {
 export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
-export type LinkSource = 'observation';
+export type LinkSource = 'observation' | 'event';
 export type LinkType = 'attributed-to' | 'uses';
 export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
@@ -819,9 +958,16 @@ export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vul
 export type RelationType = 'uses' | 'attributed-to';
 }
 namespace Review {
-export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation';
+export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
 }
 namespace Search {
-export type HitKind = 'observation' | 'relationship' | 'finding' | 'verdict' | 'evidence' | 'import';
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import';
+}
+namespace Timeline {
+export type CitationFilter = 'all' | 'cites' | 'without';
+export type EventKind = 'authentication' | 'execution' | 'network' | 'file' | 'other';
+export type ExportFormat = 'csv' | 'json' | 'pdf';
+export type ExportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type Precision = 'second' | 'minute' | 'hour' | 'day';
 }
 }

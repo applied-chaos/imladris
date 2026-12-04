@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Stance $stance
  * @property string $locator
  * @property string $excerpt
+ * @property-read Finding $finding
  * @property-read Principal $author
  */
 final class FindingLink extends Record
@@ -31,6 +32,12 @@ final class FindingLink extends Record
     protected function casts(): array
     {
         return [...parent::casts(), 'target_type' => LinkTarget::class, 'stance' => Stance::class];
+    }
+
+    /** @return BelongsTo<Finding, $this> */
+    public function finding(): BelongsTo
+    {
+        return $this->belongsTo(Finding::class);
     }
 
     /** @return BelongsTo<Principal, $this> */

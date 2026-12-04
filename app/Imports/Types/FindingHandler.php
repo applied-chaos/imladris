@@ -21,6 +21,7 @@ use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\Record;
 use App\ReferenceData\ReferenceLink;
+use App\Timeline\Event;
 
 final class FindingHandler extends RecordHandler
 {
@@ -77,7 +78,7 @@ final class FindingHandler extends RecordHandler
         $have = $matched ? $this->cited($finding) : [];
         $added = [];
         foreach ($record->maps('citations') as $input) {
-            $target = $ctx->ref(is_string($input['target'] ?? null) ? $input['target'] : '', RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding);
+            $target = $ctx->ref(is_string($input['target'] ?? null) ? $input['target'] : '', RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding, RecordType::Event);
             $cite = NewFindingCitation::fromInput([...$input, 'target' => $target]);
             $key = $this->citationKey($cite, $ctx);
             if (in_array($key, $have, true)) {
@@ -138,6 +139,7 @@ final class FindingHandler extends RecordHandler
                 LinkTarget::Finding => Finding::class,
                 LinkTarget::Verdict => Verdict::class,
                 LinkTarget::ReferenceLink => ReferenceLink::class,
+                LinkTarget::Event => Event::class,
             };
             $code = $class::query()->whereKey($link->target_id)->value('code');
             if (is_string($code)) {

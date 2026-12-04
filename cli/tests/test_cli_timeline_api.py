@@ -1,0 +1,372 @@
+"""The CLI's events, clock-skew and timeline commands against the Laravel API contract."""
+
+import hashlib
+import json
+from typing import Any
+
+import httpx
+import pytest
+from typer.testing import CliRunner
+
+from imladris.cli.client import Api as CliApi
+from imladris.cli.commands import timeline
+from imladris.cli.main import app
+from imladris.cli.output import State
+
+BASE = "/api/incidents/INC-0001"
+HOST = {"code": "HO-001", "kind": "host", "name": "fs-01"}
+SKEW: dict[str, Any] = {
+    "code": "CS-001",
+    "review_state": "accepted",
+    "host": HOST,
+    "offset_seconds": 192,
+    "label": "+3m12s",
+    "note": "",
+    "evidence": ["EV-001"],
+    "recorded_by": "ann",
+    "recorded_at": "2026-12-04T10:00:00Z",
+    "version": 4,
+}
+EVENT: dict[str, Any] = {
+    "code": "EVT-001",
+    "kind": "authentication",
+    "description": "Logon",
+    "time": "2026-11-28T02:29:00Z",
+    "end_time": None,
+    "recorded_time": "2026-11-28T02:25:48Z",
+    "precision": "second",
+    "original_timestamp": "",
+    "source_zone": "UTC",
+    "skew": SKEW,
+    "other_skew_hosts": [],
+    "hosts": [HOST],
+    "user_accounts": [],
+    "observations": [HOST],
+    "threat_actors": [],
+    "attack_patterns": ["T1021.001"],
+    "author": "ann",
+    "author_kind": "human",
+    "recorded_at": "2026-12-04T10:00:00Z",
+    "citation_count": 1,
+    "uncited": False,
+    "review_state": "accepted",
+    "version": 3,
+}
+DETAIL: dict[str, Any] = {
+    **EVENT,
+    "cited_by": ["FD-001"],
+    "citations": [
+        {
+            "id": "c1c1",
+            "evidence": "EV-001",
+            "evidence_title": "Log",
+            "stance": "supports",
+            "locator": "line 4",
+            "excerpt": "",
+            "cited_by": "ann",
+            "cited_at": "2026-12-04T10:00:00Z",
+            "restricted": False,
+            "version": 2,
+        }
+    ],
+}
+TIMELINE: dict[str, Any] = {
+    "total": 2,
+    "matched": 1,
+    "uncited": 0,
+    "columns": [{"key": "time", "label": "Time"}, {"key": "event", "label": "Event"}],
+    "available_columns": [],
+    "events": [EVENT],
+}
+FILTER: dict[str, Any] = {
+    "id": "f1f1",
+    "name": "Cited only",
+    "filters": {},
+    "columns": ["time", "event"],
+    "saved_by": "ann",
+    "saved_at": "2026-12-04T10:00:00Z",
+    "version": 5,
+}
+Reply = tuple[int, Any]
+
+
+class Server:
+    def __init__(self, *replies: Reply) -> None:
+        self.replies = list(replies)
+        self.requests: list[httpx.Request] = []
+
+    def handle(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        status, body = self.replies.pop(0)
+        if isinstance(body, bytes):
+            return httpx.Response(status, content=body)
+        return httpx.Response(status, json=body) if body is not None else httpx.Response(status)
+
+    def run(self, *args: str) -> tuple[int, str]:
+        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
+        state = State(api_factory=lambda *_: CliApi(client))
+        result = CliRunner().invoke(app, list(args), obj=state)
+        return result.exit_code, result.output
+
+    def sent(self, index: int = 0) -> dict[str, Any]:
+        body: dict[str, Any] = json.loads(self.requests[index].content)
+        return body
+
+
+def test_event_show_prints_version_citation_ids_and_the_skew() -> None:
+    server = Server((200, DETAIL))
+    code, out = server.run("events", "show", "INC-0001", "EVT-001")
+    assert code == 0, out
+    assert "Version      3" in out
+    assert "Clock Skew   +3m12s on HO-001" in out
+    assert "Cited by     FD-001" in out
+    assert "Attack Patterns T1021.001" in out
+    assert "c1c1" in out
+
+
+def test_event_add_sends_the_links_and_citations() -> None:
+    server = Server((201, DETAIL))
+    code, out = server.run(
+        "events",
+        "add",
+        "INC-0001",
+        "2026-11-28T02:25:48Z",
+        "Logon",
+        "--observation",
+        "HO-001",
+        "--threat-actor",
+        "TA-001",
+        "--attack-pattern",
+        "T1021.001",
+        "--cite",
+        "EV-001",
+    )
+    assert code == 0, out
+    assert server.requests[0].url.path == f"{BASE}/events"
+    assert server.sent()["observations"] == ["HO-001"]
+    assert server.sent()["threat_actors"] == ["TA-001"]
+    assert server.sent()["citations"] == [{"evidence": "EV-001", "locator": "", "excerpt": ""}]
+    assert server.sent()["attack_patterns"] == ["T1021.001"]
+
+
+def test_event_edit_and_delete_need_the_version() -> None:
+    server = Server((200, DETAIL), (204, None))
+    code, _ = server.run("events", "edit", "INC-0001", "EVT-001", "--description", "x")
+    assert code == 2
+    code, _ = server.run("events", "delete", "INC-0001", "EVT-001")
+    assert code == 2
+    assert server.requests == []
+
+    code, out = server.run(
+        "events", "edit", "INC-0001", "EVT-001", "--version", "3", "--description", "Better"
+    )
+    assert code == 0, out
+    assert server.requests[0].method == "PATCH"
+    assert server.sent() == {"description": "Better", "version": 3}
+
+    code, out = server.run("events", "delete", "INC-0001", "EVT-001", "--version", "3")
+    assert code == 0, out
+    assert server.requests[1].url.params["version"] == "3"
+    assert "Removed EVT-001" in out
+
+
+def test_stale_event_edit_prints_the_current_event() -> None:
+    server = Server((409, {"message": "The record changed", "current": EVENT}))
+    code, out = server.run(
+        "events", "edit", "INC-0001", "EVT-001", "--version", "1", "--description", "x"
+    )
+    assert code == 1
+    assert "The record changed" in out
+    assert '"version": 3' in out
+
+
+def test_event_cite_and_uncite() -> None:
+    citation = DETAIL["citations"][0]
+    server = Server((201, citation), (204, None))
+    code, out = server.run("events", "cite", "INC-0001", "EVT-001", "EV-001", "--stance", "refutes")
+    assert code == 0, out
+    assert server.requests[0].url.path == f"{BASE}/events/EVT-001/citations"
+    assert server.sent() == {
+        "evidence": "EV-001",
+        "stance": "refutes",
+        "locator": "",
+        "excerpt": "",
+    }
+
+    code, out = server.run("events", "uncite", "INC-0001", "EVT-001", "c1c1", "--version", "2")
+    assert code == 0, out
+    assert server.requests[1].url.path == f"{BASE}/events/EVT-001/citations/c1c1"
+    assert server.requests[1].url.params["version"] == "2"
+
+
+def test_clock_skew_set_show_and_clear_with_a_version() -> None:
+    server = Server((200, SKEW), (200, SKEW), (204, None))
+    code, out = server.run(
+        "clock-skew", "set", "INC-0001", "HO-001", "--offset=+3m12s", "--cite", "EV-001"
+    )
+    assert code == 0, out
+    assert server.requests[0].method == "PUT"
+    assert server.requests[0].url.path == f"{BASE}/hosts/HO-001/clock-skew"
+    assert server.sent()["offset_seconds"] == 192
+
+    code, out = server.run("clock-skew", "show", "INC-0001", "HO-001")
+    assert code == 0, out
+    assert "v4" in out
+
+    code, out = server.run("clock-skew", "clear", "INC-0001", "HO-001")
+    assert code == 2, out
+    code, out = server.run("clock-skew", "clear", "INC-0001", "HO-001", "--version", "4")
+    assert code == 0, out
+    assert server.requests[2].url.params["version"] == "4"
+
+
+def test_timeline_show_sends_repeated_lists_and_the_window() -> None:
+    server = Server((200, TIMELINE))
+    code, out = server.run(
+        "timeline",
+        "show",
+        "INC-0001",
+        "--host",
+        "HO-001",
+        "--host",
+        "HO-002",
+        "--review-state",
+        "accepted",
+        "--from",
+        "2026-11-28T02:00:00Z",
+        "--columns",
+        "event,time",
+        "--citations",
+        "cites",
+        "--attack-pattern",
+        "t1021",
+    )
+    assert code == 0, out
+    url = server.requests[0].url
+    assert url.path == f"{BASE}/timeline"
+    assert url.params.get_list("host") == ["HO-001", "HO-002"]
+    assert url.params.get_list("review_state") == ["accepted"]
+    assert url.params["from"] == "2026-11-28T02:00:00Z"
+    assert url.params.get_list("columns") == ["event", "time"]
+    assert url.params["citations"] == "cites"
+    assert url.params["attack_pattern"] == "t1021"
+    assert "1 of 2 Events, 0 without Evidence" in out
+    assert "2026-11-28 02:29 UTC (+3m12s)" in out
+
+
+def test_saved_filters_update_and_delete_send_versions() -> None:
+    server = Server((200, [FILTER]), (200, {**FILTER, "version": 6}), (200, [FILTER]), (204, None))
+    code, out = server.run(
+        "timeline",
+        "filters",
+        "update",
+        "INC-0001",
+        "cited only",
+        "--version",
+        "5",
+        "--host",
+        "HO-001",
+    )
+    assert code == 0, out
+    assert server.requests[1].method == "PUT"
+    assert server.requests[1].url.path == f"{BASE}/timeline/filters/f1f1"
+    assert server.sent(1) == {"name": "Cited only", "version": 5, "filters": {"host": ["HO-001"]}}
+
+    code, out = server.run("timeline", "filters", "delete", "INC-0001", "Cited only")
+    assert code == 0, out
+    assert server.requests[3].url.params["version"] == "5"
+
+
+@pytest.fixture
+def quick(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(timeline, "POLL_SECONDS", 0)
+
+
+JOB: dict[str, Any] = {
+    "id": "e1e1",
+    "format": "csv",
+    "status": "queued",
+    "sha256": None,
+    "size_bytes": None,
+    "event_count": None,
+    "error": None,
+    "exported_by": "ann",
+    "requested_at": "2026-12-04T10:00:00Z",
+    "finished_at": None,
+    "version": 1,
+}
+
+
+def _done(content: bytes) -> dict[str, Any]:
+    return {
+        **JOB,
+        "status": "succeeded",
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "size_bytes": len(content),
+        "event_count": 1,
+    }
+
+
+def test_export_follows_the_job_then_downloads_and_checks_the_hash(
+    quick: None, tmp_path: Any
+) -> None:
+    content = b"Time,Event\r\n"
+    server = Server(
+        (202, JOB), (200, {**JOB, "status": "running"}), (200, _done(content)), (200, content)
+    )
+    target = tmp_path / "out.csv"
+    code, out = server.run(
+        "timeline",
+        "export",
+        "INC-0001",
+        "--format",
+        "csv",
+        "--host",
+        "HO-001",
+        "--original",
+        "--no-proposed",
+        "--output",
+        str(target),
+    )
+    assert code == 0, out
+    assert server.requests[0].method == "POST"
+    assert server.requests[0].url.path == f"{BASE}/timeline/exports"
+    assert server.sent() == {
+        "format": "csv",
+        "filters": {"host": ["HO-001"]},
+        "include_original": True,
+        "include_citations": True,
+        "include_proposed": False,
+    }
+    assert server.requests[1].url.path == f"{BASE}/timeline/exports/e1e1"
+    assert server.requests[3].url.path == f"{BASE}/timeline/exports/e1e1/download"
+    assert target.read_bytes() == content
+    assert hashlib.sha256(content).hexdigest() in out
+
+
+def test_export_refuses_a_file_that_does_not_match_the_recorded_hash(
+    quick: None, tmp_path: Any
+) -> None:
+    server = Server((202, _done(b"real")), (200, b"tampered"))
+    target = tmp_path / "out.csv"
+    code, out = server.run(
+        "timeline", "export", "INC-0001", "--format", "csv", "--output", str(target)
+    )
+    assert code == 1
+    assert "does not match" in out
+    assert not target.exists()
+
+
+def test_export_reports_a_failed_job(quick: None) -> None:
+    server = Server((202, JOB), (200, {**JOB, "status": "failed", "error": "The export stopped"}))
+    code, out = server.run("timeline", "export", "INC-0001", "--format", "pdf")
+    assert code == 1
+    assert "Export failed: The export stopped" in out
+
+
+def test_exports_lists_status_and_hash() -> None:
+    server = Server((200, [_done(b"x")]))
+    code, out = server.run("timeline", "exports", "INC-0001")
+    assert code == 0, out
+    assert "succeeded" in out
+    assert hashlib.sha256(b"x").hexdigest() in out

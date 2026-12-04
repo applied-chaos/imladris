@@ -145,13 +145,6 @@ it('lands an Agent Import proposed and honours a human Import carrying review st
     expect($states)->toBe(['agent-host' => 'proposed', 'one' => 'proposed', 'three' => 'accepted', 'two' => 'rejected']);
 });
 
-it('refuses an event record until the Events ticket lands', function (): void {
-    $s = ObservationScene::make();
-
-    $errors = Bundles::problems(pushBundle($s, Bundles::make([['type' => 'event', 'id' => 'e1', 'description' => 'Logon', 'time' => '2026-12-04T10:00:00Z']]))->assertUnprocessable());
-    expect($errors)->toContain('record e1')->toContain('event records cannot be imported');
-});
-
 it('lets Viewers and members read Imports, hides them from outsiders, and refuses Viewers writing', function (): void {
     $s = ObservationScene::make();
     pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01'), Bundles::ip('ip1', '203.0.113.9')]))->assertCreated();

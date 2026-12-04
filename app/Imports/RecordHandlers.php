@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
-use App\Imports\Types\DeferredHandler;
+use App\Imports\Types\ClockSkewHandler;
+use App\Imports\Types\EventHandler;
 use App\Imports\Types\FindingHandler;
 use App\Imports\Types\ObservationHandler;
 use App\Imports\Types\RecordHandler;
@@ -15,7 +16,7 @@ use InvalidArgumentException;
 
 /**
  * Every bundle record type and the order they are applied in: Observations first, Findings last because they cite the rest.
- * The Events ticket swaps the two `DeferredHandler` entries for real handlers; the rest of the pipeline reads this list.
+ * A new record type is one handler class added here; the rest of the pipeline reads this list.
  */
 final class RecordHandlers
 {
@@ -27,8 +28,8 @@ final class RecordHandlers
     {
         return $this->handlers ??= [
             app(ObservationHandler::class),
-            new DeferredHandler(RecordType::ClockSkew),
-            new DeferredHandler(RecordType::Event),
+            app(ClockSkewHandler::class),
+            app(EventHandler::class),
             app(RelationshipHandler::class),
             app(VerdictHandler::class),
             app(ReferenceLinkHandler::class),

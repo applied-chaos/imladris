@@ -47,6 +47,14 @@ final readonly class BundleRecord
         return is_int($value) ? $value : null;
     }
 
+    /** @return list<string> */
+    public function strings(string $key): array
+    {
+        $value = $this->data[$key] ?? null;
+
+        return is_array($value) ? array_values(array_filter($value, is_string(...))) : [];
+    }
+
     /** @return array<string, mixed> */
     public function map(string $key): array
     {

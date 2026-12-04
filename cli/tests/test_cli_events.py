@@ -1,4 +1,3 @@
-import hashlib
 import json
 from pathlib import Path
 
@@ -81,14 +80,24 @@ def test_events_clock_skew_and_timeline(cli: Cli) -> None:
     data = json.loads(cli("m.arden", "--json", "timeline", "show", "INC-0001", "--host", "HO-001"))
     assert [e["code"] for e in data["events"]] == ["EVT-002"]
 
-    cli("m.arden", "events", "edit", "INC-0001", "EVT-003", "--description", "Renamed")
+    cli(
+        "m.arden",
+        "events",
+        "edit",
+        "INC-0001",
+        "EVT-003",
+        "--version",
+        "1",
+        "--description",
+        "Renamed",
+    )
     assert "Renamed" in cli("m.arden", "timeline", "show", "INC-0001", "--columns", "description")
-    cli("m.arden", "events", "delete", "INC-0001", "EVT-003")
+    cli("m.arden", "events", "delete", "INC-0001", "EVT-003", "--version", "1")
     assert "2 of 2 Events" in cli("m.arden", "timeline", "show", "INC-0001")
-    cli("m.arden", "clock-skew", "clear", "INC-0001", "HO-001")
+    cli("m.arden", "clock-skew", "clear", "INC-0001", "HO-001", "--version", "1")
 
 
-def test_saved_filters_and_export(cli: Cli, tmp_path: Path) -> None:
+def test_saved_filters(cli: Cli) -> None:
     cli("m.arden", "events", "add", "INC-0001", "2026-11-28T02:25:48Z", "Logon", "--cite", "EV-001")
     cli(
         "m.arden",
@@ -106,36 +115,6 @@ def test_saved_filters_and_export(cli: Cli, tmp_path: Path) -> None:
     shown = cli("m.arden", "timeline", "show", "INC-0001", "--filter", "cited only")
     assert "Author" in shown
     assert "Precision" not in shown
-
-    target = tmp_path / "out.csv"
-    out = cli(
-        "m.arden",
-        "timeline",
-        "export",
-        "INC-0001",
-        "--format",
-        "csv",
-        "--filter",
-        "Cited only",
-        "--output",
-        str(target),
-    )
-    digest = hashlib.sha256(target.read_bytes()).hexdigest()
-    assert digest in out
-    assert target.read_text().splitlines()[0] == "Time,Description,Author"
-    assert digest in cli("m.arden", "timeline", "exports", "INC-0001")
-    for fmt in ("json", "stix", "pdf"):
-        cli(
-            "m.arden",
-            "timeline",
-            "export",
-            "INC-0001",
-            "--format",
-            fmt,
-            "--output",
-            str(tmp_path / fmt),
-        )
-    assert (tmp_path / "pdf").read_bytes().startswith(b"%PDF")
 
     cli("m.arden", "timeline", "filters", "delete", "INC-0001", "Cited only")
     assert "No saved filter" in cli.fails(

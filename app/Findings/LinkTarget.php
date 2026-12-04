@@ -6,13 +6,14 @@ namespace App\Findings;
 
 use App\Findings\Support\NodeKind;
 
-/** What a Finding can cite besides Evidence, which goes through `Citations`. A later ticket adds Events here. */
+/** What a Finding can cite besides Evidence, which goes through `Citations`. */
 enum LinkTarget: string
 {
     case Relationship = 'relationship';
     case Finding = 'finding';
     case Verdict = 'verdict';
     case ReferenceLink = 'reference_link';
+    case Event = 'event';
 
     public function prefix(): string
     {
@@ -21,6 +22,7 @@ enum LinkTarget: string
             self::Finding => 'FD',
             self::Verdict => 'VD',
             self::ReferenceLink => 'LK',
+            self::Event => 'EVT',
         };
     }
 
@@ -31,6 +33,7 @@ enum LinkTarget: string
             self::Finding => NodeKind::Finding,
             self::Verdict => NodeKind::Verdict,
             self::ReferenceLink => NodeKind::ReferenceLink,
+            self::Event => NodeKind::Event,
         };
     }
 }

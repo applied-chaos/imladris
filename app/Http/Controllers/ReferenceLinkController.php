@@ -21,6 +21,7 @@ use App\ReferenceData\ReferenceItems;
 use App\ReferenceData\ReferenceLink;
 use App\ReferenceData\ReferenceLinkPresenter;
 use App\ReferenceData\ReferenceLinks;
+use App\Timeline\Event;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -74,10 +75,13 @@ final class ReferenceLinkController extends Controller
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate(['source' => ['sometimes', 'string', 'regex:/^[A-Z]{2}-\d+$/'], 'reference' => ['sometimes', 'string', 'max:64']]);
+        $request->validate(['source' => ['sometimes', 'string', 'regex:/^([A-Z]{2}|EVT)-\d+$/'], 'reference' => ['sometimes', 'string', 'max:64']]);
 
         try {
-            $source = $request->has('source') ? $this->observations->find($access->incident, $request->string('source')->toString(), tombstones: true) : null;
+            $wanted = $request->string('source')->toString();
+            $source = ! $request->has('source') ? null : (str_starts_with($wanted, 'EVT-')
+                ? Event::query()->where('incident_id', $access->incident->id)->where('code', $wanted)->first() ?? throw new NotFoundHttpException("{$wanted} is not an Event in this Incident.")
+                : $this->observations->find($access->incident, $wanted, tombstones: true));
         } catch (NotFoundHttpException $missing) {
             throw ValidationException::withMessages(['source' => [$missing->getMessage()]]);
         }

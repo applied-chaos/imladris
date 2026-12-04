@@ -16,4 +16,6 @@ enum NodeKind: string
     case Observation = 'observation';
     case Verdict = 'verdict';
     case ReferenceLink = 'reference_link';
+    case Event = 'event';
+    case ClockSkew = 'clock_skew';
 }

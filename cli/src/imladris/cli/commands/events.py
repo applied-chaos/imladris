@@ -9,7 +9,7 @@ from imladris.cli.options import (
     StanceOption,
     cite_record,
     incident_path,
-    remove_record,
+    withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
 
@@ -30,6 +30,9 @@ Actors = Annotated[
 ]
 Patterns = Annotated[
     list[str] | None, typer.Option("--attack-pattern", help="Attack Pattern; repeatable")
+]
+Version = Annotated[
+    int, typer.Option("--version", help="Version of the record you read (see `show`)")
 ]
 
 
@@ -59,18 +62,30 @@ def _render_one(e: dict[str, Any]) -> str:
         lines.append(
             "Observations " + ", ".join(f"{o['code']} {o['name']}" for o in e["observations"])
         )
-    for label, key in (("Threat Actors", "threat_actors"), ("Attack Patterns", "attack_patterns")):
-        if e[key]:
-            lines.append(f"{label:<12} " + ", ".join(e[key]))
+    if e["threat_actors"]:
+        lines.append("Threat Actors " + ", ".join(e["threat_actors"]))
+    if e.get("attack_patterns"):
+        lines.append("Attack Patterns " + ", ".join(e["attack_patterns"]))
     lines.append(f"Recorded     {utc(e['recorded_at'])} by {e['author']}")
+    if "version" in e:
+        lines.append(f"Version      {e['version']}")
+    if e.get("cited_by"):
+        lines.append("Cited by     " + ", ".join(e["cited_by"]))
     if e["uncited"]:
         lines.append("No Evidence cited")
     rows = [
-        (c["evidence"], c["stance"], c["locator"] or "-", c["excerpt"] or "-")
+        (
+            c["id"],
+            c.get("version", "-"),
+            c["evidence"],
+            c["stance"],
+            c["locator"] or "-",
+            c["excerpt"] or "-",
+        )
         for c in e.get("citations", [])
     ]
     if rows:
-        lines += ["", table(rows, ["EVIDENCE", "STANCE", "LOCATOR", "EXCERPT"])]
+        lines += ["", table(rows, ["ID", "VERSION", "EVIDENCE", "STANCE", "LOCATOR", "EXCERPT"])]
     return "\n".join(lines)
 
 
@@ -130,6 +145,7 @@ def edit(
     ctx: typer.Context,
     code: str,
     event: str,
+    version: Version,
     description: Annotated[str | None, typer.Option()] = None,
     time: Annotated[str | None, typer.Option(help="With a timezone")] = None,
     end: Annotated[str | None, typer.Option("--end", help="With a timezone")] = None,
@@ -156,7 +172,11 @@ def edit(
         "attack_patterns": attack_pattern,
     }
     body = {k: v for k, v in given.items() if v is not None}
-    emit(st, st.api.patch(f"{_base(code)}/{event}", body), lambda e: f"Updated {e['code']}")
+    emit(
+        st,
+        st.api.patch(f"{_base(code)}/{event}", {**body, "version": version}),
+        lambda e: f"Updated {e['code']}",
+    )
 
 
 @app.command()
@@ -183,6 +203,22 @@ def cite(
 
 
 @app.command()
-def delete(ctx: typer.Context, code: str, event: str) -> None:
+def uncite(
+    ctx: typer.Context,
+    code: str,
+    event: str,
+    citation: str,
+    version: Annotated[int, typer.Option("--version", help="Citation version (see `show`)")],
+) -> None:
+    """Withdraw a Citation by its id (see `show`)."""
+    withdraw_citation(
+        state(ctx), f"{_base(code)}/{event}/citations/{citation}", citation, version=version
+    )
+
+
+@app.command()
+def delete(ctx: typer.Context, code: str, event: str, version: Version) -> None:
     """Remove an Event recorded in error; it stays in the audit log."""
-    remove_record(state(ctx), f"{_base(code)}/{event}", event)
+    st = state(ctx)
+    st.api.delete(f"{_base(code)}/{event}", params={"version": version})
+    emit(st, {"deleted": event}, lambda _: f"Removed {event}")

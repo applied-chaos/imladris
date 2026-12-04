@@ -16,6 +16,7 @@ use App\Records\Record;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
 use App\ReferenceData\ReferenceLink;
+use App\Timeline\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -153,6 +154,7 @@ final class Findings
             LinkTarget::Finding => Finding::class,
             LinkTarget::Verdict => Verdict::class,
             LinkTarget::ReferenceLink => ReferenceLink::class,
+            LinkTarget::Event => Event::class,
         };
         $id = $class::query()->where('incident_id', $incident->id)->where('code', $code)->value('id');
 

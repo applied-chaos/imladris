@@ -18,6 +18,9 @@ use App\Observations\Verdict;
 use App\Records\Record;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
+use App\Timeline\ClockSkew;
+use App\Timeline\Event;
+use App\Timeline\EventLink;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
@@ -185,6 +188,15 @@ final class RollbackImport
             }
             foreach (Verdict::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('verdict'))->whereIn('observation_id', $observations)->get() as $v) {
                 $add($v->code, 'verdict', $v->author_id, $codes[$v->observation_id]);
+            }
+            foreach (EventLink::query()->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('event_id', $mine('event'))->get() as $link) {
+                $event = Event::query()->find($link->event_id);
+                if ($event !== null) {
+                    $add($event->code, 'event', $event->author_id, $codes[$link->observation_id]);
+                }
+            }
+            foreach (ClockSkew::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('clock_skew'))->whereIn('host_id', $observations)->get() as $skew) {
+                $add($skew->code, 'clock_skew', $skew->author_id, $codes[$skew->host_id]);
             }
             foreach (ReferenceLink::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('reference_link'))
                 ->where('source_type', LinkSource::Observation)->whereIn('source_id', $observations)->get() as $l) {
