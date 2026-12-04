@@ -7,12 +7,11 @@ use Tests\Support\Bundles;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
-const IMPORTS = '/api/incidents/INC-0001/imports';
 
 /** @param array<string, mixed> $bundle */
 function pushBundle(ObservationScene $s, array $bundle, bool $agent = false): Illuminate\Testing\TestResponse
 {
-    return ($agent ? $s->agent : $s->analyst)->postRaw(IMPORTS, json_encode($bundle, JSON_THROW_ON_ERROR));
+    return ($agent ? $s->agent : $s->analyst)->postRaw(Bundles::IMPORTS, json_encode($bundle, JSON_THROW_ON_ERROR));
 }
 
 it('serves the published Import Bundle schema', function (): void {
@@ -124,11 +123,11 @@ it('reads NDJSON with the header on the first line and reports the line at fault
         json_encode(Bundles::host('h1', 'fs-01')),
         json_encode(Bundles::ip('ip1', '203.0.113.9')),
     ];
-    $s->analyst->postRaw(IMPORTS, implode("\n", $lines)."\n", 'application/x-ndjson')->assertCreated()->assertJsonPath('batch.created', 2)->assertJsonPath('batch.source', 'nmap scan');
+    $s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $lines)."\n", 'application/x-ndjson')->assertCreated()->assertJsonPath('batch.created', 2)->assertJsonPath('batch.source', 'nmap scan');
 
     $bad = [json_encode(['bundle_version' => '2.0', 'source' => 'x']), json_encode(Bundles::host('h9', 'ok')), json_encode(['type' => 'observation', 'id' => 'h8'])];
-    $s->analyst->postRaw(IMPORTS, implode("\n", $bad), 'application/x-ndjson')->assertUnprocessable();
-    expect(implode(' ', (array) $s->analyst->postRaw(IMPORTS, implode("\n", $bad), 'application/x-ndjson')->json('errors.bundle')))->toContain('line 3');
+    $s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $bad), 'application/x-ndjson')->assertUnprocessable();
+    expect(implode(' ', (array) $s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $bad), 'application/x-ndjson')->json('errors.bundle')))->toContain('line 3');
 });
 
 it('lands an Agent Import proposed and honours a human Import carrying review states', function (): void {
@@ -154,9 +153,9 @@ it('lets Viewers and members read Imports, hides them from outsiders, and refuse
     pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01'), Bundles::ip('ip1', '203.0.113.9')]))->assertCreated();
     pushBundle($s, Bundles::make([Bundles::host('h2', 'fs-02')], 'second'))->assertCreated();
 
-    expect(Json::column($s->viewer->get(IMPORTS)->assertOk(), 'code'))->toBe(['IM-002', 'IM-001']);
-    $s->viewer->get(IMPORTS.'/IM-001')->assertOk()->assertJsonPath('records', 2)->assertJsonPath('counts.0.type', 'observation')->assertJsonPath('counts.0.records', 2);
-    $s->viewer->postRaw(IMPORTS, '{}')->assertForbidden();
-    $s->outsider->get(IMPORTS)->assertNotFound();
-    $s->viewer->get(IMPORTS.'/IM-009')->assertNotFound();
+    expect(Json::column($s->viewer->get(Bundles::IMPORTS)->assertOk(), 'code'))->toBe(['IM-002', 'IM-001']);
+    $s->viewer->get(Bundles::IMPORTS.'/IM-001')->assertOk()->assertJsonPath('records', 2)->assertJsonPath('counts.0.type', 'observation')->assertJsonPath('counts.0.records', 2);
+    $s->viewer->postRaw(Bundles::IMPORTS, '{}')->assertForbidden();
+    $s->outsider->get(Bundles::IMPORTS)->assertNotFound();
+    $s->viewer->get(Bundles::IMPORTS.'/IM-009')->assertNotFound();
 });

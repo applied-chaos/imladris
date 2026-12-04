@@ -78,6 +78,7 @@ final class Imports
             'incident_id' => $incident->id,
             'code' => Codes::next($incident, 'IM', 'imports'),
             'status' => $status,
+            'problems' => [],
             'bundle_sha256' => $sha,
             'content_type' => $contentType,
             'path' => $path,

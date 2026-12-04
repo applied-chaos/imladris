@@ -7,6 +7,8 @@ namespace Tests\Support;
 /** Import Bundle builders for tests. */
 final class Bundles
 {
+    public const string IMPORTS = '/api/incidents/INC-0001/imports';
+
     /**
      * @param  list<array<string, mixed>>  $records
      * @return array<string, mixed>
