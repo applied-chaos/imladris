@@ -49,6 +49,18 @@ action: string,
 before: Record<string, unknown> | null,
 after: Record<string, unknown> | null,
 };
+export type BundleExportData = {
+id: string,
+status: App.Timeline.ExportStatus,
+sha256: string | null,
+size_bytes: number | null,
+record_count: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+};
 export type CitationData = {
 id: string,
 evidence: string,
@@ -621,6 +633,79 @@ export type ReliantFindingData = {
 code: string,
 statement: string,
 };
+export type ReportContentData = {
+incident_code: string,
+incident_title: string,
+incident_status: App.Incidents.IncidentStatus,
+summary: string,
+banner: App.Records.Tlp,
+findings: App.Data.ReportStatementData[],
+timeline: App.Data.ReportStatementData[],
+omitted: App.Data.ReportOmittedData,
+footnotes: App.Data.ReportFootnoteData[],
+};
+export type ReportData = {
+code: string,
+status: App.Reports.ReportStatus,
+generated_by: string,
+generated_at: string,
+approved_by: string | null,
+approved_at: string | null,
+version: number,
+content: App.Data.ReportContentData,
+};
+export type ReportExportData = {
+id: string,
+report: string,
+format: App.Reports.ReportFormat,
+status: App.Timeline.ExportStatus,
+sha256: string | null,
+size_bytes: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+};
+export type ReportFootnoteData = {
+n: number,
+kind: string,
+reference: string,
+title: string,
+sha256: string,
+stance: string,
+locator: string,
+excerpt: string,
+via: string,
+restricted: boolean,
+};
+export type ReportOmittedData = {
+findings_not_supported: number,
+findings_refuted: number,
+findings_unreviewed: number,
+events_not_supported: number,
+events_unreviewed: number,
+};
+export type ReportStatementData = {
+code: string,
+text: string,
+detail: string,
+time: string | null,
+confidence: number | null,
+footnotes: number[],
+};
+export type ReportSummaryData = {
+code: string,
+status: App.Reports.ReportStatus,
+banner: App.Records.Tlp,
+finding_count: number,
+event_count: number,
+generated_by: string,
+generated_at: string,
+approved_by: string | null,
+approved_at: string | null,
+version: number,
+};
 export type RestrictedEvidenceData = {
 view: 'restricted',
 code: string,
@@ -796,6 +881,10 @@ export type StaleRelationship = {
 message: string,
 current: App.Data.RelationshipData,
 };
+export type StaleReport = {
+message: string,
+current: App.Data.ReportData,
+};
 export type StaleSavedFilter = {
 message: string,
 current: App.Data.SavedFilterData,
@@ -957,6 +1046,10 @@ export type ProposalState = 'proposed' | 'accepted' | 'rejected';
 export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
 export type RelationType = 'uses' | 'attributed-to';
 }
+namespace Reports {
+export type ReportFormat = 'markdown' | 'pdf';
+export type ReportStatus = 'draft' | 'approved';
+}
 namespace Review {
 export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
 }
@@ -965,7 +1058,7 @@ export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 've
 }
 namespace Timeline {
 export type CitationFilter = 'all' | 'cites' | 'without';
-export type EventKind = 'authentication' | 'execution' | 'network' | 'file' | 'other';
+export type EventKind = 'authentication' | 'execution' | 'network' | 'file' | 'other' | 'incident_status';
 export type ExportFormat = 'csv' | 'json' | 'pdf';
 export type ExportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type Precision = 'second' | 'minute' | 'hour' | 'day';

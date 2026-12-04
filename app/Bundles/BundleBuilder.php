@@ -17,6 +17,7 @@ use App\Observations\Relationship;
 use App\Observations\RelationshipType;
 use App\Observations\Verdict;
 use App\Records\Record;
+use App\Records\ReviewState;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
 use App\Timeline\ClockSkew;
@@ -47,7 +48,10 @@ final class BundleBuilder
     /** @return array{bundle_version: string, source: string, records: list<array<string, mixed>>} */
     public function build(Incident $incident): array
     {
-        $this->evidence = Evidence::query()->where('incident_id', $incident->id)->get()->keyBy('id')->all();
+        $this->evidence = [];
+        foreach (Evidence::query()->where('incident_id', $incident->id)->get() as $item) {
+            $this->evidence[$item->id] = $item;
+        }
         $this->restricted = array_keys(EvidenceAccess::named(array_keys($this->evidence)));
 
         $observations = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->orderBy('code')->get();
@@ -74,13 +78,13 @@ final class BundleBuilder
                     $data[$field] = $this->ids[$id] ?? $data[$field];
                 }
             }
-            $records[] = ['type' => 'observation', 'id' => $this->ids[$o->id], 'data' => $data, ...$this->claim($o, $incident, $cites[$o->id] ?? [])];
+            $records[] = ['type' => 'observation', 'id' => $this->ids[$o->id], 'data' => $data, ...$this->claim($o, $o->review_state, $incident, $cites[$o->id] ?? [])];
         }
 
         $cites = $this->citationsFor(ClaimType::ClockSkew, $skews);
         foreach ($skews as $c) {
             if (isset($live[$c->host_id])) {
-                $records[] = ['type' => 'clock_skew', 'id' => $this->ids[$c->id], 'host' => $this->ids[$c->host_id], 'offset_seconds' => $c->offset_seconds, 'note' => $c->note, ...$this->claim($c, $incident, $cites[$c->id] ?? [])];
+                $records[] = ['type' => 'clock_skew', 'id' => $this->ids[$c->id], 'host' => $this->ids[$c->host_id], 'offset_seconds' => $c->offset_seconds, 'note' => $c->note, ...$this->claim($c, $c->review_state, $incident, $cites[$c->id] ?? [])];
             }
         }
 
@@ -106,7 +110,7 @@ final class BundleBuilder
                 'source_zone' => $e->source_zone,
                 'observations' => array_map(fn (Observation $o): string => $this->ids[$o->id], $plain),
                 'threat_actors' => array_map(fn (Observation $o): string => $this->ids[$o->id], $actors),
-                ...$this->claim($e, $incident, $cites[$e->id] ?? []),
+                ...$this->claim($e, $e->review_state, $incident, $cites[$e->id] ?? []),
             ];
         }
 
@@ -123,7 +127,7 @@ final class BundleBuilder
                     'confidence' => $r->confidence,
                     'start_time' => $r->start_time?->toIso8601ZuluString(),
                     'stop_time' => $r->stop_time?->toIso8601ZuluString(),
-                    ...$this->claim($r, $incident, $cites[$r->id] ?? []),
+                    ...$this->claim($r, $r->review_state, $incident, $cites[$r->id] ?? []),
                 ];
             }
         }
@@ -131,7 +135,7 @@ final class BundleBuilder
         $cites = $this->citationsFor(ClaimType::Verdict, $verdicts);
         foreach ($verdicts as $v) {
             if (isset($live[$v->observation_id])) {
-                $records[] = ['type' => 'verdict', 'id' => $this->ids[$v->id], 'observation' => $this->ids[$v->observation_id], 'verdict' => $v->verdict->value, 'confidence' => $v->confidence, ...$this->claim($v, $incident, $cites[$v->id] ?? [])];
+                $records[] = ['type' => 'verdict', 'id' => $this->ids[$v->id], 'observation' => $this->ids[$v->observation_id], 'verdict' => $v->verdict->value, 'confidence' => $v->confidence, ...$this->claim($v, $v->review_state, $incident, $cites[$v->id] ?? [])];
             }
         }
 
@@ -139,7 +143,7 @@ final class BundleBuilder
         foreach ($links as $l) {
             $source = $this->ids[$l->source_id] ?? null;
             if ($source !== null && ($l->source_type === LinkSource::Event || isset($live[$l->source_id]))) {
-                $records[] = ['type' => 'reference_link', 'id' => $this->ids[$l->id], 'link_type' => $l->type->value, 'source' => $source, 'reference' => $l->reference->code, 'description' => $l->description, 'confidence' => $l->confidence, ...$this->claim($l, $incident, $cites[$l->id] ?? [])];
+                $records[] = ['type' => 'reference_link', 'id' => $this->ids[$l->id], 'link_type' => $l->type->value, 'source' => $source, 'reference' => $l->reference->code, 'description' => $l->description, 'confidence' => $l->confidence, ...$this->claim($l, $l->review_state, $incident, $cites[$l->id] ?? [])];
             }
         }
 
@@ -152,7 +156,7 @@ final class BundleBuilder
                     $citations[] = ['target' => $this->ids[$link->target_id], 'stance' => $link->stance->value, 'locator' => $link->locator, 'excerpt' => $link->excerpt];
                 }
             }
-            $records[] = ['type' => 'finding', 'id' => $this->ids[$f->id], 'statement' => $f->statement, 'narrative' => $f->narrative, 'confidence' => $f->confidence, ...$this->claim($f, $incident, [], $citations)];
+            $records[] = ['type' => 'finding', 'id' => $this->ids[$f->id], 'statement' => $f->statement, 'narrative' => $f->narrative, 'confidence' => $f->confidence, ...$this->claim($f, $f->review_state, $incident, [], $citations)];
         }
 
         return ['bundle_version' => self::VERSION, 'source' => "imladris export {$incident->code}", 'records' => $records];
@@ -163,10 +167,10 @@ final class BundleBuilder
      * @param  list<array<string, mixed>>|null  $citations  replaces the Evidence Citations (Findings carry record targets too)
      * @return array<string, mixed>
      */
-    private function claim(Record $record, Incident $incident, array $evidenceCitations, ?array $citations = null): array
+    private function claim(Record $record, ReviewState $state, Incident $incident, array $evidenceCitations, ?array $citations = null): array
     {
         return [
-            'review_state' => $record->getAttribute('review_state')?->value ?? 'accepted',
+            'review_state' => $state->value,
             'tlp' => ($record->tlp ?? $incident->default_tlp)->value,
             'pap' => ($record->pap ?? $incident->default_pap)->value,
             'citations' => $citations ?? $evidenceCitations,

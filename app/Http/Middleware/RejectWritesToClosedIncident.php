@@ -19,6 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class RejectWritesToClosedIncident
 {
+    /** @param Closure(Request): Response $next */
     public function handle(Request $request, Closure $next): Response
     {
         $code = $request->route('code');

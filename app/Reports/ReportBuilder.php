@@ -54,7 +54,10 @@ final class ReportBuilder
     {
         $this->footnotes = [];
         $this->numbers = [];
-        $this->evidence = Evidence::query()->where('incident_id', $incident->id)->get()->keyBy('id')->all();
+        $this->evidence = [];
+        foreach (Evidence::query()->where('incident_id', $incident->id)->get() as $item) {
+            $this->evidence[$item->id] = $item;
+        }
         $this->restricted = array_keys(EvidenceAccess::named(array_keys($this->evidence)));
         $graph = $this->loader->load($incident, $this->restricted);
         $strictest = $incident->default_tlp;

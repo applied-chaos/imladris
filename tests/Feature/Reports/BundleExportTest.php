@@ -8,12 +8,12 @@ use App\Findings\Finding;
 use App\Incidents\Incident;
 use App\Jobs\GenerateBundleExport;
 use App\Models\Principal;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
+use Tests\Support\Parsed;
 use Tests\Support\TimelineScene;
 
 const BUNDLES = TimelineScene::BASE.'/bundle-exports';
@@ -64,12 +64,19 @@ function exportBundle(Api $as, string $incident = 'INC-0001'): array
 {
     $id = Json::string($as->post("/api/incidents/{$incident}/bundle-exports")->assertStatus(202), 'id');
     app()->call([new GenerateBundleExport($id), 'handle']);
-    $body = (string) $as->get("/api/incidents/{$incident}/bundle-exports/{$id}/download")->assertOk()->getContent();
-    $bundle = json_decode($body, true, flags: JSON_THROW_ON_ERROR);
-    assert(is_array($bundle));
 
-    /** @var array<string, mixed> $bundle */
-    return $bundle;
+    return Parsed::decode((string) $as->get("/api/incidents/{$incident}/bundle-exports/{$id}/download")->assertOk()->getContent());
+}
+
+/**
+ * @param  array<string, mixed>  $bundle
+ * @return list<array<string, mixed>>
+ */
+function bundleRecords(array $bundle, ?string $type = null): array
+{
+    $records = Parsed::rows($bundle, 'records');
+
+    return $type === null ? $records : array_values(array_filter($records, static fn (array $r): bool => $r['type'] === $type));
 }
 
 /** A second Incident with the same Evidence uploaded, the way a person would before importing a bundle. */
@@ -88,29 +95,30 @@ it('exports a Lead\'s whole Incident as a bundle that imports cleanly into a new
     $s = bundleScene();
     $bundle = exportBundle($s->lead);
 
-    $types = array_count_values(array_column($bundle['records'], 'type'));
+    $types = array_count_values(array_map(static fn (array $r): string => Parsed::str($r, 'type'), bundleRecords($bundle)));
     expect($bundle['bundle_version'])->toBe('2.0')->and($types)->toBe(['observation' => 5, 'clock_skew' => 1, 'event' => 2, 'relationship' => 1, 'verdict' => 1, 'reference_link' => 2, 'finding' => 4]);
-    expect(json_encode($bundle))->not->toContain('incident_status')->not->toContain('contained');
+    $text = json_encode($bundle);
+    expect(is_string($text) && (str_contains($text, 'incident_status') || str_contains($text, 'contained')))->toBeFalse();
 
     importTarget($s);
     $imported = $s->lead->postRaw('/api/incidents/INC-0002/imports', json_encode($bundle, JSON_THROW_ON_ERROR))->assertCreated();
-    expect(Json::string($imported, 'batch.status'))->toBe('succeeded')->and($imported->json('batch.created'))->toBe(count($bundle['records']));
+    expect(Json::string($imported, 'batch.status'))->toBe('succeeded')->and($imported->json('batch.created'))->toBe(count(bundleRecords($bundle)));
 
     $again = exportBundle($s->lead, 'INC-0002');
-    expect($again['records'])->toBe($bundle['records']);
+    expect(bundleRecords($again))->toBe(bundleRecords($bundle));
     $s->lead->postRaw('/api/incidents/INC-0002/imports', json_encode($bundle, JSON_THROW_ON_ERROR))->assertOk()->assertJsonPath('already_imported', true);
 });
 
 it('keeps Review States and markings, and never loosens one', function (): void {
     $s = bundleScene();
     $bundle = exportBundle($s->lead);
-    $by = static fn (string $type): array => array_values(array_filter($bundle['records'], static fn (array $r): bool => $r['type'] === $type));
 
-    $findings = array_column($by('finding'), null, 'statement');
-    expect($findings['Backup account used']['tlp'])->toBe('RED')->and($findings['Chain']['tlp'])->toBe('AMBER')->and($findings['Chain']['pap'])->toBe('AMBER')
-        ->and($findings['Doubtful']['review_state'])->toBe('rejected')->and($findings['Chain']['review_state'])->toBe('accepted');
-    $ip = array_values(array_filter($by('observation'), static fn (array $r): bool => $r['data']['kind'] === 'ip_address'))[0];
-    $beacon = array_column($by('event'), null, 'description')['Beacon'];
+    $findings = array_column(bundleRecords($bundle, 'finding'), null, 'statement');
+    expect($findings['Backup account used'])->toMatchArray(['tlp' => 'RED'])
+        ->and($findings['Chain'])->toMatchArray(['tlp' => 'AMBER', 'pap' => 'AMBER', 'review_state' => 'accepted'])
+        ->and($findings['Doubtful'])->toMatchArray(['review_state' => 'rejected']);
+    $ip = array_values(array_filter(bundleRecords($bundle, 'observation'), static fn (array $r): bool => Parsed::str(Parsed::map($r, 'data'), 'kind') === 'ip_address'))[0];
+    $beacon = array_column(bundleRecords($bundle, 'event'), null, 'description')['Beacon'];
     expect($ip['review_state'])->toBe('proposed')->and($beacon['review_state'])->toBe('proposed');
 
     importTarget($s);
@@ -122,9 +130,10 @@ it('cites Restricted Evidence by code and hash only', function (): void {
     $s = bundleScene();
     $bundle = exportBundle($s->lead);
 
-    $sealed = array_values(array_filter($bundle['records'], static fn (array $r): bool => ($r['statement'] ?? '') === 'Sealed'))[0];
-    expect($sealed['citations'][0])->toMatchArray(['target' => 'EV-002', 'sha256' => hash('sha256', 'EV-002'), 'locator' => '', 'excerpt' => '']);
-    expect(json_encode($bundle))->not->toContain('secret');
+    $sealed = array_values(array_filter(bundleRecords($bundle, 'finding'), static fn (array $r): bool => $r['statement'] === 'Sealed'))[0];
+    expect(Parsed::rows($sealed, 'citations')[0])->toMatchArray(['target' => 'EV-002', 'sha256' => hash('sha256', 'EV-002'), 'locator' => '', 'excerpt' => '']);
+    $text = json_encode($bundle);
+    expect(is_string($text) && str_contains($text, 'secret'))->toBeFalse();
 });
 
 it('is for a Lead who is a person, runs as a job and records the SHA-256 in the audit log', function (): void {
@@ -145,8 +154,7 @@ it('is for a Lead who is a person, runs as a job and records the SHA-256 in the 
     $done = $s->lead->get(BUNDLES."/{$id}")->assertOk()->assertJsonPath('status', 'succeeded');
     $file = $s->lead->get(BUNDLES."/{$id}/download")->assertOk()->assertHeader('X-Export-SHA256', Json::string($done, 'sha256'));
     expect(hash('sha256', (string) $file->getContent()))->toBe($done->json('sha256'))->and($done->json('record_count'))->toBe(16);
-    $audited = DB::table('audit_log')->where('entity_type', 'bundle_exports')->where('entity_id', $id)->orderByDesc('sequence')->first();
-    expect(json_decode((string) ($audited->after ?? ''), true)['sha256'] ?? null)->toBe($done->json('sha256'))
+    expect(Parsed::str(Parsed::lastAudit('bundle_exports', $id), 'sha256'))->toBe($done->json('sha256'))
         ->and(Api::rows($s->lead->get(BUNDLES)))->toHaveCount(1);
 });
 
@@ -154,5 +162,5 @@ it('works on a closed Incident', function (): void {
     $s = bundleScene();
     $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'closed', 'version' => 2])->assertOk();
 
-    expect(exportBundle($s->lead)['records'])->toHaveCount(16);
+    expect(bundleRecords(exportBundle($s->lead)))->toHaveCount(16);
 });

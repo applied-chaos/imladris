@@ -8,8 +8,8 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Codes;
 use App\Records\StaleRecord;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** Generating Incident Reports and approving them (GLOSSARY: Incident Report). */

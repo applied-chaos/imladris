@@ -2,17 +2,20 @@
 
 declare(strict_types=1);
 
+use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Findings\Finding;
 use App\Jobs\GenerateReportExport;
 use App\Models\Principal;
-use App\Evidence\Evidence;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
+use Tests\Support\Parsed;
 use Tests\Support\TimelineScene;
 
 const REPORTS = TimelineScene::BASE.'/reports';
@@ -43,6 +46,20 @@ function reportScene(): ObservationScene
     return $s;
 }
 
+/**
+ * @param  TestResponse<Response>  $report
+ * @return array<int, array<string, mixed>> footnotes by number
+ */
+function notesByNumber(TestResponse $report): array
+{
+    $notes = [];
+    foreach (Json::rows($report, 'content.footnotes') as $note) {
+        $notes[Parsed::int($note, 'n')] = $note;
+    }
+
+    return $notes;
+}
+
 function generateReport(ObservationScene $s): void
 {
     $s->analyst->post(REPORTS)->assertCreated();
@@ -59,17 +76,17 @@ it('builds a Report of accepted, Supported Findings and Events, footnoting every
         ->and(array_column($findings, 'text'))->toBe(['Backup account used', 'Hosts talk'])
         ->and($findings[0]['detail'])->toBe('About Backup account used');
 
-    $notes = array_column(Json::rows($report, 'content.footnotes'), null, 'n');
-    $first = $notes[$findings[0]['footnotes'][0]];
+    $notes = notesByNumber($report);
+    $first = $notes[Parsed::ints($findings[0], 'footnotes')[0]];
     expect($first)->toMatchArray(['kind' => 'evidence', 'reference' => 'EV-001', 'sha256' => hash('sha256', 'EV-001'), 'stance' => 'supports', 'locator' => 'line 4', 'excerpt' => 'logon ok', 'restricted' => false]);
-    $chain = array_map(static fn (int $n): string => $notes[$n]['reference'], $findings[1]['footnotes']);
+    $chain = array_map(static fn (int $n): string => Parsed::str($notes[$n], 'reference'), Parsed::ints($findings[1], 'footnotes'));
     expect($chain)->toBe(['RL-001', 'EV-002']);
 
     $timeline = Json::rows($report, 'content.timeline');
     expect(array_column($timeline, 'code'))->toBe(['EVT-001'])
-        ->and($timeline[0]['time'])->toBe('2026-11-28T02:25:48Z')->and($timeline[0]['footnotes'])->not->toBeEmpty();
+        ->and($timeline[0]['time'])->toBe('2026-11-28T02:25:48Z')->and(Parsed::ints($timeline[0], 'footnotes'))->not->toBeEmpty();
     foreach ([...$findings, ...$timeline] as $statement) {
-        expect($statement['footnotes'])->not->toBeEmpty();
+        expect(Parsed::ints($statement, 'footnotes'))->not->toBeEmpty();
     }
     $report->assertJsonPath('content.omitted.findings_not_supported', 1)->assertJsonPath('content.omitted.findings_unreviewed', 1)
         ->assertJsonPath('content.omitted.events_not_supported', 1);
@@ -81,9 +98,9 @@ it('footnotes a status Event to the audit log and keeps it in the Timeline', fun
 
     $report = $s->analyst->post(REPORTS)->assertCreated();
     $timeline = Json::rows($report, 'content.timeline');
-    $notes = array_column(Json::rows($report, 'content.footnotes'), null, 'n');
-    $status = array_values(array_filter($timeline, static fn (array $e): bool => str_contains((string) $e['text'], 'contained')))[0];
-    $note = $notes[$status['footnotes'][0]];
+    $notes = notesByNumber($report);
+    $status = array_values(array_filter($timeline, static fn (array $e): bool => str_contains(Parsed::str($e, 'text'), 'contained')))[0];
+    $note = $notes[Parsed::ints($status, 'footnotes')[0]];
 
     expect($note['kind'])->toBe('audit')->and($note['title'])->toContain('lead')->and($note['reference'])->toBe($status['code']);
 });
@@ -157,8 +174,7 @@ it('exports only an approved Report, as Markdown or PDF, asynchronously with an 
             expect($body)->toContain('TLP:AMBER')->toContain('# INC-0001 Incident Report')->toContain('Backup account used[^')
                 ->toContain(hash('sha256', 'EV-001'))->toContain('Approved by lead');
         }
-        $audited = DB::table('audit_log')->where('entity_type', 'report_exports')->where('entity_id', $id)->orderByDesc('sequence')->first();
-        expect($audited)->not->toBeNull()->and(json_decode((string) ($audited->after ?? ''), true)['sha256'] ?? null)->toBe($done->json('sha256'));
+        expect(Parsed::str(Parsed::lastAudit('report_exports', $id), 'sha256'))->toBe($done->json('sha256'));
     }
     expect(Api::rows($s->viewer->get(REPORTS.'/RP-001/exports')))->toHaveCount(2);
 });
@@ -172,7 +188,8 @@ it('escapes everything it renders', function (): void {
     app()->call([new GenerateReportExport($id), 'handle']);
 
     $body = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
-    expect($body)->toContain('Click \[here\]\(http://evil\) \<b\>now\</b\> \*x\*')->and($body)->toContain('\<script\>1\</script\>')->not->toContain('<script>');
+    expect($body)->toContain('Click \[here\]\(http://evil\) \<b\>now\</b\> \*x\*')->toContain('\<script\>1\</script\>');
+    expect(str_contains($body, '<script>'))->toBeFalse();
 });
 
 it('works on a closed Incident, which is when a Report is usually made', function (): void {

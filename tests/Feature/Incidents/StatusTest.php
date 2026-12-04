@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
@@ -17,7 +19,8 @@ function incidentVersion(ObservationScene $s): int
     return $version;
 }
 
-function changeStatus(ObservationScene $s, string $status, string $reason = '', ?int $version = null): Illuminate\Testing\TestResponse
+/** @return TestResponse<Response> */
+function changeStatus(ObservationScene $s, string $status, string $reason = '', ?int $version = null): TestResponse
 {
     return $s->lead->post(STATUS, ['status' => $status, 'version' => $version ?? incidentVersion($s), 'reason' => $reason]);
 }

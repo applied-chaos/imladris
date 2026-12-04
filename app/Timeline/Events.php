@@ -147,6 +147,7 @@ final class Events
     public function cite(Incident $incident, Event $event, NewCitation $cite, Principal $author): Citation
     {
         self::refuseStatusChange($event);
+
         return $this->citations->add($incident, ClaimType::Event, $event->id, $cite, $author);
     }
 
