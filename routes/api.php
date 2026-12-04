@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BundleExportController;
 use App\Http\Controllers\ClockSkewController;
 use App\Http\Controllers\EventCitationController;
 use App\Http\Controllers\EventController;
@@ -195,6 +196,13 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/{report}/exports', [ReportExportController::class, 'store'])->name('api.reports.exports.store');
             Route::get('/{report}/exports/{export}', [ReportExportController::class, 'show'])->whereUuid('export')->name('api.reports.exports.show');
             Route::get('/{report}/exports/{export}/download', [ReportExportController::class, 'download'])->whereUuid('export')->name('api.reports.exports.download');
+        });
+
+        Route::prefix('/bundle-exports')->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
+            Route::get('/', [BundleExportController::class, 'index'])->name('api.bundle-exports.index');
+            Route::post('/', [BundleExportController::class, 'store'])->name('api.bundle-exports.store');
+            Route::get('/{export}', [BundleExportController::class, 'show'])->whereUuid('export')->name('api.bundle-exports.show');
+            Route::get('/{export}/download', [BundleExportController::class, 'download'])->whereUuid('export')->name('api.bundle-exports.download');
         });
 
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');
