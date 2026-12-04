@@ -1,184 +1,179 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>FD-007 · Finding · imladris</title>
+<title>FD-007 · Findings · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-.cit td:nth-child(3) { max-width: 26ch; }
-.cit .excerpt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 1359px) { .cit th:last-child, .cit td:last-child { display: none; } }
-.rule { margin: 0; font-size: var(--t-md); color: var(--text-strong); }
-.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
-.tree ul { margin-left: calc(var(--u) * 3); padding-left: calc(var(--u) * 4); }
-.tree li { position: relative; padding: calc(var(--u) * 1) 0; }
-.tree ul > li::before { content: ""; position: absolute; left: calc(var(--u) * -4); top: 0; bottom: 0; border-left: 1px solid var(--muted); }
-.tree ul > li:last-child::before { bottom: auto; height: calc(var(--u) * 5); }
-.tree ul > li::after { content: ""; position: absolute; left: calc(var(--u) * -4); top: calc(var(--u) * 5); width: calc(var(--u) * 3); border-top: 1px solid var(--muted); }
-.tree li.is-proposed::after { border-top-style: dashed; border-color: var(--proposed); }
-.tree li.is-muted { opacity: .8; }
-.node { display: flex; flex-wrap: wrap; align-items: center; gap: 2px calc(var(--u) * 2); padding: calc(var(--u) * 1.5) calc(var(--u) * 2); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--inset); color: var(--text); text-decoration: none; }
-.node:hover { border-color: var(--rule-strong); }
-.node .kind { font-size: var(--t-xs); color: var(--muted); }
-.node .lbl { flex-basis: 100%; font-size: var(--t-sm); }
-.node.is-proposed { border-style: dashed; border-color: var(--proposed); background: var(--proposed-wash); }
-.node.is-selected { border-color: var(--action); background: var(--panel-2); box-shadow: 0 0 0 1px var(--action); }
-.node--root .lbl { color: var(--text-strong); font-weight: 700; }
-.end { display: flex; align-items: center; gap: calc(var(--u) * 1.5); margin: calc(var(--u) * 1) 0 0 calc(var(--u) * 2); font-size: var(--t-xs); font-weight: 700; }
-.end svg { width: 14px; height: 14px; flex-shrink: 0; }
-.end--ok { color: var(--supports); } .end--open { color: var(--warn); } .end--prop { color: var(--proposed); } .end--ref, .end--refd { color: var(--refutes); }
-.tree--flat ul { margin: 0; padding: 0; }
-.tree--flat li::before, .tree--flat li::after { display: none; }
-.grp { margin: 0; font-size: var(--t-sm); color: var(--text-strong); }
-.grp .muted { font-weight: 400; }
-.how { font-size: var(--t-sm); }
-.how summary { cursor: pointer; color: var(--text-strong); }
-.how ul { margin: calc(var(--u) * 2) 0; padding-left: calc(var(--u) * 4); display: flex; flex-direction: column; gap: calc(var(--u) * 2); }
-.how svg { width: 14px; height: 14px; vertical-align: -2px; }
-.how p { margin: calc(var(--u) * 2) 0; }
-div.end dd { white-space: nowrap; }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-supported.html" aria-current="page">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="#">Findings</a><span aria-hidden="true">/</span><span aria-current="page">FD-007</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1><span class="code">FD-007</span> Initial access was via the VPN account svc_backup after a password spray</h1>
-        </div>
-        <div class="head-actions">
-          <button class="btn" type="button">Edit statement</button>
-          <button class="btn btn--primary" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Citation</button>
-        </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
+
+<main class="main main--split">
+<div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-finding-list.html">Findings</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">FD-007</span></nav>
+  <div class="page-head">
+    <div class="title">
+      <h1><span class="code">FD-007</span>Initial access was via the VPN account svc_backup after a password spray</h1>
+      <div class="page-meta">
+        <span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Supported</span>
+        <span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span>
+        <span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span>
+        <span class="author"><span class="avatar">JO</span>j.okafor</span>
+        <span>Updated <span class="time">2026-12-02 23:41 UTC</span></span>
       </div>
-
-      <dl class="facts">
-        <div><dt>Support</dt><dd><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>Supported</span></dd></div>
-        <div><dt>Confidence</dt><dd><span class="confidence" data-level="high"><i aria-hidden="true"><b></b></i>high</span></dd></div>
-        <div><dt>Review State</dt><dd><span class="review">accepted</span></dd></div>
-        <div><dt>Author</dt><dd>j.okafor</dd></div>
-        <div class="end"><dt>Updated</dt><dd class="mono">2026-12-02 23:41 UTC</dd></div>
-      </dl>
-
-      <p>The Threat Actor authenticated to the VPN as <code>svc_backup</code> from <code>185.220.101.47</code> at 02:13 UTC on 28 November, hours after a password spray against the gateway. The VPN log and the Entra sign-in record show the same source address. A helpdesk export records a password rotation on 26 November that has not been reconciled with the successful sign-in.</p>
-
-      <div class="callout callout--refutes">
-        <svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#cocked"/></svg>
-        <div><strong>1 Citation refutes this Finding.</strong> <span class="muted">EV-022 says the password was rotated before the spray. Supported still holds because every supporting chain ends in Evidence; resolve or answer the refutation before the Report.</span></div>
-      </div>
-
-      <section class="section" aria-labelledby="cit">
-        <nav class="tabs" aria-label="Finding sections">
-          <a href="#" aria-current="page" id="cit">Citations<span class="n">5</span></a>
-          <a href="#">Cited by<span class="n">2</span></a>
-          <a href="#">History<span class="n">7</span></a>
-        </nav>
-        <table class="table cit">
-          <thead><tr><th scope="col">Code</th><th scope="col">Stance</th><th scope="col">Target and locator</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num">sha256</th></tr></thead>
-          <tbody>
-            <tr aria-selected="true">
-              <td class="code">EV-014</td>
-              <td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td>
-              <td><a href="scr-evidence-detail.html">vpn-auth.log</a> <span class="muted">lines 2211–2240</span><span class="excerpt" title="2026-11-28T02:13:07Z ACCEPT user=svc_backup src=185.220.101.47">2026-11-28T02:13:07Z ACCEPT user=svc_backup src=185.220.101.47</span></td>
-              <td><span class="review">accepted</span></td><td>j.okafor</td><td class="hash num">9f3c4b…e21a</td>
-            </tr>
-            <tr>
-              <td class="code">EV-019</td>
-              <td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td>
-              <td><a href="#">entra-signins.json</a> <span class="muted">record 7f3a91</span><span class="excerpt" title="svc_backup · Success · 185.220.101.47 · NL">svc_backup · Success · 185.220.101.47 · NL</span></td>
-              <td><span class="review">accepted</span></td><td>j.okafor</td><td class="hash num">c71d02…08b4</td>
-            </tr>
-            <tr>
-              <td class="code">RL-033</td>
-              <td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td>
-              <td>Relationship <code>185.220.101.47</code> authenticated-as <code>svc_backup</code><span class="excerpt" title="cites EV-014, EV-019 · Confidence high">cites EV-014, EV-019 · Confidence high</span></td>
-              <td><span class="review">accepted</span></td><td>m.arden</td><td class="num muted">via Evidence</td>
-            </tr>
-            <tr class="is-proposed">
-              <td class="code">FD-004</td>
-              <td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></td>
-              <td><a href="#">Password spray against VPN, 27–28 Nov</a><span class="excerpt" title="Finding · not counted until accepted">Finding · not counted until accepted</span></td>
-              <td><span class="review review--proposed">proposed</span></td><td><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:triage-bot</span></td>
-              <td class="num"><button class="btn btn--sm" type="button">Review</button></td>
-            </tr>
-            <tr>
-              <td class="code">EV-022</td>
-              <td><span class="mark mark--refutes"><svg aria-hidden="true"><use href="assets/symbols.svg#refutes"/></svg>refutes</span></td>
-              <td><a href="#">helpdesk-export.csv</a> <span class="muted">row 88</span><span class="excerpt" title="svc_backup · password rotated · 2026-11-26 16:40">svc_backup · password rotated · 2026-11-26 16:40</span></td>
-              <td><span class="review">accepted</span></td><td>m.arden</td><td class="hash num">4be019…77c2</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-    </main>
-
-    <aside class="aside" aria-labelledby="plot-h">
-      <div class="section-head"><h2 id="plot-h">Support chain</h2><span class="code muted" style="margin-left:auto">FD-007</span></div>
-      <p class="rule">Supported: every supporting Citation traces back to Evidence. Proposed links don't count. <a href="#how-support">How support works</a></p>
-      <div class="tree" role="group" aria-labelledby="plot-h">
-        <a class="node node--root" href="#"><span class="code">FD-007</span><span class="kind">Finding</span><span class="lbl">Initial access via svc_backup after a spray</span></a>
-        <p class="end end--ok"><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#fix"/></svg>Supported: 3 counted chains, all end in Evidence</p>
-        <ul><li><a class="node is-selected" href="#" aria-current="true"><span class="code">EV-014</span><span class="kind">Evidence</span><span class="lbl">vpn-auth.log lines 2211–2240</span></a><p class="end end--ok"><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#fix"/></svg>ends in Evidence</p></li><li><a class="node" href="#"><span class="code">EV-019</span><span class="kind">Evidence</span><span class="lbl">entra-signins.json record 7f3a91</span></a><p class="end end--ok"><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#fix"/></svg>ends in Evidence</p></li><li><a class="node" href="#"><span class="code">RL-033</span><span class="kind">Relationship</span><span class="lbl">IP-012 authenticated-as UA-002</span></a><ul><li><a class="node" href="#"><span class="code">EV-014</span><span class="kind">Evidence</span><span class="lbl">vpn-auth.log</span></a><p class="end end--ok"><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#fix"/></svg>ends in Evidence</p></li><li><a class="node" href="#"><span class="code">EV-019</span><span class="kind">Evidence</span><span class="lbl">entra-signins.json</span></a><p class="end end--ok"><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#fix"/></svg>ends in Evidence</p></li></ul></li><li class="is-proposed"><a class="node is-proposed" href="#"><span class="code">FD-004</span><span class="kind">Finding</span><span class="review review--proposed">proposed</span><span class="lbl">Password spray against VPN</span></a><p class="end end--prop"><svg aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#proposed"/></svg>proposed, not counted</p></li></ul>
-      </div>
-      <h3 class="grp">Refutes <span class="muted">shown, doesn't break support</span></h3>
-      <div class="tree tree--flat"><ul><li><a class="node" href="#"><span class="code">EV-022</span><span class="kind">Evidence</span><span class="lbl">helpdesk-export.csv row 88</span></a><p class="end end--ref"><svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#refutes"/></svg>refutes: password rotated 26 Nov</p></li></ul></div>
-      <details class="how" id="how-support">
-        <summary>How support works</summary>
-        <p>A Finding is Supported when every chain of supporting Citations ends in Evidence.</p>
-        <ul>
-          <li><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#fix"/></svg> <strong>Ends in Evidence.</strong> The chain reaches an item of Evidence and counts.</li>
-          <li><svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#dr"/></svg> <strong>No Evidence.</strong> A Relationship, Event or Finding on the chain cites none, so the Finding is Unsupported.</li>
-          <li><svg aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#proposed"/></svg> <strong>Proposed.</strong> A link still awaiting review is dashed and not counted until accepted.</li>
-        </ul>
-        <p><svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#refutes"/></svg> Refutes are listed apart. They don't break support, but answer them before the Report.</p>
-      </details>
-      <script>addEventListener("hashchange",()=>{if(location.hash==="#how-support")document.getElementById("how-support").open=true})</script>
-      <div class="panel">
-        <div class="panel-head"><span class="code">EV-014</span><span class="muted">selected</span></div>
-        <div class="panel-body section">
-          <p class="mono" style="font-size:var(--t-xs)">2026-11-28T02:13:07Z ACCEPT user=svc_backup src=185.220.101.47 tunnel=ssl-2</p>
-          <dl class="legend" style="grid-template-columns:auto 1fr">
-            <dt>Collected</dt><dd class="mono">2026-11-29 01:12 UTC · j.okafor</dd>
-            <dt>Source</dt><dd>fw-edge-02 syslog export</dd>
-            <dt>Custody</dt><dd>3 entries · <a href="scr-evidence-detail.html">view Chain of Custody</a></dd>
-          </dl>
-        </div>
-      </div>
-    </aside>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button"><svg class="icon"><use href="assets/icons.svg#pencil"/></svg>Edit</button>
+      <button class="btn btn--primary" type="button"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Citation</button>
+      <button class="btn btn--icon" type="button" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#more"/></svg></button>
+    </div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>EV-014</b><span>sha256 9f3c4b1d…a07e21a</span><span>collected 2026-11-29 01:12 UTC by j.okafor</span><span class="end">immutable · hash verified</span></footer>
+  <div class="alert alert--bad" role="note" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#s-refuted"/></svg>
+    <div class="grow"><p><b>1 Citation refutes this Finding.</b> EV-022 records a password rotation on 26 November, before the spray. The Finding stays Supported because every supporting chain ends in Evidence; answer the refutation before the Report is approved.</p></div>
+    <a class="btn btn--sm" href="#c-ev022">View Citation</a>
+  </div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head"><h2>Narrative</h2></div>
+    <div class="panel-body prose">
+      <p>The Threat Actor authenticated to the VPN as <code>svc_backup</code> from <code>185.220.101.47</code> at 02:13 UTC on 28 November, hours after a password spray against the gateway. The VPN log and the Entra sign-in record show the same source address.</p>
+      <p>A helpdesk export records a password rotation on 26 November that has not been reconciled with the successful sign-in.</p>
+    </div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Finding sections">
+    <button role="tab" aria-selected="true">Citations <span class="count">5</span></button>
+    <button role="tab" aria-selected="false">Cited by <span class="count">2</span></button>
+    <button role="tab" aria-selected="false">History <span class="count">7</span></button>
+  </nav>
+
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Citations of FD-007</caption>
+      <thead><tr><th scope="col">Target</th><th scope="col">Stance</th><th scope="col">Locator and excerpt</th><th scope="col">Review</th><th scope="col" class="num">SHA-256</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><a class="code" href="scr-evidence-detail.html">EV-014</a><span class="sub nowrap">vpn-auth.log</span></td>
+          <td><span class="badge badge--ok badge--square"><svg class="icon"><use href="assets/icons.svg#st-supports"/></svg>Supports</span></td>
+          <td class="wrap">lines 2211–2240<span class="sub mono">2026-11-28T02:13:07Z ACCEPT user=svc_backup src=185.220.101.47</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td class="num"><span class="hash">9f3c4b…e21a</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="#">EV-019</a><span class="sub nowrap">entra-signins.json</span></td>
+          <td><span class="badge badge--ok badge--square"><svg class="icon"><use href="assets/icons.svg#st-supports"/></svg>Supports</span></td>
+          <td class="wrap">record 7f3a91<span class="sub mono">svc_backup · Success · 185.220.101.47 · NL</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td class="num"><span class="hash">c71d02…08b4</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">RL-033</a><span class="sub">Relationship</span></td>
+          <td><span class="badge badge--ok badge--square"><svg class="icon"><use href="assets/icons.svg#st-supports"/></svg>Supports</span></td>
+          <td class="wrap"><code>185.220.101.47</code> authenticated-as <code>svc_backup</code><span class="sub">cites EV-014, EV-019</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td class="num muted">via Evidence</td>
+        </tr>
+        <tr>
+          <td><a class="code" href="#">FD-004</a><span class="sub">Finding</span></td>
+          <td><span class="badge badge--ok badge--square"><svg class="icon"><use href="assets/icons.svg#st-supports"/></svg>Supports</span></td>
+          <td class="wrap">Password spray against VPN, 27–28 Nov<span class="sub">Not counted until accepted</span></td>
+          <td><span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span></td>
+          <td class="num"><a class="btn btn--sm" href="scr-review-queue.html">Review</a></td>
+        </tr>
+        <tr id="c-ev022">
+          <td><a class="code" href="#">EV-022</a><span class="sub nowrap">helpdesk-export.csv</span></td>
+          <td><span class="badge badge--bad badge--square"><svg class="icon"><use href="assets/icons.svg#st-refutes"/></svg>Refutes</span></td>
+          <td class="wrap">row 88<span class="sub mono">svc_backup · password rotated · 2026-11-26 16:40</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td class="num"><span class="hash">4be019…77c2</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<aside class="aside" aria-label="Finding details">
+  <div class="panel">
+    <div class="panel-head"><h2>Details</h2></div>
+    <div class="panel-body">
+      <dl class="dl">
+        <dt>Support</dt><dd><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Supported</span></dd>
+        <dt>Review State</dt><dd><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></dd>
+        <dt>Confidence</dt><dd><span class="conf"><span class="conf-bar"><i style="width:85%"></i></span>85</span></dd>
+        <dt>Markings</dt><dd><span class="markings"><span class="mk mk--amber is-inherited">TLP:AMBER</span><span class="mk mk--amber is-inherited">PAP:AMBER</span></span><a href="scr-markings.html" class="small">Change</a></dd>
+        <dt>Author</dt><dd><span class="author"><span class="avatar">JO</span>j.okafor</span></dd>
+        <dt>Created</dt><dd class="time">2026-12-01 18:02 UTC</dd>
+        <dt>Version</dt><dd class="mono">4</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-head"><h2>Support chain</h2><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Supported</span></div>
+    <div class="panel-body">
+      <ul class="tree" aria-label="Support chain of FD-007">
+        <li><div class="node"><span class="code">FD-007</span><span class="small muted">this Finding</span></div>
+          <ul>
+            <li><div class="node"><svg class="icon icon--sm" style="color:var(--ok-text)"><use href="assets/icons.svg#s-supported"/></svg><span class="code">EV-014</span><span class="small">Evidence, hash verified</span></div></li>
+            <li><div class="node"><svg class="icon icon--sm" style="color:var(--ok-text)"><use href="assets/icons.svg#s-supported"/></svg><span class="code">EV-019</span><span class="small">Evidence, hash verified</span></div></li>
+            <li><div class="node"><svg class="icon icon--sm" style="color:var(--ok-text)"><use href="assets/icons.svg#s-supported"/></svg><span class="code">RL-033</span><span class="small">Relationship</span></div>
+              <ul>
+                <li><div class="node"><svg class="icon icon--sm" style="color:var(--ok-text)"><use href="assets/icons.svg#s-supported"/></svg><span class="code">EV-014</span><span class="small">Evidence</span></div></li>
+                <li><div class="node"><svg class="icon icon--sm" style="color:var(--ok-text)"><use href="assets/icons.svg#s-supported"/></svg><span class="code">EV-019</span><span class="small">Evidence</span></div></li>
+              </ul>
+            </li>
+            <li><div class="node is-proposed"><svg class="icon icon--sm muted"><use href="assets/icons.svg#s-proposed"/></svg><span class="code">FD-004</span><span class="small">Proposed, not counted</span></div></li>
+            <li><div class="node"><svg class="icon icon--sm" style="color:var(--bad-text)"><use href="assets/icons.svg#st-refutes"/></svg><span class="code">EV-022</span><span class="small">Refutes</span></div></li>
+          </ul>
+        </li>
+      </ul>
+    </div>
+  </div>
+</aside>
+</main>
 </div>
 <span class="mock-id">SCR-FD-SUPPORTED</span>
 </body>

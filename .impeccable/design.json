@@ -1,556 +1,541 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-03T00:00:00+00:00",
+  "generatedAt": "2026-12-04T12:51:48+00:00",
   "title": "Design System: imladris",
   "extensions": {
     "colorMeta": {
-      "ground": {
-        "role": "neutral",
-        "displayName": "Night Chart",
+      "accent": {
+        "role": "primary",
+        "displayName": "Console Violet",
+        "canonical": "#6d28d9",
         "tonalRamp": [
-          "#1c2531",
-          "#2d435d",
-          "#3a608d",
-          "#477dbd",
-          "#7b9dc7",
-          "#aabdd5",
-          "#ced8e3",
-          "#eff2f5"
+          "#120037",
+          "#2d0066",
+          "#4b179a",
+          "#6c33d1",
+          "#8c5bf9",
+          "#ab89ff",
+          "#cdb5ff",
+          "#f0e0ff"
         ]
       },
-      "panel": {
-        "role": "neutral",
-        "displayName": "Raised Panel",
+      "accent-text": {
+        "role": "primary",
+        "displayName": "Violet Ink",
+        "canonical": "#5b21b6",
         "tonalRamp": [
-          "#1d2530",
-          "#30435a",
-          "#3f6088",
-          "#4e7db6",
-          "#7f9dc2",
-          "#acbdd2",
-          "#cfd8e2",
-          "#f0f2f5"
+          "#110031",
+          "#2b085e",
+          "#49248f",
+          "#6a3ec3",
+          "#8a63ea",
+          "#aa8eff",
+          "#ccb8ff",
+          "#f0e2ff"
         ]
       },
-      "panel-2": {
-        "role": "neutral",
-        "displayName": "Panel Lift",
+      "accent-on-top": {
+        "role": "primary",
+        "displayName": "Top-bar Lilac",
+        "canonical": "#a78bfa",
         "tonalRamp": [
-          "#1d252f",
-          "#314359",
-          "#416086",
-          "#507eb4",
-          "#819ec1",
-          "#adbed1",
-          "#d0d8e2",
-          "#f0f2f5"
+          "#0f0128",
+          "#291650",
+          "#47307c",
+          "#674cac",
+          "#886ed1",
+          "#a995eb",
+          "#ccbdff",
+          "#f0e5ff"
         ]
       },
-      "inset": {
-        "role": "neutral",
-        "displayName": "Well",
+      "top": {
+        "role": "secondary",
+        "displayName": "Aubergine",
+        "canonical": "#2b1d38",
         "tonalRamp": [
-          "#1b2631",
-          "#2d435d",
-          "#3a618d",
-          "#467fbe",
-          "#7a9ec7",
-          "#aabed5",
-          "#ced8e4",
-          "#eff2f5"
+          "#0e0814",
+          "#292132",
+          "#483c53",
+          "#685a77",
+          "#8a7b99",
+          "#ac9fba",
+          "#cfc4db",
+          "#f3eafc"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Lavender Paper",
+        "canonical": "#faf9fc",
+        "tonalRamp": [
+          "#0c0b0d",
+          "#262428",
+          "#434146",
+          "#626067",
+          "#838188",
+          "#a6a4aa",
+          "#cac8cd",
+          "#efeef2"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e4e2ea",
+        "tonalRamp": [
+          "#0b0b0d",
+          "#252428",
+          "#424146",
+          "#626067",
+          "#838188",
+          "#a5a4aa",
+          "#c9c8ce",
+          "#efeef2"
         ]
       },
       "text": {
         "role": "neutral",
-        "displayName": "Chart Paper",
+        "displayName": "Ink",
+        "canonical": "#1d1726",
         "tonalRamp": [
-          "#2c2821",
-          "#514939",
-          "#786b4f",
-          "#a08d65",
-          "#b4a88e",
-          "#cac3b5",
-          "#dedbd3",
-          "#f4f3f1"
+          "#0c0a10",
+          "#27232d",
+          "#443f4d",
+          "#645e6f",
+          "#857f91",
+          "#a8a2b2",
+          "#cbc6d4",
+          "#f0ecf7"
         ]
       },
-      "text-strong": {
+      "text-3": {
         "role": "neutral",
-        "displayName": "Bright Paper",
+        "displayName": "Muted Ink",
+        "canonical": "#6a6379",
         "tonalRamp": [
-          "#2f291e",
-          "#584b31",
-          "#856f42",
-          "#b29252",
-          "#c0ab81",
-          "#d1c5ae",
-          "#e1dcd0",
-          "#f5f3f0"
+          "#0c0a11",
+          "#27232f",
+          "#443f4f",
+          "#645d72",
+          "#857e94",
+          "#a7a2b4",
+          "#cbc6d6",
+          "#f0ecf9"
         ]
       },
-      "muted": {
+      "ok-text": {
+        "role": "tertiary",
+        "displayName": "Success",
+        "canonical": "#067647",
+        "tonalRamp": [
+          "#001203",
+          "#002f15",
+          "#00502e",
+          "#177348",
+          "#419668",
+          "#73b78e",
+          "#a1d8b6",
+          "#d0fbdf"
+        ]
+      },
+      "warn-text": {
+        "role": "tertiary",
+        "displayName": "Warning",
+        "canonical": "#93370d",
+        "tonalRamp": [
+          "#1f0000",
+          "#451100",
+          "#6e2a0d",
+          "#9a4422",
+          "#bf6644",
+          "#dd8e71",
+          "#fab79f",
+          "#ffe1cd"
+        ]
+      },
+      "bad-text": {
+        "role": "tertiary",
+        "displayName": "Danger",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#260000",
+          "#4f0000",
+          "#7c1109",
+          "#ac2a1f",
+          "#d45141",
+          "#f17f6f",
+          "#ffac9d",
+          "#ffd9cc"
+        ]
+      },
+      "info-text": {
+        "role": "tertiary",
+        "displayName": "Info",
+        "canonical": "#175cd3",
+        "tonalRamp": [
+          "#000332",
+          "#001d60",
+          "#063a91",
+          "#1b59c6",
+          "#3e7ded",
+          "#6ca3ff",
+          "#9bcaff",
+          "#caf0ff"
+        ]
+      },
+      "neu-text": {
+        "role": "tertiary",
+        "displayName": "Neutral",
+        "canonical": "#344054",
+        "tonalRamp": [
+          "#070b13",
+          "#1e2531",
+          "#394252",
+          "#566276",
+          "#768398",
+          "#9ba6b8",
+          "#c0cad9",
+          "#e7effb"
+        ]
+      },
+      "danger": {
+        "role": "tertiary",
+        "displayName": "Purge Red",
+        "canonical": "#c4320a",
+        "tonalRamp": [
+          "#270000",
+          "#500000",
+          "#7e0f00",
+          "#ae2903",
+          "#d65032",
+          "#f27f65",
+          "#ffac95",
+          "#ffd9c6"
+        ]
+      },
+      "dark-bg": {
         "role": "neutral",
-        "displayName": "Faded Pencil",
+        "displayName": "Night Ground (dark)",
+        "canonical": "#16111d",
         "tonalRamp": [
-          "#242629",
-          "#40454a",
-          "#5a636c",
-          "#75818f",
-          "#98a0a9",
-          "#bbbfc4",
-          "#d6d9db",
-          "#f2f2f3"
+          "#0c0a0f",
+          "#27232c",
+          "#44404b",
+          "#645e6c",
+          "#857f8e",
+          "#a7a2af",
+          "#cbc7d2",
+          "#f0edf5"
         ]
       },
-      "action": {
+      "dark-panel": {
+        "role": "neutral",
+        "displayName": "Night Panel (dark)",
+        "canonical": "#1f1828",
+        "tonalRamp": [
+          "#0d0a11",
+          "#27232d",
+          "#453f4d",
+          "#655d6f",
+          "#867e91",
+          "#a8a1b2",
+          "#ccc6d4",
+          "#f1ecf7"
+        ]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Panel White"
+      },
+      "panel-2": {
+        "role": "neutral",
+        "displayName": "Panel Tint"
+      },
+      "hover": {
+        "role": "neutral",
+        "displayName": "Hover Tint"
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Firm Line"
+      },
+      "text-2": {
+        "role": "neutral",
+        "displayName": "Secondary Ink"
+      },
+      "accent-soft": {
         "role": "primary",
-        "displayName": "Lantern Amber",
-        "tonalRamp": [
-          "#382a15",
-          "#6c4e1d",
-          "#a8731f",
-          "#e49821",
-          "#e0af62",
-          "#e2c79c",
-          "#eaddc7",
-          "#f7f3ee"
-        ]
+        "displayName": "Violet Wash"
       },
-      "action-hover": {
+      "accent-line": {
         "role": "primary",
-        "displayName": "Bright Lantern",
-        "tonalRamp": [
-          "#392b13",
-          "#70501a",
-          "#ae7619",
-          "#ec9d18",
-          "#e5b25c",
-          "#e6c999",
-          "#ecdec6",
-          "#f7f4ed"
-        ]
+        "displayName": "Violet Edge"
       },
-      "supports": {
-        "role": "secondary",
-        "displayName": "Chart Teal",
-        "tonalRamp": [
-          "#202c2d",
-          "#365254",
-          "#4a797d",
-          "#5ea2a7",
-          "#89b5b8",
-          "#b2cbcc",
-          "#d2dedf",
-          "#f1f4f4"
-        ]
-      },
-      "refutes": {
-        "role": "secondary",
-        "displayName": "Chart Red",
-        "tonalRamp": [
-          "#371916",
-          "#6a2720",
-          "#a43023",
-          "#de3926",
-          "#dc7165",
-          "#e1a59e",
-          "#e9ccc8",
-          "#f7efee"
-        ]
-      },
-      "proposed": {
-        "role": "secondary",
-        "displayName": "Pencil Lavender",
-        "tonalRamp": [
-          "#231d2f",
-          "#3f3159",
-          "#584186",
-          "#7251b3",
-          "#9781c0",
-          "#baaed1",
-          "#d6d0e2",
-          "#f2f0f5"
-        ]
-      },
-      "warn": {
-        "role": "secondary",
-        "displayName": "Chart Blue",
-        "tonalRamp": [
-          "#1b2432",
-          "#243c60",
-          "#2a5492",
-          "#2b6aca",
-          "#528be0",
-          "#8dafe2",
-          "#c4d3e9",
-          "#eef1f6"
-        ]
-      },
-      "rule": {
-        "role": "neutral",
-        "displayName": "Hairline"
-      },
-      "rule-strong": {
-        "role": "neutral",
-        "displayName": "Hard Hairline"
-      },
-      "plot": {
-        "role": "neutral",
-        "displayName": "Graph Ring"
-      },
-      "action-ink": {
+      "focus": {
         "role": "primary",
-        "displayName": "Amber Ink"
+        "displayName": "Focus Violet"
       },
-      "supports-wash": {
-        "role": "secondary",
-        "displayName": "Teal Wash"
-      },
-      "refutes-wash": {
-        "role": "secondary",
-        "displayName": "Red Wash"
-      },
-      "proposed-wash": {
-        "role": "secondary",
-        "displayName": "Lavender Wash"
-      },
-      "ground-day": {
-        "role": "neutral",
-        "displayName": "Night Chart (day)"
-      },
-      "panel-day": {
-        "role": "neutral",
-        "displayName": "Raised Panel (day)"
-      },
-      "panel-2-day": {
-        "role": "neutral",
-        "displayName": "Panel Lift (day)"
-      },
-      "inset-day": {
-        "role": "neutral",
-        "displayName": "Well (day)"
-      },
-      "text-day": {
-        "role": "neutral",
-        "displayName": "Chart Paper (day)"
-      },
-      "text-strong-day": {
-        "role": "neutral",
-        "displayName": "Bright Paper (day)"
-      },
-      "muted-day": {
-        "role": "neutral",
-        "displayName": "Faded Pencil (day)"
-      },
-      "action-day": {
+      "accent-hover": {
         "role": "primary",
-        "displayName": "Lantern Amber (day)"
+        "displayName": "Console Violet Hover"
       },
-      "action-hover-day": {
-        "role": "primary",
-        "displayName": "Bright Lantern (day)"
-      },
-      "supports-day": {
-        "role": "secondary",
-        "displayName": "Chart Teal (day)"
-      },
-      "refutes-day": {
-        "role": "secondary",
-        "displayName": "Chart Red (day)"
-      },
-      "proposed-day": {
-        "role": "secondary",
-        "displayName": "Pencil Lavender (day)"
-      },
-      "warn-day": {
-        "role": "secondary",
-        "displayName": "Chart Blue (day)"
-      },
-      "rule-day": {
+      "top-hover": {
         "role": "neutral",
-        "displayName": "Hairline (day)"
+        "displayName": "Aubergine Hover"
       },
-      "rule-strong-day": {
+      "top-text": {
         "role": "neutral",
-        "displayName": "Hard Hairline (day)"
+        "displayName": "Top-bar Text"
       },
-      "plot-day": {
+      "top-muted": {
         "role": "neutral",
-        "displayName": "Graph Ring (day)"
+        "displayName": "Top-bar Muted"
       },
-      "action-ink-day": {
-        "role": "primary",
-        "displayName": "Amber Ink (day)"
+      "tlp-ground": {
+        "role": "tertiary",
+        "displayName": "TLP Ground"
       },
-      "supports-wash-day": {
-        "role": "secondary",
-        "displayName": "Teal Wash (day)"
+      "tlp-red": {
+        "role": "tertiary",
+        "displayName": "TLP Red"
       },
-      "refutes-wash-day": {
-        "role": "secondary",
-        "displayName": "Red Wash (day)"
+      "tlp-amber": {
+        "role": "tertiary",
+        "displayName": "TLP Amber"
       },
-      "proposed-wash-day": {
-        "role": "secondary",
-        "displayName": "Lavender Wash (day)"
+      "tlp-green": {
+        "role": "tertiary",
+        "displayName": "TLP Green"
+      },
+      "tlp-clear": {
+        "role": "tertiary",
+        "displayName": "TLP Clear"
       }
     },
     "typographyMeta": {
-      "wordmark": {
-        "displayName": "Wordmark",
-        "purpose": "imladris, lower case, rail top."
-      },
       "headline": {
         "displayName": "Headline",
-        "purpose": "Page title, once per screen."
+        "purpose": "Page title h1; record code inside as a muted mono prefix."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Section headings and fieldset legends."
+        "purpose": "Section and dialog titles."
       },
-      "title-sm": {
-        "displayName": "Title small",
-        "purpose": "Panel and subsection heads."
+      "subtitle": {
+        "displayName": "Subtitle",
+        "purpose": "Panel heads and h3."
+      },
+      "stat": {
+        "displayName": "Stat",
+        "purpose": "Key-number tile values."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "All running UI text; paragraphs capped at 72ch."
+        "purpose": "Default text; prose capped at 72ch."
       },
       "body-sm": {
         "displayName": "Body small",
-        "purpose": "Breadcrumbs, user line, secondary rows."
+        "purpose": "Tables, nav, buttons, definition lists, alerts."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Field labels, column headers, fact labels; sentence case, muted."
+        "purpose": "Table headers, stat labels, badges, hints; sentence case."
       },
-      "code": {
-        "displayName": "Code",
-        "purpose": "Stable record codes, never wrapped."
-      },
-      "mono-xs": {
-        "displayName": "Mono small",
-        "purpose": "Hashes, excerpts, status line, counts."
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Codes, hashes, times, markings, kbd."
       }
     },
     "shadows": [
       {
-        "name": "float",
-        "value": "0 8px 24px rgba(0,0,0,.45)",
-        "purpose": "Popovers that overlay content (Columns popover)."
+        "name": "shadow-sm",
+        "value": "0 1px 2px rgba(29, 23, 38, .06)",
+        "purpose": "Buttons, inputs, pressed segment."
       },
       {
-        "name": "sheet",
-        "value": "0 8px 24px rgba(0,0,0,.35)",
-        "purpose": "On-screen report paper; removed in print."
+        "name": "shadow-pop",
+        "value": "0 4px 6px -2px rgba(29, 23, 38, .06), 0 12px 24px -4px rgba(29, 23, 38, .14)",
+        "purpose": "Dialogs, menus, toasts only."
       },
       {
-        "name": "selection-ring",
-        "value": "0 0 0 1px #e9a944",
-        "purpose": "Selected support-tree node."
+        "name": "shadow-pop-dark",
+        "value": "0 4px 6px -2px rgba(0, 0, 0, .3), 0 12px 28px -4px rgba(0, 0, 0, .55)",
+        "purpose": "Pop shadow in the dark theme."
       },
       {
-        "name": "current-ring",
-        "value": "inset 0 0 0 1px rgba(220,213,198,0.24)",
-        "purpose": "Current rail nav item."
+        "name": "focus-ring",
+        "value": "outline: 2px solid var(--focus); outline-offset: 2px",
+        "purpose": "Every focusable element; inputs use a border swap plus 0 0 0 3px var(--accent-soft)."
       }
     ],
     "motion": [
       {
-        "name": "control",
-        "value": "160ms ease-out",
-        "purpose": "Button background and border changes."
+        "name": "state-transition",
+        "value": "background-color .15s ease-out, border-color .15s ease-out",
+        "purpose": "Button hover."
+      },
+      {
+        "name": "live-pulse",
+        "value": "pulse 2s ease-out infinite",
+        "purpose": "Live-update dot; off under prefers-reduced-motion."
+      },
+      {
+        "name": "spin",
+        "value": "spin .8s linear infinite",
+        "purpose": "Loading button; slowed to 2s under reduced motion."
       },
       {
         "name": "shimmer",
-        "value": "1.4s ease-out infinite",
-        "purpose": "Skeleton loading rows."
-      },
-      {
-        "name": "reduced-motion",
-        "value": "none",
-        "purpose": "All animation and transition off under prefers-reduced-motion."
+        "value": "shimmer 1.4s ease-in-out infinite",
+        "purpose": "Skeleton rows; off under reduced motion."
       }
     ],
     "breakpoints": [
       {
-        "name": "claim-table-compact",
-        "value": "max-width: 1359px",
-        "purpose": "Claim tables drop secondary columns: sha256 on Finding Citations tables; Kind and Import on SCR-REVIEW."
+        "name": "aside-stacks",
+        "value": "1100px"
+      },
+      {
+        "name": "sidenav-collapses",
+        "value": "860px"
       }
     ],
-    "focusRing": "2px solid action, 2px offset",
-    "fonts": {
-      "files": [
-        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-next-latin.woff2",
-        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-next-latin-ext.woff2",
-        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-mono-latin.woff2",
-        "docs/design/mockups/assets/fonts/atkinson-hyperlegible-mono-latin-ext.woff2"
-      ],
-      "weights": "200 800 variable"
-    },
-    "icons": {
-      "sprite": "docs/design/mockups/assets/symbols.svg",
-      "sortIndicator": "i-sort-asc / i-sort-desc path data as a 12px currentColor CSS mask on th[aria-sort]"
-    },
-    "positioning": "main and aside are position: relative so popovers anchor to their scrolling region."
+    "themes": {
+      "switch": "[data-theme=\"dark\"] on <html>, persisted in localStorage imladris-theme, ?theme= override (assets/theme.js)"
+    }
   },
   "components": [
     {
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one amber action per view, top of the main area.",
-      "html": "<button class=\"ds-btn ds-btn-primary\">Accept Finding</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:hover{background:#1a2a3d;border-color:#9aa3ad}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-btn-primary{background:#e9a944;border-color:#e9a944;color:#1b1204}.ds-btn-primary:hover{background:#f3bd62;border-color:#f3bd62}"
+      "description": "The one primary action in a page header or dialog.",
+      "html": "<button class=\"ds-btn-primary\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\"/></svg>Add Citation</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:6px;font:500 13px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out;background:var(--accent, #6d28d9);border:1px solid var(--accent, #6d28d9);color:#fff;box-shadow:0 1px 2px rgba(29,23,38,.06)}.ds-btn-primary:hover{background:var(--accent-hover, #5b21b6);border-color:var(--accent-hover, #5b21b6)}.ds-btn-primary:focus-visible{outline:2px solid var(--focus, #7c3aed);outline-offset:2px;}"
     },
     {
-      "name": "Default Button",
+      "name": "Secondary Button",
       "kind": "button",
-      "refersTo": "button-default",
-      "description": "Bordered secondary action.",
-      "html": "<button class=\"ds-btn\">Add Citation</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:hover{background:#1a2a3d;border-color:#9aa3ad}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}"
+      "refersTo": "button-secondary",
+      "description": "Every other header and form action.",
+      "html": "<button class=\"ds-btn\">Edit</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:6px;font:500 13px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out;background:var(--panel, #fff);border:1px solid var(--line-strong, #cfcad8);color:var(--text, #1d1726);box-shadow:0 1px 2px rgba(29,23,38,.06)}.ds-btn:hover{background:var(--hover, #f3f0f8)}.ds-btn:focus-visible{outline:2px solid var(--focus, #7c3aed);outline-offset:2px;}"
     },
     {
-      "name": "Danger Button",
+      "name": "Danger Outline Button",
       "kind": "button",
-      "refersTo": "button-danger",
-      "description": "Recoverable destructive action such as Reject or Roll back Import.",
-      "html": "<button class=\"ds-btn ds-btn-danger\">Reject</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:hover{background:#1a2a3d;border-color:#9aa3ad}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-btn-danger{border-color:#ea7a6d;color:#ea7a6d}.ds-btn-danger:hover{background:rgba(212,87,74,.14);border-color:#ea7a6d}"
+      "refersTo": "button-danger-outline",
+      "description": "Reject, Roll back, Lift restriction, Loosen markings. Only Purge is filled red.",
+      "html": "<button class=\"ds-btn-danger-o\">Reject claim</button>",
+      "css": ".ds-btn-danger-o{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:6px;font:500 13px/1 Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease-out,border-color .15s ease-out;background:var(--panel, #fff);border:1px solid var(--bad-line, #fecdca);color:var(--bad-text, #b42318);box-shadow:0 1px 2px rgba(29,23,38,.06)}.ds-btn-danger-o:hover{background:var(--bad-bg, #fef3f2)}.ds-btn-danger-o:focus-visible{outline:2px solid var(--focus, #7c3aed);outline-offset:2px;}"
     },
     {
-      "name": "Purge Button",
-      "kind": "button",
-      "refersTo": "button-purge",
-      "description": "The one irreversible hard delete: filled red, Admin only, enabled only once the typed record code matches.",
-      "html": "<button class=\"ds-btn ds-btn-purge\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg>Purge INC-0019</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 12px;border-radius:3px;border:1px solid rgba(220,213,198,.24);background:transparent;color:#f1ebdf;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-weight:700;font-size:.8125rem;line-height:1;cursor:pointer;transition:background-color 160ms ease-out,border-color 160ms ease-out}.ds-btn:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-btn-purge{background:#ea7a6d;border-color:#ea7a6d;color:#0c1622}.ds-btn-purge:hover{background:rgba(212,87,74,.14);color:#ea7a6d;border-color:#ea7a6d}"
+      "name": "State Badges",
+      "kind": "chip",
+      "refersTo": "badge-success",
+      "description": "Icon plus word for Support, Review State, Stance, Verdict, status. Proposed is dashed.",
+      "html": "<span class=\"ds-badges\"><span class=\"ds-badge ds-ok\"><svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m8 12.2 2.8 2.8L16 9.5\"/></svg>Supported</span><span class=\"ds-badge ds-warn\"><svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 8v4M12 16h.01\"/></svg>Unsupported</span><span class=\"ds-badge ds-bad\"><svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m15 9-6 6M9 9l6 6\"/></svg>Refuted</span><span class=\"ds-badge ds-prop\"><svg viewBox=\"0 0 24 24\" width=\"13\" height=\"13\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke-dasharray=\"3.2 2.6\"/></svg>Proposed</span></span>",
+      "css": ".ds-badges{display:inline-flex;gap:6px;flex-wrap:wrap}.ds-badge{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px 0 6px;border:1px solid var(--neu-line, #d0d5dd);border-radius:999px;background:var(--neu-bg, #f2f4f7);color:var(--neu-text, #344054);font:500 12px/1 Inter,system-ui,sans-serif;white-space:nowrap}.ds-ok{background:var(--ok-bg, #ecfdf3);color:var(--ok-text, #067647);border-color:var(--ok-line, #abefc6)}.ds-warn{background:var(--warn-bg, #fffaeb);color:var(--warn-text, #93370d);border-color:var(--warn-line, #fedf89)}.ds-bad{background:var(--bad-bg, #fef3f2);color:var(--bad-text, #b42318);border-color:var(--bad-line, #fecdca)}.ds-prop{background:transparent;color:var(--text-2, #4f475e);border:1px dashed var(--text-3, #6a6379)}"
     },
     {
-      "name": "Text Field",
+      "name": "Markings",
+      "kind": "custom",
+      "refersTo": "marking",
+      "description": "FIRST TLP 2.0 colours on black; solid when overridden, outlined when inherited.",
+      "html": "<span class=\"ds-mks\"><span class=\"ds-mk ds-red\">TLP:RED</span><span class=\"ds-mk ds-amber\">TLP:AMBER+STRICT</span><span class=\"ds-mk ds-green\">PAP:GREEN</span><span class=\"ds-mk ds-inh\" title=\"Inherited from INC-0031\">TLP:AMBER</span></span>",
+      "css": ".ds-mks{display:inline-flex;gap:4px;flex-wrap:wrap}.ds-mk{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:4px;background:#000;color:#fff;font:600 11px/1 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.02em}.ds-red{color:#ff2b2b}.ds-amber{color:#ffc000}.ds-green{color:#33ff00}.ds-inh{background:transparent;color:var(--text-3, #6a6379);box-shadow:inset 0 0 0 1px var(--line-strong, #cfcad8)}"
+    },
+    {
+      "name": "Text Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "32px well-coloured input with label above.",
-      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Record code</span><input class=\"ds-input\" placeholder=\"EV-014\"></label>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:4px;width:240px;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;}.ds-label{font-size:.75rem;font-weight:700;color:#9aa3ad}.ds-input{height:32px;padding:0 12px;background:#09111a;color:#f1ebdf;border:1px solid rgba(220,213,198,.24);border-radius:3px;font:inherit;font-size:.875rem}.ds-input::placeholder{color:#9aa3ad}.ds-input:hover{border-color:#9aa3ad}.ds-input:focus-visible{outline:2px solid #e9a944;outline-offset:2px}"
+      "description": "36px field; focus is a violet border with a soft violet ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search Observations\">",
+      "css": ".ds-input{width:280px;height:36px;padding:0 10px;border:1px solid var(--line-strong, #cfcad8);border-radius:6px;background:var(--panel, #fff);color:var(--text, #1d1726);font:400 14px/1.4 Inter,system-ui,sans-serif;box-shadow:0 1px 2px rgba(29,23,38,.06)}.ds-input::placeholder{color:var(--text-3, #6a6379)}.ds-input:focus{outline:none;border-color:var(--focus, #7c3aed);box-shadow:0 0 0 3px var(--accent-soft, #f1ebfb)}"
     },
     {
-      "name": "Filter Chip",
-      "kind": "chip",
-      "refersTo": "chip-pressed",
-      "description": "Active filter chip with facet, bold value and remove icon.",
-      "html": "<button class=\"ds-chip\" aria-pressed=\"true\" aria-label=\"Remove filter Review State: accepted\">Review State: <b>accepted</b> <span class=\"ds-x\"><svg viewBox=\"0 0 24 24\" width=\"10\" height=\"10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" aria-hidden=\"true\"><path d=\"M6 6l12 12M18 6 6 18\"/></svg></span></button>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:1px solid rgba(220,213,198,.24);border-radius:13px;font-size:.75rem;color:#dcd5c6;background:transparent;cursor:pointer;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;}.ds-chip[aria-pressed=true]{background:#1a2a3d;color:#f1ebdf;border-color:#dcd5c6}.ds-chip b{color:#f1ebdf}.ds-x{color:#9aa3ad;display:inline-flex}.ds-chip:focus-visible{outline:2px solid #e9a944;outline-offset:2px}"
-    },
-    {
-      "name": "Rail Navigation",
+      "name": "Top Bar",
       "kind": "nav",
-      "refersTo": "nav-item-active",
-      "description": "Incident nav with current item and the proposed-count pill.",
-      "html": "<nav class=\"ds-nav\"><a href=\"#\">Findings</a><a href=\"#\" aria-current=\"page\">Timeline</a><a href=\"#\">Review queue <span class=\"ds-count\">6</span></a></nav>",
-      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:208px;padding:8px;background:#142131;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-size:.875rem}.ds-nav a{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:3px;color:#dcd5c6;text-decoration:none}.ds-nav a:hover{background:#1a2a3d;color:#f1ebdf}.ds-nav a[aria-current=page]{background:#1a2a3d;color:#f1ebdf;font-weight:700;box-shadow:inset 0 0 0 1px rgba(220,213,198,.24)}.ds-nav a:focus-visible{outline:2px solid #e9a944;outline-offset:2px}.ds-count{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;letter-spacing:-0.04em;font-size:.75rem;min-width:22px;padding:0 6px;border-radius:10px;background:rgba(184,167,217,.12);color:#b8a7d9;border:1px dashed #b8a7d9;text-align:center}"
+      "refersTo": "topbar",
+      "description": "Aubergine global bar; current section underlined in lilac.",
+      "html": "<nav class=\"ds-top\"><b class=\"ds-brand\"><i></i>imladris</b><a class=\"ds-cur\" href=\"#\">Incidents</a><a href=\"#\">Review queue <span class=\"ds-cnt\">12</span></a><a href=\"#\">Reference Data</a><a href=\"#\">Admin</a></nav>",
+      "css": ".ds-top{display:flex;align-items:center;gap:2px;height:52px;padding:0 16px;background:var(--top, #2b1d38);font:500 13px/1 Inter,system-ui,sans-serif}.ds-brand{display:flex;align-items:center;gap:8px;margin-right:20px;color:var(--top-text, #f3eef8);font-size:16px;font-weight:700;letter-spacing:-.02em}.ds-brand i{width:24px;height:24px;border-radius:6px;background:var(--accent, #6d28d9)}.ds-top a{display:flex;align-items:center;gap:6px;height:100%;padding:0 12px;color:var(--top-muted, #c9bdd6);text-decoration:none;border-bottom:2px solid transparent;border-top:2px solid transparent}.ds-top a:hover{color:var(--top-text, #f3eef8);background:var(--top-hover, #3b2a4b)}.ds-top a:focus-visible{outline:2px solid #a78bfa;outline-offset:-2px}.ds-top a.ds-cur{color:var(--top-text, #f3eef8);border-bottom-color:#a78bfa}.ds-cnt{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 6px;border-radius:999px;background:#a78bfa;color:#1d1028;font:600 11px/1 Inter,sans-serif}"
     },
     {
-      "name": "Domain Marks",
-      "kind": "custom",
-      "refersTo": "review-proposed",
-      "description": "Plotting-symbol state glyphs, always with a word.",
-      "html": "<div class=\"ds-marks\"><span class=\"ds-mark\" style=\"color:#5fa3a8\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"8\" cy=\"8\" r=\"1.75\" fill=\"currentColor\"/></svg>Supported</span><span class=\"ds-mark\" style=\"color:#7fa8e8\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M2 10a6 6 0 0 1 12 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M1 10h14\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg>unsupported</span><span class=\"ds-mark\" style=\"color:#ea7a6d\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><path d=\"M8 2.5 14 13.5H2Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/></svg>refuted</span><span class=\"ds-mark\" style=\"color:#b8a7d9\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"2.5 2.2\"/></svg>proposed</span><span class=\"ds-review\">proposed</span></div>",
-      "css": ".ds-marks{display:flex;gap:16px;align-items:center;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-size:.8125rem}.ds-mark{display:inline-flex;align-items:center;gap:6px}.ds-review{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:11px;font-size:.75rem;font-weight:700;border:1px dashed #b8a7d9;color:#b8a7d9;background:rgba(184,167,217,.12)}"
+      "name": "Sidenav Items",
+      "kind": "nav",
+      "refersTo": "sidenav-item-active",
+      "description": "Per-Incident sections with icons and counts; current item in Violet Wash.",
+      "html": "<nav class=\"ds-side\"><a href=\"#\">Observations<span>48</span></a><a class=\"ds-on\" href=\"#\">Findings<span>9</span></a><a href=\"#\">Evidence<span>31</span></a></nav>",
+      "css": ".ds-side{display:flex;flex-direction:column;gap:1px;width:208px;padding:8px;background:var(--panel, #fff);border:1px solid var(--line, #e4e2ea);border-radius:8px}.ds-side a{display:flex;align-items:center;padding:7px 10px;border-radius:6px;color:var(--text-2, #4f475e);font:500 13px/1.3 Inter,system-ui,sans-serif;text-decoration:none}.ds-side a span{margin-left:auto;min-width:20px;height:18px;padding:0 6px;border-radius:999px;background:var(--neu-bg, #f2f4f7);color:var(--neu-text, #344054);font:600 11px/18px Inter,sans-serif;text-align:center}.ds-side a:hover{background:var(--hover, #f3f0f8);color:var(--text, #1d1726)}.ds-side a:focus-visible{outline:2px solid var(--focus, #7c3aed);outline-offset:2px;}.ds-side a.ds-on{background:var(--accent-soft, #f1ebfb);color:var(--accent-text, #5b21b6)}"
     },
     {
-      "name": "Support Tree",
-      "kind": "custom",
-      "refersTo": "panel",
-      "description": "Signature: Citations followed down to Evidence, each branch closed by an end marker.",
-      "html": "<ul class=\"ds-tree\"><li><span class=\"ds-node ds-root\"><span class=\"ds-kind\">Finding</span> <b class=\"ds-code\">FD-007</b><span class=\"ds-lbl\">rclone exfiltration from fs-fin-01</span></span><ul><li><span class=\"ds-node\"><span class=\"ds-kind\">Evidence</span> <b class=\"ds-code\">EV-031</b><span class=\"ds-lbl\">Sysmon EVTX export</span></span><div class=\"ds-end\" style=\"color:#5fa3a8\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"8\" cy=\"8\" r=\"1.75\" fill=\"currentColor\"/></svg>ends in Evidence</div></li><li class=\"is-proposed\"><span class=\"ds-node ds-prop\"><span class=\"ds-kind\">Event</span> <b class=\"ds-code\">EVT-113</b><span class=\"ds-lbl\">Outbound transfer</span></span><div class=\"ds-end\" style=\"color:#b8a7d9\"><svg viewBox=\"0 0 16 16\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"2.5 2.2\"/></svg>proposed link</div></li></ul></li></ul>",
-      "css": ".ds-tree,.ds-tree ul{list-style:none;margin:0;padding:0;font-family:'Atkinson Hyperlegible Next',system-ui,sans-serif;font-size:.875rem;color:#dcd5c6;width:320px}.ds-tree ul{margin-left:12px;padding-left:16px}.ds-tree li{position:relative;padding:4px 0}.ds-tree ul>li::before{content:'';position:absolute;left:-16px;top:0;bottom:0;border-left:1px solid #9aa3ad}.ds-tree ul>li:last-child::before{bottom:auto;height:20px}.ds-tree ul>li::after{content:'';position:absolute;left:-16px;top:20px;width:12px;border-top:1px solid #9aa3ad}.ds-tree li.is-proposed::after{border-top-style:dashed;border-color:#b8a7d9}.ds-node{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;padding:6px 8px;border:1px solid rgba(220,213,198,.12);border-radius:3px;background:#09111a}.ds-node:hover{border-color:rgba(220,213,198,.24)}.ds-prop{border-style:dashed;border-color:#b8a7d9;background:rgba(184,167,217,.12)}.ds-root{border-color:#e9a944;box-shadow:0 0 0 1px #e9a944;background:#1a2a3d}.ds-root .ds-lbl{color:#f1ebdf;font-weight:700}.ds-kind{font-size:.75rem;color:#9aa3ad}.ds-code{font-family:'Atkinson Hyperlegible Mono',ui-monospace,monospace;letter-spacing:-0.04em;color:#f1ebdf}.ds-lbl{flex-basis:100%;font-size:.8125rem}.ds-end{display:flex;align-items:center;gap:6px;margin:4px 0 0 8px;font-size:.75rem;font-weight:700}"
+      "name": "Key-number Tile",
+      "kind": "card",
+      "refersTo": "stat",
+      "description": "One tile of the key-numbers strip above a list.",
+      "html": "<a class=\"ds-stat\" href=\"#\"><span>Unsupported Findings</span><b>3</b><small>of 9</small></a>",
+      "css": ".ds-stat{display:block;width:180px;padding:12px 16px;background:var(--panel, #fff);border:1px solid var(--line, #e4e2ea);border-radius:8px;color:var(--text, #1d1726);text-decoration:none;font-family:Inter,system-ui,sans-serif}.ds-stat span{display:block;font-size:12px;font-weight:500;color:var(--text-3, #6a6379)}.ds-stat b{display:block;margin-top:2px;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}.ds-stat small{font-size:12px;color:var(--text-3, #6a6379)}.ds-stat:hover{border-color:var(--accent-line, #d8c8f5)}.ds-stat:focus-visible{outline:2px solid var(--focus, #7c3aed);outline-offset:2px;}"
     }
   ],
   "narrative": {
-    "northStar": "Night Watch",
-    "overview": "**Creative North Star: \"Night Watch\"**\n\nimladris is a navigator's chart table at night. The ground is dark chart blue, text is warm chart paper, and every claim is traced like a position: a Finding's Citations are followed down a plain support tree until each branch ends in Evidence, marked with a fix (circle and dot), or does not, marked with an open dead-reckoning half-circle. Refutation is a cocked-hat triangle; a `proposed` claim is a dashed ring. These plotting marks are the system's signature and always travel with a word.\n\nScreens are dense, calm and keyboard-first, built for hours in a dim incident room. One shell holds everything: left rail, top bar, main work area, an optional 380px right panel for the support tree or Export panel, and a live monospace status line along the bottom. Amber is reserved for what can be acted on; teal, red, lavender and chart blue carry Stance, Review State and support state. Depth is tonal (ground, panel, inset), separated by pencil-weight hairlines, not shadows.\n\nNight is the default theme. A light \"day\" theme exists for daytime work and is what the Incident Report and Timeline export render in, because they print.",
+    "northStar": "The Incident Console",
+    "overview": "imladris looks like the incident-management SaaS analysts already use (Sentry, PagerDuty, TheHive, Linear): a dark aubergine top bar for global areas, a per-Incident section nav on the left, a page header, a strip of key numbers, then the work in plain bordered tables and panels. Trust comes from explicit Support badges and Citation lists, not from a visual metaphor. The interface is quiet, dense and familiar so the claims, codes and hashes carry the attention.\n\nLight is the default; a full dark theme is switched with `data-theme=\"dark\"` on the root element (persisted in `localStorage` as `imladris-theme`, overridable with `?theme=`). Every token has a dark value; the dark theme is a peer, not an afterthought, because analysts work at night.",
     "keyCharacteristics": [
-      "Night-adapted dark default, warm paper text, light theme for day and print.",
-      "Amber on actionable elements only; state colour always paired with a glyph and a word.",
-      "Plotting-symbol state glyphs (fix, dead reckoning, cocked hat, dashed ring) drawn in SVG.",
-      "Stable record codes (EV-014, HO-003, FD-007) in bold mono wherever a record is named.",
-      "Times, hashes and counts in tabular mono, right-aligned, including time columns.",
-      "4px grid; 32px controls; 40px table rows; hairline rules for structure."
+      "Aubergine top bar, white panels on a faintly violet ground, 1px hairline borders, 8px radius.",
+      "One violet accent, reserved for primary actions, links, focus, selection and the current nav item.",
+      "Every state badge carries an icon and a word; colour is never the only signal.",
+      "TLP and PAP markings use the FIRST TLP 2.0 colours on black.",
+      "Inter for UI, JetBrains Mono for codes, hashes and times."
     ],
     "rules": [
       {
-        "name": "The Lantern Rule",
-        "body": "Amber marks only what the user can act on: primary buttons, links, focus, selection, form-control accents. A static label, decoration or warning is never amber; caution is chart blue.",
+        "name": "The Violet Means Act Rule",
+        "body": "The accent marks what you can do or where you are: primary actions, links, focus, selection, the current nav item. It never marks a state, a severity or a decoration.",
         "section": "colors"
       },
       {
-        "name": "The Red Hand Rule",
-        "body": "A destructive action is chart red, never amber: amber invites action, red warns about it. Reversible or recoverable destruction (Reject, Roll back Import, revoke) is the outlined Danger button. The filled red Purge button is reserved for the one irreversible hard delete, sits apart from the main work column, and stays disabled until the user types the record code exactly, with the reason stated beside it.",
+        "name": "The Icon And Word Rule",
+        "body": "Support, Review State, Stance, Verdict, Incident Status, Evidence and job status are always a badge with an icon and a word. Colour reinforces; it never carries the meaning alone.",
         "section": "colors"
       },
       {
-        "name": "The Glyph-and-Word Rule",
-        "body": "Stance, Review State, Verdict and support state each render as glyph + word in their hue. Colour is the third signal, never the only one.",
+        "name": "The Tone Triple Rule",
+        "body": "A semantic tone is always used as its background, text and border together, inside a badge or alert. Semantic colours never colour body text, icons in the nav, or panels.",
         "section": "colors"
       },
       {
-        "name": "The Dashed Means Unchecked Rule",
-        "body": "A dashed border, dashed edge or dashed ring means `proposed`. Solid lines mean accepted or system-owned. A dashed outline in chart blue (Restricted Evidence) or `rule-strong` (empty state, drop zone, time gap) marks absence, never acceptance.",
-        "section": "colors"
-      },
-      {
-        "name": "The Copyable-Is-Mono Rule",
-        "body": "If an analyst might copy, compare or sort it (record code, hash, timestamp, count, account, path), it is mono with tabular figures; numbers and time columns in tables are right-aligned, header included.",
-        "section": "typography"
-      },
-      {
-        "name": "The Code-On-The-Title Rule",
-        "body": "A record screen's h1 leads with the record's code in bold mono (`FD-007 Initial access was via…`). There is no separate id line or kicker above or below the title.",
+        "name": "The Copyable Is Mono Rule",
+        "body": "Codes, hashes, times and markings are always JetBrains Mono with tabular figures; nothing else is.",
         "section": "typography"
       },
       {
         "name": "The Sentence Case Rule",
-        "body": "Labels and headers are sentence case. The only text transform in the system is the lowercase Incident Status token, which matches the stored value.",
+        "body": "Labels, headers, buttons and nav are sentence case at normal tracking. No uppercase labels.",
         "section": "typography"
       },
       {
-        "name": "The One Shell Rule",
-        "body": "Every Incident screen uses the same rail, top bar and status line. The status line always reads out the record under the pointer or in focus, in mono.",
-        "section": "layout"
-      },
-      {
-        "name": "The Flat Until It Floats Rule",
-        "body": "Panels, cards, tables and callouts never take a drop shadow. Only an element that overlays other content gets Float.",
+        "name": "The Only Floating Things Rule",
+        "body": "Pop shadow belongs to what floats over the page (dialog, menu, toast). Panels, tables and tiles never cast one.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do pair every state colour with its SVG glyph and a word (The Glyph-and-Word Rule).",
-      "Do keep amber for actionable elements only, one primary button per view (The Lantern Rule).",
-      "Do render record codes in bold mono text-strong, and times, hashes and counts in tabular mono, right-aligned in tables.",
-      "Do use dashed lines to mean `proposed` and nothing else in lavender.",
-      "Do build depth from ground, panel and inset with 1px hairlines; reserve Float for overlays.",
-      "Do draw icons and state glyphs from `assets/symbols.svg`: 1.75-stroke UI icons on 24px, 1.5-stroke plotting marks on 16px.",
-      "Do show support as the plain tree; follow Citations until they end in Evidence.",
-      "Do use chart blue (`warn`) for caution and incompleteness; keep amber for actions.",
-      "Do put a record's mono code on its h1 line.",
-      "Do render printable surfaces (report, Timeline export) in the day theme.",
-      "Do make destructive actions red: outlined Danger for recoverable ones, filled Purge only for the irreversible hard delete behind typed confirmation (The Red Hand Rule)."
+      "**Do** put the record code inside the page `h1` and give each page header exactly one primary violet button.",
+      "**Do** pair every state with its icon and word from the mappings above; use the dashed badge for Proposed.",
+      "**Do** show markings as FIRST TLP 2.0 badges, outlined when inherited and solid when overridden.",
+      "**Do** right-align numbers and times in tables with tabular figures, and set codes, hashes and times in JetBrains Mono.",
+      "**Do** define every new colour as a light token with a `[data-theme=\"dark\"]` value.",
+      "**Do** load only the self-hosted Inter and JetBrains Mono files and the `assets/icons.svg` sprite."
     ],
     "donts": [
-      "Don't show Stance, Review State, Verdict or support state by colour alone.",
-      "Don't use amber for decoration, headings or static labels.",
-      "Don't draw the support chain as a bearing plot or radial diagram; it was rejected as hard to read and removed from every screen.",
-      "Don't put a drop shadow on a resting panel, card, table or callout, and don't nest panels.",
-      "Don't put a kicker, eyebrow or id line above or below a page title; the code goes on the h1 line and labels are sentence case.",
-      "Don't use Unicode characters as icons; use the SVG symbols.",
-      "Don't set `action-day` text on `panel-2-day`; it falls below 4.5:1 (4.32).",
-      "Don't use amber for warnings, Restricted Evidence or unsupported state.",
-      "Don't colour a destructive action amber, and don't fill a red button for anything short of Purge.",
-      "Don't load fonts, icons or scripts from external hosts; everything is self-hosted."
+      "**Don't** use the violet accent for a state, severity, chart series or decoration.",
+      "**Don't** fill a button red except Purge; every other destructive action is the red outline.",
+      "**Don't** convey Support, Review State, Stance, Verdict or markings by colour alone.",
+      "**Don't** put shadows on panels, tables or tiles; pop shadow is for dialogs, menus and toasts.",
+      "**Don't** add uppercase eyebrow labels or kickers above titles.",
+      "**Don't** load fonts, icons or scripts from a CDN."
     ]
   }
 }

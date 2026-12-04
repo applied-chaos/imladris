@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Observations;
+
+/** A validated, canonical set of attributes for one kind, ready to be written to an Observation. */
+final readonly class Draft
+{
+    /** @param array<string, mixed> $details */
+    public function __construct(
+        public Kind $kind,
+        public array $details,
+        public ?string $hostId,
+        public ?string $targetId,
+        public string $key,
+        public string $name,
+    ) {}
+
+    /** @return array<string, mixed> */
+    public function columns(): array
+    {
+        return [
+            'details' => $this->details,
+            'host_id' => $this->hostId,
+            'target_id' => $this->targetId,
+            'natural_key' => $this->key,
+            'name' => $this->name,
+        ];
+    }
+}

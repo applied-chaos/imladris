@@ -1,32 +1,67 @@
 # syntax=docker/dockerfile:1
 
-FROM --platform=$BUILDPLATFORM node:22-slim AS web
-WORKDIR /web
-COPY web/package.json web/package-lock.json ./
+ARG PHP_BASE=ghcr.io/mintopia/php
+ARG PHP_TAG=8.5
+
+FROM composer:2 AS composer
+
+FROM ${PHP_BASE}:${PHP_TAG}-cli AS vendor
+COPY --from=composer /usr/bin/composer /usr/local/bin/composer
+ENV COMPOSER_HOME=/tmp/composer
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
+COPY artisan ./
+COPY bootstrap ./bootstrap
+COPY config ./config
+COPY app ./app
+COPY database ./database
+COPY routes ./routes
+COPY public ./public
+COPY resources ./resources
+RUN composer install --no-dev --classmap-authoritative --no-interaction \
+    && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
+
+FROM vendor AS generated
+RUN APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+    php artisan typescript:transform \
+    && APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
+    php artisan wayfinder:generate --skip-database
+
+FROM --platform=$BUILDPLATFORM node:22-alpine AS assets
+WORKDIR /app
+COPY package.json package-lock.json ./
 RUN npm ci
-COPY web/ ./
+COPY vite.config.ts tsconfig.json ./
+COPY resources ./resources
+COPY --from=generated /app/resources/js ./resources/js
 RUN npx vite build
 
-FROM python:3.13-slim AS python
-COPY --from=ghcr.io/astral-sh/uv:0.12 /uv /usr/local/bin/uv
-ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
-WORKDIR /app
-COPY pyproject.toml uv.lock ./
-COPY src ./src
-RUN uv sync --locked --no-dev --no-editable
+FROM vendor AS app
+COPY --from=assets /app/public/build ./public/build
 
-FROM python:3.13-slim
-RUN useradd --system --uid 10001 --create-home imladris \
-    && mkdir -p /var/lib/imladris/evidence \
-    && chown imladris /var/lib/imladris/evidence
-COPY --from=python /app/.venv /app/.venv
-COPY --from=web /web/dist /app/web
-ENV PATH=/app/.venv/bin:$PATH \
-    IMLADRIS_WEB_DIR=/app/web \
-    IMLADRIS_BLOB_STORE_URL=file:/var/lib/imladris/evidence
-USER imladris
-EXPOSE 8000
-VOLUME /var/lib/imladris/evidence
+FROM ${PHP_BASE}:${PHP_TAG}-frankenphp AS web
+ENV PUID=10001 \
+    PGID=10001 \
+    LARAVEL_OCTANE=true \
+    LARAVEL_OCTANE_WORKERS=4 \
+    LARAVEL_OPTIMIZE=true \
+    APP_ENV=production \
+    APP_DEBUG=false \
+    PHP_UPLOAD_MAX_FILESIZE=72M \
+    PHP_POST_MAX_SIZE=72M
+WORKDIR /app
+COPY --from=app --chown=10001:10001 /app /app
+EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
-    CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"
-CMD ["imladris-server", "serve", "--host", "0.0.0.0", "--port", "8000"]
+    CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
+
+FROM ${PHP_BASE}:${PHP_TAG}-cli AS cli
+ENV PUID=10001 \
+    PGID=10001 \
+    LARAVEL_OPTIMIZE=true \
+    APP_ENV=production \
+    APP_DEBUG=false
+WORKDIR /app
+COPY --from=app --chown=10001:10001 /app /app
+CMD ["php", "artisan", "horizon"]

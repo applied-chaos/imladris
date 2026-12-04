@@ -5,23 +5,23 @@ primary_target: "docs/design/mockups/index.html"
 related_targets: []
 ---
 
-# Surface brief: imladris v1 app screens
+# Surface brief: imladris app screens (redesign, issue #21)
 
-Scope: every v1 web app screen (issue #2), mocked as static HTML under `docs/design/mockups/`. Mode: Operate.
+Scope: every web app screen, mocked as static HTML under `docs/design/mockups/`, plus new states from ADRs 0016, 0017, 0019, 0021, 0023 (markings, Export Ceiling, pending Evidence, 409 compare-and-reapply, live-update banner, review-queue count). Mode: Operate.
 
-Audience and job: in-house IR analysts and their Lead working a live Incident, often at night; read, record, cite, review. Constraints: WCAG 2.2 AA, air-gapped (self-hosted fonts, no external calls), dark default with light theme for day and print, state never by colour alone, glossary vocabulary only.
+Audience and job: in-house IR analysts and their Lead working a live Incident; read, record, cite, review, export. Constraints: WCAG 2.2 AA, self-hosted assets only, light default with a dark theme, Review State, Stance, Verdict, support state and markings never by colour alone, glossary vocabulary only. Craft bar: TheHive 5, DFIR-IRIS, Sentry, PagerDuty, Linear.
 
 ## Direction contract
 
-THESIS: Every conclusion is traced like a position: each Citation chain is followed until it ends in Evidence (marked with the fix glyph), and an open half-circle shows where it does not. The user rejected the bearing-plot diagram as hard to read (review 1); the support chain is a plain tree. Refuses the category default of status pills and a blue-accent table as the only expression of trust.
+THESIS: imladris looks like the incident-management SaaS analysts already use: a dark top bar for global areas, a per-Incident section nav, a page header, a key-numbers strip, then the work in plain bordered tables and panels. Trust comes from explicit Support badges and Citation lists, not from a bespoke visual metaphor. Refuses the previous Night Watch chart world entirely.
 
-OWN-WORLD: night-adapted chart ground (#0c1622), raised panel (#142131), warm chart-paper text (#dcd5c6), amber (#e9a944) only on actionable elements, chart teal (#5fa3a8) for supports/Supported, red (#d4574a) for refutes/critical, chart-blue (#7fa8e8 night, #2a5aa0 day/paper) for warnings and non-actionable cautions (contained, Unsupported, Restricted), kept clear of amber after the finish review; violet dashed for proposed, pencil-weight hairlines, plotting symbols (fix ⊙, dead-reckoning half-circle, cocked-hat triangle) drawn in SVG as state glyphs, always with a word. Atkinson Hyperlegible Next for UI, Atkinson Hyperlegible Mono for codes, times, hashes. Stable record codes (EV-014, HO-003, FD-007) everywhere. Vocabulary follows STIX 2.1 where an equivalent exists (ADR 0008). Times and hashes right-aligned, tabular. 4px baseline grid. Live monospace status line.
+OWN-WORLD: light ground #faf9fc, white panels with 1px #e4e2ea borders and 8px radius, deep aubergine top bar #2b1d38, violet accent #6d28d9 for primary actions, links, focus and selection only; semantic badges (success green, warning amber-orange, danger red, info blue, neutral grey) each with an icon and a word; proposed = dashed grey badge; TLP badges in the FIRST standard colours on black. Inter for UI, JetBrains Mono for codes, hashes, times. Dark theme: #16111d ground, #1f1828 panels.
 
-STORY: the analyst sees the Incident's state, opens any claim, sees at a glance whether it is Supported and why, follows Citations to hashed Evidence, and accepts or rejects proposed claims without leaving the flow.
+STORY: the analyst opens an Incident, sees its key numbers and what changed live, opens any claim and reads its Support state and Citations, follows them to Evidence, reviews proposed claims, exports within a ceiling.
 
-FIRST VIEWPORT: standard shell. Left rail: wordmark, Incident switcher with Incident Status, nav (Overview, Observations, Evidence, Findings, Timeline, Review queue with count, Imports, Report, Members, Incident Status), then a separate global Reference Data link. Top bar: breadcrumbs, search, Author and role. Main work area per screen; right panel (~380px) carries the support chain tree on claim screens, and the Export panel on Timeline export. Primary action is the amber button top of the main area. Bottom status line: readout of the record under the pointer.
+FIRST VIEWPORT: top bar (wordmark, Incidents, Review queue with count, Reference Data, Admin, search, theme toggle, user); left Incident nav (code, title, status, sections with count badges); main: page title row with code, markings and primary violet button top right; key-numbers strip; then the table or detail with a right-hand details panel on record screens.
 
-FORM: Night Watch, candidate 4 of 7 on the grounded list; seed:7e009be754373312.
+FORM: Incident console (Sentry / PagerDuty), option C of three canon variants shown in the visual companion; seed: none (pinned) "go more generic Saas like - look at similar products in the area such as TheHive"; first screen pinned by the user's pick "C" of the option card "Incident console (Sentry / PagerDuty): dark aubergine top bar for global areas; per-Incident section nav on the left with badge counts; a summary strip of key numbers above each list. Violet accent".
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 

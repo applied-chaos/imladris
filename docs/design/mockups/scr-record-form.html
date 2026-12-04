@@ -1,267 +1,146 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>New Observation · imladris</title>
+<title>New Observation · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-.form { display: flex; flex-direction: column; gap: calc(var(--u) * 6); max-width: 880px; }
-.form--aside { gap: calc(var(--u) * 4); }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 4) calc(var(--u) * 6); }
-.span2 { grid-column: 1 / -1; }
-.fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 3); min-width: 0; }
-.fieldset > legend { padding: 0; margin-bottom: calc(var(--u) * 3); font-size: var(--t-lg); font-weight: 700; color: var(--text-strong); }
-.field.off { border: 0; padding: 0; margin: 0; min-width: 0; opacity: .6; }
-.types { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 2); }
-.types label, .seg label, .verd label, .mode label { cursor: pointer; }
-.types label > span { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); height: 40px; padding: 0 calc(var(--u) * 3); border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); color: var(--text); }
-.types input, .seg input, .verd input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.types label:has(input:checked) > span { border-color: var(--text-strong); background: var(--panel-2); color: var(--text-strong); font-weight: 700; }
-.types label:has(input:focus-visible) > span, .seg label:has(input:focus-visible) > span, .verd label:has(input:focus-visible) > span { outline: 2px solid var(--action); outline-offset: 2px; }
-.seg { display: flex; }
-.seg label > span { display: inline-flex; align-items: center; gap: calc(var(--u) * 1.5); height: 32px; padding: 0 calc(var(--u) * 3.5); border: 1px solid var(--rule-strong); margin-left: -1px; background: var(--inset); color: var(--text); font-size: var(--t-sm); }
-.seg label:first-child > span { margin-left: 0; border-radius: var(--radius) 0 0 var(--radius); }
-.seg label:last-child > span { border-radius: 0 var(--radius) var(--radius) 0; }
-.seg label:has(input:checked) > span { background: var(--panel-2); border-color: var(--text-strong); color: var(--text-strong); font-weight: 700; position: relative; }
-.seg svg { width: 14px; height: 14px; }
-.verd { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 2); }
-.verd label > span { display: flex; align-items: center; gap: calc(var(--u) * 1.5); height: 32px; padding: 0 calc(var(--u) * 3); border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--inset); color: var(--text); font-size: var(--t-sm); }
-.verd label:has(input:checked) > span { background: var(--panel-2); border-color: var(--text-strong); color: var(--text-strong); font-weight: 700; }
-.verd svg { width: 14px; height: 14px; color: var(--refutes); }
-.mode { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 3); }
-.mode label { display: flex; align-items: flex-start; gap: calc(var(--u) * 3); padding: calc(var(--u) * 3) calc(var(--u) * 4); border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
-.mode label:has(input:checked) { border-color: var(--text-strong); background: var(--panel-2); }
-.mode input { accent-color: var(--action); margin: 3px 0 0; }
-.mode strong { display: block; color: var(--text-strong); }
-.vsearch { position: relative; }
-.vsearch svg { position: absolute; left: calc(var(--u) * 3); top: 9px; width: 14px; height: 14px; color: var(--muted); }
-.vsearch .input { padding-left: calc(var(--u) * 9); }
-.hit { margin: 0; display: flex; flex-wrap: wrap; gap: calc(var(--u) * 2); font-size: var(--t-sm); }
-.inline-err { display: flex; gap: calc(var(--u) * 2); align-items: flex-start; font-size: var(--t-sm); padding: calc(var(--u) * 2) calc(var(--u) * 3); border: 1px solid var(--refutes); border-radius: var(--radius); background: var(--refutes-wash); }
-.inline-err > svg { width: 14px; height: 14px; color: var(--refutes); margin-top: 3px; flex-shrink: 0; }
-.inline-acts { display: flex; gap: calc(var(--u) * 2); margin-top: calc(var(--u) * 2); }
-.cite { display: grid; grid-template-columns: 1.4fr auto 1fr; gap: calc(var(--u) * 3); align-items: end; padding: calc(var(--u) * 3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--inset); }
-.cite--aside { grid-template-columns: 1fr; align-items: stretch; }
-.rel { display: grid; grid-template-columns: 160px 1fr auto; gap: calc(var(--u) * 3); align-items: end; }
-.how { font-size: var(--t-sm); }
-.how summary { cursor: pointer; color: var(--text-strong); }
-.how .attrs { margin: calc(var(--u) * 3) 0; }
-.how .hint, .hint { font-size: var(--t-xs); color: var(--muted); margin: 0; }
-.ic { width: 14px; height: 14px; vertical-align: -2px; }
-.rule { margin: 0; font-size: var(--t-md); color: var(--text-strong); }
-.actions { display: flex; gap: calc(var(--u) * 2); padding-top: calc(var(--u) * 4); border-top: 1px solid var(--rule); }
-.fieldset .n { font-weight: 400; font-size: var(--t-sm); }
-@media (max-width: 1359px) { .types { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); } .cite:not(.cite--aside) { grid-template-columns: 1fr 1fr; } .cite:not(.cite--aside) .field:last-child { grid-column: 1 / -1; } .rel { grid-template-columns: 1fr auto; } .rel .field:first-child { grid-column: 1 / -1; } }
-</style>
+<script src="assets/theme.js"></script>
+<style>.kinds{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.kinds .choice{padding:8px 10px}.kinds .choice div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;width:100%}.vchoices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}</style>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html" aria-current="page">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-supported.html">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="scr-observation.html">Observations</a><span aria-hidden="true">/</span><span aria-current="page">New Observation</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1>New Observation</h1>
-        </div>
-      </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
 
-      <form class="form" aria-label="New Observation">
-        <fieldset class="fieldset">
-          <legend>Observation type</legend>
-          <div class="types" role="radiogroup" aria-label="Observation type">
-            <label><input type="radio" name="otype"><span>Host<span class="code">HO</span></span></label>
-            <label><input type="radio" name="otype"><span>IP Address<span class="code">IP</span></span></label>
-            <label><input type="radio" name="otype"><span>Domain Name<span class="code">DN</span></span></label>
-            <label><input type="radio" name="otype"><span>Network<span class="code">NW</span></span></label>
-            <label><input type="radio" name="otype"><span>Service<span class="code">SV</span></span></label>
-            <label><input type="radio" name="otype"><span>File<span class="code">FI</span></span></label>
-            <label><input type="radio" name="otype"><span>User Account<span class="code">UA</span></span></label>
-            <label><input type="radio" name="otype"><span>Identity<span class="code">ID</span></span></label>
-            <label><input type="radio" name="otype"><span>Threat Actor<span class="code">TA</span></span></label>
-            <label><input type="radio" name="otype" checked><span>Exposure<span class="code">EX</span></span></label>
-          </div>
-          <details class="how">
-            <summary>Fields for the other types</summary>
-            <dl class="attrs">
-              <dt>Service</dt><dd>protocol, port, product (optional), version (optional)</dd>
-              <dt>User Account</dt><dd>account type (STIX <span class="mono">account-type-ov</span>, for example <span class="mono">windows-domain</span>), login</dd>
-              <dt>Identity</dt><dd>name, identity class (<span class="mono">individual</span>, <span class="mono">organization</span>, ...)</dd>
-              <dt>Threat Actor</dt><dd>name, threat actor types, optional <span class="mono">attributed-to</span> Intrusion Set</dd>
-            </dl>
-            <p class="hint">Host, IP Address, Domain Name, Network, Service and File are unique within an Incident by their natural key, for example protocol, port and Host for a Service.</p>
-          </details>
-        </fieldset>
-
-        <fieldset class="fieldset">
-          <legend>Exposure</legend>
-          <div class="grid2">
-            <div class="field span2">
-              <label for="target">Affected Host or Service</label>
-              <select class="select" id="target"><option>SV-006 smb 445/tcp on fs-fin-01</option><option>HO-003 fs-fin-01</option><option>HO-005 vpn-gw-01</option><option>HO-008 wks-fin-14</option></select>
-            </div>
-
-            <div class="span2 mode" role="radiogroup" aria-label="Weakness">
-              <label><input type="radio" name="weak" checked><span><strong>Vulnerability</strong><span class="hint">A CVE from Reference Data, shared across Incidents.</span></span></label>
-              <label><input type="radio" name="weak"><span><strong>Described weakness</strong><span class="hint">No Reference Data match. Describe it in your own words.</span></span></label>
-            </div>
-
-            <div class="field span2">
-              <label for="vuln">Vulnerability</label>
-              <div class="vsearch">
-                <svg aria-hidden="true"><use href="assets/symbols.svg#i-search"/></svg>
-                <input class="input mono" id="vuln" type="search" value="CVE-2020-0796" aria-invalid="true" aria-describedby="vuln-err vuln-hit">
-              </div>
-              <p class="hit" id="vuln-hit"><span class="code">REF-VU-0796</span> <span>CVE-2020-0796 SMBv3 compression remote code execution</span> <span class="muted">Reference Data</span></p>
-              <div class="inline-err" id="vuln-err" role="alert">
-                <svg aria-hidden="true"><use href="assets/symbols.svg#i-warn"/></svg>
-                <span><strong>An Exposure of <span class="code">SV-006</span> to CVE-2020-0796 already exists in INC-0031 (<a class="code" href="#">EX-002</a>).</strong> <span class="muted">Open it, or merge.</span>
-                  <span class="inline-acts"><a class="btn btn--sm" href="#">Open EX-002</a><a class="btn btn--sm" href="scr-merge.html"><svg aria-hidden="true"><use href="assets/symbols.svg#i-merge"/></svg>Merge</a></span></span>
-              </div>
-            </div>
-
-            <fieldset class="field span2 off" disabled>
-              <legend class="sr">Described weakness</legend>
-              <label for="weak-d">Described weakness</label>
-              <textarea class="textarea" id="weak-d" placeholder="What is weak, and how do you know? Used instead of the Vulnerability above."></textarea>
-            </fieldset>
-
-            <div class="field span2">
-              <span class="label" id="st-l">Status</span>
-              <div class="seg" role="radiogroup" aria-labelledby="st-l">
-                <label><input type="radio" name="status"><span>suspected</span></label>
-                <label><input type="radio" name="status" checked><span>confirmed</span></label>
-                <label><input type="radio" name="status"><span>exploited</span></label>
-                <label><input type="radio" name="status"><span>remediated</span></label>
-              </div>
-            </div>
-            <div class="field span2">
-              <span class="label" id="cf-l">Confidence</span>
-              <div class="seg" role="radiogroup" aria-labelledby="cf-l">
-                <label><input type="radio" name="conf"><span>none</span></label>
-                <label><input type="radio" name="conf"><span>low</span></label>
-                <label><input type="radio" name="conf"><span>med</span></label>
-                <label><input type="radio" name="conf" checked><span>high</span></label>
-              </div>
-            </div>
-          </div>
-        </fieldset>
-
-        <fieldset class="fieldset">
-          <legend>Citations <span class="muted n">1</span></legend>
-          <div class="cite">
-            <div class="field">
-              <label for="c1-ev">Evidence</label>
-              <select class="select" id="c1-ev"><option>EV-031 fs-fin-01 Sysmon EVTX export</option><option>EV-025 fs-fin-01 memory image</option></select>
-            </div>
-            <div class="field">
-              <span class="label" id="c1-s">Stance</span>
-              <div class="seg" role="radiogroup" aria-labelledby="c1-s">
-                <label><input type="radio" name="c1" checked><span><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></label>
-                <label><input type="radio" name="c1"><span><svg aria-hidden="true"><use href="assets/symbols.svg#refutes"/></svg>refutes</span></label>
-              </div>
-            </div>
-            <div class="field">
-              <label for="c1-loc">Locator</label>
-              <input class="input mono" id="c1-loc" value="record 18842, EventID 3">
-            </div>
-          </div>
-          <div><button class="btn btn--sm" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Citation</button></div>
-        </fieldset>
-
-        <fieldset class="fieldset">
-          <legend>Relationships <span class="muted" style="font-weight:400;font-size:var(--t-sm)">optional</span></legend>
-          <div class="rel">
-            <div class="field"><label for="rt">Type</label><select class="select mono" id="rt"><option>affects</option><option>related-to</option></select></div>
-            <div class="field"><label for="ro">Other record</label><input class="input" id="ro" type="search" placeholder="Code or name, for example HO-003"></div>
-            <button class="btn" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Relationship</button>
-          </div>
-          <p class="hint">None added. Relationships can also be added from the new record.</p>
-        </fieldset>
-
-        <p class="hint who-line">Author <strong>j.okafor</strong> (you). Review State on save: <span class="review">accepted</span></p>
-        <div class="actions">
-          <button class="btn btn--primary" type="submit">Create Exposure</button>
-          <a class="btn" href="scr-observation.html">Cancel</a>
-        </div>
-      </form>
-    </main>
-
-    <aside class="aside" aria-labelledby="vd-h">
-      <div class="section-head"><h2 id="vd-h">Add Verdict</h2><span class="code muted" style="margin-left:auto">FI-021</span></div>
-      <p class="rule"><span class="code">FI-021</span> C:\ProgramData\rclone.exe already exists. A Verdict is a claim with its own Citations.</p>
-      <p class="hint"><svg class="ic" aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#i-agent"/></svg> agent:triage-bot has a <span class="review review--proposed">proposed</span> malicious Verdict on FI-021.</p>
-      <form class="form form--aside" aria-label="Add Verdict">
-        <div class="field">
-          <span class="label" id="vv-l">Verdict</span>
-          <div class="verd" role="radiogroup" aria-labelledby="vv-l">
-            <label><input type="radio" name="verdict" checked><span><svg aria-hidden="true"><use href="assets/symbols.svg#i-warn"/></svg>malicious</span></label>
-            <label><input type="radio" name="verdict"><span>suspicious</span></label>
-            <label><input type="radio" name="verdict"><span>benign</span></label>
-            <label><input type="radio" name="verdict"><span>unknown</span></label>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label" id="vc-l">Confidence</span>
-          <div class="seg" role="radiogroup" aria-labelledby="vc-l">
-            <label><input type="radio" name="vconf"><span>none</span></label>
-            <label><input type="radio" name="vconf"><span>low</span></label>
-            <label><input type="radio" name="vconf"><span>med</span></label>
-            <label><input type="radio" name="vconf" checked><span>high</span></label>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label">Citations</span>
-          <div class="cite cite--aside">
-            <select class="select" aria-label="Evidence"><option>EV-030 rclone.exe collected copy</option></select>
-            <div class="seg" role="radiogroup" aria-label="Stance">
-              <label><input type="radio" name="vc1" checked><span><svg aria-hidden="true"><use href="assets/symbols.svg#supports"/></svg>supports</span></label>
-              <label><input type="radio" name="vc1"><span><svg aria-hidden="true"><use href="assets/symbols.svg#refutes"/></svg>refutes</span></label>
-            </div>
-            <input class="input mono" aria-label="Locator" value="sha256 5e2b9c…41fd">
-          </div>
-          <span class="hint"><svg class="ic" aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#i-check"/></svg> At least one supports Citation is required. 1 added.</span>
-          <div><button class="btn btn--sm" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Citation</button></div>
-        </div>
-        <dl class="legend" style="grid-template-columns:auto 1fr">
-          <dt>Author</dt><dd>j.okafor <span class="muted">you</span></dd>
-          <dt>Review State</dt><dd><span class="review">accepted</span> <span class="muted">on save</span></dd>
-        </dl>
-        <p class="hint">Verdicts from agents start <span class="review review--proposed">proposed</span> until a human accepts them.</p>
-        <div class="actions"><button class="btn" type="submit">Add Verdict</button></div>
-      </form>
-    </aside>
+<main class="main main--narrow">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-observation-list.html">Observations</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">New Observation</span></nav>
+  <div class="page-head">
+    <div class="title"><h1>New Observation</h1>
+      <div class="page-meta"><span class="badge badge--plain"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Exposure</span><span class="author"><span class="avatar">JO</span>j.okafor (you)</span><span>Review State on save: Accepted</span></div></div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>New Observation</b><span>Exposure · SV-006 smb 445/tcp on fs-fin-01</span><span>Author j.okafor</span><span class="end">1 problem: duplicate of EX-002</span></footer>
+  <div class="alert alert--bad" role="alert" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#alert-octagon"/></svg>
+    <div class="grow"><p><b>1 problem stops this Exposure being created.</b> An Exposure of SV-006 to CVE-2020-0796 already exists in INC-0031 as EX-002. Open EX-002, or change the Service or Vulnerability.</p></div>
+    <a class="btn btn--sm" href="#">Open EX-002</a>
+  </div>
+
+  <form class="stack stack--lg" aria-label="New Observation">
+    <div class="panel"><div class="panel-head"><h2>Kind</h2></div><div class="panel-body stack">
+      <div class="kinds" role="radiogroup" aria-label="Observation Kind"><label class="choice"><input type="radio" name="kind"><div><b>Host</b><span class="mono">HO</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>IP Address</b><span class="mono">IP</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>Domain Name</b><span class="mono">DN</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>Network</b><span class="mono">NW</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>Service</b><span class="mono">SV</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>File</b><span class="mono">FI</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>User Account</b><span class="mono">UA</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>Identity</b><span class="mono">ID</span></div></label><label class="choice"><input type="radio" name="kind"><div><b>Threat Actor</b><span class="mono">TA</span></div></label><label class="choice is-checked"><input type="radio" name="kind" checked><div><b>Exposure</b><span class="mono">EX</span></div></label></div>
+      <p class="hint">Host, IP Address, Domain Name, Network, Service and File are unique within an Incident by natural key, for example protocol, port and Host for a Service. Other Kinds take: Service protocol, port, product and product version; User Account account type and login; Identity name and class; Threat Actor name, types and an optional attributed-to Intrusion Set.</p>
+    </div></div>
+
+    <div class="panel"><div class="panel-head"><h2>Exposure</h2></div><div class="panel-body stack">
+      <div class="form-grid">
+        <div class="field"><label class="label" for="target">Affected Host or Service</label>
+          <select class="select" id="target"><option>SV-006 smb 445/tcp on fs-fin-01</option><option>HO-003 fs-fin-01</option><option>HO-005 vpn-gw-01</option><option>HO-008 wks-fin-14</option></select>
+          <span class="hint">Pick a Host or Service by code.</span></div>
+        <div class="field"><label class="label" for="vuln">Vulnerability</label>
+          <input class="input is-invalid" id="vuln" value="REF-VU-0796 CVE-2020-0796 SMBv3 compression remote code execution" aria-describedby="vuln-err">
+          <span class="error-text" id="vuln-err"><svg class="icon icon--sm"><use href="assets/icons.svg#alert"/></svg>Duplicate of EX-002. Choose a different Vulnerability, or open EX-002 and merge.</span></div>
+        <div class="field full"><label class="label" for="weak">Described weakness <span class="opt">(only when Reference Data has no match)</span></label><input class="input" id="weak" placeholder="Describe the weakness in your own words"><span class="hint">The Vulnerability is Reference Data shared across Incidents. Leave this empty when a CVE matches.</span></div>
+        <div class="field"><label class="label" for="status">Status</label><select class="select" id="status"><option>suspected</option><option>confirmed</option><option>exploited</option><option>remediated</option></select></div>
+        <div class="field"><label class="label" for="conf">Confidence</label><select class="select" id="conf"><option>none</option><option>low</option><option selected>med</option><option>high</option></select></div>
+      </div>
+      <div class="field"><span class="label">Markings <span class="opt">(optional)</span></span><div class="row row--wrap"><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span><span class="small muted">Inherited from INC-0031. Set an override after saving; only a Lead can loosen it.</span></div></div>
+    </div></div>
+
+    <div class="panel"><div class="panel-head"><h2>Citations</h2><span class="badge badge--plain">1 added</span></div><div class="panel-body stack">
+      <div class="panel" style="background:var(--panel-2)"><div class="panel-body stack--sm stack">
+      <div class="row"><b class="small grow">Citation 1</b><button class="btn btn--sm btn--ghost" type="button" aria-label="Remove Citation 1"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+      <div class="form-grid">
+        <div class="field"><label class="label" for="ev1">Evidence</label><select class="select" id="ev1"><option>EV-031 fs-fin-01 Sysmon EVTX export</option><option>EV-014 vpn-auth.log</option><option>EV-025 fs-fin-01 memory image</option></select><span class="hint">Only registered Evidence in INC-0031 can be cited.</span></div>
+        <div class="field"><span class="label" id="st1">Stance</span><div class="row" role="radiogroup" aria-labelledby="st1"><label class="choice is-checked" style="padding:7px 12px"><input type="radio" name="stance1" checked><b>Supports</b></label><label class="choice" style="padding:7px 12px"><input type="radio" name="stance1"><b>Refutes</b></label></div></div>
+        <div class="field"><label class="label" for="loc1">Locator</label><input class="input" id="loc1" value="EventRecordID=21377"><span class="hint">Record id, line range or offset.</span></div>
+        <div class="field"><label class="label" for="ex1">Excerpt <span class="opt">(optional)</span></label><input class="input" id="ex1" value="NetworkConnect to 185.220.101.47:443"></div>
+      </div></div></div>
+      <div><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Citation</button></div>
+    </div></div>
+
+    <div class="panel"><div class="panel-head"><h2>Relationships <span class="opt muted small" style="font-weight:400">optional</span></h2></div><div class="panel-body stack--sm stack">
+      <div class="form-grid"><div class="field"><label class="label" for="rtype">Type</label><select class="select" id="rtype"><option>affects</option><option>related-to</option></select></div>
+      <div class="field"><label class="label" for="rother">Other Observation</label><input class="input" id="rother" placeholder="Code, for example HO-003"></div></div>
+      <div><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Relationship</button></div>
+      <p class="hint">None added. Relationships can also be added from the new Observation.</p>
+    </div></div>
+
+    <div class="row" style="justify-content:flex-end"><a class="btn" href="scr-observation-list.html">Cancel</a><button class="btn btn--primary" type="submit">Create Exposure</button></div>
+  </form>
+
+  <hr class="divider" style="margin:40px 0">
+
+  <section id="verdict" aria-labelledby="h-verdict">
+    <div class="page-head" style="margin-bottom:12px"><div class="title"><h2 id="h-verdict" style="font-size:var(--t-xl)"><span class="code muted" style="font-size:.8em;margin-right:10px">FI-021</span>Add Verdict</h2>
+      <div class="page-meta"><span class="code">C:\ProgramData\rclone.exe</span><span>A Verdict is a claim with its own Citations.</span></div></div></div>
+    <div class="alert alert--info" role="note" style="margin-bottom:16px">
+      <svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>
+      <div class="grow"><p><b>agent:triage-bot already has a Proposed malicious Verdict on FI-021</b> (VD-004). Yours is recorded separately; Review resolves both.</p></div>
+      <a class="btn btn--sm" href="scr-review-queue.html">View VD-004</a></div>
+    <form class="stack stack--lg" aria-label="Add Verdict">
+      <div class="panel"><div class="panel-body stack">
+        <div class="field"><span class="label" id="vlabel">Verdict</span>
+          <div class="vchoices" role="radiogroup" aria-labelledby="vlabel">
+            <label class="choice is-checked"><input type="radio" name="verdict" checked><div><b style="display:flex;align-items:center;gap:6px"><svg class="icon icon--sm"><use href="assets/icons.svg#v-malicious"/></svg>malicious</b><span>Evidence shows hostile use</span></div></label><label class="choice"><input type="radio" name="verdict"><div><b style="display:flex;align-items:center;gap:6px"><svg class="icon icon--sm"><use href="assets/icons.svg#v-suspicious"/></svg>suspicious</b><span>Unusual, not proven</span></div></label><label class="choice"><input type="radio" name="verdict"><div><b style="display:flex;align-items:center;gap:6px"><svg class="icon icon--sm"><use href="assets/icons.svg#v-benign"/></svg>benign</b><span>Evidence shows legitimate use</span></div></label><label class="choice"><input type="radio" name="verdict"><div><b style="display:flex;align-items:center;gap:6px"><svg class="icon icon--sm"><use href="assets/icons.svg#v-unknown"/></svg>unknown</b><span>No conclusion possible</span></div></label>
+          </div></div>
+        <div class="form-grid"><div class="field"><label class="label" for="vconf">Confidence</label><select class="select" id="vconf"><option>none</option><option>low</option><option>med</option><option selected>high</option></select></div></div>
+        <div class="field"><span class="label">Markings <span class="opt">(optional)</span></span><div class="row row--wrap"><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span><span class="small muted">Inherited from INC-0031. Set an override after saving; only a Lead can loosen it.</span></div></div>
+      </div></div>
+      <div class="panel"><div class="panel-head"><h2>Supporting Citation</h2><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg>1 supports added</span></div><div class="panel-body stack">
+        <p class="small muted">At least one Citation with stance Supports is required, and the last one cannot be withdrawn later.</p>
+        <div class="panel" style="background:var(--panel-2)"><div class="panel-body stack--sm stack">
+      <div class="row"><b class="small grow">Citation 2</b><button class="btn btn--sm btn--ghost" type="button" aria-label="Remove Citation 2"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+      <div class="form-grid">
+        <div class="field"><label class="label" for="ev2">Evidence</label><select class="select" id="ev2"><option>EV-030 rclone.exe collected copy</option><option>EV-014 vpn-auth.log</option><option>EV-025 fs-fin-01 memory image</option></select><span class="hint">Only registered Evidence in INC-0031 can be cited.</span></div>
+        <div class="field"><span class="label" id="st2">Stance</span><div class="row" role="radiogroup" aria-labelledby="st2"><label class="choice is-checked" style="padding:7px 12px"><input type="radio" name="stance2" checked><b>Supports</b></label><label class="choice" style="padding:7px 12px"><input type="radio" name="stance2"><b>Refutes</b></label></div></div>
+        <div class="field"><label class="label" for="loc2">Locator</label><input class="input" id="loc2" value="sha256 of the collected copy"><span class="hint">Record id, line range or offset.</span></div>
+        <div class="field"><label class="label" for="ex2">Excerpt <span class="opt">(optional)</span></label><input class="input" id="ex2" value="Matches the rclone 1.65 release hash"></div>
+      </div></div></div>
+        <div><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Citation</button></div>
+      </div></div>
+      <div class="row" style="justify-content:space-between"><span class="small muted">Author j.okafor (you). Review State on save: Accepted. Verdicts from Agents start Proposed until a person accepts them.</span>
+        <span class="row"><a class="btn" href="scr-observation.html">Cancel</a><button class="btn" type="submit">Add Verdict</button></span></div>
+    </form>
+  </section>
+</main>
 </div>
 <span class="mock-id">SCR-RECORD-FORM</span>
 </body>

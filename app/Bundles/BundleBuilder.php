@@ -1,0 +1,216 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Bundles;
+
+use App\Citations\Citation;
+use App\Citations\ClaimType;
+use App\Evidence\Evidence;
+use App\Evidence\EvidenceAccess;
+use App\Findings\Finding;
+use App\Findings\FindingCitation;
+use App\Incidents\Incident;
+use App\Observations\Kind;
+use App\Observations\Observation;
+use App\Observations\Relationship;
+use App\Observations\RelationshipType;
+use App\Observations\Verdict;
+use App\Records\Record;
+use App\Records\ReviewState;
+use App\ReferenceData\LinkSource;
+use App\ReferenceData\ReferenceLink;
+use App\Timeline\ClockSkew;
+use App\Timeline\Event;
+use App\Timeline\EventLink;
+use Illuminate\Support\Collection;
+
+/**
+ * An Incident as an Import Bundle (ADR 0005, 0019) that re-imports into a new Incident. Restricted Evidence and its
+ * Citations are left out and counted; markings are written in full so nothing comes back looser.
+ */
+final class BundleBuilder
+{
+    public const string VERSION = '2.0';
+
+    private const string LOCAL_PREFIX = 'x:';
+
+    /** @var array<string, Evidence> */
+    private array $evidence = [];
+
+    /** @var list<string> */
+    private array $restricted = [];
+
+    /** @var array<string, string> */
+    private array $ids = [];
+
+    /** Restricted Evidence items and Citations to them left out of the last bundle built. */
+    public int $withheldEvidence = 0;
+
+    public int $withheldCitations = 0;
+
+    /** @return array{bundle_version: string, source: string, records: list<array<string, mixed>>} */
+    public function build(Incident $incident): array
+    {
+        $this->evidence = [];
+        foreach (Evidence::query()->where('incident_id', $incident->id)->get() as $item) {
+            $this->evidence[$item->id] = $item;
+        }
+        $this->restricted = array_keys(EvidenceAccess::named(array_keys($this->evidence)));
+        $this->withheldEvidence = count($this->restricted);
+        $this->withheldCitations = 0;
+
+        $observations = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->orderBy('code')->get();
+        $skews = ClockSkew::query()->where('incident_id', $incident->id)->orderBy('code')->get();
+        $events = Event::query()->where('incident_id', $incident->id)->where('kind', '!=', 'incident_status')->orderBy('code')->get();
+        $relationships = Relationship::query()->where('incident_id', $incident->id)->where('type', '!=', RelationshipType::DuplicateOf->value)->orderBy('code')->get();
+        $verdicts = Verdict::query()->where('incident_id', $incident->id)->orderBy('code')->get();
+        $links = ReferenceLink::query()->with('reference')->where('incident_id', $incident->id)->orderBy('code')->get();
+        $findings = Finding::query()->where('incident_id', $incident->id)->orderBy('code')->get();
+
+        foreach ([$observations, $skews, $events, $relationships, $verdicts, $links, $findings] as $group) {
+            foreach ($group as $record) {
+                $this->ids[$record->id] = self::bundleId($record);
+            }
+        }
+        $live = array_flip(array_map(static fn (Observation $o): string => $o->id, $observations->all()));
+
+        $records = [];
+        $cites = $this->citationsFor(ClaimType::Observation, $observations);
+        foreach ($observations as $o) {
+            $data = ['kind' => $o->kind->value, ...$o->facts()];
+            foreach (['host' => $o->host_id, 'target' => $o->target_id] as $field => $id) {
+                if ($id !== null && isset($data[$field])) {
+                    $data[$field] = $this->ids[$id] ?? $data[$field];
+                }
+            }
+            $records[] = ['type' => 'observation', 'id' => $this->ids[$o->id], 'data' => $data, ...$this->claim($o, $o->review_state, $incident, $cites[$o->id] ?? [])];
+        }
+
+        $cites = $this->citationsFor(ClaimType::ClockSkew, $skews);
+        foreach ($skews as $c) {
+            if (isset($live[$c->host_id])) {
+                $records[] = ['type' => 'clock_skew', 'id' => $this->ids[$c->id], 'host' => $this->ids[$c->host_id], 'offset_seconds' => $c->offset_seconds, 'note' => $c->note, ...$this->claim($c, $c->review_state, $incident, $cites[$c->id] ?? [])];
+            }
+        }
+
+        $cites = $this->citationsFor(ClaimType::Event, $events);
+        $linked = [];
+        foreach (EventLink::query()->with('observation')->whereIn('event_id', $events->pluck('id'))->orderBy('created_at')->orderBy('id')->get() as $link) {
+            $linked[$link->event_id][] = $link->observation;
+        }
+        foreach ($events as $e) {
+            $observed = array_values(array_filter($linked[$e->id] ?? [], static fn (Observation $o): bool => isset($live[$o->id])));
+            $isActor = static fn (Observation $o): bool => $o->kind === Kind::ThreatActor;
+            $actors = array_values(array_filter($observed, $isActor));
+            $plain = array_values(array_filter($observed, static fn (Observation $o): bool => ! $isActor($o)));
+            $records[] = [
+                'type' => 'event',
+                'id' => $this->ids[$e->id],
+                'description' => $e->description,
+                'time' => $e->starts_at->toIso8601ZuluString(),
+                'end_time' => $e->ends_at?->toIso8601ZuluString(),
+                'kind' => $e->kind->value,
+                'precision' => $e->precision->value,
+                'original_timestamp' => $e->original_timestamp,
+                'source_zone' => $e->source_zone,
+                'observations' => array_map(fn (Observation $o): string => $this->ids[$o->id], $plain),
+                'threat_actors' => array_map(fn (Observation $o): string => $this->ids[$o->id], $actors),
+                ...$this->claim($e, $e->review_state, $incident, $cites[$e->id] ?? []),
+            ];
+        }
+
+        $cites = $this->citationsFor(ClaimType::Relationship, $relationships);
+        foreach ($relationships as $r) {
+            if (isset($live[$r->source_id], $live[$r->target_id])) {
+                $records[] = [
+                    'type' => 'relationship',
+                    'id' => $this->ids[$r->id],
+                    'relationship_type' => $r->type,
+                    'source' => $this->ids[$r->source_id],
+                    'target' => $this->ids[$r->target_id],
+                    'description' => $r->description,
+                    'confidence' => $r->confidence,
+                    'start_time' => $r->start_time?->toIso8601ZuluString(),
+                    'stop_time' => $r->stop_time?->toIso8601ZuluString(),
+                    ...$this->claim($r, $r->review_state, $incident, $cites[$r->id] ?? []),
+                ];
+            }
+        }
+
+        $cites = $this->citationsFor(ClaimType::Verdict, $verdicts);
+        foreach ($verdicts as $v) {
+            if (isset($live[$v->observation_id])) {
+                $records[] = ['type' => 'verdict', 'id' => $this->ids[$v->id], 'observation' => $this->ids[$v->observation_id], 'verdict' => $v->verdict->value, 'confidence' => $v->confidence, ...$this->claim($v, $v->review_state, $incident, $cites[$v->id] ?? [])];
+            }
+        }
+
+        $cites = $this->citationsFor(ClaimType::ReferenceLink, $links);
+        foreach ($links as $l) {
+            $source = $this->ids[$l->source_id] ?? null;
+            if ($source !== null && ($l->source_type !== LinkSource::Observation || isset($live[$l->source_id]))) {
+                $records[] = ['type' => 'reference_link', 'id' => $this->ids[$l->id], 'link_type' => $l->type->value, 'source' => $source, 'reference' => $l->reference->code, 'description' => $l->description, 'confidence' => $l->confidence, ...$this->claim($l, $l->review_state, $incident, $cites[$l->id] ?? [])];
+            }
+        }
+
+        $cites = $this->citationsFor(ClaimType::Finding, $findings);
+        $targets = FindingCitation::query()->whereIn('finding_id', $findings->pluck('id'))->orderBy('created_at')->orderBy('id')->get()->groupBy('finding_id');
+        foreach ($findings as $f) {
+            $citations = array_map(static fn (array $c): array => ['target' => $c['evidence'], ...array_diff_key($c, ['evidence' => 1])], $cites[$f->id] ?? []);
+            foreach ($targets->get($f->id, []) as $link) {
+                if (isset($this->ids[$link->target_id])) {
+                    $citations[] = ['target' => $this->ids[$link->target_id], 'stance' => $link->stance->value, 'locator' => $link->locator, 'excerpt' => $link->excerpt];
+                }
+            }
+            $records[] = ['type' => 'finding', 'id' => $this->ids[$f->id], 'statement' => $f->statement, 'narrative' => $f->narrative, 'confidence' => $f->confidence, ...$this->claim($f, $f->review_state, $incident, [], $citations)];
+        }
+
+        return ['bundle_version' => self::VERSION, 'source' => "imladris export {$incident->code}", 'records' => $records];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $evidenceCitations
+     * @param  list<array<string, mixed>>|null  $citations  replaces the Evidence Citations (Findings carry record targets too)
+     * @return array<string, mixed>
+     */
+    private function claim(Record $record, ReviewState $state, Incident $incident, array $evidenceCitations, ?array $citations = null): array
+    {
+        return [
+            'review_state' => $state->value,
+            'tlp' => ($record->tlp ?? $incident->default_tlp)->value,
+            'pap' => ($record->pap ?? $incident->default_pap)->value,
+            'citations' => $citations ?? $evidenceCitations,
+        ];
+    }
+
+    /**
+     * @param  Collection<int, covariant Record>  $claims
+     * @return array<string, list<array<string, mixed>>> claim id to its Evidence Citations
+     */
+    private function citationsFor(ClaimType $type, Collection $claims): array
+    {
+        $out = [];
+        foreach (Citation::query()->where('claim_type', $type)->whereIn('claim_id', $claims->pluck('id'))->orderBy('created_at')->orderBy('id')->get() as $c) {
+            $item = $this->evidence[$c->evidence_id] ?? null;
+            if ($item === null) {
+                continue;
+            }
+            if (in_array($c->evidence_id, $this->restricted, true)) {
+                $this->withheldCitations++;
+
+                continue;
+            }
+            $out[$c->claim_id][] = ['evidence' => $item->code, 'sha256' => $item->sha256, 'stance' => $c->stance->value, 'locator' => $c->locator, 'excerpt' => $c->excerpt];
+        }
+
+        return $out;
+    }
+
+    private static function bundleId(Record $record): string
+    {
+        $code = $record->getAttribute('code');
+        assert(is_string($code));
+
+        return self::LOCAL_PREFIX.$code;
+    }
+}

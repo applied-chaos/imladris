@@ -1,212 +1,225 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HO-003 · Observation · imladris</title>
+<title>HO-003 · Observations · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-.g { width: 100%; display: block; }
-.g text { font-family: var(--mono); font-size: 12px; fill: var(--text); letter-spacing: -0.04em; }
-.g .ring { fill: none; stroke: var(--plot); stroke-width: 1; }
-.g .g-node { fill: var(--panel); stroke: var(--text); stroke-width: 1.5; stroke-linejoin: round; }
-.g .g-node text { stroke: none; }
-.g .g-node.sel { stroke: var(--text-strong); stroke-width: 2.25; fill: var(--panel-2); }
-.g .g-node.dim { opacity: .8; }
-.g .selring { fill: none; stroke: var(--text-strong); stroke-width: 1; stroke-dasharray: 2 3; }
-.g .nc { font-weight: 700; fill: var(--text-strong); }
-.g .nn { fill: var(--text); }
-.g .nv { font-weight: 700; fill: currentColor; }
-.g .g-edge { fill: none; stroke: var(--muted); stroke-width: 1.25; }
-.g .g-edge.proposed { stroke: var(--proposed); stroke-dasharray: 5 4; }
-.g .g-el { fill: var(--muted); paint-order: stroke; stroke: var(--ground); stroke-width: 4px; stroke-linejoin: round; }
-.g .g-el.proposed { fill: var(--proposed); }
-.aside .g .g-el { stroke: var(--panel); }
-.cols { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: calc(var(--u) * 6); align-items: start; }
-.table { font-size: var(--t-sm); }
-.table th, .table td { padding-inline: calc(var(--u) * 1.5); }
-.attrs { display: grid; grid-template-columns: max-content 1fr; gap: calc(var(--u) * 2) calc(var(--u) * 6); margin: 0; }
-.attrs dt { color: var(--muted); font-size: var(--t-sm); }
-.attrs dd { margin: 0; color: var(--text-strong); }
-.skew { font-family: var(--mono); font-size: var(--t-xl); font-weight: 700; color: var(--text-strong); letter-spacing: -0.04em; }
-.group th { text-align: left; font-size: var(--t-sm); color: var(--text-strong); background: var(--panel); padding: calc(var(--u) * 2) calc(var(--u) * 2); border-bottom: 1px solid var(--rule-strong); }
-.group th .n { font-family: var(--mono); font-weight: 400; color: var(--muted); margin-left: calc(var(--u) * 2); }
-.table td .mark svg { width: 12px; height: 12px; }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html" aria-current="page">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-supported.html">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="#">Observations</a><span aria-hidden="true">/</span><span aria-current="page">HO-003</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1><span class="code">HO-003</span> fs-fin-01</h1>
-        </div>
-        <div class="head-actions">
-          <button class="btn" type="button">Edit</button>
-          <button class="btn btn--primary" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Relationship</button>
-        </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
+
+<main class="main main--split">
+<div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-observation-list.html">Observations</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">HO-003</span></nav>
+  <div class="page-head">
+    <div class="title">
+      <h1><span class="code">HO-003</span>fs-fin-01</h1>
+      <div class="page-meta">
+        <span class="badge badge--plain"><svg class="icon"><use href="assets/icons.svg#host"/></svg>Host</span>
+        <span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span>
+        <span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span>
+        <span class="author"><span class="avatar">MA</span>m.arden</span>
+        <span>Updated <span class="time">2026-12-02 17:08 UTC</span></span>
       </div>
-
-      <dl class="facts">
-        <div><dt>Observation type</dt><dd>Host</dd></div>
-        <div><dt>Review State</dt><dd><span class="review">accepted</span></dd></div>
-        <div><dt>Author</dt><dd>m.arden</dd></div>
-        <div class="end"><dt>Updated</dt><dd class="mono">2026-12-02 17:08 UTC</dd></div>
-      </dl>
-
-      <div class="cols">
-        <section class="section" aria-labelledby="attr-h">
-          <div class="section-head"><h2 id="attr-h">Attributes</h2></div>
-          <dl class="attrs">
-            <dt>Name</dt><dd>fs-fin-01</dd>
-            <dt>Operating system</dt><dd>Windows Server 2019</dd>
-            <dt>Host type</dt><dd>virtual</dd>
-            <dt>First seen</dt><dd class="mono">2026-11-28 02:31 UTC <span class="muted">· EVT-107</span></dd>
-            <dt>Last seen</dt><dd class="mono">2026-11-29 18:40 UTC</dd>
-          </dl>
-        </section>
-          <section class="section" aria-labelledby="vd-h">
-            <div class="section-head"><h2 id="vd-h">Verdict</h2></div>
-            <div class="panel"><div class="panel-body section">
-              <p class="muted">No Verdict on this Host yet.</p>
-              <div><button class="btn" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Verdict</button></div>
-            </div></div>
-          </section>
-          <section class="section" aria-labelledby="cs-h">
-            <div class="section-head"><h2 id="cs-h">Clock Skew</h2></div>
-            <div class="panel"><div class="panel-body section">
-              <div><span class="skew">+3m12s</span></div><p class="muted">Corrects times this Host recorded.</p>
-              <p>Backed by <a href="scr-evidence-detail.html"><span class="code">EV-031</span></a> <span class="muted">fs-fin-01 Sysmon EVTX export</span></p>
-            </div></div>
-          </section>
-      </div>
-
-      <section class="section" aria-labelledby="rel">
-        <nav class="tabs" aria-label="Observation sections">
-          <a href="#" aria-current="page" id="rel">Relationships<span class="n">4</span></a>
-          <a href="#">Events<span class="n">3</span></a>
-          <a href="#">Citations<span class="n">6</span></a>
-          <a href="#">History<span class="n">5</span></a>
-        </nav>
-        <div class="callout callout--proposed">
-          <svg aria-hidden="true" style="color:var(--proposed)"><use href="assets/symbols.svg#proposed"/></svg>
-          <div><strong>1 Relationship is proposed.</strong> <span class="muted">RL-038 does not count toward any Finding until accepted. <a href="#">Review RL-038</a></span></div>
-        </div>
-        <table class="table">
-          <thead><tr><th scope="col">Code</th><th scope="col">Type</th><th scope="col">Other record</th><th scope="col" class="num">Time range (UTC)</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col" class="num">Citations</th></tr></thead>
-          <tbody>
-            <tr class="group"><th scope="rowgroup" colspan="7">Outgoing from HO-003<span class="n">1</span></th></tr>
-            <tr class="is-proposed">
-              <td class="code">RL-038</td>
-              <td class="mono">communicates-with</td>
-              <td><span class="code">IP-012</span> 185.220.101.47<span class="excerpt" style="white-space:nowrap"><svg aria-hidden="true" style="width:12px;height:12px;vertical-align:-2px"><use href="assets/symbols.svg#i-agent"/></svg> agent:triage-bot</span></td>
-              <td class="num">2026-11-28 03:05 → 03:52</td>
-              <td><span class="confidence" data-level="med"><i aria-hidden="true"><b></b></i>med</span></td>
-              <td><span class="review review--proposed">proposed</span></td>
-              <td class="num">1</td>
-            </tr>
-            <tr class="group"><th scope="rowgroup" colspan="7">Incoming to HO-003<span class="n">3</span></th></tr>
-            <tr>
-              <td class="code">RL-034</td>
-              <td class="mono">assigned-to</td>
-              <td><span class="code">IP-014</span> 10.20.4.11</td>
-              <td class="num">2026-11-01 → now</td>
-              <td><span class="confidence" data-level="high"><i aria-hidden="true"><b></b></i>high</span></td>
-              <td><span class="review">accepted</span></td>
-              <td class="num">1</td>
-            </tr>
-            <tr aria-selected="true">
-              <td class="code">RL-036</td>
-              <td class="mono">logged-on-to</td>
-              <td><span class="code">UA-002</span> CORP\svc_backup</td>
-              <td class="num">2026-11-28 02:31 → 03:58</td>
-              <td><span class="confidence" data-level="high"><i aria-hidden="true"><b></b></i>high</span></td>
-              <td><span class="review">accepted</span></td>
-              <td class="num">2</td>
-            </tr>
-            <tr>
-              <td class="code">RL-037</td>
-              <td class="mono">found-on</td>
-              <td><span class="code">FI-021</span> rclone.exe</td>
-              <td class="num">2026-11-28 02:48 → now</td>
-              <td><span class="confidence" data-level="high"><i aria-hidden="true"><b></b></i>high</span></td>
-              <td><span class="review">accepted</span></td>
-              <td class="num">2</td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-    </main>
-
-    <aside class="aside" aria-labelledby="lg-h">
-      <div class="section-head"><h2 id="lg-h">Local graph</h2><span class="muted" style="margin-left:auto">1 hop from HO-003</span></div>
-      <svg class="g" viewBox="0 0 340 340" role="img" aria-labelledby="l-desc">
-<desc id="l-desc">One-hop graph around HO-003: IP-014 assigned-to, UA-002 logged-on-to, FI-021 found-on, and a proposed communicates-with to IP-012.</desc>
-<defs>
-<marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1 10 5 0 9Z" fill="#9aa3ad"/></marker>
-<marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 1 10 5 0 9Z" fill="#b8a7d9"/></marker>
-<g id="n-host"><rect x="-16" y="-12" width="32" height="24" rx="2"/><path fill="none" d="M-16 -4H16"/></g>
-<g id="n-ip"><circle r="14"/></g>
-<g id="n-domain-name"><rect x="-20" y="-9" width="40" height="18" rx="9"/></g>
-<g id="n-user-account"><path d="M-8-14H8L16 0 8 14H-8L-16 0Z"/></g>
-<g id="n-file"><path d="M-11-15H4L11-8V15H-11Z"/><path fill="none" d="M4-15V-8H11"/></g>
-<g id="n-network"><ellipse rx="20" ry="12"/><ellipse rx="10" ry="5"/></g>
-<g id="n-identity"><circle cy="-6" r="6"/><path d="M-12 14a12 10 0 0 1 24 0Z"/></g>
-</defs>
-<g class="rings"><circle class="ring" cx="170" cy="172" r="64"/><circle class="ring" cx="170" cy="172" r="128"/></g>
-<path class="g-edge" d="M86 95L152 155" marker-end="url(#arr)"/>
-<text class="g-el" x="99" y="117" text-anchor="middle">assigned-to</text>
-<path class="g-edge" d="M254 95L188 155" marker-end="url(#arr)"/>
-<text class="g-el" x="245" y="117" text-anchor="middle">logged-on-to</text>
-<path class="g-edge" d="M86 247L151 189" marker-end="url(#arr)"/>
-<text class="g-el" x="99" y="234" text-anchor="middle">found-on</text>
-<path class="g-edge proposed" d="M186 187L251 245" marker-end="url(#arr-p)"/>
-<text class="g-el proposed" x="251" y="232" text-anchor="middle">communicates-with</text>
-<g class="g-node" transform="translate(70 80)"><use href="#n-ip"/><text class="nc" x="0" y="-36" text-anchor="middle">IP-014</text><text class="nn" x="0" y="-22" text-anchor="middle">10.20.4.11</text></g>
-<g class="g-node" transform="translate(270 80)"><use href="#n-user-account"/><text class="nc" x="0" y="-36" text-anchor="middle">UA-002</text><text class="nn" x="0" y="-22" text-anchor="middle">CORP\svc_backup</text></g>
-<g class="g-node sel" transform="translate(170 172)"><circle class="selring" r="28"/><use href="#n-host"/><text class="nc" x="0" y="38" text-anchor="middle">HO-003</text><text class="nn" x="0" y="52" text-anchor="middle">fs-fin-01</text></g>
-<g class="g-node" transform="translate(70 262)"><use href="#n-file"/><text class="nc" x="0" y="38" text-anchor="middle">FI-021</text><text class="nn" x="0" y="52" text-anchor="middle">rclone.exe</text></g>
-<g class="g-node" transform="translate(270 262)"><use href="#n-ip"/><text class="nc" x="0" y="38" text-anchor="middle">IP-012</text><text class="nn" x="0" y="52" text-anchor="middle">185.220.101.47</text><g transform="translate(-39 59)" style="color:var(--refutes)"><use href="assets/symbols.svg#i-warn" width="14" height="14" x="0" y="0" fill="none"/><text class="nv" x="18" y="11">malicious</text></g></g>
-</svg>
-      <dl class="legend" style="grid-template-columns:auto 1fr">
-        <dt>Solid edge</dt><dd>accepted Relationship</dd>
-        <dt style="color:var(--proposed)">Dashed edge</dt><dd>proposed Relationship (RL-038)</dd>
-      </dl>
-      <a class="btn" href="scr-graph.html"><svg aria-hidden="true"><use href="assets/symbols.svg#i-graph"/></svg>Open in graph explorer</a>
-    </aside>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button"><svg class="icon"><use href="assets/icons.svg#pencil"/></svg>Edit</button>
+      <a class="btn btn--primary" href="scr-record-form.html"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Relationship</a>
+      <button class="btn btn--icon" type="button" aria-label="More actions"><svg class="icon"><use href="assets/icons.svg#more"/></svg></button>
+    </div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>HO-003</b><span>Host · fs-fin-01</span><span>Windows Server 2019 · virtual</span><span>first seen 2026-11-28 02:31 UTC</span><span class="end">Clock Skew +3m12s · EV-031</span></footer>
+  <div class="alert alert--info" role="note" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>
+    <div class="grow"><p><b>1 Relationship is Proposed.</b> RL-038 does not count toward any Finding until a person accepts it.</p></div>
+    <a class="btn btn--sm" href="scr-review-queue.html">Review RL-038</a>
+  </div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head"><h2>Attributes</h2></div>
+    <div class="panel-body">
+      <dl class="dl" style="grid-template-columns:140px minmax(0,1fr) 140px minmax(0,1fr)">
+        <dt>Name</dt><dd>fs-fin-01</dd>
+        <dt>Host type</dt><dd>virtual</dd>
+        <dt>Operating system</dt><dd>Windows Server 2019</dd>
+        <dt>First seen</dt><dd><span class="time">2026-11-28 02:31 UTC</span><a class="code small" href="#">EVT-107</a></dd>
+        <dt>Natural key</dt><dd class="mono">fs-fin-01</dd>
+        <dt>Last seen</dt><dd><span class="time">2026-11-29 18:40 UTC</span></dd>
+      </dl>
+    </div>
+  </div>
+
+  <nav class="tabs" aria-label="Sections of HO-003">
+    <a href="#relationships" aria-current="page">Relationships <span class="count">4</span></a>
+    <a href="#events">Events <span class="count">3</span></a>
+    <a href="#citations">Citations <span class="count">6</span></a>
+    <a href="#history">History <span class="count">5</span></a>
+  </nav>
+
+  <section id="relationships" aria-labelledby="h-rel" style="margin-bottom:28px">
+    <div class="section-title" style="margin-top:0"><h2 id="h-rel">Relationships</h2><a class="btn btn--sm" href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Open in graph</a></div>
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr">Relationships of HO-003</caption>
+        <thead><tr><th scope="col">Code</th><th scope="col">Type</th><th scope="col">Other Observation</th><th scope="col">Review State</th><th scope="col" class="num">Citations</th></tr></thead>
+        <tbody><tr><td><a class="code" href="#">RL-034</a></td><td><code>assigned-to</code><span class="sub">incoming</span></td><td><a class="code" href="scr-observation.html">IP-014</a><span class="sub">10.20.4.11</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td><td class="num">1</td></tr><tr><td><a class="code" href="#">RL-036</a></td><td><code>logged-on-to</code><span class="sub">incoming</span></td><td><a class="code" href="scr-observation.html">UA-002</a><span class="sub">CORP\svc_backup</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td><td class="num">2</td></tr><tr><td><a class="code" href="#">RL-037</a></td><td><code>found-on</code><span class="sub">incoming</span></td><td><a class="code" href="scr-observation.html">FI-021</a><span class="sub">C:\ProgramData\rclone.exe</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td><td class="num">2</td></tr><tr><td><a class="code" href="#">RL-038</a></td><td><code>communicates-with</code><span class="sub">outgoing</span></td><td><a class="code" href="scr-observation.html">IP-012</a><span class="sub">185.220.101.47, recorded by agent:triage-bot</span></td><td><span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span></td><td class="num">1</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="h-vd" style="margin-bottom:28px">
+    <div class="section-title" style="margin-top:0"><h2 id="h-vd">Verdicts</h2><a class="btn btn--sm" href="scr-record-form.html#verdict"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Verdict</a></div>
+    <div class="panel"><div class="empty"><svg class="icon"><use href="assets/icons.svg#v-unknown"/></svg><h3>No Verdict on this Host yet</h3><p>A Verdict is a claim with its own Citations. Add one when Evidence shows whether fs-fin-01 is malicious, suspicious or benign.</p></div></div>
+  </section>
+
+  <section aria-labelledby="h-svc" style="margin-bottom:28px">
+    <div class="section-title" style="margin-top:0"><h2 id="h-svc">Services and Files on this Host</h2></div>
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr">Services and Files on HO-003</caption>
+        <thead><tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr></thead>
+        <tbody>
+          <tr><td><a class="code" href="#">SV-006</a></td><td>Service</td><td>smb 445/tcp<span class="sub">SMB, Windows Server 2019</span></td><td><span class="muted">None</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td></tr>
+          <tr><td><a class="code" href="#">SV-007</a></td><td>Service</td><td>rdp 3389/tcp</td><td><span class="muted">None</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td></tr>
+          <tr><td><a class="code" href="#">FI-021</a></td><td>File</td><td class="nowrap">C:\ProgramData\rclone.exe</td><td><span class="badge badge--bad"><svg class="icon"><use href="assets/icons.svg#v-malicious"/></svg>Malicious</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="clock-skew" aria-labelledby="h-cs" style="margin-bottom:28px">
+    <div class="section-title" style="margin-top:0"><h2 id="h-cs">Clock Skew</h2><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#refresh"/></svg>Replace Clock Skew</button><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#x"/></svg>Clear</button></div>
+    <div class="panel">
+      <div class="panel-body">
+        <div class="row row--wrap" style="gap:12px 16px">
+          <span style="font-size:var(--t-xl);font-weight:600" class="mono">CS-001 +94 s</span>
+          <span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span>
+          <span class="author"><span class="avatar">JO</span>j.okafor</span>
+          <span class="muted small">Corrects times this Host recorded. 3 linked Events are shifted on read; the recorded time stays as logged.</span>
+        </div>
+        <hr class="divider">
+        <div class="row row--wrap"><span class="small muted">Cited by</span><a class="code" href="#">EV-031</a><span class="small">fs-fin-01 Sysmon EVTX export</span><span class="badge badge--ok badge--square"><svg class="icon"><use href="assets/icons.svg#st-supports"/></svg>Supports</span><span class="small mono">EventRecordID=21377, system time against the VPN log</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="events" aria-labelledby="h-ev" style="margin-bottom:28px">
+    <div class="section-title" style="margin-top:0"><h2 id="h-ev">Events linked</h2><a class="btn btn--sm" href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Open in Timeline</a></div>
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr">Events linked to HO-003</caption>
+        <thead><tr><th scope="col">Code</th><th scope="col">Description</th><th scope="col">Review State</th><th scope="col" class="num">Time, skew applied (UTC)</th></tr></thead>
+        <tbody>
+          <tr><td><a class="code" href="#">EVT-104</a></td><td class="wrap">svc_backup logged on to the file server over SMB<span class="sub">Recorded 2026-11-28 02:29:44</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td><td class="num"><span class="time">2026-11-28 02:31</span></td></tr>
+          <tr><td><a class="code" href="#">EVT-107</a></td><td class="wrap">rclone.exe written to C:\ProgramData<span class="sub">Recorded 2026-11-28 02:47:20</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td><td class="num"><span class="time">2026-11-28 02:48</span></td></tr>
+          <tr><td><a class="code" href="#">EVT-112</a></td><td class="wrap">Outbound transfer to 185.220.101.47 over 443<span class="sub">Recorded 2026-11-28 03:04:26</span></td><td><span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span></td><td class="num"><span class="time">2026-11-28 03:06</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="citations" aria-labelledby="h-ci" style="margin-bottom:28px">
+    <div class="section-title" style="margin-top:0"><h2 id="h-ci">Citations</h2><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Citation</button></div>
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr">Citations of HO-003</caption>
+        <thead><tr><th scope="col">Evidence</th><th scope="col">Stance</th><th scope="col">Locator and excerpt</th><th scope="col" class="num">SHA-256</th></tr></thead>
+        <tbody>
+          <tr><td><a class="code" href="scr-evidence-detail.html">EV-031</a><span class="sub nowrap">fs-fin-01 Sysmon EVTX export</span></td><td><span class="badge badge--ok badge--square"><svg class="icon"><use href="assets/icons.svg#st-supports"/></svg>Supports</span></td><td class="wrap">EventRecordID=21001<span class="sub mono">Computer: fs-fin-01.corp.example</span></td><td class="num"><span class="hash">3d8e51…b60c</span></td></tr>
+          <tr><td><a class="code" href="#">EV-025</a><span class="sub nowrap">fs-fin-01 memory image</span></td><td><span class="badge badge--ok badge--square"><svg class="icon"><use href="assets/icons.svg#st-supports"/></svg>Supports</span></td><td class="wrap">windows.info<span class="sub mono">Windows Server 2019 build 17763</span></td><td class="num"><span class="hash">a07f9c…41d3</span></td></tr>
+        </tbody>
+      </table>
+      <div class="table-foot"><span class="grow">Showing 2 of 6 Citations. The rest cite Relationships and the Clock Skew on this Host.</span><button class="link-btn small" type="button">Show all</button></div>
+    </div>
+  </section>
+
+  <section id="history" aria-labelledby="h-hi">
+    <div class="section-title" style="margin-top:0"><h2 id="h-hi">History</h2><span class="muted small">Newest first, from the audit log</span></div>
+    <div class="panel"><div class="panel-body">
+      <ul class="feed">
+        <li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#link"/></svg></span><div class="feed-body"><b>RL-038</b> recorded by <span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:triage-bot</span>, Proposed<span class="time">2026-12-02 17:08 UTC</span></div></li>
+        <li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#clock"/></svg></span><div class="feed-body"><b>CS-001</b> Clock Skew set to +94 s by j.okafor, Accepted<span class="time">2026-12-01 18:02 UTC</span></div></li>
+        <li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#pencil"/></svg></span><div class="feed-body">Operating system changed from "Windows Server" to "Windows Server 2019" by m.arden, version 2 to 3<span class="time">2026-11-30 09:12 UTC</span></div></li>
+        <li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#merge"/></svg></span><div class="feed-body">Merge of HO-009 into HO-003 by j.okafor, with RL-031 duplicate-of<span class="time">2026-11-29 13:40 UTC</span></div></li>
+        <li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#plus"/></svg></span><div class="feed-body">Created by m.arden, Accepted<span class="time">2026-11-28 04:10 UTC</span></div></li>
+      </ul>
+    </div></div>
+  </section>
+</div>
+
+<aside class="aside" aria-label="Observation details">
+  <div class="panel">
+    <div class="panel-head"><h2>Details</h2></div>
+    <div class="panel-body">
+      <dl class="dl">
+        <dt>Kind</dt><dd>Host</dd>
+        <dt>Code</dt><dd class="code">HO-003</dd>
+        <dt>Review State</dt><dd><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></dd>
+        <dt>Author</dt><dd><span class="author"><span class="avatar">MA</span>m.arden</span></dd>
+        <dt>Created</dt><dd class="time">2026-11-28 04:10 UTC</dd>
+        <dt>Version</dt><dd class="mono">3</dd>
+        <dt>Events</dt><dd>3 linked</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Markings</h2><a class="small" href="scr-markings.html">Change</a></div>
+    <div class="panel-body">
+      <div class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></div>
+      <p class="hint" style="margin-top:8px">Inherited from INC-0031. Only a Lead can loosen a marking.</p>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Merge</h2></div>
+    <div class="panel-body stack--sm stack">
+      <p class="small muted">Two Observations of the same Kind that describe the same thing. Recorded as a <code>duplicate-of</code> Relationship with a Citation, and reversible. People only.</p>
+      <a class="btn" href="scr-merge.html"><svg class="icon"><use href="assets/icons.svg#merge"/></svg>Merge with another Host</a>
+      <a class="small" href="scr-merge.html#merges">1 earlier Merge, HO-009 absorbed</a>
+    </div>
+  </div>
+</aside>
+</main>
 </div>
 <span class="mock-id">SCR-OBS-DETAIL</span>
 </body>

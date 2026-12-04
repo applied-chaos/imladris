@@ -1,149 +1,118 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>INC-0031 · Incident Status · imladris</title>
+<title>Status · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-  .steps { display: flex; gap: calc(var(--u) * 2); list-style: none; margin: 0; padding: 0; }
-  .steps li { flex: 1; display: flex; flex-direction: column; gap: var(--u); padding: calc(var(--u) * 3) 0 0; border-top: 2px solid var(--rule-strong); color: var(--muted); font-size: var(--t-sm); }
-  .steps .step-name { display: flex; align-items: center; gap: calc(var(--u) * 2); font-weight: 700; color: var(--muted); }
-  .steps svg { width: 14px; height: 14px; }
-  .steps .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-  .steps .ring { width: 8px; height: 8px; border-radius: 50%; border: 1px solid currentColor; }
-  .steps li[data-state="done"] { border-top-color: var(--supports); }
-  .steps li[data-state="done"] .step-name { color: var(--supports); }
-  .steps li[aria-current="step"] { border-top-color: var(--warn); }
-  .steps li[aria-current="step"] .step-name { color: var(--text-strong); }
-  .steps .when { font-family: var(--mono); font-size: var(--t-xs); letter-spacing: -0.04em; }
-  .evt { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .evt li { display: grid; grid-template-columns: 72px 168px 1fr; gap: calc(var(--u) * 3); padding: calc(var(--u) * 3) calc(var(--u) * 2); border-bottom: 1px solid var(--rule); align-items: baseline; }
-  .evt .note { color: var(--text); }
-  .evt .by { color: var(--muted); font-size: var(--t-sm); }
-  .field .hint.warn { color: var(--warn); }
-  .rules { margin: 0; padding-left: calc(var(--u) * 5); color: var(--muted); font-size: var(--t-xs); display: flex; flex-direction: column; gap: var(--u); }
-  .why { display: block; font-size: var(--t-xs); color: var(--muted); margin-top: var(--u); }
-</style>
+<script src="assets/theme.js"></script>
+<style>.choice b { display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }</style>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-supported.html">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html" aria-current="page">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-incident-list.html">Incidents</a><span aria-hidden="true">/</span><a href="#">INC-0031</a><span aria-hidden="true">/</span><span aria-current="page">Incident Status</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1>Contained since 2026-11-30 11:05 UTC</h1>
-        </div>
-      </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
 
-      <nav aria-label="Incident Status phases">
-        <ol class="steps">
-          <li data-state="done">
-            <span class="step-name"><svg aria-hidden="true"><use href="assets/symbols.svg#i-check"/></svg>open <span class="sr">(done)</span></span>
-            <span class="when">2026-11-28 09:20 UTC</span>
-          </li>
-          <li aria-current="step">
-            <span class="step-name"><span class="dot" aria-hidden="true"></span>contained <span class="sr">(current)</span></span>
-            <span class="when">2026-11-30 11:05 UTC</span>
-          </li>
-          <li data-state="next">
-            <span class="step-name"><span class="ring" aria-hidden="true"></span>eradicated <span class="sr">(next)</span></span>
-            <span class="when">not yet</span>
-          </li>
-          <li data-state="next">
-            <span class="step-name"><span class="ring" aria-hidden="true"></span>recovered</span>
-            <span class="when">not yet</span>
-          </li>
-          <li data-state="next">
-            <span class="step-name"><span class="ring" aria-hidden="true"></span>closed</span>
-            <span class="when">not yet</span>
-          </li>
-        </ol>
-      </nav>
-
-      <section class="section" aria-labelledby="hist-h">
-        <div class="section-head"><h2 id="hist-h">Status changes as Events</h2><span class="muted">Each change is recorded as an Event on the Timeline</span></div>
-        <ol class="evt">
-          <li>
-            <span class="code">EVT-118</span>
-            <span class="mono">2026-11-30 11:05 UTC</span>
-            <div><span class="status status--open">open</span> → <span class="status status--contained">contained</span><div class="note">VPN account svc_backup disabled, fs-fin-01 isolated, 185.220.101.47 blocked at fw-edge-02.</div><div class="by">j.okafor, Lead</div></div>
-          </li>
-          <li>
-            <span class="code">EVT-115</span>
-            <span class="mono">2026-11-28 09:20 UTC</span>
-            <div><span class="status status--open">open</span><div class="note">Incident opened from a file-server alert raised by Finance.</div><div class="by">j.okafor, Lead</div></div>
-          </li>
-        </ol>
-      </section>
-
-      <section class="section" aria-labelledby="aud-h">
-        <div class="section-head"><h2 id="aud-h">Audit</h2><span class="muted">Append-only</span></div>
-        <table class="table">
-          <thead><tr><th scope="col">Change</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Author</th><th scope="col">Note</th><th scope="col" class="num">When</th></tr></thead>
-          <tbody>
-            <tr><td>Incident Status</td><td><span class="status status--open">open</span></td><td><span class="status status--contained">contained</span></td><td>j.okafor</td><td>Containment confirmed by EDR</td><td class="num">2026-11-30 11:05 UTC</td></tr>
-            <tr><td>Incident Status</td><td class="muted">none</td><td><span class="status status--open">open</span></td><td>j.okafor</td><td>Incident opened</td><td class="num">2026-11-28 09:20 UTC</td></tr>
-          </tbody>
-        </table>
-      </section>
-    </main>
-
-    <aside class="aside" aria-labelledby="act-h">
-      <div class="section-head"><h2 id="act-h">Change Incident Status</h2></div>
-      <form class="section">
-        <div class="field">
-          <label for="s-note">Note for the Event</label>
-          <textarea class="textarea" id="s-note" aria-describedby="s-hint">Malware removed from fs-fin-01 and wks-fin-14; rclone.exe (FI-021) deleted; svc_backup password reset.</textarea>
-          <span class="hint" id="s-hint">Required. Recorded on the Timeline and in the audit.</span>
-        </div>
-        <div style="display:flex;gap:calc(var(--u)*2)">
-          <button class="btn btn--primary" type="submit">Move to eradicated</button>
-        </div>
-      </form>
-
-      <div class="section">
-        <div><button class="btn" type="button" disabled aria-describedby="close-why"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>Close Incident</button>
-        <span class="why" id="close-why">Not available: an Incident must pass through recovered before it can close.</span></div>
-        <ul class="rules">
-          <li>Only a Lead can change Incident Status.</li>
-          <li>Closing makes the Incident read-only until a Lead reopens it.</li>
-          <li>A Retention Period is set when the Incident closes.</li>
-        </ul>
-      </div>
-    </aside>
+<main class="main main--split">
+<div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-incident-overview.html">Overview</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">Status</span></nav>
+  <div class="page-head">
+    <div class="title">
+      <h1><span class="code">INC-0031</span>Incident Status</h1>
+      <div class="page-meta"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span>since <span class="time">2026-11-30 11:05 UTC</span></span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span><span class="mk mk--amber">PAP:AMBER</span></span><span>2 status changes</span></div>
+    </div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>INC-0031</b><span>contained</span><span>next: eradicated</span><span class="end">2 status changes · read-write</span></footer>
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head"><h2>Change Incident Status</h2><span class="badge badge--plain"><svg class="icon"><use href="assets/icons.svg#key"/></svg>Lead only</span></div>
+    <div class="panel-body">
+      <form class="stack" aria-label="Change Incident Status">
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="label">New status</legend>
+          <div class="grid-3" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))"><label class="choice"><input type="radio" name="status"><div><b><svg class="icon"><use href="assets/icons.svg#alert-octagon"/></svg> Open</b><span>Active response under way.</span></div></label><label class="choice is-disabled"><input type="radio" name="status" disabled><div><b><svg class="icon"><use href="assets/icons.svg#shield"/></svg> Contained</b><span>Current status. Choose another to change it.</span></div></label><label class="choice"><input type="radio" name="status"><div><b><svg class="icon"><use href="assets/icons.svg#shield"/></svg> Eradicated</b><span>Attacker access and malware removed.</span></div></label><label class="choice"><input type="radio" name="status"><div><b><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg> Recovered</b><span>Systems restored and monitored.</span></div></label><label class="choice is-checked"><input type="radio" name="status" checked><div><b><svg class="icon"><use href="assets/icons.svg#archive"/></svg> Closed</b><span>Read-only; starts a Retention Period.</span></div></label></div>
+        </fieldset>
+        <div class="form-grid">
+          <div class="field full"><label class="label" for="reason">Reason <span class="opt">Recorded on the status Event</span></label><textarea class="textarea" id="reason" rows="3">Recovery verified for 72 hours; Finance signed off on the restored file server.</textarea><span class="hint">Shown on the Timeline as <i>Incident status changed from Contained to Closed: reason</i>.</span></div>
+          <div class="field"><label class="label" for="years">Retention years</label>
+            <select class="select" id="years"><option>1 year</option><option selected>2 years (system default)</option><option>3 years</option><option>5 years</option></select>
+            <span class="hint">Shown only when Closed is chosen. The default is set by an Admin in system settings.</span></div>
+          <div class="field"><span class="label">Retention ends</span><span class="input" style="display:flex;align-items:center">2028-12-03 if closed today</span><span class="hint">After this date an Admin may Purge the Incident.</span></div>
+        </div>
+        <div class="row"><span class="small muted grow">Closing makes INC-0031 read-only until a Lead reopens it.</span><button class="btn" type="button">Cancel</button><button class="btn btn--primary" type="submit"><svg class="icon"><use href="assets/icons.svg#archive"/></svg>Close Incident</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head"><h2>Status history</h2><span class="small muted">From status Events on the Timeline</span></div>
+    <div class="panel-body"><ul class="feed"><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#shield"/></svg></span><div class="feed-body"><a class="code" href="scr-timeline.html">EVT-118</a> <span class="badge"><svg class="icon"><use href="assets/icons.svg#alert-octagon"/></svg>Open</span> <svg class="icon icon--sm"><use href="assets/icons.svg#arrow-right"/></svg> <span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="sub muted small" style="display:block">VPN account svc_backup disabled, fs-fin-01 isolated, 185.220.101.47 blocked at fw-edge-02.</span><span class="time">2026-11-30 11:05 UTC · <span class="author"><span class="avatar">JO</span>j.okafor</span></span></div></li><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#alert-octagon"/></svg></span><div class="feed-body"><a class="code" href="scr-timeline.html">EVT-115</a> Incident opened as <span class="badge badge--bad"><svg class="icon"><use href="assets/icons.svg#alert-octagon"/></svg>Open</span><span class="sub muted small" style="display:block">Incident opened from a file-server alert raised by Finance.</span><span class="time">2026-11-28 09:20 UTC · <span class="author"><span class="avatar">JO</span>j.okafor</span></span></div></li></ul></div>
+  </div>
+
+  <div class="section-title"><h2>State when closed</h2><span class="badge badge--plain">Example: INC-0028</span></div>
+  <div class="panel">
+    <div class="panel-body stack">
+      <div class="alert alert--info" role="status">
+        <svg class="icon"><use href="assets/icons.svg#lock"/></svg>
+        <div class="grow"><p><b>INC-0028 is closed.</b> Records are read-only; exports and the Report still work. Writes answer 423 Locked.</p></div>
+        <button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#undo"/></svg>Reopen</button>
+      </div>
+      <dl class="dl">
+        <dt>Incident Status</dt><dd><span class="badge"><svg class="icon"><use href="assets/icons.svg#archive"/></svg>Closed</span> <span class="time">2026-11-26 16:30 UTC</span></dd>
+        <dt>Retention Period</dt><dd>2 years, ends <span class="time">2028-11-26</span> · set by <span class="author"><span class="avatar">JO</span>j.okafor</span></dd>
+        <dt>Still available</dt><dd><a href="scr-exports.html">Exports</a>, <a href="scr-report.html">Report</a>, revoking Agent tokens, changing status</dd>
+        <dt>Blocked</dt><dd>Adding or changing Observations, Evidence, Findings, Events, Imports, members</dd>
+      </dl>
+    </div>
+  </div>
+</div>
+<aside class="aside" aria-label="Status rules">
+  <div class="panel">
+    <div class="panel-head"><h2>Rules</h2></div>
+    <div class="panel-body prose small">
+      <p>A Lead can move the Incident to any other status, including back from Closed.</p>
+      <p>Each change writes a status Event on the Timeline. Status Events sit outside Support: they cannot be edited, cited or reviewed.</p>
+      <p>Closing starts a Retention Period. Reopening ends it.</p>
+    </div>
+  </div>
+</aside>
+</main>
 </div>
 <span class="mock-id">SCR-INC-STATUS</span>
 </body>

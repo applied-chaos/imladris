@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import StanceChoice from '@/components/claims/StanceChoice.vue';
+import Btn from '@/components/ui/Btn.vue';
+import Field from '@/components/ui/Field.vue';
+
+import { type CitationDraft, emptyCitation } from './citations';
+
+const drafts = defineModel<CitationDraft[]>({ required: true });
+const props = defineProps<{
+    evidence: App.Data.EvidenceChoiceData[];
+    errors?: Record<string, string[]> | undefined;
+    supportsOnly?: boolean;
+    prefix?: string;
+    min?: number;
+    startAt?: number;
+}>();
+
+const key = (index: number, field: string): string => `${props.prefix ?? 'citations'}.${index}.${field}`;
+const error = (index: number, field: string): string | undefined => props.errors?.[key(index, field)]?.[0];
+const number = (index: number): number => index + (props.startAt ?? 1);
+
+function add(): void {
+    drafts.value = [...drafts.value, emptyCitation(props.evidence[0]?.code)];
+}
+
+function remove(index: number): void {
+    drafts.value = drafts.value.filter((_, at) => at !== index);
+}
+</script>
+
+<template>
+    <div class="stack">
+        <div v-for="(draft, index) in drafts" :key="index" class="panel panel-2">
+            <div class="panel-body stack--sm stack">
+                <div class="row">
+                    <b class="small grow">Citation {{ number(index) }}</b>
+                    <Btn v-if="drafts.length > (min ?? 0)" size="sm" variant="ghost" icon="x" icon-only :aria-label="`Remove Citation ${number(index)}`" @click="remove(index)" />
+                </div>
+                <div class="form-grid">
+                    <Field v-slot="{ id, describedBy, invalid }" label="Evidence" hint="Only registered Evidence in this Incident can be cited." :error="error(index, 'evidence')">
+                        <select :id="id" v-model="draft.evidence" class="select" :class="{ 'is-invalid': invalid }" :aria-describedby="describedBy" :aria-invalid="invalid">
+                            <option v-for="item in evidence" :key="item.code" :value="item.code">{{ item.code }} {{ item.title }}</option>
+                        </select>
+                    </Field>
+                    <StanceChoice v-model="draft.stance" :supports-only="supportsOnly" />
+                    <Field v-slot="{ id, describedBy, invalid }" label="Locator" hint="Record id, line range or offset." :error="error(index, 'locator')">
+                        <input :id="id" v-model="draft.locator" class="input" :class="{ 'is-invalid': invalid }" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                    </Field>
+                    <Field v-slot="{ id }" label="Excerpt" optional>
+                        <input :id="id" v-model="draft.excerpt" class="input" />
+                    </Field>
+                </div>
+            </div>
+        </div>
+        <div><Btn size="sm" icon="plus" @click="add">Add Citation</Btn></div>
+    </div>
+</template>

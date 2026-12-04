@@ -1,0 +1,385 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Stix;
+
+use App\Citations\ClaimType;
+use App\Data\EventData;
+use App\Findings\Finding;
+use App\Findings\FindingCitation;
+use App\Findings\Support\Node;
+use App\Findings\Support\NodeKind;
+use App\Findings\Support\Supporter;
+use App\Findings\Support\SupportGraph;
+use App\Findings\Support\SupportGraphLoader;
+use App\Findings\Support\SupportState;
+use App\Incidents\Incident;
+use App\Observations\Kind;
+use App\Observations\Observation;
+use App\Observations\Relationship;
+use App\Observations\Verdict;
+use App\Observations\VerdictValue;
+use App\Records\Record;
+use App\Records\ReviewState;
+use App\ReferenceData\LinkSource;
+use App\ReferenceData\LinkType;
+use App\ReferenceData\ReferenceLink;
+use App\Reports\IncidentReport;
+use App\Reports\ReportStatus;
+use App\Timeline\Event;
+use App\Timeline\Timeline;
+use App\Timeline\TimelineFilter;
+
+/**
+ * The one mapping from records to STIX 2.1 (ADR 0021), shared by the Incident and Timeline exports. Ids and
+ * `created`/`modified` come from record history, so unchanged data re-exports identically.
+ */
+final class StixMapper
+{
+    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Timeline $timeline) {}
+
+    public function incident(Incident $incident, StixSettings $settings): StixDocument
+    {
+        $run = new Run($incident, $settings);
+        $citer = new Citer($run);
+        $observables = new Observables($run, $citer);
+        $references = new References($run);
+        $graph = $this->loader->load($incident, $citer->restricted());
+
+        $all = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->orderBy('code')->get();
+        $observables->map($this->leaving($run, $all));
+        $eventRefs = $this->events($run, $citer, $observables, $this->timeline->matching($incident, new TimelineFilter(reviewStates: [ReviewState::Accepted]), ceiling: $run->ceiling)['events'], true);
+        $this->exposures($run, $citer, $observables, $references, $this->leaving($run, $all->filter(static fn (Observation $o): bool => $o->kind === Kind::Exposure)));
+        $linkRefs = $this->referenceLinks($run, $citer, $observables, $references, $eventRefs);
+        $claimRefs = $linkRefs;
+
+        foreach ($this->leaving($run, Relationship::query()->where('incident_id', $incident->id)->orderBy('code')->get()) as $r) {
+            $source = $observables->refs[$r->source_id] ?? null;
+            $target = $observables->refs[$r->target_id] ?? null;
+            if ($source === null || $target === null || $source === $target) {
+                continue;
+            }
+            $claim = $citer->claim($r, ClaimType::Relationship);
+            $id = $run->add([
+                ...$run->common($r, 'relationship', Ids::own('relationship', $r->id)),
+                'relationship_type' => $r->type,
+                'source_ref' => $source,
+                'target_ref' => $target,
+                ...array_filter(['description' => $r->description, 'confidence' => $r->confidence, 'start_time' => $r->start_time === null ? null : Run::time($r->start_time), 'stop_time' => $r->stop_time === null ? null : Run::time($r->stop_time)], static fn (mixed $v): bool => $v !== null && $v !== ''),
+            ]);
+            $run->extend($id, Extensions::CLAIM, $claim['body']);
+            $claimRefs[NodeKind::Relationship->value.':'.$r->id] = $id;
+        }
+
+        foreach ($this->leaving($run, Verdict::query()->with('observation')->where('incident_id', $incident->id)->orderBy('code')->get()) as $v) {
+            $ref = $observables->refs[$v->observation_id] ?? null;
+            if ($ref === null || ! $this->supported($graph, NodeKind::Verdict, $v)) {
+                continue;
+            }
+            $claim = $citer->claim($v, ClaimType::Verdict, ['observation' => $v->observation->code, 'verdict' => $v->verdict->value, 'confidence' => $v->confidence]);
+            $run->pushExtension($ref, Extensions::VERDICT, 'verdicts', $claim['body']);
+            $run->touch($ref, $v->updated_at);
+            $claimRefs[NodeKind::Verdict->value.':'.$v->id] = $ref;
+            $pattern = $v->verdict === VerdictValue::Malicious ? $observables->pattern($v->observation) : null;
+            if ($pattern !== null) {
+                $id = $run->add([
+                    ...$run->common($v, 'indicator', Ids::own('indicator', $pattern)),
+                    'name' => "Malicious: {$v->observation->name}",
+                    'indicator_types' => ['malicious-activity'],
+                    'pattern' => $pattern,
+                    'pattern_type' => 'stix',
+                    'pattern_version' => '2.1',
+                    'valid_from' => Run::time($v->created_at),
+                    ...($v->confidence === null ? [] : ['confidence' => $v->confidence]),
+                ]);
+                $run->extend($id, Extensions::CLAIM, $claim['body']);
+            }
+        }
+
+        $incidentRef = $run->ceiling->admits($incident) ? Ids::own('incident', $incident->id) : null;
+        $this->findings($run, $citer, $graph, $claimRefs, $incidentRef);
+        $this->report($run, $incidentRef);
+        $this->incidentObject($run, $incidentRef);
+
+        return $this->document($run);
+    }
+
+    /**
+     * The Timeline as STIX: the Events given (already through the ceiling) and the Observations they link to.
+     *
+     * @param  list<EventData>  $events
+     */
+    public function timeline(Incident $incident, StixSettings $settings, array $events, bool $withCitations): StixDocument
+    {
+        $run = new Run($incident, $settings);
+        $citer = new Citer($run);
+        $observables = new Observables($run, $citer);
+        $references = new References($run);
+
+        $codes = [];
+        foreach ($events as $e) {
+            foreach ($e->observations as $ref) {
+                $codes[$ref->code] = true;
+            }
+        }
+        $linked = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->where('review_state', ReviewState::Accepted)->whereIn('code', array_keys($codes))->orderBy('code')->get();
+        $hostIds = $linked->pluck('host_id')->filter()->all();
+        $hosts = Observation::query()->live()->with('host')->whereIn('id', $hostIds)->get();
+        $observables->map($this->leaving($run, $linked->merge($hosts)->unique('id')->sortBy('code')));
+        $eventRefs = $this->events($run, $citer, $observables, $events, $withCitations);
+        $this->referenceLinks($run, $citer, $observables, $references, $eventRefs);
+
+        return $this->document($run);
+    }
+
+    /**
+     * Accepted records within the ceiling; accepted ones above it are counted.
+     *
+     * @template T of Record
+     *
+     * @param  iterable<T>  $records
+     * @return list<T>
+     */
+    private function leaving(Run $run, iterable $records): array
+    {
+        $out = [];
+        foreach ($records as $record) {
+            if ($record->getAttribute('review_state') !== ReviewState::Accepted) {
+                continue;
+            }
+            if ($run->ceiling->admits($record)) {
+                $out[] = $record;
+            } else {
+                $run->omittedAboveCeiling++;
+            }
+        }
+
+        return $out;
+    }
+
+    private function supported(SupportGraph $graph, NodeKind $kind, Record $record): bool
+    {
+        return $this->supporter->evaluate($graph, new Node($kind, $record->id))->state === SupportState::Supported;
+    }
+
+    /**
+     * @param  list<EventData>  $events
+     * @return array<string, string> Event id to its STIX id
+     */
+    private function events(Run $run, Citer $citer, Observables $observables, array $events, bool $withCitations): array
+    {
+        $byCode = [];
+        foreach ($observables->mapped as $id => $o) {
+            $byCode[$o->code] = $observables->refs[$id];
+        }
+        $models = Event::query()->where('incident_id', $run->incident->id)->whereIn('code', array_map(static fn (EventData $e): string => $e->code, $events))->get()->keyBy('code');
+        $refs = [];
+        foreach ($events as $view) {
+            $event = $models->get($view->code);
+            if ($event === null || $event->isStatusChange()) {
+                continue;
+            }
+            $claim = $withCitations ? $citer->claim($event, ClaimType::Event, ['review_state' => $event->review_state->value]) : ['body' => ['code' => $event->code, 'pap' => $view->pap->value, 'review_state' => $event->review_state->value], 'refs' => []];
+            $linked = array_values(array_unique(array_filter(array_map(static fn ($r): ?string => $byCode[$r->code] ?? null, $view->observations))));
+            $id = Ids::own(Extensions::EVENT, $event->id);
+            $object = $run->withExtension([
+                ...$run->common($event, Extensions::EVENT, $id),
+                'description' => $event->description,
+                'time' => $view->time,
+                'recorded_time' => $view->recorded_time,
+                ...($view->end_time === null ? [] : ['end_time' => $view->end_time]),
+                'precision' => $view->precision->value,
+                'event_kind' => $event->kind->value,
+                ...($event->source_zone === '' ? [] : ['source_zone' => $event->source_zone]),
+                ...($linked === [] ? [] : ['observable_refs' => $linked]),
+            ], Extensions::EVENT, 'new-sdo');
+            $run->add($object);
+            $run->extend($id, Extensions::CLAIM, $claim['body']);
+            $refs[$event->id] = $id;
+        }
+
+        return $refs;
+    }
+
+    /**
+     * @param  list<Observation>  $exposures
+     */
+    private function exposures(Run $run, Citer $citer, Observables $observables, References $references, array $exposures): void
+    {
+        foreach ($exposures as $o) {
+            $target = $o->target;
+            $host = $target === null ? null : ($target->kind === Kind::Service ? ($observables->refs[$target->id] ?? null) : ($observables->refs[$target->id] ?? null));
+            if ($target === null || $host === null) {
+                continue;
+            }
+            $d = $o->details;
+            $cve = is_string($d['vulnerability'] ?? null) ? $d['vulnerability'] : null;
+            $weakness = is_string($d['weakness'] ?? null) ? $d['weakness'] : '';
+            $vulnerability = $cve === null ? null : $references->vulnerability($cve);
+            if ($vulnerability === null && $weakness !== '') {
+                $vulnerability = $run->add([
+                    ...$run->common($o, 'vulnerability', Ids::own('vulnerability', mb_strtolower($weakness))),
+                    'name' => $weakness,
+                ]);
+            }
+            if ($vulnerability === null) {
+                continue;
+            }
+            $claim = $citer->claim($o, ClaimType::Observation);
+            $id = $run->add([
+                ...$run->common($o, 'relationship', Ids::own('relationship', $o->id)),
+                'relationship_type' => 'exposed-to',
+                'source_ref' => $host,
+                'target_ref' => $vulnerability,
+                ...(is_int($d['confidence'] ?? null) ? ['confidence' => $d['confidence']] : []),
+            ]);
+            $run->extend($id, Extensions::CLAIM, $claim['body']);
+            $run->extend($id, Extensions::EXPOSURE, array_filter([
+                'status' => $d['status'] ?? 'suspected',
+                'service' => $target->kind === Kind::Service ? ['protocol' => $target->details['protocol'] ?? null, 'port' => $target->details['port'] ?? null] : null,
+            ], static fn (mixed $v): bool => $v !== null));
+            $observables->refs[$o->id] = $id;
+            $observables->mapped[$o->id] = $o;
+        }
+    }
+
+    /**
+     * @param  array<string, string>  $eventRefs
+     * @return array<string, string> `reference_link:<id>` to the relationship standing for it
+     */
+    private function referenceLinks(Run $run, Citer $citer, Observables $observables, References $references, array $eventRefs): array
+    {
+        $out = [];
+        $links = ReferenceLink::query()->with('reference')->where('incident_id', $run->incident->id)->orderBy('code')->get();
+        foreach ($this->leaving($run, $links) as $link) {
+            $source = $link->source_type === LinkSource::Event ? ($eventRefs[$link->source_id] ?? null) : ($observables->refs[$link->source_id] ?? null);
+            if ($source === null) {
+                continue;
+            }
+            $reference = $references->ref($link->reference);
+            [$from, $to] = $link->type === LinkType::AttributedTo ? [$reference, $source] : [$source, $reference];
+            $claim = $citer->claim($link, ClaimType::ReferenceLink);
+            $id = $run->add([
+                ...$run->common($link, 'relationship', Ids::own('relationship', $link->id)),
+                'relationship_type' => $link->type->value,
+                'source_ref' => $from,
+                'target_ref' => $to,
+                ...array_filter(['description' => $link->description, 'confidence' => $link->confidence], static fn (mixed $v): bool => $v !== null && $v !== ''),
+            ]);
+            $run->extend($id, Extensions::CLAIM, $claim['body']);
+            $out[NodeKind::ReferenceLink->value.':'.$link->id] = $id;
+        }
+
+        return $out;
+    }
+
+    /** @param array<string, string> $claimRefs */
+    private function findings(Run $run, Citer $citer, SupportGraph $graph, array $claimRefs, ?string $incidentRef): void
+    {
+        $exportable = [];
+        foreach ($this->leaving($run, Finding::query()->where('incident_id', $run->incident->id)->orderBy('code')->get()) as $f) {
+            if ($this->supported($graph, NodeKind::Finding, $f)) {
+                $exportable[$f->id] = $f;
+                $claimRefs[NodeKind::Finding->value.':'.$f->id] = Ids::own('note', $f->id);
+            }
+        }
+        $links = FindingCitation::query()->whereIn('finding_id', array_keys($exportable))->orderBy('created_at')->orderBy('id')->get()->groupBy('finding_id');
+        foreach ($exportable as $f) {
+            $claim = $citer->claim($f, ClaimType::Finding, ['support' => SupportState::Supported->value]);
+            $refs = $incidentRef === null ? [] : [$incidentRef];
+            array_push($refs, ...$claim['refs']);
+            $citations = $claim['body']['citations'] ?? [];
+            $withheld = $claim['body']['citations_withheld'];
+            assert(is_array($citations) && is_int($withheld));
+            foreach ($links->get($f->id, []) as $link) {
+                $target = $claimRefs[$link->target_type->nodeKind()->value.':'.$link->target_id] ?? null;
+                if ($target === null) {
+                    $withheld++;
+                    $run->citationsWithheld++;
+
+                    continue;
+                }
+                $refs[] = $target;
+                $citations[] = ['target_ref' => $target, 'stance' => $link->stance->value, 'locator' => $link->locator, 'excerpt' => $link->excerpt];
+            }
+            $refs = array_values(array_unique($refs));
+            if ($refs === []) {
+                $run->omittedAboveCeiling++;
+
+                continue;
+            }
+            $id = $run->add([
+                ...$run->common($f, 'note', Ids::own('note', $f->id)),
+                'abstract' => $f->statement,
+                'content' => $f->narrative !== '' ? $f->narrative : $f->statement,
+                'object_refs' => $refs,
+                ...($run->settings->nameIndividuals ? ['authors' => [$f->author->display_name !== '' ? $f->author->display_name : $f->author->username]] : []),
+                ...($f->confidence === null ? [] : ['confidence' => $f->confidence]),
+            ]);
+            $run->extend($id, Extensions::CLAIM, [...$claim['body'], ...($citations === [] ? [] : ['citations' => $citations]), 'citations_withheld' => $withheld]);
+        }
+    }
+
+    private function report(Run $run, ?string $incidentRef): void
+    {
+        $report = IncidentReport::query()->where('incident_id', $run->incident->id)->where('status', ReportStatus::Approved)->orderByDesc('approved_at')->orderByDesc('id')->first();
+        if ($report === null || $report->approved_at === null) {
+            return;
+        }
+        if (! $run->ceiling->admits($report)) {
+            $run->omittedAboveCeiling++;
+
+            return;
+        }
+        $refs = $incidentRef === null ? [] : [$incidentRef];
+        foreach ($run->objects as $id => $object) {
+            if (! in_array($object['type'], ['marking-definition', 'extension-definition'], true)) {
+                $refs[] = $id;
+            }
+        }
+        $id = Ids::own('report', $report->id);
+        $run->add([
+            ...$run->common($report, 'report', $id),
+            'name' => "{$report->code}: {$run->incident->title}",
+            'description' => $run->incident->summary,
+            'report_types' => ['threat-report'],
+            'published' => Run::time($report->approved_at),
+            'object_refs' => $refs,
+        ]);
+    }
+
+    private function incidentObject(Run $run, ?string $ref): void
+    {
+        if ($ref === null) {
+            return;
+        }
+        $incident = $run->incident;
+        $run->add([
+            ...$run->common($incident, 'incident', $ref),
+            'name' => $incident->title,
+            ...($incident->summary === '' ? [] : ['description' => $incident->summary]),
+        ]);
+        $run->extend($ref, Extensions::EXPORT, [
+            'code' => $incident->code,
+            'status' => $incident->status->value,
+            'ceiling' => $run->ceiling->limit->value,
+            'omitted_above_ceiling' => $run->omittedAboveCeiling,
+            'citations_withheld' => $run->citationsWithheld,
+        ]);
+    }
+
+    private function document(Run $run): StixDocument
+    {
+        $run->finish();
+        $objects = array_values($run->objects);
+        usort($objects, static fn (array $a, array $b): int => [$a['type'], $a['id']] <=> [$b['type'], $b['id']]);
+
+        return new StixDocument(
+            ['type' => 'bundle', 'id' => 'bundle--'.substr(Ids::own('bundle', Ids::canonical($objects)), 8), 'objects' => $objects],
+            count($objects),
+            $run->omittedAboveCeiling,
+            $run->citationsWithheld,
+        );
+    }
+}

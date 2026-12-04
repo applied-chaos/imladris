@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+    paths:
+        - app
+        - bootstrap
+        - config
+        - routes
+        - database
+        - tests
+    tmpDir: storage/framework/phpstan
+    excludePaths:
+        - database/migrations/*_create_oauth_*

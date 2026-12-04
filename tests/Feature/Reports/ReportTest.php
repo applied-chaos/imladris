@@ -1,0 +1,279 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Evidence\Evidence;
+use App\Evidence\NamedMember;
+use App\Findings\Finding;
+use App\Incidents\Incident;
+use App\Jobs\GenerateReportExport;
+use App\Models\Principal;
+use App\Observations\Observation;
+use App\Observations\Relationship;
+use App\Timeline\Event;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Api;
+use Tests\Support\Json;
+use Tests\Support\ObservationScene;
+use Tests\Support\Parsed;
+use Tests\Support\TimelineScene;
+
+const REPORTS = TimelineScene::BASE.'/reports';
+
+/** Evidence EV-001/EV-002, Findings and Events in every state the Report has to sort. */
+function reportScene(): ObservationScene
+{
+    Storage::fake();
+    Queue::fake();
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    ObservationScene::evidence('EV-002');
+    $s->record('host', ['name' => 'fs-01']);
+    $s->record('host', ['name' => 'dc-01']);
+    ObservationScene::relate('HO-001', 'HO-002', 'related-to');
+    $s->analyst->post(TimelineScene::BASE.'/relationships/RL-001/citations', ['evidence' => 'EV-002', 'locator' => 'row 9', 'excerpt' => 'both seen'])->assertCreated();
+
+    $finding = static fn (string $statement, array $citations = [], ?Api $as = null) => ($as ?? $s->analyst)
+        ->post(TimelineScene::BASE.'/findings', ['statement' => $statement, 'narrative' => "About {$statement}", 'citations' => $citations])->assertCreated();
+    $finding('Backup account used', [['target' => 'EV-001', 'locator' => 'line 4', 'excerpt' => 'logon ok']]);
+    $finding('Nothing cited');
+    $finding('Agent claim', [['target' => 'EV-001']], $s->agent);
+    $finding('Hosts talk', [['target' => 'RL-001']]);
+
+    TimelineScene::event($s, ['description' => 'Logon', 'time' => '2026-11-28T02:25:48Z', 'observations' => ['HO-001'], 'citations' => [['evidence' => 'EV-001', 'locator' => 'line 4']]]);
+    TimelineScene::event($s, ['description' => 'Uncited event', 'time' => '2026-11-28T03:00:00Z']);
+
+    return $s;
+}
+
+/**
+ * @param  TestResponse<Response>  $report
+ * @return array<int, array<string, mixed>> footnotes by number
+ */
+function notesByNumber(TestResponse $report): array
+{
+    $notes = [];
+    foreach (Json::rows($report, 'content.footnotes') as $note) {
+        $notes[Parsed::int($note, 'n')] = $note;
+    }
+
+    return $notes;
+}
+
+function generateReport(ObservationScene $s): void
+{
+    $s->analyst->post(REPORTS)->assertCreated();
+}
+
+it('builds a Report of accepted, Supported Findings and Events, footnoting every statement to Evidence hashes', function (): void {
+    $s = reportScene();
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    $report->assertJsonPath('code', 'RP-001')->assertJsonPath('status', 'draft')->assertJsonPath('generated_by', 'analyst')
+        ->assertJsonPath('content.banner', 'AMBER')->assertJsonPath('content.incident_code', 'INC-0001');
+    $findings = Json::rows($report, 'content.findings');
+    expect(array_column($findings, 'code'))->toBe(['FD-001', 'FD-004'])
+        ->and(array_column($findings, 'text'))->toBe(['Backup account used', 'Hosts talk'])
+        ->and($findings[0]['detail'])->toBe('About Backup account used');
+
+    $notes = notesByNumber($report);
+    $first = $notes[Parsed::ints($findings[0], 'footnotes')[0]];
+    expect($first)->toMatchArray(['kind' => 'evidence', 'reference' => 'EV-001', 'sha256' => hash('sha256', 'EV-001'), 'stance' => 'supports', 'locator' => 'line 4', 'excerpt' => 'logon ok']);
+    $chain = array_map(static fn (int $n): string => Parsed::str($notes[$n], 'reference'), Parsed::ints($findings[1], 'footnotes'));
+    expect($chain)->toBe(['RL-001', 'EV-002']);
+
+    $timeline = Json::rows($report, 'content.timeline');
+    expect(array_column($timeline, 'code'))->toBe(['EVT-001'])
+        ->and($timeline[0]['time'])->toBe('2026-11-28T02:25:48Z')->and(Parsed::ints($timeline[0], 'footnotes'))->not->toBeEmpty();
+    foreach ([...$findings, ...$timeline] as $statement) {
+        expect(Parsed::ints($statement, 'footnotes'))->not->toBeEmpty();
+    }
+    $report->assertJsonPath('content.omitted.findings_not_supported', 1)->assertJsonPath('content.omitted.findings_unreviewed', 1)
+        ->assertJsonPath('content.omitted.events_not_supported', 1);
+});
+
+it('footnotes a status Event to the audit log and keeps it in the Timeline', function (): void {
+    $s = reportScene();
+    $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'contained', 'version' => 1, 'reason' => 'Isolated'])->assertOk();
+
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+    $timeline = Json::rows($report, 'content.timeline');
+    $notes = notesByNumber($report);
+    $status = array_values(array_filter($timeline, static fn (array $e): bool => str_contains(Parsed::str($e, 'text'), 'contained')))[0];
+    $note = $notes[Parsed::ints($status, 'footnotes')[0]];
+
+    expect($note['kind'])->toBe('audit')->and($note['title'])->toContain('lead')->and($note['reference'])->toBe($status['code']);
+});
+
+it('takes its banner from the highest TLP included, so a ceiling above the default lets stricter records in', function (): void {
+    $s = reportScene();
+    Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
+
+    $s->analyst->post(REPORTS, ['ceiling' => 'RED'])->assertCreated()->assertJsonPath('content.banner', 'RED')->assertJsonPath('content.ceiling', 'RED')
+        ->assertJsonPath('content.omitted.above_ceiling', 0)->assertJsonPath('content.findings.0.code', 'FD-001');
+});
+
+it('leaves out records above the Export Ceiling (the Incident default unless given) and says how many', function (): void {
+    $s = reportScene();
+    Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
+    Event::query()->where('code', 'EVT-001')->update(['tlp' => 'AMBER+STRICT']);
+
+    $report = $s->analyst->post(REPORTS)->assertCreated()->assertJsonPath('content.banner', 'AMBER')->assertJsonPath('content.ceiling', 'AMBER');
+
+    expect(array_column(Json::rows($report, 'content.findings'), 'code'))->toBe(['FD-004'])->and(Json::rows($report, 'content.timeline'))->toBe([]);
+    $report->assertJsonPath('content.omitted.above_ceiling', 2);
+    $s->analyst->post(REPORTS, ['ceiling' => 'GREEN'])->assertCreated()->assertJsonPath('content.banner', 'GREEN')->assertJsonPath('content.omitted.above_ceiling', 3);
+    $s->analyst->post(REPORTS, ['ceiling' => 'PURPLE'])->assertUnprocessable();
+});
+
+it('never footnotes Restricted Evidence or Evidence above the ceiling, and counts what it withheld', function (): void {
+    $s = reportScene();
+    $evidence = Evidence::query()->where('code', 'EV-001')->firstOrFail();
+    NamedMember::query()->create(['incident_id' => $evidence->incident_id, 'evidence_id' => $evidence->id, 'principal_id' => Principal::query()->where('username', 'lead')->firstOrFail()->id, 'author_id' => $evidence->author_id]);
+    Evidence::query()->where('code', 'EV-002')->update(['tlp' => 'RED']);
+
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    $references = Json::column($report, 'reference', 'content.footnotes');
+    expect(array_intersect($references, ['EV-001', 'EV-002']))->toBe([])->and(in_array('RL-001', $references, true))->toBeTrue()
+        ->and(Json::column($report, 'code', 'content.findings'))->toBe(['FD-001', 'FD-004']);
+    $report->assertJsonPath('content.omitted.citations_withheld', 2);
+    expect(str_contains((string) $report->getContent(), hash('sha256', 'EV-001')))->toBeFalse();
+});
+
+it('leaves a Claim above the ceiling out of the footnotes, with whatever it rests on', function (): void {
+    $s = reportScene();
+    Relationship::query()->where('code', 'RL-001')->update(['tlp' => 'RED']);
+
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    expect(array_intersect(Json::column($report, 'reference', 'content.footnotes'), ['RL-001', 'EV-002']))->toBe([]);
+    $report->assertJsonPath('content.omitted.citations_withheld', 1);
+});
+
+it('does not name Hosts above the ceiling in an Event', function (): void {
+    $s = reportScene();
+    Observation::query()->where('code', 'HO-001')->update(['tlp' => 'RED']);
+
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    expect(Json::rows($report, 'content.timeline')[0]['detail'])->toBe('')->and(array_filter(Json::rows($report, 'content.footnotes'), static fn (array $n): bool => str_contains(Parsed::str($n, 'title'), 'fs-01')))->toBe([]);
+});
+
+it('prints the ceiling and the counts in the exported file', function (): void {
+    $s = reportScene();
+    Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
+    $s->analyst->post(REPORTS)->assertCreated();
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202), 'id');
+    app()->call([new GenerateReportExport($id), 'handle']);
+
+    expect((string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent())->toContain('Export Ceiling TLP:AMBER')->toContain('statements 1');
+    $listed = Api::rows($s->lead->get(REPORTS.'/RP-001/exports')->assertOk());
+    expect($listed[0])->toMatchArray(['ceiling' => 'AMBER', 'omitted_above_ceiling' => 1, 'citations_withheld' => 0]);
+});
+
+it('lets people who write generate a Report and everyone in the Incident read it', function (): void {
+    $s = reportScene();
+    $s->viewer->post(REPORTS)->assertForbidden();
+    $s->agent->post(REPORTS)->assertForbidden();
+    $s->outsider->post(REPORTS)->assertNotFound();
+    generateReport($s);
+    $s->lead->post(REPORTS)->assertCreated()->assertJsonPath('code', 'RP-002');
+
+    $list = Api::rows($s->viewer->get(REPORTS)->assertOk());
+    expect(array_column($list, 'code'))->toBe(['RP-002', 'RP-001'])->and($list[0])->not->toHaveKey('content');
+    $s->viewer->get(REPORTS.'/RP-001')->assertOk()->assertJsonPath('content.findings.0.code', 'FD-001');
+    $s->outsider->get(REPORTS.'/RP-001')->assertNotFound();
+    $s->viewer->get(REPORTS.'/RP-009')->assertNotFound();
+});
+
+it('freezes the Report as generated and needs a Lead to approve it, once', function (): void {
+    $s = reportScene();
+    generateReport($s);
+    $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Later', 'citations' => [['target' => 'EV-001']]])->assertCreated();
+
+    $s->analyst->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertForbidden();
+    $s->agent->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertForbidden();
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 9])->assertConflict()->assertJsonPath('current.status', 'draft');
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk()->assertJsonPath('status', 'approved')->assertJsonPath('approved_by', 'lead')->assertJsonPath('version', 2);
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk()->assertJsonPath('version', 2);
+
+    expect(Json::column($s->viewer->get(REPORTS.'/RP-001'), 'code', 'content.findings'))->toBe(['FD-001', 'FD-004']);
+    expect(DB::table('audit_log')->where('entity_type', 'incident_reports')->where('action', 'updated')->count())->toBe(1);
+});
+
+it('exports only an approved Report, as Markdown or PDF, asynchronously with an audited SHA-256', function (): void {
+    $s = reportScene();
+    generateReport($s);
+    $s->viewer->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertConflict();
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $s->viewer->post(REPORTS.'/RP-001/exports', ['format' => 'docx'])->assertUnprocessable();
+    $s->outsider->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertNotFound();
+
+    foreach (['markdown' => 'md', 'pdf' => 'pdf'] as $format => $extension) {
+        $job = $s->viewer->post(REPORTS.'/RP-001/exports', ['format' => $format])->assertStatus(202)->assertJsonPath('status', 'queued');
+        $id = Json::string($job, 'id');
+        $s->viewer->get(REPORTS."/RP-001/exports/{$id}/download")->assertConflict();
+        Queue::assertPushed(GenerateReportExport::class, static fn (GenerateReportExport $j): bool => $j->exportId === $id);
+        app()->call([new GenerateReportExport($id), 'handle']);
+        app()->call([new GenerateReportExport($id), 'handle']);
+
+        $done = $s->viewer->get(REPORTS."/RP-001/exports/{$id}")->assertOk()->assertJsonPath('status', 'succeeded');
+        $file = $s->viewer->get(REPORTS."/RP-001/exports/{$id}/download")->assertOk()->assertHeader('X-Export-SHA256', Json::string($done, 'sha256'));
+        $body = (string) $file->getContent();
+        expect(hash('sha256', $body))->toBe($done->json('sha256'))->and(strlen($body))->toBe($done->json('size_bytes'));
+        if ($format === 'pdf') {
+            expect(substr($body, 0, 5))->toBe('%PDF-');
+        } else {
+            expect($body)->toContain('TLP:AMBER')->toContain('# INC-0001 Incident Report')->toContain('Backup account used[^')
+                ->toContain(hash('sha256', 'EV-001'))->toContain('Approved by lead');
+        }
+        expect(Parsed::str(Parsed::lastAudit('report_exports', $id), 'sha256'))->toBe($done->json('sha256'));
+    }
+    expect(Api::rows($s->viewer->get(REPORTS.'/RP-001/exports')))->toHaveCount(2);
+});
+
+it('escapes everything it renders', function (): void {
+    $s = reportScene();
+    $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Click [here](http://evil) <b>now</b> *x*', 'citations' => [['target' => 'EV-001', 'excerpt' => '<script>1</script>']]])->assertCreated();
+    generateReport($s);
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202), 'id');
+    app()->call([new GenerateReportExport($id), 'handle']);
+
+    $body = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
+    expect($body)->toContain('Click \[here\]\(http://evil\) \<b\>now\</b\> \*x\*')->toContain('\<script\>1\</script\>');
+    expect(str_contains($body, '<script>'))->toBeFalse();
+});
+
+it('works on a closed Incident, which is when a Report is usually made', function (): void {
+    $s = reportScene();
+    $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'closed', 'version' => 1])->assertOk();
+
+    generateReport($s);
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $s->viewer->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202);
+    $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Late'])->assertStatus(423);
+});
+
+it('footnotes the summary and every Finding narrative to the Citations behind them', function (): void {
+    $s = reportScene();
+    Incident::query()->where('code', 'INC-0001')->update(['summary' => 'Backup account abused']);
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    $own = Parsed::ints(Json::rows($report, 'content.findings')[0], 'footnotes');
+    $summary = Parsed::ints(Json::row($report, 'content'), 'summary_footnotes');
+    expect($summary)->not->toBeEmpty()->and(array_diff($own, $summary))->toBe([]);
+
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202), 'id');
+    app()->call([new GenerateReportExport($id), 'handle']);
+    $md = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
+    $mark = "[^{$own[0]}]";
+    expect($md)->toContain("Backup account abused{$mark}")->toContain("About Backup account used{$mark}");
+});

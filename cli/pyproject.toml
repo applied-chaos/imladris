@@ -1,0 +1,58 @@
+[project]
+name = "imladris"
+version = "0.1.0rc2"
+description = "imladris command line client: talks to the JSON API, runs parsers and the Enrichment Agent"
+requires-python = ">=3.13"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "evtx>=0.15.0",
+    "httpx>=0.29.0",
+    "pyyaml>=6.0.4",
+    "typer>=0.29.3",
+    "tzdata>=2026.6",
+]
+
+[project.scripts]
+imladris = "imladris.cli.main:main"
+
+[build-system]
+requires = ["uv_build>=0.12.15,<0.13.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "imladris.cli"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+    "types-defusedxml>=0.7.0.20260504",
+    "types-pyyaml>=6.0.12.20261122",
+    "jsonschema>=4.26.0",
+    "types-jsonschema>=4.26.0.20261006",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "N", "PT"]
+ignore = ["B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+explicit_package_bases = true
+mypy_path = "src:tests"
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q --strict-markers --import-mode=importlib"
+pythonpath = ["tests"]
+filterwarnings = ["error"]

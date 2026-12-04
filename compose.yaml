@@ -1,0 +1,140 @@
+name: imladris
+
+x-app: &app
+  environment: &app-env
+    APP_ENV: local
+    APP_DEBUG: "true"
+    # Local only; never reuse this key.
+    APP_KEY: base64:bG9jYWwtZGV2ZWxvcG1lbnQta2V5LTAxMjM0NTY3ODk=
+    APP_URL: http://localhost:${WEB_PORT:-8080}
+    LOG_CHANNEL: stderr
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: imladris
+    DB_USERNAME: imladris
+    DB_PASSWORD: imladris
+    REDIS_HOST: valkey
+    REDIS_PORT: "6379"
+    REDIS_DB: "0"
+    SESSION_SECURE_COOKIE: "false"
+    BROADCAST_CONNECTION: reverb
+    REVERB_APP_ID: imladris
+    REVERB_APP_KEY: imladris-local-key
+    REVERB_APP_SECRET: imladris-local-secret
+    REVERB_HOST: localhost
+    REVERB_PORT: ${REVERB_PORT:-8081}
+    REVERB_SCHEME: http
+    FILESYSTEM_DISK: local
+    EVIDENCE_DISK: s3
+    AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-imladris}
+    AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-imladris-local-secret}
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_BUCKET: imladris-evidence
+    AWS_ENDPOINT: http://s3:8333
+    AWS_USE_PATH_STYLE_ENDPOINT: "true"
+    EVIDENCE_S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
+  depends_on:
+    postgres: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: imladris
+      POSTGRES_PASSWORD: imladris
+      POSTGRES_DB: imladris
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imladris -d imladris"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes"]
+    volumes:
+      - valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  s3:
+    image: chrislusf/seaweedfs:4.31
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+    configs:
+      - source: s3-identities
+        target: /etc/seaweedfs/s3.json
+    ports:
+      - "${S3_PORT:-8333}:8333"
+    volumes:
+      - s3:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/healthz && wget -q -O /dev/null --server-response http://127.0.0.1:8333/ 2>&1 | grep -q 'HTTP/'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  s3-setup:
+    image: chrislusf/seaweedfs:4.31
+    depends_on:
+      s3: { condition: service_healthy }
+    entrypoint: ["sh", "-c", "echo 's3.bucket.create -name imladris-evidence' | weed shell -master=s3:9333"]
+    restart: "no"
+
+  migrate:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "migrate", "--force"]
+    restart: "no"
+
+  web:
+    <<: *app
+    build: { context: ., target: web }
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      s3-setup: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+
+  horizon:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "horizon"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      s3-setup: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+
+  scheduler:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  reverb:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "${REVERB_PORT:-8081}:8080"
+
+configs:
+  s3-identities:
+    content: |
+      {"identities": [{"name": "imladris", "credentials": [{"accessKey": "${S3_ACCESS_KEY:-imladris}", "secretKey": "${S3_SECRET_KEY:-imladris-local-secret}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+
+volumes:
+  postgres:
+  valkey:
+  s3:

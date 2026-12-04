@@ -1,0 +1,60 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.6.10/schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "includes": [
+            "resources/js/**",
+            "vite.config.ts",
+            "tsconfig.json",
+            "package.json",
+            "biome.json",
+            "!resources/js/types/generated.d.ts",
+            "!resources/js/actions",
+            "!resources/js/routes",
+            "!resources/js/wayfinder"
+        ]
+    },
+    "formatter": {
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 100
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "single"
+        }
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "preset": "recommended"
+        }
+    },
+    "html": {
+        "experimentalFullSupportEnabled": true
+    },
+    "overrides": [
+        {
+            "includes": ["resources/js/components/ui/Choice.vue"],
+            "linter": { "rules": { "a11y": { "noLabelWithoutControl": "off" } } }
+        },
+        {
+            "includes": ["resources/js/pages/Observations/Graph.vue"],
+            "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
+        },
+        {
+            "includes": ["resources/js/pages/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "useVueMultiWordComponentNames": "off"
+                    }
+                }
+            }
+        }
+    ]
+}

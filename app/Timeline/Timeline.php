@@ -1,0 +1,136 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Timeline;
+
+use App\Data\EventData;
+use App\Data\ObservationRefData;
+use App\Data\TimelineColumnData;
+use App\Data\TimelineData;
+use App\Evidence\Evidence;
+use App\Exports\ExportCeiling;
+use App\Incidents\Incident;
+use App\Observations\Kind;
+use App\Observations\Observation;
+use App\Records\ReviewState;
+use Carbon\CarbonImmutable;
+
+/** Events in Clock Skew-applied time order, filtered. Computed on every read; nothing about it is stored. */
+final class Timeline
+{
+    public function __construct(private readonly EventViews $views) {}
+
+    /** @param list<string> $columns */
+    public function build(Incident $incident, TimelineFilter $filter, array $columns, bool $dropProposed = false): TimelineData
+    {
+        ['total' => $total, 'events' => $events] = $this->matching($incident, $filter, $dropProposed);
+
+        return new TimelineData(
+            $total,
+            count($events),
+            count(array_filter($events, static fn (EventData $e): bool => $e->uncited)),
+            array_map(static fn (string $key): TimelineColumnData => new TimelineColumnData($key, Columns::LABELS[$key] ?? $key), $columns),
+            array_map(static fn (string $key): TimelineColumnData => new TimelineColumnData($key, Columns::LABELS[$key]), Columns::keys()),
+            $events,
+        );
+    }
+
+    /**
+     * @return array{total: int, events: list<EventData>, omitted: int, withheld_evidence: list<string>} `total` counts the Incident's Events before filtering
+     */
+    public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false, ?ExportCeiling $ceiling = null): array
+    {
+        $views = $this->views->summaries($incident, array_values(Event::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all()));
+        $matched = array_values(array_filter($views, fn (EventData $e): bool => self::matches($e, $filter) && ! ($dropProposed && $e->review_state === ReviewState::Proposed)));
+        usort($matched, static fn (EventData $a, EventData $b): int => [$a->time, $a->code] <=> [$b->time, $b->code]);
+
+        if ($ceiling === null) {
+            return ['total' => count($views), 'events' => $matched, 'omitted' => 0, 'withheld_evidence' => []];
+        }
+        $kept = array_values(array_filter($matched, static fn (EventData $e): bool => $ceiling->admitsTlp($e->tlp)));
+        ['events' => $kept, 'omitted' => $hidden, 'evidence' => $evidence] = $this->withholdReferences($kept, $ceiling);
+
+        return ['total' => count($views), 'events' => $kept, 'omitted' => count($matched) - count($kept) + $hidden, 'withheld_evidence' => $evidence];
+    }
+
+    /**
+     * @param  list<EventData>  $events
+     * @return array{events: list<EventData>, omitted: int, evidence: list<string>}
+     */
+    public function withholdReferences(array $events, ExportCeiling $ceiling): array
+    {
+        $codes = [];
+        $evidenceCodes = [];
+        foreach ($events as $e) {
+            foreach ($e->observations as $ref) {
+                $codes[$ref->code] = true;
+            }
+            foreach ($e->skew === null ? [] : $e->skew->evidence as $code) {
+                $evidenceCodes[$code] = true;
+            }
+        }
+        $hiddenObservations = [];
+        foreach (Observation::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', array_keys($codes))->get() as $o) {
+            $ceiling->admits($o) || $hiddenObservations[$o->code] = true;
+        }
+        $evidenceIds = [];
+        foreach (Evidence::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', array_keys($evidenceCodes))->get(['id']) as $item) {
+            $evidenceIds[] = $item->id;
+        }
+        $visibleEvidence = array_map(static fn (Evidence $e): string => $e->code, array_values($ceiling->evidence($evidenceIds)));
+        $hiddenEvidence = array_diff(array_keys($evidenceCodes), $visibleEvidence);
+
+        $hiddenSkews = [];
+        $out = [];
+        foreach ($events as $e) {
+            $e = clone $e;
+            $notHidden = static fn (ObservationRefData $r): bool => ! isset($hiddenObservations[$r->code]);
+            $e->observations = array_values(array_filter($e->observations, $notHidden));
+            $e->hosts = array_values(array_filter($e->hosts, $notHidden));
+            $e->user_accounts = array_values(array_filter($e->user_accounts, $notHidden));
+            $e->threat_actors = array_values(array_filter($e->threat_actors, static fn (string $code): bool => ! isset($hiddenObservations[$code])));
+            if ($e->skew !== null && ! $ceiling->admitsTlp($e->skew->tlp)) {
+                $hiddenSkews[$e->skew->code] = true;
+                $e->skew = null;
+            } elseif ($e->skew !== null) {
+                $e->skew = clone $e->skew;
+                $e->skew->evidence = array_values(array_filter($e->skew->evidence, static fn (string $code): bool => ! in_array($code, $hiddenEvidence, true)));
+            }
+            $out[] = $e;
+        }
+
+        return ['events' => $out, 'omitted' => count($hiddenObservations) + count($hiddenSkews), 'evidence' => array_values($hiddenEvidence)];
+    }
+
+    private static function matches(EventData $e, TimelineFilter $f): bool
+    {
+        $contains = static fn (string $haystack, string $needle): bool => str_contains(mb_strtolower($haystack), mb_strtolower($needle));
+
+        return ($f->reviewStates === [] || in_array($e->review_state, $f->reviewStates, true))
+            && ($f->hosts === [] || array_intersect(self::codes($e->hosts), $f->hosts) !== [])
+            && ($f->userAccounts === [] || array_intersect(self::codes($e->user_accounts), $f->userAccounts) !== [])
+            && ($f->observations === [] || array_intersect(self::codes($e->observations), $f->observations) !== [])
+            && ($f->from === null || CarbonImmutable::parse($e->end_time ?? $e->time)->gte($f->from))
+            && ($f->to === null || CarbonImmutable::parse($e->time)->lte($f->to))
+            && ($f->kind === null || $e->kind === $f->kind)
+            && ($f->text === '' || $contains("{$e->code} {$e->description}", $f->text))
+            && ($f->threatActor === '' || array_any($e->observations, static fn (ObservationRefData $r): bool => $r->kind === Kind::ThreatActor && $contains("{$r->code} {$r->name}", $f->threatActor)))
+            && ($f->attackPattern === '' || array_any($e->attack_patterns, static fn (string $t): bool => $contains($t, $f->attackPattern)))
+            && ($f->author === '' || $e->author === $f->author)
+            && match ($f->citations) {
+                CitationFilter::All => true,
+                CitationFilter::Cites => $e->citation_count > 0,
+                CitationFilter::Without => $e->uncited,
+            };
+    }
+
+    /**
+     * @param  list<ObservationRefData>  $refs
+     * @return list<string>
+     */
+    private static function codes(array $refs): array
+    {
+        return array_map(static fn (ObservationRefData $r): string => $r->code, $refs);
+    }
+}

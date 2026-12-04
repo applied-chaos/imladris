@@ -1,0 +1,198 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Bundles;
+use Tests\Support\Json;
+use Tests\Support\ObservationScene;
+
+/**
+ * @param  array<string, mixed>  $bundle
+ * @return TestResponse<Response>
+ */
+function pushBundle(ObservationScene $s, array $bundle, bool $agent = false): TestResponse
+{
+    return ($agent ? $s->agent : $s->analyst)->postRaw(Bundles::IMPORTS, json_encode($bundle, JSON_THROW_ON_ERROR));
+}
+
+it('serves the published Import Bundle schema', function (): void {
+    $s = ObservationScene::make();
+
+    $s->viewer->get('/api/import-bundle/schema')->assertOk()
+        ->assertJsonPath('properties.bundle_version.enum', ['1.0', '1.2', '1.3', '2.0'])
+        ->assertJsonPath('$defs.ObservationRecord.properties.tlp.default', null);
+});
+
+it('loads a small bundle inline as one Import', function (): void {
+    $s = ObservationScene::make();
+
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01'), Bundles::ip('ip1', '203.0.113.9')]))
+        ->assertCreated()
+        ->assertJsonPath('already_imported', false)
+        ->assertJsonPath('batch.code', 'IM-001')
+        ->assertJsonPath('batch.status', 'succeeded')
+        ->assertJsonPath('batch.source', 'EDR export')
+        ->assertJsonPath('batch.created', 2)
+        ->assertJsonPath('batch.author', 'analyst');
+
+    $s->get('observations')->assertOk()->assertJsonCount(2);
+});
+
+it('answers the same bytes with the earlier Import and changes nothing', function (): void {
+    $s = ObservationScene::make();
+    $bundle = Bundles::make([Bundles::host('h1', 'fs-01')]);
+    pushBundle($s, $bundle)->assertCreated();
+
+    pushBundle($s, $bundle)->assertOk()->assertJsonPath('already_imported', true)->assertJsonPath('batch.code', 'IM-001');
+
+    expect(DB::table('imports')->count())->toBe(1)->and(DB::table('observations')->count())->toBe(1);
+});
+
+it('matches records that already exist by natural key', function (): void {
+    $s = ObservationScene::make();
+    $s->record('host', ['name' => 'fs-01']);
+
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01'), Bundles::host('h2', 'fs-02')]))->assertCreated()
+        ->assertJsonPath('batch.code', 'IM-001')->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 1);
+    pushBundle($s, Bundles::make([Bundles::host('x', 'fs-02'), Bundles::host('y', 'fs-03')], 'second source'))->assertCreated()
+        ->assertJsonPath('batch.code', 'IM-002')->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 1);
+
+    expect(DB::table('observations')->count())->toBe(3);
+});
+
+it('refuses a bundle that fails the schema, naming the record, and stores nothing', function (): void {
+    $s = ObservationScene::make();
+    $bundle = Bundles::make([Bundles::host('h1', 'fs-01'), ['type' => 'verdict', 'id' => 'v1', 'observation' => 'h1', 'verdict' => 'evil', 'citations' => []]]);
+
+    $response = pushBundle($s, $bundle)->assertUnprocessable()->assertJsonValidationErrors('bundle');
+    expect(Bundles::problems($response))->toContain('record v1');
+
+    expect(DB::table('imports')->count())->toBe(0)->and(DB::table('observations')->count())->toBe(0);
+});
+
+it('applies all or nothing and reports every problem', function (): void {
+    $s = ObservationScene::make();
+    $bundle = Bundles::make([
+        Bundles::host('h1', 'fs-01'),
+        Bundles::host('h2', ''),
+        ['type' => 'relationship', 'id' => 'r1', 'relationship_type' => 'related-to', 'source' => 'h1', 'target' => 'HO-099'],
+    ]);
+
+    $errors = pushBundle($s, $bundle)->assertUnprocessable()->json('errors.bundle');
+
+    expect($errors)->toBeArray()->and(is_countable($errors) ? count($errors) : 0)->toBeGreaterThanOrEqual(2)
+        ->and(DB::table('observations')->count())->toBe(0)->and(DB::table('imports')->count())->toBe(0);
+});
+
+it('refuses duplicate bundle ids and ids shaped like codes', function (): void {
+    $s = ObservationScene::make();
+
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'a'), Bundles::host('h1', 'b')]))->assertUnprocessable();
+    pushBundle($s, Bundles::make([Bundles::host('HO-001', 'a')]))->assertUnprocessable();
+    pushBundle($s, Bundles::make([]))->assertUnprocessable();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'a')], version: '9.9'))->assertUnprocessable();
+});
+
+it('links records by bundle id and cites Evidence', function (): void {
+    $s = ObservationScene::make();
+    $evidence = ObservationScene::evidence();
+    $s->lead->post('/api/reference-data', ['kind' => 'attack_pattern', 'name' => 'Phishing', 'external_id' => 'T1566'])->assertCreated();
+    $cite = [['evidence' => 'EV-001', 'sha256' => $evidence->sha256, 'locator' => 'line 3']];
+
+    pushBundle($s, Bundles::make([
+        ['type' => 'finding', 'id' => 'f1', 'statement' => 'Initial access by phishing', 'confidence' => 70, 'citations' => [['target' => 'EV-001'], ['target' => 'r1'], ['target' => 'v1'], ['target' => 'l1']]],
+        ['type' => 'reference_link', 'id' => 'l1', 'link_type' => 'uses', 'source' => 'ta', 'reference' => 'T1566', 'citations' => $cite],
+        ['type' => 'verdict', 'id' => 'v1', 'observation' => 'ip', 'verdict' => 'malicious', 'citations' => $cite],
+        ['type' => 'relationship', 'id' => 'r1', 'relationship_type' => 'resolves-to', 'source' => 'dom', 'target' => 'ip', 'citations' => $cite],
+        ['type' => 'observation', 'id' => 'svc', 'data' => ['kind' => 'service', 'host' => 'h1', 'port' => 22, 'protocol' => 'tcp']],
+        ['type' => 'observation', 'id' => 'ta', 'data' => ['kind' => 'threat_actor', 'name' => 'HERON-7'], 'citations' => $cite],
+        Bundles::ip('ip', '203.0.113.9'),
+        ['type' => 'observation', 'id' => 'dom', 'data' => ['kind' => 'domain_name', 'name' => 'evil.example']],
+        Bundles::host('h1', 'fs-01'),
+    ]))->assertCreated()->assertJsonPath('batch.created', 9)->assertJsonPath('batch.status', 'succeeded');
+
+    expect(DB::table('relationships')->count())->toBe(1)->and(DB::table('verdicts')->count())->toBe(1)->and(DB::table('reference_links')->count())->toBe(1)
+        ->and(DB::table('findings')->count())->toBe(1)->and(DB::table('citations')->count())->toBeGreaterThanOrEqual(4)
+        ->and(DB::table('observations')->where('kind', 'service')->whereNotNull('host_id')->count())->toBe(1);
+    $s->get('findings/FD-001')->assertOk()->assertJsonPath('support.supported', true);
+});
+
+it('reads NDJSON with the header on the first line and reports the line at fault', function (): void {
+    $s = ObservationScene::make();
+    $lines = [
+        json_encode(['bundle_version' => '2.0', 'source' => 'nmap scan']),
+        json_encode(Bundles::host('h1', 'fs-01')),
+        json_encode(Bundles::ip('ip1', '203.0.113.9')),
+    ];
+    $s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $lines)."\n", 'application/x-ndjson')->assertCreated()->assertJsonPath('batch.created', 2)->assertJsonPath('batch.source', 'nmap scan');
+
+    $bad = [json_encode(['bundle_version' => '2.0', 'source' => 'x']), json_encode(Bundles::host('h9', 'ok')), json_encode(['type' => 'observation', 'id' => 'h8'])];
+    $s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $bad), 'application/x-ndjson')->assertUnprocessable();
+    expect(Bundles::problems($s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $bad), 'application/x-ndjson')))->toContain('line 3');
+});
+
+it('lands an Agent Import proposed and honours a human Import carrying review states', function (): void {
+    $s = ObservationScene::make();
+
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'agent-host', ['review_state' => 'accepted'])]), agent: true)->assertCreated()
+        ->assertJsonPath('batch.author_kind', 'agent')->assertJsonPath('batch.review_state', 'proposed');
+    pushBundle($s, Bundles::make([Bundles::host('a', 'one', ['review_state' => 'proposed']), Bundles::host('b', 'two', ['review_state' => 'rejected']), Bundles::host('c', 'three')], 'export'))->assertCreated();
+
+    $states = DB::table('observations')->orderBy('name')->pluck('review_state', 'name')->all();
+    expect($states)->toBe(['agent-host' => 'proposed', 'one' => 'proposed', 'three' => 'accepted', 'two' => 'rejected']);
+});
+
+it('lets Viewers and members read Imports, hides them from outsiders, and refuses Viewers writing', function (): void {
+    $s = ObservationScene::make();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01'), Bundles::ip('ip1', '203.0.113.9')]))->assertCreated();
+    pushBundle($s, Bundles::make([Bundles::host('h2', 'fs-02')], 'second'))->assertCreated();
+
+    expect(Json::column($s->viewer->get(Bundles::IMPORTS)->assertOk(), 'code'))->toBe(['IM-002', 'IM-001']);
+    $s->viewer->get(Bundles::IMPORTS.'/IM-001')->assertOk()->assertJsonPath('records', 2)->assertJsonPath('counts.0.type', 'observation')->assertJsonPath('counts.0.records', 2);
+    $s->viewer->postRaw(Bundles::IMPORTS, '{}')->assertForbidden();
+    $s->outsider->get(Bundles::IMPORTS)->assertNotFound();
+    $s->viewer->get(Bundles::IMPORTS.'/IM-009')->assertNotFound();
+});
+
+it('finds Imports in Incident search by code or source', function (): void {
+    $s = ObservationScene::make();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01')], 'Defender export'))->assertCreated();
+
+    $hits = Json::rows($s->viewer->get('/api/incidents/INC-0001/search?q=defender'), 'hits');
+    expect($hits)->toHaveCount(1)->and($hits[0])->toMatchArray(['kind' => 'import', 'code' => 'IM-001', 'title' => 'Defender export']);
+    Json::rows($s->viewer->get('/api/incidents/INC-0001/search?q=IM-001'), 'hits');
+    $s->outsider->get('/api/incidents/INC-0001/search?q=defender')->assertNotFound();
+});
+
+it('records the parser a bundle names and shows it on the Import', function (): void {
+    $s = ObservationScene::make();
+    $parser = ['name' => 'csv', 'version' => '1.4.0', 'options' => ['tz' => 'Europe/Oslo', 'year' => 2026], 'mapping_sha256' => str_repeat('a', 64)];
+
+    pushBundle($s, [...Bundles::make([Bundles::host('h1', 'fs-01')]), 'parser' => $parser])->assertCreated()
+        ->assertJsonPath('batch.source', 'EDR export')->assertJsonPath('batch.parser', $parser);
+
+    $s->get('imports/IM-001')->assertOk()->assertJsonPath('parser', $parser);
+    expect(DB::table('imports')->value('parser'))->toBeString();
+});
+
+it('shows no parser for a bundle without one and keeps a minimal parser minimal', function (): void {
+    $s = ObservationScene::make();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01')]))->assertCreated()->assertJsonPath('batch.parser', null);
+
+    pushBundle($s, [...Bundles::make([Bundles::host('h2', 'fs-02')]), 'parser' => ['name' => 'nmap', 'version' => '1']])->assertCreated()
+        ->assertJsonPath('batch.parser', ['name' => 'nmap', 'version' => '1', 'options' => null, 'mapping_sha256' => null]);
+});
+
+it('refuses a malformed parser header', function (): void {
+    $s = ObservationScene::make();
+    $bad = [['name' => 'csv'], ['name' => '', 'version' => '1'], ['name' => 'csv', 'version' => '1', 'mapping_sha256' => 'abc'], ['name' => 'csv', 'version' => '1', 'extra' => true]];
+
+    foreach ($bad as $parser) {
+        $response = pushBundle($s, [...Bundles::make([Bundles::host('h1', 'fs-01')]), 'parser' => $parser])->assertUnprocessable();
+        expect(Bundles::problems($response))->toContain('parser');
+    }
+    expect(DB::table('imports')->count())->toBe(0);
+});

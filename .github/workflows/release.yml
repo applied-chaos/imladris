@@ -1,0 +1,120 @@
+name: Release
+
+# A semver tag (vX.Y.Z on main, vX.Y.Z-rc.N on develop or main) builds and publishes that version.
+# Run it by hand on develop with an rc version to cut a release candidate: the tag is pushed after
+# the images are, so a failed build leaves no tag behind.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, X.Y.Z-rc.N from develop, X.Y.Z from main (no leading v)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.version || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+      sha: ${{ steps.v.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: v
+        env:
+          VERSION: ${{ inputs.version || github.ref_name }}
+          DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          args=("$VERSION" "$sha")
+          if [ "$DISPATCH" = true ]; then args+=(--new); fi
+          if ! out=$(python3 .github/scripts/release_version.py "${args[@]}"); then echo "$out"; exit 1; fi
+          echo "$out" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: [version]
+    uses: ./.github/workflows/check.yml
+    with:
+      ref: ${{ needs.version.outputs.sha }}
+
+  image:
+    needs: [version, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - target: web
+            image: ghcr.io/applied-chaos/imladris
+          - target: cli
+            image: ghcr.io/applied-chaos/imladris-cli
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ matrix.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.version.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.prerelease == 'false' }}
+            type=raw,value=latest,enable=${{ needs.version.outputs.prerelease == 'false' }}
+          flavor: latest=false
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          target: ${{ matrix.target }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
+
+  publish:
+    needs: [version, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+      # A tag pushed with GITHUB_TOKEN does not trigger workflows, so this cannot release twice.
+      - if: github.event_name == 'workflow_dispatch'
+        env:
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          git tag "$TAG" "${{ needs.version.outputs.sha }}"
+          git push origin "$TAG"
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.version.outputs.version }}
+          PRERELEASE: ${{ needs.version.outputs.prerelease }}
+        run: |
+          kind=--latest
+          if [ "$PRERELEASE" = true ]; then kind=--prerelease; fi
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" "$kind"

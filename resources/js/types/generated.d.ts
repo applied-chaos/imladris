@@ -1,0 +1,1470 @@
+declare namespace App {
+namespace Agents {
+export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
+}
+namespace Citations {
+export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew';
+export type Stance = 'supports' | 'refutes';
+}
+namespace Data {
+export type AcceptImportData = {
+accepted: string[],
+skipped: App.Data.AcceptSkippedData[],
+};
+export type AcceptSkippedData = {
+code: string,
+reason: string,
+};
+export type ActivityData = {
+sequence: number,
+occurred_at: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+entity_type: string,
+action: App.Records.AuditAction,
+code: string | null,
+review_state: App.Records.ReviewState | null,
+};
+export type AgentTokenData = {
+id: string,
+agent: string,
+issued_by: string,
+issued_at: string,
+expires_at: string,
+revoked_at: string | null,
+last_used_at: string | null,
+use_count: number,
+status: App.Agents.AgentTokenStatus,
+version: number,
+};
+export type AgentTokenIssued = {
+id: string,
+agent: string,
+issued_by: string,
+issued_at: string,
+expires_at: string,
+revoked_at: string | null,
+last_used_at: string | null,
+use_count: number,
+status: App.Agents.AgentTokenStatus,
+version: number,
+token: string,
+};
+export type AttentionItemData = {
+kind: App.Data.AttentionKind,
+code: string,
+title: string,
+detail: string,
+};
+export type AttentionKind = 'finding_unsupported' | 'finding_refuted' | 'evidence_pending' | 'token_expiring';
+export type AuditEntryData = {
+sequence: number,
+occurred_at: string,
+author: string,
+entity_type: string,
+action: string,
+before: Record<string, unknown> | null,
+after: Record<string, unknown> | null,
+};
+export type BundleExportData = {
+id: string,
+status: App.Timeline.ExportStatus,
+sha256: string | null,
+size_bytes: number | null,
+record_count: number | null,
+withheld_evidence: number | null,
+withheld_citations: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+};
+export type CitationData = {
+id: string,
+evidence: string,
+evidence_title: string,
+sha256: string,
+stance: App.Citations.Stance,
+locator: string,
+excerpt: string,
+cited_by: string,
+cited_at: string,
+restricted: boolean,
+version: number,
+};
+export type CitedByData = {
+code: string,
+statement: string,
+stance: App.Citations.Stance,
+};
+export type ClosedIncidentData = {
+code: string,
+title: string,
+closed_at: string,
+set_by: string,
+years: App.Retention.RetentionYears,
+expires_at: string,
+purge: App.Retention.PurgeState,
+version: number | null,
+evidence_bytes: number,
+};
+export type ConflictData = {
+message: string,
+codes: string[],
+};
+export type CountData = {
+label: string,
+count: number,
+};
+export type CustodyEntryData = {
+number: number,
+occurred_at: string,
+action: App.Evidence.CustodyAction,
+by: string,
+detail: string,
+hash_verified: boolean,
+};
+export type EventData = {
+code: string,
+kind: App.Timeline.EventKind,
+description: string,
+time: string,
+end_time: string | null,
+recorded_time: string,
+precision: App.Timeline.Precision,
+original_timestamp: string,
+source_zone: string,
+skew: App.Data.SkewData | null,
+other_skew_hosts: string[],
+hosts: App.Data.ObservationRefData[],
+user_accounts: App.Data.ObservationRefData[],
+observations: App.Data.ObservationRefData[],
+threat_actors: string[],
+attack_patterns: string[],
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+citation_count: number,
+uncited: boolean,
+review_state: App.Records.ReviewState,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type EventDetailData = {
+code: string,
+kind: App.Timeline.EventKind,
+description: string,
+time: string,
+end_time: string | null,
+recorded_time: string,
+precision: App.Timeline.Precision,
+original_timestamp: string,
+source_zone: string,
+skew: App.Data.SkewData | null,
+other_skew_hosts: string[],
+hosts: App.Data.ObservationRefData[],
+user_accounts: App.Data.ObservationRefData[],
+observations: App.Data.ObservationRefData[],
+threat_actors: string[],
+attack_patterns: string[],
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+citation_count: number,
+uncited: boolean,
+review_state: App.Records.ReviewState,
+version: number,
+citations: App.Data.CitationData[],
+cited_by: string[],
+};
+export type EvidenceChoiceData = {
+code: string,
+title: string,
+sha256: string,
+};
+export type EvidenceCitationData = {
+code: string,
+kind: App.Review.ReviewKind,
+stance: App.Citations.Stance,
+review_state: App.Records.ReviewState,
+locator: string,
+summary: string,
+};
+export type EvidenceCitedByData = {
+citations: App.Data.EvidenceCitationData[],
+};
+export type EvidenceData = {
+code: string,
+title: string,
+type: App.Evidence.EvidenceType,
+description: string,
+filename: string | null,
+sha256: string,
+size_bytes: number,
+status: App.Evidence.EvidenceStatus,
+source_system: string,
+collection_method: string,
+collected_at: string,
+collected_by: string,
+saved_at: string,
+supersedes: string | null,
+superseded_by: string[],
+custody_entries: number,
+version: number,
+view: 'full',
+redacted_from: string | null,
+redacted_copies: string[],
+restricted: boolean,
+named_members: string[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type EvidenceDetailPageData = {
+evidence: App.Data.EvidenceData | App.Data.RestrictedEvidenceData,
+custody: App.Data.CustodyEntryData[],
+members: App.Data.EvidenceMemberData[],
+can_write: boolean,
+can_manage: boolean,
+threshold_bytes: number,
+cited_by: App.Data.EvidenceCitedByData,
+};
+export type EvidenceListPageData = {
+items: (App.Data.EvidenceData | App.Data.RestrictedEvidenceData)[],
+can_add: boolean,
+};
+export type EvidenceMemberData = {
+username: string,
+role: App.Incidents.Role,
+};
+export type EvidenceNewPageData = {
+members: App.Data.EvidenceMemberData[],
+threshold_bytes: number,
+may_loosen: boolean,
+};
+export type ExportsPageData = {
+default_ceiling: App.Records.Tlp,
+stix: App.Data.StixExportData[],
+bundles: App.Data.BundleExportData[],
+timeline: App.Data.TimelineExportData[],
+reports: App.Data.ReportExportData[],
+can_bundle: boolean,
+can_name_individuals: boolean,
+closed: boolean,
+};
+export type FindingCitationData = {
+id: string,
+target: string,
+kind: App.Findings.Support.NodeKind,
+stance: App.Citations.Stance,
+label: string,
+note: string,
+locator: string,
+excerpt: string,
+sha256: string | null,
+restricted: boolean,
+cited_by: string,
+cited_at: string,
+review_state: App.Records.ReviewState,
+author: string,
+author_kind: App.Models.PrincipalKind,
+version: number,
+};
+export type FindingCountsData = {
+all: number,
+supported: number,
+unsupported: number,
+refuted: number,
+cycle: number,
+};
+export type FindingData = {
+code: string,
+statement: string,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+state: App.Findings.Support.SupportState,
+supported: boolean,
+problems: ("no_evidence" | "cycle" | "rejected" | "proposed")[],
+why: string | null,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+updated_at: string,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type FindingDetailData = {
+code: string,
+statement: string,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+state: App.Findings.Support.SupportState,
+supported: boolean,
+problems: ("no_evidence" | "cycle" | "rejected" | "proposed")[],
+why: string | null,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+updated_at: string,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+created_at: string,
+narrative: string,
+citations: App.Data.FindingCitationData[],
+cited_by: App.Data.CitedByData[],
+support: App.Data.SupportData,
+};
+export type FindingHistoryEntryData = {
+sequence: number,
+occurred_at: string,
+author: string,
+summary: string,
+};
+export type FindingListData = {
+items: App.Data.FindingData[],
+counts: App.Data.FindingCountsData,
+};
+export type FindingPageData = {
+finding: App.Data.FindingDetailData,
+history: App.Data.FindingHistoryEntryData[],
+};
+export type GraphData = {
+root: string,
+depth: number,
+nodes: App.Data.GraphNodeData[],
+edges: App.Data.GraphEdgeData[],
+total_observations: number,
+next_hop_adds: number,
+available_types: string[],
+};
+export type GraphEdgeData = {
+code: string,
+type: string,
+source: string,
+target: string,
+start_time: string | null,
+stop_time: string | null,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+description: string,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+citations: App.Data.CitationData[],
+};
+export type GraphEventData = {
+code: string,
+description: string,
+time: string,
+review_state: App.Records.ReviewState,
+author_kind: App.Models.PrincipalKind,
+};
+export type GraphNodeData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+depth: number,
+hidden_neighbours: number,
+verdicts: App.Data.GraphVerdictData[],
+events: App.Data.GraphEventData[],
+};
+export type GraphVerdictData = {
+code: string,
+verdict: App.Observations.VerdictValue,
+review_state: App.Records.ReviewState,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+created_by: string,
+created_by_agent: boolean,
+};
+export type HealthChecks = {
+database: App.Health.CheckStatus,
+valkey: App.Health.CheckStatus,
+queue: App.Health.CheckStatus,
+};
+export type HealthReport = {
+status: App.Health.CheckStatus,
+checks: App.Data.HealthChecks,
+};
+export type HistoryChangeData = {
+field: string,
+before: string,
+after: string,
+};
+export type HistoryEntryData = {
+id: number,
+occurred_at: string,
+author: string,
+subject: string,
+action: string,
+changes: App.Data.HistoryChangeData[],
+};
+export type ImportData = {
+code: string,
+status: App.Imports.ImportRunStatus,
+source: string | null,
+bundle_version: string | null,
+sha256: string,
+problems: string[],
+author: string,
+author_kind: string,
+author_issuer: string | null,
+received_at: string,
+finished_at: string | null,
+review_state: App.Records.ReviewState,
+records: number,
+created: number,
+matched: number,
+warnings: number,
+rolled_back_at: string | null,
+rolled_back_by: string | null,
+counts: App.Data.ImportTypeCountData[],
+validation_warnings: App.Data.ImportWarningData[],
+duplicates: App.Data.ImportDuplicateData[],
+version: number,
+parser: App.Data.ImportParserData | null,
+};
+export type ImportDependentData = {
+claim: string,
+kind: string,
+author: string,
+author_kind: string,
+cites: string,
+effect: string,
+};
+export type ImportDuplicateData = {
+code: string,
+of: string,
+value: string,
+};
+export type ImportParserData = {
+name: string,
+version: string,
+options: Record<string, any> | null,
+mapping_sha256: string | null,
+};
+export type ImportRecordData = {
+code: string,
+type: App.Imports.RecordType,
+record: string,
+outcome: App.Imports.Outcome,
+warnings: string[],
+review_state: App.Records.ReviewState,
+tombstoned: boolean,
+};
+export type ImportRecordsData = {
+total: number,
+items: App.Data.ImportRecordData[],
+};
+export type ImportResultData = {
+batch: App.Data.ImportData,
+already_imported: boolean,
+};
+export type ImportReviewCountsData = {
+proposed: number,
+accepted: number,
+rejected: number,
+};
+export type ImportTypeCountData = {
+type: App.Imports.RecordType,
+records: number,
+created: number,
+matched: number,
+review: App.Data.ImportReviewCountsData,
+};
+export type ImportWarningData = {
+message: string,
+count: number,
+type: App.Imports.RecordType,
+};
+export type ImportsPageData = {
+imports: App.Data.ImportData[],
+selected: App.Data.ImportData | null,
+can_push: boolean,
+can_accept: boolean,
+can_rollback: boolean,
+can_restore: boolean,
+};
+export type IncidentContextData = {
+incident: App.Data.IncidentData,
+counts: App.Data.SectionCountsData,
+};
+export type IncidentCounts = {
+members: number,
+};
+export type IncidentData = {
+code: string,
+title: string,
+summary: string,
+status: App.Incidents.IncidentStatus,
+your_role: App.Incidents.Role,
+default_tlp: App.Records.Tlp,
+default_pap: App.Records.Pap,
+version: number,
+created_at: string,
+last_activity_at: string,
+counts: App.Data.IncidentCounts,
+retention: App.Data.RetentionData | null,
+};
+export type IncidentRowData = {
+incident: App.Data.IncidentData,
+lead: string | null,
+to_review: number,
+};
+export type ManifestEntryData = {
+code: string,
+sha256: string,
+size_bytes: number,
+status: string,
+};
+export type MarkingRowData = {
+code: string,
+type: App.Records.MarkedType,
+type_label: string,
+label: string | null,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+version: number,
+};
+export type MarkingsData = {
+code: string,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+version: number,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type MarkingsPageData = {
+default_tlp: App.Records.Tlp,
+default_pap: App.Records.Pap,
+rows: App.Data.MarkingRowData[],
+inheriting: number,
+can_edit: boolean,
+can_loosen: boolean,
+};
+export type MemberData = {
+username: string,
+display_name: string,
+role: App.Incidents.Role,
+added_by: string,
+added_at: string,
+version: number,
+tlp: App.Records.Tlp | null,
+pap: App.Records.Pap | null,
+};
+export type MemberRowData = {
+member: App.Data.MemberData,
+restricted: string[],
+};
+export type MembersPageData = {
+members: App.Data.MemberRowData[],
+tokens: App.Data.AgentTokenData[],
+can_manage: boolean,
+can_tokens: boolean,
+can_mint_tokens: boolean,
+};
+export type MergeCollisionData = {
+absorbed: string,
+survivor: string,
+};
+export type MergeData = {
+id: string,
+absorbed: string,
+survivor: App.Data.ObservationData,
+duplicate_of: App.Data.RelationshipData,
+moves: App.Data.MergeMoveData[],
+};
+export type MergeFieldData = {
+field: string,
+survivor: string | null,
+absorbed: string | null,
+state: App.Observations.Merge.FieldState,
+};
+export type MergeMoveData = {
+name: string,
+label: string,
+count: number,
+collisions: App.Data.MergeCollisionData[],
+};
+export type MergePreviewData = {
+survivor: App.Data.ObservationData,
+absorbed: App.Data.ObservationData,
+fields: App.Data.MergeFieldData[],
+moves: App.Data.MergeMoveData[],
+proposed: App.Data.ProposedMoveData[],
+};
+export type MergeRecordData = {
+id: string,
+survivor: string,
+absorbed: string,
+duplicate_of: string,
+merged_by: string,
+merged_at: string,
+reversed: boolean,
+reversed_by: string | null,
+reversed_at: string | null,
+};
+export type MultipartUploadData = {
+evidence: App.Data.EvidenceData,
+upload_id: string,
+part_bytes: number,
+parts: App.Evidence.UploadPart[],
+};
+export type ObservationChoiceData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
+export type ObservationData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+attributes: Record<string, string | number | null>,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+created_at: string,
+updated_at: string,
+relationships: number,
+merged_into: string | null,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type ObservationDetailData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+attributes: Record<string, string | number | null>,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+created_at: string,
+updated_at: string,
+relationships: number,
+merged_into: string | null,
+version: number,
+outgoing: App.Data.RelationshipData[],
+incoming: App.Data.RelationshipData[],
+citations: App.Data.CitationData[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type ObservationFormData = {
+observations: App.Data.ObservationChoiceData[],
+evidence: App.Data.EvidenceChoiceData[],
+relationship_types: App.Observations.RelationshipType[],
+agent: boolean,
+};
+export type ObservationHistoryData = {
+total: number,
+entries: App.Data.HistoryEntryData[],
+next_cursor: number | null,
+};
+export type ObservationListPageData = {
+rows: App.Data.ObservationRowData[],
+total: number,
+offset: number,
+limit: number,
+q: string,
+kind: App.Observations.Kind | null,
+review_state: App.Records.ReviewState | null,
+verdict: App.Observations.VerdictValue | null,
+kind_counts: Record<string, number>,
+live: number,
+proposed: number,
+first_proposed: string | null,
+merged: number,
+show_merged: boolean,
+can_write: boolean,
+};
+export type ObservationPageData = {
+observation: App.Data.ObservationDetailData,
+children: App.Data.ObservationRowData[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+can_write: boolean,
+can_merge: boolean,
+};
+export type ObservationRefData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
+export type ObservationRowData = {
+observation: App.Data.ObservationData,
+verdict: App.Observations.VerdictValue | null,
+events: number,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type OverviewData = {
+lead: string | null,
+stats: App.Data.OverviewStatsData,
+attention: App.Data.AttentionItemData[],
+activity: App.Data.ActivityData[],
+members: App.Data.MemberData[],
+agents: App.Data.AgentTokenData[],
+};
+export type OverviewStatsData = {
+observations: number,
+hosts: number,
+ip_addresses: number,
+evidence: number,
+evidence_pending: number,
+evidence_restricted: number,
+findings: number,
+findings_supported: number,
+findings_unsupported: number,
+findings_refuted: number,
+events: number,
+clock_skews: number,
+review: number,
+};
+export type PreviewData = {
+filename: string | null,
+start: number,
+lines: string[],
+total_lines: number,
+};
+export type PrincipalChoiceData = {
+username: string,
+display_name: string,
+};
+export type PrincipalData = {
+id: string,
+kind: App.Models.PrincipalKind,
+username: string,
+display_name: string,
+is_admin: boolean,
+};
+export type PrincipalDirectoryData = {
+principals: App.Data.PrincipalChoiceData[],
+};
+export type ProposalData = {
+id: string,
+action: App.ReferenceData.ProposalAction,
+state: App.ReferenceData.ProposalState,
+kind: App.ReferenceData.RefKind,
+name: string,
+reference: string | null,
+change: Record<string, unknown>,
+proposed_by: string,
+proposed_at: string,
+reviewed_by: string | null,
+reason: string,
+version: number,
+};
+export type ProposedMoveData = {
+code: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+};
+export type PurgePreviewData = {
+code: string,
+title: string,
+closed_at: string,
+expires_at: string,
+eligible: boolean,
+evidence_items: number,
+evidence_bytes: number,
+case_data: App.Data.CountData[],
+manifest_hashes: number,
+manifest_sha256: string,
+};
+export type PurgeRequestedData = {
+code: string,
+};
+export type ReferenceCountsData = {
+threat_actor: number,
+intrusion_set: number,
+attack_pattern: number,
+vulnerability: number,
+};
+export type ReferenceDetailData = {
+code: string,
+kind: App.ReferenceData.RefKind,
+name: string,
+external_id: string | null,
+description: string,
+attributes: Record<string, unknown>,
+version: number,
+updated_at: string,
+attack_patterns: number,
+uses: App.Data.ReferenceRelatedData[],
+used_by: App.Data.ReferenceRelatedData[],
+attributed_to: App.Data.ReferenceRelatedData[],
+history: App.Data.ReferenceHistoryData[],
+};
+export type ReferenceHistoryData = {
+at: string,
+by: string,
+text: string,
+};
+export type ReferenceImportData = {
+id: string,
+status: App.ReferenceData.ImportStatus,
+source: string,
+counts: Record<string, number> | null,
+skipped: number,
+error: string | null,
+created_at: string,
+finished_at: string | null,
+};
+export type ReferenceItemData = {
+code: string,
+kind: App.ReferenceData.RefKind,
+name: string,
+external_id: string | null,
+description: string,
+attributes: Record<string, unknown>,
+version: number,
+updated_at: string,
+attack_patterns: number,
+};
+export type ReferenceLinkData = {
+code: string,
+type: App.ReferenceData.LinkType,
+source_type: App.ReferenceData.LinkSource,
+source: string,
+source_name: string,
+reference: App.Data.ReferenceRelatedData,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+description: string,
+review_state: App.Records.ReviewState,
+created_by: string,
+created_at: string,
+citations: App.Data.CitationData[],
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type ReferenceListData = {
+can_edit: boolean,
+can_propose: boolean,
+items: App.Data.ReferenceItemData[],
+total: number,
+counts: App.Data.ReferenceCountsData,
+last_sync: App.Data.ReferenceSyncData | null,
+};
+export type ReferenceRelatedData = {
+code: string,
+kind: App.ReferenceData.RefKind,
+name: string,
+external_id: string | null,
+};
+export type ReferenceSyncData = {
+source: string,
+at: string,
+counts: Record<string, number>,
+};
+export type RefutationData = {
+code: string,
+kind: App.Findings.Support.NodeKind,
+label: string,
+};
+export type RelationshipData = {
+code: string,
+type: string,
+source: App.Data.RelationshipRefData,
+target: App.Data.RelationshipRefData,
+start_time: string | null,
+stop_time: string | null,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+description: string,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+created_at: string,
+citations: App.Data.CitationData[],
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type RelationshipRefData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
+export type RelationshipTypeData = {
+name: string,
+description: string,
+pairs: App.Observations.Kind[][] | null,
+};
+export type ReliantFindingData = {
+code: string,
+statement: string,
+};
+export type ReportContentData = {
+incident_code: string,
+incident_title: string,
+incident_status: App.Incidents.IncidentStatus,
+summary: string,
+banner: App.Records.Tlp,
+ceiling: App.Records.Tlp,
+findings: App.Data.ReportStatementData[],
+timeline: App.Data.ReportStatementData[],
+omitted: App.Data.ReportOmittedData,
+footnotes: App.Data.ReportFootnoteData[],
+summary_footnotes: number[],
+};
+export type ReportData = {
+code: string,
+status: App.Reports.ReportStatus,
+generated_by: string,
+generated_at: string,
+approved_by: string | null,
+approved_at: string | null,
+version: number,
+content: App.Data.ReportContentData,
+};
+export type ReportExportData = {
+id: string,
+report: string,
+format: App.Reports.ReportFormat,
+status: App.Timeline.ExportStatus,
+sha256: string | null,
+size_bytes: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+ceiling: App.Records.Tlp,
+omitted_above_ceiling: number,
+citations_withheld: number,
+};
+export type ReportFootnoteData = {
+n: number,
+kind: string,
+reference: string,
+title: string,
+sha256: string,
+stance: string,
+locator: string,
+excerpt: string,
+via: string,
+};
+export type ReportOmittedData = {
+findings_not_supported: number,
+findings_refuted: number,
+findings_unreviewed: number,
+events_not_supported: number,
+events_unreviewed: number,
+above_ceiling: number,
+citations_withheld: number,
+};
+export type ReportStatementData = {
+code: string,
+text: string,
+detail: string,
+time: string | null,
+confidence: number | null,
+footnotes: number[],
+};
+export type ReportSummaryData = {
+code: string,
+status: App.Reports.ReportStatus,
+banner: App.Records.Tlp,
+finding_count: number,
+event_count: number,
+generated_by: string,
+generated_at: string,
+approved_by: string | null,
+approved_at: string | null,
+version: number,
+};
+export type ReportsPageData = {
+reports: App.Data.ReportSummaryData[],
+report: App.Data.ReportData | null,
+exports: App.Data.ReportExportData[],
+can_generate: boolean,
+can_approve: boolean,
+can_export: boolean,
+default_ceiling: App.Records.Tlp,
+ceilings: App.Records.Tlp[],
+};
+export type RestrictedEvidenceData = {
+view: 'restricted',
+code: string,
+sha256: string,
+leads: string[],
+named_members: string[],
+};
+export type RetentionData = {
+years: App.Retention.RetentionYears,
+closed_at: string,
+expires_at: string,
+set_by: string,
+version: number,
+};
+export type RetentionOverviewData = {
+default_years: number,
+allowed_years: number[],
+closed: App.Data.ClosedIncidentData[],
+tombstones: App.Data.TombstoneData[],
+};
+export type ReviewAgentCountData = {
+name: string,
+count: number,
+};
+export type ReviewCitationData = {
+code: string,
+kind: App.Findings.Support.NodeKind,
+stance: App.Citations.Stance,
+label: string,
+locator: string,
+excerpt: string,
+};
+export type ReviewClaimData = {
+code: string,
+kind: App.Review.ReviewKind,
+claim: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+support: App.Findings.Support.SupportState | null,
+counted_links: number,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+proposed_at: string,
+import_code: string | null,
+};
+export type ReviewCountsData = {
+all: number,
+finding: number,
+relationship: number,
+verdict: number,
+reference_link: number,
+observation: number,
+event: number,
+clock_skew: number,
+};
+export type ReviewDetailData = {
+code: string,
+kind: App.Review.ReviewKind,
+claim: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+support: App.Findings.Support.SupportState | null,
+counted_links: number,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+proposed_at: string,
+import_code: string | null,
+author_issuer: string | null,
+reviewed_by: string | null,
+reviewed_at: string | null,
+reason: string,
+citations: App.Data.ReviewCitationData[],
+support_detail: App.Data.SupportData | null,
+relied_on_by: App.Data.ReliantFindingData[],
+};
+export type ReviewImportCountData = {
+import_code: string,
+count: number,
+};
+export type ReviewQueueData = {
+items: App.Data.ReviewClaimData[],
+counts: App.Data.ReviewCountsData,
+agents: App.Data.ReviewAgentCountData[],
+imports: App.Data.ReviewImportCountData[],
+};
+export type ReviewTotalData = {
+count: number,
+};
+export type RollbackPreviewData = {
+code: string,
+counts: Record<string, number>,
+total: number,
+dependents: App.Data.ImportDependentData[],
+};
+export type SavedFilterData = {
+id: string,
+name: string,
+filters: App.Data.TimelineFilterData,
+columns: string[],
+saved_by: string,
+saved_at: string,
+version: number,
+};
+export type SearchHitData = {
+kind: App.Search.HitKind,
+code: string,
+title: string | null,
+path: string,
+};
+export type SearchResultsData = {
+hits: App.Data.SearchHitData[],
+};
+export type SectionCountsData = {
+observations: number,
+evidence: number,
+findings: number,
+events: number,
+review: number,
+};
+export type SettingsData = {
+default_tlp: App.Records.Tlp,
+default_pap: App.Records.Pap,
+version: number,
+};
+export type SkewData = {
+code: string,
+review_state: App.Records.ReviewState,
+host: App.Data.ObservationRefData,
+offset_seconds: number,
+label: string,
+note: string,
+evidence: string[],
+recorded_by: string,
+recorded_at: string,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type StaleAgentToken = {
+message: string,
+current: App.Data.AgentTokenData,
+};
+export type StaleCitation = {
+message: string,
+current: App.Data.CitationData,
+};
+export type StaleClockSkew = {
+message: string,
+current: App.Data.SkewData,
+};
+export type StaleEvent = {
+message: string,
+current: App.Data.EventData,
+};
+export type StaleFinding = {
+message: string,
+current: App.Data.FindingData,
+};
+export type StaleFindingCitation = {
+message: string,
+current: App.Data.FindingCitationData,
+};
+export type StaleIncident = {
+message: string,
+current: App.Data.IncidentData,
+};
+export type StaleMarkings = {
+message: string,
+current: App.Data.MarkingsData,
+};
+export type StaleMember = {
+message: string,
+current: App.Data.MemberData,
+};
+export type StaleObservation = {
+message: string,
+current: App.Data.ObservationData,
+};
+export type StaleProposal = {
+message: string,
+current: App.Data.ProposalData,
+};
+export type StaleReference = {
+message: string,
+current: App.Data.ReferenceItemData,
+};
+export type StaleReferenceLink = {
+message: string,
+current: App.Data.ReferenceLinkData,
+};
+export type StaleRelationship = {
+message: string,
+current: App.Data.RelationshipData,
+};
+export type StaleReport = {
+message: string,
+current: App.Data.ReportData,
+};
+export type StaleRetention = {
+message: string,
+current: App.Data.ClosedIncidentData,
+};
+export type StaleSavedFilter = {
+message: string,
+current: App.Data.SavedFilterData,
+};
+export type StaleSettings = {
+message: string,
+current: App.Data.SettingsData,
+};
+export type StaleVerdict = {
+message: string,
+current: App.Data.VerdictData,
+};
+export type StatusChangeData = {
+code: string,
+from: App.Incidents.IncidentStatus | null,
+to: App.Incidents.IncidentStatus | null,
+reason: string,
+at: string,
+by: string,
+};
+export type StatusPageData = {
+history: App.Data.StatusChangeData[],
+can_change: boolean,
+default_years: number,
+allowed_years: number[],
+};
+export type StixExportData = {
+id: string,
+status: App.Timeline.ExportStatus,
+ceiling: App.Records.Tlp,
+name_individuals: boolean,
+sha256: string | null,
+size_bytes: number | null,
+object_count: number | null,
+omitted_above_ceiling: number | null,
+citations_withheld: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+};
+export type SupportData = {
+state: App.Findings.Support.SupportState,
+supported: boolean,
+refuted: boolean,
+counted_links: number,
+problems: App.Data.SupportProblemData[],
+refuted_by: App.Data.RefutationData[],
+tree: App.Data.SupportNodeData,
+};
+export type SupportNodeData = {
+code: string,
+kind: App.Findings.Support.NodeKind,
+label: string,
+counted: boolean,
+end: App.Findings.Support.BranchEnd | null,
+children: App.Data.SupportNodeData[],
+};
+export type SupportProblemData = {
+kind: App.Findings.Support.Problem,
+path: string[],
+detail: string,
+};
+export type TimelineColumnData = {
+key: string,
+label: string,
+};
+export type TimelineData = {
+total: number,
+matched: number,
+uncited: number,
+columns: App.Data.TimelineColumnData[],
+available_columns: App.Data.TimelineColumnData[],
+events: App.Data.EventData[],
+};
+export type TimelineExportData = {
+id: string,
+format: App.Timeline.ExportFormat,
+status: App.Timeline.ExportStatus,
+sha256: string | null,
+size_bytes: number | null,
+event_count: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+ceiling: App.Records.Tlp,
+omitted_above_ceiling: number | null,
+};
+export type TimelineExportPageData = {
+default_ceiling: App.Records.Tlp,
+exports: App.Data.TimelineExportData[],
+filters: Record<string, any>,
+};
+export type TimelineFilterData = {
+review_state: ("proposed" | "accepted" | "rejected")[],
+host: string[],
+user_account: string[],
+observation: string[],
+time_from: string | null,
+time_to: string | null,
+kind: App.Timeline.EventKind | null,
+text: string,
+threat_actor: string,
+attack_pattern: string,
+author: string,
+citations: App.Timeline.CitationFilter,
+};
+export type TimelinePageData = {
+timeline: App.Data.TimelineData,
+filter: App.Data.TimelineFilterData,
+saved_filters: App.Data.SavedFilterData[],
+can_write: boolean,
+};
+export type TombstoneData = {
+code: string,
+title: string,
+opened_at: string,
+closed_at: string,
+purged_at: string,
+purged_by: string,
+retention_years: App.Retention.RetentionYears,
+retention_set_by: string,
+expires_at: string,
+manifest: App.Data.ManifestEntryData[],
+manifest_sha256: string,
+bytes_removed: boolean,
+};
+export type UploadPolicyData = {
+path: App.Evidence.UploadPath,
+threshold_bytes: number,
+};
+export type VerdictData = {
+code: string,
+observation: string,
+observation_name: string,
+verdict: App.Observations.VerdictValue,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+review_state: App.Records.ReviewState,
+created_by: string,
+created_by_agent: boolean,
+created_at: string,
+citations: App.Data.CitationData[],
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type VerdictTargetData = {
+code: string,
+name: string,
+kind: App.Observations.Kind,
+};
+export type VerificationData = {
+status: App.Evidence.VerificationStatus,
+sha256: string | null,
+matches: boolean | null,
+checked_at: string | null,
+};
+}
+namespace Evidence {
+export type CustodyAction = 'collected' | 'accessed' | 'transferred' | 'exported' | 'verified' | 'restriction_changed' | 'redaction_created';
+export type EvidenceStatus = 'pending' | 'registered' | 'failed';
+export type EvidenceType = 'file' | 'log_extract' | 'command_output' | 'screenshot' | 'written_observation';
+export type UploadPart = {
+number: number,
+url: string,
+};
+export type UploadPath = 'inline' | 'multipart';
+export type VerificationStatus = 'complete' | 'queued';
+}
+namespace Findings {
+export type CitationTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event';
+export type SupportFilter = 'all' | 'supported' | 'unsupported' | 'refuted' | 'cycle';
+namespace Support {
+export type BranchEnd = 'evidence' | 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
+export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link' | 'event' | 'clock_skew';
+export type Problem = 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
+export type SupportState = 'supported' | 'unsupported' | 'refuted';
+}
+}
+namespace Graph {
+export type ReviewFilter = 'accepted' | 'include_proposed';
+}
+namespace Health {
+export type CheckStatus = 'ok' | 'failing';
+}
+namespace Imports {
+export type ImportRunStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type Outcome = 'created' | 'matched';
+export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link';
+}
+namespace Incidents {
+export type IncidentStatus = 'open' | 'contained' | 'eradicated' | 'recovered' | 'closed';
+export type Role = 'viewer' | 'analyst' | 'lead';
+}
+namespace Models {
+export type PrincipalKind = 'human' | 'agent';
+}
+namespace Observations {
+export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure';
+export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to';
+export type VerdictValue = 'malicious' | 'suspicious' | 'benign' | 'unknown';
+namespace Merge {
+export type FieldState = 'identical' | 'survivor_only' | 'absorbed_only' | 'conflict';
+export type Resolution = 'survivor' | 'absorbed' | 'both';
+}
+}
+namespace Records {
+export type AuditAction = 'created' | 'updated' | 'deleted';
+export type Confidence = 'none' | 'low' | 'med' | 'high';
+export type MarkedType = 'evidence' | 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
+export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
+export type ReviewState = 'proposed' | 'accepted' | 'rejected';
+export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
+}
+namespace ReferenceData {
+export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type LinkSource = 'observation' | 'event' | 'finding';
+export type LinkType = 'attributed-to' | 'uses';
+export type ProposalAction = 'create' | 'edit';
+export type ProposalState = 'proposed' | 'accepted' | 'rejected';
+export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
+export type RelationType = 'uses' | 'attributed-to';
+}
+namespace Reports {
+export type ReportFormat = 'markdown' | 'pdf';
+export type ReportStatus = 'draft' | 'approved';
+}
+namespace Retention {
+export type PurgeState = 'not_yet' | 'eligible' | 'purged';
+export type RetentionYears = 1 | 2 | 3 | 5;
+}
+namespace Review {
+export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
+}
+namespace Search {
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import' | 'reference_link' | 'clock_skew';
+}
+namespace Timeline {
+export type CitationFilter = 'all' | 'cites' | 'without';
+export type EventKind = 'authentication' | 'execution' | 'network' | 'file' | 'other' | 'incident_status';
+export type ExportFormat = 'csv' | 'json' | 'pdf' | 'stix';
+export type ExportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type Precision = 'second' | 'minute' | 'hour' | 'day';
+}
+}
