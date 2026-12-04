@@ -9,4 +9,5 @@ enum ClaimType: string
 {
     case Observation = 'observation';
     case Relationship = 'relationship';
+    case Finding = 'finding';
 }

@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Findings\Support;
+
+use App\Citations\Citation;
+use App\Citations\ClaimType;
+use App\Evidence\Evidence;
+use App\Findings\Finding;
+use App\Findings\FindingLink;
+use App\Incidents\Incident;
+use App\Models\Principal;
+use App\Observations\Observation;
+use App\Observations\Relationship;
+use App\Records\ReviewState;
+use Illuminate\Support\Facades\DB;
+
+/** Reads an Incident's claims, Citations and Review States into a `SupportGraph`. */
+final class SupportGraphLoader
+{
+    /** @param list<string> $hiddenEvidence Evidence ids the reader may not see into: labelled by code only */
+    public function load(Incident $incident, array $hiddenEvidence): SupportGraph
+    {
+        $graph = new SupportGraph;
+        $set = static function (Node $node, string $code, string $label, ?ReviewState $state = null, ?Principal $author = null) use ($graph): void {
+            $graph->codes[$node->key()] = $code;
+            $graph->labels[$node->key()] = $label;
+            if ($state !== null) {
+                $graph->states[$node->key()] = $state;
+            }
+            if ($author !== null) {
+                $graph->authors[$node->key()] = [$author->username, $author->kind];
+            }
+        };
+
+        foreach (Finding::query()->with('author')->where('incident_id', $incident->id)->get() as $finding) {
+            $set(new Node(NodeKind::Finding, $finding->id), $finding->code, $finding->statement, $finding->review_state, $finding->author);
+        }
+
+        $relationships = Relationship::query()->with(['author', 'source', 'target'])->where('incident_id', $incident->id)->get();
+        foreach ($relationships as $relationship) {
+            $set(new Node(NodeKind::Relationship, $relationship->id), $relationship->code, "{$relationship->source->name} {$relationship->type} {$relationship->target->name}", $relationship->review_state, $relationship->author);
+            $graph->needs[$relationship->id] = [new Node(NodeKind::Observation, $relationship->source_id), new Node(NodeKind::Observation, $relationship->target_id)];
+        }
+        $needed = array_values(array_unique(array_merge(...array_map(static fn (array $nodes): array => array_map(static fn (Node $n): string => $n->id, $nodes), array_values($graph->needs)))));
+        foreach (Observation::query()->with('author')->whereIn('id', $needed)->get() as $observation) {
+            $set(new Node(NodeKind::Observation, $observation->id), $observation->code, $observation->name, $observation->review_state, $observation->author);
+        }
+
+        foreach (Evidence::query()->where('incident_id', $incident->id)->get(['id', 'code', 'title']) as $evidence) {
+            $set(new Node(NodeKind::Evidence, $evidence->id), $evidence->code, in_array($evidence->id, $hiddenEvidence, true) ? '' : $evidence->title);
+        }
+
+        foreach (Citation::query()->where('incident_id', $incident->id)->whereIn('claim_type', [ClaimType::Finding, ClaimType::Relationship])->get() as $citation) {
+            $target = new Node(NodeKind::Evidence, $citation->evidence_id);
+            if (isset($graph->codes[$target->key()])) {
+                $hidden = in_array($citation->evidence_id, $hiddenEvidence, true);
+                $graph->links[$citation->claim_id][] = new Link($target, $citation->stance, $hidden ? '' : $citation->locator, $hidden ? '' : $citation->excerpt);
+            }
+        }
+        foreach (FindingLink::query()->where('incident_id', $incident->id)->get() as $link) {
+            $target = new Node($link->target_type->nodeKind(), $link->target_id);
+            if (isset($graph->codes[$target->key()])) {
+                $graph->links[$link->finding_id][] = new Link($target, $link->stance, $link->locator, $link->excerpt);
+            }
+        }
+
+        $graph->rejecters = $this->rejecters($graph);
+
+        return $graph;
+    }
+
+    /**
+     * Who rejected each rejected claim, from the audit log.
+     *
+     * @return array<string, string>
+     */
+    private function rejecters(SupportGraph $graph): array
+    {
+        $tables = [NodeKind::Finding->value => 'findings', NodeKind::Relationship->value => 'relationships', NodeKind::Observation->value => 'observations'];
+        $rejecters = [];
+        foreach ($tables as $kind => $table) {
+            $ids = [];
+            foreach ($graph->states as $key => $state) {
+                if ($state === ReviewState::Rejected && str_starts_with($key, "{$kind}:")) {
+                    $ids[] = substr($key, strlen($kind) + 1);
+                }
+            }
+            if ($ids === []) {
+                continue;
+            }
+            $rows = DB::table('audit_log')->join('principals', 'principals.id', '=', 'audit_log.author_id')
+                ->where('audit_log.entity_type', $table)->whereIn('audit_log.entity_id', $ids)
+                ->whereRaw("audit_log.after->>'review_state' = ?", [ReviewState::Rejected->value])
+                ->whereRaw("coalesce(audit_log.before->>'review_state', '') <> ?", [ReviewState::Rejected->value])
+                ->orderBy('audit_log.sequence')->get(['audit_log.entity_id', 'principals.username']);
+            foreach ($rows as $row) {
+                if (is_string($row->entity_id) && is_string($row->username)) {
+                    $rejecters["{$kind}:{$row->entity_id}"] = $row->username;
+                }
+            }
+        }
+
+        return $rejecters;
+    }
+}

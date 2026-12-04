@@ -12,7 +12,6 @@ from imladris.cli.options import (
     citation_body,
     cite_record,
     incident_path,
-    remove_record,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -22,6 +21,11 @@ app = typer.Typer(
     help="Findings: stated conclusions, and whether Evidence supports them",
     no_args_is_help=True,
 )
+
+
+RecordVersion = Annotated[
+    int, typer.Option("--version", help="Version of the record you read (see `show`)")
+]
 
 
 def _base(code: str) -> str:
@@ -66,10 +70,13 @@ def _render_one(f: dict[str, Any]) -> str:
     lines = [
         f"{f['code']}  {f['statement']}",
         f"Support      {f['state']}",
+        f"Review State {f['review_state']}",
         f"Confidence   {f['confidence_label'] or 'not stated'}",
         f"Author       {f['created_by']}",
         f"Updated      {utc(f['updated_at'])}",
     ]
+    if "version" in f:
+        lines.append(f"Version      {f['version']}")
     if f["narrative"]:
         lines += ["", f["narrative"]]
     for p in s["problems"]:
@@ -78,10 +85,21 @@ def _render_one(f: dict[str, Any]) -> str:
         lines.append("Refuted by   " + ", ".join(r["code"] for r in s["refuted_by"]))
     if f["citations"]:
         rows = [
-            (c["target"], c["stance"], c["label"] or "-", c["locator"] or "-", c["cited_by"])
+            (
+                c["id"],
+                c.get("version", "-"),
+                c["target"],
+                c["stance"],
+                c["label"] or "-",
+                c["locator"] or "-",
+                c["cited_by"],
+            )
             for c in f["citations"]
         ]
-        lines += ["", table(rows, ["TARGET", "STANCE", "WHAT", "LOCATOR", "BY"])]
+        lines += [
+            "",
+            table(rows, ["CITATION", "VERSION", "TARGET", "STANCE", "WHAT", "LOCATOR", "BY"]),
+        ]
     else:
         lines += ["", "Cites nothing."]
     lines += ["", "Support chain", *_render_tree(s["tree"])]
@@ -140,6 +158,7 @@ def edit(
     ctx: typer.Context,
     code: str,
     finding: str,
+    version: RecordVersion,
     statement: Annotated[str | None, typer.Option()] = None,
     narrative: Annotated[str | None, typer.Option()] = None,
     confidence: Confidence = None,
@@ -155,7 +174,11 @@ def edit(
         body["confidence"] = confidence
     if not body:
         fail("Nothing to change: give --statement, --narrative or --confidence")
-    emit(st, st.api.patch(f"{_base(code)}/{finding}", body), lambda f: f"Updated {f['code']}")
+    emit(
+        st,
+        st.api.patch(f"{_base(code)}/{finding}", {**body, "version": version}),
+        lambda f: f"Updated {f['code']}",
+    )
 
 
 @app.command()
@@ -182,12 +205,22 @@ def cite(
 
 
 @app.command()
-def uncite(ctx: typer.Context, code: str, finding: str, citation: str) -> None:
-    """Withdraw a Citation by its id (see `show --json`)."""
-    withdraw_citation(state(ctx), f"{_base(code)}/{finding}/citations/{citation}", citation)
+def uncite(
+    ctx: typer.Context,
+    code: str,
+    finding: str,
+    citation: str,
+    version: Annotated[int, typer.Option("--version", help="Citation version (see `show`)")],
+) -> None:
+    """Withdraw a Citation by its id (see `show`)."""
+    withdraw_citation(
+        state(ctx), f"{_base(code)}/{finding}/citations/{citation}", citation, version=version
+    )
 
 
 @app.command()
-def delete(ctx: typer.Context, code: str, finding: str) -> None:
+def delete(ctx: typer.Context, code: str, finding: str, version: RecordVersion) -> None:
     """Remove a Finding recorded in error; it stays in the audit log."""
-    remove_record(state(ctx), f"{_base(code)}/{finding}", finding)
+    st = state(ctx)
+    st.api.delete(f"{_base(code)}/{finding}", params={"version": version})
+    emit(st, {"deleted": finding}, lambda _: f"Removed {finding}")

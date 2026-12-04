@@ -6,6 +6,8 @@ use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\EvidenceUploadController;
+use App\Http\Controllers\FindingCitationController;
+use App\Http\Controllers\FindingController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
@@ -84,6 +86,16 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/{observation}/merge', [MergeController::class, 'store'])->name('api.observations.merge.store');
             Route::get('/{observation}/merges', [MergeController::class, 'index'])->name('api.observations.merges');
         });
+        Route::prefix('/findings')->where(['finding' => 'FD-\d+'])->group(function (): void {
+            Route::get('/', [FindingController::class, 'index'])->name('api.findings.index');
+            Route::post('/', [FindingController::class, 'store'])->name('api.findings.store');
+            Route::get('/{finding}', [FindingController::class, 'show'])->name('api.findings.show');
+            Route::patch('/{finding}', [FindingController::class, 'update'])->name('api.findings.update');
+            Route::delete('/{finding}', [FindingController::class, 'destroy'])->name('api.findings.destroy');
+            Route::post('/{finding}/citations', [FindingCitationController::class, 'store'])->name('api.findings.citations.store');
+            Route::delete('/{finding}/citations/{citation}', [FindingCitationController::class, 'destroy'])->whereUuid('citation')->name('api.findings.citations.destroy');
+        });
+
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');
 
         Route::get('/agent-tokens', [AgentTokenController::class, 'index'])->name('api.agent-tokens.index');
