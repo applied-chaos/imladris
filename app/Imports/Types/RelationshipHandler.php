@@ -57,7 +57,7 @@ final class RelationshipHandler extends RecordHandler
             ->when($stop === null, static fn ($q) => $q->whereNull('stop_time'), static fn ($q) => $q->where('stop_time', Carbon::parse($stop)))
             ->first();
         if ($existing !== null) {
-            return new Applied($existing, $existing->code, Outcome::Matched);
+            return $this->matched($existing, $existing->code, $record, $ctx);
         }
 
         $created = $this->relationships->record(

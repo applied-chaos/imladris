@@ -64,7 +64,7 @@ final class ReferenceLinkHandler extends RecordHandler
         $existing = ReferenceLink::query()->where('incident_id', $ctx->incident->id)->where('type', $type)
             ->where('source_type', $isEvent ? LinkSource::Event : LinkSource::Observation)->where('source_id', $sourceId)->where('reference_id', $item->id)->first();
         if ($existing !== null) {
-            return new Applied($existing, $existing->code, Outcome::Matched);
+            return $this->matched($existing, $existing->code, $record, $ctx);
         }
 
         $created = $this->links->record(

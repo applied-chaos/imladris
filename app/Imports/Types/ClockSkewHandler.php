@@ -48,7 +48,7 @@ final class ClockSkewHandler extends RecordHandler
                 throw new RecordError("{$code} already has a Clock Skew of {$current->offset_seconds} s; clear it first");
             }
 
-            return new Applied($current, $current->code, Outcome::Matched);
+            return $this->matched($current, $current->code, $record, $ctx);
         }
 
         $cites = $this->citations($record);

@@ -44,7 +44,7 @@ final class VerdictHandler extends RecordHandler
 
         $existing = Verdict::query()->where('incident_id', $ctx->incident->id)->where('observation_id', $observation->id)->where('verdict', $value)->first();
         if ($existing !== null) {
-            return new Applied($existing, $existing->code, Outcome::Matched);
+            return $this->matched($existing, $existing->code, $record, $ctx);
         }
 
         $created = $this->verdicts->record($ctx->incident, $observation, $value, $record->optionalInt('confidence'), $this->citations($record), $ctx->author);

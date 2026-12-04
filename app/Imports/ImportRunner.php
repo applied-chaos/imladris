@@ -32,6 +32,7 @@ final class ImportRunner
                 'status' => ImportRunStatus::Succeeded,
                 'bundle_version' => $bundle->version,
                 'source' => $bundle->source,
+                'parser' => $bundle->parser?->toArray(),
                 'problems' => [],
                 'finished_at' => Date::now(),
                 'path' => null,

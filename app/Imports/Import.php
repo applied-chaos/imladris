@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $bundle_sha256
  * @property string|null $bundle_version
  * @property string|null $source
+ * @property array{name: string, version: string, options: array<string, mixed>|null, mapping_sha256: string|null}|null $parser
  * @property string|null $content_type
  * @property string|null $path
  * @property list<string> $problems
@@ -45,6 +46,7 @@ final class Import extends Record
             ...parent::casts(),
             'status' => ImportRunStatus::class,
             'problems' => 'array',
+            'parser' => 'array',
             'finished_at' => 'immutable_datetime',
             'rolled_back_at' => 'immutable_datetime',
         ];

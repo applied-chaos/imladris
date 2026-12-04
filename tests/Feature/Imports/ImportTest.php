@@ -166,3 +166,33 @@ it('finds Imports in Incident search by code or source', function (): void {
     Json::rows($s->viewer->get('/api/incidents/INC-0001/search?q=IM-001'), 'hits');
     $s->outsider->get('/api/incidents/INC-0001/search?q=defender')->assertNotFound();
 });
+
+it('records the parser a bundle names and shows it on the Import', function (): void {
+    $s = ObservationScene::make();
+    $parser = ['name' => 'csv', 'version' => '1.4.0', 'options' => ['tz' => 'Europe/Oslo', 'year' => 2026], 'mapping_sha256' => str_repeat('a', 64)];
+
+    pushBundle($s, [...Bundles::make([Bundles::host('h1', 'fs-01')]), 'parser' => $parser])->assertCreated()
+        ->assertJsonPath('batch.source', 'EDR export')->assertJsonPath('batch.parser', $parser);
+
+    $s->get('imports/IM-001')->assertOk()->assertJsonPath('parser', $parser);
+    expect(DB::table('imports')->value('parser'))->toBeString();
+});
+
+it('shows no parser for a bundle without one and keeps a minimal parser minimal', function (): void {
+    $s = ObservationScene::make();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01')]))->assertCreated()->assertJsonPath('batch.parser', null);
+
+    pushBundle($s, [...Bundles::make([Bundles::host('h2', 'fs-02')]), 'parser' => ['name' => 'nmap', 'version' => '1']])->assertCreated()
+        ->assertJsonPath('batch.parser', ['name' => 'nmap', 'version' => '1', 'options' => null, 'mapping_sha256' => null]);
+});
+
+it('refuses a malformed parser header', function (): void {
+    $s = ObservationScene::make();
+    $bad = [['name' => 'csv'], ['name' => '', 'version' => '1'], ['name' => 'csv', 'version' => '1', 'mapping_sha256' => 'abc'], ['name' => 'csv', 'version' => '1', 'extra' => true]];
+
+    foreach ($bad as $parser) {
+        $response = pushBundle($s, [...Bundles::make([Bundles::host('h1', 'fs-01')]), 'parser' => $parser])->assertUnprocessable();
+        expect(Bundles::problems($response))->toContain('parser');
+    }
+    expect(DB::table('imports')->count())->toBe(0);
+});

@@ -886,6 +886,39 @@
       "title": "Bundle Version",
       "type": "string"
     },
+    "parser": {
+      "additionalProperties": false,
+      "description": "The client-side parser that produced the bundle, so a result can be reproduced: its name and version, the options it ran with (for example an RFC 3164 year and time zone) and the SHA-256 of any mapping file it read.",
+      "properties": {
+        "mapping_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Mapping Sha256",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "options": {
+          "title": "Options",
+          "type": "object"
+        },
+        "version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "Parser",
+      "type": "object"
+    },
     "records": {
       "items": {
         "oneOf": [
@@ -916,7 +949,7 @@
       "type": "array"
     },
     "source": {
-      "description": "Where the data came from, for example `EDR export` or `nmap scan`",
+      "description": "Where the data came from, for example `EDR export` or `nmap scan`. A label only; parser details go in `parser`.",
       "maxLength": 200,
       "minLength": 1,
       "title": "Source",

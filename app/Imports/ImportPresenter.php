@@ -7,6 +7,7 @@ namespace App\Imports;
 use App\Agents\AgentToken;
 use App\Data\ImportData;
 use App\Data\ImportDuplicateData;
+use App\Data\ImportParserData;
 use App\Data\ImportReviewCountsData;
 use App\Data\ImportTypeCountData;
 use App\Data\ImportWarningData;
@@ -103,6 +104,7 @@ final class ImportPresenter
             }, $warned, array_keys($warned)),
             array_map(static fn (array $t): ImportDuplicateData => new ImportDuplicateData($t[0]->code, $t[1], $text[$t[0]->record_id] ?? ''), $twins),
             $import->version,
+            $import->parser === null ? null : new ImportParserData($import->parser['name'], $import->parser['version'], $import->parser['options'], $import->parser['mapping_sha256']),
         );
     }
 

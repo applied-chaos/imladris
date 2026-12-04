@@ -95,7 +95,7 @@ final class ObservationHandler extends RecordHandler
             $found = Observation::query()->find($found->merged_into_id);
         }
         if ($found !== null) {
-            return new Applied($found, $found->code, Outcome::Matched);
+            return $this->matched($found, $found->code, $record, $ctx);
         }
 
         $created = $this->observations->record($ctx->incident, $kind, $data, $ctx->author);

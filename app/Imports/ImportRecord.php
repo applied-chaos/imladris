@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * What one bundle record became: `record_id` is polymorphic (no foreign key). Only `created` records are rolled back;
- * `added` holds ids of Citations a `matched` Finding gained from this Import, which a rollback withdraws.
+ * `added` holds ids of Citations a `matched` record gained from this Import, which a rollback withdraws.
  *
  * @property string $id
  * @property string $incident_id

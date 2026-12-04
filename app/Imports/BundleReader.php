@@ -8,11 +8,7 @@ use JsonException;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
 
-/**
- * Parses JSON or NDJSON bytes and validates them against the published schema (resources/schemas/import-bundle.schema.json),
- * the same document `GET /api/import-bundle/schema` serves: the header against the root, each record against the
- * definition its `type` names, so errors point at one record.
- */
+/** Parses JSON or NDJSON and validates it against the published schema, each record against the definition its `type` names. */
 final class BundleReader
 {
     public const string CURRENT = '2.0';
@@ -85,7 +81,9 @@ final class BundleReader
             throw new InvalidBundle($problems);
         }
 
-        return new Bundle($version, $source, $this->wrap($records), $lines);
+        $parser = $header['parser'] ?? null;
+
+        return new Bundle($version, $source, is_array($parser) ? Parser::fromHeader($parser) : null, $this->wrap($records), $lines);
     }
 
     /**
