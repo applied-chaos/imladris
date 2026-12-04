@@ -201,7 +201,7 @@ def show(
 def export(
     ctx: typer.Context,
     code: str,
-    format_: Annotated[str, typer.Option("--format", help="pdf, csv or json")],
+    format_: Annotated[str, typer.Option("--format", help="pdf, csv, json or stix")],
     output: Annotated[
         Path | None, typer.Option(help="File to write (default: ./<code>-timeline.<ext>)")
     ] = None,
@@ -272,7 +272,7 @@ def export(
     digest = hashlib.sha256(content).hexdigest()
     if digest != job["sha256"]:
         fail(f"The downloaded file does not match the recorded SHA-256 {job['sha256']}")
-    target = output or Path(f"{code}-timeline.{format_}")
+    target = output or Path(f"{code}-timeline.{'json' if format_ == 'stix' else format_}")
     target.write_bytes(content)
     left_out = job.get("omitted_above_ceiling") or 0
     if left_out and not st.as_json:

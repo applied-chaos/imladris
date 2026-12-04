@@ -6295,6 +6295,226 @@
                 }
             }
         },
+        "/incidents/{code}/stix-exports": {
+            "get": {
+                "operationId": "stix-exports.index",
+                "summary": "Past and running STIX exports, newest first (a person, Viewer or above)",
+                "tags": [
+                    "StixExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Exports",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/StixExportData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "stix-exports.store",
+                "summary": "Ask for the Incident as a STIX 2.1 bundle (ADR 0021; a person, Viewer or above). Only accepted claims leave, Findings and Verdicts only when Supported; records marked above `ceiling` (the Incident default TLP when omitted), Restricted Evidence and Citations to either are left out and counted. Authors are the organisation unless a Lead sets `name_individuals`. It runs as a job: follow `id` until `status` is `succeeded`, then download it. The finished export is recorded in the audit history with the file's SHA-256. Works on a closed Incident",
+                "tags": [
+                    "StixExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExportStixRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "The export job",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StixExportData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Only a Lead may name individuals",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/stix-exports/{export}": {
+            "get": {
+                "operationId": "stix-exports.show",
+                "summary": "An export job and, once `succeeded`, the SHA-256 and size of its file",
+                "tags": [
+                    "StixExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The export",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StixExportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/stix-exports/{export}/download": {
+            "get": {
+                "operationId": "stix-exports.download",
+                "summary": "The bundle, with its SHA-256 in `X-Export-SHA256`. 409 until the export has succeeded",
+                "tags": [
+                    "StixExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The file",
+                        "content": {
+                            "application/stix+json;version=2.1": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Export-SHA256": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The export has not succeeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/timeline": {
             "get": {
                 "operationId": "timeline.show",
@@ -6521,7 +6741,7 @@
             },
             "post": {
                 "operationId": "timeline.exports.store",
-                "summary": "Ask for an export of the Timeline as csv, json or pdf with the given filters and columns. It runs as a job: follow `id` until `status` is `succeeded`, then download it. Excerpts of Restricted Evidence are never included. The finished export is recorded in the audit history with the file's SHA-256",
+                "summary": "Ask for an export of the Timeline as csv, json, pdf or stix (a STIX 2.1 bundle of the Events and the Observations they link, through the same mapping as the Incident export) with the given filters and columns. It runs as a job: follow `id` until `status` is `succeeded`, then download it. Excerpts of Restricted Evidence are never included. The finished export is recorded in the audit history with the file's SHA-256",
                 "tags": [
                     "TimelineExport"
                 ],
@@ -8345,7 +8565,8 @@
                 "enum": [
                     "csv",
                     "json",
-                    "pdf"
+                    "pdf",
+                    "stix"
                 ],
                 "title": "ExportFormat"
             },
@@ -8370,6 +8591,18 @@
                     "failed"
                 ],
                 "title": "ExportStatus"
+            },
+            "ExportStixRequest": {
+                "type": "object",
+                "properties": {
+                    "ceiling": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "name_individuals": {
+                        "type": "boolean"
+                    }
+                },
+                "title": "ExportStixRequest"
             },
             "ExportTimelineRequest": {
                 "type": "object",
@@ -13055,6 +13288,91 @@
                     "refutes"
                 ],
                 "title": "Stance"
+            },
+            "StixExportData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ExportStatus"
+                    },
+                    "ceiling": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "name_individuals": {
+                        "type": "boolean"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "size_bytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "object_count": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "omitted_above_ceiling": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "citations_withheld": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "exported_by": {
+                        "type": "string"
+                    },
+                    "requested_at": {
+                        "type": "string"
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "ceiling",
+                    "name_individuals",
+                    "sha256",
+                    "size_bytes",
+                    "object_count",
+                    "omitted_above_ceiling",
+                    "citations_withheld",
+                    "error",
+                    "exported_by",
+                    "requested_at",
+                    "finished_at",
+                    "version"
+                ],
+                "title": "StixExportData"
             },
             "StoreEventRequest": {
                 "type": "object",

@@ -972,6 +972,22 @@ export type StaleVerdict = {
 message: string,
 current: App.Data.VerdictData,
 };
+export type StixExportData = {
+id: string,
+status: App.Timeline.ExportStatus,
+ceiling: App.Records.Tlp,
+name_individuals: boolean,
+sha256: string | null,
+size_bytes: number | null,
+object_count: number | null,
+omitted_above_ceiling: number | null,
+citations_withheld: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+};
 export type SupportData = {
 state: App.Findings.Support.SupportState,
 supported: boolean,
@@ -1156,7 +1172,7 @@ export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 've
 namespace Timeline {
 export type CitationFilter = 'all' | 'cites' | 'without';
 export type EventKind = 'authentication' | 'execution' | 'network' | 'file' | 'other' | 'incident_status';
-export type ExportFormat = 'csv' | 'json' | 'pdf';
+export type ExportFormat = 'csv' | 'json' | 'pdf' | 'stix';
 export type ExportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type Precision = 'second' | 'minute' | 'hour' | 'day';
 }
