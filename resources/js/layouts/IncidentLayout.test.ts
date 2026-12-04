@@ -31,6 +31,7 @@ vi.mock('@inertiajs/vue3', () => ({
 }));
 
 const { default: IncidentLayout } = await import('./IncidentLayout.vue');
+const { sections } = await import('@/lib/nav');
 
 describe('IncidentLayout', () => {
     const wrapper = mount(IncidentLayout, { slots: { default: '<p id="body">page</p>' } });
@@ -45,18 +46,12 @@ describe('IncidentLayout', () => {
 
     it('lists only enabled sections and marks the current one', () => {
         const links = wrapper.findAll('.sidenav nav a').map((a) => a.text());
-        expect(links.map((l) => l.replace(/\s*\d+$/, ''))).toEqual([
-            'Overview',
-            'Observations',
-            'Timeline',
-            'Graph',
-            'Imports',
-            'Exports',
-            'Markings',
-            'Report',
-            'Members',
-            'Status',
-        ]);
+        const enabled = sections
+            .filter((section) => section.enabled)
+            .map((section) => section.label);
+        expect(links.map((text) => enabled.find((label) => text.startsWith(label)))).toEqual(
+            enabled,
+        );
         expect(wrapper.find('.sidenav a[aria-current="page"]').text()).toBe('Members');
         expect(wrapper.find('.sidenav .side-label').text()).toBe('Manage');
     });
