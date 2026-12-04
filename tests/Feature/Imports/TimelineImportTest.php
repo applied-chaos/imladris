@@ -12,7 +12,7 @@ use Tests\Support\ObservationScene;
  *
  * @return array<string, mixed>
  */
-function timelineBundle(string $sha, string $source = 'EDR export'): array
+function timelineBundle(string $sha, string $source = 'EDR export', int $offset = -120): array
 {
     $cite = [['evidence' => 'EV-001', 'sha256' => $sha]];
 
@@ -20,7 +20,7 @@ function timelineBundle(string $sha, string $source = 'EDR export'): array
         ['type' => 'finding', 'id' => 'f1', 'statement' => 'Logon preceded the beacon', 'citations' => [['target' => 'e1']]],
         ['type' => 'reference_link', 'id' => 'l1', 'link_type' => 'uses', 'source' => 'e1', 'reference' => 'T1566', 'citations' => $cite],
         ['type' => 'event', 'id' => 'e1', 'description' => 'Logon from 203.0.113.9', 'time' => '2026-12-04T10:00:00Z', 'kind' => 'authentication', 'precision' => 'minute', 'observations' => ['h1'], 'attack_patterns' => ['T1566'], 'citations' => $cite],
-        ['type' => 'clock_skew', 'id' => 's1', 'host' => 'h1', 'offset_seconds' => -120, 'note' => 'NTP drift', 'citations' => $cite],
+        ['type' => 'clock_skew', 'id' => 's1', 'host' => 'h1', 'offset_seconds' => $offset, 'note' => 'NTP drift', 'citations' => $cite],
         Bundles::host('h1', 'fs-01'),
     ], $source);
 }
@@ -61,10 +61,7 @@ it('refuses a different Clock Skew for a Host that has one', function (): void {
     $s = timelineScene();
     $sha = ObservationScene::evidence()->sha256;
     Bundles::push($s->analyst, timelineBundle($sha))->assertCreated();
-    $other = timelineBundle($sha, 'other');
-    $other['records'][3]['offset_seconds'] = 300;
-
-    expect(Bundles::problems(Bundles::push($s->analyst, $other)->assertUnprocessable()))->toContain('record s1')->toContain('already has a Clock Skew');
+    expect(Bundles::problems(Bundles::push($s->analyst, timelineBundle($sha, 'other', 300))->assertUnprocessable()))->toContain('record s1')->toContain('already has a Clock Skew');
 });
 
 it('refuses an Event whose end is before its start, naming the record', function (): void {
