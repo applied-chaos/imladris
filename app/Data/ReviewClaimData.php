@@ -19,6 +19,7 @@ final class ReviewClaimData extends Data
     /**
      * @param  SupportState|null  $support  null for Observations: Evidence is not needed to accept them
      * @param  int  $counted_links  supporting Citations that count toward support
+     * @param  string|null  $import_code  the Import that created the claim, if any
      */
     public function __construct(
         public string $code,
@@ -32,5 +33,6 @@ final class ReviewClaimData extends Data
         public ?int $confidence,
         public ?Confidence $confidence_label,
         public string $proposed_at,
+        public ?string $import_code = null,
     ) {}
 }

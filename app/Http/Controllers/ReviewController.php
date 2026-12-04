@@ -24,17 +24,18 @@ final class ReviewController extends Controller
     public function __construct(private readonly Reviews $reviews, private readonly ReviewPresenter $presenter) {}
 
     /**
-     * Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind` or by one `agent`. Counts ignore the filters.
+     * Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). Counts ignore the filters.
      */
     #[Response(200, 'The queue with counts per kind and Agent', type: 'ReviewQueueData')]
     public function index(Request $request, string $code): ReviewQueueData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate(['kind' => ['sometimes', Rule::enum(ReviewKind::class)], 'agent' => ['sometimes', 'string']]);
+        $request->validate(['kind' => ['sometimes', Rule::enum(ReviewKind::class)], 'agent' => ['sometimes', 'string'], 'import' => ['sometimes', 'string', 'regex:/^IM-\d+$/']]);
         $agent = $request->query('agent');
+        $import = $request->query('import');
 
-        return $this->presenter->queue($access->incident, $principal, $request->enum('kind', ReviewKind::class), is_string($agent) ? $agent : null);
+        return $this->presenter->queue($access->incident, $principal, $request->enum('kind', ReviewKind::class), is_string($agent) ? $agent : null, is_string($import) ? $import : null);
     }
 
     /**

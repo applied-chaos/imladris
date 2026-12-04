@@ -9,6 +9,7 @@ use App\Data\SearchResultsData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
 use App\Findings\Finding;
+use App\Imports\Import;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Observation;
@@ -54,6 +55,10 @@ final class IncidentSearch
         }
         foreach ($this->evidence($incident, $viewer, $needle, $like) as [$code, $title]) {
             $add(HitKind::Evidence, $code, $title, "evidence/{$code}");
+        }
+
+        foreach ($this->matching(Import::query(), $incident, ['code', 'source'], $like)->get() as $i) {
+            $add(HitKind::Import, $i->code, $i->source, "imports/{$i->code}");
         }
 
         return new SearchResultsData($hits);

@@ -108,3 +108,10 @@ def test_reject_needs_a_reason_and_reports_the_server_refusal() -> None:
     code, out = server.run("review", "accept", "INC-0001", "FD-001")
     assert code != 0
     assert "not Supported" in out
+
+
+def test_list_filters_by_import() -> None:
+    server = Server((200, {"items": [CLAIM], "counts": COUNTS, "agents": []}))
+    code, out = server.run("review", "list", "INC-0001", "--import", "IM-001")
+    assert code == 0, out
+    assert dict(server.requests[0].url.params) == {"import": "IM-001"}

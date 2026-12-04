@@ -12,6 +12,7 @@ use App\Data\ReviewCitationData;
 use App\Data\ReviewClaimData;
 use App\Data\ReviewCountsData;
 use App\Data\ReviewDetailData;
+use App\Data\ReviewImportCountData;
 use App\Data\ReviewQueueData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
@@ -20,6 +21,7 @@ use App\Findings\Support\NodeKind;
 use App\Findings\Support\Supporter;
 use App\Findings\Support\SupportGraph;
 use App\Findings\Support\SupportGraphLoader;
+use App\Imports\ImportLedger;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
@@ -30,13 +32,14 @@ use App\Records\ReviewState;
 /** The review queue as the API shows it. Restricted Evidence the reader is not named on shows its code only. */
 final class ReviewPresenter
 {
-    public function __construct(private readonly Reviews $reviews, private readonly SupportGraphLoader $loader, private readonly Supporter $supporter) {}
+    public function __construct(private readonly Reviews $reviews, private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly ImportLedger $imports) {}
 
-    public function queue(Incident $incident, Principal $viewer, ?ReviewKind $kind, ?string $agent): ReviewQueueData
+    public function queue(Incident $incident, Principal $viewer, ?ReviewKind $kind, ?string $agent, ?string $import = null): ReviewQueueData
     {
+        $imports = $this->imports->codesByRecord($incident);
         $proposed = array_values(array_filter($this->reviews->claims($incident), static fn (Claim $c): bool => $c->state === ReviewState::Proposed));
         $graph = $this->graph($incident, $viewer);
-        $shown = array_values(array_filter($proposed, static fn (Claim $c): bool => ($kind === null || $c->kind === $kind) && ($agent === null || $c->author->username === $agent)));
+        $shown = array_values(array_filter($proposed, static fn (Claim $c): bool => ($kind === null || $c->kind === $kind) && ($agent === null || $c->author->username === $agent) && ($import === null || ($imports[$c->record->id] ?? null) === $import)));
         usort($shown, static fn (Claim $a, Claim $b): int => [$b->proposedAt()->getTimestamp(), $b->code] <=> [$a->proposedAt()->getTimestamp(), $a->code]);
 
         $perKind = static fn (ReviewKind $k): int => count(array_filter($proposed, static fn (Claim $c): bool => $c->kind === $k));
@@ -45,11 +48,19 @@ final class ReviewPresenter
             $perAgent[$claim->author->username] = ($perAgent[$claim->author->username] ?? 0) + 1;
         }
         ksort($perAgent);
+        $perImport = [];
+        foreach ($proposed as $claim) {
+            if (isset($imports[$claim->record->id])) {
+                $perImport[$imports[$claim->record->id]] = ($perImport[$imports[$claim->record->id]] ?? 0) + 1;
+            }
+        }
+        ksort($perImport);
 
         return new ReviewQueueData(
-            array_map(fn (Claim $c): ReviewClaimData => $this->summary($c, $graph), $shown),
+            array_map(fn (Claim $c): ReviewClaimData => $this->summary($c, $graph, $imports), $shown),
             new ReviewCountsData(count($proposed), $perKind(ReviewKind::Finding), $perKind(ReviewKind::Relationship), $perKind(ReviewKind::Verdict), $perKind(ReviewKind::ReferenceLink), $perKind(ReviewKind::Observation), $perKind(ReviewKind::Event), $perKind(ReviewKind::ClockSkew)),
             array_map(static fn (string $name, int $count): ReviewAgentCountData => new ReviewAgentCountData($name, $count), array_keys($perAgent), array_values($perAgent)),
+            array_map(static fn (string $code, int $count): ReviewImportCountData => new ReviewImportCountData($code, $count), array_keys($perImport), array_values($perImport)),
         );
     }
 
@@ -60,8 +71,9 @@ final class ReviewPresenter
     public function summaries(Incident $incident, Principal $viewer, array $claims): array
     {
         $graph = $this->graph($incident, $viewer);
+        $imports = $this->imports->codesByRecord($incident);
 
-        return array_map(fn (Claim $c): ReviewClaimData => $this->summary($c, $graph), $claims);
+        return array_map(fn (Claim $c): ReviewClaimData => $this->summary($c, $graph, $imports), $claims);
     }
 
     public function detail(Incident $incident, Principal $viewer, Claim $claim): ReviewDetailData
@@ -79,7 +91,7 @@ final class ReviewPresenter
         usort($reliant, static fn (ReliantFindingData $a, ReliantFindingData $b): int => strcmp($a->code, $b->code));
 
         return ReviewDetailData::fromSummary(
-            $this->summary($claim, $graph),
+            $this->summary($claim, $graph, $this->imports->codesByRecord($incident)),
             $issuer,
             $latest?->author->username,
             $latest?->created_at?->toIso8601String(),
@@ -97,7 +109,8 @@ final class ReviewPresenter
         return $this->loader->load($incident, EvidenceAccess::hiddenFrom($viewer, array_values(array_filter($ids, is_string(...)))));
     }
 
-    private function summary(Claim $claim, SupportGraph $graph): ReviewClaimData
+    /** @param array<string, string> $imports Import code by record id */
+    private function summary(Claim $claim, SupportGraph $graph, array $imports): ReviewClaimData
     {
         $support = $claim->kind->needsSupport() ? $this->supporter->evaluate($graph, $claim->node()) : null;
         $label = $graph->labels[$claim->node()->key()] ?? ($claim->record instanceof Observation ? $claim->record->name : $claim->code);
@@ -114,6 +127,7 @@ final class ReviewPresenter
             $claim->confidence,
             Confidence::label($claim->confidence),
             $claim->proposedAt()->toIso8601String(),
+            $imports[$claim->record->id] ?? null,
         );
     }
 

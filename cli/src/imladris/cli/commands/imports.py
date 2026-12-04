@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -14,6 +15,7 @@ app = typer.Typer(
 )
 
 _NDJSON = {".ndjson", ".jsonl"}
+POLL_SECONDS = 1.0
 
 
 def _counts(batch: dict[str, Any]) -> str:
@@ -24,14 +26,19 @@ def _render_batch(batch: dict[str, Any]) -> str:
     author = batch["author"]
     if batch["author_issuer"]:
         author += f" (token issued by {batch['author_issuer']})"
+    status = batch.get("status", "succeeded")
     lines = [
-        f"{batch['code']}  {batch['source']}  bundle v{batch['bundle_version']}",
+        f"{batch['code']}  {batch['source'] or '-'}  bundle v{batch['bundle_version'] or '-'}",
         f"Author: {author}  Received: {utc(batch['received_at'])}",
         f"sha256: {batch['sha256']}",
         f"{batch['records']} records ({batch['created']} created, {batch['matched']} matched): "
         f"{_counts(batch)}",
         f"Review State: {batch['review_state']}",
     ]
+    if status != "succeeded":
+        lines.insert(1, f"Status: {status}")
+    for problem in batch.get("problems", []):
+        lines.append(f"problem: {problem}")
     for w in batch["validation_warnings"]:
         lines.append(f"warning: {w['count']} {w['type']} records: {w['message']}")
     if batch["rolled_back_at"]:
@@ -40,8 +47,31 @@ def _render_batch(batch: dict[str, Any]) -> str:
 
 
 def _render_result(result: dict[str, Any]) -> str:
-    head = "Already imported; nothing changed." if result["already_imported"] else "Imported."
-    return f"{head}\n{_render_batch(result['batch'])}"
+    batch = result["batch"]
+    if result["already_imported"]:
+        head = "Already imported; nothing changed."
+    elif batch.get("status") in ("queued", "running"):
+        head = f"Queued as {batch['code']}; check it with `imports show`."
+    else:
+        head = "Imported."
+    return f"{head}\n{_render_batch(batch)}"
+
+
+def _await(st: Any, incident: str, batch: dict[str, Any], timeout: int) -> dict[str, Any]:
+    """Large bundles are validated by a worker: poll the Import until it succeeds or is refused."""
+    deadline = time.monotonic() + timeout
+    while batch.get("status") in ("queued", "running"):
+        if time.monotonic() >= deadline:
+            fail(
+                f"{batch['code']} is still {batch['status']}; "
+                f"see `imports show {incident} {batch['code']}`"
+            )
+        time.sleep(POLL_SECONDS)
+        batch = st.api.get(f"/incidents/{incident}/imports/{batch['code']}")
+    if batch.get("status") == "failed":
+        problems = "\n".join(f"  {p}" for p in batch["problems"])
+        fail(f"{batch['code']} was refused and changed nothing:\n{problems}")
+    return batch
 
 
 @app.command()
@@ -49,11 +79,16 @@ def push(
     ctx: typer.Context,
     code: str,
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="An Import Bundle")],
+    wait: Annotated[bool, typer.Option(help="Wait for a queued bundle to be validated")] = True,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait")] = 600,
 ) -> None:
-    """Send an Import Bundle (JSON, or NDJSON for .ndjson/.jsonl) as one Import."""
+    """Send an Import Bundle (JSON, or NDJSON for .ndjson/.jsonl) as one Import. Large bundles are
+    queued and validated by a worker; this waits for the outcome unless --no-wait."""
     st = state(ctx)
     kind = "application/x-ndjson" if file.suffix.lower() in _NDJSON else "application/json"
     result = st.api.send_bytes(f"/incidents/{code}/imports", file.read_bytes(), kind)
+    if wait:
+        result = {**result, "batch": _await(st, code, result["batch"], timeout)}
     emit(st, result, _render_result)
 
 
@@ -66,10 +101,16 @@ def list_(ctx: typer.Context, code: str) -> None:
         rows = [
             (
                 i["code"],
-                i["source"],
+                i["source"] or "-",
                 i["author"],
                 i["records"],
-                i["review_state"] if not i["rolled_back_at"] else "rolled back",
+                "rolled back"
+                if i["rolled_back_at"]
+                else (
+                    i["review_state"]
+                    if i.get("status", "succeeded") == "succeeded"
+                    else i["status"]
+                ),
                 utc(i["received_at"]),
             )
             for i in items
@@ -81,7 +122,7 @@ def list_(ctx: typer.Context, code: str) -> None:
 
 @app.command()
 def show(ctx: typer.Context, code: str, import_code: str) -> None:
-    """Show one Import: Author, source, bundle hash, counts and warnings."""
+    """Show one Import: status, Author, source, bundle hash, counts and warnings."""
     st = state(ctx)
     emit(st, st.api.get(f"/incidents/{code}/imports/{import_code}"), _render_batch)
 

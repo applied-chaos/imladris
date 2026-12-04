@@ -67,6 +67,18 @@ final class Api
     }
 
     /**
+     * Posts a raw body (an Import Bundle as JSON or NDJSON text).
+     *
+     * @return TestResponse<Response>
+     */
+    public function postRaw(string $uri, string $body, string $contentType = 'application/json'): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => call('POST', $uri, [], [], [], [
+            'HTTP_AUTHORIZATION' => $h['Authorization'], 'HTTP_ACCEPT' => 'application/json', 'CONTENT_TYPE' => $contentType,
+        ], $body));
+    }
+
+    /**
      * Multipart form post; files in `$data` are sent as uploads.
      *
      * @param  array<string, mixed>  $data

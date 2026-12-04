@@ -15,6 +15,7 @@ final class ReviewQueueData extends Data
     /**
      * @param  list<ReviewClaimData>  $items
      * @param  list<ReviewAgentCountData>  $agents  by name
+     * @param  list<ReviewImportCountData>  $imports  by Import code
      */
     public function __construct(
         #[DataCollectionOf(ReviewClaimData::class)]
@@ -22,5 +23,7 @@ final class ReviewQueueData extends Data
         public ReviewCountsData $counts,
         #[DataCollectionOf(ReviewAgentCountData::class)]
         public array $agents,
+        #[DataCollectionOf(ReviewImportCountData::class)]
+        public array $imports = [],
     ) {}
 }

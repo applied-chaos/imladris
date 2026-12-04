@@ -35,6 +35,7 @@ final class ReviewDetailData extends Data
         public ?int $confidence,
         public ?Confidence $confidence_label,
         public string $proposed_at,
+        public ?string $import_code,
         public ?string $author_issuer,
         public ?string $reviewed_by,
         public ?string $reviewed_at,
@@ -52,6 +53,6 @@ final class ReviewDetailData extends Data
      */
     public static function fromSummary(ReviewClaimData $c, ?string $issuer, ?string $reviewedBy, ?string $reviewedAt, string $reason, array $citations, ?SupportData $support, array $reliant): self
     {
-        return new self($c->code, $c->kind, $c->claim, $c->author, $c->author_kind, $c->review_state, $c->support, $c->counted_links, $c->confidence, $c->confidence_label, $c->proposed_at, $issuer, $reviewedBy, $reviewedAt, $reason, $citations, $support, $reliant);
+        return new self($c->code, $c->kind, $c->claim, $c->author, $c->author_kind, $c->review_state, $c->support, $c->counted_links, $c->confidence, $c->confidence_label, $c->proposed_at, $c->import_code, $issuer, $reviewedBy, $reviewedAt, $reason, $citations, $support, $reliant);
     }
 }

@@ -15,4 +15,5 @@ enum HitKind: string
     case Event = 'event';
     case Verdict = 'verdict';
     case Evidence = 'evidence';
+    case Import = 'import';
 }

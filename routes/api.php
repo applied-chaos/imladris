@@ -12,6 +12,7 @@ use App\Http\Controllers\EvidenceUploadController;
 use App\Http\Controllers\FindingCitationController;
 use App\Http\Controllers\FindingController;
 use App\Http\Controllers\GraphController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IncidentStatusController;
 use App\Http\Controllers\MemberController;
@@ -46,6 +47,7 @@ Route::middleware('principal')->group(function (): void {
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('api.settings.update');
 
+    Route::get('/import-bundle/schema', [ImportController::class, 'schema'])->name('api.imports.schema');
     Route::get('/evidence/upload-policy', UploadPolicyController::class)->name('api.evidence.upload-policy');
 
     Route::get('/incidents', [IncidentController::class, 'index'])->name('api.incidents.index');
@@ -137,6 +139,17 @@ Route::middleware('principal')->group(function (): void {
             Route::delete('/{finding}', [FindingController::class, 'destroy'])->name('api.findings.destroy');
             Route::post('/{finding}/citations', [FindingCitationController::class, 'store'])->name('api.findings.citations.store');
             Route::delete('/{finding}/citations/{citation}', [FindingCitationController::class, 'destroy'])->whereUuid('citation')->name('api.findings.citations.destroy');
+        });
+
+        Route::prefix('/imports')->where(['import' => 'IM-\d+'])->group(function (): void {
+            Route::get('/', [ImportController::class, 'index'])->name('api.imports.index');
+            Route::post('/', [ImportController::class, 'store'])->name('api.imports.store');
+            Route::get('/{import}', [ImportController::class, 'show'])->name('api.imports.show');
+            Route::get('/{import}/records', [ImportController::class, 'records'])->name('api.imports.records');
+            Route::get('/{import}/rollback-preview', [ImportController::class, 'preview'])->name('api.imports.rollback-preview');
+            Route::post('/{import}/rollback', [ImportController::class, 'rollback'])->name('api.imports.rollback');
+            Route::post('/{import}/records/{record}/restore', [ImportController::class, 'restore'])->where('record', '[A-Z]{2,3}-\d+')->name('api.imports.restore');
+            Route::post('/{import}/accept', [ImportController::class, 'accept'])->name('api.imports.accept');
         });
 
         Route::prefix('/review')->where(['claim' => '[A-Z]+-\d+'])->group(function (): void {

@@ -7,6 +7,14 @@ export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_
 export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
+export type AcceptImportData = {
+accepted: string[],
+skipped: App.Data.AcceptSkippedData[],
+};
+export type AcceptSkippedData = {
+code: string,
+reason: string,
+};
 export type AgentTokenData = {
 id: string,
 agent: string,
@@ -277,6 +285,77 @@ author: string,
 subject: string,
 action: string,
 changes: App.Data.HistoryChangeData[],
+};
+export type ImportData = {
+code: string,
+status: App.Imports.ImportRunStatus,
+source: string | null,
+bundle_version: string | null,
+sha256: string,
+problems: string[],
+author: string,
+author_kind: string,
+author_issuer: string | null,
+received_at: string,
+finished_at: string | null,
+review_state: App.Records.ReviewState,
+records: number,
+created: number,
+matched: number,
+warnings: number,
+rolled_back_at: string | null,
+rolled_back_by: string | null,
+counts: App.Data.ImportTypeCountData[],
+validation_warnings: App.Data.ImportWarningData[],
+duplicates: App.Data.ImportDuplicateData[],
+version: number,
+};
+export type ImportDependentData = {
+claim: string,
+kind: string,
+author: string,
+author_kind: string,
+cites: string,
+effect: string,
+};
+export type ImportDuplicateData = {
+code: string,
+of: string,
+value: string,
+};
+export type ImportRecordData = {
+code: string,
+type: App.Imports.RecordType,
+record: string,
+outcome: App.Imports.Outcome,
+warnings: string[],
+review_state: App.Records.ReviewState,
+tombstoned: boolean,
+};
+export type ImportRecordsData = {
+total: number,
+items: App.Data.ImportRecordData[],
+};
+export type ImportResultData = {
+batch: App.Data.ImportData,
+already_imported: boolean,
+};
+export type ImportReviewCountsData = {
+proposed: number,
+accepted: number,
+rejected: number,
+};
+export type ImportTypeCountData = {
+type: App.Imports.RecordType,
+records: number,
+created: number,
+matched: number,
+review: App.Data.ImportReviewCountsData,
+};
+export type ImportWarningData = {
+message: string,
+count: number,
+type: App.Imports.RecordType,
 };
 export type IncidentCounts = {
 members: number,
@@ -581,6 +660,7 @@ counted_links: number,
 confidence: number | null,
 confidence_label: App.Records.Confidence | null,
 proposed_at: string,
+import_code: string | null,
 };
 export type ReviewCountsData = {
 all: number,
@@ -604,6 +684,7 @@ counted_links: number,
 confidence: number | null,
 confidence_label: App.Records.Confidence | null,
 proposed_at: string,
+import_code: string | null,
 author_issuer: string | null,
 reviewed_by: string | null,
 reviewed_at: string | null,
@@ -612,10 +693,21 @@ citations: App.Data.ReviewCitationData[],
 support_detail: App.Data.SupportData | null,
 relied_on_by: App.Data.ReliantFindingData[],
 };
+export type ReviewImportCountData = {
+import_code: string,
+count: number,
+};
 export type ReviewQueueData = {
 items: App.Data.ReviewClaimData[],
 counts: App.Data.ReviewCountsData,
 agents: App.Data.ReviewAgentCountData[],
+imports: App.Data.ReviewImportCountData[],
+};
+export type RollbackPreviewData = {
+code: string,
+counts: Record<string, number>,
+total: number,
+dependents: App.Data.ImportDependentData[],
 };
 export type SavedFilterData = {
 id: string,
@@ -829,6 +921,11 @@ export type ReviewFilter = 'accepted' | 'include_proposed';
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
+namespace Imports {
+export type ImportRunStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type Outcome = 'created' | 'matched';
+export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link';
+}
 namespace Incidents {
 export type IncidentStatus = 'open' | 'contained' | 'eradicated' | 'recovered' | 'closed';
 export type Role = 'viewer' | 'analyst' | 'lead';
@@ -864,7 +961,7 @@ namespace Review {
 export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
 }
 namespace Search {
-export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence';
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import';
 }
 namespace Timeline {
 export type CitationFilter = 'all' | 'cites' | 'without';
