@@ -60,7 +60,7 @@ it('lets every role read but only a Lead change an Incident and its membership',
 ]);
 
 it('lets only humans open Incidents', function (): void {
-    $agent = Api::as(person('bot', ['kind' => PrincipalKind::Agent]));
+    $agent = issueAgent(roleScene())['api'];
 
     $agent->post('/api/incidents', ['title' => 'Mine'])->assertForbidden();
 });

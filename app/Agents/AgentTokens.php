@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passport\Passport;
+use Laravel\Passport\PersonalAccessTokenResult;
 
 final class AgentTokens
 {
@@ -27,22 +28,18 @@ final class AgentTokens
         return DB::transaction(function () use ($incident, $issuer, $agent, $expiresAt): array {
             $principal = $this->agentNamed($agent);
             $result = $this->mint($principal, $expiresAt);
-            $passportId = $result->accessTokenId;
-            assert(is_string($passportId));
 
             $token = AgentToken::query()->create([
                 'incident_id' => $incident->id,
                 'principal_id' => $principal->id,
                 'issued_by' => $issuer->id,
                 'author_id' => $issuer->id,
-                'passport_token_id' => $passportId,
+                'passport_token_id' => $result->accessTokenId,
                 'expires_at' => $expiresAt,
                 'use_count' => 0,
             ]);
-            $accessToken = $result->accessToken;
-            assert(is_string($accessToken));
 
-            return [$token, $accessToken];
+            return [$token, $result->accessToken];
         });
     }
 
@@ -83,7 +80,8 @@ final class AgentTokens
         return $principal;
     }
 
-    private function mint(Principal $principal, CarbonImmutable $expiresAt): \Laravel\Passport\PersonalAccessTokenResult
+    /** @return PersonalAccessTokenResult<string> */
+    private function mint(Principal $principal, CarbonImmutable $expiresAt): PersonalAccessTokenResult
     {
         // Passport reads the lifetime from a static when it builds the grant; restore it for Octane workers.
         $previous = Passport::$personalAccessTokensExpireIn;

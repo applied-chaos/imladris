@@ -60,7 +60,7 @@ def revoke(
     token_id: str,
     version: Annotated[int, typer.Option(help="The token's version from `agents list`")],
 ) -> None:
-    """Revoke an Agent token (Analyst or Lead). A stale --version is refused with the current token."""
+    """Revoke an Agent token (Analyst or Lead). A stale --version is refused."""
     st = state(ctx)
     st.api.delete(f"/incidents/{code}/agent-tokens/{token_id}", params={"version": version})
     if not st.as_json:

@@ -10,7 +10,7 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 #[TypeScript]
-class AgentTokenData extends Data
+final class AgentTokenData extends Data
 {
     public function __construct(
         public string $id,

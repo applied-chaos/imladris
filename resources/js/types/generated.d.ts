@@ -16,7 +16,6 @@ status: App.Agents.AgentTokenStatus,
 version: number,
 };
 export type AgentTokenIssued = {
-token: string,
 id: string,
 agent: string,
 issued_by: string,
@@ -27,6 +26,7 @@ last_used_at: string | null,
 use_count: number,
 status: App.Agents.AgentTokenStatus,
 version: number,
+token: string,
 };
 export type AuditEntryData = {
 sequence: number,

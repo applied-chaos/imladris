@@ -89,6 +89,7 @@ it('keeps Viewers, Agents and strangers from issuing tokens', function (): void 
 });
 
 it('validates the agent name and expiry', function (array $body): void {
+    /** @var array<string, mixed> $body */
     agentScene()['lead']->post('/api/incidents/INC-0001/agent-tokens', $body)->assertUnprocessable();
 })->with([
     'no expiry' => [['agent' => 'agent:x']],
@@ -133,10 +134,10 @@ it('lists tokens, records usage and revokes them with a version', function (): v
 it('stops an expired token', function (): void {
     $scene = agentScene();
     ['api' => $agent, 'id' => $id] = issueAgent($scene['lead']);
-    $this->travel(3)->days();
+    Date::setTestNow(Date::now()->addDays(3));
 
     $agent->get('/api/incidents/INC-0001')->assertUnauthorized();
-    $this->travelBack();
+    Date::setTestNow();
     expect(AgentToken::query()->findOrFail($id)->isActive())->toBeTrue();
 });
 
