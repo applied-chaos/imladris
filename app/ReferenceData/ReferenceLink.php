@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $description
  * @property ReviewState $review_state
  * @property-read ReferenceItem $reference
+ * @property-read Observation $observation
  * @property-read Principal $author
  */
 final class ReferenceLink extends Record

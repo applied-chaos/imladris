@@ -76,13 +76,15 @@ final class ReferenceLinkController extends Controller
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
         $request->validate(['source' => ['sometimes', 'string', 'regex:/^[A-Z]{2}-\d+$/'], 'reference' => ['sometimes', 'string', 'max:64']]);
 
-        $source = null;
-        $reference = null;
         try {
             $source = $request->has('source') ? $this->observations->find($access->incident, $request->string('source')->toString(), tombstones: true) : null;
+        } catch (NotFoundHttpException $missing) {
+            throw ValidationException::withMessages(['source' => [$missing->getMessage()]]);
+        }
+        try {
             $reference = $request->has('reference') ? $this->items->find($request->string('reference')->toString()) : null;
         } catch (NotFoundHttpException $missing) {
-            throw ValidationException::withMessages([$request->has('source') && $source === null ? 'source' : 'reference' => [$missing->getMessage()]]);
+            throw ValidationException::withMessages(['reference' => [$missing->getMessage()]]);
         }
 
         $items = ReferenceLink::query()->where('incident_id', $access->incident->id)

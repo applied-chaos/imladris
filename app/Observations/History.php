@@ -92,7 +92,7 @@ final class History
     {
         $ids = [];
         foreach (DB::table('audit_log')->where('incident_id', $observation->incident_id)->where('entity_type', $table)
-            ->where(static fn (Builder $q) => $q->whereRaw("after->>'{$column}' = ?", [$observation->id])->orWhereRaw("before->>'{$column}' = ?", [$observation->id]))
+            ->where(static fn (Builder $q) => $q->whereRaw('after->>? = ?', [$column, $observation->id])->orWhereRaw('before->>? = ?', [$column, $observation->id]))
             ->distinct()->pluck('entity_id') as $id) {
             $ids[] = is_string($id) ? $id : '';
         }
