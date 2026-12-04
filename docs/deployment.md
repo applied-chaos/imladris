@@ -16,7 +16,7 @@ The same `cli` image runs every other process by overriding the command:
 | Scheduler | `php artisan schedule:work` | Run exactly one |
 | Reverb | `php artisan reverb:start --host=0.0.0.0 --port=8080` | WebSocket server for live updates; expose it on `REVERB_PORT` and terminate TLS in front of it |
 
-`compose.yaml` is a complete local stack (PostgreSQL 17, Valkey 8, SeaweedFS as S3, migrate, web, horizon, scheduler, reverb) for development, with pinned images and throwaway credentials. Do not use it as a production template without replacing every secret.
+`compose.yaml` is a complete local stack (PostgreSQL 17, Valkey 8, SeaweedFS as S3, migrate, web, horizon, scheduler, reverb) for development, with pinned images and throwaway credentials. Do not use it as a production template; `deploy/compose.yaml` with `deploy/.env.example` is the deployment example from the published images (walked through in the README).
 
 ## Health
 

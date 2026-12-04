@@ -1,6 +1,6 @@
 import unittest
 
-from release_version import Invalid, check, key
+from release_version import Invalid, check, key, pep440
 
 
 class ReleaseVersionTest(unittest.TestCase):
@@ -35,6 +35,10 @@ class ReleaseVersionTest(unittest.TestCase):
 
     def test_its_own_tag_is_ignored(self) -> None:
         self.assertFalse(check("1.2.0", {"main"}, ["1.2.0", "1.2.0-rc.1"]))
+
+    def test_python_package_version(self) -> None:
+        self.assertEqual(pep440("1.2.0"), "1.2.0")
+        self.assertEqual(pep440("1.2.0-rc.3"), "1.2.0rc3")
 
     def test_precedence(self) -> None:
         ordered = ["0.1.0-rc.1", "0.1.0-rc.2", "0.1.0-rc.10", "0.1.0", "0.2.0-rc.1", "0.10.0"]

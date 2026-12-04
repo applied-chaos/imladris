@@ -33,6 +33,13 @@ def key(version: str) -> tuple[tuple[int, int, int], int, tuple[tuple[int, int |
     return core, 0 if pre else 1, ids
 
 
+def pep440(version: str) -> str:
+    """The Python package version for a release: X.Y.Z-rc.N becomes X.Y.ZrcN."""
+    (major, minor, patch), pre = parse(version)
+    suffix = f"rc{pre[1]}" if pre else ""
+    return f"{major}.{minor}.{patch}{suffix}"
+
+
 def check(version: str, branches: set[str], existing: list[str]) -> bool:
     """Return whether the version is a pre-release; raise Invalid when a rule is broken."""
     _, pre = parse(version)
@@ -78,6 +85,7 @@ def main() -> int:
         print(f"::error::{error}")
         return 1
     print(f"version={version}")
+    print(f"python_version={pep440(version)}")
     print(f"prerelease={'true' if prerelease else 'false'}")
     return 0
 

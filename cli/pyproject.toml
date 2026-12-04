@@ -1,6 +1,6 @@
 [project]
 name = "imladris"
-version = "0.1.0rc2"
+version = "0.2.0rc2"
 description = "imladris command line client: talks to the JSON API, runs parsers and the Enrichment Agent"
 requires-python = ">=3.13"
 dependencies = [
