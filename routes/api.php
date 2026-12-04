@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\EvidenceUploadController;
@@ -46,5 +47,9 @@ Route::middleware('principal')->group(function (): void {
             Route::get('/{evidence}/preview', [EvidenceController::class, 'preview'])->name('api.evidence.preview');
             Route::post('/{evidence}/verify', [EvidenceController::class, 'verify'])->name('api.evidence.verify');
         });
+
+        Route::get('/agent-tokens', [AgentTokenController::class, 'index'])->name('api.agent-tokens.index');
+        Route::post('/agent-tokens', [AgentTokenController::class, 'store'])->name('api.agent-tokens.store');
+        Route::delete('/agent-tokens/{id}', [AgentTokenController::class, 'destroy'])->name('api.agent-tokens.destroy');
     });
 });

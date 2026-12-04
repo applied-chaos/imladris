@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Records;
 
+use App\Incidents\AuditEntryRecorded;
+use App\Incidents\Incident;
 use App\Models\Principal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -38,6 +40,12 @@ abstract class Record extends Model
 
     /** The Incident this record belongs to, or null for system-wide records. */
     abstract protected function auditIncidentId(): ?string;
+
+    /** The record's public code (INC-0001), or null for records that have none. */
+    protected function auditCode(): ?string
+    {
+        return null;
+    }
 
     protected static function booted(): void
     {
@@ -112,15 +120,22 @@ abstract class Record extends Model
             throw new LogicException(static::class.' was saved without an Author.');
         }
 
-        DB::table('audit_log')->insert([
+        $incidentId = $this->auditIncidentId();
+        $sequence = DB::table('audit_log')->insertGetId([
             'occurred_at' => Date::now(),
             'author_id' => $this->author_id,
-            'incident_id' => $this->auditIncidentId(),
+            'incident_id' => $incidentId,
             'entity_type' => $this->getTable(),
             'entity_id' => $this->getKey(),
             'action' => $action,
             'before' => $before === null ? null : json_encode($before, JSON_THROW_ON_ERROR),
             'after' => $after === null ? null : json_encode($after, JSON_THROW_ON_ERROR),
-        ]);
+        ], 'sequence');
+
+        if ($incidentId !== null) {
+            $incidentCode = $this instanceof Incident ? $this->code : Incident::query()->whereKey($incidentId)->value('code');
+            assert(is_string($incidentCode));
+            AuditEntryRecorded::dispatch($incidentCode, $this->getTable(), $this->auditCode(), $action, $sequence);
+        }
     }
 }

@@ -10,10 +10,147 @@
         }
     ],
     "paths": {
+        "/incidents/{code}/agent-tokens": {
+            "get": {
+                "operationId": "agent-tokens.index",
+                "summary": "An Incident's Agent tokens, newest first, including revoked and expired ones (Analyst or Lead)",
+                "tags": [
+                    "AgentToken"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The tokens",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AgentTokenData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "agent-tokens.store",
+                "summary": "Issue a token that lets an Agent act in this Incident until `expires_at` (at most 90 days). The token is shown once",
+                "tags": [
+                    "AgentToken"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/IssueAgentTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The token record and the plain token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentTokenIssued"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/agent-tokens/{id}": {
+            "delete": {
+                "operationId": "agent-tokens.destroy",
+                "summary": "Revoke a token (Analyst or Lead). Send `?version=` of the token; revoking a revoked token succeeds",
+                "tags": [
+                    "AgentToken"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleAgentToken"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/audit": {
             "get": {
                 "operationId": "incidents.audit",
-                "summary": "An Incident's audit log, newest first",
+                "summary": "An Incident's audit log, newest first; with `after`, the entries past that sequence, oldest first (for clients catching up after a reconnect)",
                 "tags": [
                     "Audit"
                 ],
@@ -34,11 +171,19 @@
                             "minimum": 1,
                             "maximum": 1000
                         }
+                    },
+                    {
+                        "name": "after",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
                     }
                 ],
                 "responses": {
                     "200": {
-                        "description": "Audit entries in descending sequence",
+                        "description": "Audit entries in descending sequence, or ascending when `after` is given",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1166,6 +1311,127 @@
                 ],
                 "title": "AddMemberRequest"
             },
+            "AgentTokenData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "agent": {
+                        "type": "string"
+                    },
+                    "issued_by": {
+                        "type": "string"
+                    },
+                    "issued_at": {
+                        "type": "string"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "revoked_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "use_count": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/AgentTokenStatus"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "agent",
+                    "issued_by",
+                    "issued_at",
+                    "expires_at",
+                    "revoked_at",
+                    "last_used_at",
+                    "use_count",
+                    "status",
+                    "version"
+                ],
+                "title": "AgentTokenData"
+            },
+            "AgentTokenIssued": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "agent": {
+                        "type": "string"
+                    },
+                    "issued_by": {
+                        "type": "string"
+                    },
+                    "issued_at": {
+                        "type": "string"
+                    },
+                    "expires_at": {
+                        "type": "string"
+                    },
+                    "revoked_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "use_count": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/AgentTokenStatus"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "token": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "agent",
+                    "issued_by",
+                    "issued_at",
+                    "expires_at",
+                    "revoked_at",
+                    "last_used_at",
+                    "use_count",
+                    "status",
+                    "version",
+                    "token"
+                ],
+                "title": "AgentTokenIssued"
+            },
+            "AgentTokenStatus": {
+                "type": "string",
+                "enum": [
+                    "active",
+                    "revoked",
+                    "expired"
+                ],
+                "title": "AgentTokenStatus"
+            },
             "AuditEntryData": {
                 "type": "object",
                 "properties": {
@@ -1579,6 +1845,25 @@
                 ],
                 "title": "IncidentStatus"
             },
+            "IssueAgentTokenRequest": {
+                "type": "object",
+                "properties": {
+                    "agent": {
+                        "type": "string",
+                        "pattern": "^agent:[a-z0-9][a-z0-9-]*$",
+                        "maxLength": 64
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "format": "date-time"
+                    }
+                },
+                "required": [
+                    "agent",
+                    "expires_at"
+                ],
+                "title": "IssueAgentTokenRequest"
+            },
             "MemberData": {
                 "type": "object",
                 "properties": {
@@ -1794,6 +2079,22 @@
                     "version"
                 ],
                 "title": "SettingsData"
+            },
+            "StaleAgentToken": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/AgentTokenData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleAgentToken"
             },
             "StaleIncident": {
                 "type": "object",
