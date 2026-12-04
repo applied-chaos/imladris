@@ -1326,6 +1326,106 @@
                 }
             }
         },
+        "/incidents/{code}/graph": {
+            "get": {
+                "operationId": "incidents.graph",
+                "summary": "The Relationship neighbourhood of an Observation, `depth` hops out (1 to 3), for the explorer. `expand[]` opens one more hop at those nodes, `type[]` keeps only those Relationship types, `since` and `until` bound the Relationship times, and `review_state=accepted` hides proposed records. Rejected Observations and Relationships are never drawn",
+                "tags": [
+                    "Graph"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "root",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    },
+                    {
+                        "name": "depth",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 3
+                        }
+                    },
+                    {
+                        "name": "expand[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{2}-\\d+$"
+                            }
+                        }
+                    },
+                    {
+                        "name": "type[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "maxLength": 64
+                            }
+                        }
+                    },
+                    {
+                        "name": "since",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "until",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "review_state",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReviewFilter"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Nodes and edges around the root",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GraphData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
         "/healthz": {
             "get": {
                 "operationId": "health",
@@ -3848,6 +3948,51 @@
                 }
             }
         },
+        "/incidents/{code}/search": {
+            "get": {
+                "operationId": "incidents.search",
+                "summary": "Find records in this Incident by code, name or natural key (Observations), Relationship type, Finding statement, Verdict code, or Evidence code, title or hash prefix. Restricted Evidence matches by code only and its title is withheld from members who are not named",
+                "tags": [
+                    "Search"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Hits grouped by kind, at most eight each",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SearchResultsData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/settings": {
             "get": {
                 "operationId": "settings.show",
@@ -5310,6 +5455,216 @@
                 ],
                 "title": "FindingListData"
             },
+            "GraphData": {
+                "type": "object",
+                "properties": {
+                    "root": {
+                        "type": "string"
+                    },
+                    "depth": {
+                        "type": "integer"
+                    },
+                    "nodes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphNodeData"
+                        }
+                    },
+                    "edges": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphEdgeData"
+                        }
+                    },
+                    "total_observations": {
+                        "type": "integer"
+                    },
+                    "next_hop_adds": {
+                        "type": "integer"
+                    },
+                    "available_types": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "root",
+                    "depth",
+                    "nodes",
+                    "edges",
+                    "total_observations",
+                    "next_hop_adds",
+                    "available_types"
+                ],
+                "title": "GraphData"
+            },
+            "GraphEdgeData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "target": {
+                        "type": "string"
+                    },
+                    "start_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stop_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "type",
+                    "source",
+                    "target",
+                    "start_time",
+                    "stop_time",
+                    "confidence",
+                    "confidence_label",
+                    "description",
+                    "created_by",
+                    "author_kind",
+                    "review_state",
+                    "citations"
+                ],
+                "title": "GraphEdgeData"
+            },
+            "GraphNodeData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "depth": {
+                        "type": "integer"
+                    },
+                    "hidden_neighbours": {
+                        "type": "integer"
+                    },
+                    "verdicts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphVerdictData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name",
+                    "author_kind",
+                    "review_state",
+                    "depth",
+                    "hidden_neighbours",
+                    "verdicts"
+                ],
+                "title": "GraphNodeData"
+            },
+            "GraphVerdictData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "verdict": {
+                        "$ref": "#/components/schemas/VerdictValue"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "created_by_agent": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "verdict",
+                    "review_state",
+                    "confidence",
+                    "confidence_label",
+                    "created_by",
+                    "created_by_agent"
+                ],
+                "title": "GraphVerdictData"
+            },
             "HealthChecks": {
                 "type": "object",
                 "properties": {
@@ -5400,6 +5755,17 @@
                     "changes"
                 ],
                 "title": "HistoryEntryData"
+            },
+            "HitKind": {
+                "type": "string",
+                "enum": [
+                    "observation",
+                    "relationship",
+                    "finding",
+                    "verdict",
+                    "evidence"
+                ],
+                "title": "HitKind"
             },
             "ImportStatus": {
                 "type": "string",
@@ -7592,6 +7958,14 @@
                 ],
                 "title": "ReviewDetailData"
             },
+            "ReviewFilter": {
+                "type": "string",
+                "enum": [
+                    "accepted",
+                    "include_proposed"
+                ],
+                "title": "ReviewFilter"
+            },
             "ReviewKind": {
                 "type": "string",
                 "description": "The records a person reviews. A ticket adding a claim record adds its case here, with a prefix.\n",
@@ -7662,6 +8036,48 @@
                     "lead"
                 ],
                 "title": "Role"
+            },
+            "SearchHitData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/HitKind"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "code",
+                    "title",
+                    "path"
+                ],
+                "title": "SearchHitData"
+            },
+            "SearchResultsData": {
+                "type": "object",
+                "properties": {
+                    "hits": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchHitData"
+                        }
+                    }
+                },
+                "required": [
+                    "hits"
+                ],
+                "title": "SearchResultsData"
             },
             "SettingsData": {
                 "type": "object",
