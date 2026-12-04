@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Observations;
+namespace App\Records;
 
 use App\Incidents\Incident;
 use Illuminate\Support\Facades\DB;

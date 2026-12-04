@@ -24,8 +24,8 @@ use LogicException;
  * @property string|null $author_id
  * @property Tlp|null $tlp
  * @property Pap|null $pap
- * @property CarbonImmutable|null $created_at
- * @property CarbonImmutable|null $updated_at
+ * @property CarbonImmutable $created_at
+ * @property CarbonImmutable $updated_at
  * @property CarbonImmutable|null $deleted_at
  */
 abstract class Record extends Model

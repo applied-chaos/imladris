@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Citations;
 
-/** The records that can carry Citations. A citing ticket adds its own case here. */
+/** The records that can carry Citations. */
 enum ClaimType: string
 {
     case Observation = 'observation';

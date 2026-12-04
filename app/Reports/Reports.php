@@ -6,7 +6,7 @@ namespace App\Reports;
 
 use App\Incidents\Incident;
 use App\Models\Principal;
-use App\Observations\Codes;
+use App\Records\Codes;
 use App\Records\StaleRecord;
 use App\Records\Tlp;
 use Illuminate\Support\Facades\Date;

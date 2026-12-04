@@ -43,8 +43,8 @@ final class IncidentData extends Data
             $incident->default_tlp,
             $incident->default_pap,
             $incident->version,
-            (string) $incident->created_at?->toIso8601String(),
-            ($lastActivity ?? $incident->created_at)?->toIso8601String() ?? '',
+            $incident->created_at->toIso8601String(),
+            ($lastActivity ?? $incident->created_at)->toIso8601String(),
             new IncidentCounts($members),
             $retention === null ? null : RetentionData::of($retention),
         );

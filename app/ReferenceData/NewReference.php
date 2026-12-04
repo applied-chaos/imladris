@@ -25,24 +25,23 @@ final readonly class NewReference
      */
     public static function parse(array $input, string $prefix = ''): self
     {
-        $kind = RefKind::from(self::text($input['kind'] ?? null));
+        $kind = RefKind::tryFrom(self::text($input['kind'] ?? null)) ?? throw self::invalid("{$prefix}kind", 'A kind is required');
         $name = trim(self::text($input['name'] ?? null));
         $external = trim(self::text($input['external_id'] ?? null));
         $attributes = ReferenceAttributes::clean(is_array($input['attributes'] ?? null) ? $input['attributes'] : []);
         ReferenceAttributes::assertFit($kind, $attributes, "{$prefix}attributes");
 
-        $id = match ($kind) {
-            RefKind::AttackPattern => preg_match('/^T\d{4}(\.\d{3})?$/', $external) === 1
-                ? $external : throw self::invalid("{$prefix}external_id", 'An Attack Pattern needs an ATT&CK id such as T1110.003'),
-            RefKind::Vulnerability => preg_match('/^CVE-\d{4}-\d{4,}$/', $external = strtoupper($external)) === 1
-                ? $external : throw self::invalid("{$prefix}external_id", 'A Vulnerability needs a CVE id such as CVE-2020-0796'),
-            RefKind::ThreatActor, RefKind::IntrusionSet => $external === ''
-                ? null : throw self::invalid("{$prefix}external_id", "A {$kind->value} has no external id"),
-        };
+        $rule = $kind->externalIdRule();
+        if ($rule === null) {
+            $id = $external === '' ? null : throw self::invalid("{$prefix}external_id", "A {$kind->value} has no external id");
+        } else {
+            $external = $kind === RefKind::Vulnerability ? strtoupper($external) : $external;
+            $id = preg_match($rule['pattern'], $external) === 1 ? $external : throw self::invalid("{$prefix}external_id", $rule['message']);
+        }
 
         return new self(
             $kind,
-            $kind === RefKind::Vulnerability ? $id : $name,
+            $kind === RefKind::Vulnerability && $id !== null ? $id : $name,
             $id,
             self::text($input['description'] ?? null),
             $attributes,

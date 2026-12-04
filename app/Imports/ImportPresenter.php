@@ -87,7 +87,7 @@ final class ImportPresenter
             $import->author->username,
             $import->author->kind->value,
             $import->author->kind === PrincipalKind::Agent ? $issuer : null,
-            (string) $import->created_at?->toIso8601String(),
+            $import->created_at->toIso8601String(),
             $import->finished_at?->toIso8601String(),
             $proposed ? ReviewState::Proposed : ReviewState::Accepted,
             $mine->count(),

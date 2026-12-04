@@ -111,6 +111,12 @@ final class RollbackImport
             if ($gone !== []) {
                 throw new ConflictHttpException('Restore '.implode(', ', $gone).' first');
             }
+            if ($record instanceof ReferenceLink && $record->source_type !== LinkSource::Observation) {
+                $source = $record->source_type === LinkSource::Event ? Event::onlyTrashed()->find($record->source_id) : Finding::onlyTrashed()->find($record->source_id);
+                if ($source !== null) {
+                    throw new ConflictHttpException("Restore {$source->code} first");
+                }
+            }
             $this->revive($record, $by);
             foreach ($handler->children($record) as $child) {
                 if ($child->deleted_at?->equalTo($at) === true) {

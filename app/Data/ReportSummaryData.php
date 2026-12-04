@@ -36,7 +36,7 @@ final class ReportSummaryData extends Data
             count($content->findings),
             count($content->timeline),
             $report->author->username,
-            $report->created_at?->toIso8601ZuluString() ?? '',
+            $report->created_at->toIso8601ZuluString(),
             $report->approver?->username,
             $report->approved_at?->toIso8601ZuluString(),
             $report->version,

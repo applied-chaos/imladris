@@ -17,7 +17,7 @@ use App\Timeline\ClockSkew;
 use App\Timeline\Event;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** The records a person reviews. A ticket adding a claim record adds its case here, with a prefix. */
+/** The records a person reviews, each with its code prefix. */
 #[TypeScript]
 enum ReviewKind: string
 {

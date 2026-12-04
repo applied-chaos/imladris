@@ -79,7 +79,7 @@ final class TimelineExports
         $content = $this->renderer($export->format)->render(new ExportContext(
             $incident->code,
             $incident->title,
-            $export->created_at ?? Date::now()->toImmutable(),
+            $export->created_at,
             $author->username,
             $filter->describe(),
             $filter->toArray(),

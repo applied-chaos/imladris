@@ -79,7 +79,7 @@ final class StixMapper
             }
             $claim = $citer->claim($v, ClaimType::Verdict, ['observation' => $v->observation->code, 'verdict' => $v->verdict->value, 'confidence' => $v->confidence]);
             $run->pushExtension($ref, Extensions::VERDICT, 'verdicts', $claim['body']);
-            $run->touch($ref, $v->updated_at ?? now());
+            $run->touch($ref, $v->updated_at);
             $claimRefs[NodeKind::Verdict->value.':'.$v->id] = $ref;
             $pattern = $v->verdict === VerdictValue::Malicious ? $observables->pattern($v->observation) : null;
             if ($pattern !== null) {
@@ -90,7 +90,7 @@ final class StixMapper
                     'pattern' => $pattern,
                     'pattern_type' => 'stix',
                     'pattern_version' => '2.1',
-                    'valid_from' => Run::time($v->created_at ?? now()),
+                    'valid_from' => Run::time($v->created_at),
                     ...($v->confidence === null ? [] : ['confidence' => $v->confidence]),
                 ]);
                 $run->extend($id, Extensions::CLAIM, $claim['body']);

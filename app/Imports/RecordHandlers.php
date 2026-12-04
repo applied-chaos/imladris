@@ -15,8 +15,8 @@ use App\Imports\Types\VerdictHandler;
 use InvalidArgumentException;
 
 /**
- * Every bundle record type and the order they are applied in: Observations first, Findings last because they cite the rest.
- * A new record type is one handler class added here; the rest of the pipeline reads this list.
+ * Every bundle record type and the order they are applied in: Observations first. A Finding comes before Reference Links
+ * because it can be their source; its own Citations wait for `settleLinks`. A new record type is one handler class added here; the rest of the pipeline reads this list.
  */
 final class RecordHandlers
 {
@@ -32,8 +32,8 @@ final class RecordHandlers
             app(EventHandler::class),
             app(RelationshipHandler::class),
             app(VerdictHandler::class),
-            app(ReferenceLinkHandler::class),
             app(FindingHandler::class),
+            app(ReferenceLinkHandler::class),
         ];
     }
 

@@ -36,7 +36,7 @@ final class CitationData extends Data
             $restricted ? '' : $citation->locator,
             $restricted ? '' : $citation->excerpt,
             $citation->author->username,
-            (string) $citation->created_at?->toIso8601String(),
+            $citation->created_at->toIso8601String(),
             $restricted,
             $citation->version,
         );

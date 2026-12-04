@@ -9,6 +9,7 @@ use App\Citations\ClaimType;
 use App\Citations\NewCitation;
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Records\Codes;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
 use Illuminate\Support\Carbon;

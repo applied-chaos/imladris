@@ -22,7 +22,8 @@ final class RecordColumns
             $table->string('tlp')->nullable();
             $table->string('pap')->nullable();
         }
-        $table->timestamps();
+        $table->timestamp('created_at');
+        $table->timestamp('updated_at');
         $table->softDeletes();
     }
 }

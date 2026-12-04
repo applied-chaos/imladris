@@ -36,7 +36,7 @@ final class ReferenceImportData extends Data
             $import->counts,
             $import->skipped,
             $import->error,
-            (string) $import->created_at?->toIso8601String(),
+            $import->created_at->toIso8601String(),
             $import->finished_at?->toIso8601String(),
         );
     }

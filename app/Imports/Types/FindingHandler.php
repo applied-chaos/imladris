@@ -20,6 +20,7 @@ use App\Imports\RecordType;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\Record;
+use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
 use App\Timeline\Event;
 
@@ -103,9 +104,13 @@ final class FindingHandler extends RecordHandler
     /** @return list<Record> */
     public function children(Record $record): array
     {
+        $links = ReferenceLink::withTrashed()->where('source_type', LinkSource::Finding)->where('source_id', $record->id)->get();
+
         return [
             ...Citation::withTrashed()->on(ClaimType::Finding, $record->id)->get()->all(),
             ...FindingCitation::withTrashed()->where('finding_id', $record->id)->get()->all(),
+            ...$links->all(),
+            ...($links->isEmpty() ? [] : Citation::withTrashed()->where('claim_type', ClaimType::ReferenceLink)->whereIn('claim_id', $links->pluck('id'))->get()->all()),
         ];
     }
 

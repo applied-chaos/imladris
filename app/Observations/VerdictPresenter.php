@@ -37,7 +37,7 @@ final class VerdictPresenter
             $v->review_state,
             $v->author->username,
             $v->author->kind === PrincipalKind::Agent,
-            (string) $v->created_at?->toIso8601String(),
+            $v->created_at->toIso8601String(),
             $citations[$v->id] ?? [],
             $v->version,
             $marks[$v->id]->tlp,

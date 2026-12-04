@@ -23,6 +23,7 @@ use Laravel\Passport\HasApiTokens;
  * @property bool $is_admin
  * @property string|null $oidc_refresh_token
  * @property CarbonImmutable|null $groups_checked_at
+ * @property CarbonImmutable $created_at
  */
 final class Principal extends Authenticatable implements OAuthenticatable
 {

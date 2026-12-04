@@ -43,6 +43,16 @@ enum RefKind: string
         return str_replace('_', '-', $this->value);
     }
 
+    /** @return array{pattern: string, message: string}|null how the external id is checked; null when the kind has none */
+    public function externalIdRule(): ?array
+    {
+        return match ($this) {
+            self::AttackPattern => ['pattern' => ExternalId::ATTACK, 'message' => 'An Attack Pattern needs an ATT&CK id such as T1110.003'],
+            self::Vulnerability => ['pattern' => ExternalId::CVE, 'message' => 'A Vulnerability needs a CVE id such as CVE-2020-0796'],
+            self::ThreatActor, self::IntrusionSet => null,
+        };
+    }
+
     /** @return list<string> the attribute keys that apply to this kind */
     public function attributeKeys(): array
     {

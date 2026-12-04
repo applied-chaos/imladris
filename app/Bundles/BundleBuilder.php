@@ -148,7 +148,7 @@ final class BundleBuilder
         $cites = $this->citationsFor(ClaimType::ReferenceLink, $links);
         foreach ($links as $l) {
             $source = $this->ids[$l->source_id] ?? null;
-            if ($source !== null && ($l->source_type === LinkSource::Event || isset($live[$l->source_id]))) {
+            if ($source !== null && ($l->source_type !== LinkSource::Observation || isset($live[$l->source_id]))) {
                 $records[] = ['type' => 'reference_link', 'id' => $this->ids[$l->id], 'link_type' => $l->type->value, 'source' => $source, 'reference' => $l->reference->code, 'description' => $l->description, 'confidence' => $l->confidence, ...$this->claim($l, $l->review_state, $incident, $cites[$l->id] ?? [])];
             }
         }

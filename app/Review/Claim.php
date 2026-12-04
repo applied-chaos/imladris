@@ -40,6 +40,6 @@ final readonly class Claim
 
     public function proposedAt(): CarbonImmutable
     {
-        return $this->record->created_at ?? CarbonImmutable::now();
+        return $this->record->created_at;
     }
 }

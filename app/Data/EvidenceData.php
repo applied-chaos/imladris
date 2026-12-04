@@ -73,7 +73,7 @@ final class EvidenceData extends Data
             $evidence->collection_method,
             $evidence->collected_at->toIso8601String(),
             $evidence->collector->username,
-            (string) $evidence->created_at?->toIso8601String(),
+            $evidence->created_at->toIso8601String(),
             $evidence->supersedes?->code,
             array_values($evidence->supersededBy->map(static fn (Evidence $newer): string => $newer->code)->sort()->all()),
             $evidence->custody()->count(),
