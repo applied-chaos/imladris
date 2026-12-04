@@ -25,15 +25,15 @@ final class ApplyBundle
     {
         $byId = [];
         foreach ($bundle->records as $record) {
-            $byId[(string) $record['id']] = $record;
+            $byId[$record->id()] = $record;
         }
         $ctx = new ApplyContext($incident, $import, $author, $byId, $this->markings);
         $problems = [];
 
         foreach ($this->handlers->ordered() as $handler) {
-            $mine = array_values(array_filter($bundle->records, static fn (array $r): bool => $r['type'] === $handler->type()->value));
+            $mine = array_values(array_filter($bundle->records, static fn (BundleRecord $r): bool => $r->type() === $handler->type()->value));
             foreach ($handler->order($mine) as $record) {
-                $id = (string) $record['id'];
+                $id = $record->id();
                 $this->attempt($ctx, $id, $problems, function () use ($handler, $record, $ctx, $id): void {
                     $ctx->note($id, $handler->type(), $handler->apply($record, $ctx));
                 });
@@ -41,8 +41,8 @@ final class ApplyBundle
         }
         foreach ($this->handlers->ordered() as $handler) {
             foreach ($bundle->records as $record) {
-                if ($record['type'] === $handler->type()->value && $ctx->resolved((string) $record['id']) !== null) {
-                    $this->attempt($ctx, (string) $record['id'], $problems, fn () => $handler->settleLinks($record, $ctx));
+                if ($record->type() === $handler->type()->value && $ctx->resolved($record->id()) !== null) {
+                    $this->attempt($ctx, $record->id(), $problems, fn () => $handler->settleLinks($record, $ctx));
                 }
             }
         }
@@ -64,7 +64,9 @@ final class ApplyBundle
         try {
             DB::transaction($action);
         } catch (ValidationException $e) {
-            foreach ($e->errors() as $field => $messages) {
+            /** @var array<string, list<string>> $errors */
+            $errors = $e->errors();
+            foreach ($errors as $field => $messages) {
                 foreach ($messages as $message) {
                     $this->fail($ctx, $id, $problems, "{$field}: {$message}");
                 }

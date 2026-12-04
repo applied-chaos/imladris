@@ -6,6 +6,7 @@ namespace App\Imports\Types;
 
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
+use App\Imports\BundleRecord;
 use App\Imports\RecordError;
 use App\Imports\RecordType;
 use App\Records\Record;
@@ -26,7 +27,7 @@ final class DeferredHandler extends RecordHandler
         throw new LogicException("{$this->type->value} records are never created by this build.");
     }
 
-    public function apply(array $record, ApplyContext $ctx): Applied
+    public function apply(BundleRecord $record, ApplyContext $ctx): Applied
     {
         throw new RecordError("{$this->type->value} records cannot be imported by this server yet");
     }

@@ -9,6 +9,7 @@ use App\Citations\ClaimType;
 use App\Findings\Support\NodeKind;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
+use App\Imports\BundleRecord;
 use App\Imports\Outcome;
 use App\Imports\RecordType;
 use App\Observations\Observation;
@@ -42,17 +43,17 @@ final class VerdictHandler extends RecordHandler
         return NodeKind::Verdict;
     }
 
-    public function apply(array $record, ApplyContext $ctx): Applied
+    public function apply(BundleRecord $record, ApplyContext $ctx): Applied
     {
-        $observation = $this->observations->find($ctx->incident, $ctx->ref((string) $record['observation'], RecordType::Observation));
-        $value = VerdictValue::from((string) $record['verdict']);
+        $observation = $this->observations->find($ctx->incident, $ctx->ref($record->string('observation'), RecordType::Observation));
+        $value = VerdictValue::from($record->string('verdict'));
 
         $existing = Verdict::query()->where('incident_id', $ctx->incident->id)->where('observation_id', $observation->id)->where('verdict', $value)->first();
         if ($existing !== null) {
             return new Applied($existing, $existing->code, Outcome::Matched);
         }
 
-        $created = $this->verdicts->record($ctx->incident, $observation, $value, is_int($record['confidence'] ?? null) ? $record['confidence'] : null, $this->citations($record), $ctx->author);
+        $created = $this->verdicts->record($ctx->incident, $observation, $value, $record->optionalInt('confidence'), $this->citations($record), $ctx->author);
         $settled = $ctx->settle($created, $record);
         assert($settled instanceof Verdict);
 
@@ -73,7 +74,7 @@ final class VerdictHandler extends RecordHandler
     /** @return list<Record> */
     public function children(Record $record): array
     {
-        return array_values(Citation::withTrashed()->on(ClaimType::Verdict, $record->getKey())->get()->all());
+        return array_values(Citation::withTrashed()->on(ClaimType::Verdict, $record->id)->get()->all());
     }
 
     public function needs(Record $record): array

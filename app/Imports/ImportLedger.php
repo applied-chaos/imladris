@@ -32,8 +32,9 @@ final class ImportLedger
         $out = [];
         foreach ($this->byType($rows) as $type => $ids) {
             $model = $this->handlers->for(RecordType::from($type))->model();
-            foreach ($model::withTrashed()->whereIn('id', $ids)->pluck('review_state', 'id') as $id => $state) {
-                $out[(string) $id] = $state instanceof ReviewState ? $state : ReviewState::from((string) $state);
+            foreach ($model::withTrashed()->whereIn('id', $ids)->get() as $record) {
+                $state = $record->getAttribute('review_state');
+                $out[$record->id] = $state instanceof ReviewState ? $state : ReviewState::from(is_string($state) ? $state : 'accepted');
             }
         }
 
@@ -51,8 +52,8 @@ final class ImportLedger
         $out = [];
         foreach ($this->byType($rows) as $type => $ids) {
             $model = $this->handlers->for(RecordType::from($type))->model();
-            foreach ($model::onlyTrashed()->whereIn('id', $ids)->pluck('id') as $id) {
-                $out[(string) $id] = true;
+            foreach ($model::onlyTrashed()->whereIn('id', $ids)->get() as $record) {
+                $out[$record->id] = true;
             }
         }
 

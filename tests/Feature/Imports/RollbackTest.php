@@ -12,21 +12,21 @@ const IM1 = '/api/incidents/INC-0001/imports/IM-001';
 /**
  * An Import of a Host, an IP and a Relationship, each cited, plus a Finding; EV-001 is the Evidence.
  *
- * @return array{0: ObservationScene, 1: Illuminate\Testing\TestResponse}
+ * @return array{0: ObservationScene}
  */
 function importedScene(): array
 {
     $s = ObservationScene::make();
     $evidence = ObservationScene::evidence();
     $cite = [['evidence' => 'EV-001', 'sha256' => $evidence->sha256]];
-    $response = $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([
+    Bundles::push($s->analyst, Bundles::make([
         Bundles::host('h1', 'fs-01', ['citations' => $cite]),
         Bundles::ip('ip1', '203.0.113.9'),
         ['type' => 'relationship', 'id' => 'r1', 'relationship_type' => 'assigned-to', 'source' => 'ip1', 'target' => 'h1', 'citations' => $cite],
         ['type' => 'finding', 'id' => 'f1', 'statement' => 'The host held the address', 'citations' => [['target' => 'r1'], ['target' => 'EV-001']]],
-    ]), JSON_THROW_ON_ERROR))->assertCreated();
+    ]))->assertCreated();
 
-    return [$s, $response];
+    return [$s];
 }
 
 it('lists what an Import created with state, outcome and a line per record', function (): void {

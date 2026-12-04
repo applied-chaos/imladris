@@ -8,14 +8,15 @@ use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
+use App\Imports\BundleRecord;
 use App\Imports\Outcome;
 use App\Imports\RecordError;
 use App\Imports\RecordType;
 use App\Observations\Observation;
 use App\Observations\Observations;
 use App\Observations\Relationship;
-use App\Observations\RelationshipType;
 use App\Observations\Relationships;
+use App\Observations\RelationshipType;
 use App\Records\Record;
 use Illuminate\Support\Carbon;
 
@@ -38,16 +39,16 @@ final class RelationshipHandler extends RecordHandler
         return ClaimType::Relationship;
     }
 
-    public function apply(array $record, ApplyContext $ctx): Applied
+    public function apply(BundleRecord $record, ApplyContext $ctx): Applied
     {
-        $type = RelationshipType::tryFrom((string) $record['relationship_type']) ?? throw new RecordError("relationship_type {$record['relationship_type']} is not a known type");
+        $type = RelationshipType::tryFrom($record->string('relationship_type')) ?? throw new RecordError("relationship_type {$record->string('relationship_type')} is not a known type");
         if ($type === RelationshipType::DuplicateOf) {
             throw new RecordError('duplicate-of is recorded by a Merge, not imported');
         }
-        $source = $ctx->ref((string) $record['source'], RecordType::Observation);
-        $target = $ctx->ref((string) $record['target'], RecordType::Observation);
-        $start = is_string($record['start_time'] ?? null) ? $record['start_time'] : null;
-        $stop = is_string($record['stop_time'] ?? null) ? $record['stop_time'] : null;
+        $source = $ctx->ref($record->string('source'), RecordType::Observation);
+        $target = $ctx->ref($record->string('target'), RecordType::Observation);
+        $start = $record->optionalString('start_time');
+        $stop = $record->optionalString('stop_time');
 
         $existing = Relationship::query()->where('incident_id', $ctx->incident->id)->where('type', $type->value)
             ->where('source_id', $this->observations->find($ctx->incident, $source)->id)
@@ -66,8 +67,8 @@ final class RelationshipHandler extends RecordHandler
             $target,
             $start,
             $stop,
-            is_int($record['confidence'] ?? null) ? $record['confidence'] : null,
-            is_string($record['description'] ?? null) ? $record['description'] : '',
+            $record->optionalInt('confidence'),
+            $record->string('description'),
             $this->citations($record),
             $ctx->author,
         );
@@ -81,7 +82,7 @@ final class RelationshipHandler extends RecordHandler
     {
         $out = [];
         foreach (Relationship::withTrashed()->whereIn('id', $ids)->get() as $r) {
-            $names = Observation::withTrashed()->whereIn('id', [$r->source_id, $r->target_id])->pluck('code', 'id');
+            $names = $this->column(Observation::withTrashed()->whereIn('id', [$r->source_id, $r->target_id])->pluck('code', 'id')->all());
             $out[$r->id] = "{$names[$r->source_id]} {$r->type} {$names[$r->target_id]}";
         }
 
@@ -91,7 +92,7 @@ final class RelationshipHandler extends RecordHandler
     /** @return list<Record> */
     public function children(Record $record): array
     {
-        return array_values(Citation::withTrashed()->on(ClaimType::Relationship, $record->getKey())->get()->all());
+        return array_values(Citation::withTrashed()->on(ClaimType::Relationship, $record->id)->get()->all());
     }
 
     public function needs(Record $record): array

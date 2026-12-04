@@ -3,13 +3,17 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Bundles;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
-
-/** @param array<string, mixed> $bundle */
-function pushBundle(ObservationScene $s, array $bundle, bool $agent = false): Illuminate\Testing\TestResponse
+/**
+ * @param  array<string, mixed>  $bundle
+ * @return TestResponse<Response>
+ */
+function pushBundle(ObservationScene $s, array $bundle, bool $agent = false): TestResponse
 {
     return ($agent ? $s->agent : $s->analyst)->postRaw(Bundles::IMPORTS, json_encode($bundle, JSON_THROW_ON_ERROR));
 }
@@ -64,7 +68,7 @@ it('refuses a bundle that fails the schema, naming the record, and stores nothin
     $bundle = Bundles::make([Bundles::host('h1', 'fs-01'), ['type' => 'verdict', 'id' => 'v1', 'observation' => 'h1', 'verdict' => 'evil', 'citations' => []]]);
 
     $response = pushBundle($s, $bundle)->assertUnprocessable()->assertJsonValidationErrors('bundle');
-    expect(implode(' ', (array) $response->json('errors.bundle')))->toContain('record v1');
+    expect(Bundles::problems($response))->toContain('record v1');
 
     expect(DB::table('imports')->count())->toBe(0)->and(DB::table('observations')->count())->toBe(0);
 });
@@ -79,7 +83,7 @@ it('applies all or nothing and reports every problem', function (): void {
 
     $errors = pushBundle($s, $bundle)->assertUnprocessable()->json('errors.bundle');
 
-    expect($errors)->toBeArray()->and(count($errors))->toBeGreaterThanOrEqual(2)
+    expect($errors)->toBeArray()->and(is_countable($errors) ? count($errors) : 0)->toBeGreaterThanOrEqual(2)
         ->and(DB::table('observations')->count())->toBe(0)->and(DB::table('imports')->count())->toBe(0);
 });
 
@@ -127,7 +131,7 @@ it('reads NDJSON with the header on the first line and reports the line at fault
 
     $bad = [json_encode(['bundle_version' => '2.0', 'source' => 'x']), json_encode(Bundles::host('h9', 'ok')), json_encode(['type' => 'observation', 'id' => 'h8'])];
     $s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $bad), 'application/x-ndjson')->assertUnprocessable();
-    expect(implode(' ', (array) $s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $bad), 'application/x-ndjson')->json('errors.bundle')))->toContain('line 3');
+    expect(Bundles::problems($s->analyst->postRaw(Bundles::IMPORTS, implode("\n", $bad), 'application/x-ndjson')))->toContain('line 3');
 });
 
 it('lands an Agent Import proposed and honours a human Import carrying review states', function (): void {
@@ -144,8 +148,8 @@ it('lands an Agent Import proposed and honours a human Import carrying review st
 it('refuses an event record until the Events ticket lands', function (): void {
     $s = ObservationScene::make();
 
-    $errors = pushBundle($s, Bundles::make([['type' => 'event', 'id' => 'e1', 'description' => 'Logon', 'time' => '2026-12-04T10:00:00Z']]))->assertUnprocessable()->json('errors.bundle');
-    expect(implode(' ', (array) $errors))->toContain('record e1')->toContain('event records cannot be imported');
+    $errors = Bundles::problems(pushBundle($s, Bundles::make([['type' => 'event', 'id' => 'e1', 'description' => 'Logon', 'time' => '2026-12-04T10:00:00Z']]))->assertUnprocessable());
+    expect($errors)->toContain('record e1')->toContain('event records cannot be imported');
 });
 
 it('lets Viewers and members read Imports, hides them from outsiders, and refuses Viewers writing', function (): void {

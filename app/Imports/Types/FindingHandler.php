@@ -15,9 +15,13 @@ use App\Findings\NewFindingCitation;
 use App\Findings\Support\NodeKind;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
+use App\Imports\BundleRecord;
 use App\Imports\Outcome;
 use App\Imports\RecordType;
+use App\Observations\Relationship;
+use App\Observations\Verdict;
 use App\Records\Record;
+use App\ReferenceData\ReferenceLink;
 
 final class FindingHandler extends RecordHandler
 {
@@ -43,9 +47,9 @@ final class FindingHandler extends RecordHandler
         return NodeKind::Finding;
     }
 
-    public function apply(array $record, ApplyContext $ctx): Applied
+    public function apply(BundleRecord $record, ApplyContext $ctx): Applied
     {
-        $statement = (string) $record['statement'];
+        $statement = $record->string('statement');
         $existing = Finding::query()->where('incident_id', $ctx->incident->id)
             ->whereRaw("lower(regexp_replace(trim(statement), '\\s+', ' ', 'g')) = ?", [$this->key($statement)])->first();
         if ($existing !== null) {
@@ -55,8 +59,8 @@ final class FindingHandler extends RecordHandler
         $created = $this->findings->record(
             $ctx->incident,
             $statement,
-            is_string($record['narrative'] ?? null) ? $record['narrative'] : '',
-            is_int($record['confidence'] ?? null) ? $record['confidence'] : null,
+            $record->string('narrative'),
+            $record->optionalInt('confidence'),
             [],
             $ctx->author,
         );
@@ -67,22 +71,19 @@ final class FindingHandler extends RecordHandler
     }
 
     /** Findings cite Relationships, Verdicts, Reference Links and each other, so their Citations go in once all of those exist. */
-    public function settleLinks(array $record, ApplyContext $ctx): void
+    public function settleLinks(BundleRecord $record, ApplyContext $ctx): void
     {
-        $resolved = $ctx->resolved((string) $record['id']);
-        $entry = $ctx->entry((string) $record['id']);
+        $resolved = $ctx->resolved($record->id());
+        $entry = $ctx->entry($record->id());
         if ($resolved === null || $entry === null) {
             return;
         }
         $finding = Finding::query()->findOrFail($resolved->id);
         $matched = $entry->outcome === Outcome::Matched;
         $have = $matched ? $this->cited($finding) : [];
-        $cites = $record['citations'] ?? [];
-        assert(is_array($cites));
         $added = [];
-        foreach ($cites as $input) {
-            assert(is_array($input));
-            $target = $ctx->ref((string) $input['target'], RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding);
+        foreach ($record->maps('citations') as $input) {
+            $target = $ctx->ref(is_string($input['target'] ?? null) ? $input['target'] : '', RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding);
             $cite = NewFindingCitation::fromInput([...$input, 'target' => $target]);
             $key = $this->citationKey($cite, $ctx);
             if (in_array($key, $have, true)) {
@@ -101,15 +102,15 @@ final class FindingHandler extends RecordHandler
 
     public function describe(array $ids): array
     {
-        return array_map(strval(...), Finding::withTrashed()->whereIn('id', $ids)->pluck('statement', 'id')->all());
+        return $this->column(Finding::withTrashed()->whereIn('id', $ids)->pluck('statement', 'id')->all());
     }
 
     /** @return list<Record> */
     public function children(Record $record): array
     {
         return [
-            ...Citation::withTrashed()->on(ClaimType::Finding, $record->getKey())->get()->all(),
-            ...FindingLink::withTrashed()->where('finding_id', $record->getKey())->get()->all(),
+            ...Citation::withTrashed()->on(ClaimType::Finding, $record->id)->get()->all(),
+            ...FindingLink::withTrashed()->where('finding_id', $record->id)->get()->all(),
         ];
     }
 
@@ -139,10 +140,10 @@ final class FindingHandler extends RecordHandler
         }
         foreach (FindingLink::query()->where('finding_id', $finding->id)->get() as $link) {
             $class = match ($link->target_type) {
-                LinkTarget::Relationship => \App\Observations\Relationship::class,
+                LinkTarget::Relationship => Relationship::class,
                 LinkTarget::Finding => Finding::class,
-                LinkTarget::Verdict => \App\Observations\Verdict::class,
-                LinkTarget::ReferenceLink => \App\ReferenceData\ReferenceLink::class,
+                LinkTarget::Verdict => Verdict::class,
+                LinkTarget::ReferenceLink => ReferenceLink::class,
             };
             $code = $class::query()->whereKey($link->target_id)->value('code');
             if (is_string($code)) {

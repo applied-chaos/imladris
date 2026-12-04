@@ -9,6 +9,7 @@ use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
+use App\Imports\BundleRecord;
 use App\Imports\Outcome;
 use App\Imports\RecordError;
 use App\Imports\RecordType;
@@ -50,12 +51,12 @@ final class ObservationHandler extends RecordHandler
     {
         $byId = [];
         foreach ($records as $record) {
-            $byId[(string) $record['id']] = $record;
+            $byId[$record->id()] = $record;
         }
         $ordered = [];
         $state = [];
-        $visit = function (array $record) use (&$visit, &$ordered, &$state, $byId): void {
-            $id = (string) $record['id'];
+        $visit = function (BundleRecord $record) use (&$visit, &$ordered, &$state, $byId): void {
+            $id = $record->id();
             if (($state[$id] ?? 0) !== 0) {
                 return; // a cycle is reported when the references cannot be resolved
             }
@@ -75,10 +76,9 @@ final class ObservationHandler extends RecordHandler
         return $ordered;
     }
 
-    public function apply(array $record, ApplyContext $ctx): Applied
+    public function apply(BundleRecord $record, ApplyContext $ctx): Applied
     {
-        $data = $record['data'];
-        assert(is_array($data));
+        $data = $record->map('data');
         $kind = is_string($data['kind'] ?? null) ? Kind::tryFrom($data['kind']) : null;
         if ($kind === null) {
             throw new RecordError('data.kind must be one of '.implode(', ', array_map(static fn (Kind $k): string => $k->value, Kind::cases())));
@@ -109,23 +109,19 @@ final class ObservationHandler extends RecordHandler
 
     public function describe(array $ids): array
     {
-        return array_map(strval(...), Observation::withTrashed()->whereIn('id', $ids)->pluck('name', 'id')->all());
+        return $this->column(Observation::withTrashed()->whereIn('id', $ids)->pluck('name', 'id')->all());
     }
 
     /** @return list<Record> */
     public function children(Record $record): array
     {
-        return array_values(Citation::withTrashed()->on(ClaimType::Observation, $record->getKey())->get()->all());
+        return array_values(Citation::withTrashed()->on(ClaimType::Observation, $record->id)->get()->all());
     }
 
-    /**
-     * @param  array<string, mixed>  $record
-     * @return array<string, string>
-     */
-    private function references(array $record): array
+    /** @return array<string, string> */
+    private function references(BundleRecord $record): array
     {
-        $data = $record['data'];
-        assert(is_array($data));
+        $data = $record->map('data');
         $found = [];
         foreach (self::REFERENCES as $field) {
             if (is_string($data[$field] ?? null)) {

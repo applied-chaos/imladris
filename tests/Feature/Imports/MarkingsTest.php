@@ -3,15 +3,24 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Bundles;
 use Tests\Support\ObservationScene;
 
-/** @param array<string, mixed> $extra */
-function markedHost(ObservationScene $s, array $extra, string $as = 'analyst'): Illuminate\Testing\TestResponse
+/**
+ * @param  array<string, mixed>  $extra
+ * @return TestResponse<Response>
+ */
+function markedHost(ObservationScene $s, array $extra, string $as = 'analyst'): TestResponse
 {
-    $bundle = Bundles::make([Bundles::host('h1', 'fs-01', $extra)]);
+    $who = match ($as) {
+        'lead' => $s->lead,
+        'agent' => $s->agent,
+        default => $s->analyst,
+    };
 
-    return $s->{$as}->postRaw(Bundles::IMPORTS, json_encode($bundle, JSON_THROW_ON_ERROR));
+    return Bundles::push($who, Bundles::make([Bundles::host('h1', 'fs-01', $extra)]));
 }
 
 it('stores no marking when a record carries none, so it follows the Incident default', function (): void {
@@ -35,10 +44,10 @@ it('lets an Analyst set markings as strict as or stricter than the default', fun
 it('refuses an Analyst or Agent loosening a marking and stores nothing', function (string $as): void {
     $s = ObservationScene::make();
 
-    $errors = markedHost($s, ['tlp' => 'GREEN'], $as)->assertUnprocessable()->json('errors.bundle');
+    $errors = Bundles::problems(markedHost($s, ['tlp' => 'GREEN'], $as)->assertUnprocessable());
     markedHost($s, ['pap' => 'CLEAR'], $as)->assertUnprocessable();
 
-    expect(implode(' ', (array) $errors))->toContain('record h1')->toContain('only a Lead may loosen')
+    expect($errors)->toContain('record h1')->toContain('only a Lead may loosen')
         ->and(DB::table('observations')->count())->toBe(0);
 })->with(['analyst', 'agent']);
 
@@ -71,8 +80,6 @@ it('keeps the markings of a record that already exists', function (): void {
 
 it('reads older bundle versions but refuses markings in them', function (): void {
     $s = ObservationScene::make();
-    $old = fn (array $extra) => $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01', $extra)], version: '1.3'), JSON_THROW_ON_ERROR));
-
-    $old([])->assertCreated()->assertJsonPath('batch.bundle_version', '1.3');
-    $old(['tlp' => 'RED'])->assertUnprocessable();
+    Bundles::push($s->analyst, Bundles::make([Bundles::host('h1', 'fs-01')], version: '1.3'))->assertCreated()->assertJsonPath('batch.bundle_version', '1.3');
+    Bundles::push($s->analyst, Bundles::make([Bundles::host('h2', 'fs-02', ['tlp' => 'RED'])], version: '1.3'))->assertUnprocessable();
 });

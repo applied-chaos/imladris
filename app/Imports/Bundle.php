@@ -8,7 +8,7 @@ namespace App\Imports;
 final readonly class Bundle
 {
     /**
-     * @param  list<array<string, mixed>>  $records
+     * @param  list<BundleRecord>  $records
      * @param  list<int>  $lines  source line of each record (NDJSON), empty for JSON
      */
     public function __construct(

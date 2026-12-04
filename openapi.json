@@ -1357,6 +1357,519 @@
                 }
             }
         },
+        "/import-bundle/schema": {
+            "get": {
+                "operationId": "imports.schema",
+                "summary": "The JSON Schema of the current Import Bundle (v2), for parsers and Agents to validate against before sending",
+                "tags": [
+                    "Import"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Import Bundle JSON Schema",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "additionalProperties": {}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/imports": {
+            "get": {
+                "operationId": "imports.index",
+                "summary": "An Incident's Imports, newest first",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Imports",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ImportData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "imports.store",
+                "summary": "Load an Import Bundle (JSON, or NDJSON with the header on the first line) as one Import, all or nothing. Records match by natural key, so the same material again changes nothing, and the same bytes again return the earlier Import. Small bundles are applied in the request (201); large ones are queued (202) and validated by a worker: poll the Import until `status` is `succeeded` or `failed`. An Agent's claims land `proposed` and may only set markings stricter than the Incident default (ADR 0005, 0019)",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "This exact bundle is already loaded or queued; nothing changed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportResultData"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Applied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportResultData"
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Queued for validation; poll the Import",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportResultData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/imports/{import}": {
+            "get": {
+                "operationId": "imports.show",
+                "summary": "One Import: Author, source, bundle hash, status, counts by record type and validation warnings",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Import",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/imports/{import}/records": {
+            "get": {
+                "operationId": "imports.records",
+                "summary": "The records an Import created or matched, tombstoned ones included, with the filters the review screen needs",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "type",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/RecordType"
+                        }
+                    },
+                    {
+                        "name": "review_state",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReviewState"
+                        }
+                    },
+                    {
+                        "name": "warnings_only",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "warning",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The records",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportRecordsData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/imports/{import}/rollback-preview": {
+            "get": {
+                "operationId": "imports.rollback-preview",
+                "summary": "What a rollback would tombstone, and the claims by others that depend on it",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The preview",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RollbackPreviewData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/imports/{import}/rollback": {
+            "post": {
+                "operationId": "imports.rollback",
+                "summary": "Tombstone every record the Import created, in one step; type the Import code in `confirm`. Nothing is deleted and each record can be restored on its own. Evidence is left in place (ADR 0020). A Lead or the person who made the Import may do this",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "confirm": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "confirm"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The rolled-back Import",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/imports/{import}/records/{record}/restore": {
+            "post": {
+                "operationId": "imports.restore",
+                "summary": "Bring one rolled-back record back with its Citations and links. Restore Observations before the claims that use them",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The restored record",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ImportRecordData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/imports/{import}/accept": {
+            "post": {
+                "operationId": "imports.accept",
+                "summary": "Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "What was accepted and what was left",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcceptImportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/incidents": {
             "get": {
                 "operationId": "incidents.index",
@@ -4051,6 +4564,41 @@
     },
     "components": {
         "schemas": {
+            "AcceptImportData": {
+                "type": "object",
+                "properties": {
+                    "accepted": {
+                        "type": "object"
+                    },
+                    "skipped": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AcceptSkippedData"
+                        }
+                    }
+                },
+                "required": [
+                    "accepted",
+                    "skipped"
+                ],
+                "title": "AcceptImportData"
+            },
+            "AcceptSkippedData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "reason"
+                ],
+                "title": "AcceptSkippedData"
+            },
             "AddMemberRequest": {
                 "type": "object",
                 "properties": {
@@ -5100,6 +5648,283 @@
                 ],
                 "title": "HistoryEntryData"
             },
+            "ImportData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ImportRunStatus"
+                    },
+                    "source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "bundle_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "problems": {
+                        "type": "object"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "type": "string"
+                    },
+                    "author_issuer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "received_at": {
+                        "type": "string"
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "records": {
+                        "type": "integer"
+                    },
+                    "created": {
+                        "type": "integer"
+                    },
+                    "matched": {
+                        "type": "integer"
+                    },
+                    "warnings": {
+                        "type": "integer"
+                    },
+                    "rolled_back_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "rolled_back_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "counts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportTypeCountData"
+                        }
+                    },
+                    "validation_warnings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportWarningData"
+                        }
+                    },
+                    "duplicates": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportDuplicateData"
+                        }
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "status",
+                    "source",
+                    "bundle_version",
+                    "sha256",
+                    "problems",
+                    "author",
+                    "author_kind",
+                    "author_issuer",
+                    "received_at",
+                    "finished_at",
+                    "review_state",
+                    "records",
+                    "created",
+                    "matched",
+                    "warnings",
+                    "rolled_back_at",
+                    "rolled_back_by",
+                    "counts",
+                    "validation_warnings",
+                    "duplicates",
+                    "version"
+                ],
+                "title": "ImportData"
+            },
+            "ImportDependentData": {
+                "type": "object",
+                "properties": {
+                    "claim": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "type": "string"
+                    },
+                    "cites": {
+                        "type": "string"
+                    },
+                    "effect": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "claim",
+                    "kind",
+                    "author",
+                    "author_kind",
+                    "cites",
+                    "effect"
+                ],
+                "title": "ImportDependentData"
+            },
+            "ImportDuplicateData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "of": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "of",
+                    "value"
+                ],
+                "title": "ImportDuplicateData"
+            },
+            "ImportRecordData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/RecordType"
+                    },
+                    "record": {
+                        "type": "string"
+                    },
+                    "outcome": {
+                        "$ref": "#/components/schemas/Outcome"
+                    },
+                    "warnings": {
+                        "type": "object"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "tombstoned": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "type",
+                    "record",
+                    "outcome",
+                    "warnings",
+                    "review_state",
+                    "tombstoned"
+                ],
+                "title": "ImportRecordData"
+            },
+            "ImportRecordsData": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportRecordData"
+                        }
+                    }
+                },
+                "required": [
+                    "total",
+                    "items"
+                ],
+                "title": "ImportRecordsData"
+            },
+            "ImportResultData": {
+                "type": "object",
+                "properties": {
+                    "batch": {
+                        "$ref": "#/components/schemas/ImportData"
+                    },
+                    "already_imported": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "batch",
+                    "already_imported"
+                ],
+                "title": "ImportResultData"
+            },
+            "ImportReviewCountsData": {
+                "type": "object",
+                "properties": {
+                    "proposed": {
+                        "type": "integer"
+                    },
+                    "accepted": {
+                        "type": "integer"
+                    },
+                    "rejected": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "proposed",
+                    "accepted",
+                    "rejected"
+                ],
+                "title": "ImportReviewCountsData"
+            },
+            "ImportRunStatus": {
+                "type": "string",
+                "description": "Where an Import is: large bundles wait in `queued` for a worker; a bundle that fails validation ends `failed` and changes nothing.\n",
+                "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed"
+                ],
+                "title": "ImportRunStatus"
+            },
             "ImportStatus": {
                 "type": "string",
                 "enum": [
@@ -5109,6 +5934,54 @@
                     "failed"
                 ],
                 "title": "ImportStatus"
+            },
+            "ImportTypeCountData": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/RecordType"
+                    },
+                    "records": {
+                        "type": "integer"
+                    },
+                    "created": {
+                        "type": "integer"
+                    },
+                    "matched": {
+                        "type": "integer"
+                    },
+                    "review": {
+                        "$ref": "#/components/schemas/ImportReviewCountsData"
+                    }
+                },
+                "required": [
+                    "type",
+                    "records",
+                    "created",
+                    "matched",
+                    "review"
+                ],
+                "title": "ImportTypeCountData"
+            },
+            "ImportWarningData": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/RecordType"
+                    }
+                },
+                "required": [
+                    "message",
+                    "count",
+                    "type"
+                ],
+                "title": "ImportWarningData"
             },
             "IncidentCounts": {
                 "type": "object",
@@ -5752,6 +6625,15 @@
                 ],
                 "title": "ObservationHistoryData"
             },
+            "Outcome": {
+                "type": "string",
+                "description": "`created` records are rolled back with their Import; `matched` ones already existed and are left alone.\n",
+                "enum": [
+                    "created",
+                    "matched"
+                ],
+                "title": "Outcome"
+            },
             "Pap": {
                 "type": "string",
                 "description": "Permissible Actions Protocol, loosest to strictest (ADR 0019).\n",
@@ -6264,6 +7146,20 @@
                     "detail"
                 ],
                 "title": "RecordCustodyRequest"
+            },
+            "RecordType": {
+                "type": "string",
+                "description": "The `type` tag of a bundle record. Each case has a `Types\\RecordHandler` in `RecordHandlers`.\n",
+                "enum": [
+                    "observation",
+                    "relationship",
+                    "event",
+                    "finding",
+                    "verdict",
+                    "clock_skew",
+                    "reference_link"
+                ],
+                "title": "RecordType"
             },
             "RedactEvidenceRequest": {
                 "type": "object",
@@ -7026,6 +7922,33 @@
                     "lead"
                 ],
                 "title": "Role"
+            },
+            "RollbackPreviewData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "counts": {
+                        "type": "object"
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "dependents": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportDependentData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "counts",
+                    "total",
+                    "dependents"
+                ],
+                "title": "RollbackPreviewData"
             },
             "SettingsData": {
                 "type": "object",

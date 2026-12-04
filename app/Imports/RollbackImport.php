@@ -19,6 +19,7 @@ use App\Records\Record;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -46,7 +47,7 @@ final class RollbackImport
             }
         }
 
-        return ['counts' => $counts, 'total' => $rows->count(), 'dependents' => $this->dependents($incident, $rows->all())];
+        return ['counts' => $counts, 'total' => $rows->count(), 'dependents' => $this->dependents($incident, array_values($rows->all()))];
     }
 
     /** @throws ConflictHttpException */
@@ -103,7 +104,7 @@ final class RollbackImport
             if ($record instanceof Observation) {
                 $this->observations->ensureKeyFree($incident, $record->kind, $record->natural_key, null);
             }
-            $gone = Observation::onlyTrashed()->whereIn('id', $handler->needs($record))->orderBy('code')->pluck('code')->all();
+            $gone = Observation::onlyTrashed()->whereIn('id', $handler->needs($record))->orderBy('code')->get()->map(static fn (Observation $o): string => $o->code)->all();
             if ($gone !== []) {
                 throw new ConflictHttpException('Restore '.implode(', ', $gone).' first');
             }
@@ -118,8 +119,8 @@ final class RollbackImport
         });
     }
 
-    /** @return \Illuminate\Support\Collection<int, ImportRecord> */
-    private function created(Import $import): \Illuminate\Support\Collection
+    /** @return Collection<int, ImportRecord> */
+    private function created(Import $import): Collection
     {
         return $this->ledger->rows([$import->id])->filter(static fn (ImportRecord $r): bool => $r->outcome === Outcome::Created)->values();
     }
@@ -205,13 +206,10 @@ final class RollbackImport
 
         $people = Principal::query()->whereIn('id', array_values(array_unique(array_map(static fn (array $f): string => $f[2], array_values($found)))))->get()->keyBy('id');
 
-        return array_values(array_map(static fn (array $f): ImportDependentData => new ImportDependentData(
-            $f[0],
-            $f[1],
-            $people->get($f[2])?->username ?? '',
-            $people->get($f[2])?->kind->value ?? '',
-            $f[3],
-            self::EFFECT,
-        ), array_values($found)));
+        return array_map(static function (array $f) use ($people): ImportDependentData {
+            $person = $people->get($f[2]);
+
+            return new ImportDependentData($f[0], $f[1], $person instanceof Principal ? $person->username : '', $person instanceof Principal ? $person->kind->value : '', $f[3], self::EFFECT);
+        }, array_values($found));
     }
 }

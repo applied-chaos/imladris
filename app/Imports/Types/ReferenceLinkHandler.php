@@ -9,17 +9,18 @@ use App\Citations\ClaimType;
 use App\Findings\Support\NodeKind;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
+use App\Imports\BundleRecord;
 use App\Imports\Outcome;
 use App\Imports\RecordError;
 use App\Imports\RecordType;
 use App\Observations\Observations;
+use App\Records\Record;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\LinkType;
 use App\ReferenceData\ReferenceItem;
 use App\ReferenceData\ReferenceItems;
 use App\ReferenceData\ReferenceLink;
 use App\ReferenceData\ReferenceLinks;
-use App\Records\Record;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** Links from a Threat Actor Observation to Reference Data; Findings and Events become sources with their tickets (`LinkSource`). */
@@ -51,11 +52,11 @@ final class ReferenceLinkHandler extends RecordHandler
         return NodeKind::ReferenceLink;
     }
 
-    public function apply(array $record, ApplyContext $ctx): Applied
+    public function apply(BundleRecord $record, ApplyContext $ctx): Applied
     {
-        $type = LinkType::from((string) $record['link_type']);
-        $source = $ctx->ref((string) $record['source'], RecordType::Observation);
-        $reference = (string) $record['reference'];
+        $type = LinkType::from($record->string('link_type'));
+        $source = $ctx->ref($record->string('source'), RecordType::Observation);
+        $reference = $record->string('reference');
         $observation = $this->observations->find($ctx->incident, $source);
         try {
             $item = $this->items->find($reference);
@@ -74,8 +75,8 @@ final class ReferenceLinkHandler extends RecordHandler
             $type,
             $source,
             $reference,
-            is_int($record['confidence'] ?? null) ? $record['confidence'] : null,
-            is_string($record['description'] ?? null) ? $record['description'] : '',
+            $record->optionalInt('confidence'),
+            $record->string('description'),
             $this->citations($record),
             $ctx->author,
         );
@@ -99,13 +100,13 @@ final class ReferenceLinkHandler extends RecordHandler
     /** @return list<Record> */
     public function children(Record $record): array
     {
-        return array_values(Citation::withTrashed()->on(ClaimType::ReferenceLink, $record->getKey())->get()->all());
+        return array_values(Citation::withTrashed()->on(ClaimType::ReferenceLink, $record->id)->get()->all());
     }
 
     public function needs(Record $record): array
     {
         assert($record instanceof ReferenceLink);
 
-        return $record->source_type === LinkSource::Observation ? [$record->source_id] : [];
+        return [$record->source_id];
     }
 }

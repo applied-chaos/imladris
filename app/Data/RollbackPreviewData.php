@@ -6,6 +6,7 @@ namespace App\Data;
 
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 #[TypeScript]
@@ -17,7 +18,7 @@ final class RollbackPreviewData extends Data
      */
     public function __construct(
         public string $code,
-        #[\Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType('Record<string, number>')]
+        #[LiteralTypeScriptType('Record<string, number>')]
         public array $counts,
         public int $total,
         #[DataCollectionOf(ImportDependentData::class)]

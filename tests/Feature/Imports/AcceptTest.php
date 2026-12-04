@@ -25,10 +25,10 @@ function agentImport(): ObservationScene
 it('accepts the proposed claims that are Supported and leaves the rest proposed with the reason', function (): void {
     $s = agentImport();
 
-    $result = $s->analyst->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertOk()
-        ->assertJsonPath('skipped.0.code', 'FD-002')->json();
+    $s->analyst->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertOk()
+        ->assertJsonPath('skipped.0.code', 'FD-002')->assertJsonPath('accepted', ['HO-001', 'VD-001', 'FD-001']);
 
-    expect($result['accepted'])->toBe(['HO-001', 'VD-001', 'FD-001'])
+    expect(true)->toBeTrue()
         ->and(DB::table('findings')->orderBy('code')->pluck('review_state', 'code')->all())->toBe(['FD-001' => 'accepted', 'FD-002' => 'proposed'])
         ->and(DB::table('verdicts')->value('review_state'))->toBe('accepted');
     $s->viewer->get('/api/incidents/INC-0001/imports/IM-001')->assertJsonPath('review_state', 'proposed');

@@ -39,10 +39,7 @@ it('queues a large bundle and answers 202 with a job to poll', function (): void
 it('validates and applies it in the worker, then reports succeeded', function (): void {
     $s = queuedScene();
     $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01'), Bundles::ip('i1', '203.0.113.9')]), JSON_THROW_ON_ERROR))->assertStatus(202);
-    $row = DB::table('imports')->first();
-    expect($row)->not->toBeNull();
-
-    runQueued((string) $row?->id);
+    runQueued(Bundles::firstImportId());
 
     $s->viewer->get(Bundles::IMPORTS.'/IM-001')->assertOk()->assertJsonPath('status', 'succeeded')->assertJsonPath('created', 2)->assertJsonPath('source', 'EDR export');
     expect(DB::table('observations')->count())->toBe(2)->and(Storage::allFiles())->toBe([]);
@@ -52,7 +49,7 @@ it('fails a refused bundle in the worker with its problems and changes nothing',
     $s = queuedScene();
     $bundle = Bundles::make([Bundles::host('h1', 'fs-01'), ['type' => 'verdict', 'id' => 'v1', 'observation' => 'h1', 'verdict' => 'evil', 'citations' => []]]);
     $s->analyst->postRaw(Bundles::IMPORTS, json_encode($bundle, JSON_THROW_ON_ERROR))->assertStatus(202);
-    $id = (string) DB::table('imports')->value('id');
+    $id = Bundles::firstImportId();
 
     runQueued($id);
 
@@ -65,7 +62,7 @@ it('fails a refused bundle in the worker with its problems and changes nothing',
 it('runs a job twice without applying twice', function (): void {
     $s = queuedScene();
     $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01')]), JSON_THROW_ON_ERROR))->assertStatus(202);
-    $id = (string) DB::table('imports')->value('id');
+    $id = Bundles::firstImportId();
 
     runQueued($id);
     runQueued($id);

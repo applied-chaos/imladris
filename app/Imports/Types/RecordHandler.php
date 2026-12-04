@@ -9,6 +9,7 @@ use App\Citations\NewCitation;
 use App\Findings\Support\NodeKind;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
+use App\Imports\BundleRecord;
 use App\Imports\RecordType;
 use App\Records\Record;
 
@@ -27,10 +28,8 @@ abstract class RecordHandler
     /**
      * Matches the record by its natural key or creates it (with its Citations, Review State and markings through
      * `ApplyContext::settle()`), inside a savepoint the caller opens. Throws `RecordError` or a validation error to refuse it.
-     *
-     * @param  array<string, mixed>  $record
      */
-    abstract public function apply(array $record, ApplyContext $ctx): Applied;
+    abstract public function apply(BundleRecord $record, ApplyContext $ctx): Applied;
 
     /**
      * One line per record id for the Records table.
@@ -43,16 +42,16 @@ abstract class RecordHandler
     /**
      * The order records of this type are applied in, when one may refer to another.
      *
-     * @param  list<array<string, mixed>>  $records
-     * @return list<array<string, mixed>>
+     * @param  list<BundleRecord>  $records
+     * @return list<BundleRecord>
      */
     public function order(array $records): array
     {
         return $records;
     }
 
-    /** A second pass once every record of every type exists, for references that point forward (Finding Citations). @param array<string, mixed> $record */
-    public function settleLinks(array $record, ApplyContext $ctx): void {}
+    /** A second pass once every record of every type exists, for references that point forward (Finding Citations). */
+    public function settleLinks(BundleRecord $record, ApplyContext $ctx): void {}
 
     /** The claim type whose Citations belong to records of this type and roll back with them. */
     public function claimType(): ?ClaimType
@@ -86,15 +85,25 @@ abstract class RecordHandler
         return [];
     }
 
-    /**
-     * @param  array<string, mixed>  $record
-     * @return list<NewCitation>
-     */
-    protected function citations(array $record): array
+    /** @return list<NewCitation> */
+    protected function citations(BundleRecord $record): array
     {
-        $cites = $record['citations'] ?? [];
-        assert(is_array($cites));
+        return array_map(NewCitation::fromInput(...), $record->maps('citations'));
+    }
 
-        return array_values(array_map(static fn (mixed $c): NewCitation => NewCitation::fromInput(is_array($c) ? $c : []), $cites));
+    /**
+     * Plain strings from a plucked column, keyed by id.
+     *
+     * @param  array<array-key, mixed>  $plucked
+     * @return array<string, string>
+     */
+    protected function column(array $plucked): array
+    {
+        $out = [];
+        foreach ($plucked as $id => $value) {
+            $out[(string) $id] = is_string($value) ? $value : '';
+        }
+
+        return $out;
     }
 }

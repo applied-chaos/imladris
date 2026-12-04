@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Agents\AgentToken;
 use App\Data\ImportData;
 use App\Data\ImportDuplicateData;
 use App\Data\ImportReviewCountsData;
 use App\Data\ImportTypeCountData;
 use App\Data\ImportWarningData;
-use App\Agents\AgentToken;
 use App\Models\PrincipalKind;
 use App\Records\ReviewState;
 use Illuminate\Support\Collection;
@@ -82,7 +82,7 @@ final class ImportPresenter
             $import->source,
             $import->bundle_version,
             $import->bundle_sha256,
-            array_values($import->problems),
+            $import->problems,
             $import->author->username,
             $import->author->kind->value,
             $import->author->kind === PrincipalKind::Agent ? $issuer : null,
@@ -96,11 +96,11 @@ final class ImportPresenter
             $import->rolled_back_at?->toIso8601String(),
             $import->rolledBackBy?->username,
             $counts,
-            array_values(array_map(static function (int $n, string $key): ImportWarningData {
+            array_map(static function (int $n, string $key): ImportWarningData {
                 [$type, $message] = explode("\0", $key, 2);
 
                 return new ImportWarningData($message, $n, RecordType::from($type));
-            }, $warned, array_keys($warned))),
+            }, $warned, array_keys($warned)),
             array_map(static fn (array $t): ImportDuplicateData => new ImportDuplicateData($t[0]->code, $t[1], $text[$t[0]->record_id] ?? ''), $twins),
             $import->version,
         );

@@ -12,24 +12,24 @@ use App\Data\ImportRecordsData;
 use App\Data\ImportResultData;
 use App\Data\RollbackPreviewData;
 use App\Imports\AcceptImport;
-use App\Imports\ImportLedger;
-use App\Imports\ImportRecord;
-use App\Imports\Outcome;
-use App\Imports\RecordType;
-use App\Imports\RollbackImport;
-use App\Records\ReviewState;
-use Illuminate\Validation\Rule;
 use App\Imports\BundleReader;
 use App\Imports\Import;
+use App\Imports\ImportLedger;
 use App\Imports\ImportPresenter;
+use App\Imports\ImportRecord;
 use App\Imports\ImportRunStatus;
 use App\Imports\Imports;
 use App\Imports\InvalidBundle;
+use App\Imports\RecordType;
+use App\Imports\RollbackImport;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
+use App\Records\ReviewState;
 use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -69,7 +69,7 @@ final class ImportController extends Controller
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $max = (int) config('imports.max_bytes');
+        $max = Imports::maxBytes();
         if ((int) $request->header('Content-Length') > $max) {
             throw new HttpException(413, 'The bundle is larger than '.intdiv($max, 1024 * 1024).' MiB; split it into several');
         }
@@ -148,7 +148,7 @@ final class ImportController extends Controller
             $r->record_type,
             $text[$r->record_id] ?? '',
             $r->outcome,
-            array_values($r->warnings),
+            $r->warnings,
             $states[$r->record_id] ?? ReviewState::Accepted,
             isset($gone[$r->record_id]),
         ))->all()));
@@ -194,9 +194,9 @@ final class ImportController extends Controller
         $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
         $batch = $this->imports->find($access->incident, $import);
         $row = $this->rollbacks->restore($access->incident, $batch, $record, $principal);
-        $rows = new \Illuminate\Database\Eloquent\Collection([$row]);
+        $rows = new Collection([$row]);
 
-        return response()->json(new ImportRecordData($row->code, $row->record_type, $this->ledger->describe($rows)[$row->record_id] ?? '', $row->outcome, array_values($row->warnings), $this->ledger->states($rows)[$row->record_id] ?? ReviewState::Accepted, false));
+        return response()->json(new ImportRecordData($row->code, $row->record_type, $this->ledger->describe($rows)[$row->record_id] ?? '', $row->outcome, $row->warnings, $this->ledger->states($rows)[$row->record_id] ?? ReviewState::Accepted, false));
     }
 
     /**

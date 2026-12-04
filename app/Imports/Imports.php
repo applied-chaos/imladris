@@ -18,6 +18,18 @@ final class Imports
 {
     public function __construct(private readonly ImportRunner $runner) {}
 
+    public static function maxBytes(): int
+    {
+        return self::bytes('max_bytes');
+    }
+
+    private static function bytes(string $key): int
+    {
+        $value = config("imports.{$key}");
+
+        return is_int($value) ? $value : 0;
+    }
+
     /** @throws NotFoundHttpException */
     public function find(Incident $incident, string $code): Import
     {
@@ -35,7 +47,7 @@ final class Imports
         }
 
         try {
-            return strlen($raw) <= (int) config('imports.inline_max_bytes') ? $this->inline($incident, $author, $raw, $contentType, $sha) : $this->queue($incident, $author, $raw, $contentType, $sha);
+            return strlen($raw) <= self::bytes('inline_max_bytes') ? $this->inline($incident, $author, $raw, $contentType, $sha) : $this->queue($incident, $author, $raw, $contentType, $sha);
         } catch (UniqueConstraintViolationException) {
             return new Submission($this->standing($incident, $sha) ?? throw new NotFoundHttpException('Import not found'), true);
         }

@@ -52,8 +52,13 @@ final class BundleReader
         }
         $ids = [];
         foreach ($records as $index => $record) {
+            if (! is_array($record)) {
+                $problems[] = 'record #'.($index + 1).': must be an object';
+
+                continue;
+            }
             $where = $this->where($record, $index, $lines);
-            $type = is_array($record) ? ($record['type'] ?? null) : null;
+            $type = $record['type'] ?? null;
             $kind = is_string($type) ? RecordType::tryFrom($type) : null;
             if ($kind === null) {
                 $problems[] = "{$where}: type must be one of ".implode(', ', array_map(static fn (RecordType $t): string => $t->value, RecordType::cases()));
@@ -65,7 +70,7 @@ final class BundleReader
             if ($found === [] && ! $this->v2($version) && (array_key_exists('tlp', $record) || array_key_exists('pap', $record))) {
                 $problems[] = "{$where}: tlp and pap need bundle_version ".self::CURRENT;
             }
-            $id = (string) ($record['id'] ?? '');
+            $id = is_string($record['id'] ?? null) ? $record['id'] : '';
             if ($id !== '') {
                 if (preg_match('/^[A-Z]{2,3}-\d+$/', $id) === 1) {
                     $problems[] = "{$where}: a bundle id must not look like a record code such as HO-001";
@@ -80,8 +85,24 @@ final class BundleReader
             throw new InvalidBundle($problems);
         }
 
-        /** @var list<array<string, mixed>> $records */
-        return new Bundle($version, $source, $records, $lines);
+        return new Bundle($version, $source, $this->wrap($records), $lines);
+    }
+
+    /**
+     * @param  list<mixed>  $records
+     * @return list<BundleRecord>
+     */
+    private function wrap(array $records): array
+    {
+        $out = [];
+        foreach ($records as $record) {
+            if (is_array($record)) {
+                /** @var array<string, mixed> $record */
+                $out[] = new BundleRecord($record);
+            }
+        }
+
+        return $out;
     }
 
     private function v2(string $version): bool
@@ -102,9 +123,9 @@ final class BundleReader
      * @param  array<mixed>  $record
      * @param  list<int>  $lines
      */
-    private function where(mixed $record, int $index, array $lines): string
+    private function where(array $record, int $index, array $lines): string
     {
-        $id = is_array($record) && is_string($record['id'] ?? null) && $record['id'] !== '' ? "record {$record['id']}" : 'record #'.($index + 1);
+        $id = is_string($record['id'] ?? null) && $record['id'] !== '' ? "record {$record['id']}" : 'record #'.($index + 1);
 
         return isset($lines[$index]) ? "line {$lines[$index]}, {$id}" : $id;
     }
@@ -113,20 +134,19 @@ final class BundleReader
      * @param  array<mixed>  $data
      * @return list<string>
      */
-    private function check(mixed $data, string $where, string $schema): array
+    private function check(array $data, string $where, string $schema): array
     {
         $object = json_decode(json_encode($data, JSON_THROW_ON_ERROR));
-        if (is_array($object) && $object === []) {
-            $object = new \stdClass;
-        }
         $result = $this->validator->validate($object, $schema);
         $error = $result->error();
         if ($error === null) {
             return [];
         }
         $problems = [];
-        foreach ((new ErrorFormatter)->formatKeyed($error) as $path => $messages) {
-            $field = trim(str_replace('/', '.', (string) $path), '.');
+        /** @var array<string, list<string>> $keyed */
+        $keyed = (new ErrorFormatter)->formatKeyed($error);
+        foreach ($keyed as $path => $messages) {
+            $field = trim(str_replace('/', '.', $path), '.');
             foreach ($messages as $message) {
                 $problems[] = "{$where}: ".($field === '' ? '' : "{$field}: ").$message;
             }

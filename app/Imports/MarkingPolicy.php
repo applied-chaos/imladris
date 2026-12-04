@@ -16,16 +16,16 @@ use App\Records\Tlp;
 final class MarkingPolicy
 {
     /**
-     * @param  array<string, mixed>  $record  the bundle record, which may carry `tlp` and `pap`
+     * @param  BundleRecord  $record  the bundle record, which may carry `tlp` and `pap`
      * @return array{tlp?: Tlp, pap?: Pap} the overrides to store; absent keys stay inherited
      *
      * @throws RecordError
      */
-    public function overrides(Incident $incident, Principal $author, array $record): array
+    public function overrides(Incident $incident, Principal $author, BundleRecord $record): array
     {
         $out = [];
-        $tlp = is_string($record['tlp'] ?? null) ? Tlp::from($record['tlp']) : null;
-        $pap = is_string($record['pap'] ?? null) ? Pap::from($record['pap']) : null;
+        $tlp = ($value = $record->optionalString('tlp')) === null ? null : Tlp::from($value);
+        $pap = ($value = $record->optionalString('pap')) === null ? null : Pap::from($value);
         if ($tlp !== null) {
             $this->guard('tlp', $tlp->value, $tlp->rank(), $incident->default_tlp->value, $incident->default_tlp->rank(), $incident, $author);
             $out['tlp'] = $tlp;

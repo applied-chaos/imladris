@@ -24,7 +24,7 @@ final class ApplyContext
 
     private int $position = 0;
 
-    /** @param array<string, array<string, mixed>> $records the bundle's records by bundle id */
+    /** @param array<string, BundleRecord> $records the bundle's records by bundle id */
     public function __construct(
         public readonly Incident $incident,
         public readonly Import $import,
@@ -80,12 +80,12 @@ final class ApplyContext
 
     public function note(string $localId, RecordType $type, Applied $applied): void
     {
-        $this->resolved[$localId] = new Resolved($type, $applied->code, $applied->record->getKey());
+        $this->resolved[$localId] = new Resolved($type, $applied->code, $applied->record->id);
         $this->ledger[$localId] = ImportRecord::query()->create([
             'incident_id' => $this->incident->id,
             'import_id' => $this->import->id,
             'record_type' => $type,
-            'record_id' => $applied->record->getKey(),
+            'record_id' => $applied->record->id,
             'code' => $applied->code,
             'local_id' => $localId,
             'outcome' => $applied->outcome,
@@ -99,14 +99,12 @@ final class ApplyContext
      * Stores the Review State and markings a created record carries and returns it. A human Import may bring `proposed` or
      * `rejected` as exported elsewhere; an Agent's claims keep the state they started with (ADR 0003).
      *
-     * @param  array<string, mixed>  $record  the bundle record
-     *
      * @throws RecordError
      */
-    public function settle(Record $created, array $record): Record
+    public function settle(Record $created, BundleRecord $record): Record
     {
         $changes = $this->markings->overrides($this->incident, $this->author, $record);
-        $state = is_string($record['review_state'] ?? null) ? ReviewState::from($record['review_state']) : ReviewState::Accepted;
+        $state = ReviewState::from($record->string('review_state', ReviewState::Accepted->value));
         if ($state !== ReviewState::Accepted && $this->author->kind === PrincipalKind::Human) {
             $changes['review_state'] = $state;
         }
