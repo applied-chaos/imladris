@@ -54,10 +54,10 @@ it('marks claims in the review queue with their Import and filters the queue by 
     $s = agentImport();
     $s->agent->post('/api/incidents/INC-0001/findings', ['statement' => 'Agent finding by hand'])->assertCreated();
 
-    $all = $s->analyst->get('/api/incidents/INC-0001/review')->assertOk()->json('items');
+    $all = Json::column($s->analyst->get('/api/incidents/INC-0001/review')->assertOk(), 'code', 'items');
     $mine = Json::column($s->analyst->get('/api/incidents/INC-0001/review?import=IM-001')->assertOk(), 'code', 'items');
 
-    expect($mine)->toContain('HO-001')->not->toContain('FD-003')->and(is_countable($all) ? count($all) : 0)->toBe(5);
+    expect($mine)->toContain('HO-001')->and($mine)->not->toContain('FD-003')->and($all)->toHaveCount(5);
     $s->analyst->get('/api/incidents/INC-0001/review/HO-001')->assertOk()->assertJsonPath('import_code', 'IM-001');
     $s->analyst->get('/api/incidents/INC-0001/review?import=bogus')->assertUnprocessable();
 });
