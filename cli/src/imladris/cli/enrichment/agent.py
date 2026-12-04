@@ -32,6 +32,14 @@ _INTERNAL = [
 ]  # fmt: skip
 
 
+# RFC 6761 / 6762 / 7686 / 8375 special-use names plus the usual private-network suffixes.
+_RESERVED_SUFFIXES = (
+    "local", "localhost", "internal", "lan", "home", "corp", "intranet", "private",
+    "home.arpa", "invalid", "test", "example", "example.com", "example.net", "example.org",
+    "onion", "in-addr.arpa", "ip6.arpa",
+)  # fmt: skip
+
+
 @dataclass
 class Report:
     lines: list[str] = field(default_factory=list)
@@ -54,6 +62,13 @@ def _is_internal(value: str) -> bool:
     except ValueError:
         return True
     return any(address in net for net in _INTERNAL if net.version == address.version)
+
+
+def _is_internal_domain(value: str) -> bool:
+    name = value.lower().rstrip(".")
+    return "." not in name or any(
+        name == suffix or name.endswith(f".{suffix}") for suffix in _RESERVED_SUFFIXES
+    )
 
 
 def _age(delta: timedelta) -> str:
@@ -117,6 +132,9 @@ def run(
                 continue
             if obs["kind"] == IP and _is_internal(obs["name"]):
                 report.note(f"{obs['code']}: private address, not looked up")
+                continue
+            if obs["kind"] == DOMAIN and _is_internal_domain(obs["name"]):
+                report.note(f"{obs['code']}: internal or reserved domain name, not looked up")
                 continue
             if obs["pap"] == "RED":
                 report.note(f"{obs['code']}: PAP RED, not looked up")

@@ -135,6 +135,7 @@ def test_merge_preview_merge_list_and_unmerge(
     )
     assert "address" in preview
     assert "conflict" in preview
+    versions = ["--version", "1", "--into-version", "1"]
 
     failed = cli.fails(
         "m.arden",
@@ -146,6 +147,7 @@ def test_merge_preview_merge_list_and_unmerge(
         "IP-001",
         "--cite",
         "EV-001",
+        *versions,
     )
     assert "address" in failed
 
@@ -163,6 +165,7 @@ def test_merge_preview_merge_list_and_unmerge(
         "address=survivor",
         "--locator",
         "record 1",
+        *versions,
     )
     assert "IP-002" in done
     assert "IP-001" in done

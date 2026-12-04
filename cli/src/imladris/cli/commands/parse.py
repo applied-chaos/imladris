@@ -54,30 +54,38 @@ def nmap(
         typer.echo(f"Wrote {len(bundle['records'])} records to {out}", err=True)
 
 
-def _linux_evidence(st: State, incident: str, file: Path, sha: str) -> linux_parser.Evidence:
-    """Reuse the registered Evidence with these bytes, else upload the file."""
+def _wait_registered(st: State, incident: str, item: dict[str, Any], timeout: int) -> str:
+    """Poll until the Evidence can be cited; returns its code."""
+    deadline = time.monotonic() + timeout
+    while item.get("status", "registered") != "registered":
+        if item["status"] == "failed" or time.monotonic() >= deadline:
+            fail(f"{item['code']} is {item['status']} and cannot be cited yet")
+        time.sleep(EVIDENCE_POLL_SECONDS)
+        item = st.api.get(f"/incidents/{incident}/evidence/{item['code']}")
+    return str(item["code"])
+
+
+def _evidence_for_file(
+    st: State, incident: str, file: Path, sha: str, fields: dict[str, Any], timeout: int
+) -> str:
+    """Reuse the Evidence already holding these bytes, else upload the file; returns its code."""
     for item in st.api.get(incident_path(incident, "evidence")):
-        if item.get("sha256") == sha and item.get("status") == "registered":
-            return linux_parser.Evidence(item["code"], sha)
-    created = _upload(
-        st,
-        incident,
-        file,
-        {
-            "title": file.name,
-            "type": "log_extract",
-            "description": "Linux log parsed by imladris parse linux",
-            "source_system": "Linux host",
-            "collection_method": "File copy",
-            "collected_at": datetime.now(UTC).isoformat(),
-        },
-    )
-    if created.get("status") != "registered":
-        fail(
-            f"{created['code']} is {created.get('status')}, not registered yet; "
-            "run the command again once it is (the Evidence is reused by hash)"
-        )
-    return linux_parser.Evidence(created["code"], sha)
+        if item.get("sha256") == sha and item.get("status") != "failed":
+            return _wait_registered(st, incident, item, timeout)
+    return _wait_registered(st, incident, _upload(st, incident, file, fields), timeout)
+
+
+def _check_evidence(st: State, incident: str, code: str, sha: str) -> None:
+    """Refuse a code that is not a registered Evidence of this Incident holding these bytes."""
+    for item in st.api.get(incident_path(incident, "evidence")):
+        if item.get("code") != code:
+            continue
+        if item.get("status") != "registered":
+            fail(f"{code} is {item.get('status')}, not registered; it cannot be cited yet")
+        if item.get("sha256") != sha:
+            fail(f"{code} holds different bytes than this file (sha256 differs)")
+        return
+    fail(f"{incident} has no Evidence {code}")
 
 
 @app.command()
@@ -96,14 +104,51 @@ def linux(
     ] = None,
     incident: Annotated[
         str | None,
-        typer.Option(help="Upload the file as Evidence to this Incident and cite it by line"),
+        typer.Option(
+            help="Reuse or upload the file as Evidence of this Incident and cite it by line; "
+            "with --evidence, check that Evidence instead"
+        ),
+    ] = None,
+    evidence_code: Annotated[
+        str | None,
+        typer.Option("--evidence", help="Code of this file already uploaded as Evidence (EV-0001)"),
     ] = None,
 ) -> None:
-    """Convert Linux logs (sshd logins, sudo, useradd) to an Import Bundle."""
+    """Convert Linux logs (sshd logins, sudo, useradd) to an Import Bundle.
+
+    Events cite the log as Evidence by line: give --incident (uploads or reuses it) or
+    --evidence EV-n. With neither, Events carry no citation and a warning is printed.
+    """
     data = file.read_bytes()
     evidence = None
-    if incident is not None:
-        evidence = _linux_evidence(state(ctx), incident, file, sha256_of(file)[0])
+    sha = sha256_of(file)[0]
+    if evidence_code is not None:
+        if incident is not None:
+            _check_evidence(state(ctx), incident, evidence_code, sha)
+        evidence = linux_parser.Evidence(evidence_code, sha)
+    elif incident is not None:
+        code = _evidence_for_file(
+            state(ctx),
+            incident,
+            file,
+            sha,
+            {
+                "title": file.name,
+                "type": "log_extract",
+                "description": "Linux log parsed by imladris parse linux",
+                "source_system": "Linux host",
+                "collection_method": "File copy",
+                "collected_at": datetime.now(UTC).isoformat(),
+            },
+            0,
+        )
+        evidence = linux_parser.Evidence(code, sha)
+    else:
+        typer.echo(
+            "warning: no --incident or --evidence; the Events will cite no Evidence and "
+            "cannot be Supported until the log is uploaded and cited",
+            err=True,
+        )
     try:
         bundle = linux_parser.convert(data, name=file.name, year=year, tz=tz, evidence=evidence)
     except linux_parser.LinuxError as exc:
@@ -139,7 +184,7 @@ def csv(
 
 
 def _upload_evidence(st: State, incident: str, file: Path, timeout: int) -> str:
-    """Upload the log as Evidence and wait until it can be cited; returns its code."""
+    """Reuse or upload the log as Evidence and wait until it can be cited; returns its code."""
     fields = evidence_command._meta(
         file.name,
         evidence_command.EvidenceType.FILE,
@@ -150,14 +195,7 @@ def _upload_evidence(st: State, incident: str, file: Path, timeout: int) -> str:
         None,
         None,
     )
-    item = evidence_command._upload(st, incident, file, fields)
-    deadline = time.monotonic() + timeout
-    while item.get("status", "registered") != "registered":
-        if item["status"] == "failed" or time.monotonic() >= deadline:
-            fail(f"{item['code']} is {item['status']} and cannot be cited yet")
-        time.sleep(EVIDENCE_POLL_SECONDS)
-        item = st.api.get(f"/incidents/{incident}/evidence/{item['code']}")
-    return str(item["code"])
+    return _evidence_for_file(st, incident, file, sha256_of(file)[0], fields, timeout)
 
 
 @app.command()
@@ -168,7 +206,11 @@ def evtx(
         str | None, typer.Option(help="Code of this file already uploaded as Evidence")
     ] = None,
     incident: Annotated[
-        str | None, typer.Option(help="Upload the file as Evidence to this Incident first")
+        str | None,
+        typer.Option(
+            help="Reuse or upload the file as Evidence of this Incident first; "
+            "with --evidence, check that Evidence instead"
+        ),
     ] = None,
     event_id: Annotated[
         list[int] | None,
@@ -182,14 +224,20 @@ def evtx(
 
     Reads Event IDs 4624, 4625, 4672, 4688, 4720, 4732, 7045 and 1102, and Sysmon 1, 3, 11, 13
     and 22. Each Event cites the log as Evidence with the EventRecordID as locator, so the
-    file must be Evidence first: give its code with --evidence, or --incident to upload it now.
+    file must be Evidence first: give --incident to reuse or upload it, --evidence EV-n for a
+    code you know (checked against the Incident when --incident is also given), or both.
     """
-    if (evidence is None) == (incident is None):
-        fail("Give exactly one of --evidence EV-0001 or --incident INC-0001")
-    if evidence is None and incident is not None:
-        evidence = _upload_evidence(state(ctx), incident, file, timeout)
+    if evidence is None and incident is None:
+        fail("Give --evidence EV-0001, --incident INC-0001 or both")
+    if incident is not None:
+        if evidence is None:
+            evidence = _upload_evidence(state(ctx), incident, file, timeout)
+        else:
+            _check_evidence(state(ctx), incident, evidence, sha256_of(file)[0])
     if evidence is None:
         return
+    if incident is None:
+        typer.echo(f"warning: {evidence} was not checked; add --incident to validate it", err=True)
     try:
         parsed = evtx_parser.parse(file.read_bytes(), evidence, event_id or ())
     except evtx_parser.EvtxError as exc:

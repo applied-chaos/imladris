@@ -249,12 +249,9 @@ def test_the_log_must_be_evidence_first(tmp_path: Path) -> None:
     sample = str(DATA / "new-user-security.evtx")
 
     neither = runner.invoke(app, ["parse", "evtx", sample])
-    both = runner.invoke(
-        app, ["parse", "evtx", sample, "--evidence", "EV-1", "--incident", "INC-0001"]
-    )
 
-    assert neither.exit_code == both.exit_code == 1
-    assert "exactly one of --evidence" in neither.output
+    assert neither.exit_code == 1
+    assert "Give --evidence EV-0001, --incident INC-0001 or both" in neither.output
 
 
 def test_a_file_that_is_not_evtx_is_refused(tmp_path: Path) -> None:
@@ -280,6 +277,8 @@ def test_incident_option_uploads_the_log_first_and_cites_the_new_code(
             return httpx.Response(200, json={"path": "inline", "threshold_bytes": 2**40})
         if request.method == "POST":
             return httpx.Response(201, json=pending)
+        if request.url.path.endswith("/evidence"):
+            return httpx.Response(200, json=[])
         return httpx.Response(200, json={"code": "EV-0004", "status": "registered"})
 
     client = httpx.Client(transport=httpx.MockTransport(handle), base_url="http://t")
@@ -302,6 +301,7 @@ def test_incident_option_uploads_the_log_first_and_cites_the_new_code(
 
     assert result.exit_code == 0, result.output
     assert seen == [
+        ("GET", "/api/incidents/INC-0001/evidence"),
         ("GET", "/api/evidence/upload-policy"),
         ("POST", "/api/incidents/INC-0001/evidence"),
         ("GET", "/api/incidents/INC-0001/evidence/EV-0004"),
@@ -309,3 +309,74 @@ def test_incident_option_uploads_the_log_first_and_cites_the_new_code(
     assert {c["evidence"] for e in events(json.loads(out.read_text())) for c in e["citations"]} == {
         "EV-0004"
     }
+
+
+SAMPLE = DATA / "new-user-security.evtx"
+
+
+def evidence_server(items: list[dict[str, Any]]) -> tuple[State, list[tuple[str, str]]]:
+    seen: list[tuple[str, str]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append((request.method, request.url.path))
+        if request.method == "GET" and request.url.path == "/api/incidents/INC-0001/evidence":
+            return httpx.Response(200, json=items)
+        return httpx.Response(500)
+
+    client = httpx.Client(transport=httpx.MockTransport(handle), base_url="http://t")
+    return State(api_factory=lambda *_: CliApi(client)), seen
+
+
+def test_registered_evidence_with_the_same_hash_is_reused_not_uploaded(tmp_path: Path) -> None:
+    sha = hashlib.sha256(SAMPLE.read_bytes()).hexdigest()
+    state, seen = evidence_server([{"code": "EV-0002", "sha256": sha, "status": "registered"}])
+    out = tmp_path / "b.json"
+
+    result = CliRunner().invoke(
+        app,
+        ["parse", "evtx", str(SAMPLE), "--incident", "INC-0001", "-o", str(out)],
+        obj=state,
+    )
+
+    assert result.exit_code == 0, result.output
+    assert all(method == "GET" for method, _ in seen)
+    assert {c["evidence"] for e in events(json.loads(out.read_text())) for c in e["citations"]} == {
+        "EV-0002"
+    }
+
+
+@pytest.mark.parametrize(
+    ("items", "message"),
+    [
+        ([], "INC-0001 has no Evidence EV-0002"),
+        ([{"code": "EV-0002", "sha256": "ab" * 32, "status": "pending"}], "not registered"),
+        ([{"code": "EV-0002", "sha256": "ab" * 32, "status": "registered"}], "different bytes"),
+    ],
+)
+def test_evidence_with_incident_is_validated(
+    tmp_path: Path, items: list[dict[str, Any]], message: str
+) -> None:
+    state, _ = evidence_server(items)
+
+    result = CliRunner().invoke(
+        app,
+        ["parse", "evtx", str(SAMPLE), "--incident", "INC-0001", "--evidence", "EV-0002"],
+        obj=state,
+    )
+
+    assert result.exit_code == 1
+    assert message in result.output
+
+
+def test_evidence_with_incident_passes_when_registered_and_matching(tmp_path: Path) -> None:
+    sha = hashlib.sha256(SAMPLE.read_bytes()).hexdigest()
+    state, _ = evidence_server([{"code": "EV-0002", "sha256": sha, "status": "registered"}])
+
+    result = CliRunner().invoke(
+        app,
+        ["parse", "evtx", str(SAMPLE), "--incident", "INC-0001", "--evidence", "EV-0002",
+         "-o", str(tmp_path / "b.json")],
+        obj=state,
+    )  # fmt: skip
+
+    assert result.exit_code == 0, result.output
