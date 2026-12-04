@@ -23,6 +23,8 @@ use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceLinkController;
 use App\Http\Controllers\ReferenceProposalController;
 use App\Http\Controllers\RelationshipController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SavedFilterController;
@@ -169,6 +171,17 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/exports', [TimelineExportController::class, 'store'])->withoutMiddleware(RejectWritesToClosedIncident::class)->name('api.timeline.exports.store');
             Route::get('/exports/{export}', [TimelineExportController::class, 'show'])->whereUuid('export')->name('api.timeline.exports.show');
             Route::get('/exports/{export}/download', [TimelineExportController::class, 'download'])->whereUuid('export')->name('api.timeline.exports.download');
+        });
+
+        Route::prefix('/reports')->where(['report' => 'RP-\d+'])->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
+            Route::get('/', [ReportController::class, 'index'])->name('api.reports.index');
+            Route::post('/', [ReportController::class, 'store'])->name('api.reports.store');
+            Route::get('/{report}', [ReportController::class, 'show'])->name('api.reports.show');
+            Route::post('/{report}/approve', [ReportController::class, 'approve'])->name('api.reports.approve');
+            Route::get('/{report}/exports', [ReportExportController::class, 'index'])->name('api.reports.exports.index');
+            Route::post('/{report}/exports', [ReportExportController::class, 'store'])->name('api.reports.exports.store');
+            Route::get('/{report}/exports/{export}', [ReportExportController::class, 'show'])->whereUuid('export')->name('api.reports.exports.show');
+            Route::get('/{report}/exports/{export}/download', [ReportExportController::class, 'download'])->whereUuid('export')->name('api.reports.exports.download');
         });
 
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');
