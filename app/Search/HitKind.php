@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Search;
+
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+#[TypeScript]
+enum HitKind: string
+{
+    case Observation = 'observation';
+    case Relationship = 'relationship';
+    case Finding = 'finding';
+    case Verdict = 'verdict';
+    case Evidence = 'evidence';
+}

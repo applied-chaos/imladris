@@ -153,6 +153,49 @@ export type FindingListData = {
 items: App.Data.FindingData[],
 counts: App.Data.FindingCountsData,
 };
+export type GraphData = {
+root: string,
+depth: number,
+nodes: App.Data.GraphNodeData[],
+edges: App.Data.GraphEdgeData[],
+total_observations: number,
+next_hop_adds: number,
+available_types: string[],
+};
+export type GraphEdgeData = {
+code: string,
+type: string,
+source: string,
+target: string,
+start_time: string | null,
+stop_time: string | null,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+description: string,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+citations: App.Data.CitationData[],
+};
+export type GraphNodeData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+depth: number,
+hidden_neighbours: number,
+verdicts: App.Data.GraphVerdictData[],
+};
+export type GraphVerdictData = {
+code: string,
+verdict: App.Observations.VerdictValue,
+review_state: App.Records.ReviewState,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+created_by: string,
+created_by_agent: boolean,
+};
 export type HealthChecks = {
 database: App.Health.CheckStatus,
 valkey: App.Health.CheckStatus,
@@ -445,6 +488,15 @@ custody_entries: number,
 leads: string[],
 named_members: string[],
 };
+export type SearchHitData = {
+kind: App.Search.HitKind,
+code: string,
+title: string | null,
+path: string,
+};
+export type SearchResultsData = {
+hits: App.Data.SearchHitData[],
+};
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
@@ -570,6 +622,9 @@ export type Problem = 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
 export type SupportState = 'supported' | 'unsupported' | 'refuted';
 }
 }
+namespace Graph {
+export type ReviewFilter = 'accepted' | 'include_proposed';
+}
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
@@ -603,5 +658,8 @@ export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
 export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
 export type RelationType = 'uses' | 'attributed-to';
+}
+namespace Search {
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'verdict' | 'evidence';
 }
 }
