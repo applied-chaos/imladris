@@ -3257,7 +3257,7 @@
         "/incidents/{code}/observations/{observation}/merge": {
             "post": {
                 "operationId": "observations.merge.store",
-                "summary": "Merge this Observation into another: record `duplicate-of` with Citations, move its Relationships, Citations and dependants to the survivor and leave a tombstone. Reversible. People only: an Agent cannot conclude that two records are one",
+                "summary": "Merge this Observation into another. Send `version` of this Observation and `into_version` of the survivor, as read in the preview: record `duplicate-of` with Citations, move its Relationships, Citations and dependants to the survivor and leave a tombstone. Reversible. People only: an Agent cannot conclude that two records are one",
                 "tags": [
                     "Merge"
                 ],
@@ -3301,20 +3301,11 @@
                         }
                     },
                     "409": {
-                        "description": "Conflict",
+                        "description": "Stale version of this Observation (`version`) or the survivor (`into_version`), or one already merged; a stale body carries the current Observation",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
+                                    "$ref": "#/components/schemas/StaleObservation"
                                 }
                             }
                         }
@@ -5510,6 +5501,63 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/admin/retention/incidents/{code}": {
+            "put": {
+                "operationId": "retention.change",
+                "summary": "Change one closed Incident's Retention Period (Admin). Send the period's `version` from the overview; the expiry is recalculated from the closing date",
+                "tags": [
+                    "Retention"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeRetentionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The retention overview",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetentionOverviewData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current period",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleRetention"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -7715,6 +7763,23 @@
                 ],
                 "title": "BundleExportData"
             },
+            "ChangeRetentionRequest": {
+                "type": "object",
+                "properties": {
+                    "years": {
+                        "$ref": "#/components/schemas/RetentionYears"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "years",
+                    "version"
+                ],
+                "title": "ChangeRetentionRequest"
+            },
             "ChangeStatusRequest": {
                 "type": "object",
                 "properties": {
@@ -8006,6 +8071,12 @@
                     },
                     "purge": {
                         "$ref": "#/components/schemas/PurgeState"
+                    },
+                    "version": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -8015,7 +8086,8 @@
                     "set_by",
                     "years",
                     "expires_at",
-                    "purge"
+                    "purge",
+                    "version"
                 ],
                 "title": "ClosedIncidentData"
             },
@@ -10092,6 +10164,14 @@
                         "type": "string",
                         "pattern": "^[A-Z]{2}-\\d+$"
                     },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "into_version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
                     "resolutions": {
                         "type": "array",
                         "items": {
@@ -10145,6 +10225,8 @@
                 },
                 "required": [
                     "into",
+                    "version",
+                    "into_version",
                     "citations"
                 ],
                 "title": "MergeObservationRequest"
@@ -12260,13 +12342,17 @@
                     },
                     "set_by": {
                         "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
                     }
                 },
                 "required": [
                     "years",
                     "closed_at",
                     "expires_at",
-                    "set_by"
+                    "set_by",
+                    "version"
                 ],
                 "title": "RetentionData"
             },
@@ -13245,6 +13331,22 @@
                     "current"
                 ],
                 "title": "StaleReport"
+            },
+            "StaleRetention": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ClosedIncidentData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleRetention"
             },
             "StaleSavedFilter": {
                 "type": "object",

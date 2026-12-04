@@ -19,6 +19,7 @@ use App\Observations\Observations;
 use App\Observations\Relationship;
 use App\Observations\RelationshipType;
 use App\Records\ReviewState;
+use App\Records\StaleRecord;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -103,8 +104,9 @@ final class ObservationMerger
      *
      * @throws ValidationException
      * @throws ConflictHttpException
+     * @throws StaleRecord when either Observation changed since the versions the caller read
      */
-    public function merge(Incident $incident, Observation $absorbed, Observation $survivor, array $resolutions, array $citations, Principal $author): ObservationMerge
+    public function merge(Incident $incident, Observation $absorbed, int $absorbedVersion, Observation $survivor, int $survivorVersion, array $resolutions, array $citations, Principal $author): ObservationMerge
     {
         if ($citations === []) {
             throw ValidationException::withMessages(['citations' => ['A Merge needs at least one Citation.']]);
@@ -115,10 +117,15 @@ final class ObservationMerger
             }
         }
 
-        return DB::transaction(function () use ($incident, $absorbed, $survivor, $resolutions, $citations, $author): ObservationMerge {
+        return DB::transaction(function () use ($incident, $absorbed, $absorbedVersion, $survivor, $survivorVersion, $resolutions, $citations, $author): ObservationMerge {
             Incident::query()->whereKey($incident->id)->lockForUpdate()->firstOrFail();
             $absorbed = $this->live($absorbed);
             $survivor = $this->live($survivor);
+            foreach ([[$absorbed, $absorbedVersion], [$survivor, $survivorVersion]] as [$stored, $expected]) {
+                if ($stored->version !== $expected) {
+                    throw new StaleRecord($stored);
+                }
+            }
             $this->assertMergeable($survivor, $absorbed);
 
             return $this->mergeInto($incident, $absorbed, $survivor, $resolutions, $citations, $author);

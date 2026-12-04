@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\MergePreviewData;
 use App\Data\MergeRecordData;
+use App\Data\StaleObservation;
 use App\Http\Requests\MergeObservationRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
@@ -15,6 +16,7 @@ use App\Observations\Observation;
 use App\Observations\ObservationMerge;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
+use App\Records\StaleRecord;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -45,9 +47,10 @@ final class MergeController extends Controller
     }
 
     /**
-     * Merge this Observation into another: record `duplicate-of` with Citations, move its Relationships, Citations and dependants to the survivor and leave a tombstone. Reversible. People only: an Agent cannot conclude that two records are one.
+     * Merge this Observation into another. Send `version` of this Observation and `into_version` of the survivor, as read in the preview: record `duplicate-of` with Citations, move its Relationships, Citations and dependants to the survivor and leave a tombstone. Reversible. People only: an Agent cannot conclude that two records are one.
      */
     #[Response(201, 'The Merge', type: 'MergeData')]
+    #[Response(409, 'Stale version of this Observation (`version`) or the survivor (`into_version`), or one already merged; a stale body carries the current Observation', type: 'StaleObservation')]
     public function store(MergeObservationRequest $request, string $code, string $observation): JsonResponse
     {
         $principal = $this->principal($request);
@@ -56,7 +59,23 @@ final class MergeController extends Controller
         $survivor = $this->survivor($access->incident, $request->string('into')->toString());
         $moves = $this->merger->preview($access->incident, $absorbed, $survivor, $principal)->moves;
 
-        $merge = $this->merger->merge($access->incident, $absorbed, $survivor, $request->resolutions(), $request->citations(), $principal);
+        try {
+            $merge = $this->merger->merge(
+                $access->incident,
+                $absorbed,
+                $request->integer('version'),
+                $survivor,
+                $request->integer('into_version'),
+                $request->resolutions(),
+                $request->citations(),
+                $principal,
+            );
+        } catch (StaleRecord $stale) {
+            $current = $stale->current;
+            assert($current instanceof Observation);
+
+            return response()->json(new StaleObservation($stale->getMessage(), $this->presenter->observation($current)), 409);
+        }
 
         return response()->json($this->presenter->merged($merge, $absorbed, $survivor->refresh(), $moves, $principal), 201);
     }

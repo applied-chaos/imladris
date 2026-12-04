@@ -93,6 +93,15 @@ final readonly class ObservationScene
     }
 
     /** Draws a Relationship the way the Relationships ticket's API will, as the Analyst. */
+    /** @return array{version: int, into_version: int} the stored versions a Merge request must send */
+    public static function mergeVersions(string $absorbed, string $survivor): array
+    {
+        return [
+            'version' => max(1, (int) Observation::query()->where('code', $absorbed)->value('version')),
+            'into_version' => max(1, (int) Observation::query()->where('code', $survivor)->value('version')),
+        ];
+    }
+
     public static function relate(string $source, string $target, string $type = 'related-to', ReviewState $state = ReviewState::Accepted): Relationship
     {
         $incident = Incident::query()->where('code', 'INC-0001')->firstOrFail();

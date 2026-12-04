@@ -16,6 +16,8 @@ final class MergeObservationRequest extends FormRequest
     {
         return [
             'into' => ['required', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
+            'version' => ['required', 'integer', 'min:1'],
+            'into_version' => ['required', 'integer', 'min:1'],
             'resolutions' => ['sometimes', 'array'],
             'resolutions.*' => [Rule::enum(Resolution::class)],
             'citations' => ['required', 'array', 'min:1'],

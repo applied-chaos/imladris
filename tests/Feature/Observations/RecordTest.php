@@ -148,7 +148,7 @@ it('merges list-valued fields: conflicts are resolved by choosing a side', funct
     $a = $s->record('threat_actor', ['name' => 'Grey Heron', 'threat_actor_types' => ['criminal']]);
     $b = $s->record('threat_actor', ['name' => 'Heron Group', 'threat_actor_types' => ['hacker', 'spy']]);
     $url = "/api/incidents/INC-0001/observations/{$b}/merge";
-    $body = ['into' => $a, 'citations' => [['evidence' => 'EV-001']]];
+    $body = [...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'citations' => [['evidence' => 'EV-001']]];
 
     $s->get("observations/{$b}/merge-preview?into={$a}")->assertOk()
         ->assertJsonPath('fields.1', ['field' => 'threat_actor_types', 'survivor' => 'criminal', 'absorbed' => 'hacker, spy', 'state' => 'conflict']);

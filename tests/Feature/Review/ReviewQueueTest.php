@@ -163,7 +163,7 @@ it('reviews Observations without Evidence, and skips merged ones', function (): 
 
     $other = $s->record('host', ['name' => 'fs-02'], $s->agent);
     $host = $s->record('host', ['name' => 'fs-01'], $s->agent);
-    $s->analyst->post("/api/incidents/INC-0001/observations/{$other}/merge", ['into' => $host, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
+    $s->analyst->post("/api/incidents/INC-0001/observations/{$other}/merge", [...ObservationScene::mergeVersions($other, $host), 'into' => $host, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
     $s->viewer->get(REVIEW."/{$other}")->assertNotFound();
     expect(Json::column($s->viewer->get(REVIEW)->assertOk(), 'code', 'items'))->toEqualCanonicalizing([$host, $ip]);
     $s->viewer->get(REVIEW.'/ZZ-001')->assertNotFound();

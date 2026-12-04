@@ -25,9 +25,9 @@ function twoHosts(): array
  * @param  array<string, string>  $resolutions
  * @return array<string, mixed>
  */
-function mergeBody(string $into, array $resolutions = []): array
+function mergeBody(string $absorbed, string $into, array $resolutions = []): array
 {
-    return ['into' => $into, 'resolutions' => $resolutions, 'citations' => [['evidence' => 'EV-001', 'locator' => 'row 4', 'excerpt' => 'same serial']]];
+    return [...ObservationScene::mergeVersions($absorbed, $into), 'into' => $into, 'resolutions' => $resolutions, 'citations' => [['evidence' => 'EV-001', 'locator' => 'row 4', 'excerpt' => 'same serial']]];
 }
 
 it('previews a Merge without recording anything', function (): void {
@@ -55,8 +55,8 @@ it('merges: resolves conflicts, tombstones the duplicate, records duplicate-of w
     $exposure = $s->record('exposure', ['target' => $service, 'weakness' => 'weak ciphers']);
     $s->analyst->post(MERGE_BASE."/observations/{$b}/citations", ['evidence' => 'EV-001'])->assertCreated();
 
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a))->assertUnprocessable();
-    $merged = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'absorbed']))->assertCreated()
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a))->assertUnprocessable();
+    $merged = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'absorbed']))->assertCreated()
         ->assertJsonPath('absorbed', $b)->assertJsonPath('survivor.code', $a)->assertJsonPath('survivor.attributes.os', 'Windows 2022')
         ->assertJsonPath('survivor.attributes.host_type', 'virtual')->assertJsonPath('survivor.name', 'fs-01')
         ->assertJsonPath('duplicate_of.type', 'duplicate-of')->assertJsonPath('duplicate_of.source.code', $b)->assertJsonPath('duplicate_of.target.code', $a)
@@ -73,10 +73,10 @@ it('merges: resolves conflicts, tombstones the duplicate, records duplicate-of w
 
 it('refuses to edit, re-merge or recreate a merged Observation', function (): void {
     [$s, $a, $b] = twoHosts();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
 
     $s->analyst->patch(MERGE_BASE."/observations/{$b}", ['version' => 2, 'os' => 'x'])->assertConflict();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a))->assertNotFound();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a))->assertNotFound();
     $s->analyst->post(MERGE_BASE.'/observations', ['kind' => 'host', 'name' => 'fs-01.corp'])->assertConflict()
         ->assertJsonPath('message', "Already recorded in this Incident as {$b}, merged into {$a}.");
     $s->get("observations/{$a}/merge-preview?into={$b}")->assertUnprocessable()->assertJsonValidationErrors('into');
@@ -86,10 +86,10 @@ it('requires one supporting Citation of citable Evidence', function (): void {
     [$s, $a, $b] = twoHosts();
     $keep = ['name' => 'survivor', 'os' => 'survivor'];
 
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", ['into' => $a, 'resolutions' => $keep])->assertUnprocessable()->assertJsonValidationErrors('citations');
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", ['into' => $a, 'resolutions' => $keep, 'citations' => []])->assertUnprocessable();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", ['into' => $a, 'resolutions' => $keep, 'citations' => [['evidence' => 'EV-001', 'stance' => 'refutes']]])->assertUnprocessable();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", ['into' => $a, 'resolutions' => $keep, 'citations' => [['evidence' => 'EV-404']]])->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'resolutions' => $keep])->assertUnprocessable()->assertJsonValidationErrors('citations');
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'resolutions' => $keep, 'citations' => []])->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'resolutions' => $keep, 'citations' => [['evidence' => 'EV-001', 'stance' => 'refutes']]])->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'resolutions' => $keep, 'citations' => [['evidence' => 'EV-404']]])->assertUnprocessable();
     expect(Observation::query()->where('code', $b)->value('merged_into_id'))->toBeNull()
         ->and(DB::table('relationships')->count())->toBe(0);
 });
@@ -98,18 +98,18 @@ it('refuses unresolved, unknown or impossible resolutions and mismatched pairs',
     [$s, $a, $b] = twoHosts();
     $ip = $s->record('ip_address', ['address' => '10.0.0.5']);
 
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor']))->assertUnprocessable()->assertJsonValidationErrors('resolutions');
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor', 'host_type' => 'survivor']))->assertUnprocessable();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'bogus', 'os' => 'survivor']))->assertUnprocessable();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($ip))->assertUnprocessable();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b))->assertUnprocessable();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody('HO-099'))->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor']))->assertUnprocessable()->assertJsonValidationErrors('resolutions');
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor', 'host_type' => 'survivor']))->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'bogus', 'os' => 'survivor']))->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $ip))->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $b))->assertUnprocessable();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, 'HO-099'))->assertUnprocessable();
 });
 
 it('keeps both text values when asked', function (): void {
     [$s, $a, $b] = twoHosts();
 
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'both']))->assertCreated()
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'both']))->assertCreated()
         ->assertJsonPath('survivor.attributes.os', 'Windows 2019; Windows 2022');
 });
 
@@ -124,7 +124,7 @@ it('merges Services that collide on the survivor, and an Exposure moves with the
     $references = array_values(array_filter(Json::rows($preview, 'moves'), static fn (array $m): bool => $m['name'] === 'references'))[0];
     expect($references['count'])->toBe(2)->and($references['collisions'])->toBe([['absorbed' => $theirs, 'survivor' => $mine]]);
 
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
 
     $s->get("observations/{$theirs}")->assertJsonPath('merged_into', $mine);
     $s->get("observations/{$other}")->assertJsonPath('attributes.host', $a);
@@ -140,7 +140,7 @@ it('drops Relationships the survivor already has and the one joining the pair', 
     $between = ObservationScene::relate($a, $b);
     $moving = ObservationScene::relate($ip, $b, 'communicates-with');
 
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
 
     expect(Relationship::query()->pluck('code')->all())->toContain($same->code, $moving->code)
         ->and(Relationship::query()->pluck('code')->all())->not->toContain($dup->code, $between->code)
@@ -168,7 +168,7 @@ it('reverses a Merge completely and only once', function (): void {
     $s->analyst->post(MERGE_BASE."/observations/{$b}/citations", ['evidence' => 'EV-001'])->assertCreated();
     $before = Observation::query()->whereIn('code', [$a, $b])->orderBy('code')->get(['code', 'name', 'details', 'natural_key'])->toArray();
 
-    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'absorbed', 'os' => 'absorbed']))->assertCreated(), 'id');
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'absorbed', 'os' => 'absorbed']))->assertCreated(), 'id');
     $s->get("observations/{$a}")->assertJsonPath('name', 'fs-01.corp');
 
     $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk()->assertJsonPath('reversed', true)->assertJsonPath('reversed_by', 'analyst')
@@ -184,14 +184,14 @@ it('reverses a Merge completely and only once', function (): void {
         ->and(array_column(Json::rows($s->get("observations/{$b}/merges")), 'reversed'))->toBe([true]);
 
     $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertConflict();
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
 });
 
 it('refuses to reverse while a later Merge of the survivor stands', function (): void {
     [$s, $a, $b] = twoHosts();
     $c = $s->record('host', ['name' => 'fs-03']);
-    $first = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
-    $second = Json::string($s->analyst->post(MERGE_BASE."/observations/{$a}/merge", mergeBody($c, ['name' => 'survivor']))->assertCreated(), 'id');
+    $first = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $second = Json::string($s->analyst->post(MERGE_BASE."/observations/{$a}/merge", mergeBody($a, $c, ['name' => 'survivor']))->assertCreated(), 'id');
 
     $s->analyst->post(MERGE_BASE."/merges/{$first}/reverse")->assertConflict();
     $s->analyst->post(MERGE_BASE."/merges/{$second}/reverse")->assertOk();
@@ -201,12 +201,12 @@ it('refuses to reverse while a later Merge of the survivor stands', function ():
 it('is for people who can write: Viewers cannot merge, Agents cannot merge or reverse', function (): void {
     [$s, $a, $b] = twoHosts();
 
-    $s->viewer->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a))->assertForbidden();
-    $s->outsider->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a))->assertNotFound();
-    $s->agent->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a))->assertForbidden();
+    $s->viewer->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a))->assertForbidden();
+    $s->outsider->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a))->assertNotFound();
+    $s->agent->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a))->assertForbidden();
     $s->viewer->get(MERGE_BASE."/observations/{$b}/merge-preview?into={$a}")->assertOk();
 
-    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
     $s->agent->post(MERGE_BASE."/merges/{$merge}/reverse")->assertForbidden();
     $s->viewer->post(MERGE_BASE."/merges/{$merge}/reverse")->assertForbidden();
     $s->outsider->post(MERGE_BASE."/merges/{$merge}/reverse")->assertNotFound();
@@ -215,8 +215,8 @@ it('is for people who can write: Viewers cannot merge, Agents cannot merge or re
 it('lists the Merges an Observation took part in, newest first', function (): void {
     [$s, $a, $b] = twoHosts();
     $c = $s->record('host', ['name' => 'fs-03']);
-    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
-    $s->analyst->post(MERGE_BASE."/observations/{$c}/merge", mergeBody($a, ['name' => 'survivor']))->assertCreated();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
+    $s->analyst->post(MERGE_BASE."/observations/{$c}/merge", mergeBody($c, $a, ['name' => 'survivor']))->assertCreated();
 
     $rows = Json::rows($s->get("observations/{$a}/merges"));
     expect(array_column($rows, 'absorbed'))->toBe([$c, $b])
@@ -233,7 +233,7 @@ it('moves Verdicts to the survivor and puts them back on reverse', function (): 
     expect(array_column(Json::rows($preview, 'moves'), 'count', 'name')['verdicts'])->toBe(1)
         ->and(Json::column($preview, 'code', 'proposed'))->toBe([$theirs]);
 
-    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
     expect(Json::column($s->get("verdicts?observation={$a}"), 'code'))->toBe([$mine, $theirs])
         ->and(Json::column($s->get("verdicts?observation={$b}"), 'code'))->toBe([]);
     $s->get("verdicts/{$theirs}")->assertJsonCount(1, 'citations');
@@ -255,7 +255,7 @@ it('moves Threat Actor links to the survivor, drops ones it already has, and res
     $link($a, 'T1566');
     $moves = $link($b, 'T1078');
     $dupe = $link($b, 'T1566');
-    $merge = [...mergeBody($a, ['name' => 'survivor']), 'into' => $a];
+    $merge = [...mergeBody($b, $a, ['name' => 'survivor']), 'into' => $a];
 
     $preview = $s->get("observations/{$b}/merge-preview?into={$a}")->assertOk();
     $links = array_column(Json::rows($preview, 'moves'), null, 'name')['reference_links'];
@@ -268,4 +268,21 @@ it('moves Threat Actor links to the survivor, drops ones it already has, and res
     $s->analyst->post(MERGE_BASE."/merges/{$id}/reverse")->assertOk();
     expect(Json::column($s->get("reference-links?source={$a}"), 'code'))->toBe(['LK-001'])
         ->and(Json::column($s->get("reference-links?source={$b}"), 'code'))->toBe([$moves, $dupe]);
+});
+
+it('answers 409 with the current Observation when either version is stale, and merges nothing', function (): void {
+    [$s, $a, $b] = twoHosts();
+    $body = mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']);
+
+    $stale = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'version' => $body['version'] + 1])->assertConflict();
+    expect($stale->json('current.code'))->toBe($b)->and($stale->json('current.version'))->toBe($body['version']);
+    $survivor = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'into_version' => $body['into_version'] + 1])->assertConflict();
+    expect($survivor->json('current.code'))->toBe($a);
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'version' => null])->assertUnprocessable()->assertJsonValidationErrors('version');
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", array_diff_key($body, ['into_version' => 0]))->assertUnprocessable()->assertJsonValidationErrors('into_version');
+    expect(DB::table('observation_merges')->count())->toBe(0);
+
+    $s->analyst->patch(MERGE_BASE."/observations/{$a}", ['version' => $body['into_version'], 'attributes' => ['os' => 'Windows 2025']])->assertOk();
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", $body)->assertConflict()->assertJsonPath('current.code', $a);
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
 });
