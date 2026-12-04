@@ -1,0 +1,135 @@
+# Local development stack. The key below is for local use only; never reuse it anywhere real.
+name: imladris
+
+x-app: &app
+  environment: &app-env
+    APP_ENV: local
+    APP_DEBUG: "true"
+    APP_KEY: base64:bG9jYWwtZGV2ZWxvcG1lbnQta2V5LTAxMjM0NTY3ODk=
+    APP_URL: http://localhost:${WEB_PORT:-8080}
+    LOG_CHANNEL: stderr
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: imladris
+    DB_USERNAME: imladris
+    DB_PASSWORD: imladris
+    REDIS_HOST: valkey
+    REDIS_PORT: "6379"
+    REDIS_DB: "0"
+    SESSION_SECURE_COOKIE: "false"
+    BROADCAST_CONNECTION: reverb
+    REVERB_APP_ID: imladris
+    REVERB_APP_KEY: imladris-local-key
+    REVERB_APP_SECRET: imladris-local-secret
+    REVERB_HOST: localhost
+    REVERB_PORT: ${REVERB_PORT:-8081}
+    REVERB_SCHEME: http
+    FILESYSTEM_DISK: local
+    EVIDENCE_DISK: s3
+    AWS_ACCESS_KEY_ID: imladris
+    AWS_SECRET_ACCESS_KEY: imladris-minio-secret
+    AWS_DEFAULT_REGION: us-east-1
+    AWS_BUCKET: imladris-evidence
+    AWS_ENDPOINT: http://minio:9000
+    AWS_USE_PATH_STYLE_ENDPOINT: "true"
+  depends_on:
+    postgres: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: imladris
+      POSTGRES_PASSWORD: imladris
+      POSTGRES_DB: imladris
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imladris -d imladris"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes"]
+    volumes:
+      - valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: imladris
+      MINIO_ROOT_PASSWORD: imladris-minio-secret
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  minio-setup:
+    image: minio/mc:latest
+    depends_on:
+      minio: { condition: service_healthy }
+    entrypoint: >
+      sh -c "mc alias set local http://minio:9000 imladris imladris-minio-secret
+      && mc mb --ignore-existing local/imladris-evidence"
+    restart: "no"
+
+  migrate:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "migrate", "--force"]
+    restart: "no"
+
+  web:
+    <<: *app
+    build: { context: ., target: web }
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  horizon:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "horizon"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  scheduler:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "schedule:work"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  reverb:
+    <<: *app
+    build: { context: ., target: cli }
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "${REVERB_PORT:-8081}:8080"
+
+volumes:
+  postgres:
+  valkey:
+  minio:
