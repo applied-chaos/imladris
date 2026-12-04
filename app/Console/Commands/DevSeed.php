@@ -37,8 +37,8 @@ final class DevSeed extends Command
         $people = [];
         foreach (['j.okafor', 'm.arden', 's.patel', 'r.chen', 'k.mensah'] as $name) {
             $people[$name] = Principal::query()->updateOrCreate(
-                ['issuer' => 'dev', 'subject' => $name],
-                ['kind' => PrincipalKind::Human, 'username' => $name, 'display_name' => $name, 'is_admin' => $name === 'k.mensah'],
+                ['kind' => PrincipalKind::Human, 'username' => $name],
+                ['display_name' => $name, 'is_admin' => $name === 'k.mensah'],
             );
         }
 

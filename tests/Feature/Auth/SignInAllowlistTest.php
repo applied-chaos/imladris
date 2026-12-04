@@ -19,7 +19,7 @@ use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\travel;
 
-function allow(AllowlistKind $kind, string $value, bool $admin = false, ?string $provider = null): AllowlistEntry
+function allowEntry(AllowlistKind $kind, string $value, bool $admin = false, ?string $provider = null): AllowlistEntry
 {
     return AllowlistEntry::query()->create([
         'kind' => $kind,
@@ -171,7 +171,7 @@ describe('Admin', function (): void {
     it('makes an Admin of a person whose matching entry has the Admin flag', function (): void {
         FakeIdentityProvider::install(email: 'jo@example.test', allowed: false);
         envAllowlist();
-        allow(AllowlistKind::Email, 'jo@example.test', admin: true);
+        allowEntry(AllowlistKind::Email, 'jo@example.test', admin: true);
 
         BrowserSession::login()->get('/api/me')->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
     });
@@ -186,7 +186,7 @@ describe('Admin', function (): void {
     it('takes Admin away at the recheck once the flag is cleared', function (): void {
         FakeGithub::install('octo', allowed: false);
         envAllowlist();
-        $entry = allow(AllowlistKind::Username, 'octo', admin: true, provider: 'github');
+        $entry = allowEntry(AllowlistKind::Username, 'octo', admin: true, provider: 'github');
         $browser = BrowserSession::login('github');
 
         $entry->change($entry->version, ['is_admin' => false], Principal::factory()->admin()->create());
@@ -206,7 +206,7 @@ describe('recheck', function (): void {
     it('ends sessions and revokes tokens at the next recheck once the entry is removed', function (): void {
         FakeGithub::install('octo', allowed: false);
         envAllowlist();
-        $entry = allow(AllowlistKind::Username, 'octo', provider: 'github');
+        $entry = allowEntry(AllowlistKind::Username, 'octo', provider: 'github');
         $browser = BrowserSession::login('github');
         $device = DeviceLogin::start();
         DeviceLogin::approve($browser, $device['user_code']);
