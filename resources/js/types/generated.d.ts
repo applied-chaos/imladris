@@ -104,6 +104,7 @@ years: App.Retention.RetentionYears,
 expires_at: string,
 purge: App.Retention.PurgeState,
 version: number | null,
+evidence_bytes: number,
 };
 export type CountData = {
 label: string,
@@ -859,6 +860,16 @@ approved_by: string | null,
 approved_at: string | null,
 version: number,
 };
+export type ReportsPageData = {
+reports: App.Data.ReportSummaryData[],
+report: App.Data.ReportData | null,
+exports: App.Data.ReportExportData[],
+can_generate: boolean,
+can_approve: boolean,
+can_export: boolean,
+default_ceiling: App.Records.Tlp,
+ceilings: App.Records.Tlp[],
+};
 export type RestrictedEvidenceData = {
 view: 'restricted',
 code: string,
@@ -1071,6 +1082,20 @@ current: App.Data.SettingsData,
 export type StaleVerdict = {
 message: string,
 current: App.Data.VerdictData,
+};
+export type StatusChangeData = {
+code: string,
+from: App.Incidents.IncidentStatus | null,
+to: App.Incidents.IncidentStatus | null,
+reason: string,
+at: string,
+by: string,
+};
+export type StatusPageData = {
+history: App.Data.StatusChangeData[],
+can_change: boolean,
+default_years: number,
+allowed_years: number[],
 };
 export type StixExportData = {
 id: string,

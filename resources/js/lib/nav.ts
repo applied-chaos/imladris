@@ -110,7 +110,7 @@ export const sections: Section[] = [
         icon: 'report',
         group: 'manage',
         path: 'reports',
-        enabled: false,
+        enabled: true,
     },
     {
         id: 'members',
@@ -126,7 +126,7 @@ export const sections: Section[] = [
         icon: 'status',
         group: 'manage',
         path: 'status',
-        enabled: false,
+        enabled: true,
     },
 ];
 
