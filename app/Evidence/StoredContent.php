@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Evidence;
 
+use Illuminate\Support\Facades\Storage;
 use League\Flysystem\UnableToReadFile;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -18,7 +19,7 @@ final class StoredContent
     public static function stream(Evidence $evidence)
     {
         try {
-            $stream = \Illuminate\Support\Facades\Storage::disk(StoreEvidence::disk())->readStream($evidence->storage_key);
+            $stream = Storage::disk(StoreEvidence::disk())->readStream($evidence->storage_key);
         } catch (UnableToReadFile) {
             $stream = null;
         }

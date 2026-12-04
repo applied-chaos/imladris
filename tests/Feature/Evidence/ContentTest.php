@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Models\Principal;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use App\Models\Principal;
 use Tests\Support\Api;
 
 /**
@@ -27,7 +27,7 @@ function evidenceScene2(): Api
     return Api::as(Principal::query()->where('username', 'ann')->firstOrFail());
 }
 
-/** @return list<string> */
+/** @return list<mixed> */
 function custodyActions(Api $api): array
 {
     return array_column(Api::rows($api->get('/api/incidents/INC-0001/evidence/EV-001/custody')), 'action');

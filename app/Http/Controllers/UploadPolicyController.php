@@ -17,9 +17,8 @@ final class UploadPolicyController extends Controller
     #[Response(200, 'The path for this size and the threshold between them', type: 'UploadPolicyData')]
     public function __invoke(Request $request): UploadPolicyData
     {
-        $size = $request->validate(['size_bytes' => ['required', 'integer', 'min:0']])['size_bytes'];
-        assert(is_int($size) || is_string($size));
+        $request->validate(['size_bytes' => ['required', 'integer', 'min:0']]);
 
-        return new UploadPolicyData(UploadPath::forSize((int) $size), UploadPath::threshold());
+        return new UploadPolicyData(UploadPath::forSize($request->integer('size_bytes')), UploadPath::threshold());
     }
 }

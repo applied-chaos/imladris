@@ -9,6 +9,33 @@ action: string,
 before: Record<string, unknown> | null,
 after: Record<string, unknown> | null,
 };
+export type CustodyEntryData = {
+number: number,
+occurred_at: string,
+action: App.Evidence.CustodyAction,
+by: string,
+detail: string,
+hash_verified: boolean,
+};
+export type EvidenceData = {
+code: string,
+title: string,
+type: App.Evidence.EvidenceType,
+description: string,
+filename: string | null,
+sha256: string,
+size_bytes: number,
+status: App.Evidence.EvidenceStatus,
+source_system: string,
+collection_method: string,
+collected_at: string,
+collected_by: string,
+saved_at: string,
+supersedes: string | null,
+superseded_by: string[],
+custody_entries: number,
+version: number,
+};
 export type HealthChecks = {
 database: App.Health.CheckStatus,
 valkey: App.Health.CheckStatus,
@@ -44,6 +71,18 @@ version: number,
 tlp: App.Records.Tlp | null,
 pap: App.Records.Pap | null,
 };
+export type MultipartUploadData = {
+evidence: App.Data.EvidenceData,
+upload_id: string,
+part_bytes: number,
+parts: App.Evidence.UploadPart[],
+};
+export type PreviewData = {
+filename: string | null,
+start: number,
+lines: string[],
+total_lines: number,
+};
 export type PrincipalData = {
 id: string,
 kind: App.Models.PrincipalKind,
@@ -68,6 +107,27 @@ export type StaleSettings = {
 message: string,
 current: App.Data.SettingsData,
 };
+export type UploadPolicyData = {
+path: App.Evidence.UploadPath,
+threshold_bytes: number,
+};
+export type VerificationData = {
+status: App.Evidence.VerificationStatus,
+sha256: string | null,
+matches: boolean | null,
+checked_at: string | null,
+};
+}
+namespace Evidence {
+export type CustodyAction = 'collected' | 'accessed' | 'transferred' | 'exported' | 'verified';
+export type EvidenceStatus = 'pending' | 'registered' | 'failed';
+export type EvidenceType = 'file' | 'log_extract' | 'command_output' | 'screenshot' | 'written_observation';
+export type UploadPart = {
+number: number,
+url: string,
+};
+export type UploadPath = 'inline' | 'multipart';
+export type VerificationStatus = 'complete' | 'queued';
 }
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';

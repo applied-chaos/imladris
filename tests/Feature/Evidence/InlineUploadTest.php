@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Models\Principal;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api;
 
 /** @return array{analyst: Api, viewer: Api} */
@@ -35,6 +37,21 @@ function evidenceMeta(): array
         'collection_method' => 'Exported from the console',
         'collected_at' => '2026-11-29T01:12:00Z',
     ];
+}
+
+/**
+ * @param  array<string, mixed>  $extra
+ * @return TestResponse<Response>
+ */
+function uploadWith(Api $api, string $body, array $extra = []): TestResponse
+{
+    $data = evidenceMeta();
+    foreach ($extra as $key => $value) {
+        $data[$key] = $value;
+    }
+    $data['file'] = UploadedFile::fake()->createWithContent('f.log', $body);
+
+    return $api->postFile('/api/incidents/INC-0001/evidence', $data);
 }
 
 const LOG = "line1\nline2\nline3\n";
@@ -97,12 +114,9 @@ it('lets analysts upload but not viewers, and hides the Incident from outsiders'
 
 it('numbers Evidence per Incident without gaps, newest first, and links supersession', function (): void {
     ['analyst' => $analyst] = evidenceScene();
-    $up = fn (string $body, array $extra = []) => $analyst->postFile('/api/incidents/INC-0001/evidence', [
-        ...evidenceMeta(), ...$extra, 'file' => UploadedFile::fake()->createWithContent('f.log', $body),
-    ]);
-    $up('one')->assertCreated();
-    $up('two', ['supersedes' => 'EV-001'])->assertCreated()->assertJson(['code' => 'EV-002', 'supersedes' => 'EV-001']);
-    $up('three', ['supersedes' => 'EV-009'])->assertUnprocessable();
+    uploadWith($analyst, 'one')->assertCreated();
+    uploadWith($analyst, 'two', ['supersedes' => 'EV-001'])->assertCreated()->assertJson(['code' => 'EV-002', 'supersedes' => 'EV-001']);
+    uploadWith($analyst, 'three', ['supersedes' => 'EV-009'])->assertUnprocessable();
 
     $list = Api::rows($analyst->get('/api/incidents/INC-0001/evidence')->assertOk());
     expect(array_column($list, 'code'))->toBe(['EV-002', 'EV-001'])

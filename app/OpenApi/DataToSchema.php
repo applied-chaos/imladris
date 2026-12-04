@@ -82,9 +82,22 @@ final class DataToSchema extends TypeToSchemaExtension
         }
 
         $array = new OpenApi\ArrayType;
-        $array->setItems($this->openApiTransformer->transform(new ObjectType($of->newInstance()->class)));
+        $array->setItems($this->openApiTransformer->transform(new ObjectType($this->collectionClass($of))));
 
         return $array;
+    }
+
+    /**
+     * Read from the arguments: newInstance() refuses a promoted property's attribute when reflected from its parameter.
+     *
+     * @param  \ReflectionAttribute<DataCollectionOf>  $of
+     */
+    private function collectionClass(\ReflectionAttribute $of): string
+    {
+        $class = $of->getArguments()[0] ?? $of->getArguments()['class'] ?? null;
+        assert(is_string($class));
+
+        return $class;
     }
 
     private function scalar(string $builtin): OpenApi\Type

@@ -18,17 +18,17 @@ use App\Evidence\UploadPath;
 use App\Evidence\VerifyContent;
 use App\Http\Requests\RecordCustodyRequest;
 use App\Http\Requests\UploadEvidenceRequest;
-use App\Jobs\RecheckEvidence;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
+use App\Jobs\RecheckEvidence;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class EvidenceController extends Controller
@@ -101,8 +101,6 @@ final class EvidenceController extends Controller
 
     /**
      * Record that the item was transferred or exported. Returns the Chain of Custody.
-     *
-     * @return JsonResponse
      */
     #[Response(201, 'The Chain of Custody including the new entry', type: 'list<CustodyEntryData>')]
     public function recordCustody(RecordCustodyRequest $request, string $code, string $evidence): JsonResponse
@@ -155,12 +153,12 @@ final class EvidenceController extends Controller
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $window = $request->validate([
+        $request->validate([
             'start' => ['sometimes', 'integer', 'min:1'],
             'count' => ['sometimes', 'integer', 'min:1', 'max:1000'],
         ]);
-        $start = (int) ($window['start'] ?? 1);
-        $count = (int) ($window['count'] ?? 200);
+        $start = $request->integer('start', 1);
+        $count = $request->integer('count', 200);
         $item = $this->registered($access->incident, $evidence);
         if ($item->size_bytes > self::MAX_PREVIEW_BYTES) {
             abort(413, 'Too large to preview; download it instead');

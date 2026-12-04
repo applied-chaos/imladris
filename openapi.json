@@ -56,6 +56,547 @@
                 }
             }
         },
+        "/incidents/{code}/evidence": {
+            "get": {
+                "operationId": "evidence.index",
+                "summary": "An Incident's Evidence, newest first",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Evidence in descending code order",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/EvidenceData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "evidence.store",
+                "summary": "Upload a file through the app. It is hashed here and registered at once; larger files use the multipart path",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UploadEvidenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The registered Evidence",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}": {
+            "get": {
+                "operationId": "evidence.show",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Evidence",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}/custody": {
+            "get": {
+                "operationId": "evidence.custody",
+                "summary": "The Chain of Custody, oldest first. Append-only",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Custody entries",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CustodyEntryData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "evidence.custody.record",
+                "summary": "Record that the item was transferred or exported. Returns the Chain of Custody",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecordCustodyRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Chain of Custody including the new entry",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CustodyEntryData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}/content": {
+            "get": {
+                "operationId": "evidence.content",
+                "summary": "Download the original bytes. Appends an `accessed` entry to the Chain of Custody",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The bytes",
+                        "content": {
+                            "application/octet-stream": {
+                                "schema": {
+                                    "type": "string",
+                                    "format": "binary"
+                                }
+                            },
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Transfer-Encoding": {
+                                "required": true,
+                                "schema": {
+                                    "type": "string",
+                                    "enum": [
+                                        "chunked"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}/preview": {
+            "get": {
+                "operationId": "evidence.preview",
+                "summary": "Text lines of the content. Appends an `accessed` entry to the Chain of Custody",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "start",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "count",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A window of lines",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PreviewData"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Too large to preview; download it instead"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "415": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                "Binary content has no text preview; download it instead"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}/verify": {
+            "post": {
+                "operationId": "evidence.verify",
+                "summary": "Re-hash the stored bytes. Up to the upload threshold the answer is immediate; larger items are queued\nand the outcome appears in the Chain of Custody",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The result, or `queued` for a large item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VerificationData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/uploads": {
+            "post": {
+                "operationId": "evidence.uploads.begin",
+                "summary": "Start a presigned multipart upload. The Evidence is `pending` and cannot be cited until `complete` has been\ncalled and a background job has verified the SHA-256 you declare here",
+                "tags": [
+                    "EvidenceUpload"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BeginUploadRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The pending Evidence and where to PUT each part",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MultipartUploadData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{evidence}/complete": {
+            "post": {
+                "operationId": "evidence.uploads.complete",
+                "summary": "Tell the server every part is uploaded. Verification runs as a background job, so the Evidence is\nnormally still `pending` in the answer. Repeating the call is harmless",
+                "tags": [
+                    "EvidenceUpload"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CompleteUploadRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Completion accepted; verification is queued",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceData"
+                                }
+                            }
+                        }
+                    },
+                    "200": {
+                        "description": "Already registered",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/healthz": {
             "get": {
                 "operationId": "health",
@@ -550,6 +1091,41 @@
                 }
             }
         },
+        "/evidence/upload-policy": {
+            "get": {
+                "operationId": "evidence.upload-policy",
+                "summary": "Which upload path to use for a file of this size: through the app (`inline`) or straight to S3 (`multipart`)",
+                "tags": [
+                    "UploadPolicy"
+                ],
+                "parameters": [
+                    {
+                        "name": "size_bytes",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The path for this size and the threshold between them",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/UploadPolicyData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/me": {
             "get": {
                 "operationId": "me",
@@ -632,6 +1208,78 @@
                 ],
                 "title": "AuditEntryData"
             },
+            "BeginUploadRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/EvidenceType"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "source_system": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "collection_method": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "collected_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "(Z|[+-]\\d{2}:?\\d{2})$"
+                    },
+                    "collected_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "supersedes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^EV-\\d+$"
+                    },
+                    "size_bytes": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-fA-F]{64}$"
+                    },
+                    "filename": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    }
+                },
+                "required": [
+                    "title",
+                    "type",
+                    "source_system",
+                    "collection_method",
+                    "collected_at",
+                    "size_bytes",
+                    "sha256"
+                ],
+                "title": "BeginUploadRequest"
+            },
             "CheckStatus": {
                 "type": "string",
                 "enum": [
@@ -639,6 +1287,186 @@
                     "failing"
                 ],
                 "title": "CheckStatus"
+            },
+            "CompleteUploadRequest": {
+                "type": "object",
+                "properties": {
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "number": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10000
+                                },
+                                "etag": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "number",
+                                "etag"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 10000
+                    }
+                },
+                "required": [
+                    "parts"
+                ],
+                "title": "CompleteUploadRequest"
+            },
+            "CustodyAction": {
+                "type": "string",
+                "enum": [
+                    "collected",
+                    "accessed",
+                    "transferred",
+                    "exported",
+                    "verified"
+                ],
+                "title": "CustodyAction"
+            },
+            "CustodyEntryData": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer"
+                    },
+                    "occurred_at": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/CustodyAction"
+                    },
+                    "by": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "hash_verified": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "number",
+                    "occurred_at",
+                    "action",
+                    "by",
+                    "detail",
+                    "hash_verified"
+                ],
+                "title": "CustodyEntryData"
+            },
+            "EvidenceData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/EvidenceType"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "filename": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "size_bytes": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/EvidenceStatus"
+                    },
+                    "source_system": {
+                        "type": "string"
+                    },
+                    "collection_method": {
+                        "type": "string"
+                    },
+                    "collected_at": {
+                        "type": "string"
+                    },
+                    "collected_by": {
+                        "type": "string"
+                    },
+                    "saved_at": {
+                        "type": "string"
+                    },
+                    "supersedes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "superseded_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "custody_entries": {
+                        "type": "integer"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "title",
+                    "type",
+                    "description",
+                    "filename",
+                    "sha256",
+                    "size_bytes",
+                    "status",
+                    "source_system",
+                    "collection_method",
+                    "collected_at",
+                    "collected_by",
+                    "saved_at",
+                    "supersedes",
+                    "superseded_by",
+                    "custody_entries",
+                    "version"
+                ],
+                "title": "EvidenceData"
+            },
+            "EvidenceStatus": {
+                "type": "string",
+                "description": "Only `registered` Evidence may be cited; `pending` awaits hash verification and `failed` did not match (ADR 0017).\n",
+                "enum": [
+                    "pending",
+                    "registered",
+                    "failed"
+                ],
+                "title": "EvidenceStatus"
+            },
+            "EvidenceType": {
+                "type": "string",
+                "enum": [
+                    "file",
+                    "log_extract",
+                    "command_output",
+                    "screenshot",
+                    "written_observation"
+                ],
+                "title": "EvidenceType"
             },
             "HealthChecks": {
                 "type": "object",
@@ -805,6 +1633,33 @@
                 ],
                 "title": "MemberData"
             },
+            "MultipartUploadData": {
+                "type": "object",
+                "properties": {
+                    "evidence": {
+                        "$ref": "#/components/schemas/EvidenceData"
+                    },
+                    "upload_id": {
+                        "type": "string"
+                    },
+                    "part_bytes": {
+                        "type": "integer"
+                    },
+                    "parts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/UploadPart"
+                        }
+                    }
+                },
+                "required": [
+                    "evidence",
+                    "upload_id",
+                    "part_bytes",
+                    "parts"
+                ],
+                "title": "MultipartUploadData"
+            },
             "Pap": {
                 "type": "string",
                 "description": "Permissible Actions Protocol, loosest to strictest (ADR 0019).\n",
@@ -815,6 +1670,36 @@
                     "RED"
                 ],
                 "title": "Pap"
+            },
+            "PreviewData": {
+                "type": "object",
+                "properties": {
+                    "filename": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "start": {
+                        "type": "integer"
+                    },
+                    "lines": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "total_lines": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "filename",
+                    "start",
+                    "lines",
+                    "total_lines"
+                ],
+                "title": "PreviewData"
             },
             "PrincipalData": {
                 "type": "object",
@@ -851,6 +1736,34 @@
                     "agent"
                 ],
                 "title": "PrincipalKind"
+            },
+            "RecordCustodyRequest": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "transferred",
+                            "exported"
+                        ]
+                    },
+                    "detail": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^[0-9a-fA-F]{64}$"
+                    }
+                },
+                "required": [
+                    "action",
+                    "detail"
+                ],
+                "title": "RecordCustodyRequest"
             },
             "Role": {
                 "type": "string",
@@ -1084,6 +1997,155 @@
                     "version"
                 ],
                 "title": "UpdateSettingsRequest"
+            },
+            "UploadEvidenceRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/EvidenceType"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "source_system": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "collection_method": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "collected_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "pattern": "(Z|[+-]\\d{2}:?\\d{2})$"
+                    },
+                    "collected_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "supersedes": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^EV-\\d+$"
+                    },
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^[0-9a-fA-F]{64}$"
+                    }
+                },
+                "required": [
+                    "title",
+                    "type",
+                    "source_system",
+                    "collection_method",
+                    "collected_at",
+                    "file"
+                ],
+                "title": "UploadEvidenceRequest"
+            },
+            "UploadPart": {
+                "type": "object",
+                "properties": {
+                    "number": {
+                        "type": "integer"
+                    },
+                    "url": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "number",
+                    "url"
+                ],
+                "title": "UploadPart"
+            },
+            "UploadPath": {
+                "type": "string",
+                "enum": [
+                    "inline",
+                    "multipart"
+                ],
+                "title": "UploadPath"
+            },
+            "UploadPolicyData": {
+                "type": "object",
+                "properties": {
+                    "path": {
+                        "$ref": "#/components/schemas/UploadPath"
+                    },
+                    "threshold_bytes": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "path",
+                    "threshold_bytes"
+                ],
+                "title": "UploadPolicyData"
+            },
+            "VerificationData": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/VerificationStatus"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "matches": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "checked_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "status",
+                    "sha256",
+                    "matches",
+                    "checked_at"
+                ],
+                "title": "VerificationData"
+            },
+            "VerificationStatus": {
+                "type": "string",
+                "enum": [
+                    "complete",
+                    "queued"
+                ],
+                "title": "VerificationStatus"
             }
         },
         "responses": {
@@ -1112,6 +2174,25 @@
                             "required": [
                                 "message",
                                 "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "NotFoundHttpException": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
                             ]
                         }
                     }

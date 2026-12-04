@@ -8,6 +8,7 @@ use App\Models\Principal;
 use App\Records\Record;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -30,6 +31,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable $collected_at
  * @property string $collected_by
  * @property string|null $supersedes_id
+ * @property-read Principal $collector
+ * @property-read Collection<int, Evidence> $supersededBy
  */
 final class Evidence extends Record
 {

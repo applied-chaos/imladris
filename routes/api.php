@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\EvidenceController;
+use App\Http\Controllers\EvidenceUploadController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\RevokeTokenController;
@@ -36,6 +37,8 @@ Route::middleware('principal')->group(function (): void {
         Route::prefix('/evidence')->where(['evidence' => 'EV-\d+'])->group(function (): void {
             Route::get('/', [EvidenceController::class, 'index'])->name('api.evidence.index');
             Route::post('/', [EvidenceController::class, 'store'])->name('api.evidence.store');
+            Route::post('/uploads', [EvidenceUploadController::class, 'begin'])->name('api.evidence.uploads.begin');
+            Route::post('/{evidence}/complete', [EvidenceUploadController::class, 'complete'])->name('api.evidence.uploads.complete');
             Route::get('/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
             Route::get('/{evidence}/custody', [EvidenceController::class, 'custody'])->name('api.evidence.custody');
             Route::post('/{evidence}/custody', [EvidenceController::class, 'recordCustody'])->name('api.evidence.custody.record');

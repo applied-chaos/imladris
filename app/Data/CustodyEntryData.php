@@ -23,11 +23,13 @@ final class CustodyEntryData extends Data
 
     public static function fromEntry(CustodyEntry $entry, int $number): self
     {
+        $by = $entry->by;
+
         return new self(
             $number,
             $entry->occurred_at->toIso8601String(),
             $entry->action,
-            $entry->by?->username ?? 'system',
+            $by === null ? 'system' : $by->username,
             $entry->detail,
             $entry->hash_verified,
         );
