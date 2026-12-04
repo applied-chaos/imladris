@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Auth\InvalidIdentity;
 use App\Auth\OidcClient;
 use App\Auth\OidcSession;
+use App\Auth\RecheckGroups;
 use App\Auth\SyncPrincipal;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ final class OidcLoginController extends Controller
         return $client->provider()->redirect();
     }
 
-    public function callback(Request $request, OidcClient $client, SyncPrincipal $sync, OidcSession $oidc): RedirectResponse
+    public function callback(Request $request, OidcClient $client, SyncPrincipal $sync, OidcSession $oidc, RecheckGroups $recheck): RedirectResponse
     {
         if ($request->query('error') !== null) {
             return $this->failed('The identity provider refused the login.');
@@ -46,7 +47,8 @@ final class OidcLoginController extends Controller
 
         Auth::guard('web')->login($principal);
         $request->session()->regenerate();
-        $oidc->begin($request->session(), $identity->refreshToken);
+        $recheck->remember($principal, $identity->refreshToken);
+        $oidc->begin($request->session());
 
         return redirect()->intended('/');
     }

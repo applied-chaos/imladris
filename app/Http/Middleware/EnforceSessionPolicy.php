@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Auth\OidcSession;
+use App\Auth\RecheckGroups;
+use App\Auth\RecheckResult;
 use App\Models\Principal;
 use Closure;
 use Illuminate\Contracts\Auth\StatefulGuard;
@@ -15,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 final class EnforceSessionPolicy
 {
-    public function __construct(private readonly OidcSession $oidc) {}
+    public function __construct(private readonly OidcSession $oidc, private readonly RecheckGroups $recheck) {}
 
     /**
      * @param  Closure(Request): Response  $next
@@ -30,12 +32,8 @@ final class EnforceSessionPolicy
 
             if ($this->oidc->isPastAbsoluteLimit($session)) {
                 $this->end($guard, $session);
-            } elseif ($this->oidc->isDueForRecheck($session)) {
-                if ($this->oidc->recheck($session, $principal)) {
-                    $principal->refresh();
-                } else {
-                    $this->end($guard, $session);
-                }
+            } elseif (($this->recheck)($principal) !== RecheckResult::Current) {
+                $this->end($guard, $session);
             }
         }
 

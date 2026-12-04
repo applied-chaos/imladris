@@ -14,7 +14,7 @@ final class FakeIdentityProvider
     /** @var array<string, mixed>|null */
     public ?array $claims;
 
-    public bool $refreshFails = false;
+    public int $refreshStatus = 200;
 
     public int $refreshes = 0;
 
@@ -64,8 +64,8 @@ final class FakeIdentityProvider
     {
         if (($request['grant_type'] ?? null) === 'refresh_token') {
             $this->refreshes++;
-            if ($this->refreshFails) {
-                return Http::response(['error' => 'invalid_grant'], 400);
+            if ($this->refreshStatus !== 200) {
+                return Http::response(['error' => 'invalid_grant'], $this->refreshStatus);
             }
         }
 

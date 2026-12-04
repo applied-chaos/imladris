@@ -64,7 +64,7 @@ Run a single PHP tool the same way the gate does, for example `make php-check`, 
 
 ## Auth (ADR 0014)
 
-- Browser: Socialite generic OIDC (`App\Auth\OidcProvider`, settings in `config/oidc.php`), Laravel session in Valkey. `EnforceSessionPolicy` ends sessions at 24 hours absolute and re-reads claims (groups, Admin) through the refresh token every 15 minutes, failing closed. Idle expiry is `session.lifetime` (720).
+- Browser: Socialite generic OIDC (`App\Auth\OidcProvider`, settings in `config/oidc.php`), Laravel session in Valkey. `EnforceSessionPolicy` ends sessions at 24 hours absolute. `RecheckGroups` re-reads claims (groups, Admin) through the refresh token stored on the Principal at most every 15 minutes, once per principal, for browser sessions and bearer requests alike (`RecheckBearerPrincipal`); a refusal revokes the principal's Passport tokens, an IdP outage rejects the request without revoking. Idle expiry is `session.lifetime` (720).
 - API: put routes behind the `principal` middleware (`AuthenticatePrincipal`). A bearer token means Passport, stateless, no CSRF; otherwise session cookie plus CSRF. Authors are `App\Models\Principal` (uuid keys, so Passport `user_id` columns are uuid).
 - CLI: Passport device grant with the fixed public client `App\Auth\CliClient::ID` (seeded by migration). `DELETE /api/token` revokes the calling token and its refresh token.
 - Tests: `Tests\Support\FakeIdentityProvider` fakes the IdP over `Http::fake`; `BrowserSession` and `DeviceLogin` drive the real flows. Passport test keys are generated in `TestCase`; production sets `PASSPORT_PRIVATE_KEY`/`PASSPORT_PUBLIC_KEY`.

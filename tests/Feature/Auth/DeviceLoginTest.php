@@ -12,6 +12,7 @@ use Tests\Support\FakeIdentityProvider;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\travel;
 
 /**
  * @return array{access_token: string, refresh_token: string, expires_in: int}
@@ -115,4 +116,72 @@ it('ignores the session cookie when a request carries a bearer token', function 
 
     $browser->get('/api/me', headers: bearer('nonsense'))->assertUnauthorized();
     $browser->get('/api/me')->assertOk();
+});
+
+describe('group re-read for bearer principals', function (): void {
+    it('takes admin rights away on the first request after 15 minutes', function (): void {
+        $idp = FakeIdentityProvider::install(groups: ['imladris-admins']);
+        $browser = BrowserSession::login();
+        $device = DeviceLogin::start();
+        DeviceLogin::approve($browser, $device['user_code']);
+        $token = DeviceLogin::tokens($device['device_code'])['access_token'];
+        $idp->claims['groups'] = [];
+
+        travel(14)->minutes();
+        getJson('/api/me', bearer($token))->assertOk()->assertJson(['is_admin' => true]);
+
+        travel(2)->minutes();
+        getJson('/api/me', bearer($token))->assertOk()->assertJson(['is_admin' => false]);
+        expect($idp->refreshes)->toBe(1);
+    });
+
+    it('reads groups once per principal, however many sessions and tokens they have', function (): void {
+        $idp = FakeIdentityProvider::install();
+        $browser = BrowserSession::login();
+        $device = DeviceLogin::start();
+        DeviceLogin::approve($browser, $device['user_code']);
+        $token = DeviceLogin::tokens($device['device_code'])['access_token'];
+
+        travel(16)->minutes();
+        getJson('/api/me', bearer($token))->assertOk();
+        getJson('/api/me', bearer($token))->assertOk();
+        $browser->get('/api/me')->assertOk();
+
+        expect($idp->refreshes)->toBe(1);
+    });
+
+    it('revokes the principal tokens when the identity provider refuses the refresh token', function (): void {
+        $idp = FakeIdentityProvider::install();
+        $browser = BrowserSession::login();
+        $device = DeviceLogin::start();
+        DeviceLogin::approve($browser, $device['user_code']);
+        $tokens = DeviceLogin::tokens($device['device_code']);
+        $idp->refreshStatus = 400;
+
+        travel(16)->minutes();
+        getJson('/api/me', bearer($tokens['access_token']))->assertUnauthorized();
+
+        $idp->refreshStatus = 200;
+        getJson('/api/me', bearer($tokens['access_token']))->assertUnauthorized();
+        postJson('/oauth/token', [
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $tokens['refresh_token'],
+            'client_id' => CliClient::ID,
+        ])->assertStatus(400);
+    });
+
+    it('rejects the request but keeps the tokens when the identity provider is unavailable', function (): void {
+        $idp = FakeIdentityProvider::install();
+        $browser = BrowserSession::login();
+        $device = DeviceLogin::start();
+        DeviceLogin::approve($browser, $device['user_code']);
+        $token = DeviceLogin::tokens($device['device_code'])['access_token'];
+        $idp->refreshStatus = 503;
+
+        travel(16)->minutes();
+        getJson('/api/me', bearer($token))->assertUnauthorized();
+
+        $idp->refreshStatus = 200;
+        getJson('/api/me', bearer($token))->assertOk();
+    });
 });

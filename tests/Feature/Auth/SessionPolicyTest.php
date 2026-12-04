@@ -69,7 +69,7 @@ it('re-reads groups only once per 15 minute window', function (): void {
 it('ends the session when the identity provider refuses the refresh', function (): void {
     $idp = FakeIdentityProvider::install();
     $browser = BrowserSession::login();
-    $idp->refreshFails = true;
+    $idp->refreshStatus = 400;
 
     travel(16)->minutes();
 
