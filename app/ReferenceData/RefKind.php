@@ -17,20 +17,12 @@ enum RefKind: string
 
     public function codePrefix(): string
     {
-        return match ($this) {
-            self::ThreatActor => 'REF-TA',
-            self::IntrusionSet => 'REF-IS',
-            self::AttackPattern => 'REF-AP',
-            self::Vulnerability => 'REF-VU',
-        };
+        return $this->profile()->codePrefix;
     }
 
     public function codeWidth(): int
     {
-        return match ($this) {
-            self::ThreatActor, self::IntrusionSet => 2,
-            self::AttackPattern, self::Vulnerability => 4,
-        };
+        return $this->profile()->codeWidth;
     }
 
     public function format(int $number): string
@@ -46,21 +38,46 @@ enum RefKind: string
     /** @return array{pattern: string, message: string}|null how the external id is checked; null when the kind has none */
     public function externalIdRule(): ?array
     {
-        return match ($this) {
-            self::AttackPattern => ['pattern' => ExternalId::ATTACK, 'message' => 'An Attack Pattern needs an ATT&CK id such as T1110.003'],
-            self::Vulnerability => ['pattern' => ExternalId::CVE, 'message' => 'A Vulnerability needs a CVE id such as CVE-2020-0796'],
-            self::ThreatActor, self::IntrusionSet => null,
-        };
+        $profile = $this->profile();
+
+        return $profile->externalIdPattern === null ? null : ['pattern' => $profile->externalIdPattern, 'message' => $profile->externalIdMessage];
     }
 
     /** @return list<string> the attribute keys that apply to this kind */
     public function attributeKeys(): array
     {
+        return [...array_keys($this->profile()->attributes), 'external_references'];
+    }
+
+    public function profile(): KindProfile
+    {
         return match ($this) {
-            self::ThreatActor => ['aliases', 'motivation', 'threat_actor_types', 'external_references'],
-            self::IntrusionSet => ['aliases', 'motivation', 'external_references'],
-            self::AttackPattern => ['tactics', 'platforms', 'external_references'],
-            self::Vulnerability => ['cvss_score', 'published', 'products', 'external_references'],
+            self::ThreatActor => new KindProfile(
+                'REF-TA', 2,
+                ['aliases' => ['aliases', StixShape::Aliases], 'motivation' => ['primary_motivation', StixShape::Text], 'threat_actor_types' => ['threat_actor_types', StixShape::Strings]],
+                ['aliases', 'motivation', 'threat_actor_types'],
+                null, '', [],
+            ),
+            self::IntrusionSet => new KindProfile(
+                'REF-IS', 2,
+                ['aliases' => ['aliases', StixShape::Aliases], 'motivation' => ['primary_motivation', StixShape::Text]],
+                ['aliases', 'motivation'],
+                null, '', ['mitre-attack'],
+            ),
+            self::AttackPattern => new KindProfile(
+                'REF-AP', 4,
+                ['tactics' => ['kill_chain_phases', StixShape::Phases], 'platforms' => ['x_mitre_platforms', StixShape::Strings]],
+                ['tactics', 'platforms'],
+                ExternalId::ATTACK, 'An Attack Pattern needs an ATT&CK id such as T1110.003', ['mitre-attack', 'mitre-mobile-attack', 'mitre-ics-attack'],
+                keyedByExternalId: true,
+            ),
+            self::Vulnerability => new KindProfile(
+                'REF-VU', 4,
+                ['cvss_score' => ['cvss_score', StixShape::Number], 'published' => ['published', StixShape::Text], 'products' => ['products', StixShape::Strings]],
+                [],
+                ExternalId::CVE, 'A Vulnerability needs a CVE id such as CVE-2020-0796', ['cve'],
+                namedByExternalId: true, keyedByExternalId: true,
+            ),
         };
     }
 }

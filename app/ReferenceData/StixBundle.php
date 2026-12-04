@@ -103,48 +103,50 @@ final readonly class StixBundle
         $references = self::references($entry['external_references'] ?? null);
         $attributes = ['external_references' => $references];
 
-        switch ($kind) {
-            case RefKind::AttackPattern:
-                $external = self::externalId($references, ['mitre-attack', 'mitre-mobile-attack', 'mitre-ics-attack']);
-                if ($external === null || preg_match(ExternalId::ATTACK, $external) !== 1) {
-                    return null;
-                }
-                $phases = [];
-                foreach (is_array($entry['kill_chain_phases'] ?? null) ? $entry['kill_chain_phases'] : [] as $phase) {
-                    if (is_array($phase) && is_string($phase['phase_name'] ?? null)) {
-                        $phases[] = $phase['phase_name'];
-                    }
-                }
-                $attributes += ['tactics' => $phases, 'platforms' => self::strings($entry['x_mitre_platforms'] ?? null)];
-                $key = $external;
-                $name = $name === '' ? $external : $name;
-                break;
-            case RefKind::Vulnerability:
-                $external = strtoupper(self::externalId($references, ['cve']) ?? $name);
-                if (preg_match(ExternalId::CVE, $external) !== 1) {
-                    return null;
-                }
-                $key = $external;
-                $name = $external;
-                break;
-            case RefKind::IntrusionSet:
-            case RefKind::ThreatActor:
-                if ($name === '') {
-                    return null;
-                }
-                $external = $kind === RefKind::IntrusionSet ? self::externalId($references, ['mitre-attack']) : null;
-                $key = mb_strtolower($name);
-                $attributes += [
-                    'aliases' => array_values(array_filter(self::strings($entry['aliases'] ?? null), static fn (string $alias): bool => $alias !== $name)),
-                    'motivation' => self::string($entry['primary_motivation'] ?? null),
-                ];
-                if ($kind === RefKind::ThreatActor) {
-                    $attributes['threat_actor_types'] = self::strings($entry['threat_actor_types'] ?? null);
-                }
-                break;
+        $profile = $kind->profile();
+
+        $external = self::externalId($references, $profile->stixExternalSources);
+        if ($profile->namedByExternalId) {
+            $external = strtoupper($external ?? $name);
+        }
+        if ($profile->externalIdPattern !== null && ($external === null || preg_match($profile->externalIdPattern, $external) !== 1)) {
+            return null;
+        }
+        if ($profile->namedByExternalId) {
+            $name = (string) $external;
+        } elseif ($name === '') {
+            if (! $profile->keyedByExternalId) {
+                return null;
+            }
+            $name = (string) $external;
+        }
+        $key = $profile->keyedByExternalId ? (string) $external : mb_strtolower($name);
+
+        foreach ($profile->imported as $attribute) {
+            [$property, $shape] = $profile->attributes[$attribute];
+            $attributes[$attribute] = match ($shape) {
+                StixShape::Strings => self::strings($entry[$property] ?? null),
+                StixShape::Aliases => array_values(array_filter(self::strings($entry[$property] ?? null), static fn (string $alias): bool => $alias !== $name)),
+                StixShape::Text => self::string($entry[$property] ?? null),
+                StixShape::Number => null,
+                StixShape::Phases => self::phases($entry[$property] ?? null),
+            };
         }
 
         return new StixObject($kind, $stixId, $name, self::string($entry['description'] ?? null), $key, $external, $attributes);
+    }
+
+    /** @return list<string> */
+    private static function phases(mixed $raw): array
+    {
+        $phases = [];
+        foreach (is_array($raw) ? $raw : [] as $phase) {
+            if (is_array($phase) && is_string($phase['phase_name'] ?? null)) {
+                $phases[] = $phase['phase_name'];
+            }
+        }
+
+        return $phases;
     }
 
     /** @return list<array{source: string, external_id: string, url: string, description: string}> */
