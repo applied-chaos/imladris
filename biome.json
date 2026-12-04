@@ -39,6 +39,10 @@
     },
     "overrides": [
         {
+            "includes": ["resources/js/components/ui/Choice.vue"],
+            "linter": { "rules": { "a11y": { "noLabelWithoutControl": "off" } } }
+        },
+        {
             "includes": ["resources/js/pages/**"],
             "linter": {
                 "rules": {
