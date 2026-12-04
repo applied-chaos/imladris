@@ -9415,7 +9415,9 @@
                     "event",
                     "verdict",
                     "evidence",
-                    "import"
+                    "import",
+                    "reference_link",
+                    "clock_skew"
                 ],
                 "title": "HitKind"
             },
@@ -9877,10 +9879,11 @@
             },
             "LinkSource": {
                 "type": "string",
-                "description": "The records that can link to Reference Data. Findings join when they exist.\n",
+                "description": "The records that can link to Reference Data.\n",
                 "enum": [
                     "observation",
-                    "event"
+                    "event",
+                    "finding"
                 ],
                 "title": "LinkSource"
             },

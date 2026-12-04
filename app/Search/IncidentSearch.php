@@ -15,7 +15,12 @@ use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
+use App\ReferenceData\LinkSource;
+use App\ReferenceData\ReferenceLink;
+use App\ReferenceData\ReferenceLinks;
+use App\Timeline\ClockSkew;
 use App\Timeline\Event;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -53,6 +58,21 @@ final class IncidentSearch
         foreach ($this->matching(Verdict::query()->with('observation'), $incident, ['code'], $like)->get() as $v) {
             $add(HitKind::Verdict, $v->code, $v->verdict->value, "observations/{$v->observation->code}");
         }
+        $links = $this->matching(ReferenceLink::query()->with('reference'), $incident, ['code', 'description'], $like, static fn (Builder $w) => $w
+            ->orWhereHas('reference', static fn (Builder $r) => $r->whereLike('name', $like)->orWhereLike('external_id', $like)->orWhereLike('code', $like)))->get();
+        $linkSources = ReferenceLinks::sources($links);
+        foreach ($links as $l) {
+            $source = $linkSources[$l->id];
+            $path = match ($l->source_type) {
+                LinkSource::Observation => 'observations',
+                LinkSource::Event => 'events',
+                LinkSource::Finding => 'findings',
+            };
+            $add(HitKind::ReferenceLink, $l->code, "{$source['name']} {$l->type->value} {$l->reference->name}", "{$path}/{$source['code']}");
+        }
+        foreach ($this->matching(ClockSkew::query()->with('host'), $incident, ['code', 'note'], $like)->get() as $k) {
+            $add(HitKind::ClockSkew, $k->code, "{$k->host->name} {$k->label()}", "observations/{$k->host->code}");
+        }
         foreach ($this->evidence($incident, $viewer, $needle, $like) as [$code, $title]) {
             $add(HitKind::Evidence, $code, $title, "evidence/{$code}");
         }
@@ -69,14 +89,18 @@ final class IncidentSearch
      *
      * @param  Builder<TModel>  $query
      * @param  list<string>  $columns
+     * @param  (Closure(Builder<TModel>): mixed)|null  $also  further alternatives inside the same match group
      * @return Builder<TModel>
      */
-    private function matching(Builder $query, Incident $incident, array $columns, string $like): Builder
+    private function matching(Builder $query, Incident $incident, array $columns, string $like, ?Closure $also = null): Builder
     {
         return $query->where('incident_id', $incident->id)
-            ->where(static function (Builder $w) use ($columns, $like): void {
+            ->where(static function (Builder $w) use ($columns, $like, $also): void {
                 foreach ($columns as $column) {
                     $w->orWhereLike($column, $like);
+                }
+                if ($also !== null) {
+                    $also($w);
                 }
             })
             ->orderBy('code')->limit(self::PER_KIND);

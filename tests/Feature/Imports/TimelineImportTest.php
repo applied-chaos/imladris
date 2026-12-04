@@ -41,7 +41,7 @@ it('loads Events and Clock Skews with their links, Citations and Attack Patterns
         ->assertJsonPath('batch.records', 5)->assertJsonPath('batch.created', 4)->assertJsonPath('batch.matched', 1);
 
     expect(DB::table('events')->count())->toBe(1)->and(DB::table('event_links')->count())->toBe(1)->and(DB::table('clock_skews')->value('offset_seconds'))->toBe(-120)
-        ->and(DB::table('reference_links')->where('source_type', 'event')->count())->toBe(1)->and(DB::table('finding_links')->where('target_type', 'event')->count())->toBe(1);
+        ->and(DB::table('reference_links')->where('source_type', 'event')->count())->toBe(1)->and(DB::table('finding_citations')->where('target_type', 'event')->count())->toBe(1);
     $s->get('events/EVT-001')->assertOk()->assertJsonPath('description', 'Logon from 203.0.113.9')->assertJsonPath('kind', 'authentication');
     $s->get('imports/IM-001/records?type=event')->assertOk()->assertJsonPath('items.0.code', 'EVT-001')->assertJsonPath('items.0.record', 'Logon from 203.0.113.9')
         ->assertJsonPath('items.0.warnings.0', 'minute precision');

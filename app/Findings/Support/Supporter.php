@@ -12,8 +12,8 @@ use App\Data\SupportProblemData;
 use App\Records\ReviewState;
 
 /**
- * Support (GLOSSARY): every chain of a claim's supporting Citations ends in Evidence, with no cycle and no rejected link.
- * A proposed link is shown but not counted, and the judged claim counts as accepted for the walk.
+ * Support (GLOSSARY): every chain of a claim's supporting Citations ends in Evidence, with no cycle and no rejected claim.
+ * A proposed claim is shown but not counted, and the judged claim counts as accepted for the walk.
  * Refuted: at least one counted refuting Citation and at least as many as counted supporting ones.
  */
 final class Supporter
@@ -21,14 +21,14 @@ final class Supporter
     public function evaluate(SupportGraph $graph, Node $claim): SupportData
     {
         $root = $this->walk($graph, $claim, [], true);
-        $countedLinks = count(array_filter($root->children, static fn (Branch $c): bool => $c->counted));
+        $countedCitations = count(array_filter($root->children, static fn (Branch $c): bool => $c->counted));
         $refutedBy = [];
-        foreach ($graph->linksOf($claim) as $link) {
-            if ($link->stance === Stance::Refutes && $graph->state($link->target) === ReviewState::Accepted && $graph->blocker($link->target) === null) {
-                $refutedBy[] = new RefutationData($graph->code($link->target), $link->target->kind, $graph->labels[$link->target->key()] ?? '');
+        foreach ($graph->citationsOf($claim) as $cite) {
+            if ($cite->stance === Stance::Refutes && $graph->state($cite->target) === ReviewState::Accepted && $graph->blocker($cite->target) === null) {
+                $refutedBy[] = new RefutationData($graph->code($cite->target), $cite->target->kind, $graph->labels[$cite->target->key()] ?? '');
             }
         }
-        $refuted = $refutedBy !== [] && count($refutedBy) >= $countedLinks;
+        $refuted = $refutedBy !== [] && count($refutedBy) >= $countedCitations;
 
         return new SupportData(
             match (true) {
@@ -38,7 +38,7 @@ final class Supporter
             },
             $root->ok,
             $refuted,
-            $countedLinks,
+            $countedCitations,
             $this->problems($graph, $root, [], $root->ok),
             $refutedBy,
             $this->tree($graph, $root),
@@ -69,9 +69,9 @@ final class Supporter
         }
 
         $children = [];
-        foreach ($graph->linksOf($node) as $link) {
-            if ($link->stance === Stance::Supports) {
-                $children[] = $this->walk($graph, $link->target, [...$stack, $node->id]);
+        foreach ($graph->citationsOf($node) as $cite) {
+            if ($cite->stance === Stance::Supports) {
+                $children[] = $this->walk($graph, $cite->target, [...$stack, $node->id]);
             }
         }
         $counted = array_filter($children, static fn (Branch $c): bool => $c->counted);
@@ -119,7 +119,7 @@ final class Supporter
             Problem::Cycle => 'cycle: '.implode(' → ', array_map($graph->code(...), $path)),
             Problem::Rejected => ($by = $graph->rejecters[$last->key()] ?? null) !== null ? "rejected link: {$code} rejected by {$by}" : "rejected link: {$code}",
             Problem::Proposed => "proposed link: {$code}, not counted until accepted",
-            Problem::NoEvidence => $last->kind === NodeKind::Finding && $graph->linksOf($last) === []
+            Problem::NoEvidence => $last->kind === NodeKind::Finding && $graph->citationsOf($last) === []
                 ? "no Evidence: {$code} cites nothing"
                 : "no Evidence: {$code} cites none that supports it",
         };

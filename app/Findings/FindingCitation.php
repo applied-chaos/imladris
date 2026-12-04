@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property string $incident_id
  * @property string $finding_id
- * @property LinkTarget $target_type
+ * @property CitationTarget $target_type
  * @property string $target_id
  * @property Stance $stance
  * @property string $locator
@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Finding $finding
  * @property-read Principal $author
  */
-final class FindingLink extends Record
+final class FindingCitation extends Record
 {
     protected function auditIncidentId(): string
     {
@@ -31,7 +31,7 @@ final class FindingLink extends Record
 
     protected function casts(): array
     {
-        return [...parent::casts(), 'target_type' => LinkTarget::class, 'stance' => Stance::class];
+        return [...parent::casts(), 'target_type' => CitationTarget::class, 'stance' => Stance::class];
     }
 
     /** @return BelongsTo<Finding, $this> */

@@ -1097,7 +1097,7 @@ export type UploadPath = 'inline' | 'multipart';
 export type VerificationStatus = 'complete' | 'queued';
 }
 namespace Findings {
-export type LinkTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event';
+export type CitationTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event';
 export type SupportFilter = 'all' | 'supported' | 'unsupported' | 'refuted' | 'cycle';
 namespace Support {
 export type BranchEnd = 'evidence' | 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
@@ -1141,7 +1141,7 @@ export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 }
 namespace ReferenceData {
 export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
-export type LinkSource = 'observation' | 'event';
+export type LinkSource = 'observation' | 'event' | 'finding';
 export type LinkType = 'attributed-to' | 'uses';
 export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
@@ -1160,7 +1160,7 @@ namespace Review {
 export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
 }
 namespace Search {
-export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import';
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import' | 'reference_link' | 'clock_skew';
 }
 namespace Timeline {
 export type CitationFilter = 'all' | 'cites' | 'without';

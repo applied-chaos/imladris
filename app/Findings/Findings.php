@@ -15,7 +15,9 @@ use App\Observations\Verdict;
 use App\Records\Record;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
+use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
+use App\ReferenceData\ReferenceLinks;
 use App\Timeline\Event;
 use App\Timeline\EventKind;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +28,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Stating Findings and citing Evidence, Relationships and other Findings for them. */
 final class Findings
 {
-    public function __construct(private readonly Citations $citations) {}
+    public function __construct(private readonly Citations $citations, private readonly ReferenceLinks $links) {}
 
     /** @throws NotFoundHttpException */
     public function find(Incident $incident, string $code): Finding
@@ -79,23 +81,23 @@ final class Findings
      */
     public function cite(Incident $incident, Finding $finding, NewFindingCitation $cite, Principal $author, string $field = 'target'): string
     {
-        $type = $cite->linkTarget();
+        $type = $cite->citationTarget();
         if ($type === null) {
             return $this->citations->add($incident, ClaimType::Finding, $finding->id, $cite->asEvidenceCitation(), $author, $field)->id;
         }
 
-        if ($type === LinkTarget::Event && Event::query()->where('incident_id', $incident->id)->where('code', $cite->target)->where('kind', EventKind::IncidentStatus->value)->exists()) {
+        if ($type === CitationTarget::Event && Event::query()->where('incident_id', $incident->id)->where('code', $cite->target)->where('kind', EventKind::IncidentStatus->value)->exists()) {
             throw ValidationException::withMessages([$field => ["{$cite->target} records an Incident Status change, which is a decision and not Evidence; cite the Evidence behind it."]]);
         }
         $target = $this->target($incident, $type, $cite->target) ?? throw ValidationException::withMessages([$field => ["{$cite->target} is not in this Incident."]]);
-        if ($type === LinkTarget::Finding && $target === $finding->id) {
+        if ($type === CitationTarget::Finding && $target === $finding->id) {
             throw ValidationException::withMessages([$field => ["{$finding->code} cannot cite itself."]]);
         }
-        if (FindingLink::query()->where('finding_id', $finding->id)->where('target_type', $type)->where('target_id', $target)->exists()) {
+        if (FindingCitation::query()->where('finding_id', $finding->id)->where('target_type', $type)->where('target_id', $target)->exists()) {
             throw new ConflictHttpException("{$finding->code} already cites {$cite->target}.");
         }
 
-        return FindingLink::query()->create([
+        return FindingCitation::query()->create([
             'incident_id' => $incident->id,
             'finding_id' => $finding->id,
             'target_type' => $type,
@@ -119,10 +121,10 @@ final class Findings
         $found->tombstone($version, $author);
     }
 
-    /** The live Citation or FindingLink with this id on the Finding. */
-    public function citation(Finding $finding, string $citationId): Citation|FindingLink|null
+    /** The live Citation or FindingCitation with this id on the Finding. */
+    public function citation(Finding $finding, string $citationId): Citation|FindingCitation|null
     {
-        return FindingLink::query()->where('finding_id', $finding->id)->whereKey($citationId)->first()
+        return FindingCitation::query()->where('finding_id', $finding->id)->whereKey($citationId)->first()
             ?? Citation::query()->on(ClaimType::Finding, $finding->id)->whereKey($citationId)->first();
     }
 
@@ -137,28 +139,30 @@ final class Findings
         DB::transaction(function () use ($finding, $version, $author): void {
             $finding->tombstone($version, $author);
 
-            $citing = FindingLink::query()->where('target_type', LinkTarget::Finding)->where('target_id', $finding->id)->pluck('finding_id');
+            $citing = FindingCitation::query()->where('target_type', CitationTarget::Finding)->where('target_id', $finding->id)->pluck('finding_id');
             $codes = Finding::query()->whereIn('id', $citing)->orderBy('code')->get(['code'])->map(static fn (Finding $f): string => $f->code)->all();
             if ($codes !== []) {
                 throw new ConflictHttpException('Cited by '.implode(', ', $codes).'; remove those Citations first.');
             }
 
+            ReferenceLink::query()->where('source_type', LinkSource::Finding)->where('source_id', $finding->id)->get()
+                ->each(fn (ReferenceLink $l) => $this->links->withdraw($l, $l->version, $author));
             $owned = [
-                ...FindingLink::query()->where('finding_id', $finding->id)->get()->all(),
+                ...FindingCitation::query()->where('finding_id', $finding->id)->get()->all(),
                 ...Citation::query()->on(ClaimType::Finding, $finding->id)->get()->all(),
             ];
             array_map(static fn (Record $r): Record => $r->tombstone($r->version, $author), $owned);
         });
     }
 
-    private function target(Incident $incident, LinkTarget $type, string $code): ?string
+    private function target(Incident $incident, CitationTarget $type, string $code): ?string
     {
         $class = match ($type) {
-            LinkTarget::Relationship => Relationship::class,
-            LinkTarget::Finding => Finding::class,
-            LinkTarget::Verdict => Verdict::class,
-            LinkTarget::ReferenceLink => ReferenceLink::class,
-            LinkTarget::Event => Event::class,
+            CitationTarget::Relationship => Relationship::class,
+            CitationTarget::Finding => Finding::class,
+            CitationTarget::Verdict => Verdict::class,
+            CitationTarget::ReferenceLink => ReferenceLink::class,
+            CitationTarget::Event => Event::class,
         };
         $id = $class::query()->where('incident_id', $incident->id)->where('code', $code)->value('id');
 

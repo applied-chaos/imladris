@@ -22,7 +22,7 @@ final class History
         'citations' => 'Citation',
         'observation_merges' => 'Merge',
         'verdicts' => 'Verdict',
-        'reference_links' => 'Link',
+        'reference_links' => 'Reference Link',
     ];
 
     private const VERBS = ['created' => 'created', 'updated' => 'edited', 'deleted' => 'deleted'];

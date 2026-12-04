@@ -62,10 +62,10 @@ final class FindingPresenter
         $graph = $this->graph($incident, $viewer);
         $summary = $this->summaries($incident, [$finding], $graph)[0];
         $citedBy = [];
-        foreach (FindingLink::query()->where('target_type', LinkTarget::Finding)->where('target_id', $finding->id)->orderBy('created_at')->get() as $link) {
-            $key = (new Node(NodeKind::Finding, $link->finding_id))->key();
+        foreach (FindingCitation::query()->where('target_type', CitationTarget::Finding)->where('target_id', $finding->id)->orderBy('created_at')->get() as $cite) {
+            $key = (new Node(NodeKind::Finding, $cite->finding_id))->key();
             if (isset($graph->codes[$key])) {
-                $citedBy[] = new CitedByData($graph->codes[$key], $graph->labels[$key] ?? '', $link->stance);
+                $citedBy[] = new CitedByData($graph->codes[$key], $graph->labels[$key] ?? '', $cite->stance);
             }
         }
 
@@ -139,8 +139,8 @@ final class FindingPresenter
         }
         $rows = DB::table('audit_log')->where('incident_id', $incident->id)->where(static function (Builder $q) use ($ids): void {
             $q->where(static fn (Builder $w) => $w->where('entity_type', 'findings')->whereIn('entity_id', $ids))
-                ->orWhereIn('entity_type', ['finding_links', 'citations']);
-        })->selectRaw("case entity_type when 'findings' then entity_id::text when 'finding_links' then coalesce(after, before)->>'finding_id' else case when coalesce(after, before)->>'claim_type' = 'finding' then coalesce(after, before)->>'claim_id' end end as owner")
+                ->orWhereIn('entity_type', ['finding_citations', 'citations']);
+        })->selectRaw("case entity_type when 'findings' then entity_id::text when 'finding_citations' then coalesce(after, before)->>'finding_id' else case when coalesce(after, before)->>'claim_type' = 'finding' then coalesce(after, before)->>'claim_id' end end as owner")
             ->selectRaw('max(occurred_at) as at')->groupBy('owner')->get();
 
         $latest = [];
@@ -181,30 +181,30 @@ final class FindingPresenter
             )];
         }
 
-        $links = FindingLink::query()->with('author')->where('finding_id', $finding->id)->get();
-        foreach ($links as $link) {
-            $target = new Node($link->target_type->nodeKind(), $link->target_id);
+        $cites = FindingCitation::query()->with('author')->where('finding_id', $finding->id)->get();
+        foreach ($cites as $cite) {
+            $target = new Node($cite->target_type->nodeKind(), $cite->target_id);
             if (! isset($graph->codes[$target->key()])) {
                 continue;
             }
-            [$author, $authorKind] = $graph->authors[$target->key()] ?? [$link->author->username, PrincipalKind::Human];
-            $rows[] = [$link->created_at, $link->id, new FindingCitationData(
-                $link->id,
+            [$author, $authorKind] = $graph->authors[$target->key()] ?? [$cite->author->username, PrincipalKind::Human];
+            $rows[] = [$cite->created_at, $cite->id, new FindingCitationData(
+                $cite->id,
                 $graph->codes[$target->key()],
                 $target->kind,
-                $link->stance,
+                $cite->stance,
                 $graph->labels[$target->key()] ?? '',
                 $this->note($graph, $target),
-                $link->locator,
-                $link->excerpt,
+                $cite->locator,
+                $cite->excerpt,
                 null,
                 false,
-                $link->author->username,
-                (string) $link->created_at?->toIso8601String(),
+                $cite->author->username,
+                (string) $cite->created_at?->toIso8601String(),
                 $graph->state($target),
                 $author,
                 $authorKind,
-                $link->version,
+                $cite->version,
             )];
         }
 
@@ -220,7 +220,7 @@ final class FindingPresenter
         }
         $cited = array_map(
             static fn ($l): string => $graph->code($l->target),
-            array_values(array_filter($graph->linksOf($target), static fn ($l): bool => $l->target->kind === NodeKind::Evidence && $l->stance === Stance::Supports)),
+            array_values(array_filter($graph->citationsOf($target), static fn ($l): bool => $l->target->kind === NodeKind::Evidence && $l->stance === Stance::Supports)),
         );
 
         return $cited === [] ? 'cites no Evidence' : 'cites '.implode(', ', $cited);

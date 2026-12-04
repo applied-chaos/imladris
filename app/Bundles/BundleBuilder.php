@@ -9,7 +9,7 @@ use App\Citations\ClaimType;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
 use App\Findings\Finding;
-use App\Findings\FindingLink;
+use App\Findings\FindingCitation;
 use App\Incidents\Incident;
 use App\Observations\Kind;
 use App\Observations\Observation;
@@ -154,7 +154,7 @@ final class BundleBuilder
         }
 
         $cites = $this->citationsFor(ClaimType::Finding, $findings);
-        $targets = FindingLink::query()->whereIn('finding_id', $findings->pluck('id'))->orderBy('created_at')->orderBy('id')->get()->groupBy('finding_id');
+        $targets = FindingCitation::query()->whereIn('finding_id', $findings->pluck('id'))->orderBy('created_at')->orderBy('id')->get()->groupBy('finding_id');
         foreach ($findings as $f) {
             $citations = array_map(static fn (array $c): array => ['target' => $c['evidence'], ...array_diff_key($c, ['evidence' => 1])], $cites[$f->id] ?? []);
             foreach ($targets->get($f->id, []) as $link) {

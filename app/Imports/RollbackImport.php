@@ -6,9 +6,9 @@ namespace App\Imports;
 
 use App\Citations\Citation;
 use App\Data\ImportDependentData;
+use App\Findings\CitationTarget;
 use App\Findings\Finding;
-use App\Findings\FindingLink;
-use App\Findings\LinkTarget;
+use App\Findings\FindingCitation;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Observation;
@@ -144,7 +144,7 @@ final class RollbackImport
 
         return [
             ...Citation::query()->whereIn('id', $row->added)->get()->all(),
-            ...FindingLink::query()->whereIn('id', $row->added)->get()->all(),
+            ...FindingCitation::query()->whereIn('id', $row->added)->get()->all(),
         ];
     }
 
@@ -203,12 +203,12 @@ final class RollbackImport
                 $add($l->code, 'reference_link', $l->author_id, $codes[$l->source_id]);
             }
         }
-        foreach (LinkTarget::cases() as $target) {
+        foreach (CitationTarget::cases() as $target) {
             $wanted = $mine($target->value);
             if ($wanted === []) {
                 continue;
             }
-            foreach (FindingLink::query()->where('incident_id', $incident->id)->where('target_type', $target)->whereIn('target_id', $wanted)->get() as $link) {
+            foreach (FindingCitation::query()->where('incident_id', $incident->id)->where('target_type', $target)->whereIn('target_id', $wanted)->get() as $link) {
                 $finding = Finding::query()->find($link->finding_id);
                 if ($finding !== null && ! in_array($finding->id, $mine('finding'), true)) {
                     $add($finding->code, 'finding', $finding->author_id, $codes[$link->target_id]);

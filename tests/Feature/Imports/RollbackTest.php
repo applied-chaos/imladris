@@ -63,7 +63,7 @@ it('rolls an Import back as one step, keeps Evidence, and needs the code typed',
         ->and(DB::table('relationships')->whereNull('deleted_at')->count())->toBe(0)
         ->and(DB::table('findings')->whereNull('deleted_at')->count())->toBe(0)
         ->and(DB::table('citations')->whereNull('deleted_at')->count())->toBe(0)
-        ->and(DB::table('finding_links')->whereNull('deleted_at')->count())->toBe(0)
+        ->and(DB::table('finding_citations')->whereNull('deleted_at')->count())->toBe(0)
         ->and(DB::table('evidence')->whereNull('deleted_at')->count())->toBe(1);
     $s->viewer->get(IM1.'/records')->assertJsonPath('items.0.tombstoned', true);
     $s->analyst->post(IM1.'/rollback', ['confirm' => 'IM-001'])->assertConflict();

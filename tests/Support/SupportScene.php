@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Citations\Stance;
-use App\Findings\Support\Link;
 use App\Findings\Support\Node;
 use App\Findings\Support\NodeKind;
+use App\Findings\Support\SupportCitation;
 use App\Findings\Support\SupportGraph;
 use App\Records\ReviewState;
 
@@ -24,7 +24,7 @@ final readonly class SupportScene
         $ho = new Node(NodeKind::Observation, 'ho');
         $graph = new SupportGraph(
             codes: [$fd->key() => 'FD-001', $rl->key() => 'RL-001', $ev->key() => 'EV-001', $ho->key() => 'HO-001'],
-            links: ['fd' => [new Link($rl, Stance::Supports), new Link($ev, Stance::Supports)], 'rl' => [new Link($ev, Stance::Supports)]],
+            citations: ['fd' => [new SupportCitation($rl, Stance::Supports), new SupportCitation($ev, Stance::Supports)], 'rl' => [new SupportCitation($ev, Stance::Supports)]],
             states: [$rl->key() => $relationship, $ho->key() => $host],
             needs: ['rl' => [$ho]],
         );
@@ -41,15 +41,15 @@ final readonly class SupportScene
         $states = [];
         for ($i = 0; $i < $supporting; $i++) {
             $codes["evidence:s{$i}"] = "EV-00{$i}";
-            $links[] = new Link(new Node(NodeKind::Evidence, "s{$i}"), Stance::Supports);
+            $links[] = new SupportCitation(new Node(NodeKind::Evidence, "s{$i}"), Stance::Supports);
         }
         for ($i = 0; $i < $refuting; $i++) {
             $rl = new Node(NodeKind::Relationship, "r{$i}");
             $codes[$rl->key()] = "RL-00{$i}";
             $states[$rl->key()] = $refuter;
-            $links[] = new Link($rl, Stance::Refutes);
+            $links[] = new SupportCitation($rl, Stance::Refutes);
         }
 
-        return new self(new SupportGraph(codes: $codes, links: ['fd' => $links], states: $states), $fd, new Node(NodeKind::Relationship, 'r0'), new Node(NodeKind::Evidence, 's0'), new Node(NodeKind::Observation, 'ho'));
+        return new self(new SupportGraph(codes: $codes, citations: ['fd' => $links], states: $states), $fd, new Node(NodeKind::Relationship, 'r0'), new Node(NodeKind::Evidence, 's0'), new Node(NodeKind::Observation, 'ho'));
     }
 }

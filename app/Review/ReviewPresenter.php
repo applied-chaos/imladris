@@ -135,14 +135,14 @@ final class ReviewPresenter
     private function citations(Claim $claim, SupportGraph $graph, Principal $viewer): array
     {
         if ($claim->kind !== ReviewKind::Observation && $claim->kind !== ReviewKind::ClockSkew) {
-            return array_map(static fn ($link): ReviewCitationData => new ReviewCitationData(
-                $graph->code($link->target),
-                $link->target->kind,
-                $link->stance,
-                $graph->labels[$link->target->key()] ?? '',
-                $link->locator,
-                $link->excerpt,
-            ), $graph->linksOf($claim->node()));
+            return array_map(static fn ($cite): ReviewCitationData => new ReviewCitationData(
+                $graph->code($cite->target),
+                $cite->target->kind,
+                $cite->stance,
+                $graph->labels[$cite->target->key()] ?? '',
+                $cite->locator,
+                $cite->excerpt,
+            ), $graph->citationsOf($claim->node()));
         }
 
         $citations = Citation::query()->with('evidence')->on($claim->kind->claimType(), $claim->record->id)->get();
