@@ -1,15 +1,11 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>Not allowed - {{ config('app.name') }}</title>
-    </head>
-    <body>
-        <main>
-            <h1>{{ config('app.name') }}</h1>
-            <p role="alert">You signed in, but this account is not allowed to sign in to {{ config('app.name') }}.</p>
-            <p>Ask an administrator to add your email address or username to the allowlist, then <a href="/login">try again</a>.</p>
-        </main>
-    </body>
-</html>
+@extends('layouts.standalone')
+
+@section('title', 'Not allowed')
+
+@section('content')
+    <p class="standalone-status">403</p>
+    <h1>Not allowed</h1>
+    <p class="standalone-text" role="alert">You signed in, but this account is not allowed to sign in to imladris.</p>
+    <p class="standalone-text">Ask an administrator to add your email address or username to the allowlist, then try again.</p>
+    <div class="standalone-actions"><a class="btn btn--primary" href="/login">Try again</a></div>
+@endsection

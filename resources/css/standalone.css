@@ -1,0 +1,23 @@
+@import "./imladris.css";
+@import "./app.css";
+
+.standalone-main { grid-area: main; display: grid; place-items: center; padding: 32px 16px 64px; }
+.standalone-main:focus { outline: none; }
+.standalone-card {
+  width: 100%; max-width: 440px; padding: 32px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--r);
+  box-shadow: var(--shadow-pop);
+}
+.standalone-card h1 { font-size: var(--t-xl); line-height: 28px; margin-bottom: 8px; }
+.standalone-card .alert { margin-bottom: 16px; }
+.standalone-text { color: var(--text-2); margin-bottom: 24px; }
+.standalone-text + .standalone-text { margin-top: -16px; }
+.standalone-mark { width: 40px; height: 40px; margin-bottom: 20px; border-radius: var(--r); background: var(--accent); display: grid; place-items: center; }
+.standalone-mark svg { width: 22px; height: 22px; stroke: var(--on-accent); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.standalone-status { margin-bottom: 8px; font: 600 var(--t-sm)/1 var(--mono); color: var(--accent-text); }
+.standalone-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.standalone-actions--stack { flex-direction: column; }
+.standalone-actions--stack .btn { width: 100%; height: 38px; }
+.standalone-actions form { display: contents; }
+.standalone-card .field { margin-bottom: 16px; }
+.input--code { font-family: var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }

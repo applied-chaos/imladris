@@ -22,8 +22,12 @@ use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 
 final class SignInController extends Controller
 {
-    public function show(SignInProviders $providers): View
+    public function show(SignInProviders $providers): View|RedirectResponse
     {
+        if (Auth::guard('web')->check()) {
+            return redirect()->route('incidents.index');
+        }
+
         return view('auth.login', [
             'providers' => array_map(
                 static fn (string $name): array => ['name' => $name, 'label' => $providers->label($name)],
