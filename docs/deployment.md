@@ -41,7 +41,8 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_CACHE_DB`, `REDIS_PREFIX` | yes | Valkey connection |
 | `SESSION_SECURE_COOKIE` | no | Default `true`; only `false` for plain HTTP development |
 | `EVIDENCE_DISK` | no | Filesystem disk for Evidence, `s3` in production |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET` | yes with `s3` | Evidence bucket credentials |
+| `AWS_DEFAULT_REGION`, `AWS_BUCKET` | yes with `s3` | Evidence bucket |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | no | Evidence store credentials; leave the key and secret empty on AWS to use the instance or task role (the SDK's default credential chain) |
 | `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT` | no | Endpoint and addressing for S3-compatible stores |
 | `EVIDENCE_S3_PUBLIC_ENDPOINT` | no | Endpoint put into presigned URLs when users reach the store by another address |
 | `EVIDENCE_INLINE_THRESHOLD_BYTES` | no | Largest upload sent through the API; larger ones use multipart (default 64 MiB) |

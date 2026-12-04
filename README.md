@@ -78,7 +78,7 @@ REVERB_PUBLIC_SCHEME=https
 
 In your identity provider, register `OIDC_REDIRECT_URI` as the client's redirect URI and put a `groups` claim in the ID token. Members of `OIDC_ADMIN_GROUP` can change system settings but get no automatic access to Incidents.
 
-To keep Evidence in AWS S3 or another S3-compatible store instead of the bundled SeaweedFS, set `AWS_*` to that store, point `EVIDENCE_S3_PUBLIC_ENDPOINT` at it, and leave out `--profile s3`. Browsers upload large files straight to the store with presigned URLs, so its CORS policy must allow `PUT` from `APP_URL` and expose the `ETag` header.
+To keep Evidence in AWS S3 or another S3-compatible store instead of the bundled SeaweedFS, set `AWS_*` to that store (on AWS, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` empty to use the instance or task role), point `EVIDENCE_S3_PUBLIC_ENDPOINT` at it, and leave out `--profile s3`. Browsers upload large files straight to the store with presigned URLs, so its CORS policy must allow `PUT` from `APP_URL` and expose the `ETag` header.
 
 ### 3. Start it
 

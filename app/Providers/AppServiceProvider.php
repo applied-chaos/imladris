@@ -32,15 +32,24 @@ final class AppServiceProvider extends ServiceProvider
             $ttl = config('evidence.multipart.url_ttl_minutes');
             assert(($public === null || is_string($public)) && is_int($ttl));
 
-            $signer = is_string($public) && $public !== ''
-                ? new S3Client([
+            $signer = $disk->getClient();
+            if (is_string($public) && $public !== '') {
+                $args = [
                     'version' => 'latest',
                     'region' => $config['region'],
                     'endpoint' => $public,
                     'use_path_style_endpoint' => (bool) ($config['use_path_style_endpoint'] ?? false),
-                    'credentials' => ['key' => $config['key'], 'secret' => $config['secret']],
-                ])
-                : $disk->getClient();
+                ];
+                // Without a key the SDK's default chain applies (instance role, environment), as for the disk.
+                if (! empty($config['key']) && ! empty($config['secret'])) {
+                    $args['credentials'] = array_filter([
+                        'key' => $config['key'],
+                        'secret' => $config['secret'],
+                        'token' => $config['token'] ?? null,
+                    ]);
+                }
+                $signer = new S3Client($args);
+            }
 
             return new S3MultipartUploads($disk->getClient(), $signer, $config['bucket'], $ttl);
         });
