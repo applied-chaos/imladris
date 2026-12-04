@@ -101,6 +101,9 @@ _Avoid_: Bot, automation, integration
 **Admin**:
 A person who manages system settings, with no automatic access to any **Incident**.
 
+**Allowlist**:
+The emails and usernames of the people allowed to sign in, set by **Admins** and the deployment. Nobody else gets in, however they authenticate.
+
 **Relationship**:
 A typed, directed link between two records (for example a **Domain Name** that `resolves-to` an **IP Address**), drawn from a fixed vocabulary of STIX relationship types plus our own, which can cite **Evidence** and carries a **Confidence**.
 _Avoid_: Link, edge, association
