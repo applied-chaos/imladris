@@ -17,6 +17,7 @@ final class Columns
         'host' => 'Host',
         'user_account' => 'User Account',
         'threat_actor' => 'Threat Actor',
+        'attack_pattern' => 'Attack Pattern',
         'author' => 'Author',
         'recorded_at' => 'Recorded at',
         'citations' => 'Citations',

@@ -20,6 +20,7 @@ final class Cells
             'host' => self::refs($e->hosts),
             'user_account' => self::refs($e->user_accounts),
             'threat_actor' => implode('; ', $e->threat_actors),
+            'attack_pattern' => implode('; ', $e->attack_patterns),
             'author' => $e->author,
             'recorded_at' => $e->recorded_at,
             'citations' => $ctx->options->includeCitations

@@ -30,6 +30,8 @@ final class StoreEventRequest extends FormRequest
             'observations.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
             'threat_actors' => ['sometimes', 'array', 'max:200'],
             'threat_actors.*' => ['string', 'regex:/^TA-\d+$/'],
+            'attack_patterns' => ['sometimes', 'array', 'max:200'],
+            'attack_patterns.*' => ['string', 'max:64'],
             'citations' => ['sometimes', 'array', 'max:200'],
             'citations.*' => ['array'],
             ...NewCitation::rules('citations.*.'),

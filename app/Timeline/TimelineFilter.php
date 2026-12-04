@@ -28,6 +28,7 @@ final readonly class TimelineFilter
         public ?EventKind $kind = null,
         public string $text = '',
         public string $threatActor = '',
+        public string $attackPattern = '',
         public string $author = '',
         public CitationFilter $citations = CitationFilter::All,
     ) {}
@@ -49,6 +50,7 @@ final readonly class TimelineFilter
             "{$prefix}kind" => ['nullable', Rule::enum(EventKind::class)],
             "{$prefix}text" => ['nullable', 'string', 'max:200'],
             "{$prefix}threat_actor" => ['nullable', 'string', 'max:200'],
+            "{$prefix}attack_pattern" => ['nullable', 'string', 'max:200'],
             "{$prefix}author" => ['nullable', 'string', 'max:200'],
             "{$prefix}citations" => ['nullable', Rule::enum(CitationFilter::class)],
         ];
@@ -73,6 +75,7 @@ final readonly class TimelineFilter
             is_string($kind) && $kind !== '' ? EventKind::from($kind) : null,
             $string($input['text'] ?? ''),
             $string($input['threat_actor'] ?? ''),
+            $string($input['attack_pattern'] ?? ''),
             $string($input['author'] ?? ''),
             is_string($citations) && $citations !== '' ? CitationFilter::from($citations) : CitationFilter::All,
         );
@@ -91,6 +94,7 @@ final readonly class TimelineFilter
             'kind' => $this->kind?->value,
             'text' => $this->text,
             'threat_actor' => $this->threatActor,
+            'attack_pattern' => $this->attackPattern,
             'author' => $this->author,
             'citations' => $this->citations->value,
         ];
@@ -109,6 +113,7 @@ final readonly class TimelineFilter
             $this->kind === null ? '' : 'kind '.$this->kind->value,
             $this->text === '' ? '' : "text {$this->text}",
             $this->threatActor === '' ? '' : "Threat Actor {$this->threatActor}",
+            $this->attackPattern === '' ? '' : "Attack Pattern {$this->attackPattern}",
             $this->author === '' ? '' : "Author {$this->author}",
             $this->citations === CitationFilter::All ? '' : "Citations {$this->citations->value}",
         ]);

@@ -30,6 +30,8 @@ final class UpdateEventRequest extends FormRequest
             'observations.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
             'threat_actors' => ['sometimes', 'array', 'max:200'],
             'threat_actors.*' => ['string', 'regex:/^TA-\d+$/'],
+            'attack_patterns' => ['sometimes', 'array', 'max:200'],
+            'attack_patterns.*' => ['string', 'max:64'],
         ];
     }
 
@@ -64,6 +66,12 @@ final class UpdateEventRequest extends FormRequest
     public function observations(): ?array
     {
         return $this->has('observations') ? NewEvent::codes($this->validated('observations')) : null;
+    }
+
+    /** @return list<string>|null */
+    public function attackPatterns(): ?array
+    {
+        return $this->has('attack_patterns') ? NewEvent::codes($this->validated('attack_patterns')) : null;
     }
 
     /** @return list<string>|null */

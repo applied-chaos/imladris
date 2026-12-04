@@ -16,7 +16,7 @@ final class StoreReferenceLinkRequest extends FormRequest
     {
         return [
             'type' => ['required', 'string', Rule::enum(LinkType::class)],
-            'source' => ['required', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
+            'source' => ['required', 'string', 'regex:/^([A-Z]{2}|EVT)-\d+$/'],
             'reference' => ['required', 'string', 'max:64'],
             'confidence' => ['nullable', 'integer', 'min:0', 'max:100'],
             'description' => ['nullable', 'string', 'max:5000'],

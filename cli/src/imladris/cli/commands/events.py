@@ -28,6 +28,9 @@ Link = Annotated[
 Actors = Annotated[
     list[str] | None, typer.Option("--threat-actor", help="Threat Actor code; repeatable")
 ]
+Patterns = Annotated[
+    list[str] | None, typer.Option("--attack-pattern", help="Attack Pattern; repeatable")
+]
 Version = Annotated[
     int, typer.Option("--version", help="Version of the record you read (see `show`)")
 ]
@@ -61,6 +64,8 @@ def _render_one(e: dict[str, Any]) -> str:
         )
     if e["threat_actors"]:
         lines.append("Threat Actors " + ", ".join(e["threat_actors"]))
+    if e.get("attack_patterns"):
+        lines.append("Attack Patterns " + ", ".join(e["attack_patterns"]))
     lines.append(f"Recorded     {utc(e['recorded_at'])} by {e['author']}")
     if "version" in e:
         lines.append(f"Version      {e['version']}")
@@ -101,6 +106,7 @@ def add(
     zone: Annotated[str, typer.Option(help="Source zone: UTC, +02:00 or an IANA name")] = "UTC",
     observation: Link = None,
     threat_actor: Actors = None,
+    attack_pattern: Patterns = None,
     cite: Annotated[
         list[str] | None, typer.Option(help="Evidence code to cite; repeatable")
     ] = None,
@@ -119,6 +125,7 @@ def add(
         "source_zone": zone,
         "observations": observation or [],
         "threat_actors": threat_actor or [],
+        "attack_patterns": attack_pattern or [],
         "citations": [
             {"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite or []
         ],
@@ -148,6 +155,7 @@ def edit(
     zone: Annotated[str | None, typer.Option()] = None,
     observation: Link = None,
     threat_actor: Actors = None,
+    attack_pattern: Patterns = None,
 ) -> None:
     """Change an Event. Giving a link option replaces that list."""
     st = state(ctx)
@@ -161,6 +169,7 @@ def edit(
         "source_zone": zone,
         "observations": observation,
         "threat_actors": threat_actor,
+        "attack_patterns": attack_pattern,
     }
     body = {k: v for k, v in given.items() if v is not None}
     emit(

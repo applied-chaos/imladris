@@ -16,6 +16,13 @@ use App\Observations\Codes;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Records\Record;
+use App\ReferenceData\LinkSource;
+use App\ReferenceData\LinkType;
+use App\ReferenceData\ReferenceItem;
+use App\ReferenceData\ReferenceItems;
+use App\ReferenceData\ReferenceLink;
+use App\ReferenceData\ReferenceLinks;
+use App\ReferenceData\RefKind;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
 use Carbon\CarbonImmutable;
@@ -27,7 +34,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Recording Events, linking them to Observations and citing Evidence for them. */
 final class Events
 {
-    public function __construct(private readonly Citations $citations) {}
+    public function __construct(private readonly Citations $citations, private readonly ReferenceLinks $links, private readonly ReferenceItems $items) {}
 
     /** @throws NotFoundHttpException */
     public function find(Incident $incident, string $code): Event
@@ -58,6 +65,7 @@ final class Events
                 'author_id' => $author->id,
             ]);
             $this->syncLinks($incident, $event, $new->observations, $new->threatActors, $author);
+            $this->syncAttackPatterns($incident, $event, $new->attackPatterns, $author);
             foreach ($new->citations as $i => $citation) {
                 $this->citations->add($incident, ClaimType::Event, $event->id, $citation, $author, "citations.{$i}.evidence");
             }
@@ -70,15 +78,16 @@ final class Events
      * @param  array<string, mixed>  $columns  Event columns being changed
      * @param  list<string>|null  $observations  replaces the plain Observation links when given
      * @param  list<string>|null  $threatActors  replaces the Threat Actor links when given
+     * @param  list<string>|null  $attackPatterns  replaces the Attack Pattern links when given
      *
      * @throws StaleRecord
      * @throws ValidationException
      */
-    public function edit(Event $event, int $version, array $columns, ?array $observations, ?array $threatActors, Principal $author): Event
+    public function edit(Event $event, int $version, array $columns, ?array $observations, ?array $threatActors, ?array $attackPatterns, Principal $author): Event
     {
         $incident = Incident::query()->findOrFail($event->incident_id);
 
-        return DB::transaction(function () use ($incident, $event, $version, $columns, $observations, $threatActors, $author): Event {
+        return DB::transaction(function () use ($incident, $event, $version, $columns, $observations, $threatActors, $attackPatterns, $author): Event {
             $stored = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($stored->version !== $version) {
                 throw new StaleRecord($stored);
@@ -88,8 +97,15 @@ final class Events
             assert($start instanceof CarbonImmutable && ($end === null || $end instanceof CarbonImmutable));
             $this->checkRange($start, $end);
 
+            $changed = false;
             if ($observations !== null || $threatActors !== null) {
-                $columns['link_revision'] = $stored->link_revision + ($this->syncLinks($incident, $stored, $observations, $threatActors, $author) ? 1 : 0);
+                $changed = $this->syncLinks($incident, $stored, $observations, $threatActors, $author);
+            }
+            if ($attackPatterns !== null) {
+                $changed = $this->syncAttackPatterns($incident, $stored, $attackPatterns, $author) || $changed;
+            }
+            if ($changed) {
+                $columns['link_revision'] = $stored->link_revision + 1;
             }
 
             return $stored->change($version, $columns, $author);
@@ -113,6 +129,8 @@ final class Events
                 throw new ConflictHttpException('Cited by '.implode(', ', $citing).'; remove those Citations first.');
             }
 
+            ReferenceLink::query()->where('source_type', LinkSource::Event)->where('source_id', $event->id)->get()
+                ->each(fn (ReferenceLink $l) => $this->links->withdraw($l, $l->version, $author));
             $owned = [
                 ...EventLink::query()->where('event_id', $event->id)->get()->all(),
                 ...Citation::query()->on(ClaimType::Event, $event->id)->get()->all(),
@@ -157,6 +175,43 @@ final class Events
         }
 
         return $added !== [] || array_diff($have, $wanted) !== [];
+    }
+
+    /**
+     * Makes the Event's live Attack Pattern links equal `$refs`: links dropped are withdrawn, new ones are claims of their own.
+     *
+     * @param  list<string>  $refs  Reference Data codes or ATT&CK ids
+     * @return bool whether any link was added or withdrawn
+     *
+     * @throws ValidationException
+     */
+    private function syncAttackPatterns(Incident $incident, Event $event, array $refs, Principal $author): bool
+    {
+        $wanted = [];
+        foreach ($refs as $i => $ref) {
+            try {
+                $item = $this->items->find($ref);
+            } catch (NotFoundHttpException) {
+                throw ValidationException::withMessages(["attack_patterns.{$i}" => ["{$ref} is not in Reference Data."]]);
+            }
+            if ($item->kind !== RefKind::AttackPattern) {
+                throw ValidationException::withMessages(["attack_patterns.{$i}" => ["{$ref} is not an Attack Pattern."]]);
+            }
+            $wanted[$item->id] = $item;
+        }
+
+        $live = ReferenceLink::query()->where('source_type', LinkSource::Event)->where('source_id', $event->id)->get();
+        $dropped = $live->filter(static fn (ReferenceLink $l): bool => ! isset($wanted[$l->reference_id]));
+        foreach ($dropped as $link) {
+            $this->links->withdraw($link, $link->version, $author);
+        }
+        $have = $live->pluck('reference_id')->all();
+        $added = array_filter($wanted, static fn (ReferenceItem $i): bool => ! in_array($i->id, $have, true));
+        foreach ($added as $item) {
+            $this->links->record($incident, LinkType::Uses, $event->code, $item->code, null, '', [], $author);
+        }
+
+        return $dropped->isNotEmpty() || $added !== [];
     }
 
     /**

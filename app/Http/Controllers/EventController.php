@@ -60,7 +60,7 @@ final class EventController extends Controller
         $item = $this->events->find($access->incident, $event);
 
         try {
-            $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $principal);
+            $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $principal);
         } catch (StaleRecord $stale) {
             return $this->stale($access->incident, $stale);
         }

@@ -37,6 +37,7 @@ final class TimelineFilterData extends Data
         public ?EventKind $kind,
         public string $text,
         public string $threat_actor,
+        public string $attack_pattern,
         public string $author,
         public CitationFilter $citations,
     ) {}
@@ -53,6 +54,7 @@ final class TimelineFilterData extends Data
             $f->kind,
             $f->text,
             $f->threatActor,
+            $f->attackPattern,
             $f->author,
             $f->citations,
         );

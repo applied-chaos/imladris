@@ -56,6 +56,7 @@ final class Timeline
             && ($f->kind === null || $e->kind === $f->kind)
             && ($f->text === '' || $contains("{$e->code} {$e->description}", $f->text))
             && ($f->threatActor === '' || array_any($e->observations, static fn (ObservationRefData $r): bool => $r->kind === Kind::ThreatActor && $contains("{$r->code} {$r->name}", $f->threatActor)))
+            && ($f->attackPattern === '' || array_any($e->attack_patterns, static fn (string $t): bool => $contains($t, $f->attackPattern)))
             && ($f->author === '' || $e->author === $f->author)
             && match ($f->citations) {
                 CitationFilter::All => true,

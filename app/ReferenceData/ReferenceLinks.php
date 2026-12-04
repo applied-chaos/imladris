@@ -11,11 +11,14 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Codes;
 use App\Observations\Kind;
+use App\Observations\Observation;
 use App\Observations\Observations;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
+use App\Timeline\Event;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use LogicException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -44,27 +47,20 @@ final class ReferenceLinks
      */
     public function record(Incident $incident, LinkType $type, string $source, string $reference, ?int $confidence, string $description, array $citations, Principal $author): ReferenceLink
     {
-        try {
-            $observation = $this->observations->find($incident, $source);
-        } catch (NotFoundHttpException) {
-            throw ValidationException::withMessages(['source' => ["{$source} is not an Observation in this Incident."]]);
-        }
+        [$sourceType, $sourceId] = $this->source($incident, $type, $source);
         try {
             $item = $this->items->find($reference);
         } catch (NotFoundHttpException) {
             throw ValidationException::withMessages(['reference' => ["{$reference} is not in Reference Data."]]);
-        }
-        if ($observation->kind !== Kind::ThreatActor) {
-            throw ValidationException::withMessages(['source' => ['Only a Threat Actor can link to Reference Data.']]);
         }
         if ($item->kind !== $type->target()) {
             throw ValidationException::withMessages(['reference' => ["{$type->value} links to an {$type->target()->value}."]]);
         }
 
         try {
-            return DB::transaction(function () use ($incident, $type, $observation, $item, $confidence, $description, $citations, $author): ReferenceLink {
+            return DB::transaction(function () use ($incident, $type, $sourceType, $sourceId, $item, $confidence, $description, $citations, $author): ReferenceLink {
                 $clash = ReferenceLink::query()->where('incident_id', $incident->id)->where('type', $type)
-                    ->where('source_type', LinkSource::Observation)->where('source_id', $observation->id)->where('reference_id', $item->id)->value('code');
+                    ->where('source_type', $sourceType)->where('source_id', $sourceId)->where('reference_id', $item->id)->value('code');
                 if (is_string($clash)) {
                     throw new ConflictHttpException("Already recorded in this Incident as {$clash}.");
                 }
@@ -72,8 +68,8 @@ final class ReferenceLinks
                     'incident_id' => $incident->id,
                     'code' => Codes::next($incident, 'LK', 'reference_links'),
                     'type' => $type,
-                    'source_type' => LinkSource::Observation,
-                    'source_id' => $observation->id,
+                    'source_type' => $sourceType,
+                    'source_id' => $sourceId,
                     'reference_id' => $item->id,
                     'confidence' => $confidence,
                     'description' => $description,
@@ -87,6 +83,61 @@ final class ReferenceLinks
         } catch (UniqueConstraintViolationException) {
             throw new ConflictHttpException('Already recorded in this Incident.');
         }
+    }
+
+    /**
+     * Code and name of each link's source record, by link id.
+     *
+     * @param  iterable<ReferenceLink>  $links
+     * @return array<string, array{code: string, name: string}>
+     */
+    public static function sources(iterable $links): array
+    {
+        $links = [...$links];
+        $idsOf = static fn (LinkSource $kind): array => array_values(array_map(static fn (ReferenceLink $l): string => $l->source_id, array_filter($links, static fn (ReferenceLink $l): bool => $l->source_type === $kind)));
+        $observations = Observation::query()->whereIn('id', $idsOf(LinkSource::Observation))->get()->keyBy('id');
+        $events = Event::query()->whereIn('id', $idsOf(LinkSource::Event))->get()->keyBy('id');
+
+        $out = [];
+        foreach ($links as $link) {
+            $source = $link->source_type === LinkSource::Event ? $events->get($link->source_id) : $observations->get($link->source_id);
+            $out[$link->id] = match (true) {
+                $source instanceof Event => ['code' => $source->code, 'name' => $source->description],
+                $source instanceof Observation => ['code' => $source->code, 'name' => $source->name],
+                default => throw new LogicException("{$link->code} has no source record."),
+            };
+        }
+
+        return $out;
+    }
+
+    /**
+     * @return array{LinkSource, string} the kind and id of the record a link comes from
+     *
+     * @throws ValidationException
+     */
+    private function source(Incident $incident, LinkType $type, string $code): array
+    {
+        if (str_starts_with($code, 'EVT-')) {
+            $event = Event::query()->where('incident_id', $incident->id)->where('code', $code)->first()
+                ?? throw ValidationException::withMessages(['source' => ["{$code} is not an Event in this Incident."]]);
+            if ($type !== LinkType::Uses) {
+                throw ValidationException::withMessages(['source' => ['An Event can only use an Attack Pattern.']]);
+            }
+
+            return [LinkSource::Event, $event->id];
+        }
+
+        try {
+            $observation = $this->observations->find($incident, $code);
+        } catch (NotFoundHttpException) {
+            throw ValidationException::withMessages(['source' => ["{$code} is not an Observation in this Incident."]]);
+        }
+        if ($observation->kind !== Kind::ThreatActor) {
+            throw ValidationException::withMessages(['source' => ['Only a Threat Actor or an Event can link to Reference Data.']]);
+        }
+
+        return [LinkSource::Observation, $observation->id];
     }
 
     /** @throws StaleRecord */

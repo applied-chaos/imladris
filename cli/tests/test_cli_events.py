@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from cli_support import Cli
+from reference_data_support import load_patterns
 from support import Api
 
 
@@ -11,6 +12,7 @@ def cli(api: Api, tmp_path: Path) -> Cli:
     api.sign_in("m.arden")
     runner = Cli(api)
     runner("j.okafor", "incidents", "create", "Finance intrusion", "--member", "m.arden:analyst")
+    load_patterns(api, "T1021.001")
     runner("m.arden", "observations", "add", "INC-0001", "host", "fs-fin-01")
     log = tmp_path / "a.log"
     log.write_bytes(b"x\n")
@@ -61,6 +63,8 @@ def test_events_clock_skew_and_timeline(cli: Cli) -> None:
         "EV-001",
         "--original",
         "02:25:48 local",
+        "--attack-pattern",
+        "T1021.001",
     )
     assert "EVT-002" in out
     cli("m.arden", "events", "add", "INC-0001", "2026-11-28T03:00:00Z", "Second, uncited")

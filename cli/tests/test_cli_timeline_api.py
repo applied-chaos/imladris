@@ -43,6 +43,7 @@ EVENT: dict[str, Any] = {
     "user_accounts": [],
     "observations": [HOST],
     "threat_actors": [],
+    "attack_patterns": ["T1021.001"],
     "author": "ann",
     "author_kind": "human",
     "recorded_at": "2026-12-04T10:00:00Z",
@@ -119,6 +120,7 @@ def test_event_show_prints_version_citation_ids_and_the_skew() -> None:
     assert "Version      3" in out
     assert "Clock Skew   +3m12s on HO-001" in out
     assert "Cited by     FD-001" in out
+    assert "Attack Patterns T1021.001" in out
     assert "c1c1" in out
 
 
@@ -134,6 +136,8 @@ def test_event_add_sends_the_links_and_citations() -> None:
         "HO-001",
         "--threat-actor",
         "TA-001",
+        "--attack-pattern",
+        "T1021.001",
         "--cite",
         "EV-001",
     )
@@ -142,7 +146,7 @@ def test_event_add_sends_the_links_and_citations() -> None:
     assert server.sent()["observations"] == ["HO-001"]
     assert server.sent()["threat_actors"] == ["TA-001"]
     assert server.sent()["citations"] == [{"evidence": "EV-001", "locator": "", "excerpt": ""}]
-    assert "attack_patterns" not in server.sent()
+    assert server.sent()["attack_patterns"] == ["T1021.001"]
 
 
 def test_event_edit_and_delete_need_the_version() -> None:
@@ -234,6 +238,8 @@ def test_timeline_show_sends_repeated_lists_and_the_window() -> None:
         "event,time",
         "--citations",
         "cites",
+        "--attack-pattern",
+        "t1021",
     )
     assert code == 0, out
     url = server.requests[0].url
@@ -243,6 +249,7 @@ def test_timeline_show_sends_repeated_lists_and_the_window() -> None:
     assert url.params["from"] == "2026-11-28T02:00:00Z"
     assert url.params.get_list("columns") == ["event", "time"]
     assert url.params["citations"] == "cites"
+    assert url.params["attack_pattern"] == "t1021"
     assert "1 of 2 Events, 0 without Evidence" in out
     assert "2026-11-28 02:29 UTC (+3m12s)" in out
 

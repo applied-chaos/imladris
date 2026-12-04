@@ -15,7 +15,9 @@ use App\Observations\Observation;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\ReviewState;
+use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
+use App\ReferenceData\ReferenceLinks;
 use App\Timeline\ClockSkew;
 use App\Timeline\Event;
 use Illuminate\Support\Facades\DB;
@@ -59,10 +61,11 @@ final class SupportGraphLoader
             $set(new Node(NodeKind::Verdict, $verdict->id), $verdict->code, "{$verdict->observation->name} is {$verdict->verdict->value}", $verdict->review_state, $verdict->author);
             $graph->needs[$verdict->id] = [new Node(NodeKind::Observation, $verdict->observation_id)];
         }
-        $links = ReferenceLink::query()->with(['author', 'observation', 'reference'])->where('incident_id', $incident->id)->get();
+        $links = ReferenceLink::query()->with(['author', 'reference'])->where('incident_id', $incident->id)->get();
+        $linkSources = ReferenceLinks::sources($links);
         foreach ($links as $link) {
-            $set(new Node(NodeKind::ReferenceLink, $link->id), $link->code, "{$link->observation->name} {$link->type->value} {$link->reference->name}", $link->review_state, $link->author);
-            $graph->needs[$link->id] = [new Node(NodeKind::Observation, $link->source_id)];
+            $set(new Node(NodeKind::ReferenceLink, $link->id), $link->code, "{$linkSources[$link->id]['name']} {$link->type->value} {$link->reference->name}", $link->review_state, $link->author);
+            $graph->needs[$link->id] = [new Node($link->source_type === LinkSource::Event ? NodeKind::Event : NodeKind::Observation, $link->source_id)];
         }
         $needed = array_values(array_unique(array_merge(...array_map(static fn (array $nodes): array => array_map(static fn (Node $n): string => $n->id, $nodes), array_values($graph->needs)))));
         foreach (Observation::query()->with('author')->whereIn('id', $needed)->get() as $observation) {
