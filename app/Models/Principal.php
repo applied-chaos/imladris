@@ -9,6 +9,7 @@ use Database\Factories\PrincipalFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Laravel\Passport\AccessToken;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
@@ -40,5 +41,14 @@ final class Principal extends Authenticatable implements OAuthenticatable
             'oidc_refresh_token' => 'encrypted',
             'groups_checked_at' => 'immutable_datetime',
         ];
+    }
+
+    /** The Passport id of the bearer token behind this request, if any. */
+    public function currentTokenId(): ?string
+    {
+        $token = $this->currentAccessToken();
+        $id = $token instanceof AccessToken ? ($token->toArray()['oauth_access_token_id'] ?? null) : null;
+
+        return is_string($id) ? $id : null;
     }
 }

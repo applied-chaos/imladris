@@ -1,5 +1,33 @@
 declare namespace App {
+namespace Agents {
+export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
+}
 namespace Data {
+export type AgentTokenData = {
+id: string,
+agent: string,
+issued_by: string,
+issued_at: string,
+expires_at: string,
+revoked_at: string | null,
+last_used_at: string | null,
+use_count: number,
+status: App.Agents.AgentTokenStatus,
+version: number,
+};
+export type AgentTokenIssued = {
+id: string,
+agent: string,
+issued_by: string,
+issued_at: string,
+expires_at: string,
+revoked_at: string | null,
+last_used_at: string | null,
+use_count: number,
+status: App.Agents.AgentTokenStatus,
+version: number,
+token: string,
+};
 export type AuditEntryData = {
 sequence: number,
 occurred_at: string,
@@ -136,6 +164,10 @@ default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
 version: number,
 };
+export type StaleAgentToken = {
+message: string,
+current: App.Data.AgentTokenData,
+};
 export type StaleIncident = {
 message: string,
 current: App.Data.IncidentData,
@@ -169,6 +201,7 @@ export type PrincipalKind = 'human' | 'agent';
 }
 namespace Records {
 export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
+export type ReviewState = 'proposed' | 'accepted' | 'rejected';
 export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 }
 namespace ReferenceData {

@@ -28,7 +28,7 @@ final class AuthenticatePrincipal
     public function handle(Request $request, Closure $next): Response
     {
         $stack = $request->bearerToken() !== null
-            ? [Authenticate::class.':api', RecheckBearerPrincipal::class]
+            ? [Authenticate::class.':api', RecheckBearerPrincipal::class, RecordAgentUsage::class]
             : [
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

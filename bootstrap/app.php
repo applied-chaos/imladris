@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
             require __DIR__.'/../routes/health.php';
         },
     )
+    ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth:web']])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [EnforceSessionPolicy::class, HandleInertiaRequests::class]);
         $middleware->appendToPriorityList(after: StartSession::class, append: EnforceSessionPolicy::class);

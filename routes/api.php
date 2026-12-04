@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
@@ -46,5 +47,8 @@ Route::middleware('principal')->group(function (): void {
         Route::post('/members', [MemberController::class, 'store'])->name('api.members.store');
         Route::patch('/members/{username}', [MemberController::class, 'update'])->name('api.members.update');
         Route::delete('/members/{username}', [MemberController::class, 'destroy'])->name('api.members.destroy');
+        Route::get('/agent-tokens', [AgentTokenController::class, 'index'])->name('api.agent-tokens.index');
+        Route::post('/agent-tokens', [AgentTokenController::class, 'store'])->name('api.agent-tokens.store');
+        Route::delete('/agent-tokens/{id}', [AgentTokenController::class, 'destroy'])->name('api.agent-tokens.destroy');
     });
 });
