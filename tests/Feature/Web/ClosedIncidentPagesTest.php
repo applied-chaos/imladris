@@ -8,7 +8,7 @@ use Tests\Support\ObservationScene;
 use Tests\Support\Web;
 
 /** The Lead and Analyst of an open INC-0001, with one Host; `close()` ends the Incident. */
-function closedIncidentScene(): ObservationScene
+function closedWebScene(): ObservationScene
 {
     $scene = ObservationScene::make();
     $scene->record('host', ['name' => 'fs-01']);
@@ -16,14 +16,14 @@ function closedIncidentScene(): ObservationScene
     return $scene;
 }
 
-function closeIncident(ObservationScene $scene): void
+function closeWebIncident(ObservationScene $scene): void
 {
     $version = Incident::query()->where('code', 'INC-0001')->firstOrFail()->version;
     $scene->lead->post('/api/incidents/INC-0001/status', ['status' => 'closed', 'version' => $version])->assertOk();
 }
 
 it('offers writers the write actions while the Incident is open', function (): void {
-    closedIncidentScene();
+    closedWebScene();
 
     Web::asNamed('lead')->get('/incidents/INC-0001/observations')->assertInertia(fn (AssertableInertia $p) => $p->where('list.can_write', true));
     Web::asNamed('lead')->get('/incidents/INC-0001/timeline')->assertInertia(fn (AssertableInertia $p) => $p->where('page.can_write', true));
@@ -33,8 +33,8 @@ it('offers writers the write actions while the Incident is open', function (): v
 });
 
 it('drops every write flag once the Incident is closed but keeps exports, Reports and Status', function (): void {
-    $scene = closedIncidentScene();
-    closeIncident($scene);
+    $scene = closedWebScene();
+    closeWebIncident($scene);
 
     Web::asNamed('lead')->get('/incidents/INC-0001/observations')->assertInertia(fn (AssertableInertia $p) => $p->where('list.can_write', false));
     Web::asNamed('lead')->get('/incidents/INC-0001/observations/HO-001')->assertInertia(fn (AssertableInertia $p) => $p->where('page.can_write', false)->where('page.can_merge', false));
