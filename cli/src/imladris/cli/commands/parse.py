@@ -1,4 +1,5 @@
 import json
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated, Any
@@ -6,12 +7,16 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.client import fail
+from imladris.cli.commands import evidence as evidence_command
 from imladris.cli.commands.evidence import _upload, sha256_of
 from imladris.cli.options import incident_path
 from imladris.cli.output import State, state
 from imladris.cli.parsers import csv_mapping
+from imladris.cli.parsers import evtx as evtx_parser
 from imladris.cli.parsers import linux as linux_parser
 from imladris.cli.parsers import nmap as nmap_parser
+
+EVIDENCE_POLL_SECONDS = 1.0
 
 app = typer.Typer(
     name="parse",
@@ -131,3 +136,74 @@ def csv(
         typer.echo(text, nl=False)
     else:
         typer.echo(f"Wrote {len(bundle['records'])} records to {out}", err=True)
+
+
+def _upload_evidence(st: State, incident: str, file: Path, timeout: int) -> str:
+    """Upload the log as Evidence and wait until it can be cited; returns its code."""
+    fields = evidence_command._meta(
+        file.name,
+        evidence_command.EvidenceType.FILE,
+        "Windows event log as collected",
+        "Windows event log",
+        "evtx file as supplied",
+        None,
+        None,
+        None,
+    )
+    item = evidence_command._upload(st, incident, file, fields)
+    deadline = time.monotonic() + timeout
+    while item.get("status", "registered") != "registered":
+        if item["status"] == "failed" or time.monotonic() >= deadline:
+            fail(f"{item['code']} is {item['status']} and cannot be cited yet")
+        time.sleep(EVIDENCE_POLL_SECONDS)
+        item = st.api.get(f"/incidents/{incident}/evidence/{item['code']}")
+    return str(item["code"])
+
+
+@app.command()
+def evtx(
+    ctx: typer.Context,
+    file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="A .evtx log")],
+    evidence: Annotated[
+        str | None, typer.Option(help="Code of this file already uploaded as Evidence")
+    ] = None,
+    incident: Annotated[
+        str | None, typer.Option(help="Upload the file as Evidence to this Incident first")
+    ] = None,
+    event_id: Annotated[
+        list[int] | None,
+        typer.Option("--event-id", help="Also read this Event ID (repeat for more)"),
+    ] = None,
+    out: Annotated[Path | None, typer.Option("--out", "-o", help="Write here, not stdout")] = None,
+    ndjson: Annotated[bool, typer.Option(help="Write NDJSON instead of JSON")] = False,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait for a large upload")] = 600,
+) -> None:
+    """Convert a Windows EVTX or Sysmon log to an Import Bundle of Events and what they name.
+
+    Reads Event IDs 4624, 4625, 4672, 4688, 4720, 4732, 7045 and 1102, and Sysmon 1, 3, 11, 13
+    and 22. Each Event cites the log as Evidence with the EventRecordID as locator, so the
+    file must be Evidence first: give its code with --evidence, or --incident to upload it now.
+    """
+    if (evidence is None) == (incident is None):
+        fail("Give exactly one of --evidence EV-0001 or --incident INC-0001")
+    if evidence is None and incident is not None:
+        evidence = _upload_evidence(state(ctx), incident, file, timeout)
+    if evidence is None:
+        return
+    try:
+        parsed = evtx_parser.parse(file.read_bytes(), evidence, event_id or ())
+    except evtx_parser.EvtxError as exc:
+        fail(str(exc))
+    bundle = parsed.bundle
+    for warning in parsed.warnings:
+        typer.echo(f"warning: {warning}", err=True)
+    text = write_bundle(bundle, out, ndjson)
+    if out is None:
+        typer.echo(text, nl=False)
+    else:
+        events = sum(1 for r in bundle["records"] if r["type"] == "event")
+        typer.echo(
+            f"Wrote {events} events ({len(bundle['records'])} records) from "
+            f"{parsed.scanned} log records to {out}",
+            err=True,
+        )
