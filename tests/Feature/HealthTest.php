@@ -17,14 +17,20 @@ it('reports PostgreSQL, Valkey and the queue as reachable', function () {
 });
 
 it('answers 503 and names the failing check when PostgreSQL is unreachable', function () {
+    $port = config('database.connections.pgsql.port');
     config(['database.connections.pgsql.port' => 1]);
     DB::purge('pgsql');
 
-    getJson('/healthz')
-        ->assertStatus(503)
-        ->assertJsonPath('status', 'failing')
-        ->assertJsonPath('checks.database', 'failing')
-        ->assertJsonPath('checks.valkey', 'ok');
+    try {
+        getJson('/healthz')
+            ->assertStatus(503)
+            ->assertJsonPath('status', 'failing')
+            ->assertJsonPath('checks.database', 'failing')
+            ->assertJsonPath('checks.valkey', 'ok');
+    } finally {
+        config(['database.connections.pgsql.port' => $port]);
+        DB::purge('pgsql');
+    }
 });
 
 it('answers 503 when Valkey is unreachable', function () {

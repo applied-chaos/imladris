@@ -11,3 +11,5 @@ parameters:
         - database
         - tests
     tmpDir: storage/framework/phpstan
+    excludePaths:
+        - database/migrations/*_create_oauth_*

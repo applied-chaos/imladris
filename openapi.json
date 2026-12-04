@@ -40,6 +40,48 @@
                     }
                 }
             }
+        },
+        "/token": {
+            "delete": {
+                "operationId": "token.revoke",
+                "summary": "Revoke the access token used for this request and its refresh token (CLI logout)",
+                "tags": [
+                    "RevokeToken"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "The token and its refresh token are revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/me": {
+            "get": {
+                "operationId": "me",
+                "summary": "The authenticated principal behind this session or bearer token",
+                "tags": [
+                    "WhoAmI"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The authenticated principal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrincipalData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     },
     "components": {
@@ -87,6 +129,42 @@
                     "checks"
                 ],
                 "title": "HealthReport"
+            },
+            "PrincipalData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "username": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "is_admin": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "username",
+                    "display_name",
+                    "is_admin"
+                ],
+                "title": "PrincipalData"
+            },
+            "PrincipalKind": {
+                "type": "string",
+                "enum": [
+                    "human",
+                    "agent"
+                ],
+                "title": "PrincipalKind"
             }
         }
     }

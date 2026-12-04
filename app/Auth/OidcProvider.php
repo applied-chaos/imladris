@@ -1,0 +1,168 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use Illuminate\Http\Client\RequestException;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Laravel\Socialite\Two\AbstractProvider;
+use Laravel\Socialite\Two\InvalidStateException;
+use Laravel\Socialite\Two\User;
+use RuntimeException;
+
+/**
+ * Generic OIDC authorisation code provider. Endpoints come from discovery; all HTTP goes through the
+ * Http facade so a single place (and one fake in tests) covers the identity provider.
+ */
+final class OidcProvider extends AbstractProvider
+{
+    protected $scopeSeparator = ' ';
+
+    protected $usesPKCE = true;
+
+    /**
+     * @throws InvalidStateException
+     * @throws RequestException
+     * @throws InvalidIdentity
+     */
+    public function identity(): OidcIdentity
+    {
+        if ($this->hasInvalidState()) {
+            throw new InvalidStateException;
+        }
+
+        return $this->identityFrom($this->getAccessTokenResponse($this->getCode()), null);
+    }
+
+    /**
+     * @throws RequestException
+     * @throws InvalidIdentity
+     */
+    public function identityFromRefreshToken(string $refreshToken): OidcIdentity
+    {
+        return $this->identityFrom($this->getRefreshTokenResponse($refreshToken), $refreshToken);
+    }
+
+    /**
+     * @param  string  $state
+     */
+    protected function getAuthUrl($state): string
+    {
+        return $this->buildAuthUrlFromBase(self::endpoint('authorization_endpoint'), $state);
+    }
+
+    protected function getTokenUrl(): string
+    {
+        return self::endpoint('token_endpoint');
+    }
+
+    /**
+     * @param  string  $code
+     * @return array<mixed>
+     */
+    public function getAccessTokenResponse($code): array
+    {
+        return $this->tokenRequest($this->getTokenFields($code));
+    }
+
+    /**
+     * @param  string  $refreshToken
+     * @return array<mixed>
+     */
+    protected function getRefreshTokenResponse($refreshToken): array
+    {
+        return $this->tokenRequest([
+            'grant_type' => 'refresh_token',
+            'refresh_token' => $refreshToken,
+            'client_id' => $this->clientId,
+            'client_secret' => $this->clientSecret,
+        ]);
+    }
+
+    /**
+     * @param  string  $token
+     * @return array<mixed>
+     */
+    protected function getUserByToken($token): array
+    {
+        return self::jsonObject(
+            Http::timeout(10)->withToken($token)->get(self::endpoint('userinfo_endpoint'))->throw()->json(),
+        );
+    }
+
+    /**
+     * @param  array<mixed>  $user
+     */
+    protected function mapUserToObject(array $user): User
+    {
+        return (new User)->setRaw($user);
+    }
+
+    /**
+     * @param  array<mixed>  $response
+     *
+     * @throws RequestException
+     * @throws InvalidIdentity
+     */
+    private function identityFrom(array $response, ?string $previousRefreshToken): OidcIdentity
+    {
+        $accessToken = $response['access_token'] ?? null;
+        if (! is_string($accessToken)) {
+            throw new InvalidIdentity('The identity provider returned no access token.');
+        }
+
+        $refreshToken = $response['refresh_token'] ?? $previousRefreshToken;
+
+        return new OidcIdentity(
+            Claims::fromUserinfo($this->getUserByToken($accessToken)),
+            is_string($refreshToken) ? $refreshToken : null,
+        );
+    }
+
+    /**
+     * @param  array<mixed>  $fields
+     * @return array<mixed>
+     *
+     * @throws RequestException
+     */
+    private function tokenRequest(array $fields): array
+    {
+        return self::jsonObject(Http::timeout(10)
+            ->withBody(http_build_query($fields), 'application/x-www-form-urlencoded')
+            ->post($this->getTokenUrl())
+            ->throw()
+            ->json());
+    }
+
+    private static function endpoint(string $name): string
+    {
+        $endpoint = Arr::get(self::discovery(), $name);
+
+        return is_string($endpoint) ? $endpoint : throw new RuntimeException("OIDC discovery has no {$name}.");
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function discovery(): array
+    {
+        $issuer = rtrim(config()->string('oidc.issuer'), '/');
+
+        return self::jsonObject(Cache::remember(
+            'oidc:discovery:'.$issuer,
+            now()->addHour(),
+            static fn (): mixed => Http::timeout(10)->get($issuer.'/.well-known/openid-configuration')->throw()->json(),
+        ));
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private static function jsonObject(mixed $json): array
+    {
+        return is_array($json) ? $json : throw new RuntimeException('The identity provider returned a non-JSON-object response.');
+    }
+}

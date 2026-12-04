@@ -61,3 +61,10 @@ Run a single PHP tool the same way the gate does, for example `make php-check`, 
 - `docker build --target web .` is Octane on FrankenPHP (explicit `LARAVEL_OCTANE_WORKERS`, `PUID`/`PGID` 10001, healthcheck on `/healthz`). `--target cli` is the 8.5-cli image for Horizon, the scheduler, Reverb and migrations.
 - `docker compose up` is the local stack: PostgreSQL, Valkey, MinIO, migrate, web, Horizon, scheduler, Reverb. Ports: `WEB_PORT` (8080), `REVERB_PORT` (8081), `MINIO_PORT` (9000), `MINIO_CONSOLE_PORT` (9001).
 - `/healthz` is outside the `web` middleware group on purpose: it must answer 503 JSON when Valkey (sessions) is down. Octane keeps the app booted, so never keep request-scoped state in singletons (ADR 0012).
+
+## Auth (ADR 0014)
+
+- Browser: Socialite generic OIDC (`App\Auth\OidcProvider`, settings in `config/oidc.php`), Laravel session in Valkey. `EnforceSessionPolicy` ends sessions at 24 hours absolute and re-reads claims (groups, Admin) through the refresh token every 15 minutes, failing closed. Idle expiry is `session.lifetime` (720).
+- API: put routes behind the `principal` middleware (`AuthenticatePrincipal`). A bearer token means Passport, stateless, no CSRF; otherwise session cookie plus CSRF. Authors are `App\Models\Principal` (uuid keys, so Passport `user_id` columns are uuid).
+- CLI: Passport device grant with the fixed public client `App\Auth\CliClient::ID` (seeded by migration). `DELETE /api/token` revokes the calling token and its refresh token.
+- Tests: `Tests\Support\FakeIdentityProvider` fakes the IdP over `Http::fake`; `BrowserSession` and `DeviceLogin` drive the real flows. Passport test keys are generated in `TestCase`; production sets `PASSPORT_PRIVATE_KEY`/`PASSPORT_PUBLIC_KEY`.
