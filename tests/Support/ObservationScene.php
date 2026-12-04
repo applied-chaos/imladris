@@ -97,9 +97,17 @@ final readonly class ObservationScene
     public static function mergeVersions(string $absorbed, string $survivor): array
     {
         return [
-            'version' => max(1, (int) Observation::query()->where('code', $absorbed)->value('version')),
-            'into_version' => max(1, (int) Observation::query()->where('code', $survivor)->value('version')),
+            'version' => self::versionOf($absorbed),
+            'into_version' => self::versionOf($survivor),
         ];
+    }
+
+    /** 1 for a code nobody holds, so a request about a missing Observation still passes validation. */
+    private static function versionOf(string $code): int
+    {
+        $version = Observation::query()->where('code', $code)->value('version');
+
+        return is_int($version) ? $version : 1;
     }
 
     public static function relate(string $source, string $target, string $type = 'related-to', ReviewState $state = ReviewState::Accepted): Relationship

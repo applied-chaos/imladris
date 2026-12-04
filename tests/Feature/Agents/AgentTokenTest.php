@@ -212,9 +212,10 @@ it('keeps the tokens of a person who is demoted from Lead but stays an Analyst',
 it('revokes the tokens a person issued when they are removed from the Incident', function (): void {
     $scene = agentScene();
     ['api' => $agent, 'id' => $id] = issueAgent($scene['analyst']);
-    $member = Api::rows($scene['lead']->get('/api/incidents/INC-0001/members'))[1];
+    $version = Api::rows($scene['lead']->get('/api/incidents/INC-0001/members'))[1]['version'];
+    assert(is_int($version));
 
-    $scene['lead']->delete("/api/incidents/INC-0001/members/analyst?version={$member['version']}")->assertNoContent();
+    $scene['lead']->delete("/api/incidents/INC-0001/members/analyst?version={$version}")->assertNoContent();
 
     $agent->get('/api/incidents/INC-0001')->assertUnauthorized();
     expect(AgentToken::query()->findOrFail($id)->revoked_at)->not->toBeNull();

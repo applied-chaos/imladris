@@ -273,16 +273,17 @@ it('moves Threat Actor links to the survivor, drops ones it already has, and res
 it('answers 409 with the current Observation when either version is stale, and merges nothing', function (): void {
     [$s, $a, $b] = twoHosts();
     $body = mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']);
+    $versions = ObservationScene::mergeVersions($b, $a);
 
-    $stale = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'version' => $body['version'] + 1])->assertConflict();
-    expect($stale->json('current.code'))->toBe($b)->and($stale->json('current.version'))->toBe($body['version']);
-    $survivor = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'into_version' => $body['into_version'] + 1])->assertConflict();
+    $stale = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'version' => $versions['version'] + 1])->assertConflict();
+    expect($stale->json('current.code'))->toBe($b)->and($stale->json('current.version'))->toBe($versions['version']);
+    $survivor = $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'into_version' => $versions['into_version'] + 1])->assertConflict();
     expect($survivor->json('current.code'))->toBe($a);
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", [...$body, 'version' => null])->assertUnprocessable()->assertJsonValidationErrors('version');
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", array_diff_key($body, ['into_version' => 0]))->assertUnprocessable()->assertJsonValidationErrors('into_version');
     expect(DB::table('observation_merges')->count())->toBe(0);
 
-    $s->analyst->patch(MERGE_BASE."/observations/{$a}", ['version' => $body['into_version'], 'attributes' => ['os' => 'Windows 2025']])->assertOk();
+    $s->analyst->patch(MERGE_BASE."/observations/{$a}", ['version' => $versions['into_version'], 'attributes' => ['os' => 'Windows 2025']])->assertOk();
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", $body)->assertConflict()->assertJsonPath('current.code', $a);
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
 });
