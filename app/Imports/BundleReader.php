@@ -23,7 +23,7 @@ final class BundleReader
 
     public function __construct()
     {
-        $this->validator = new Validator(stop_at_first_error: false);
+        $this->validator = new Validator(max_errors: 25, stop_at_first_error: false);
         $this->validator->resolver()?->registerRaw(self::schemaText());
     }
 
