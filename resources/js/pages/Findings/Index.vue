@@ -4,6 +4,7 @@ import { computed, reactive, ref } from 'vue';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
 import ConfidenceBar from '@/components/claims/ConfidenceBar.vue';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -92,6 +93,8 @@ function created(code: string): void {
             <Btn variant="primary" icon="plus" @click="creating = true">New Finding</Btn>
         </template>
     </PageHeader>
+
+        <LiveSlot />
 
     <div class="toolbar" role="toolbar" aria-label="Filter Findings">
         <div class="input-icon search">

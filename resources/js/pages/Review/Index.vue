@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
 import { codesIn, kindLabel } from '@/components/claims/claims';
 import ReviewDecision from '@/components/claims/ReviewDecision.vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -133,6 +134,8 @@ function decided(claim: string): void {
                     <span>{{ plural(queue.counts.all, 'proposed claim') }}<template v-if="byAgent">, {{ byAgent }}</template></span>
                 </template>
             </PageHeader>
+
+        <LiveSlot />
 
             <Alert v-if="refusal" tone="bad" icon="s-refuted" role="alert" style="margin-bottom: 16px">
                 <p><b>Nothing was accepted.</b> {{ refusal.message }} Accepting is all or none, so the rest are still proposed.</p>

@@ -7,6 +7,7 @@ import CitationList from '@/components/claims/CitationList.vue';
 import ConfidenceBar from '@/components/claims/ConfidenceBar.vue';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
 import SupportTree from '@/components/claims/SupportTree.vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -117,6 +118,8 @@ function cited(): void {
                 </Menu>
             </template>
         </PageHeader>
+
+        <LiveSlot />
 
         <Alert v-if="refuting.length > 0" tone="bad" icon="s-refuted" style="margin-bottom: 20px">
             <p>
