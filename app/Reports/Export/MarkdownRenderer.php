@@ -23,7 +23,7 @@ final class MarkdownRenderer implements Renderer
         $out[] = '';
         $out[] = '## Summary';
         $out[] = '';
-        $out[] = trim($content->summary) === '' ? 'No summary.' : $e(trim($content->summary));
+        $out[] = trim($content->summary) === '' ? 'No summary.' : $e(trim($content->summary)).$this->marks($content->summary_footnotes);
         $out[] = '';
 
         $out[] = '## Findings';
@@ -59,17 +59,25 @@ final class MarkdownRenderer implements Renderer
     {
         $out = [];
         foreach ($statements as $i => $s) {
-            $marks = implode('', array_map(static fn (int $n): string => "[^{$n}]", $s->footnotes));
+            $marks = $this->marks($s->footnotes);
             $time = $s->time === null ? '' : "{$s->time} ";
             $out[] = ($ordered ? ($i + 1).'. ' : '- ')."{$time}**".$line($s->code).'** '.$line($s->text).$marks.($s->confidence === null ? '' : " (confidence {$s->confidence}%)");
             if (trim($s->detail) !== '') {
                 $out[] = '';
-                array_push($out, ...array_map(static fn (string $l): string => '   '.$l, explode("\n", $e(trim($s->detail)))));
+                $lines = array_map(static fn (string $l): string => '   '.$l, explode("\n", $e(trim($s->detail))));
+                $lines[array_key_last($lines)] .= $ordered ? $marks : '';
+                array_push($out, ...$lines);
             }
         }
         $out[] = '';
 
         return $out;
+    }
+
+    /** @param list<int> $numbers */
+    private function marks(array $numbers): string
+    {
+        return implode('', array_map(static fn (int $n): string => "[^{$n}]", $numbers));
     }
 
     /** @param callable(string): string $line */

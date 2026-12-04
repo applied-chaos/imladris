@@ -26,11 +26,8 @@ use App\Timeline\EventLink;
 use Illuminate\Support\Collection;
 
 /**
- * An Incident as an Import Bundle (ADR 0005, 0019): every live claim with its Review State, markings and Citations, in the
- * order the importer applies them, so the result re-imports into a new Incident. Evidence is not in a bundle; Citations
- * name it by code and SHA-256, and Restricted Evidence is cited without locator or excerpt. Status Events belong to this
- * Incident's own history and stay behind. Markings are written out in full (the Incident default where a record inherits),
- * so a record never comes back looser than it left.
+ * An Incident as an Import Bundle (ADR 0005, 0019) that re-imports into a new Incident. Restricted Evidence and its
+ * Citations are left out and counted; markings are written in full so nothing comes back looser.
  */
 final class BundleBuilder
 {
@@ -47,6 +44,11 @@ final class BundleBuilder
     /** @var array<string, string> */
     private array $ids = [];
 
+    /** Restricted Evidence items and Citations to them left out of the last bundle built. */
+    public int $withheldEvidence = 0;
+
+    public int $withheldCitations = 0;
+
     /** @return array{bundle_version: string, source: string, records: list<array<string, mixed>>} */
     public function build(Incident $incident): array
     {
@@ -55,6 +57,8 @@ final class BundleBuilder
             $this->evidence[$item->id] = $item;
         }
         $this->restricted = array_keys(EvidenceAccess::named(array_keys($this->evidence)));
+        $this->withheldEvidence = count($this->restricted);
+        $this->withheldCitations = 0;
 
         $observations = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->orderBy('code')->get();
         $skews = ClockSkew::query()->where('incident_id', $incident->id)->orderBy('code')->get();
@@ -191,8 +195,12 @@ final class BundleBuilder
             if ($item === null) {
                 continue;
             }
-            $hidden = in_array($c->evidence_id, $this->restricted, true);
-            $out[$c->claim_id][] = ['evidence' => $item->code, 'sha256' => $item->sha256, 'stance' => $c->stance->value, 'locator' => $hidden ? '' : $c->locator, 'excerpt' => $hidden ? '' : $c->excerpt];
+            if (in_array($c->evidence_id, $this->restricted, true)) {
+                $this->withheldCitations++;
+
+                continue;
+            }
+            $out[$c->claim_id][] = ['evidence' => $item->code, 'sha256' => $item->sha256, 'stance' => $c->stance->value, 'locator' => $c->locator, 'excerpt' => $c->excerpt];
         }
 
         return $out;

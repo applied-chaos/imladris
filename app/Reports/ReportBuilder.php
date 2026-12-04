@@ -33,9 +33,8 @@ use App\Timeline\TimelineFilter;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Builds the content of an Incident Report: accepted Findings and Events that are Supported (a status change counts
- * through the audit log instead), each footnoted to the Citations behind it. Anything else is counted, not shown.
- * Restricted Evidence is footnoted by code and hash only, whoever reads the Report.
+ * The content of an Incident Report: accepted, Supported Findings and Events, footnoted to their Citations; the rest is
+ * counted. Restricted Evidence and Evidence above the Export Ceiling are never footnoted (ADR 0023).
  */
 final class ReportBuilder
 {
@@ -88,6 +87,7 @@ final class ReportBuilder
         $strictest = null;
 
         $findings = [];
+        $summaryNotes = [];
         $omitted = ['findings_not_supported' => 0, 'findings_refuted' => 0, 'findings_unreviewed' => 0, 'events_not_supported' => 0, 'events_unreviewed' => 0, 'above_ceiling' => 0, 'citations_withheld' => 0];
         foreach (Finding::query()->where('incident_id', $incident->id)->orderBy('code')->get() as $finding) {
             if ($finding->review_state !== ReviewState::Accepted) {
@@ -107,7 +107,9 @@ final class ReportBuilder
 
                 continue;
             }
-            $findings[] = new ReportStatementData($finding->code, $finding->statement, $finding->narrative, null, $finding->confidence, $this->footnoteNumbersIncludingSupport($graph, $node, []));
+            $notes = $this->footnoteNumbersIncludingSupport($graph, $node, []);
+            array_push($summaryNotes, ...$notes);
+            $findings[] = new ReportStatementData($finding->code, $finding->statement, $finding->narrative, null, $finding->confidence, $notes);
             $strictest = $this->stricter($strictest, $finding, $incident);
         }
 
@@ -156,6 +158,7 @@ final class ReportBuilder
             $events,
             new ReportOmittedData(...$omitted),
             $this->footnotes,
+            array_values(array_unique($summaryNotes)),
         );
     }
 

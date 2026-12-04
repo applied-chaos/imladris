@@ -126,14 +126,17 @@ it('keeps Review States and markings, and never loosens one', function (): void 
     expect(Finding::query()->where('statement', 'Backup account used')->orderByDesc('code')->firstOrFail()->tlp?->value)->toBe('RED');
 });
 
-it('cites Restricted Evidence by code and hash only', function (): void {
+it('withholds Restricted Evidence and its Citations entirely, and reports how many', function (): void {
     $s = bundleScene();
-    $bundle = exportBundle($s->lead);
+    $id = Json::string($s->lead->post(BUNDLES)->assertStatus(202), 'id');
+    app()->call([new GenerateBundleExport($id), 'handle']);
+    $bundle = Parsed::decode((string) $s->lead->get(BUNDLES."/{$id}/download")->assertOk()->getContent());
 
     $sealed = array_values(array_filter(bundleRecords($bundle, 'finding'), static fn (array $r): bool => $r['statement'] === 'Sealed'))[0];
-    expect(Parsed::rows($sealed, 'citations')[0])->toMatchArray(['target' => 'EV-002', 'sha256' => hash('sha256', 'EV-002'), 'locator' => '', 'excerpt' => '']);
+    expect(Parsed::rows($sealed, 'citations'))->toBe([]);
     $text = json_encode($bundle);
-    expect(is_string($text) && str_contains($text, 'secret'))->toBeFalse();
+    expect(is_string($text) && (str_contains($text, 'secret') || str_contains($text, 'EV-002') || str_contains($text, hash('sha256', 'EV-002'))))->toBeFalse();
+    $s->lead->get(BUNDLES."/{$id}")->assertJsonPath('withheld_evidence', 1)->assertJsonPath('withheld_citations', 1);
 });
 
 it('is for a Lead who is a person, runs as a job and records the SHA-256 in the audit log', function (): void {

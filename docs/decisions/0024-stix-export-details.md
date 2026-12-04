@@ -1,6 +1,6 @@
 # Decision: STIX export details left open by ADR 0021
 
-Status: accepted
+Status: proposed
 Date: 2026-12-04
 
 ## Context

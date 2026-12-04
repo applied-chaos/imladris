@@ -20,6 +20,7 @@ final class ReportContentData extends Data
      * @param  list<ReportStatementData>  $findings
      * @param  list<ReportStatementData>  $timeline
      * @param  list<ReportFootnoteData>  $footnotes
+     * @param  list<int>  $summary_footnotes  the summary rests on the Findings included, so it carries their footnotes
      */
     public function __construct(
         public string $incident_code,
@@ -35,5 +36,6 @@ final class ReportContentData extends Data
         public ReportOmittedData $omitted,
         #[DataCollectionOf(ReportFootnoteData::class)]
         public array $footnotes,
+        public array $summary_footnotes = [],
     ) {}
 }

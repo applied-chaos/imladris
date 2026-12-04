@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Principal;
 use Illuminate\Http\UploadedFile;
 use Tests\Support\Api;
+use Tests\Support\Parsed;
 
 const EV = '/api/incidents/INC-0001/evidence/EV-001';
 
@@ -60,9 +61,9 @@ it('shows members who are not named only that the item exists and its hash', fun
     ['lead' => $lead, 'analyst' => $ann, 'viewer' => $vic, 'bob' => $bob] = restrictedScene();
     restrictTo($lead, ['ann']);
 
-    $stub = $vic->get(EV)->assertOk()->json();
+    $stub = Parsed::decode((string) $vic->get(EV)->assertOk()->getContent());
     expect($stub)->toMatchArray(['view' => 'restricted', 'code' => 'EV-001', 'sha256' => hash('sha256', LOG), 'named_members' => []])
-        ->and($stub)->not->toHaveKeys(['title', 'description', 'filename', 'source_system']);
+        ->and(array_keys($stub))->toBe(['view', 'code', 'sha256', 'leads', 'named_members']);
     $ann->get(EV)->assertOk()->assertJson(['view' => 'full', 'restricted' => true, 'named_members' => ['ann'], 'title' => 'VPN authentication log']);
     $bob->get(EV.'/content')->assertForbidden();
     $bob->get(EV.'/preview')->assertForbidden();

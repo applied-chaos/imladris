@@ -35,7 +35,7 @@ final class EvidenceViews
             $mayRead = $rows === [] || in_array($viewer->id, array_map(static fn (NamedMember $m): string => $m->principal_id, $rows), true);
             $views[] = $mayRead
                 ? EvidenceData::fromEvidence($item, $names, $marks[$item->id])
-                : RestrictedEvidenceData::fromEvidence($item, $leads, $role === Role::Lead ? $names : [], $marks[$item->id]);
+                : RestrictedEvidenceData::fromEvidence($item, $leads, $role === Role::Lead ? $names : []);
         }
 
         return $views;

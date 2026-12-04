@@ -55,8 +55,8 @@ final class PdfRenderer implements Renderer
             .'<div class="banner">TLP:'.$h($content->banner->value).'</div>'
             .'<h1>'.$h($content->incident_code).' Incident Report: '.$h($content->incident_title).'</h1>'
             .'<p class="meta">Status: '.$h($content->incident_status->value).'. Generated '.($report->created_at?->utc()->format('Y-m-d H:i') ?? '').' UTC by '.$h($report->author->username).'. '.$approved.'.</p>'
-            .'<h2>Summary</h2><p>'.(trim($content->summary) === '' ? 'No summary.' : nl2br($h(trim($content->summary)))).'</p>'
-            .'<h2>Findings</h2>'.$this->statements($content->findings, $h)
+            .'<h2>Summary</h2><p>'.(trim($content->summary) === '' ? 'No summary.' : nl2br($h(trim($content->summary)))).self::sup($content->summary_footnotes).'</p>'
+            .'<h2>Findings</h2>'.$this->statements($content->findings, $h, narrativeFootnoted: true)
             .'<h2>Timeline</h2>'.$this->statements($content->timeline, $h)
             .'<h2>Left out</h2><p class="meta">A statement appears only when it is accepted and Supported. Left out: '
             ."{$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review.</p>"
@@ -69,22 +69,28 @@ final class PdfRenderer implements Renderer
      * @param  list<ReportStatementData>  $statements
      * @param  callable(string): string  $h
      */
-    private function statements(array $statements, callable $h): string
+    private function statements(array $statements, callable $h, bool $narrativeFootnoted = false): string
     {
         if ($statements === []) {
             return '<p>None.</p>';
         }
         $out = '';
         foreach ($statements as $s) {
-            $marks = implode(',', $s->footnotes);
-            $out .= '<p>'.($s->time === null ? '' : $h($s->time).' ').'<b>'.$h($s->code).'</b> '.$h($s->text).'<sup>'.$h($marks).'</sup>'
+            $marks = self::sup($s->footnotes);
+            $out .= '<p>'.($s->time === null ? '' : $h($s->time).' ').'<b>'.$h($s->code).'</b> '.$h($s->text).$marks
                 .($s->confidence === null ? '' : ' (confidence '.$s->confidence.'%)').'</p>';
             if (trim($s->detail) !== '') {
-                $out .= '<p class="detail">'.nl2br($h(trim($s->detail))).'</p>';
+                $out .= '<p class="detail">'.nl2br($h(trim($s->detail))).($narrativeFootnoted ? $marks : '').'</p>';
             }
         }
 
         return $out;
+    }
+
+    /** @param list<int> $numbers */
+    private static function sup(array $numbers): string
+    {
+        return $numbers === [] ? '' : '<sup>'.implode(',', $numbers).'</sup>';
     }
 
     private function source(ReportFootnoteData $note): string

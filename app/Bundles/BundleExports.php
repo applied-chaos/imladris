@@ -57,6 +57,8 @@ final class BundleExports
             'sha256' => hash('sha256', $content),
             'size_bytes' => strlen($content),
             'record_count' => count($bundle['records']),
+            'withheld_evidence' => $this->builder->withheldEvidence,
+            'withheld_citations' => $this->builder->withheldCitations,
             'path' => $path,
             'error' => null,
             'finished_at' => Date::now(),
