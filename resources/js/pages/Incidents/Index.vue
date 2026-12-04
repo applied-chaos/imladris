@@ -96,7 +96,7 @@ async function create(): Promise<void> {
         <template #head>
             <tr>
                 <th scope="col">Code</th><th scope="col">Title</th><th scope="col">Incident Status</th><th scope="col">Default markings</th><th scope="col">Lead</th>
-                <th scope="col" class="num">Members</th><th scope="col" class="num">To review</th><th scope="col" class="num">Updated (UTC)</th>
+                <th scope="col" class="num">Members</th><th scope="col" class="num" title="Proposed claims awaiting a decision">To review</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
         <tr v-for="row in shown" :key="row.incident.code">
@@ -115,7 +115,7 @@ async function create(): Promise<void> {
             </td>
             <td class="num"><Time :at="row.incident.last_activity_at" /></td>
         </tr>
-        <template #foot>{{ shown.length }} of {{ incidents.length }} Incidents shown. To review counts proposed claims awaiting a decision.</template>
+        <template #foot>{{ shown.length }} of {{ incidents.length }} Incidents shown.</template>
     </DataTable>
 
     <Dialog :open="dialog" title="New Incident" @close="dialog = false">

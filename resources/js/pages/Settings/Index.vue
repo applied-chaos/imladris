@@ -88,7 +88,6 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
 <template>
     <PageHeader title="System settings">
         <template #meta><span>Version <span class="mono">{{ settings.version }}</span></span></template>
-        <template #actions><Btn variant="primary" type="submit" form="mk-form">Save settings</Btn></template>
     </PageHeader>
     <div class="settings">
         <nav class="subnav" aria-label="Settings sections">
@@ -114,7 +113,7 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
             />
             <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
             <form id="mk-form" class="panel" @submit.prevent="save">
-                <div id="markings" class="panel-head"><h2>Markings</h2><span class="small muted">FIRST TLP 2.0</span></div>
+                <div id="markings" class="panel-head"><h2>Markings</h2></div>
                 <div class="panel-body stack">
                     <fieldset class="plain">
                         <legend class="label">Default TLP for new Incidents</legend>
@@ -134,6 +133,7 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
                     </fieldset>
                     <Alert><p>New Incidents start at <MarkingGroup :tlp="settings.default_tlp" :pap="settings.default_pap" />. A Lead can set a different default on any Incident, and a human Lead can loosen or tighten the marking of a single record. Records without an override inherit the Incident default. Existing Incidents are not changed.</p></Alert>
                 </div>
+                <div class="panel-foot panel-foot--sticky"><Btn variant="primary" type="submit">Save settings</Btn></div>
             </form>
             <Panel id="evidence-uploads" title="Evidence uploads">
                 <template #head><Badge tone="plain" icon="lock">Set by environment</Badge></template>
@@ -143,7 +143,7 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
             </Panel>
             <Panel id="sign-in" title="Sign-in allowlist">
                 <p class="measure">Choose who may sign in and who is an Admin. Sign-in is denied by default.</p>
-                <Btn href="/settings/allowlist" icon="key">Manage sign-in allowlist</Btn>
+                <Btn class="mt-12" href="/settings/allowlist" icon="key">Manage sign-in allowlist</Btn>
             </Panel>
         </div>
     </div>

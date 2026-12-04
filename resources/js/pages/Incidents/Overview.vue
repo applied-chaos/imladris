@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { actionVerb, activityIcon, entityLabel } from '@/components/incidents/activity';
+import { actionVerb, activityIcon, activityTimes, entityLabel } from '@/components/incidents/activity';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -30,6 +30,7 @@ const props = defineProps<{ overview: App.Data.OverviewData }>();
 const incident = useIncident();
 const code = computed(() => incident.value.code);
 const stats = computed(() => props.overview.stats);
+const activityStamps = computed(() => activityTimes(props.overview.activity.map((entry) => entry.occurred_at)));
 const href = (section: string): string => incidentPath(code.value, sections.find((s) => s.id === section)?.path ?? section);
 
 function attentionHref(item: App.Data.AttentionItemData): string {
@@ -97,11 +98,11 @@ function tokenNote(token: App.Data.AgentTokenData): string {
         <div class="stack">
             <Panel title="Recent activity">
                 <ol v-if="overview.activity.length > 0" class="feed" aria-label="Recent audit log entries">
-                    <li v-for="entry in overview.activity" :key="entry.sequence">
+                    <li v-for="(entry, index) in overview.activity" :key="entry.sequence">
                         <span class="feed-icon"><Icon :name="activityIcon(entry)" /></span>
                         <div class="feed-body">
                             <Code v-if="entry.code" :code="entry.code" :incident="code" /><template v-else>{{ entityLabel(entry.entity_type) }}</template>
-                            {{ actionVerb[entry.action] }} by <Author :username="entry.author" /> <StateBadge v-if="entry.review_state === 'proposed'" :table="states.reviewState" state="proposed" /><Time :at="entry.occurred_at" suffix />
+                            {{ actionVerb[entry.action] }} by <Author :username="entry.author" /> <StateBadge v-if="entry.review_state === 'proposed'" :table="states.reviewState" state="proposed" /><time class="time" :datetime="entry.occurred_at">{{ activityStamps[index] }}</time>
                         </div>
                     </li>
                 </ol>
@@ -110,13 +111,13 @@ function tokenNote(token: App.Data.AgentTokenData): string {
             <Panel title="Members" :count="overview.members.length">
                 <template #head><Link class="small" :href="incidentPath(code, 'members')">Manage</Link></template>
                 <div class="stack--sm">
-                    <div v-for="member in overview.members" :key="member.username" class="row">
+                    <div v-for="member in overview.members" :key="member.username" class="row member-row">
                         <Author :username="member.username" /><span class="grow"></span>
-                        <Badge :tone="member.role === 'lead' ? 'accent' : undefined">{{ capitalise(member.role) }}</Badge>
+                        <Badge class="role-badge" :tone="member.role === 'lead' ? 'accent' : undefined">{{ capitalise(member.role) }}</Badge>
                     </div>
                     <template v-if="overview.agents.length > 0">
                         <div class="divider"></div>
-                        <div v-for="token in overview.agents" :key="token.id" class="row">
+                        <div v-for="token in overview.agents" :key="token.id" class="row member-row">
                             <Author :username="token.agent" /><span class="grow"></span><span class="small muted">{{ tokenNote(token) }}</span>
                         </div>
                     </template>
@@ -130,4 +131,6 @@ function tokenNote(token: App.Data.AgentTokenData): string {
 .overview-grid { grid-template-columns: 3fr 2fr; align-items: start; }
 .attention-item { padding: 12px 16px; border-bottom: 1px solid var(--line); align-items: flex-start; }
 .block { display: block; }
+.member-row { min-height: 32px; }
+.role-badge { min-width: 64px; justify-content: center; }
 </style>

@@ -1,4 +1,16 @@
 import type { IconId } from '@/components/ui/icons';
+import { formatUtc } from '@/lib/format';
+
+/** Entries arrive newest first; an entry on the same UTC day as the one above shows only its time. */
+export function activityTimes(isoTimes: string[]): string[] {
+    return isoTimes.map((iso, index) => {
+        const stamp = formatUtc(iso);
+        const above = index > 0 ? formatUtc(isoTimes[index - 1] ?? '') : null;
+        return above !== null && above.slice(0, 10) === stamp.slice(0, 10)
+            ? `${stamp.slice(11)} UTC`
+            : `${stamp} UTC`;
+    });
+}
 
 const labels: Record<string, string> = {
     incidents: 'Incident',

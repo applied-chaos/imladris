@@ -11,6 +11,7 @@ import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Field from '@/components/ui/Field.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
@@ -139,20 +140,21 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
 </script>
 
 <template>
-    <div v-if="report === null || content === null" class="split">
+    <div v-if="report === null || content === null" class="main--narrow">
         <div>
-            <PageHeader :crumbs="[{ label: 'Report' }]" title="Incident Report" />
+            <PageHeader :crumbs="[{ label: incident.code, href: `/incidents/${incident.code}` }, { label: 'Report' }]" title="Incident Report" />
             <Alert v-if="failure || exportPolling.failed.value" tone="bad" role="alert" class="mb-16"><p>{{ failure || exportPolling.failed.value }}</p></Alert>
             <Panel>
                 <EmptyState title="No Report yet" icon="report">
                     A Report is built from the accepted, Supported Findings and Events. Generate a draft, then a Lead approves it so it can be exported.
                     <template v-if="reports.can_generate" #action>
                         <div class="row gen">
-                        <label class="sr" for="first-ceiling">Export Ceiling</label>
-                        <select id="first-ceiling" v-model="ceiling" class="select w-auto">
-                            <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">Ceiling TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
-                        </select>
-                        <Btn variant="primary" icon="refresh" :disabled="busy" @click="generate">Generate draft</Btn>
+                            <Field v-slot="{ id }" label="Export Ceiling">
+                                <select :id="id" v-model="ceiling" class="select w-auto">
+                                    <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
+                                </select>
+                            </Field>
+                            <Btn variant="primary" icon="plus" :disabled="busy" @click="generate">Generate draft</Btn>
                         </div>
                     </template>
                 </EmptyState>
@@ -161,7 +163,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
     </div>
     <div v-else class="split">
         <div>
-            <PageHeader :crumbs="[{ label: 'Report', href: `/incidents/${incident.code}/reports` }, { label: report.code }]" :code="report.code" title="Incident Report">
+            <PageHeader :crumbs="[{ label: incident.code, href: `/incidents/${incident.code}` }, { label: 'Report', href: `/incidents/${incident.code}/reports` }, { label: report.code }]" :code="report.code" title="Incident Report">
                 <template #meta>
                     <Badge :tone="approved ? 'ok' : 'warn'" :icon="approved ? 'check' : 'pencil'">{{ approved ? 'Approved' : 'Draft' }}</Badge>
                     <span>Export Ceiling <Icon name="ceiling" size="sm" /> <span class="markings"><MarkingBadge kind="TLP" :value="content.ceiling" /></span></span>
@@ -208,12 +210,13 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                 </ul>
                 <template v-if="reports.can_generate">
                     <hr class="divider" />
-                    <div class="row row--wrap">
-                        <label class="sr" for="new-ceiling">Export Ceiling for a new draft</label>
-                        <select id="new-ceiling" v-model="ceiling" class="select w-auto">
-                            <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">Ceiling TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
-                        </select>
-                        <Btn icon="refresh" :disabled="busy" @click="generate">Generate new draft</Btn>
+                    <div class="row row--wrap gen-row">
+                        <Field v-slot="{ id }" label="Export Ceiling">
+                            <select :id="id" v-model="ceiling" class="select w-auto">
+                                <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
+                            </select>
+                        </Field>
+                        <Btn icon="plus" :disabled="busy" @click="generate">Generate new draft</Btn>
                         <span class="small muted">A new draft is built from the current records; records above the ceiling are left out and counted.</span>
                     </div>
                 </template>
@@ -311,7 +314,9 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
 <style scoped>
 .split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
 .aside { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 16px; }
-.gen { justify-content: center; margin-top: 12px; }
+.gen { justify-content: center; align-items: flex-end; margin-top: 12px; text-align: left; }
+.gen-row { align-items: flex-end; }
+.gen :deep(.btn .icon), .gen-row :deep(.btn .icon) { width: 16px; height: 16px; color: inherit; }
 .exports { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sub { display: block; }
 .detail { display: block; font-size: var(--t-xs); color: var(--text-3); }

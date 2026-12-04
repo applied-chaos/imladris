@@ -193,7 +193,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
     <LiveBanner />
 
     <EmptyState v-if="imports.imports.length === 0" title="No Imports yet" icon="import">
-        Push an Import Bundle, or run a parser from the CLI, to load records in bulk.
+        Upload an Import Bundle (JSON or NDJSON) with Push bundle. To make one from a log or export, run a parser from the CLI first.
     </EmptyState>
     <div v-else class="mb-20">
         <DataTable :caption="`Imports of ${incident}`">

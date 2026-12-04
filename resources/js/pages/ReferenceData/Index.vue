@@ -5,12 +5,13 @@ import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
+import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
-import Tabs from '@/components/ui/Tabs.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import UploadProgress from '@/components/ui/UploadProgress.vue';
@@ -45,19 +46,18 @@ const names: Record<Kind, KindView> = {
 const kinds = Object.keys(names) as Kind[];
 const isKind = (value: string): value is Kind => value in names;
 
-const kind = ref<string>('attack_pattern');
+const kind = ref<string>('threat_actor');
 const query = ref('');
 const offset = ref(0);
 const data = ref<App.Data.ReferenceListData | null>(null);
 const proposals = ref<App.Data.ProposalData[]>([]);
 const failure = ref('');
 const loading = ref(false);
-const current = computed<Kind>(() => (isKind(kind.value) ? kind.value : 'attack_pattern'));
+const current = computed<Kind>(() => (isKind(kind.value) ? kind.value : 'threat_actor'));
 const view = computed(() => names[current.value]);
-const columnCount = computed(() => 4 + (view.value.idLabel === null ? 0 : 1) + (view.value.actor ? 2 : 0));
 
 const tabs = computed(() =>
-    kinds.map((k) => ({ id: k, label: `${names[k].tab}${data.value ? ` ${data.value.counts[k]}` : ''}` })),
+    kinds.map((k) => ({ value: k, label: names[k].tab, ...(data.value ? { count: data.value.counts[k] } : {}) })),
 );
 
 async function load(): Promise<void> {
@@ -92,9 +92,17 @@ watch(kind, () => {
     query.value = '';
     void load();
 });
-onMounted(() => {
-    void load();
+onMounted(async () => {
     void loadProposals();
+    await load();
+    // Open on the first kind that has rows rather than an empty Threat Actors tab.
+    const loaded = data.value;
+    if (loaded !== null && loaded.total === 0) {
+        const first = kinds.find((k) => loaded.counts[k] > 0);
+        if (first !== undefined) {
+            kind.value = first;
+        }
+    }
 });
 
 function search(): void {
@@ -356,7 +364,7 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         </p>
     </Alert>
 
-    <Tabs v-model="kind" :tabs="tabs" label="Reference Data kinds" />
+    <div class="toolbar"><Segmented v-model="kind" :options="tabs" label="Reference Data kinds" /></div>
 
     <form class="toolbar" @submit.prevent="search">
         <label class="input-icon search">
@@ -366,7 +374,8 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
     </form>
     <Alert v-if="failure" tone="bad" role="alert" class="mb-12"><p>{{ failure }}</p><template #action><Btn size="sm" @click="load">Retry</Btn></template></Alert>
 
-    <DataTable :caption="names[current].tab">
+    <EmptyState v-if="data && data.items.length === 0" icon="reference" :title="query ? 'Nothing matches this search' : `No ${names[current].tab} yet`">{{ query ? 'Try another name, alias or id.' : can_edit ? 'Add one, or import a STIX bundle.' : 'Nothing has been added to this kind.' }}</EmptyState>
+    <DataTable v-else :caption="names[current].tab">
         <template #head>
             <tr>
                 <th scope="col">Code</th><th scope="col">Name</th>
@@ -376,7 +385,6 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
                 <th scope="col">stix_id</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
-        <tr v-if="data && data.items.length === 0"><td :colspan="columnCount" class="muted">{{ query ? 'Nothing matches this search.' : `No ${names[current].tab} yet.` }}</td></tr>
         <tr v-for="item in data?.items ?? []" :key="item.code">
             <td><span class="code">{{ item.code }}</span></td>
             <td class="wrap"><b>{{ item.name }}</b><span v-if="item.description" class="sub">{{ item.description.slice(0, 120) }}{{ item.description.length > 120 ? '…' : '' }}</span></td>
@@ -386,11 +394,8 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
             <td><span class="hash">{{ text(item, 'stix_id') }}</span></td>
             <td class="num"><Time :at="item.updated_at" /></td>
         </tr>
-        <template #foot>
-            Showing {{ data?.items.length ?? 0 }} of {{ data?.total ?? 0 }}.
-        </template>
     </DataTable>
-    <div v-if="data" class="mt-12"><Pagination :offset="offset" :limit="LIMIT" :total="data.total" @page="page" /></div>
+    <div v-if="data && data.total > 0" class="mt-12"><Pagination :offset="offset" :limit="LIMIT" :total="data.total" @page="page" /></div>
 
     <section v-if="proposals.length > 0 || can_edit" aria-labelledby="h-prop">
         <Alert v-if="proposalsFailure" tone="warn" role="alert" class="mb-12"><p>Proposals did not load: {{ proposalsFailure }}</p><template #action><Btn size="sm" @click="loadProposals">Retry</Btn></template></Alert>

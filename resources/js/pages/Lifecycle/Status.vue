@@ -146,13 +146,13 @@ function cancel(): void {
                         <legend class="label">New status</legend>
                         <div class="choices">
                             <Choice v-for="item in statusOrder" :key="item" v-model="target" name="status" :value="item" :disabled="item === incident.status">
-                                <template #title><Icon :name="statusIcon(item)" /> {{ incidentStatus[item].label }}</template>
+                                <template #title><span class="opt-title"><Icon :name="statusIcon(item)" />{{ incidentStatus[item].label }}</span></template>
                                 {{ item === incident.status ? 'Current status. Choose another to change it.' : statusHint[item] }}
                             </Choice>
                         </div>
                     </fieldset>
                     <div class="form-grid">
-                        <Field v-slot="{ id, describedBy, invalid }" class="full" label="Reason" optional :error="reasonError" hint="Recorded on the status Event">
+                        <Field v-slot="{ id, describedBy, invalid }" class="full" label="Reason" optional :error="reasonError">
                             <textarea :id="id" v-model="reason" class="textarea" rows="3" :aria-describedby="describedBy" :aria-invalid="invalid" />
                         </Field>
                         <template v-if="closing">
@@ -169,7 +169,7 @@ function cancel(): void {
                         </template>
                     </div>
                     <div class="row">
-                        <span class="small muted grow">{{ closing ? `Closing makes ${incident.code} read-only until a Lead reopens it.` : 'Each change is recorded as a status Event on the Timeline.' }}</span>
+                        <span class="small muted grow">{{ closing ? `Closing makes ${incident.code} read-only until a Lead reopens it.` : '' }}</span>
                         <Btn :disabled="busy" @click="cancel">Cancel</Btn>
                         <Btn variant="primary" type="submit" icon="check" :disabled="busy || target === ''">{{ closing ? 'Close Incident' : 'Change status' }}</Btn>
                     </div>
@@ -224,7 +224,9 @@ function cancel(): void {
 
 <style scoped>
 .split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
-.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.choices { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.opt-title { display: inline-flex; align-items: center; gap: 8px; }
+legend.label { padding: 0; }
 .ends { display: flex; align-items: center; }
 .sub { display: block; }
 .meta { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--text-3); }

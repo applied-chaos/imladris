@@ -53,13 +53,6 @@ function providerLabel(entry: Entry): string {
     return entry.provider ?? `Primary: ${primaryLabel.value}`;
 }
 
-function valueLabel(entry: Entry): string {
-    if (entry.kind === 'username' && entry.provider === null) {
-        return `${entry.value} (primary: ${primaryLabel.value})`;
-    }
-    return entry.value;
-}
-
 function fail(error: unknown, what: string): void {
     if (isStale<Entry>(error)) {
         stale.value = error.body.current;
@@ -156,7 +149,7 @@ async function remove(): Promise<void> {
                 </tr>
             </template>
             <tr v-for="entry in allowlist.entries" :key="entry.id ?? `${entry.source}:${entry.kind}:${entry.provider}:${entry.value}`">
-                <td class="mono">{{ valueLabel(entry) }}</td>
+                <td class="mono">{{ entry.value }}</td>
                 <td>{{ entry.kind === 'email' ? 'Email' : 'Username' }}</td>
                 <td>{{ providerLabel(entry) }}</td>
                 <td><Badge v-if="entry.is_admin" tone="accent">Admin</Badge><span v-else class="muted">No</span></td>
@@ -164,8 +157,8 @@ async function remove(): Promise<void> {
                     <Badge v-if="entry.source === 'environment'" tone="plain" icon="lock">From environment</Badge>
                     <span v-else>Settings</span>
                 </td>
-                <td><Author v-if="entry.added_by" :username="entry.added_by" /><span v-else class="muted">none</span></td>
-                <td><Time v-if="entry.added_at" :at="entry.added_at" /><span v-else class="muted">none</span></td>
+                <td><Author v-if="entry.added_by" :username="entry.added_by" /><span v-else class="muted">Environment</span></td>
+                <td class="nowrap"><Time v-if="entry.added_at" :at="entry.added_at" /><span v-else class="muted">Environment</span></td>
                 <td class="num">
                     <template v-if="entry.source === 'settings'">
                         <Btn size="sm" :disabled="acting" @click="setAdmin(entry)">{{ entry.is_admin ? 'Remove Admin' : 'Make Admin' }}<span class="sr"> for {{ entry.value }}</span></Btn>
@@ -181,7 +174,7 @@ async function remove(): Promise<void> {
         <Panel title="Add entry">
             <form class="stack" @submit.prevent="add">
                 <Segmented v-model="kind" :options="kindOptions" label="Entry kind" />
-                <div class="form-grid grid-form">
+                <div class="row row--wrap row--top allow-fields">
                     <Field v-slot="{ id, describedBy, invalid }" :label="form.kind === 'email' ? 'Email address' : 'Username'" :error="errors.value?.[0]">
                         <input :id="id" v-model="form.value" class="input" :type="form.kind === 'email' ? 'email' : 'text'" required :aria-describedby="describedBy" :aria-invalid="invalid" />
                     </Field>
@@ -198,12 +191,12 @@ async function remove(): Promise<void> {
                             <option v-for="provider in allowlist.providers" :key="provider" :value="provider">{{ provider }}</option>
                         </select>
                     </Field>
-                    <div class="field justify-end">
-                        <label class="row small gap-6"><input v-model="form.is_admin" type="checkbox" /> Admin</label>
-                    </div>
                 </div>
                 <p v-if="errors.kind?.[0]" class="error-text">{{ errors.kind[0] }}</p>
-                <div><Btn type="submit" variant="primary" icon="plus" :disabled="adding">Add entry</Btn></div>
+                <div class="row">
+                    <label class="row small gap-6"><input v-model="form.is_admin" type="checkbox" /> Admin</label>
+                    <Btn type="submit" variant="primary" icon="plus" :disabled="adding">Add entry</Btn>
+                </div>
             </form>
         </Panel>
     </div>
@@ -212,3 +205,8 @@ async function remove(): Promise<void> {
         <p v-if="removing">{{ removing.value }} can no longer sign in. Their sessions and tokens end within 15 minutes.</p>
     </ConfirmDialog>
 </template>
+
+<style scoped>
+.allow-fields { gap: 16px; }
+.allow-fields > :deep(.field) { flex: 1 1 240px; max-width: 40ch; }
+</style>

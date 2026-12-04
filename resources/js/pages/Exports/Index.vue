@@ -8,6 +8,7 @@ import type { Tlp } from '@/components/markings/markings';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
@@ -75,9 +76,9 @@ async function start(type: 'stix' | 'bundle'): Promise<void> {
         </template>
     </PageHeader>
 
-    <div class="grid-2 top mb-0">
+    <div class="grid-2 panels-equal top mb-0">
         <Panel title="STIX 2.1 export">
-            <template #head><span class="small muted">All people, Viewer and above</span></template>
+            <template #head><Badge tone="info" icon="eye">Viewer and above</Badge></template>
             <div class="stack">
                 <p class="small muted">Accepted claims only. Findings and Verdicts must also be Supported. Reference Data keeps its STIX ids.</p>
                 <CeilingPicker v-model="ceiling" :incident-default="exports.default_ceiling" :columns="2" hint="Records above the ceiling are left out and counted. Restricted Evidence is never exported." />
@@ -119,15 +120,18 @@ async function start(type: 'stix' | 'bundle'): Promise<void> {
     </Alert>
 
     <div class="section-title"><h2>Export history</h2></div>
-    <div class="toolbar"><Segmented v-model="filter" :options="options" label="Export type" /></div>
-    <ExportHistory v-if="shown.length > 0" :rows="shown" :caption="`Export history of ${code}`" />
-    <p v-else class="muted">Nothing has been exported from {{ code }} yet.</p>
+    <EmptyState v-if="rows.length === 0" icon="export" title="No exports yet">Nothing has been exported from {{ code }}. Exports you start above appear here.</EmptyState>
+    <template v-else>
+        <div class="toolbar"><Segmented v-model="filter" :options="options" label="Export type" /></div>
+        <ExportHistory v-if="shown.length > 0" :rows="shown" :caption="`Export history of ${code}`" />
+        <p v-else class="muted">No exports of this type yet.</p>
+    </template>
 </template>
 
 <style scoped>
 .top {
     margin-bottom: 24px;
-    align-items: start;
+    align-items: stretch;
 }
 .gap {
     margin-bottom: 20px;

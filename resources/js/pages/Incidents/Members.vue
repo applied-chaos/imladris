@@ -52,6 +52,13 @@ function reload(): void {
 
 const fail = errorMessage;
 
+/** The header action opens the form: scroll to it and put the cursor in Person. */
+function openAddForm(): void {
+    const form = document.getElementById('add-member');
+    form?.scrollIntoView({ block: 'center' });
+    form?.querySelector<HTMLInputElement>('input')?.focus();
+}
+
 /** Remove and Revoke ask first; this holds what the open confirmation is for. */
 type Confirming = { kind: 'remove'; row: App.Data.MemberRowData } | { kind: 'revoke'; token: App.Data.AgentTokenData };
 const confirming = ref<Confirming | null>(null);
@@ -229,7 +236,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
             <StateBadge :table="states.incidentStatus" :state="incident.status" />
             <span>Only a Lead can change members. Admins see no Incident contents unless added.</span>
         </template>
-        <template v-if="members.can_manage" #actions><Btn variant="primary" icon="plus" href="#add-member">Add member</Btn></template>
+        <template v-if="members.can_manage" #actions><Btn variant="primary" icon="plus" @click="openAddForm">Add member</Btn></template>
     </PageHeader>
 
     <Alert class="mb-16"><p>Only one Lead. The last Lead cannot be removed or demoted until another member is made Lead. Restricted Evidence is visible only to the members named on it; change the names from the Evidence item.</p></Alert>
@@ -237,28 +244,28 @@ function tokenSub(token: App.Data.AgentTokenData): string {
     <DataTable :caption="`Members of ${code}`">
         <template #head>
             <tr>
-                <th scope="col">Member</th><th scope="col">Role</th><th scope="col">Added by</th><th scope="col">Added (UTC)</th>
-                <th v-if="members.can_manage" scope="col">Restricted Evidence</th><th v-if="members.can_manage" scope="col" class="num">Actions</th>
+                <th scope="col">Member</th><th scope="col">Role</th><th scope="col">Added by</th><th scope="col" class="nowrap">Added (UTC)</th>
+                <th v-if="members.can_manage" scope="col" class="hide-narrow">Restricted Evidence</th><th v-if="members.can_manage" scope="col" class="num">Actions</th>
             </tr>
         </template>
         <template v-for="row in members.members" :key="row.member.username">
             <tr>
                 <td><Author :username="row.member.username" /><span v-if="row.member.username === me" class="sub">you</span></td>
                 <td>
-                    <select v-if="members.can_manage" class="select select--inline" :aria-label="`Role of ${row.member.username}`" :disabled="isLastLead(row)" :value="row.member.role" @change="setRole(row, $event)">
+                    <select v-if="members.can_manage" class="select select--inline select--role" :aria-label="`Role of ${row.member.username}`" :disabled="isLastLead(row)" :value="row.member.role" @change="setRole(row, $event)">
                         <option v-for="role in roles" :key="role" :value="role">{{ roleLabel[role] }}</option>
                     </select>
                     <Badge v-else :tone="row.member.role === 'lead' ? 'accent' : 'plain'">{{ roleLabel[row.member.role] }}</Badge>
+                    <span v-if="isLastLead(row)" class="sub">Last Lead. Make another member Lead first.</span>
                 </td>
-                <td><span v-if="row.member.added_by === row.member.username" class="muted">system (opened Incident)</span><Author v-else :username="row.member.added_by" /></td>
-                <td><Time :at="row.member.added_at" /></td>
-                <td v-if="members.can_manage">
+                <td><span v-if="row.member.added_by === row.member.username" class="muted" title="Added when the Incident was opened">System</span><Author v-else :username="row.member.added_by" /></td>
+                <td class="nowrap"><Time :at="row.member.added_at" /></td>
+                <td v-if="members.can_manage" class="hide-narrow">
                     <Badge v-for="evidence in row.restricted" :key="evidence" tone="info" icon="lock">{{ evidence }} named</Badge>
                     <span v-if="row.restricted.length === 0" class="muted">none</span>
                 </td>
                 <td v-if="members.can_manage" class="num">
                     <Btn size="sm" variant="danger-outline" icon="trash" :disabled="isLastLead(row)" @click="confirming = { kind: 'remove', row }">Remove<span class="sr"> {{ row.member.username }}</span></Btn>
-                    <span v-if="isLastLead(row)" class="sub">Last Lead. Make another member Lead first.</span>
                 </td>
             </tr>
             <tr v-if="refused?.username === row.member.username">
@@ -278,14 +285,14 @@ function tokenSub(token: App.Data.AgentTokenData): string {
                 <Combobox :id="id" v-model="addForm.username" label="People" :options="options" :described-by="describedBy" :invalid="invalid" placeholder="Choose a person" @search="searchPeople" />
             </Field>
             <Field v-slot="{ id }" label="Role" :error="addErrors.role?.[0]">
-                <select :id="id" v-model="addForm.role" class="select"><option v-for="role in addRoles" :key="role" :value="role">{{ roleLabel[role] }}</option></select>
+                <select :id="id" v-model="addForm.role" class="select select--role"><option v-for="role in addRoles" :key="role" :value="role">{{ roleLabel[role] }}</option></select>
             </Field>
-            <div class="field justify-end"><Btn type="submit">Add member</Btn></div>
+            <div class="field field--action"><span class="label" aria-hidden="true">&nbsp;</span><Btn type="submit">Add member</Btn></div>
         </form>
     </Panel>
 
     <template v-if="members.can_tokens">
-        <div id="agent-tokens" class="section-title">
+        <div id="agent-tokens" class="section-title section-title--wrap">
             <h2>Agent tokens</h2>
             <span class="small muted">Agents act as Analysts in this Incident only. Their claims start Proposed and they cannot review.</span>
         </div>
@@ -301,16 +308,16 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         <DataTable :caption="`Agent tokens bound to ${code}`">
             <template #head>
                 <tr>
-                    <th scope="col">Agent</th><th scope="col">Created by</th><th scope="col">Expires (UTC)</th><th scope="col">Last used</th>
-                    <th scope="col" class="num">Uses</th><th scope="col">Status</th><th scope="col" class="num">Actions</th>
+                    <th scope="col">Agent</th><th scope="col" class="hide-narrow">Created by</th><th scope="col">Expires (UTC)</th><th scope="col">Last used</th>
+                    <th scope="col" class="num hide-narrow">Uses</th><th scope="col">Status</th><th scope="col" class="num">Actions</th>
                 </tr>
             </template>
             <tr v-for="token in members.tokens" :key="token.id">
                 <td><Author :username="token.agent" /></td>
-                <td><Author :username="token.issued_by" /></td>
-                <td><Time :at="token.expires_at" /><span class="sub">{{ tokenSub(token) }}</span></td>
-                <td><Time v-if="token.last_used_at" :at="token.last_used_at" /><span v-else class="muted">never</span></td>
-                <td class="num">{{ token.use_count }}</td>
+                <td class="hide-narrow"><Author :username="token.issued_by" /></td>
+                <td class="nowrap"><Time :at="token.expires_at" /><span class="sub">{{ tokenSub(token) }}</span></td>
+                <td class="nowrap"><Time v-if="token.last_used_at" :at="token.last_used_at" /><span v-else class="muted">never</span></td>
+                <td class="num hide-narrow">{{ token.use_count }}</td>
                 <td><StateBadge :table="states.tokenStatus" :state="token.status" /></td>
                 <td class="num"><Btn v-if="token.status === 'active'" size="sm" variant="danger-outline" icon="trash" @click="confirming = { kind: 'revoke', token }">Revoke token<span class="sr"> for {{ token.agent }}</span></Btn></td>
             </tr>
@@ -324,7 +331,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
                 <Field v-slot="{ id }" label="Expires in (days)" hint="At most 90 days." :error="tokenErrors.expires_at?.[0]">
                     <input :id="id" v-model.number="tokenForm.days" class="input" type="number" min="1" max="90" />
                 </Field>
-                <div class="field justify-end"><Btn type="submit" icon="key">Create token</Btn></div>
+                <div class="field field--action"><span class="label" aria-hidden="true">&nbsp;</span><Btn type="submit" icon="key">Create token</Btn></div>
             </form>
         </Panel>
     </template>
