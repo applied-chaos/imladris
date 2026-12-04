@@ -94,6 +94,7 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
         <nav class="subnav" aria-label="Settings sections">
             <a href="#markings" aria-current="page"><Icon name="tag" />Markings</a>
             <a href="#evidence-uploads"><Icon name="upload" />Evidence uploads</a>
+            <a href="/settings/allowlist"><Icon name="key" />Sign-in allowlist</a>
             <a href="/admin/retention"><Icon name="archive" />Retention and Purge</a>
         </nav>
         <div class="stack">
@@ -139,6 +140,10 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
                 <Field v-slot="{ id }" label="Inline upload threshold" hint="Files up to this size upload in one request; larger files use multipart. Set with EVIDENCE_INLINE_THRESHOLD_BYTES, not editable here.">
                     <input :id="id" class="input measure-sm" :value="formatBytes(inline_threshold_bytes)" readonly />
                 </Field>
+            </Panel>
+            <Panel id="sign-in" title="Sign-in allowlist">
+                <p class="measure">Choose who may sign in and who is an Admin. Sign-in is denied by default.</p>
+                <Btn href="/settings/allowlist" icon="key">Manage sign-in allowlist</Btn>
             </Panel>
         </div>
     </div>
