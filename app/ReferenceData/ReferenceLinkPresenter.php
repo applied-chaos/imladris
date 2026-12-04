@@ -10,6 +10,7 @@ use App\Data\ReferenceRelatedData;
 use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Confidence;
+use App\Records\Markings;
 use Illuminate\Database\Eloquent\Collection;
 
 final class ReferenceLinkPresenter
@@ -26,6 +27,8 @@ final class ReferenceLinkPresenter
         $sources = ReferenceLinks::sources($links);
         $citations = $this->presenter->citations(ClaimType::ReferenceLink, array_map(static fn (ReferenceLink $l): string => $l->id, $links), $viewer);
 
+        $marks = Markings::of($items);
+
         return array_values($items->map(static fn (ReferenceLink $l): ReferenceLinkData => new ReferenceLinkData(
             $l->code,
             $l->type,
@@ -41,6 +44,8 @@ final class ReferenceLinkPresenter
             (string) $l->created_at?->toIso8601String(),
             $citations[$l->id] ?? [],
             $l->version,
+            $marks[$l->id]->tlp,
+            $marks[$l->id]->pap,
         ))->all());
     }
 }

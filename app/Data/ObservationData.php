@@ -6,7 +6,9 @@ namespace App\Data;
 
 use App\Models\PrincipalKind;
 use App\Observations\Kind;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -28,5 +30,7 @@ final class ObservationData extends Data
         public int $relationships,
         public ?string $merged_into,
         public int $version,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 }

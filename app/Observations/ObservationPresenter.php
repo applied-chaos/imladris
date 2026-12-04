@@ -24,6 +24,7 @@ use App\Observations\Merge\FieldComparison;
 use App\Observations\Merge\MergeMove;
 use App\Observations\Merge\MergePreview;
 use App\Records\Confidence;
+use App\Records\Markings;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -38,6 +39,7 @@ final class ObservationPresenter
     {
         $items = (new Collection([...$observations]))->load(['author', 'host', 'target', 'mergedInto']);
         $counts = $this->relationshipCounts(array_values(array_map(static fn (Observation $o): string => $o->id, $items->all())));
+        $marks = Markings::of($items);
 
         return array_values($items->map(static fn (Observation $o): ObservationData => new ObservationData(
             $o->code,
@@ -52,6 +54,8 @@ final class ObservationPresenter
             $counts[$o->id] ?? 0,
             $o->mergedInto?->code,
             $o->version,
+            $marks[$o->id]->tlp,
+            $marks[$o->id]->pap,
         ))->all());
     }
 
@@ -80,6 +84,7 @@ final class ObservationPresenter
     {
         $items = (new Collection($relationships))->load(['author', 'source', 'target']);
         $citations = $this->citations(ClaimType::Relationship, array_map(static fn (Relationship $r): string => $r->id, $relationships), $viewer);
+        $marks = Markings::of($items);
 
         return array_values($items->map(static fn (Relationship $r): RelationshipData => new RelationshipData(
             $r->code,
@@ -97,6 +102,8 @@ final class ObservationPresenter
             (string) $r->created_at?->toIso8601String(),
             $citations[$r->id] ?? [],
             $r->version,
+            $marks[$r->id]->tlp,
+            $marks[$r->id]->pap,
         ))->all());
     }
 

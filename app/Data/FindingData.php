@@ -9,7 +9,9 @@ use App\Findings\Support\SupportState;
 use App\Models\PrincipalKind;
 use App\OpenApi\StringList;
 use App\Records\Confidence;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -36,5 +38,7 @@ final class FindingData extends Data
         public ReviewState $review_state,
         public string $updated_at,
         public int $version,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 }

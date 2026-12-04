@@ -16,6 +16,7 @@ use App\Http\Controllers\GraphController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IncidentStatusController;
+use App\Http\Controllers\MarkingsController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
 use App\Http\Controllers\ObservationCitationController;
@@ -160,6 +161,8 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/{claim}/accept', [ReviewController::class, 'accept'])->name('api.review.accept');
             Route::post('/{claim}/reject', [ReviewController::class, 'reject'])->name('api.review.reject');
         });
+
+        Route::put('/records/{record}/markings', [MarkingsController::class, 'update'])->where('record', '[A-Z]{2,3}-\d+')->name('api.records.markings');
 
         Route::prefix('/events')->where(['event' => 'EVT-\d+'])->group(function (): void {
             Route::post('/', [EventController::class, 'store'])->name('api.events.store');

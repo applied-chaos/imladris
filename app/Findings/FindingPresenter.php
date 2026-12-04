@@ -25,6 +25,7 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Records\Confidence;
+use App\Records\Markings;
 use App\Records\ReviewState;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
@@ -117,6 +118,8 @@ final class FindingPresenter
                 $finding->review_state,
                 ($activity[$finding->id] ?? $finding->created_at)?->toIso8601String() ?? '',
                 $finding->version,
+                Markings::tlp($finding, $incident),
+                Markings::pap($finding, $incident),
             );
         }
 

@@ -9,6 +9,7 @@ use App\Data\VerdictData;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Records\Confidence;
+use App\Records\Markings;
 use Illuminate\Database\Eloquent\Collection;
 
 final class VerdictPresenter
@@ -24,6 +25,8 @@ final class VerdictPresenter
         $items = (new Collection($verdicts))->load(['author', 'observation']);
         $citations = $this->presenter->citations(ClaimType::Verdict, array_map(static fn (Verdict $v): string => $v->id, $verdicts), $viewer);
 
+        $marks = Markings::of($items);
+
         return array_values($items->map(static fn (Verdict $v): VerdictData => new VerdictData(
             $v->code,
             $v->observation->code,
@@ -37,6 +40,8 @@ final class VerdictPresenter
             (string) $v->created_at?->toIso8601String(),
             $citations[$v->id] ?? [],
             $v->version,
+            $marks[$v->id]->tlp,
+            $marks[$v->id]->pap,
         ))->all());
     }
 }

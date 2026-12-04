@@ -6,6 +6,10 @@ namespace App\Data;
 
 use App\Evidence\Evidence;
 use App\OpenApi\StringList;
+use App\Records\Marking;
+use App\Records\Markings;
+use App\Records\Pap;
+use App\Records\Tlp;
 use Illuminate\Database\Eloquent\Collection;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
@@ -40,14 +44,18 @@ final class RestrictedEvidenceData extends Data
         public array $leads,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $named_members,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 
     /**
      * @param  list<string>  $leads
      * @param  list<string>  $namedMembers
      */
-    public static function fromEvidence(Evidence $evidence, array $leads, array $namedMembers): self
+    public static function fromEvidence(Evidence $evidence, array $leads, array $namedMembers, ?Marking $marking = null): self
     {
+        $marking ??= Markings::of([$evidence])[$evidence->id];
+
         return new self(
             'restricted',
             $evidence->code,
@@ -62,6 +70,8 @@ final class RestrictedEvidenceData extends Data
             $evidence->custody()->count(),
             $leads,
             $namedMembers,
+            $marking->tlp,
+            $marking->pap,
         );
     }
 

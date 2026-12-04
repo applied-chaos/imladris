@@ -17,6 +17,7 @@ use App\Models\Principal;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\ObservationPresenter;
+use App\Records\Markings;
 use App\Records\ReviewState;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
@@ -88,6 +89,8 @@ final class EventViews
                 (int) $cited === 0 && ! $event->isStatusChange(),
                 $event->review_state,
                 $event->version,
+                Markings::tlp($event, $incident),
+                Markings::pap($event, $incident),
             );
         }
 
@@ -156,6 +159,7 @@ final class EventViews
             }
         }
         EloquentCollection::make($skews)->load(['host', 'author']);
+        $marks = Markings::of($skews);
 
         return array_map(fn (ClockSkew $s): SkewData => new SkewData(
             $s->code,
@@ -168,6 +172,8 @@ final class EventViews
             $s->author->username,
             $s->created_at?->toIso8601ZuluString() ?? '',
             $s->version,
+            $marks[$s->id]->tlp,
+            $marks[$s->id]->pap,
         ), $skews);
     }
 

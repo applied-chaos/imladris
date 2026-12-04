@@ -6,7 +6,9 @@ namespace App\Data;
 
 use App\Observations\VerdictValue;
 use App\Records\Confidence;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -29,5 +31,7 @@ final class VerdictData extends Data
         #[DataCollectionOf(CitationData::class)]
         public array $citations,
         public int $version,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 }

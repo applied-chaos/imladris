@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Records\Confidence;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\LinkType;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -32,5 +34,7 @@ final class ReferenceLinkData extends Data
         #[DataCollectionOf(CitationData::class)]
         public array $citations,
         public int $version,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 }

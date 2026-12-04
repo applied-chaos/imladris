@@ -6,7 +6,9 @@ namespace App\Data;
 
 use App\Models\PrincipalKind;
 use App\OpenApi\StringList;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use App\Timeline\EventKind;
 use App\Timeline\Precision;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -59,5 +61,7 @@ final class EventData extends Data
         public bool $uncited,
         public ReviewState $review_state,
         public int $version,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 }

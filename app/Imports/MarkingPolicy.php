@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Imports;
 
 use App\Incidents\Incident;
-use App\Incidents\IncidentAccess;
-use App\Incidents\Role;
 use App\Models\Principal;
-use App\Models\PrincipalKind;
+use App\Records\Markings;
 use App\Records\Pap;
 use App\Records\Tlp;
 
@@ -44,8 +42,7 @@ final class MarkingPolicy
         if ($rank >= $defaultRank) {
             return;
         }
-        $lead = $author->kind === PrincipalKind::Human && IncidentAccess::roleOf($author, $incident) === Role::Lead;
-        if (! $lead) {
+        if (! Markings::mayLoosen($incident, $author)) {
             throw new RecordError("{$field}: {$value} is looser than the Incident default {$default}; only a Lead may loosen a marking");
         }
     }

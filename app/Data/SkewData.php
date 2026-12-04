@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\OpenApi\StringList;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -30,5 +32,7 @@ final class SkewData extends Data
         public string $recorded_by,
         public string $recorded_at,
         public int $version,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 }

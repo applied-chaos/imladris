@@ -8,6 +8,10 @@ use App\Evidence\Evidence;
 use App\Evidence\EvidenceStatus;
 use App\Evidence\EvidenceType;
 use App\OpenApi\StringList;
+use App\Records\Marking;
+use App\Records\Markings;
+use App\Records\Pap;
+use App\Records\Tlp;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -47,11 +51,15 @@ final class EvidenceData extends Data
         public bool $restricted,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $named_members,
+        public Tlp $tlp,
+        public Pap $pap,
     ) {}
 
     /** @param list<string> $namedMembers */
-    public static function fromEvidence(Evidence $evidence, array $namedMembers = []): self
+    public static function fromEvidence(Evidence $evidence, array $namedMembers = [], ?Marking $marking = null): self
     {
+        $marking ??= Markings::of([$evidence])[$evidence->id];
+
         return new self(
             $evidence->code,
             $evidence->title,
@@ -75,6 +83,8 @@ final class EvidenceData extends Data
             array_values($evidence->redactedCopies->map(static fn (Evidence $copy): string => $copy->code)->sort()->all()),
             $namedMembers !== [],
             $namedMembers,
+            $marking->tlp,
+            $marking->pap,
         );
     }
 }
