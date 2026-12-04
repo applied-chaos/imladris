@@ -2,7 +2,7 @@ import json
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -18,6 +18,10 @@ class State:
     api_factory: Callable[[str, str | None], Api] = default_api
     http_factory: Callable[[str], httpx.Client] = default_http
     sleep: Callable[[float], None] = time.sleep
+    lookup_factory: Callable[[], httpx.Client] = lambda: httpx.Client(
+        timeout=30, follow_redirects=True
+    )
+    now: Callable[[], datetime] = lambda: datetime.now(UTC)
     as_json: bool = False
     _api: Api | None = field(default=None, init=False)
 
