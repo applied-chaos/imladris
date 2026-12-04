@@ -6,6 +6,7 @@ namespace App\Http\Middleware;
 
 use App\Data\IncidentContextData;
 use App\Data\PrincipalData;
+use App\Data\ReverbClientData;
 use App\Incidents\IncidentAccess;
 use App\Models\Principal;
 use App\Review\Reviews;
@@ -19,7 +20,7 @@ final class HandleInertiaRequests extends Middleware
 
     /**
      * `auth.user` is the signed-in person; `review_total` is the cross-Incident review count for the top bar; `incident` is set on any route whose method carries `#[RequiresRole]`
-     * (that is how `IncidentLayout` gets its switcher and section counts), and is null elsewhere.
+     * (that is how `IncidentLayout` gets its switcher and section counts), and is null elsewhere; `reverb` is the public Reverb address for the Echo client (null when live updates are off).
      *
      * @return array<string, mixed>
      */
@@ -29,6 +30,7 @@ final class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'auth' => ['user' => fn (): ?PrincipalData => $this->user($request)],
             'incident' => fn (): ?IncidentContextData => $this->incident($request),
+            'reverb' => fn (): ?ReverbClientData => ReverbClientData::fromConfig(),
             'review_total' => fn (): int => $this->reviewTotal($request),
         ];
     }
