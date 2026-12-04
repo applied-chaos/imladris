@@ -1,14 +1,13 @@
 """The CLI's findings commands against the Laravel API's contract (ADR 0016)."""
 
-import json
 from typing import Any
 
-import httpx
-from typer.testing import CliRunner
+from cli_server import Server as ScriptedServer
 
-from imladris.cli.client import Api as CliApi
-from imladris.cli.main import app
-from imladris.cli.output import State
+
+class Server(ScriptedServer):
+    prefix = ("findings",)
+
 
 CITATION: dict[str, Any] = {
     "id": "c1c1",
@@ -75,29 +74,7 @@ DETAIL: dict[str, Any] = {
         "tree": TREE,
     },
 }
-Reply = tuple[int, Any]
 BASE = "/api/incidents/INC-0001/findings"
-
-
-class Server:
-    def __init__(self, *replies: Reply) -> None:
-        self.replies = list(replies)
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.replies.pop(0)
-        return httpx.Response(status, json=body) if body is not None else httpx.Response(status)
-
-    def run(self, *args: str) -> tuple[int, str]:
-        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
-        state = State(api_factory=lambda *_: CliApi(client))
-        result = CliRunner().invoke(app, ["findings", *args], obj=state)
-        return result.exit_code, result.output
-
-    def sent(self, index: int = 0) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[index].content)
-        return body
 
 
 def test_add_sends_the_citations_and_reports_support() -> None:

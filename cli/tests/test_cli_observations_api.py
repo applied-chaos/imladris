@@ -1,14 +1,8 @@
 """The CLI's observations commands against the Laravel API's contract (ADR 0001, 0016)."""
 
-import json
 from typing import Any
 
-import httpx
-from typer.testing import CliRunner
-
-from imladris.cli.client import Api as CliApi
-from imladris.cli.main import app
-from imladris.cli.output import State
+from cli_server import Server
 
 OBS: dict[str, Any] = {
     "code": "HO-001",
@@ -36,29 +30,7 @@ CITATION = {
     "version": 2,
 }
 DETAIL = {**OBS, "outgoing": [], "incoming": [], "citations": [CITATION]}
-Reply = tuple[int, Any]
 BASE = "/api/incidents/INC-0001/observations"
-
-
-class Server:
-    def __init__(self, *replies: Reply) -> None:
-        self.replies = list(replies)
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.replies.pop(0)
-        return httpx.Response(status, json=body)
-
-    def run(self, *args: str) -> tuple[int, str]:
-        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
-        state = State(api_factory=lambda *_: CliApi(client))
-        result = CliRunner().invoke(app, list(args), obj=state)
-        return result.exit_code, result.output
-
-    def sent(self, index: int = 0) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[index].content)
-        return body
 
 
 def obs(*args: str) -> tuple[Server, int, str]:

@@ -1,56 +1,19 @@
 """Commands the Python-server-backed CLI tests covered, now against the Laravel API's contract.
 
 Each test scripts the replies the API sends and checks the request the CLI makes and what it
-prints. Replaces the deleted end-to-end tests (see the commit message for the mapping).
+prints.
 """
 
-import json
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
-from typer.testing import CliRunner
+from cli_server import Server
 
-from imladris.cli.client import Api as CliApi
-from imladris.cli.main import app
-from imladris.cli.output import State
-
-Reply = tuple[int, Any]
 STAMP = "2026-12-04T10:00:00+00:00"
 SHA = "ab" * 32
 INC = "/api/incidents/INC-0001"
-
-
-class Server:
-    def __init__(self, *replies: Reply) -> None:
-        self.replies = list(replies)
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.replies.pop(0)
-        if isinstance(body, bytes):
-            return httpx.Response(status, content=body)
-        return httpx.Response(status, json=body)
-
-    def run(self, *args: str) -> tuple[int, str]:
-        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
-        state = State(api_factory=lambda *_: CliApi(client))
-        result = CliRunner().invoke(app, list(args), obj=state)
-        return result.exit_code, result.output + repr(result.exception or "")
-
-    def ok(self, *args: str) -> str:
-        code, out = self.run(*args)
-        assert code == 0, out
-        return out
-
-    def sent(self, index: int = 0) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[index].content)
-        return body
-
-    def params(self, index: int = 0) -> dict[str, str]:
-        return dict(self.requests[index].url.params)
 
 
 def only(request: httpx.Request) -> tuple[str, str]:
@@ -143,34 +106,13 @@ def test_evidence_show_of_a_restricted_item_names_the_leads() -> None:
     assert "not shown to you" in out
 
 
-def test_evidence_register_posts_the_hash_and_location() -> None:
-    server = Server((201, EVIDENCE))
-
-    server.ok(
-        "evidence", "register", "INC-0001",
-        "--sha256", SHA.upper(), "--size", "99", "--location", "vault://a",
-        "--title", "Image", "--source", "host", "--method", "dd",
-        "--filename", "disk.img", "--supersedes", "EV-000", "--restrict-to", "ann",
-        "--collected-by", "bob", "--collected-at", "2026-11-29T01:12:00Z",
-    )  # fmt: skip
-
-    assert only(server.requests[0]) == ("POST", f"{INC}/evidence/register")
-    body = server.sent()
-    assert body["sha256"] == SHA
-    assert (body["size_bytes"], body["external_location"]) == (99, "vault://a")
-    assert body["filename"] == "disk.img"
-    assert body["supersedes"] == "EV-000"
-    assert body["restricted_to"] == ["ann"]
-    assert body["collected_by"] == "bob"
-    assert body["collected_at"] == "2026-11-29T01:12:00+00:00"
-
-
-def test_a_collected_at_without_a_timezone_is_refused() -> None:
+def test_a_collected_at_without_a_timezone_is_refused(tmp_path: Path) -> None:
     server = Server()
+    log = tmp_path / "x.log"
+    log.write_text("a\n")
 
     code, out = server.run(
-        "evidence", "register", "INC-0001",
-        "--sha256", SHA, "--size", "1", "--location", "x",
+        "evidence", "add", "INC-0001", str(log),
         "--title", "t", "--source", "s", "--method", "m",
         "--collected-at", "2026-11-29T01:12:00",
     )  # fmt: skip
@@ -243,32 +185,22 @@ def test_custody_lists_entries_and_handovers_post_the_action_and_hash(logfile: P
     assert server.sent(2) == {"action": "exported", "detail": "to court"}
 
 
-def test_cited_by_and_cite_use_the_evidence_routes() -> None:
-    cited = {
-        "claim": "FD-001",
-        "summary": "Lateral movement",
-        "stance": "supports",
-        "locator": "",
-        "review_state": "accepted",
-    }
-    server = Server((200, [cited]), (201, {"claim": "FD-001", "stance": "refutes"}))
+def test_cited_by_lists_the_claims_the_api_names() -> None:
+    cited = {"code": "FD-001", "kind": "finding", "stance": "supports", "review_state": "accepted"}
+    server = Server((200, {"citations": [cited]}))
 
     listed = server.ok("evidence", "cited-by", "INC-0001", "EV-001")
-    made = server.ok(
-        "evidence", "cite", "INC-0001", "EV-001", "FD-001",
-        "--stance", "refutes", "--locator", "line 2",
-    )  # fmt: skip
 
+    assert only(server.requests[0]) == ("GET", f"{INC}/evidence/EV-001/cited-by")
     assert "FD-001" in listed
-    assert "Lateral movement" in listed
-    assert only(server.requests[1]) == ("POST", f"{INC}/evidence/EV-001/cite")
-    assert server.sent(1) == {
-        "claim": "FD-001",
-        "stance": "refutes",
-        "locator": "line 2",
-        "excerpt": "",
-    }
-    assert "FD-001 now cites EV-001 (refutes)" in made
+    assert "finding" in listed
+    assert "accepted" in listed
+
+
+def test_the_retired_register_and_cite_commands_are_gone() -> None:
+    for command in ("register", "cite"):
+        code, _ = Server().run("evidence", command, "INC-0001")
+        assert code == 2
 
 
 OBSERVATION_REF = {"code": "HO-001", "name": "fs-01"}

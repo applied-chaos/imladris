@@ -1,14 +1,8 @@
 """Relationships, verdicts and reference-links commands against the Laravel API contract."""
 
-import json
 from typing import Any
 
-import httpx
-from typer.testing import CliRunner
-
-from imladris.cli.client import Api as CliApi
-from imladris.cli.main import app
-from imladris.cli.output import State
+from cli_server import Server
 
 CITATION: dict[str, Any] = {
     "id": "c1c1",
@@ -75,27 +69,6 @@ LINK: dict[str, Any] = {
     "version": 1,
 }
 BASE = "/api/incidents/INC-0001"
-
-
-class Server:
-    def __init__(self, *replies: tuple[int, Any]) -> None:
-        self.replies = list(replies)
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.replies.pop(0)
-        return httpx.Response(status, json=body) if body is not None else httpx.Response(status)
-
-    def run(self, *args: str) -> tuple[int, str]:
-        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
-        state = State(api_factory=lambda *_: CliApi(client))
-        result = CliRunner().invoke(app, list(args), obj=state)
-        return result.exit_code, result.output
-
-    def sent(self) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[0].content)
-        return body
 
 
 def test_verdict_add_posts_to_the_observation_with_its_citations() -> None:

@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-final class IndexController extends Controller
+final class ReviewQueueController extends Controller
 {
     #[RequiresRole(Role::Viewer)]
     public function __invoke(Request $request, string $code, ReviewPresenter $presenter): Response

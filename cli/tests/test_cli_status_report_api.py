@@ -5,14 +5,10 @@ import json
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
-from typer.testing import CliRunner
+from cli_server import Server
 
 from imladris.cli import exports
-from imladris.cli.client import Api as CliApi
-from imladris.cli.main import app
-from imladris.cli.output import State
 
 BASE = "/api/incidents/INC-0001"
 INCIDENT: dict[str, Any] = {"code": "INC-0001", "status": "contained", "version": 3}
@@ -56,32 +52,6 @@ JOB: dict[str, Any] = {
     "error": None,
     "version": 1,
 }
-Reply = tuple[int, Any]
-
-
-class Server:
-    def __init__(self, *replies: Reply) -> None:
-        self.replies = list(replies)
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.replies.pop(0)
-        return (
-            httpx.Response(status, content=body)
-            if isinstance(body, bytes)
-            else httpx.Response(status, json=body)
-        )
-
-    def run(self, *args: str) -> tuple[int, str]:
-        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
-        state = State(api_factory=lambda *_: CliApi(client))
-        result = CliRunner().invoke(app, list(args), obj=state)
-        return result.exit_code, result.output
-
-    def sent(self, index: int = 0) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[index].content)
-        return body
 
 
 @pytest.fixture(autouse=True)
