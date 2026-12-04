@@ -12,15 +12,16 @@ REDIS_DB ?= 0
 REDIS_PREFIX ?= imladris-test:
 
 SERVICE_ENV := DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD REDIS_HOST REDIS_PORT REDIS_DB REDIS_PREFIX
-export $(SERVICE_ENV)
+S3_ENV := S3_TEST_ENDPOINT S3_TEST_KEY S3_TEST_SECRET S3_TEST_REGION S3_TEST_BUCKET
+export $(SERVICE_ENV) $(S3_ENV)
 
 PHP := docker run --rm --network host --user $(shell id -u):$(shell id -g) \
-	-e HOME=/tmp -e COMPOSER_HOME=/tmp/composer $(foreach v,$(SERVICE_ENV),-e $(v)) \
+	-e HOME=/tmp -e COMPOSER_HOME=/tmp/composer $(foreach v,$(SERVICE_ENV) $(S3_ENV),-e $(v)) \
 	-v $(COMPOSER_BIN):/usr/local/bin/composer:ro -v $(CURDIR):/app -w /app $(PHP_IMAGE)
 
 CONTRACTS := openapi.json resources/js/types/generated.d.ts
 
-.PHONY: check php-check js-check cli-check check-generated gen fmt install database
+.PHONY: s3-check check php-check js-check cli-check check-generated gen fmt install database
 
 check: php-check check-generated js-check cli-check
 
@@ -41,6 +42,11 @@ php-check: vendor/autoload.php database
 	$(PHP) vendor/bin/pint --test
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 	$(PHP) vendor/bin/pest
+
+# Opt-in, not in `check`: Evidence against a real S3-compatible store. Needs S3_TEST_ENDPOINT (and KEY, SECRET, BUCKET).
+s3-check: vendor/autoload.php database
+	@test -n "$(S3_TEST_ENDPOINT)" || { echo "Set S3_TEST_ENDPOINT (see AGENTS.md, Evidence)"; exit 1; }
+	$(PHP) vendor/bin/pest --filter="real S3-compatible"
 
 # The transformer skips output its manifest calls unchanged, even after a hand edit.
 gen: vendor/autoload.php

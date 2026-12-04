@@ -96,6 +96,7 @@ Every later record type (Observation, Event, Finding and so on) reuses this; do 
 - **Storage**: `config('evidence.disk')` (`EVIDENCE_DISK`, S3 in AWS, MinIO in compose), one object per item at `evidence/{uuid}`. `EVIDENCE_S3_PUBLIC_ENDPOINT` is the address clients use for presigned URLs when it differs from `AWS_ENDPOINT`. Browser uploads need bucket CORS allowing PUT and exposing `ETag` (web UI tickets).
 - **Reads**: `content` and `preview` append `accessed` custody; `verify` re-hashes inline up to the threshold and queues `RecheckEvidence` above it (`status: queued`). Pending and failed items answer 409.
 - **Tests**: `evidenceScene()` fakes the disk; `Tests\Support\FakeMultipartUploads::install()` replaces the S3 multipart client (bytes land on the faked disk on `complete`). The CLI asks the policy endpoint first; legacy-backed CLI tests answer it through `cli_support._Inline`.
+- **Real S3**: `make s3-check` (opt-in, not in `check`) runs `RealS3Test` against any S3-compatible store: `S3_TEST_ENDPOINT=http://127.0.0.1:58333 S3_TEST_KEY=imladris S3_TEST_SECRET=imladris-secret S3_TEST_BUCKET=imladris-t26 make s3-check` (path-style, bucket created if missing). Proved against SeaweedFS, including the CLI end to end (inline, multipart, Horizon-style `queue:work` settle, verify, download). Compose uses MinIO the same way.
 - Not built yet: Restricted Evidence, redaction, cited-by (later tickets); route access is Viewer to read, Analyst to write.
 
 ## Live updates (ADR 0016)
