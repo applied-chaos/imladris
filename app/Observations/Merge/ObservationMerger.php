@@ -45,8 +45,8 @@ final class ObservationMerger
         $theirs = $absorbed->facts();
         $rows = [];
         foreach ($survivor->kind->definition()->fields() as $field) {
-            $s = self::scalar($mine[$field] ?? null);
-            $a = self::scalar($theirs[$field] ?? null);
+            $s = self::value($mine[$field] ?? null);
+            $a = self::value($theirs[$field] ?? null);
             if (self::empty($s) && self::empty($a)) {
                 continue;
             }
@@ -271,7 +271,8 @@ final class ObservationMerger
         return [$facts, $changed];
     }
 
-    private function choose(string $field, FieldComparison $row, Resolution $choice): string|int|null
+    /** @return string|int|list<string>|null */
+    private function choose(string $field, FieldComparison $row, Resolution $choice): string|int|array|null
     {
         return match ($choice) {
             Resolution::Survivor => $row->survivor,
@@ -293,13 +294,19 @@ final class ObservationMerger
         return $fresh;
     }
 
-    private static function scalar(mixed $value): string|int|null
+    /** @return string|int|list<string>|null */
+    private static function value(mixed $value): string|int|array|null
     {
-        return is_string($value) || is_int($value) ? $value : null;
+        return match (true) {
+            is_string($value), is_int($value) => $value,
+            is_array($value) => array_values(array_filter($value, is_string(...))),
+            default => null,
+        };
     }
 
-    private static function empty(string|int|null $value): bool
+    /** @param string|int|list<string>|null $value */
+    private static function empty(string|int|array|null $value): bool
     {
-        return $value === null || $value === '';
+        return $value === null || $value === '' || $value === [];
     }
 }

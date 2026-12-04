@@ -8,10 +8,12 @@ use App\Observations\Kinds\DomainNameKind;
 use App\Observations\Kinds\ExposureKind;
 use App\Observations\Kinds\FileKind;
 use App\Observations\Kinds\HostKind;
+use App\Observations\Kinds\IdentityKind;
 use App\Observations\Kinds\IpAddressKind;
 use App\Observations\Kinds\KindDefinition;
 use App\Observations\Kinds\NetworkKind;
 use App\Observations\Kinds\ServiceKind;
+use App\Observations\Kinds\ThreatActorKind;
 use App\Observations\Kinds\UserAccountKind;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -26,6 +28,8 @@ enum Kind: string
     case Service = 'service';
     case File = 'file';
     case UserAccount = 'user_account';
+    case Identity = 'identity';
+    case ThreatActor = 'threat_actor';
     case Exposure = 'exposure';
 
     /** The two-letter code prefix: HO-001. */
@@ -39,6 +43,8 @@ enum Kind: string
             self::Service => 'SV',
             self::File => 'FI',
             self::UserAccount => 'UA',
+            self::Identity => 'ID',
+            self::ThreatActor => 'TA',
             self::Exposure => 'EX',
         };
     }
@@ -53,6 +59,8 @@ enum Kind: string
             self::Service => new ServiceKind,
             self::File => new FileKind,
             self::UserAccount => new UserAccountKind,
+            self::Identity => new IdentityKind,
+            self::ThreatActor => new ThreatActorKind,
             self::Exposure => new ExposureKind,
         };
     }

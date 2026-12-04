@@ -58,7 +58,7 @@ abstract class KindDefinition
     /** @return list<string> */
     final public function fields(): array
     {
-        return array_keys($this->rules());
+        return array_values(array_unique(array_map(static fn (string $rule): string => explode('.', $rule)[0], array_keys($this->rules()))));
     }
 
     /** @return list<string> */

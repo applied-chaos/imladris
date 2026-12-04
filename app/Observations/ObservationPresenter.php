@@ -164,7 +164,13 @@ final class ObservationPresenter
 
     private static function field(FieldComparison $row): MergeFieldData
     {
-        return new MergeFieldData($row->field, $row->survivor === null ? null : (string) $row->survivor, $row->absorbed === null ? null : (string) $row->absorbed, $row->state);
+        return new MergeFieldData($row->field, self::show($row->survivor), self::show($row->absorbed), $row->state);
+    }
+
+    /** @param string|int|list<string>|null $value */
+    private static function show(string|int|array|null $value): ?string
+    {
+        return is_array($value) ? implode(', ', $value) : ($value === null ? null : (string) $value);
     }
 
     private static function move(MergeMove $move): MergeMoveData

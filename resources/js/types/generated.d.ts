@@ -400,7 +400,7 @@ namespace Models {
 export type PrincipalKind = 'human' | 'agent';
 }
 namespace Observations {
-export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'exposure';
+export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure';
 export type RelationshipType = 'duplicate-of';
 namespace Merge {
 export type FieldState = 'identical' | 'survivor_only' | 'absorbed_only' | 'conflict';

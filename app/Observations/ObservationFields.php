@@ -9,7 +9,7 @@ final class ObservationFields
 {
     private const STRINGS = [
         'name', 'os', 'host_type', 'first_seen', 'last_seen', 'address', 'cidr', 'protocol', 'product', 'product_version', 'host',
-        'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'target', 'vulnerability', 'weakness', 'status',
+        'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status',
     ];
 
     private const INTEGERS = ['port', 'size_bytes', 'confidence'];
@@ -24,13 +24,9 @@ final class ObservationFields
         foreach (self::INTEGERS as $field) {
             $rules[$field] = ['sometimes', 'nullable', 'integer'];
         }
+        $rules['threat_actor_types'] = ['sometimes', 'nullable', 'array'];
+        $rules['threat_actor_types.*'] = ['string'];
 
         return $rules;
-    }
-
-    /** @return list<string> */
-    public static function names(): array
-    {
-        return [...self::STRINGS, ...self::INTEGERS];
     }
 }

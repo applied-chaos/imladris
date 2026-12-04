@@ -67,7 +67,7 @@ it('refuses invalid values and fields the kind does not have', function (array $
 
     $s->analyst->post('/api/incidents/INC-0001/observations', $body)->assertUnprocessable();
 })->with([
-    'unknown kind' => [['kind' => 'identity', 'name' => 'x']],
+    'unknown kind' => [['kind' => 'wizard', 'name' => 'x']],
     'bad address' => [['kind' => 'ip_address', 'address' => '300.1.1.1']],
     'address with prefix' => [['kind' => 'ip_address', 'address' => '10.0.0.1/24']],
     'bad dns name' => [['kind' => 'domain_name', 'name' => 'bad_.-name..com']],
@@ -128,4 +128,32 @@ it('lists, filters and searches', function (): void {
     expect(Json::column($s->get('observations?q=EVIL'), 'code'))->toBe(['DN-001']);
     expect(Json::column($s->get('observations?q=10.0.0'), 'code'))->toBe(['IP-001']);
     $s->get('observations?kind=bogus')->assertUnprocessable();
+});
+
+it('records an Identity and a Threat Actor', function (): void {
+    $s = ObservationScene::make();
+
+    $s->analyst->post('/api/incidents/INC-0001/observations', ['kind' => 'identity', 'name' => 'Finance team', 'identity_class' => 'group'])
+        ->assertCreated()->assertJsonPath('code', 'ID-001')->assertJsonPath('attributes.identity_class', 'group');
+    $s->analyst->post('/api/incidents/INC-0001/observations', ['kind' => 'identity', 'name' => 'finance team', 'identity_class' => 'group'])->assertConflict();
+    $s->analyst->post('/api/incidents/INC-0001/observations', ['kind' => 'identity', 'name' => 'finance team'])->assertCreated()->assertJsonPath('attributes.identity_class', 'unspecified');
+    $s->analyst->post('/api/incidents/INC-0001/observations', ['kind' => 'threat_actor', 'name' => 'Grey Heron', 'threat_actor_types' => ['criminal', 'hacker', 'criminal']])
+        ->assertCreated()->assertJsonPath('code', 'TA-001')->assertJsonPath('attributes.threat_actor_types', ['criminal', 'hacker']);
+    $s->analyst->post('/api/incidents/INC-0001/observations', ['kind' => 'threat_actor', 'name' => 'x', 'threat_actor_types' => ['wizard']])->assertUnprocessable();
+});
+
+it('merges list-valued fields: conflicts are resolved by choosing a side', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $a = $s->record('threat_actor', ['name' => 'Grey Heron', 'threat_actor_types' => ['criminal']]);
+    $b = $s->record('threat_actor', ['name' => 'Heron Group', 'threat_actor_types' => ['hacker', 'spy']]);
+    $url = "/api/incidents/INC-0001/observations/{$b}/merge";
+    $body = ['into' => $a, 'citations' => [['evidence' => 'EV-001']]];
+
+    $s->get("observations/{$b}/merge-preview?into={$a}")->assertOk()
+        ->assertJsonPath('fields.1', ['field' => 'threat_actor_types', 'survivor' => 'criminal', 'absorbed' => 'hacker, spy', 'state' => 'conflict']);
+    $s->analyst->post($url, $body)->assertUnprocessable();
+    $s->analyst->post($url, [...$body, 'resolutions' => ['name' => 'survivor', 'threat_actor_types' => 'both']])->assertUnprocessable();
+    $s->analyst->post($url, [...$body, 'resolutions' => ['name' => 'survivor', 'threat_actor_types' => 'absorbed']])->assertCreated()
+        ->assertJsonPath('survivor.attributes.threat_actor_types', ['hacker', 'spy']);
 });

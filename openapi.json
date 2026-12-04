@@ -3216,6 +3216,8 @@
                     "service",
                     "file",
                     "user_account",
+                    "identity",
+                    "threat_actor",
                     "exposure"
                 ],
                 "title": "Kind"
@@ -5044,6 +5046,13 @@
                         ],
                         "maxLength": 5000
                     },
+                    "identity_class": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "target": {
                         "type": [
                             "string",
@@ -5089,6 +5098,15 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
@@ -5448,6 +5466,13 @@
                         ],
                         "maxLength": 5000
                     },
+                    "identity_class": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "target": {
                         "type": [
                             "string",
@@ -5493,6 +5518,15 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
                     }
                 },
                 "required": [
