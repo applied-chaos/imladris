@@ -62,7 +62,7 @@ final class ReferenceItems
 
         $changes = [];
         if ($patch->name !== null && $patch->name !== $item->name) {
-            if ($item->kind === RefKind::Vulnerability) {
+            if ($item->kind->profile()->namedByExternalId) {
                 throw ValidationException::withMessages(['name' => ['A Vulnerability is named by its CVE id']]);
             }
             $key = ReferenceItem::naturalKey($patch->name, $item->external_id);

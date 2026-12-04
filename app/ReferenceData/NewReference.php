@@ -35,13 +35,13 @@ final readonly class NewReference
         if ($rule === null) {
             $id = $external === '' ? null : throw self::invalid("{$prefix}external_id", "A {$kind->value} has no external id");
         } else {
-            $external = $kind === RefKind::Vulnerability ? strtoupper($external) : $external;
+            $external = $kind->profile()->namedByExternalId ? strtoupper($external) : $external;
             $id = preg_match($rule['pattern'], $external) === 1 ? $external : throw self::invalid("{$prefix}external_id", $rule['message']);
         }
 
         return new self(
             $kind,
-            $kind === RefKind::Vulnerability && $id !== null ? $id : $name,
+            $kind->profile()->namedByExternalId && $id !== null ? $id : $name,
             $id,
             self::text($input['description'] ?? null),
             $attributes,

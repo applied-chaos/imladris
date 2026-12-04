@@ -6,6 +6,7 @@ namespace App\Stix;
 
 use App\ReferenceData\ReferenceItem;
 use App\ReferenceData\RefKind;
+use App\ReferenceData\StixShape;
 
 /**
  * Reference Data as STIX objects (ADR 0021): the `stix_id` an item was loaded with is kept, an id is minted only when
@@ -58,17 +59,17 @@ final class References
      */
     private function specific(RefKind $kind, array $d): array
     {
-        $list = static fn (string $key): array => is_array($d[$key] ?? null) ? array_values(array_filter($d[$key], is_string(...))) : [];
-        $text = static fn (string $key): ?string => is_string($d[$key] ?? null) && $d[$key] !== '' ? $d[$key] : null;
-        $out = match ($kind) {
-            RefKind::ThreatActor => ['aliases' => $list('aliases'), 'primary_motivation' => $text('motivation'), 'threat_actor_types' => $list('threat_actor_types')],
-            RefKind::IntrusionSet => ['aliases' => $list('aliases'), 'primary_motivation' => $text('motivation')],
-            RefKind::AttackPattern => [
-                'kill_chain_phases' => array_map(static fn (string $t): array => ['kill_chain_name' => 'mitre-attack', 'phase_name' => $t], $list('tactics')),
-                'x_mitre_platforms' => $list('platforms'),
-            ],
-            RefKind::Vulnerability => ['cvss_score' => is_numeric($d['cvss_score'] ?? null) ? (float) $d['cvss_score'] : null, 'published' => $text('published'), 'products' => $list('products')],
-        };
+        $out = [];
+        foreach ($kind->profile()->attributes as $attribute => [$property, $shape]) {
+            $raw = $d[$attribute] ?? null;
+            $strings = is_array($raw) ? array_values(array_filter($raw, is_string(...))) : [];
+            $out[$property] = match ($shape) {
+                StixShape::Strings, StixShape::Aliases => $strings,
+                StixShape::Text => is_string($raw) && $raw !== '' ? $raw : null,
+                StixShape::Number => is_numeric($raw) ? (float) $raw : null,
+                StixShape::Phases => array_map(static fn (string $t): array => ['kill_chain_name' => 'mitre-attack', 'phase_name' => $t], $strings),
+            };
+        }
 
         return array_filter($out, static fn (mixed $v): bool => $v !== null && $v !== []);
     }
@@ -82,7 +83,7 @@ final class References
             $out[$key] ??= array_filter(['source_name' => $source, 'external_id' => $externalId, 'url' => $url, 'description' => $description], static fn (?string $v): bool => $v !== null && $v !== '');
         };
         if ($item->external_id !== null) {
-            $add($item->kind === RefKind::Vulnerability ? 'cve' : 'mitre-attack', $item->external_id, null, null);
+            $add($item->kind->profile()->stixExternalSources[0] ?? 'mitre-attack', $item->external_id, null, null);
         }
         $given = $item->details['external_references'] ?? [];
         foreach (is_array($given) ? $given : [] as $r) {
