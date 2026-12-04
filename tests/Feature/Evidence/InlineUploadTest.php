@@ -12,7 +12,7 @@ use Tests\Support\Api;
 /** @return array{analyst: Api, viewer: Api} */
 function evidenceScene(): array
 {
-    config(['evidence.disk' => 'evidence']);
+    config(['evidence.disk' => 'evidence', 'broadcasting.default' => 'null']);
     Storage::fake('evidence');
     $lead = Api::as(Principal::factory()->create(['username' => 'lead']));
     Principal::factory()->create(['username' => 'ann']);
