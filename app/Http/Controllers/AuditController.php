@@ -88,6 +88,6 @@ final class AuditController extends Controller
      */
     private function publicFields(?array $snapshot): ?array
     {
-        return $snapshot === null ? null : array_intersect_key($snapshot, array_flip(['id', 'incident_id', 'code', 'sha256', 'size_bytes', 'status', 'collected_at', 'collected_by', 'version', 'created_at', 'updated_at', 'deleted_at']));
+        return $snapshot === null ? null : array_intersect_key($snapshot, array_flip(['id', 'incident_id', 'code', 'sha256', 'size_bytes', 'status', 'collected_at', 'version', 'created_at', 'updated_at', 'deleted_at']));
     }
 }

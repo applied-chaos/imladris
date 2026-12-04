@@ -114,7 +114,9 @@ it('shows restriction_changed entries to every member without the names, and the
 
     expect(array_column($stub, 'action'))->toBe(['collected', 'restriction_changed'])
         ->and(array_column($stub, 'number'))->toBe([1, 2])
-        ->and(array_column($stub, 'detail'))->toBe(['Collected from fw-edge-02.', 'Restricted to named members.'])
+        ->and(array_column($stub, 'detail'))->toBe(['', 'Restricted to named members.'])
+        ->and(array_column($stub, 'by'))->toBe(['', 'lead'])
+        ->and(json_encode($stub))->not->toContain('fw-edge-02')->and(json_encode($stub))->not->toContain('vpn.log')
         ->and(custodyOf($ann))->toBe(['collected', 'restriction_changed', 'accessed']);
 });
 
@@ -186,6 +188,17 @@ it('names the uploader and collector when evidence is uploaded restricted', func
     $bob->get('/api/incidents/INC-0001/evidence/EV-002/content')->assertOk();
 });
 
+it('strips redaction_created details from the custody view of members who are not named', function (): void {
+    ['lead' => $lead, 'analyst' => $ann, 'viewer' => $vic] = restrictedScene();
+    restrictTo($lead, ['ann']);
+    $ann->postFile(EV.'/redactions', [...evidenceMeta(), 'file' => UploadedFile::fake()->createWithContent('r.log', 'x')])->assertCreated();
+
+    $stub = Api::rows($vic->get(EV.'/custody'));
+
+    expect(array_column($stub, 'action'))->toBe(['collected', 'restriction_changed', 'redaction_created'])
+        ->and(array_column($stub, 'detail'))->toBe(['', 'Restricted to named members.', '']);
+});
+
 it('keeps the names and restricted titles out of the audit log for members who may not see them', function (): void {
     ['lead' => $lead, 'viewer' => $vic, 'analyst' => $ann] = restrictedScene();
     restrictTo($lead, ['ann']);
@@ -194,7 +207,7 @@ it('keeps the names and restricted titles out of the audit log for members who m
     $annLog = json_encode(Api::rows($ann->get('/api/incidents/INC-0001/audit')));
     $leadLog = json_encode(Api::rows($lead->get('/api/incidents/INC-0001/audit')));
 
-    expect($log)->not->toContain('VPN authentication log')->and($log)->not->toContain('evidence_named_members')
+    expect($log)->not->toContain('VPN authentication log')->and($log)->not->toContain('evidence_named_members')->and($log)->not->toContain('collected_by')
         ->and($annLog)->toContain('VPN authentication log')->and($annLog)->not->toContain('evidence_named_members')
         ->and($leadLog)->toContain('evidence_named_members');
 });

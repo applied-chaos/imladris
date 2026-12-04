@@ -42,7 +42,7 @@ final class EvidenceController extends Controller
 {
     private const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
 
-    /** What a member who is not named on a Restricted item still sees in its Chain of Custody; `number` keeps its true position. */
+    /** What a member who is not named on a Restricted item still sees in its Chain of Custody (stripped except restriction_changed); `number` keeps its true position. */
     private const PUBLIC_CUSTODY = [CustodyAction::Collected, CustodyAction::RedactionCreated, CustodyAction::RestrictionChanged];
 
     /**
@@ -155,8 +155,12 @@ final class EvidenceController extends Controller
         $entries = [];
         foreach ($item->custody()->with('by')->get() as $entry) {
             $number++;
-            if ($visible || in_array($entry->action, self::PUBLIC_CUSTODY, true)) {
+            if ($visible) {
                 $entries[] = CustodyEntryData::fromEntry($entry, $number);
+            } elseif ($entry->action === CustodyAction::RestrictionChanged) {
+                $entries[] = CustodyEntryData::fromEntry($entry, $number);
+            } elseif (in_array($entry->action, self::PUBLIC_CUSTODY, true)) {
+                $entries[] = CustodyEntryData::fromEntry($entry, $number)->withoutDetail();
             }
         }
 
