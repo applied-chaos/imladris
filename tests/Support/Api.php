@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use App\Models\Principal;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Testing\TestResponse;
+use Laravel\Passport\ClientRepository;
+use Symfony\Component\HttpFoundation\Response;
+
+use function Pest\Laravel\deleteJson;
+use function Pest\Laravel\getJson;
+use function Pest\Laravel\patchJson;
+use function Pest\Laravel\postJson;
+
+/** A Principal calling the JSON API with a real Passport bearer token. */
+final class Api
+{
+    private function __construct(private readonly string $token) {}
+
+    public static function as(Principal $principal): self
+    {
+        $principal->forceFill(['groups_checked_at' => Date::now()])->save();
+        $clients = app(ClientRepository::class);
+        $clients->createPersonalAccessGrantClient('test', 'principals');
+
+        return new self($principal->createToken('test')->accessToken);
+    }
+
+    /**
+     * @param  TestResponse<Response>  $response
+     * @return list<array<string, mixed>>
+     */
+    public static function rows(TestResponse $response): array
+    {
+        $rows = $response->json();
+        assert(is_array($rows) && array_is_list($rows));
+
+        /** @var list<array<string, mixed>> $rows */
+        return $rows;
+    }
+
+    /** @return TestResponse<Response> */
+    public function get(string $uri): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => getJson($uri, $h));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return TestResponse<Response>
+     */
+    public function post(string $uri, array $data = []): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => postJson($uri, $data, $h));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return TestResponse<Response>
+     */
+    public function patch(string $uri, array $data = []): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => patchJson($uri, $data, $h));
+    }
+
+    /** @return TestResponse<Response> */
+    public function delete(string $uri): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => deleteJson($uri, [], $h));
+    }
+
+    /**
+     * @param  callable(array<string, string>): TestResponse<Response>  $request
+     * @return TestResponse<Response>
+     */
+    private function send(callable $request): TestResponse
+    {
+        Auth::forgetGuards();
+
+        return $request(['Authorization' => 'Bearer '.$this->token]);
+    }
+}

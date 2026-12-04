@@ -10,6 +10,52 @@
         }
     ],
     "paths": {
+        "/incidents/{code}/audit": {
+            "get": {
+                "operationId": "incidents.audit",
+                "summary": "An Incident's audit log, newest first",
+                "tags": [
+                    "Audit"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 1000
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Audit entries in descending sequence",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AuditEntryData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/healthz": {
             "get": {
                 "operationId": "health",
@@ -41,6 +87,366 @@
                 }
             }
         },
+        "/incidents": {
+            "get": {
+                "operationId": "incidents.index",
+                "summary": "Incidents the caller is a member of, most recent activity first",
+                "tags": [
+                    "Incident"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The caller's Incidents",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/IncidentData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "incidents.store",
+                "summary": "Open an Incident. The caller becomes its Lead",
+                "tags": [
+                    "Incident"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreIncidentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IncidentData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}": {
+            "get": {
+                "operationId": "incidents.show",
+                "tags": [
+                    "Incident"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IncidentData"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "incidents.update",
+                "summary": "Change an Incident's title, summary or default markings (Lead only). Send the `version` you read",
+                "tags": [
+                    "Incident"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateIncidentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IncidentData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleIncident"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/members": {
+            "get": {
+                "operationId": "members.index",
+                "summary": "An Incident's members",
+                "tags": [
+                    "Member"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The members",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MemberData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "members.store",
+                "summary": "Add a member (Lead only). Returns the members",
+                "tags": [
+                    "Member"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddMemberRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The members after the change",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MemberData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/members/{username}": {
+            "patch": {
+                "operationId": "members.update",
+                "summary": "Change a member's role or markings (Lead only). Send the member's `version`. Returns the members",
+                "tags": [
+                    "Member"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateMemberRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The members after the change",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MemberData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last Lead; a stale body carries the current member",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleMember"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "members.destroy",
+                "summary": "Remove a member (Lead only); the membership is kept as a tombstone. Send `?version=` of the member",
+                "tags": [
+                    "Member"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "username",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last Lead; a stale body carries the current member",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleMember"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/token": {
             "delete": {
                 "operationId": "token.revoke",
@@ -58,6 +464,88 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/settings": {
+            "get": {
+                "operationId": "settings.show",
+                "summary": "System settings, including the default TLP and PAP given to new Incidents",
+                "tags": [
+                    "Settings"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The settings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsData"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "settings.update",
+                "summary": "Change system settings (Admin only). Send the `version` you read",
+                "tags": [
+                    "Settings"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSettingsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated settings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SettingsData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current settings",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleSettings"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -86,6 +574,64 @@
     },
     "components": {
         "schemas": {
+            "AddMemberRequest": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    }
+                },
+                "required": [
+                    "username",
+                    "role"
+                ],
+                "title": "AddMemberRequest"
+            },
+            "AuditEntryData": {
+                "type": "object",
+                "properties": {
+                    "sequence": {
+                        "type": "integer"
+                    },
+                    "occurred_at": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "entity_type": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string"
+                    },
+                    "before": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "after": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "sequence",
+                    "occurred_at",
+                    "author",
+                    "entity_type",
+                    "action",
+                    "before",
+                    "after"
+                ],
+                "title": "AuditEntryData"
+            },
             "CheckStatus": {
                 "type": "string",
                 "enum": [
@@ -130,6 +676,146 @@
                 ],
                 "title": "HealthReport"
             },
+            "IncidentCounts": {
+                "type": "object",
+                "properties": {
+                    "members": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "members"
+                ],
+                "title": "IncidentCounts"
+            },
+            "IncidentData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/IncidentStatus"
+                    },
+                    "your_role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "default_tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "default_pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "last_activity_at": {
+                        "type": "string"
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/IncidentCounts"
+                    }
+                },
+                "required": [
+                    "code",
+                    "title",
+                    "summary",
+                    "status",
+                    "your_role",
+                    "default_tlp",
+                    "default_pap",
+                    "version",
+                    "created_at",
+                    "last_activity_at",
+                    "counts"
+                ],
+                "title": "IncidentData"
+            },
+            "IncidentStatus": {
+                "type": "string",
+                "enum": [
+                    "open",
+                    "contained",
+                    "eradicated",
+                    "recovered",
+                    "closed"
+                ],
+                "title": "IncidentStatus"
+            },
+            "MemberData": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "added_by": {
+                        "type": "string"
+                    },
+                    "added_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "tlp": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Tlp"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "pap": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Pap"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "username",
+                    "display_name",
+                    "role",
+                    "added_by",
+                    "added_at",
+                    "version",
+                    "tlp",
+                    "pap"
+                ],
+                "title": "MemberData"
+            },
+            "Pap": {
+                "type": "string",
+                "description": "Permissible Actions Protocol, loosest to strictest (ADR 0019).\n",
+                "enum": [
+                    "CLEAR",
+                    "GREEN",
+                    "AMBER",
+                    "RED"
+                ],
+                "title": "Pap"
+            },
             "PrincipalData": {
                 "type": "object",
                 "properties": {
@@ -165,6 +851,271 @@
                     "agent"
                 ],
                 "title": "PrincipalKind"
+            },
+            "Role": {
+                "type": "string",
+                "description": "A member's role in one Incident. Admin is a system role (`Principal::is_admin`) that grants no Incident access.\n",
+                "enum": [
+                    "viewer",
+                    "analyst",
+                    "lead"
+                ],
+                "title": "Role"
+            },
+            "SettingsData": {
+                "type": "object",
+                "properties": {
+                    "default_tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "default_pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "default_tlp",
+                    "default_pap",
+                    "version"
+                ],
+                "title": "SettingsData"
+            },
+            "StaleIncident": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/IncidentData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleIncident"
+            },
+            "StaleMember": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/MemberData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleMember"
+            },
+            "StaleSettings": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/SettingsData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleSettings"
+            },
+            "StoreIncidentRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "summary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "default_tlp": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Tlp"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "default_pap": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Pap"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "members": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "username": {
+                                    "type": "string"
+                                },
+                                "role": {
+                                    "$ref": "#/components/schemas/Role"
+                                }
+                            },
+                            "required": [
+                                "username",
+                                "role"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "title"
+                ],
+                "title": "StoreIncidentRequest"
+            },
+            "Tlp": {
+                "type": "string",
+                "description": "Traffic Light Protocol 2.0, loosest to strictest (ADR 0019).\n",
+                "enum": [
+                    "CLEAR",
+                    "GREEN",
+                    "AMBER",
+                    "AMBER+STRICT",
+                    "RED"
+                ],
+                "title": "Tlp"
+            },
+            "UpdateIncidentRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "title": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "summary": {
+                        "type": "string",
+                        "maxLength": 10000
+                    },
+                    "default_tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "default_pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateIncidentRequest"
+            },
+            "UpdateMemberRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/Role"
+                    },
+                    "tlp": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Tlp"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "pap": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Pap"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateMemberRequest"
+            },
+            "UpdateSettingsRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "default_tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "default_pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateSettingsRequest"
+            }
+        },
+        "responses": {
+            "ValidationException": {
+                "description": "Validation error",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Errors overview."
+                                },
+                                "errors": {
+                                    "type": "object",
+                                    "description": "A detailed description of each field that failed validation.",
+                                    "additionalProperties": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "errors"
+                            ]
+                        }
+                    }
+                }
             }
         }
     }
