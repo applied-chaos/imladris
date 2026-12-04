@@ -30,6 +30,11 @@ final class Api
         return new self($principal->createToken('test')->accessToken);
     }
 
+    public static function bearer(string $token): self
+    {
+        return new self($token);
+    }
+
     /**
      * @param  TestResponse<Response>  $response
      * @return list<array<string, mixed>>

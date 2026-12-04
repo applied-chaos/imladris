@@ -29,7 +29,7 @@ function roleScene(): Api
     return $lead;
 }
 
-it('hides an Incident from non-members, Admins and Agents', function (string $username, bool $admin, PrincipalKind $kind): void {
+it('hides an Incident from non-members and Admins', function (string $username, bool $admin, PrincipalKind $kind): void {
     roleScene();
     $api = Api::as(Principal::query()->where('username', $username)->first() ?? person($username, ['is_admin' => $admin, 'kind' => $kind]));
 
@@ -40,7 +40,6 @@ it('hides an Incident from non-members, Admins and Agents', function (string $us
 })->with([
     'non-member' => ['outsider', false, PrincipalKind::Human],
     'admin' => ['root', true, PrincipalKind::Human],
-    'agent' => ['bot', false, PrincipalKind::Agent],
 ]);
 
 it('lets every role read but only a Lead change an Incident and its membership', function (string $username, int $edit): void {

@@ -26,7 +26,7 @@ def test_lead_issues_lists_and_revokes_a_token(cli: Cli) -> None:
     assert "agent:triage-bot" in listed
     assert issued["token"] not in listed
 
-    cli("j.okafor", "agents", "revoke", "INC-0001", issued["id"])
+    cli("j.okafor", "agents", "revoke", "INC-0001", issued["id"], "--version", "1")
     assert "agent:triage-bot" not in cli("m.arden", "agents", "list", "INC-0001")
 
 

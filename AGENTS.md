@@ -69,6 +69,12 @@ Run a single PHP tool the same way the gate does, for example `make php-check`, 
 - CLI: Passport device grant with the fixed public client `App\Auth\CliClient::ID` (seeded by migration). `DELETE /api/token` revokes the calling token and its refresh token.
 - Tests: `Tests\Support\FakeIdentityProvider` fakes the IdP over `Http::fake`; `BrowserSession` and `DeviceLogin` drive the real flows. Passport test keys are generated in `TestCase`; production sets `PASSPORT_PRIVATE_KEY`/`PASSPORT_PUBLIC_KEY`.
 
+## Agents (ADR 0003, 0014)
+
+- An Agent is a `Principal` of kind `agent`, named `agent:<slug>`, created on first token. `POST /api/incidents/{code}/agent-tokens` (Analyst or Lead, people only) mints a Passport personal-access token through the seeded `App\Agents\AgentClient`, bound to that Incident by an `AgentToken` record (expiry at most 90 days, shown once). Revoke with `DELETE .../agent-tokens/{id}?version=`.
+- `RecordAgentUsage` (bearer stack) rejects Agent tokens without an active `AgentToken` and records each use (`use_count`, `last_used_at`, `last_used_ip`) with plain queries, so usage never versions or audits.
+- New claim records take their initial Review State from `ReviewState::initialFor($author)` (Agents `proposed`, people `accepted`). Review routes call `IncidentAccess::requireReviewer`, which refuses Agents.
+
 ## Record model (ADR 0002, 0016, 0019)
 
 Every later record type (Observation, Event, Finding and so on) reuses this; do not invent variants.
@@ -79,6 +85,6 @@ Every later record type (Observation, Event, Finding and so on) reuses this; do 
 - **Versions**: `version` starts at 1 and rises on every update. Change records only through `$record->change($expectedVersion, $attributes, $author)`, which locks the row and throws `App\Records\StaleRecord` when the version differs. Controllers catch it and answer 409 with a `Stale*` Data object `{message, current}` holding the stored record. PATCH bodies take a required `version`; DELETE takes `?version=`. The CLI exposes it as a required `--version`.
 - **Deletes**: only `$record->tombstone($expectedVersion, $author)` (sets `deleted_at`, audited as `deleted`). `delete()` throws. Queries hide tombstones by default; re-adding creates a new row, so unique constraints must be partial (`where deleted_at is null`).
 - **Markings**: Incidents hold `default_tlp`/`default_pap` (system default AMBER/AMBER in the `system_settings` row, Admin-editable at `/api/settings`). Records leave `tlp`/`pap` null to inherit. The rule that only a Lead may loosen a marking (ADR 0019) is not enforced yet; the first ticket with Analyst-editable records adds it using `Tlp::rank()` and `Pap::rank()`.
-- **Access**: `IncidentAccess::require($principal, $code, Role::X)` in every Incident route. Non-members, Admins without membership and Agents get 404; members below the role get 403. Admin is `Principal::is_admin` and only opens system settings. Agents have no Incident access until the agent-token ticket.
+- **Access**: `IncidentAccess::require($principal, $code, Role::X)` in every Incident route. Non-members, Admins without membership and Agents not bound to it get 404; members below the role get 403. Admin is `Principal::is_admin` and only opens system settings. Agents get Analyst access only in the one Incident their active token is bound to (`App\Agents`); use `requireHuman` for routes people only and `requireReviewer` for accepting or rejecting claims.
 - **API shape**: controllers return spatie Data objects or accept a `FormRequest` (Scramble reads its rules). `DataToSchema` handles scalars, enums, nullable, nested Data and `#[DataCollectionOf]` arrays; extend it for anything else. Incident codes are `INC-0001` style, allocated gap-free under a lock on the settings row.
 - **Tests**: `Tests\Support\Api::as($principal)` calls the API with a real Passport bearer token; `Api::rows()` types list responses for Larastan. Pest `$this->x` properties are invisible to Larastan, so share setup with plain functions.
