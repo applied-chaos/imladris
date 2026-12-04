@@ -1,0 +1,188 @@
+"""`imladris parse csv`: any CSV to an Import Bundle through a reusable mapping file (ADR 0005)."""
+
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+import pytest
+from typer.testing import CliRunner
+
+from imladris.cli.main import app
+
+SCHEMA = json.loads(
+    (Path(__file__).parents[2] / "resources/schemas/import-bundle.schema.json").read_text()
+)
+EVENT_MAPPING = """\
+source: Firewall export
+record_type: event
+timestamp:
+  column: Time
+  format: "%d/%m/%Y %H:%M:%S"
+  timezone: Europe/London
+fields:
+  description: Message
+  kind: Category
+"""
+EVENT_CSV = """\
+Time,Message,Category
+01/07/2026 09:30:00,Blocked outbound 10.0.0.5,network
+02/12/2026 23:59:59,Admin logon,authentication
+"""
+HOST_MAPPING = """\
+record_type: observation
+defaults:
+  kind: host
+fields:
+  name: Hostname
+  os: Operating System
+"""
+
+
+def run(tmp_path: Path, csv_text: str, mapping: str, *flags: str) -> Any:
+    csv_file = tmp_path / "in.csv"
+    csv_file.write_text(csv_text)
+    mapping_file = tmp_path / "map.yaml"
+    mapping_file.write_text(mapping)
+    return CliRunner().invoke(
+        app, ["parse", "csv", str(csv_file), "--mapping", str(mapping_file), *flags]
+    )
+
+
+def bundle_of(tmp_path: Path, csv_text: str, mapping: str) -> dict[str, Any]:
+    result = run(tmp_path, csv_text, mapping, "-o", str(tmp_path / "b.json"))
+    assert result.exit_code == 0, result.output
+    bundle: dict[str, Any] = json.loads((tmp_path / "b.json").read_text())
+    jsonschema.validate(bundle, SCHEMA)
+    return bundle
+
+
+def test_rows_become_events_with_timestamps_converted_from_the_mapped_zone(tmp_path: Path) -> None:
+    bundle = bundle_of(tmp_path, EVENT_CSV, EVENT_MAPPING)
+
+    first, second = bundle["records"]
+    assert (first["type"], first["description"], first["kind"]) == (
+        "event",
+        "Blocked outbound 10.0.0.5",
+        "network",
+    )
+    assert first["time"] == "2026-07-01T08:30:00Z"  # BST
+    assert first["original_timestamp"] == "01/07/2026 09:30:00"
+    assert first["source_zone"] == "Europe/London"
+    assert second["time"] == "2026-12-02T23:59:59Z"  # GMT
+    assert first["id"] != second["id"]
+
+
+def test_mapping_hash_is_recorded_in_the_bundle_source(tmp_path: Path) -> None:
+    bundle = bundle_of(tmp_path, EVENT_CSV, EVENT_MAPPING)
+
+    digest = hashlib.sha256(EVENT_MAPPING.encode()).hexdigest()
+    assert bundle["source"] == f"Firewall export (mapping sha256:{digest})"
+    assert len(bundle["source"]) <= 200
+
+
+def test_long_source_is_shortened_so_the_hash_always_fits(tmp_path: Path) -> None:
+    mapping = EVENT_MAPPING.replace("Firewall export", "x" * 300)
+
+    bundle = bundle_of(tmp_path, EVENT_CSV, mapping)
+
+    assert len(bundle["source"]) == 200
+    assert bundle["source"].endswith(hashlib.sha256(mapping.encode()).hexdigest() + ")")
+
+
+def test_rows_become_observations_and_empty_cells_are_left_out(tmp_path: Path) -> None:
+    csv_text = "Hostname,Operating System,Ignored\nfs-01,Windows Server 2022,x\nfs-02,,y\n"
+
+    bundle = bundle_of(tmp_path, csv_text, HOST_MAPPING)
+
+    assert [r["data"] for r in bundle["records"]] == [
+        {"kind": "host", "name": "fs-01", "os": "Windows Server 2022"},
+        {"kind": "host", "name": "fs-02"},
+    ]
+
+
+def test_observation_timestamp_lands_in_the_named_attribute(tmp_path: Path) -> None:
+    mapping = HOST_MAPPING + "timestamp:\n  column: Seen\n  format: epoch\n  field: first_seen\n"
+
+    bundle = bundle_of(tmp_path, "Hostname,Operating System,Seen\nfs-01,x,1764300000\n", mapping)
+
+    assert bundle["records"][0]["data"]["first_seen"] == "2025-11-28T03:20:00Z"
+
+
+def test_ndjson_and_delimiter_are_supported(tmp_path: Path) -> None:
+    mapping = HOST_MAPPING + "delimiter: ';'\n"
+
+    result = run(tmp_path, "Hostname;Operating System\nfs-01;Linux\n", mapping, "--ndjson")
+
+    assert result.exit_code == 0, result.output
+    header, record = (json.loads(line) for line in result.stdout.splitlines())
+    assert header["bundle_version"] == "2.0"
+    assert record["data"]["name"] == "fs-01"
+
+
+def test_rerun_gives_identical_bytes(tmp_path: Path) -> None:
+    one = run(tmp_path, EVENT_CSV, EVENT_MAPPING).stdout
+    two = run(tmp_path, EVENT_CSV, EVENT_MAPPING).stdout
+
+    assert one == two
+
+
+def test_errors_name_the_row_and_column_and_all_are_reported(tmp_path: Path) -> None:
+    csv_text = (
+        "Time,Message,Category\n"
+        "01/07/2026 09:30:00,ok,network\n"
+        "not a date,fine,network\n"
+        "01/07/2026 09:31:00,,network\n"
+        "01/07/2026 09:32:00,bad kind,telepathy\n"
+    )
+
+    result = run(tmp_path, csv_text, EVENT_MAPPING)
+
+    assert result.exit_code == 1
+    assert "row 3, column 'Time'" in result.output
+    assert "row 4, column 'Message': empty" in result.output
+    assert "row 5, column 'Category'" in result.output
+    assert "row 2" not in result.output
+
+
+def test_row_numbers_count_the_header_as_row_one(tmp_path: Path) -> None:
+    result = run(tmp_path, "Time,Message,Category\nbad,x,network\n", EVENT_MAPPING)
+
+    assert "row 2, column 'Time'" in result.output
+
+
+def test_nothing_is_written_when_validation_fails(tmp_path: Path) -> None:
+    out = tmp_path / "b.json"
+
+    result = run(tmp_path, "Time,Message,Category\nbad,x,network\n", EVENT_MAPPING, "-o", str(out))
+
+    assert result.exit_code == 1
+    assert not out.exists()
+
+
+def test_missing_mapped_column_is_reported_against_the_header(tmp_path: Path) -> None:
+    result = run(tmp_path, "Time,Message\n01/07/2026 09:30:00,x\n", EVENT_MAPPING)
+
+    assert result.exit_code == 1
+    assert "row 1, column 'Category': not in the header" in result.output
+
+
+@pytest.mark.parametrize(
+    ("mapping", "message"),
+    [
+        ("record_type: event\n", "timestamp"),
+        (EVENT_MAPPING.replace("record_type: event", "record_type: finding"), "record_type"),
+        (EVENT_MAPPING.replace("Europe/London", "Mars/Olympus"), "timezone"),
+        (EVENT_MAPPING.replace("  description: Message\n", ""), "description"),
+        (EVENT_MAPPING + "surprise: 1\n", "surprise"),
+        (HOST_MAPPING.replace("  kind: host\n", "  precision: x\n"), "kind"),
+        ("[not, a, mapping]", "mapping"),
+        ("a: [", "YAML"),
+    ],
+)
+def test_bad_mapping_files_are_refused(tmp_path: Path, mapping: str, message: str) -> None:
+    result = run(tmp_path, EVENT_CSV, mapping)
+
+    assert result.exit_code == 1
+    assert message in result.output
