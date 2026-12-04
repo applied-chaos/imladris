@@ -104,6 +104,7 @@ years: App.Retention.RetentionYears,
 expires_at: string,
 purge: App.Retention.PurgeState,
 version: number | null,
+evidence_bytes: number,
 };
 export type CountData = {
 label: string,
@@ -196,6 +197,16 @@ restricted: boolean,
 named_members: string[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+};
+export type ExportsPageData = {
+default_ceiling: App.Records.Tlp,
+stix: App.Data.StixExportData[],
+bundles: App.Data.BundleExportData[],
+timeline: App.Data.TimelineExportData[],
+reports: App.Data.ReportExportData[],
+can_bundle: boolean,
+can_name_individuals: boolean,
+closed: boolean,
 };
 export type FindingCitationData = {
 id: string,
@@ -453,11 +464,31 @@ sha256: string,
 size_bytes: number,
 status: string,
 };
+export type MarkingRowData = {
+code: string,
+type: string,
+label: string | null,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+version: number,
+};
 export type MarkingsData = {
 code: string,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 version: number,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type MarkingsPageData = {
+default_tlp: App.Records.Tlp,
+default_pap: App.Records.Pap,
+rows: App.Data.MarkingRowData[],
+inheriting: number,
+can_edit: boolean,
+can_loosen: boolean,
 };
 export type MemberData = {
 username: string,
@@ -837,6 +868,16 @@ approved_by: string | null,
 approved_at: string | null,
 version: number,
 };
+export type ReportsPageData = {
+reports: App.Data.ReportSummaryData[],
+report: App.Data.ReportData | null,
+exports: App.Data.ReportExportData[],
+can_generate: boolean,
+can_approve: boolean,
+can_export: boolean,
+default_ceiling: App.Records.Tlp,
+ceilings: App.Records.Tlp[],
+};
 export type RestrictedEvidenceData = {
 view: 'restricted',
 code: string,
@@ -1050,6 +1091,20 @@ export type StaleVerdict = {
 message: string,
 current: App.Data.VerdictData,
 };
+export type StatusChangeData = {
+code: string,
+from: App.Incidents.IncidentStatus | null,
+to: App.Incidents.IncidentStatus | null,
+reason: string,
+at: string,
+by: string,
+};
+export type StatusPageData = {
+history: App.Data.StatusChangeData[],
+can_change: boolean,
+default_years: number,
+allowed_years: number[],
+};
 export type StixExportData = {
 id: string,
 status: App.Timeline.ExportStatus,
@@ -1114,6 +1169,11 @@ finished_at: string | null,
 version: number,
 ceiling: App.Records.Tlp,
 omitted_above_ceiling: number | null,
+};
+export type TimelineExportPageData = {
+default_ceiling: App.Records.Tlp,
+exports: App.Data.TimelineExportData[],
+filters: Record<string, any>,
 };
 export type TimelineFilterData = {
 review_state: ("proposed" | "accepted" | "rejected")[],

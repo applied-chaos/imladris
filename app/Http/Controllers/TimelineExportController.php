@@ -11,8 +11,6 @@ use App\Http\Requests\ExportTimelineRequest;
 use App\Http\Requests\TimelineExportListRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\Tlp;
-use App\Timeline\Export\ExportOptions;
 use App\Timeline\TimelineExport;
 use App\Timeline\TimelineExports;
 use Dedoc\Scramble\Attributes\Response;
@@ -37,7 +35,7 @@ final class TimelineExportController extends Controller
         $rows = TimelineExport::query()->with('author')->where('incident_id', $access->incident->id)
             ->orderByDesc('created_at')->orderByDesc('id')->limit($request->integer('limit', 20))->get();
 
-        return array_values($rows->map(self::view(...))->all());
+        return array_values($rows->map(TimelineExportData::of(...))->all());
     }
 
     /**
@@ -52,7 +50,7 @@ final class TimelineExportController extends Controller
         $export = $this->exports->request($access->incident, $request->exportFormat(), $request->filter(), $request->columns(), $request->options(), $principal);
         $export->load('author');
 
-        return response()->json(self::view($export), 202);
+        return response()->json(TimelineExportData::of($export), 202);
     }
 
     /**
@@ -63,7 +61,7 @@ final class TimelineExportController extends Controller
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
 
-        return self::view($this->exports->find($access->incident, $export));
+        return TimelineExportData::of($this->exports->find($access->incident, $export));
     }
 
     /**
@@ -78,24 +76,5 @@ final class TimelineExportController extends Controller
         $content = $this->exports->content($item);
 
         return ExportDownload::file($content, $item->format->mediaType(), "{$access->incident->code}-timeline.{$item->format->extension()}", $item->sha256);
-    }
-
-    private static function view(TimelineExport $e): TimelineExportData
-    {
-        return new TimelineExportData(
-            $e->id,
-            $e->format,
-            $e->status,
-            $e->sha256,
-            $e->size_bytes,
-            $e->event_count,
-            $e->error,
-            $e->author->username,
-            $e->created_at->toIso8601ZuluString(),
-            $e->finished_at?->toIso8601ZuluString(),
-            $e->version,
-            ExportOptions::fromArray($e->options)->ceiling ?? Tlp::Clear,
-            $e->omitted_above_ceiling,
-        );
     }
 }
