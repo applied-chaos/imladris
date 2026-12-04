@@ -6,6 +6,8 @@ namespace App\Auth\Allowlist;
 
 use App\Auth\ProviderIdentity;
 use App\Auth\SignInProviders;
+use App\Data\AllowlistData;
+use App\Data\AllowlistEntryData;
 
 /** Deny by default: a person is let in only when one of their identities matches an entry (ADR 0025). */
 final readonly class Allowlist
@@ -28,11 +30,20 @@ final readonly class Allowlist
                 }
             }
         }
-        foreach (AllowlistEntry::query()->orderBy('kind')->orderBy('value')->get() as $entry) {
+        foreach (AllowlistEntry::query()->with('author')->orderBy('kind')->orderBy('provider')->orderBy('value')->get() as $entry) {
             $rules[] = $entry->rule();
         }
 
         return $rules;
+    }
+
+    public function data(): AllowlistData
+    {
+        return new AllowlistData(
+            array_map(AllowlistEntryData::fromRule(...), $this->rules()),
+            $this->providers->primary(),
+            $this->providers->enabled(),
+        );
     }
 
     /**

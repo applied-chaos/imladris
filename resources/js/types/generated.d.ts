@@ -2,6 +2,12 @@ declare namespace App {
 namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
+namespace Auth {
+namespace Allowlist {
+export type AllowlistKind = 'email' | 'username';
+export type AllowlistSource = 'settings' | 'environment';
+}
+}
 namespace Citations {
 export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew';
 export type Stance = 'supports' | 'refutes';
@@ -49,6 +55,22 @@ use_count: number,
 status: App.Agents.AgentTokenStatus,
 version: number,
 token: string,
+};
+export type AllowlistData = {
+entries: App.Data.AllowlistEntryData[],
+primary: string | null,
+providers: string[],
+};
+export type AllowlistEntryData = {
+id: string | null,
+kind: App.Auth.Allowlist.AllowlistKind,
+provider: string | null,
+value: string,
+is_admin: boolean,
+source: App.Auth.Allowlist.AllowlistSource,
+version: number | null,
+added_by: string | null,
+added_at: string | null,
 };
 export type AttentionItemData = {
 kind: App.Data.AttentionKind,
@@ -1162,6 +1184,10 @@ pap_inherited: boolean,
 export type StaleAgentToken = {
 message: string,
 current: App.Data.AgentTokenData,
+};
+export type StaleAllowlistEntry = {
+message: string,
+current: App.Data.AllowlistEntryData,
 };
 export type StaleCitation = {
 message: string,

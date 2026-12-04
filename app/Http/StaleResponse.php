@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Agents\AgentToken;
+use App\Auth\Allowlist\AllowlistEntry;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Data\AgentTokenData;
@@ -14,6 +15,7 @@ use App\Data\ProposalData;
 use App\Data\ReportData;
 use App\Data\SettingsData;
 use App\Data\StaleAgentToken;
+use App\Data\StaleAllowlistEntry;
 use App\Data\StaleCitation;
 use App\Data\StaleClockSkew;
 use App\Data\StaleEvent;
@@ -35,6 +37,7 @@ use App\Data\StaleVerdict;
 use App\Findings\Finding;
 use App\Findings\FindingCitation;
 use App\Findings\FindingPresenter;
+use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\MarkingsController;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
@@ -109,6 +112,7 @@ final class StaleResponse
 
         return match (true) {
             $current instanceof SystemSettings => new StaleSettings($message, SettingsData::fromSettings($current)),
+            $current instanceof AllowlistEntry => new StaleAllowlistEntry($message, AllowlistController::entry($current)),
             $current instanceof ReferenceItem => new StaleReference($message, $this->references->item($current)),
             $current instanceof ReferenceProposal => new StaleProposal($message, ProposalData::fromProposal($current->load(['proposer', 'reviewer', 'reference', 'result']))),
             $current instanceof AgentToken => new StaleAgentToken($message, AgentTokenData::fromToken($current->load(['agent', 'issuer']))),

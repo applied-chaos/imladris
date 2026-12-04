@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AgentTokenController;
+use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BundleExportController;
 use App\Http\Controllers\ClockSkewController;
@@ -54,6 +55,10 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
 
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('api.settings.update');
+    Route::get('/settings/allowlist', [AllowlistController::class, 'index'])->name('api.allowlist.index');
+    Route::post('/settings/allowlist', [AllowlistController::class, 'store'])->name('api.allowlist.store');
+    Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->whereUuid('entry')->name('api.allowlist.update');
+    Route::delete('/settings/allowlist/{entry}', [AllowlistController::class, 'destroy'])->whereUuid('entry')->name('api.allowlist.destroy');
 
     Route::prefix('/admin/retention')->where(['code' => 'INC-\d+'])->group(function (): void {
         Route::get('/', [RetentionController::class, 'index'])->name('api.retention.index');
