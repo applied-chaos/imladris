@@ -101,10 +101,16 @@ def list_(ctx: typer.Context, code: str) -> None:
         rows = [
             (
                 i["code"],
-                i["source"],
+                i["source"] or "-",
                 i["author"],
                 i["records"],
-                i["review_state"] if not i["rolled_back_at"] else "rolled back",
+                "rolled back"
+                if i["rolled_back_at"]
+                else (
+                    i["review_state"]
+                    if i.get("status", "succeeded") == "succeeded"
+                    else i["status"]
+                ),
                 utc(i["received_at"]),
             )
             for i in items
