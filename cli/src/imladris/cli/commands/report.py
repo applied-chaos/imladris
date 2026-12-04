@@ -116,8 +116,8 @@ def export(
     exports.save(st, base, job, output or Path(f"{code}-{report}.{_EXTENSIONS[format_]}"))
 
 
-@app.command()
-def exports_(ctx: typer.Context, code: str, report: str) -> None:
+@app.command("exports")
+def list_exports(ctx: typer.Context, code: str, report: str) -> None:
     """List past exports of a Report, newest first."""
     st = state(ctx)
 

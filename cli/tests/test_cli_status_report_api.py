@@ -190,3 +190,18 @@ def test_incident_export_writes_the_bundle(tmp_path: Path) -> None:
     assert server.requests[0].url.path == f"{BASE}/bundle-exports"
     assert server.requests[2].url.path == f"{BASE}/bundle-exports/e1e1/download"
     assert target.read_bytes() == content
+
+
+def test_report_exports_lists_past_exports() -> None:
+    row = {
+        "format": "pdf",
+        "status": "succeeded",
+        "requested_at": "2026-12-04T10:00:00Z",
+        "exported_by": "ann",
+        "sha256": "ab" * 32,
+    }
+    server = Server((200, [row]))
+    code, out = server.run("report", "exports", "INC-0001", "RP-001")
+    assert code == 0, out
+    assert server.requests[0].url.path == f"{BASE}/reports/RP-001/exports"
+    assert "pdf" in out
