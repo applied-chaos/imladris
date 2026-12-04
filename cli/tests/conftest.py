@@ -1,9 +1,8 @@
-import json
 from pathlib import Path
 
 import pytest
 from cli_support import Cli
-from reference_data_support import BUNDLE
+from reference_data_support import load
 from support import Api
 
 
@@ -14,9 +13,7 @@ def incident_cli(api: Api, tmp_path: Path) -> Cli:
     api.sign_in("r.lindqvist")
     runner = Cli(api)
     runner("j.okafor", "incidents", "create", "Finance intrusion", "--member", "m.arden:analyst")
-    bundle = tmp_path / "bundle.json"
-    bundle.write_text(json.dumps(BUNDLE))
-    runner("j.okafor", "reference-data", "import", str(bundle))
+    load(api)
     log = tmp_path / "a.log"
     log.write_text("line1\nline2\n")
     runner(
