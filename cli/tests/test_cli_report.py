@@ -3,10 +3,9 @@ import json
 from pathlib import Path
 
 from cli_support import Cli
+from imladris.server.features.imports.bundle import BUNDLE_VERSION
 from report_support import scenario
 from support import Api
-
-from imladris.server.features.imports.bundle import BUNDLE_VERSION
 
 
 def test_show_export_and_approve_the_report(api: Api, incident: str, tmp_path: Path) -> None:

@@ -1,7 +1,7 @@
 [project]
-name = "imladris"
+name = "imladris-legacy"
 version = "0.1.0rc2"
-description = "Incident Case Record: a shared, evidence-backed record of an IT security incident"
+description = "Legacy Python server, kept read-only as the parity reference for the Laravel rebuild"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20.1",
@@ -20,12 +20,14 @@ dependencies = [
 ]
 
 [project.scripts]
-imladris = "imladris.cli.main:main"
 imladris-server = "imladris.server.main:main"
 
 [build-system]
 requires = ["uv_build>=0.12.15,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "imladris.server"
 
 [dependency-groups]
 dev = [
@@ -57,6 +59,8 @@ ignore = ["B008"]
 strict = true
 python_version = "3.13"
 plugins = ["pydantic.mypy"]
+explicit_package_bases = true
+mypy_path = "src:tests"
 files = ["src", "tests", "dev"]
 
 [[tool.mypy.overrides]]
@@ -65,6 +69,6 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-q --strict-markers --import-mode=importlib"
+addopts = "-q --strict-markers --import-mode=importlib -p server_fixtures"
 pythonpath = ["tests"]
 filterwarnings = ["error"]

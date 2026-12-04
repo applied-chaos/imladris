@@ -3,12 +3,11 @@ from pathlib import Path
 
 import pytest
 from cli_support import Cli
+from imladris.server.config import Settings
+from imladris.server.main import cli as server_cli
 from reference_data_support import BUNDLE
 from support import Api
 from typer.testing import CliRunner
-
-from imladris.server.config import Settings
-from imladris.server.main import cli as server_cli
 
 
 @pytest.fixture
