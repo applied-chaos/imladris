@@ -27,7 +27,7 @@ final class CitedBy
             foreach ($group as $citation) {
                 $claim = $byId[$citation->claim_id] ?? null;
                 if ($claim !== null) {
-                    $rows[] = new EvidenceCitationData($claim->code, $kind, $citation->stance, $claim->state);
+                    $rows[] = new EvidenceCitationData($claim->code, $kind, $citation->stance, $claim->state, $citation->locator);
                 }
             }
         }

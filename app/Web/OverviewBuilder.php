@@ -37,6 +37,9 @@ final class OverviewBuilder
 {
     private const int FEED = 8;
 
+    /** Audit entities with no record code that still read as an event in the feed (the rest, such as Citations, are noise there). */
+    private const array UNCODED_ENTRIES = ['incidents', 'incident_members', 'agent_tokens'];
+
     public function __construct(private readonly FindingPresenter $findings, private readonly IncidentContext $context) {}
 
     public function build(IncidentAccess $access, Principal $viewer): OverviewData
@@ -116,7 +119,7 @@ final class OverviewBuilder
     /** @return list<ActivityData> */
     private function activity(string $incidentId, bool $lead): array
     {
-        $entries = AuditEntry::query()->with('author')->where('incident_id', $incidentId)->orderByDesc('sequence')->limit(self::FEED * 3)->get();
+        $entries = AuditEntry::query()->with('author')->where('incident_id', $incidentId)->orderByDesc('sequence')->limit(self::FEED * 8)->get();
         $out = [];
         foreach ($entries as $entry) {
             if ($entry->entity_type === (new NamedMember)->getTable() && ! $lead) {
@@ -124,6 +127,9 @@ final class OverviewBuilder
             }
             $snapshot = $entry->after ?? $entry->before;
             $code = $entry->entity_type === 'citations' ? null : ($snapshot['code'] ?? null);
+            if (! is_string($code) && ! in_array($entry->entity_type, self::UNCODED_ENTRIES, true)) {
+                continue;
+            }
             $out[] = new ActivityData($entry->sequence, $entry->occurred_at->toIso8601String(), $entry->author->username, $entry->author->kind, $entry->entity_type, AuditAction::from($entry->action), is_string($code) ? $code : null);
             if (count($out) === self::FEED) {
                 break;

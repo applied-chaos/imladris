@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Incidents\Incident;
+use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\ObservationScene;
 use Tests\Support\Web;
@@ -46,4 +47,18 @@ it('drops every write flag once the Incident is closed but keeps exports, Report
     Web::asNamed('lead')->get('/incidents/INC-0001/exports')->assertInertia(fn (AssertableInertia $p) => $p->where('exports.can_bundle', true)->where('exports.closed', true));
     Web::asNamed('lead')->get('/incidents/INC-0001/reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.can_generate', true)->where('reports.can_approve', true));
     Web::asNamed('lead')->get('/incidents/INC-0001/status')->assertInertia(fn (AssertableInertia $p) => $p->where('status.can_change', true));
+});
+
+it('fills the Overview activity feed with coded records and leaves Citation rows out', function (): void {
+    $scene = closedWebScene();
+    ObservationScene::evidence();
+    $scene->analyst->post('/api/incidents/INC-0001/findings', ['statement' => 'F', 'citations' => [['target' => 'EV-001']]])->assertCreated();
+
+    Web::asNamed('lead')->get('/incidents/INC-0001')->assertInertia(function (AssertableInertia $p): void {
+        /** @param  Collection<int, array<string, mixed>>  $rows */
+        $p->where('overview.activity', function (Collection $rows): bool {
+            return $rows->isNotEmpty() && $rows->every(fn (array $r) => $r['code'] !== null || in_array($r['entity_type'], ['incidents', 'incident_members', 'agent_tokens'], true))
+                && $rows->contains(fn (array $r) => $r['code'] === 'FD-001');
+        });
+    });
 });

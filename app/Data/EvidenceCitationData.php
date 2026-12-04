@@ -14,5 +14,5 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class EvidenceCitationData extends Data
 {
-    public function __construct(public string $code, public ReviewKind $kind, public Stance $stance, public ReviewState $review_state) {}
+    public function __construct(public string $code, public ReviewKind $kind, public Stance $stance, public ReviewState $review_state, public string $locator = '') {}
 }

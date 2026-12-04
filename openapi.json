@@ -8636,6 +8636,9 @@
                     },
                     "review_state": {
                         "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "locator": {
+                        "type": "string"
                     }
                 },
                 "required": [

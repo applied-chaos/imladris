@@ -190,6 +190,7 @@ code: string,
 kind: App.Review.ReviewKind,
 stance: App.Citations.Stance,
 review_state: App.Records.ReviewState,
+locator: string,
 };
 export type EvidenceCitedByData = {
 citations: App.Data.EvidenceCitationData[],

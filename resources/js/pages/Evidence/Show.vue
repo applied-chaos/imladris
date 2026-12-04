@@ -5,6 +5,7 @@ import { kindLabel } from '@/components/claims/claims';
 import CustodyFeed from '@/components/evidence/CustodyFeed.vue';
 import { custodyIcons, type EvidenceView, hiddenNumbers, isFull, typeLabel } from '@/components/evidence/evidence';
 import NamedMembersEditor from '@/components/evidence/NamedMembersEditor.vue';
+import MarkingsDialog from '@/components/markings/MarkingsDialog.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
@@ -40,6 +41,16 @@ const role = incident.value.your_role;
 const me = auth.value.username;
 // A stable list: NamedMembersEditor resets its draft when this prop changes, so a fresh array per render would wipe edits.
 const initiallyNamed = [me];
+const changingMarkings = ref(false);
+
+function markingsRecord(e: App.Data.EvidenceData): App.Data.MarkingsData {
+    return { code: e.code, tlp: e.tlp, pap: e.pap, version: e.version, tlp_inherited: e.tlp_inherited, pap_inherited: e.pap_inherited };
+}
+
+function markingsSaved(): void {
+    changingMarkings.value = false;
+    router.reload({ only: ['page'] });
+}
 const item = computed<EvidenceView>(() => props.page.evidence);
 const full = computed(() => (isFull(item.value) ? item.value : null));
 const evidenceCode = computed(() => item.value.code);
@@ -275,10 +286,11 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
         <Panel v-if="full" title="Cited by" :count="page.cited_by.citations.length" bare class="mb-20">
             <p v-if="page.cited_by.citations.length === 0" class="muted small pad-8">No claim cites this Evidence yet.</p>
             <DataTable v-else caption="Claims that cite this Evidence">
-                <template #head><tr><th scope="col">Claim</th><th scope="col">Stance</th><th scope="col">Review State</th></tr></template>
+                <template #head><tr><th scope="col">Claim</th><th scope="col">Stance</th><th scope="col">Locator</th><th scope="col">Review State</th></tr></template>
                 <tr v-for="c in page.cited_by.citations" :key="`${c.code}-${c.stance}`">
                     <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
                     <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
+                    <td>{{ c.locator }}</td>
                     <td><StateBadge :table="states.reviewState" :state="c.review_state" /></td>
                 </tr>
             </DataTable>
@@ -316,7 +328,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                     <dt>Collected at</dt><dd><Time :at="full.collected_at" suffix /></dd>
                     <dt>Collection method</dt><dd>{{ full.collection_method }}</dd>
                     <dt>Saved</dt><dd><Time :at="full.saved_at" suffix /></dd>
-                    <dt>Markings</dt><dd><RecordMarkings :tlp="full.tlp" :pap="full.pap" :tlp-inherited="full.tlp_inherited" :pap-inherited="full.pap_inherited" :incident="code" /></dd>
+                    <dt>Markings</dt><dd><RecordMarkings :tlp="full.tlp" :pap="full.pap" :tlp-inherited="full.tlp_inherited" :pap-inherited="full.pap_inherited" :incident="code" /><button v-if="page.can_write" type="button" class="link-btn block" @click="changingMarkings = true">Change</button></dd>
                     <template v-if="full.supersedes"><dt>Supersedes</dt><dd><Code :code="full.supersedes" :incident="code" /></dd></template>
                     <template v-if="full.superseded_by.length > 0"><dt>Superseded by</dt><dd><Code v-for="c in full.superseded_by" :key="c" :code="c" :incident="code" /></dd></template>
                     <template v-if="full.redacted_from"><dt>Redacted from</dt><dd><Code :code="full.redacted_from" :incident="code" /></dd></template>
@@ -341,6 +353,8 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             <template v-if="registered && page.can_write" #foot><Btn size="sm" icon="plus" @click="custody.open = true">Record transfer or export</Btn></template>
         </Panel>
     </aside>
+
+    <MarkingsDialog v-if="full && changingMarkings" open :incident="code" :record="markingsRecord(full)" :label="evidenceCode" :may-loosen="page.can_manage" @close="changingMarkings = false" @saved="markingsSaved" @stale="markingsSaved" />
 
     <Dialog :open="restrictDialog" :title="`Restrict ${evidenceCode}`" @close="restrictDialog = false">
         <div class="dialog-body">

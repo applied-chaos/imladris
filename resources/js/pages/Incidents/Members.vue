@@ -6,6 +6,7 @@ import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
+import Combobox from '@/components/ui/Combobox.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -128,15 +129,16 @@ const choices = computed(() => {
     const members = new Set(props.members.members.map((row) => row.member.username));
     return people.value.filter((person) => !members.has(person.username));
 });
+const options = computed(() => choices.value.map((p) => ({ value: p.username, label: p.display_name })));
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 let searchTicket = 0;
 
 /** Debounced directory lookup; a 403 (not a Lead or Admin) leaves the list empty and add() reports the refusal. */
-function searchPeople(): void {
+function searchPeople(typed: string): void {
     if (searchTimer !== null) {
         clearTimeout(searchTimer);
     }
-    const text = addForm.username.trim();
+    const text = typed.trim();
     const mine = ++searchTicket;
     searchTimer = setTimeout(async () => {
         try {
@@ -273,8 +275,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
     <Panel v-if="members.can_manage" id="add-member" title="Add member" class="mt-20">
         <form class="form-grid grid-form" @submit.prevent="add">
             <Field v-slot="{ id, describedBy, invalid }" label="Person" hint="Start typing a name or username and choose from the list. Admins have no Incident access until added here." :error="addErrors.username?.[0]">
-                <input :id="id" v-model="addForm.username" class="input" type="text" required autocomplete="off" list="person-choices" :aria-describedby="describedBy" :aria-invalid="invalid" @input="searchPeople" />
-                <datalist id="person-choices"><option v-for="person in choices" :key="person.username" :value="person.username">{{ person.display_name }}</option></datalist>
+                <Combobox :id="id" v-model="addForm.username" label="People" :options="options" :described-by="describedBy" :invalid="invalid" placeholder="Choose a person" @search="searchPeople" />
             </Field>
             <Field v-slot="{ id }" label="Role" :error="addErrors.role?.[0]">
                 <select :id="id" v-model="addForm.role" class="select"><option v-for="role in addRoles" :key="role" :value="role">{{ roleLabel[role] }}</option></select>

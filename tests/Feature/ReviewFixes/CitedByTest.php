@@ -14,18 +14,18 @@ function citedByScene(): ObservationScene
 {
     $scene = ObservationScene::make();
     ObservationScene::evidence();
-    $scene->analyst->post('/api/incidents/INC-0001/findings', ['statement' => 'Initial access', 'citations' => [['target' => 'EV-001', 'stance' => 'supports']]])->assertCreated();
+    $scene->analyst->post('/api/incidents/INC-0001/findings', ['statement' => 'Initial access', 'citations' => [['target' => 'EV-001', 'stance' => 'supports', 'locator' => 'lines 2211 to 2240']]])->assertCreated();
     $scene->agent->post('/api/incidents/INC-0001/findings', ['statement' => 'Staging', 'citations' => [['target' => 'EV-001', 'stance' => 'refutes']]])->assertCreated();
 
     return $scene;
 }
 
-it('lists the live claims citing an item with kind, stance and review state', function (): void {
+it('lists the live claims citing an item with kind, stance, review state and locator', function (): void {
     $scene = citedByScene();
 
     $scene->viewer->get(CITED_EV.'/cited-by')->assertOk()->assertExactJson(['citations' => [
-        ['code' => 'FD-001', 'kind' => 'finding', 'stance' => 'supports', 'review_state' => 'accepted'],
-        ['code' => 'FD-002', 'kind' => 'finding', 'stance' => 'refutes', 'review_state' => 'proposed'],
+        ['code' => 'FD-001', 'kind' => 'finding', 'stance' => 'supports', 'review_state' => 'accepted', 'locator' => 'lines 2211 to 2240'],
+        ['code' => 'FD-002', 'kind' => 'finding', 'stance' => 'refutes', 'review_state' => 'proposed', 'locator' => ''],
     ]]);
 });
 
