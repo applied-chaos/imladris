@@ -172,6 +172,11 @@ version: number,
 citations: App.Data.CitationData[],
 cited_by: string[],
 };
+export type EvidenceChoiceData = {
+code: string,
+title: string,
+sha256: string,
+};
 export type EvidenceData = {
 code: string,
 title: string,
@@ -591,6 +596,11 @@ upload_id: string,
 part_bytes: number,
 parts: App.Evidence.UploadPart[],
 };
+export type ObservationChoiceData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
 export type ObservationData = {
 code: string,
 kind: App.Observations.Kind,
@@ -624,15 +634,55 @@ outgoing: App.Data.RelationshipData[],
 incoming: App.Data.RelationshipData[],
 citations: App.Data.CitationData[],
 };
+export type ObservationFormData = {
+observations: App.Data.ObservationChoiceData[],
+evidence: App.Data.EvidenceChoiceData[],
+relationship_types: string[],
+agent: boolean,
+};
 export type ObservationHistoryData = {
 total: number,
 entries: App.Data.HistoryEntryData[],
 next_cursor: number | null,
 };
+export type ObservationListPageData = {
+rows: App.Data.ObservationRowData[],
+total: number,
+offset: number,
+limit: number,
+q: string,
+kind: App.Observations.Kind | null,
+review_state: App.Records.ReviewState | null,
+verdict: App.Observations.VerdictValue | null,
+kind_counts: Record<string, number>,
+live: number,
+proposed: number,
+first_proposed: string | null,
+merged: number,
+show_merged: boolean,
+can_write: boolean,
+};
+export type ObservationPageData = {
+observation: App.Data.ObservationDetailData,
+children: App.Data.ObservationRowData[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+can_write: boolean,
+can_merge: boolean,
+};
 export type ObservationRefData = {
 code: string,
 kind: App.Observations.Kind,
 name: string,
+};
+export type ObservationRowData = {
+observation: App.Data.ObservationData,
+verdict: App.Observations.VerdictValue | null,
+events: number,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 };
 export type OverviewData = {
 lead: string | null,
