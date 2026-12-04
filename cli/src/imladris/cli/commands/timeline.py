@@ -1,4 +1,5 @@
 import hashlib
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
@@ -48,7 +49,6 @@ def _filter(
     kind: str | None,
     text: str | None,
     threat_actor: str | None,
-    attack_pattern: str | None,
     author: str | None,
     citations: str | None,
 ) -> dict[str, Any]:
@@ -61,11 +61,25 @@ def _filter(
         "kind": kind,
         "text": text,
         "threat_actor": threat_actor,
-        "attack_pattern": attack_pattern,
         "author": author,
         "citations": citations,
     }
     return {k: v for k, v in given.items() if v is not None}
+
+
+POLL_SECONDS = 1.0
+
+
+def _await_export(st: State, code: str, job: dict[str, Any], timeout: int) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+    while job["status"] in ("queued", "running"):
+        if time.monotonic() >= deadline:
+            fail(f"Export {job['id']} is still {job['status']}; see `timeline exports {code}`")
+        time.sleep(POLL_SECONDS)
+        job = st.api.get(f"{_base(code)}/exports/{job['id']}")
+    if job["status"] == "failed":
+        fail(f"Export failed: {job['error']}")
+    return job
 
 
 def _saved(st: State, code: str, name: str) -> dict[str, Any]:
@@ -122,10 +136,8 @@ _CELLS: dict[str, Callable[[dict[str, Any]], str]] = {
     "host": _names("host"),
     "user_account": _names("user_account"),
     "threat_actor": lambda e: ", ".join(e["threat_actors"]),
-    "attack_pattern": lambda e: ", ".join(e["attack_patterns"]),
     "recorded_at": lambda e: utc(e["recorded_at"]),
     "citations": lambda e: str(e["citation_count"]) if e["citation_count"] else "no Evidence",
-    "import": lambda e: str(e["import_code"] or ""),
 }
 
 
@@ -152,7 +164,6 @@ def show(
     kind: Annotated[str | None, typer.Option()] = None,
     text: Annotated[str | None, typer.Option()] = None,
     threat_actor: Annotated[str | None, typer.Option()] = None,
-    attack_pattern: Annotated[str | None, typer.Option()] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
     columns: Columns = None,
@@ -173,7 +184,6 @@ def show(
             kind,
             text,
             threat_actor,
-            attack_pattern,
             author,
             citations,
         ),
@@ -186,7 +196,7 @@ def show(
 def export(
     ctx: typer.Context,
     code: str,
-    format_: Annotated[str, typer.Option("--format", help="pdf, csv, json or stix")],
+    format_: Annotated[str, typer.Option("--format", help="pdf, csv or json")],
     output: Annotated[
         Path | None, typer.Option(help="File to write (default: ./<code>-timeline.<ext>)")
     ] = None,
@@ -198,7 +208,6 @@ def export(
     kind: Annotated[str | None, typer.Option()] = None,
     text: Annotated[str | None, typer.Option()] = None,
     threat_actor: Annotated[str | None, typer.Option()] = None,
-    attack_pattern: Annotated[str | None, typer.Option()] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
     columns: Columns = None,
@@ -212,8 +221,10 @@ def export(
     no_proposed: Annotated[
         bool, typer.Option("--no-proposed", help="Leave out proposed Events")
     ] = False,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait for the export job")] = 600,
 ) -> None:
-    """Export with the filter and columns given. Restricted Evidence excerpts are never included."""
+    """Export with the filter and columns given: the server renders it in the background and the
+    file is downloaded when it is ready. Restricted Evidence excerpts are never included."""
     st = state(ctx)
     flt, cols = _resolve(
         st,
@@ -228,7 +239,6 @@ def export(
             kind,
             text,
             threat_actor,
-            attack_pattern,
             author,
             citations,
         ),
@@ -243,11 +253,13 @@ def export(
     }
     if cols:
         body["columns"] = cols
-    content: bytes = st.api.request("POST", f"{_base(code)}/export", raw=True, json=body)
-    ext = {"stix": "json"}.get(format_, format_)
-    target = output or Path(f"{code}-timeline.{ext}")
-    target.write_bytes(content)
+    job = _await_export(st, code, st.api.post(f"{_base(code)}/exports", body), timeout)
+    content = st.api.download(f"{_base(code)}/exports/{job['id']}/download")
     digest = hashlib.sha256(content).hexdigest()
+    if digest != job["sha256"]:
+        fail(f"The downloaded file does not match the recorded SHA-256 {job['sha256']}")
+    target = output or Path(f"{code}-timeline.{format_}")
+    target.write_bytes(content)
     if st.as_json:
         typer.echo(f'{{"path": "{target}", "sha256": "{digest}", "size_bytes": {len(content)}}}')
     else:
@@ -261,10 +273,17 @@ def exports(ctx: typer.Context, code: str) -> None:
 
     def render(items: list[dict[str, Any]]) -> str:
         rows = [
-            (x["format"], x["event_count"], utc(x["exported_at"]), x["exported_by"], x["sha256"])
+            (
+                x["format"],
+                x["status"],
+                "-" if x["event_count"] is None else x["event_count"],
+                utc(x["requested_at"]),
+                x["exported_by"],
+                x["sha256"] or "-",
+            )
             for x in items
         ]
-        return table(rows, ["FORMAT", "EVENTS", "WHEN", "BY", "SHA256"])
+        return table(rows, ["FORMAT", "STATUS", "EVENTS", "WHEN", "BY", "SHA256"])
 
     emit(st, st.api.get(f"{_base(code)}/exports"), render)
 
@@ -275,8 +294,11 @@ def filters_list(ctx: typer.Context, code: str) -> None:
     st = state(ctx)
 
     def render(items: list[dict[str, Any]]) -> str:
-        rows = [(f["name"], ", ".join(f["columns"]), f["saved_by"]) for f in items]
-        return table(rows, ["NAME", "COLUMNS", "BY"])
+        rows = [
+            (f["name"], f.get("version", "-"), ", ".join(f["columns"]), f["saved_by"])
+            for f in items
+        ]
+        return table(rows, ["NAME", "VERSION", "COLUMNS", "BY"])
 
     emit(st, st.api.get(f"{_base(code)}/filters"), render)
 
@@ -294,7 +316,6 @@ def filters_save(
     kind: Annotated[str | None, typer.Option()] = None,
     text: Annotated[str | None, typer.Option()] = None,
     threat_actor: Annotated[str | None, typer.Option()] = None,
-    attack_pattern: Annotated[str | None, typer.Option()] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
     columns: Columns = None,
@@ -312,7 +333,6 @@ def filters_save(
             kind,
             text,
             threat_actor,
-            attack_pattern,
             author,
             citations,
         ),
@@ -322,10 +342,71 @@ def filters_save(
     emit(st, st.api.post(f"{_base(code)}/filters", body), lambda f: f"Saved filter {f['name']}")
 
 
+@filters_app.command("update")
+def filters_update(
+    ctx: typer.Context,
+    code: str,
+    name: str,
+    version: Annotated[
+        int, typer.Option("--version", help="Version of the saved filter (see `list`)")
+    ],
+    new_name: Annotated[str | None, typer.Option(help="Rename it")] = None,
+    review_state: States = None,
+    host: Hosts = None,
+    user_account: Accounts = None,
+    time_from: From = None,
+    time_to: To = None,
+    kind: Annotated[str | None, typer.Option()] = None,
+    text: Annotated[str | None, typer.Option()] = None,
+    threat_actor: Annotated[str | None, typer.Option()] = None,
+    author: Annotated[str | None, typer.Option()] = None,
+    citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
+    columns: Columns = None,
+) -> None:
+    """Replace a saved filter's filters and columns (and name) with those given."""
+    st = state(ctx)
+    found = _saved(st, code, name)
+    body: dict[str, Any] = {
+        "name": new_name or found["name"],
+        "version": version,
+        "filters": _filter(
+            review_state,
+            host,
+            user_account,
+            time_from,
+            time_to,
+            kind,
+            text,
+            threat_actor,
+            author,
+            citations,
+        ),
+    }
+    if columns:
+        body["columns"] = [c.strip() for c in columns.split(",") if c.strip()]
+    emit(
+        st,
+        st.api.put(f"{_base(code)}/filters/{found['id']}", body),
+        lambda f: f"Updated filter {f['name']}",
+    )
+
+
 @filters_app.command("delete")
-def filters_delete(ctx: typer.Context, code: str, name: str) -> None:
+def filters_delete(
+    ctx: typer.Context,
+    code: str,
+    name: str,
+    version: Annotated[
+        int | None,
+        typer.Option("--version", help="Version of the saved filter (default: as listed now)"),
+    ] = None,
+) -> None:
     """Delete a saved filter."""
     st = state(ctx)
     found = _saved(st, code, name)
-    st.api.delete(f"{_base(code)}/filters/{found['id']}")
+    current = found.get("version") if version is None else version
+    st.api.delete(
+        f"{_base(code)}/filters/{found['id']}",
+        **({} if current is None else {"params": {"version": current}}),
+    )
     typer.echo(f"Deleted saved filter {found['name']}")

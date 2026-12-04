@@ -37,7 +37,9 @@ def _seconds(value: str) -> int:
 def _line(s: dict[str, Any]) -> str:
     host = f"{s['host']['code']} {s['host']['name']}"
     backed = ", ".join(s["evidence"])
-    return f"{s['code']}  {host}  {s['label']}  {s['review_state']}  backed by {backed}"
+    state = s["review_state"]
+    version = f"  v{s['version']}" if "version" in s else ""
+    return f"{s['code']}  {host}  {s['label']}  {state}  backed by {backed}{version}"
 
 
 @app.command("set")
@@ -92,8 +94,15 @@ def list_(ctx: typer.Context, code: str) -> None:
 
 
 @app.command()
-def clear(ctx: typer.Context, code: str, host: str) -> None:
+def clear(
+    ctx: typer.Context,
+    code: str,
+    host: str,
+    version: Annotated[
+        int, typer.Option("--version", help="Version of the Clock Skew you read (see `show`)")
+    ],
+) -> None:
     """Remove a Host's Clock Skew; it stays in the audit log."""
     st = state(ctx)
-    st.api.delete(f"/incidents/{code}/hosts/{host}/clock-skew")
+    st.api.delete(f"/incidents/{code}/hosts/{host}/clock-skew", params={"version": version})
     typer.echo(f"Cleared Clock Skew on {host}")

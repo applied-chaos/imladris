@@ -27,7 +27,9 @@ def test_clock_skew_set_show_list_clear(incident_cli: Cli, offset: str, seconds:
     )
     assert shown["offset_seconds"] == seconds
     assert "HO-001" in incident_cli("m.arden", "clock-skew", "list", "INC-0001")
-    assert "Cleared" in incident_cli("m.arden", "clock-skew", "clear", "INC-0001", "HO-001")
+    assert "Cleared" in incident_cli(
+        "m.arden", "clock-skew", "clear", "INC-0001", "HO-001", "--version", "1"
+    )
 
 
 def test_clock_skew_rejects_unreadable_offset(incident_cli: Cli) -> None:
