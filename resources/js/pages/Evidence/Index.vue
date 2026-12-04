@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { type EvidenceView, isFull, isRestricted, typeLabel } from '@/components/evidence/evidence';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
@@ -10,7 +11,6 @@ import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
-import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Segmented from '@/components/ui/Segmented.vue';
@@ -150,7 +150,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                     <StateBadge v-else :table="states.evidenceStatus" :state="item.status" />
                     <template v-if="item.restricted"> <StateBadge :table="states.evidenceStatus" state="restricted" /></template>
                 </td>
-                <td><MarkingGroup :tlp="item.tlp" :pap="item.pap" /></td>
+                <td><RecordMarkings :tlp="item.tlp" :pap="item.pap" :tlp-inherited="item.tlp_inherited" :pap-inherited="item.pap_inherited" :incident="code" /></td>
             </template>
             <template v-else>
                 <td class="wrap">Restricted Evidence<span class="sub">Named members only</span></td>

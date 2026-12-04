@@ -15,6 +15,8 @@ const skew: App.Data.SkewData = {
     version: 4,
     tlp: 'AMBER',
     pap: 'AMBER',
+    tlp_inherited: true,
+    pap_inherited: true,
 };
 
 const props = { incident: 'INC-0031', host: 'HO-003', skew, canWrite: true };

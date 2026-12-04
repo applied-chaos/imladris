@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import { activityIcon, entityLabel } from '@/components/incidents/activity';
+import { actionVerb, activityIcon, entityLabel } from '@/components/incidents/activity';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -21,7 +21,7 @@ import { capitalise, expiresIn, formatDate, plural } from '@/lib/format';
 import { sections } from '@/lib/nav';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
-import { attentionLook } from '@/lib/states';
+import { attentionKind } from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -44,9 +44,6 @@ function rest(item: App.Data.AttentionItemData): string {
     return item.kind === 'token_expiring' || !item.title.startsWith(item.code) ? item.title : item.title.slice(item.code.length);
 }
 
-function activityVerb(entry: App.Data.ActivityData): string {
-    return entry.action === 'created' ? 'created' : entry.action === 'deleted' ? 'deleted' : 'updated';
-}
 
 function tokenNote(token: App.Data.AgentTokenData): string {
     const days = (new Date(token.expires_at).getTime() - Date.now()) / 86_400_000;
@@ -85,12 +82,12 @@ function tokenNote(token: App.Data.AgentTokenData): string {
             <Panel title="Needs attention" :count="overview.attention.length" bare>
                 <ul v-if="overview.attention.length > 0" class="stack--sm list-plain">
                     <li v-for="item in overview.attention" :key="`${item.kind}-${item.code}`" class="row attention-item">
-                        <Badge v-if="attentionLook(item.kind)" :tone="attentionLook(item.kind)?.tone" :icon="attentionLook(item.kind)?.icon" square class="mt-4" />
+                        <Badge :tone="attentionKind[item.kind].tone" :icon="attentionKind[item.kind].icon" square class="mt-4" />
                         <div class="grow">
                             <b><Code v-if="item.kind !== 'token_expiring'" :code="item.code" :incident="attentionLinks(item) ? code : undefined" />{{ rest(item) }}</b>
                             <span class="small muted block">{{ item.detail }}</span>
                         </div>
-                        <Btn v-if="attentionLinks(item)" size="sm" :href="attentionHref(item)">{{ attentionLook(item.kind)?.action ?? 'Open' }}</Btn>
+                        <Btn v-if="attentionLinks(item)" size="sm" :href="attentionHref(item)">{{ attentionKind[item.kind].action }}</Btn>
                     </li>
                 </ul>
                 <p v-else class="muted pad-16">Nothing needs attention.</p>
@@ -104,7 +101,7 @@ function tokenNote(token: App.Data.AgentTokenData): string {
                         <span class="feed-icon"><Icon :name="activityIcon(entry)" /></span>
                         <div class="feed-body">
                             <Code v-if="entry.code" :code="entry.code" :incident="code" /><template v-else>{{ entityLabel(entry.entity_type) }}</template>
-                            {{ activityVerb(entry) }} by <Author :username="entry.author" /><Time :at="entry.occurred_at" suffix />
+                            {{ actionVerb[entry.action] }} by <Author :username="entry.author" /><Time :at="entry.occurred_at" suffix />
                         </div>
                     </li>
                 </ol>

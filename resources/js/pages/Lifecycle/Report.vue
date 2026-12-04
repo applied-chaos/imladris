@@ -23,7 +23,7 @@ import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { api, isStale } from '@/lib/api';
 import { pathFor } from '@/lib/codes';
 import type { ConflictField } from '@/lib/conflict';
-import { capitalise, errorMessage, formatBytes } from '@/lib/format';
+import { capitalise, errorMessage, formatBytes, plural } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -203,6 +203,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                             <Btn size="sm" icon="download" download :href="downloadUrl(row)">Download</Btn>
                         </template>
                         <span v-if="row.status === 'failed'" class="small error-text">{{ row.error ?? 'The export failed.' }}</span>
+                        <span class="small muted">Ceiling TLP:{{ row.ceiling }}, {{ row.omitted_above_ceiling }} left out, {{ plural(row.citations_withheld, 'Citation') }} withheld</span>
                         <span class="small muted grow"><Time :at="row.requested_at" suffix /> · <Author :username="row.exported_by" /></span>
                     </li>
                 </ul>

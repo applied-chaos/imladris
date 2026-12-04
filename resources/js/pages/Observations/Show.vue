@@ -18,6 +18,7 @@ import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Field from '@/components/ui/Field.vue';
+import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -425,9 +426,9 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             </div>
             <DataTable :caption="`Citations of ${o.code}`">
                 <template #head>
-                    <tr><th scope="col">Evidence</th><th scope="col">Stance</th><th scope="col">Locator and excerpt</th><th scope="col">Cited by</th><th scope="col"><span class="sr">Actions</span></th></tr>
+                    <tr><th scope="col">Evidence</th><th scope="col">Stance</th><th scope="col">Locator and excerpt</th><th scope="col" class="num">SHA-256</th><th scope="col">Cited by</th><th scope="col"><span class="sr">Actions</span></th></tr>
                 </template>
-                <tr v-if="o.citations.length === 0"><td colspan="5" class="muted">No Citation yet. A claim without Evidence is not Supported.</td></tr>
+                <tr v-if="o.citations.length === 0"><td colspan="6" class="muted">No Citation yet. A claim without Evidence is not Supported.</td></tr>
                 <tr v-for="item in o.citations" :key="item.id">
                     <td>
                         <Link class="code" :href="pathFor(code, item.evidence)">{{ item.evidence }}</Link>
@@ -435,6 +436,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                     </td>
                     <td><StateBadge :table="states.stance" :state="item.stance" /></td>
                     <td class="wrap">{{ item.locator }}<span v-if="item.excerpt" class="sub mono">{{ item.excerpt }}</span></td>
+                    <td class="num"><Hash :value="item.sha256" /></td>
                     <td><Author :username="item.cited_by" /><span class="sub"><Time :at="item.cited_at" /></span></td>
                     <td class="num"><Btn v-if="canWrite" size="sm" variant="danger-outline" icon="x" :aria-label="`Withdraw Citation of ${item.evidence}`" @click="withdraw(item)">Withdraw</Btn></td>
                 </tr>

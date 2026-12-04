@@ -30,6 +30,17 @@ export class ApiError extends Error {
     }
 }
 
+/** Codes (`EV-001`, `FD-002`) a 409 or 422 names in `ConflictData.codes`; empty for any other error. */
+export function conflictCodes(error: unknown): string[] {
+    if (!(error instanceof ApiError) || !isRecord(error.body)) {
+        return [];
+    }
+    const codes = error.body.codes;
+    return Array.isArray(codes)
+        ? codes.filter((code): code is string => typeof code === 'string')
+        : [];
+}
+
 /** A 409 whose body is `{message, current}`, the shape of every `App.Data.Stale*`. */
 export function isStale<T>(error: unknown): error is ApiError & { body: Stale<T> } {
     return (

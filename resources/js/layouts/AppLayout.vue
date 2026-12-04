@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
-import Icon from '@/components/ui/Icon.vue';
+import TopSearch from '@/components/search/TopSearch.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
+import { incidentPath } from '@/lib/codes';
 import { capitalise, initials } from '@/lib/format';
 import { topNav } from '@/lib/nav';
 import { useShared } from '@/lib/shared';
@@ -15,6 +16,9 @@ const page = useShared();
 const user = computed(() => page.props.auth.user);
 const incident = computed(() => page.props.incident);
 const items = computed(() => topNav.filter((item) => !item.adminOnly || user.value?.is_admin === true));
+const reviewCount = computed(() => page.props.review_total ?? 0);
+// There is no cross-Incident queue page: in an Incident the link opens its queue, elsewhere the Incident list.
+const reviewHref = computed(() => (incident.value ? incidentPath(incident.value.incident.code, 'review') : '/incidents'));
 const roleLabel = computed(() => (incident.value ? capitalise(incident.value.incident.your_role) : user.value?.is_admin ? 'Admin' : ''));
 
 function current(href: string): boolean {
@@ -47,12 +51,9 @@ onBeforeUnmount(() => document.removeEventListener('keydown', focusSearch));
                     :aria-current="current(item.href) && (props.global || item.id !== 'incidents') ? 'page' : undefined"
                     :class="{ 'is-section': item.id === 'incidents' && !props.global && current(item.href) }"
                 >{{ item.label }}</Link>
+                <Link v-if="reviewCount > 0 || incident" :href="reviewHref" :aria-current="incident && current(reviewHref) ? 'page' : undefined">Review queue <span class="count" :aria-label="`${reviewCount} proposed claims`">{{ reviewCount }}</span></Link>
             </nav>
-            <label class="top-search">
-                <Icon name="search" />
-                <input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search" />
-                <kbd aria-hidden="true">/</kbd>
-            </label>
+            <TopSearch :incident="incident?.incident.code ?? null" />
             <button class="top-btn" type="button" aria-label="Switch theme" @click="toggleTheme">
                 <Icon class="theme-light-only" name="moon" /><Icon class="theme-dark-only" name="sun" />
             </button>

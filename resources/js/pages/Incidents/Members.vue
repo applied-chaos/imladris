@@ -16,7 +16,7 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api, isStale } from '@/lib/api';
+import { ApiError, api, conflictCodes, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
 import { errorMessage, expiresIn, formatDate, plural } from '@/lib/format';
 import { addRoles, parseRole, type Role, roleLabel, roles } from '@/lib/roles';
@@ -118,12 +118,45 @@ async function remove(row: App.Data.MemberRowData): Promise<void> {
         await api.delete(`${base.value}/members/${row.member.username}?version=${row.member.version}`);
         toast(`${row.member.username} was removed.`);
     } catch (error) {
-        refused.value = { username: row.member.username, message: fail(error), evidence: /EV-\d+/.exec(fail(error))?.[0] };
+        refused.value = { username: row.member.username, message: fail(error), evidence: conflictCodes(error).find((code) => code.startsWith('EV-')) };
     }
     reload();
 }
 
+const people = ref<App.Data.PrincipalChoiceData[]>([]);
+const choices = computed(() => {
+    const members = new Set(props.members.members.map((row) => row.member.username));
+    return people.value.filter((person) => !members.has(person.username));
+});
+let searchTimer: ReturnType<typeof setTimeout> | null = null;
+let searchTicket = 0;
+
+/** Debounced directory lookup; a 403 (not a Lead or Admin) leaves the list empty and add() reports the refusal. */
+function searchPeople(): void {
+    if (searchTimer !== null) {
+        clearTimeout(searchTimer);
+    }
+    const text = addForm.username.trim();
+    const mine = ++searchTicket;
+    searchTimer = setTimeout(async () => {
+        try {
+            const found = await api.get<App.Data.PrincipalDirectoryData>(`/api/principals?q=${encodeURIComponent(text)}&limit=10`);
+            if (mine === searchTicket) {
+                people.value = found.principals;
+            }
+        } catch {
+            if (mine === searchTicket) {
+                people.value = [];
+            }
+        }
+    }, 200);
+}
+
 async function add(): Promise<void> {
+    if (!people.value.some((person) => person.username === addForm.username)) {
+        addErrors.value = { username: ['Choose a person from the list.'] };
+        return;
+    }
     addErrors.value = {};
     try {
         await api.post(`${base.value}/members`, { ...addForm });
@@ -239,8 +272,9 @@ function tokenSub(token: App.Data.AgentTokenData): string {
 
     <Panel v-if="members.can_manage" id="add-member" title="Add member" class="mt-20">
         <form class="form-grid grid-form" @submit.prevent="add">
-            <Field v-slot="{ id, describedBy, invalid }" label="Person" hint="Their username, once they have signed in. Admins have no Incident access until added here." :error="addErrors.username?.[0]">
-                <input :id="id" v-model="addForm.username" class="input" type="text" required autocomplete="off" :aria-describedby="describedBy" :aria-invalid="invalid" />
+            <Field v-slot="{ id, describedBy, invalid }" label="Person" hint="Start typing a name or username and choose from the list. Admins have no Incident access until added here." :error="addErrors.username?.[0]">
+                <input :id="id" v-model="addForm.username" class="input" type="text" required autocomplete="off" list="person-choices" :aria-describedby="describedBy" :aria-invalid="invalid" @input="searchPeople" />
+                <datalist id="person-choices"><option v-for="person in choices" :key="person.username" :value="person.username">{{ person.display_name }}</option></datalist>
             </Field>
             <Field v-slot="{ id }" label="Role" :error="addErrors.role?.[0]">
                 <select :id="id" v-model="addForm.role" class="select"><option v-for="role in addRoles" :key="role" :value="role">{{ roleLabel[role] }}</option></select>
@@ -281,7 +315,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
             </tr>
         </DataTable>
 
-        <Panel title="Mint Agent token" class="mt-20">
+        <Panel v-if="members.can_mint_tokens" title="Mint Agent token" class="mt-20">
             <form class="form-grid grid-form" @submit.prevent="mint">
                 <Field v-slot="{ id, describedBy, invalid }" label="Agent slug" :hint="`Becomes agent:${tokenForm.slug || 'name'}, created on first token.`" :error="tokenErrors.agent?.[0]">
                     <input :id="id" v-model="tokenForm.slug" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]*" :aria-describedby="describedBy" :aria-invalid="invalid" />

@@ -30,6 +30,16 @@ const editing = ref<App.Data.MarkingRowData | null>(null);
 // An export keeps a record only while its TLP is no stricter than the ceiling, which defaults to the Incident's TLP.
 const aboveDefault = computed(() => props.markings.rows.filter((row) => rank('TLP', row.tlp) > rank('TLP', props.markings.default_tlp)));
 
+function overrideNote(row: App.Data.MarkingRowData): string {
+    if (row.tlp_inherited && row.pap_inherited) {
+        return `Inherited from ${code.value}`;
+    }
+    if (!row.tlp_inherited && !row.pap_inherited) {
+        return 'TLP and PAP overridden';
+    }
+    return row.tlp_inherited ? 'PAP overridden, TLP inherited' : 'TLP overridden, PAP inherited';
+}
+
 function saved(): void {
     editing.value = null;
     router.reload({ only: ['markings'] });
@@ -39,7 +49,7 @@ function saved(): void {
 <template>
     <PageHeader :crumbs="[{ label: code, href: incidentPath(code) }, { label: 'Markings' }]" title="Markings">
         <template #meta>
-            <span>Records of {{ code }} with a TLP or PAP of their own</span>
+            <span>Every marked record of {{ code }}, inherited markings included</span>
             <span>{{ plural(markings.inheriting, 'record') }} {{ markings.inheriting === 1 ? 'follows' : 'follow' }} the default</span>
         </template>
     </PageHeader>
@@ -75,7 +85,7 @@ function saved(): void {
                     <template v-else>no record listed is stricter, so none is left out of Reports and Timeline exports.</template>
                 </p>
             </Alert>
-            <DataTable v-if="markings.rows.length > 0" :caption="`Records of ${code} with markings of their own`">
+            <DataTable v-if="markings.rows.length > 0" :caption="`Markings of every record of ${code}`">
                 <template #head>
                     <tr>
                         <th scope="col">Code</th>
@@ -87,14 +97,14 @@ function saved(): void {
                 <tr v-for="row in markings.rows" :key="row.code">
                     <td><Code :code="row.code" :incident="code" /></td>
                     <td class="wrap">
-                        {{ row.label ?? 'Restricted' }}, {{ row.type }}
-                        <span class="sub">{{ row.tlp_inherited ? 'PAP' : row.pap_inherited ? 'TLP' : 'TLP and PAP' }} overridden{{ row.tlp_inherited || row.pap_inherited ? ', the other inherited' : '' }}</span>
+                        {{ row.label ?? 'Restricted' }}, {{ row.type_label }}
+                        <span class="sub">{{ overrideNote(row) }}</span>
                     </td>
                     <td><RecordMarkings :tlp="row.tlp" :pap="row.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" /></td>
                     <td v-if="markings.can_edit" class="num"><Btn size="sm" @click="editing = row">Change<span class="sr"> markings of {{ row.code }}</span></Btn></td>
                 </tr>
             </DataTable>
-            <EmptyState v-else title="No record has markings of its own" icon="tag">Every record follows the Incident default. An Analyst can make a single record stricter from its page.</EmptyState>
+            <EmptyState v-else title="No marked record yet" icon="tag">Records appear here once the Incident has Observations, Evidence or claims. An Analyst can make a single record stricter from its page.</EmptyState>
         </div>
     </div>
 

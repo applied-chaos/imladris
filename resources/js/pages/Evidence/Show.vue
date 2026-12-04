@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import { kindLabel } from '@/components/claims/claims';
 import CustodyFeed from '@/components/evidence/CustodyFeed.vue';
 import { custodyIcons, type EvidenceView, hiddenNumbers, isFull, typeLabel } from '@/components/evidence/evidence';
 import NamedMembersEditor from '@/components/evidence/NamedMembersEditor.vue';
+import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -15,7 +17,6 @@ import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
-import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -303,7 +304,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                     <dt>Collected at</dt><dd><Time :at="full.collected_at" suffix /></dd>
                     <dt>Collection method</dt><dd>{{ full.collection_method }}</dd>
                     <dt>Saved</dt><dd><Time :at="full.saved_at" suffix /></dd>
-                    <dt>Markings</dt><dd><MarkingGroup :tlp="full.tlp" :pap="full.pap" /></dd>
+                    <dt>Markings</dt><dd><RecordMarkings :tlp="full.tlp" :pap="full.pap" :tlp-inherited="full.tlp_inherited" :pap-inherited="full.pap_inherited" :incident="code" /></dd>
                     <template v-if="full.supersedes"><dt>Supersedes</dt><dd><Code :code="full.supersedes" :incident="code" /></dd></template>
                     <template v-if="full.superseded_by.length > 0"><dt>Superseded by</dt><dd><Code v-for="c in full.superseded_by" :key="c" :code="c" :incident="code" /></dd></template>
                     <template v-if="full.redacted_from"><dt>Redacted from</dt><dd><Code :code="full.redacted_from" :incident="code" /></dd></template>
@@ -311,6 +312,18 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                     <dt>Version</dt><dd class="mono">{{ full.version }}</dd>
                 </template>
             </dl>
+        </Panel>
+
+        <Panel v-if="full" title="Cited by" bare>
+            <p v-if="page.cited_by.citations.length === 0" class="muted small pad-8">No claim cites this Evidence yet.</p>
+            <DataTable v-else caption="Claims that cite this Evidence">
+                <template #head><tr><th scope="col">Claim</th><th scope="col">Stance</th><th scope="col">Review State</th></tr></template>
+                <tr v-for="c in page.cited_by.citations" :key="`${c.code}-${c.stance}`">
+                    <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
+                    <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
+                    <td><StateBadge :table="states.reviewState" :state="c.review_state" /></td>
+                </tr>
+            </DataTable>
         </Panel>
 
         <Panel v-if="full === null && item.view === 'restricted'" title="Who can open it">

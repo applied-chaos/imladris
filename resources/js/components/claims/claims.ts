@@ -67,11 +67,6 @@ const reviewKindOrder: Record<App.Review.ReviewKind, null> = {
 };
 export const reviewKinds = Object.keys(reviewKindOrder) as App.Review.ReviewKind[];
 
-/** Codes (`RL-038`, `EVT-113`) found in a sentence, in order. */
-export function codesIn(text: string): string[] {
-    return text.match(/\b[A-Z]{2,3}-\d+\b/g) ?? [];
-}
-
 export type SupportFilter = keyof App.Data.FindingCountsData;
 
 /** Every Support filter with its label; keyed by the generated counts so a new count cannot be missed. */

@@ -15,7 +15,7 @@ import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, conflictCodes } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
 import { errorMessage } from '@/lib/format';
 import { useAuth, useIncident } from '@/lib/shared';
@@ -35,10 +35,10 @@ const kind = ref<App.Observations.Kind>('host');
 const values = ref<Values>(valuesFrom('host', {}));
 const confidence = ref<ConfidenceLabel>('med');
 const citations = ref<CitationDraft[]>([]);
-const relations = ref<{ type: string; other: string }[]>([]);
+const relations = ref<{ type: App.Observations.RelationshipType; other: string }[]>([]);
 const errors = ref<Record<string, string[]>>({});
 const problem = ref('');
-const duplicate = computed(() => /([A-Z]{2}-\d+)/.exec(problem.value)?.[1]);
+const duplicate = ref<string | undefined>(undefined);
 const saving = ref(false);
 
 watch(kind, (next) => {
@@ -53,6 +53,7 @@ const flat = computed(() => Object.entries(errors.value).filter(([key]) => !kind
 function reset(): void {
     errors.value = {};
     problem.value = '';
+    duplicate.value = undefined;
 }
 
 async function save(): Promise<void> {
@@ -72,6 +73,7 @@ async function save(): Promise<void> {
             errors.value = error.errors;
         } else {
             problem.value = errorMessage(error);
+            duplicate.value = conflictCodes(error)[0];
         }
         return;
     }

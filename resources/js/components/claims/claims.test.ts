@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import CitationList from './CitationList.vue';
-import { codesIn, findingSupportKey, nodeLook, type SupportNode } from './claims';
+import { findingSupportKey, nodeLook, type SupportNode } from './claims';
 import SupportTree from './SupportTree.vue';
 
 const node = (
@@ -45,14 +45,6 @@ describe('support chain looks', () => {
         expect(nodeLook(node('EVT-1', 'no_evidence', [], true, 'event')).text).toBe(
             'Event, no Evidence',
         );
-    });
-
-    it('finds codes in a sentence', () => {
-        expect(codesIn('FD-014, RL-038 and EVT-113 not Supported')).toEqual([
-            'FD-014',
-            'RL-038',
-            'EVT-113',
-        ]);
     });
 });
 

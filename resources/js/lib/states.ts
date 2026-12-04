@@ -71,14 +71,8 @@ export function statesOf<T extends Record<string, BadgeSpec>>(table: T): (keyof 
     return Object.keys(table).filter((key): key is keyof T & string => key in table);
 }
 
-export type AttentionKind =
-    | 'finding_unsupported'
-    | 'finding_refuted'
-    | 'evidence_pending'
-    | 'token_expiring';
-
-/** The Overview's "Needs attention" kinds; `AttentionItemData.kind` is a plain string, so `attentionLook` parses it. */
-export const attentionKind: Record<AttentionKind, BadgeSpec & { action: string }> = {
+/** The Overview's "Needs attention" kinds, keyed by the generated enum. */
+export const attentionKind: Record<App.Data.AttentionKind, BadgeSpec & { action: string }> = {
     finding_unsupported: {
         tone: 'warn',
         icon: 's-unsupported',
@@ -94,11 +88,6 @@ export const attentionKind: Record<AttentionKind, BadgeSpec & { action: string }
     },
     token_expiring: { tone: 'warn', icon: 'key', label: 'Token expiring', action: 'Manage tokens' },
 };
-
-export function attentionLook(kind: string): (BadgeSpec & { action: string }) | null {
-    const known = statesOf(attentionKind).find((key) => key === kind);
-    return known === undefined ? null : attentionKind[known];
-}
 
 export const purgeState: Record<'not_yet' | 'eligible' | 'removing' | 'purged', BadgeSpec> = {
     not_yet: { tone: 'plain', icon: 'clock', label: 'Not yet' },

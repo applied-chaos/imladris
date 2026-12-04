@@ -2,7 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
-import { codesIn, kindLabel, reviewKinds } from '@/components/claims/claims';
+import { kindLabel, reviewKinds } from '@/components/claims/claims';
 import ReviewDecision from '@/components/claims/ReviewDecision.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -15,7 +15,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, conflictCodes } from '@/lib/api';
 import { errorMessage, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -74,7 +74,7 @@ async function acceptSelected(): Promise<void> {
         reload();
     } catch (error) {
         if (error instanceof ApiError && error.status === 409) {
-            refusal.value = { message: error.message, fix: await blocker(error.message) };
+            refusal.value = { message: error.message, fix: await blocker(conflictCodes(error)) };
         } else {
             toast(errorMessage(error), 'bad');
         }
@@ -84,8 +84,8 @@ async function acceptSelected(): Promise<void> {
 }
 
 /** The proposed claim, still in the queue, that holds the first weak claim back; accepting it first is the fix. */
-async function blocker(message: string): Promise<string | null> {
-    const weak = codesIn(message)[0];
+async function blocker(codes: string[]): Promise<string | null> {
+    const weak = codes[0];
     if (weak === undefined) {
         return null;
     }

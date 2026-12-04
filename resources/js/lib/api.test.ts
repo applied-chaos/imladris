@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, api, isStale, xsrfToken } from './api';
+import { ApiError, api, conflictCodes, isStale, xsrfToken } from './api';
 
 function respond(status: number, body: unknown): void {
     vi.stubGlobal(
@@ -72,5 +72,15 @@ describe('api', () => {
     it('does not treat a conflict without a current record as stale', async () => {
         respond(409, { message: 'Last Lead' });
         expect(isStale(await api.delete('/api/x').catch((e: unknown) => e))).toBe(false);
+    });
+});
+
+describe('conflictCodes', () => {
+    it('reads codes from a ConflictData body and ignores anything else', () => {
+        expect(
+            conflictCodes(new ApiError(409, { message: 'x', codes: ['EV-001', 'FD-002'] }, 'x')),
+        ).toEqual(['EV-001', 'FD-002']);
+        expect(conflictCodes(new ApiError(409, { message: 'x' }, 'x'))).toEqual([]);
+        expect(conflictCodes(new Error('EV-001'))).toEqual([]);
     });
 });

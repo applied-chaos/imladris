@@ -18,5 +18,17 @@ export function activityIcon(entry: App.Data.ActivityData): IconId {
     if (entry.author_kind === 'agent') {
         return 'agent';
     }
-    return entry.action === 'created' ? 'plus' : entry.action === 'deleted' ? 'trash' : 'pencil';
+    return actionIcon[entry.action];
 }
+
+export const actionVerb: Record<App.Records.AuditAction, string> = {
+    created: 'created',
+    updated: 'updated',
+    deleted: 'deleted',
+};
+
+const actionIcon: Record<App.Records.AuditAction, IconId> = {
+    created: 'plus',
+    updated: 'pencil',
+    deleted: 'trash',
+};

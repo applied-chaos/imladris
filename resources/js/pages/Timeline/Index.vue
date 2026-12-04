@@ -287,7 +287,6 @@ function note(e: App.Data.EventData): string | null {
     }
     return rangeNote(e);
 }
-const defaultTlp = computed(() => incident.value.default_tlp);
 </script>
 
 <template>
@@ -385,7 +384,7 @@ const defaultTlp = computed(() => incident.value.default_tlp);
                 <td v-else-if="col.key === 'review_state'"><StateBadge :table="states.reviewState" :state="e.review_state" /></td>
                 <td v-else></td>
             </template>
-            <td><MarkingGroup :tlp="e.tlp" :inherited-from="e.tlp === defaultTlp ? code : undefined" /></td>
+            <td><MarkingGroup :tlp="e.tlp" :inherited-from="e.tlp_inherited ? code : undefined" /></td>
         </tr>
         <template #foot>
             <span class="small muted">Showing {{ events.length }} of {{ plural(page.timeline.matched, 'matched Event') }}</span><span class="grow"></span><span class="small muted">Status Events sit outside Support and are never counted as uncited</span>
