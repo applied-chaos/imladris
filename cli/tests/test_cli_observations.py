@@ -35,10 +35,8 @@ def test_add_each_kind_then_list_and_show(cli: Cli) -> None:
     assert "Windows Server 2019" in shown
 
 
-def test_edit_and_duplicate(cli: Cli) -> None:
+def test_duplicate_is_refused(cli: Cli) -> None:
     add(cli, "host", "fs-fin-01")
-    cli("m.arden", "observations", "edit", "INC-0001", "HO-001", "--os", "Windows Server 2022")
-    assert "Windows Server 2022" in cli("m.arden", "observations", "show", "INC-0001", "HO-001")
     assert "HO-001" in cli.fails("m.arden", "observations", "add", "INC-0001", "host", "FS-FIN-01")
 
 

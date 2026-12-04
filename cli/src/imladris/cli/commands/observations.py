@@ -78,7 +78,12 @@ OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
 HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
 OnHost = Annotated[str | None, typer.Option("--host", help="Service or File: code of its Host")]
 Product = Annotated[str | None, typer.Option(help="Service: product")]
-Version = Annotated[str | None, typer.Option(help="Service: version")]
+ProductVersion = Annotated[
+    str | None, typer.Option("--product-version", help="Service: product version")
+]
+RecordVersion = Annotated[
+    int, typer.Option("--version", help="Version of the record you read (see `show`)")
+]
 Path = Annotated[str | None, typer.Option("--path", help="File: path")]
 Sha256 = Annotated[str | None, typer.Option(help="File: SHA-256")]
 Size = Annotated[int | None, typer.Option(help="File: size in bytes")]
@@ -146,6 +151,8 @@ def _window(r: dict[str, Any]) -> str:
 
 def _render_one(o: dict[str, Any]) -> str:
     lines = [("Observation", f"{o['code']}  {o['name']}"), ("Kind", o["kind"])]
+    if "version" in o:
+        lines.append(("Version", str(o["version"])))
     lines += [(k, str(v)) for k, v in o["attributes"].items() if v not in (None, "")]
     lines += [("Recorded", f"{utc(o['created_at'])} by {o['created_by']}")]
     lines += [("Review State", o["review_state"])]
@@ -161,8 +168,11 @@ def _render_one(o: dict[str, Any]) -> str:
     cites = o.get("citations") or []
     if cites:
         text += "\n\n" + table(
-            [(c["id"], c["evidence"], c["stance"], c["locator"] or "-") for c in cites],
-            ["CITATION", "EVIDENCE", "STANCE", "LOCATOR"],
+            [
+                (c["id"], c.get("version", "-"), c["evidence"], c["stance"], c["locator"] or "-")
+                for c in cites
+            ],
+            ["CITATION", "VERSION", "EVIDENCE", "STANCE", "LOCATOR"],
         )
     return text
 
@@ -206,7 +216,7 @@ def add(
     host_type: HostType = None,
     on_host: OnHost = None,
     product: Product = None,
-    version: Version = None,
+    product_version: ProductVersion = None,
     path: Path = None,
     sha256: Sha256 = None,
     size_bytes: Size = None,
@@ -223,6 +233,8 @@ def add(
     VALUE is the login of a User Account, the name of an Identity or Threat Actor, or the
     code of the Host or Service an Exposure affects."""
     st = state(ctx)
+    if kind is Kind.USER_ACCOUNT and not account_type:
+        fail("A User Account needs --account-type, for example windows-domain")
     body: dict[str, Any] = {"kind": _API_KIND[kind]}
     if kind is Kind.SERVICE:
         port, _, protocol = value.partition("/")
@@ -236,7 +248,7 @@ def add(
         host_type=host_type,
         host=on_host,
         product=product,
-        version=version,
+        product_version=product_version,
         path=path,
         sha256=sha256,
         size_bytes=size_bytes,
@@ -257,12 +269,13 @@ def edit(
     ctx: typer.Context,
     code: str,
     observation: str,
+    version: RecordVersion,
     name: Annotated[str | None, typer.Option(help="Host, Domain Name or File name")] = None,
     os: OS = None,
     host_type: HostType = None,
     on_host: OnHost = None,
     product: Product = None,
-    version: Version = None,
+    product_version: ProductVersion = None,
     path: Path = None,
     sha256: Sha256 = None,
     size_bytes: Size = None,
@@ -284,7 +297,7 @@ def edit(
         host_type=host_type,
         host=on_host,
         product=product,
-        version=version,
+        product_version=product_version,
         path=path,
         sha256=sha256,
         size_bytes=size_bytes,
@@ -300,7 +313,7 @@ def edit(
     )
     if not body:
         fail("Nothing to change")
-    updated = st.api.patch(f"{_base(code)}/{observation}", body)
+    updated = st.api.patch(f"{_base(code)}/{observation}", {**body, "version": version})
     emit(st, updated, lambda o: f"Updated {o['code']} {o['name']}")
 
 
@@ -328,11 +341,49 @@ def cite(
 
 
 @app.command()
-def uncite(ctx: typer.Context, code: str, observation: str, citation_id: str) -> None:
-    """Withdraw a Citation added in error; it stays in the audit log."""
+def uncite(
+    ctx: typer.Context,
+    code: str,
+    observation: str,
+    citation_id: str,
+    version: Annotated[int, typer.Option("--version", help="Citation version (see `show`)")],
+) -> None:
+    """Withdraw a Citation added in error; it stays in the history."""
     withdraw_citation(
-        state(ctx), f"{_base(code)}/{observation}/citations/{citation_id}", citation_id
+        state(ctx),
+        f"{_base(code)}/{observation}/citations/{citation_id}",
+        citation_id,
+        version=version,
     )
+
+
+def _render_history(h: dict[str, Any]) -> str:
+    lines = []
+    for e in h["entries"]:
+        lines.append(
+            f"#{e['id']}  {e['occurred_at']}  {e['author']}  {e['action']}  {e['subject']}"
+        )
+        lines += [
+            f"    {c['field']}: {c['before'] or '-'} -> {c['after'] or '-'}" for c in e["changes"]
+        ]
+    lines.append(f"{len(h['entries'])} of {h['total']} entries")
+    if h["next_cursor"] is not None:
+        lines.append(f"More: --cursor {h['next_cursor']}")
+    return "\n".join(lines)
+
+
+@app.command()
+def history(
+    ctx: typer.Context,
+    code: str,
+    observation: str,
+    limit: Annotated[int | None, typer.Option(help="Entries per page (1-200)")] = None,
+    cursor: Annotated[int | None, typer.Option(help="`next_cursor` of the last page")] = None,
+) -> None:
+    """Show every change to an Observation and what touched it, newest first."""
+    st = state(ctx)
+    params = {k: v for k, v in {"limit": limit, "cursor": cursor}.items() if v is not None}
+    emit(st, st.api.get(f"{_base(code)}/{observation}/history", params=params), _render_history)
 
 
 def _render_preview(p: dict[str, Any]) -> str:
@@ -343,7 +394,15 @@ def _render_preview(p: dict[str, Any]) -> str:
         ["FIELD", s["code"], a["code"], "STATE"],
     )
     moves = ", ".join(f"{m['count']} {m['label']}" for m in p["moves"])
-    return f"{head}\n\n{fields}\n\nMoves to {s['code']}: {moves}"
+    text = f"{head}\n\n{fields}\n\nMoves to {s['code']}: {moves}"
+    for m in p["moves"]:
+        for c in m.get("collisions", []):
+            text += (
+                f"\n{c['absorbed']} already exists on the survivor as {c['survivor']}; it merges"
+            )
+    for claim in p.get("proposed", []):
+        text += f"\nStill proposed: {claim['code']} by {claim['author']}"
+    return text
 
 
 def _keep(values: list[str] | None) -> dict[str, str]:

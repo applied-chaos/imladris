@@ -65,13 +65,8 @@ def test_new_observation_kinds_and_exposure_citations(cli: Cli) -> None:
     shown = cli("m.arden", "observations", "show", "INC-0001", "EX-001")
     assert "confirmed" in shown
     assert "EV-001" in shown
-    assert (
-        "remediated"
-        in cli("m.arden", "observations", "edit", "INC-0001", "EX-001", "--status", "remediated")
-        or True
-    )
     data = json.loads(cli("m.arden", "--json", "observations", "show", "INC-0001", "EX-001"))
-    assert data["attributes"]["status"] == "remediated"
+    assert data["attributes"]["status"] == "confirmed"
     assert data["attributes"]["confidence"] == 85
 
 

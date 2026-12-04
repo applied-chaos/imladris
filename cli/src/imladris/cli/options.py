@@ -70,6 +70,6 @@ def remove_record(st: State, path: str, code: str) -> None:
     emit(st, {"deleted": code}, lambda _: f"Removed {code}")
 
 
-def withdraw_citation(st: State, path: str, citation_id: str) -> None:
-    st.api.delete(path)
+def withdraw_citation(st: State, path: str, citation_id: str, version: int | None = None) -> None:
+    st.api.delete(path, **({"params": {"version": version}} if version is not None else {}))
     emit(st, {"withdrawn": citation_id}, lambda _: f"Withdrew Citation {citation_id}")
