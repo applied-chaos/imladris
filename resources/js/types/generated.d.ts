@@ -1202,6 +1202,12 @@ attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
 };
+export type TimelinePageData = {
+timeline: App.Data.TimelineData,
+filter: App.Data.TimelineFilterData,
+saved_filters: App.Data.SavedFilterData[],
+can_write: boolean,
+};
 export type TombstoneData = {
 code: string,
 title: string,

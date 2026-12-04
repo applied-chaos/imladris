@@ -66,7 +66,7 @@ export const sections: Section[] = [
         icon: 'timeline',
         group: 'main',
         path: 'timeline',
-        enabled: false,
+        enabled: true,
         count: 'events',
     },
     { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph', enabled: false },

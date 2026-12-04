@@ -1,0 +1,378 @@
+<script setup lang="ts">
+import { router, usePage } from '@inertiajs/vue3';
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import FilterPopover from '@/components/timeline/FilterPopover.vue';
+import {
+    clock,
+    type Filter,
+    filterQuery,
+    fromInputTime,
+    kindLabel,
+    kinds,
+    parseCodes,
+    queryString,
+    rangeLabel,
+    reviewStates,
+    skewText,
+    toInputTime,
+} from '@/components/timeline/query';
+import Author from '@/components/ui/Author.vue';
+import Badge from '@/components/ui/Badge.vue';
+import Btn from '@/components/ui/Btn.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import Dialog from '@/components/ui/Dialog.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import Field from '@/components/ui/Field.vue';
+import Icon from '@/components/ui/Icon.vue';
+import MarkingGroup from '@/components/ui/MarkingGroup.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
+import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
+import Stat from '@/components/ui/Stat.vue';
+import StatsStrip from '@/components/ui/StatsStrip.vue';
+import Time from '@/components/ui/Time.vue';
+import { toast } from '@/components/ui/toast';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { ApiError, api, isStale } from '@/lib/api';
+import { formatUtc, plural } from '@/lib/format';
+
+defineOptions({ layout: IncidentLayout });
+
+const props = defineProps<{ page: App.Data.TimelinePageData }>();
+
+const incident = computed(() => (usePage().props.incident as App.Data.IncidentContextData).incident);
+const code = computed(() => incident.value.code);
+const base = computed(() => `/incidents/${code.value}/timeline`);
+const apiBase = computed(() => `/api/incidents/${code.value}`);
+const filter = computed(() => props.page.filter);
+const columns = computed(() => props.page.timeline.columns);
+const columnKeys = computed(() => columns.value.map((c) => c.key));
+const events = computed(() => props.page.timeline.events);
+
+function go(next: Filter, nextColumns: readonly string[] = columnKeys.value): void {
+    router.get(base.value, filterQuery(next, nextColumns), { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
+}
+function patch(change: Partial<Filter>): void {
+    go({ ...filter.value, ...change });
+}
+
+const exportHref = computed(() => `${base.value}/export${queryString(filterQuery(filter.value, columnKeys.value))}`);
+
+// Search box: apply once typing pauses, or at once on Enter.
+const search = ref(filter.value.text);
+watch(() => filter.value.text, (text) => { search.value = text; });
+let timer: ReturnType<typeof setTimeout> | undefined;
+watch(search, (text) => {
+    clearTimeout(timer);
+    if (text !== filter.value.text) {
+        timer = setTimeout(() => patch({ text }), 350);
+    }
+});
+function searchNow(): void {
+    clearTimeout(timer);
+    if (search.value !== filter.value.text) {
+        patch({ text: search.value });
+    }
+}
+
+// Chip drafts, reset when a chip opens.
+const draft = reactive({ hosts: '', kind: '', attack: '', review: [] as string[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
+function openDraft(): void {
+    Object.assign(draft, {
+        hosts: filter.value.host.join(', '),
+        kind: filter.value.kind ?? '',
+        attack: filter.value.attack_pattern,
+        review: [...filter.value.review_state],
+        from: toInputTime(filter.value.time_from),
+        to: toInputTime(filter.value.time_to),
+        citations: filter.value.citations,
+    });
+}
+const citationLabels: Record<App.Timeline.CitationFilter, string> = { all: 'All', cites: 'Cited', without: 'Uncited' };
+const summaries = computed(() => ({
+    host: filter.value.host.length > 0 ? filter.value.host.join(', ') : null,
+    kind: filter.value.kind === null ? null : kindLabel(filter.value.kind),
+    attack: filter.value.attack_pattern === '' ? null : filter.value.attack_pattern,
+    review: filter.value.review_state.length > 0 ? filter.value.review_state.map((s) => s.charAt(0).toUpperCase() + s.slice(1)).join(', ') : null,
+    range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
+    citations: filter.value.citations === 'all' ? null : citationLabels[filter.value.citations],
+}));
+const anyFilter = computed(() => Object.values(summaries.value).some((s) => s !== null) || filter.value.text !== '');
+function toggleReview(state: string): void {
+    draft.review = draft.review.includes(state) ? draft.review.filter((s) => s !== state) : [...draft.review, state];
+}
+
+// Columns dialog
+const columnsOpen = ref(false);
+const pickedColumns = ref<string[]>([]);
+function openColumns(): void {
+    pickedColumns.value = [...columnKeys.value];
+    columnsOpen.value = true;
+}
+function toggleColumn(key: string): void {
+    pickedColumns.value = pickedColumns.value.includes(key) ? pickedColumns.value.filter((k) => k !== key) : [...pickedColumns.value, key];
+}
+function applyColumns(): void {
+    const ordered = props.page.timeline.available_columns.map((c) => c.key).filter((key) => key === 'time' || pickedColumns.value.includes(key));
+    columnsOpen.value = false;
+    go(filter.value, ordered);
+}
+
+// Saved filters
+const savedOpen = ref(false);
+const saveOpen = ref(false);
+const saveName = ref('');
+const saveError = ref<string | undefined>(undefined);
+function escapeSaved(event: KeyboardEvent): void {
+    if (savedOpen.value && event.key === 'Escape') {
+        savedOpen.value = false;
+    }
+}
+document.addEventListener('keydown', escapeSaved);
+onBeforeUnmount(() => document.removeEventListener('keydown', escapeSaved));
+function openSaved(): void {
+    savedOpen.value = !savedOpen.value;
+}
+function applySaved(saved: App.Data.SavedFilterData): void {
+    savedOpen.value = false;
+    go(saved.filters, saved.columns);
+}
+async function saveFilter(): Promise<void> {
+    saveError.value = undefined;
+    try {
+        await api.post(`${apiBase.value}/timeline/filters`, { name: saveName.value, filters: filter.value, columns: columnKeys.value });
+        toast(`Saved filter ${saveName.value}.`);
+        saveOpen.value = false;
+        saveName.value = '';
+        router.reload({ only: ['page'] });
+    } catch (error) {
+        saveError.value = error instanceof ApiError ? (error.firstError('name') ?? error.message) : 'The filter was not saved.';
+    }
+}
+async function replaceSaved(saved: App.Data.SavedFilterData): Promise<void> {
+    try {
+        await api.put(`${apiBase.value}/timeline/filters/${saved.id}`, { name: saved.name, version: saved.version, filters: filter.value, columns: columnKeys.value });
+        toast(`Updated ${saved.name}.`);
+    } catch (error) {
+        toast(isStale<App.Data.SavedFilterData>(error) ? `${saved.name} changed since you opened this page. Reloaded.` : 'The filter was not updated.', 'bad');
+    }
+    router.reload({ only: ['page'] });
+}
+async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
+    try {
+        await api.delete(`${apiBase.value}/timeline/filters/${saved.id}?version=${saved.version}`);
+        toast(`Deleted ${saved.name}.`);
+    } catch (error) {
+        toast(isStale<App.Data.SavedFilterData>(error) ? `${saved.name} changed since you opened this page. Reloaded.` : 'The filter was not deleted.', 'bad');
+    }
+    router.reload({ only: ['page'] });
+}
+
+// Add Event
+const addOpen = ref(false);
+const addErrors = ref<Record<string, string[]>>({});
+const add = reactive({ description: '', time: '', end: '', kind: 'other' as string, precision: 'second' as string, observations: '' });
+const precisions = ['second', 'minute', 'hour', 'day'] as const;
+async function addEvent(): Promise<void> {
+    addErrors.value = {};
+    const body: Record<string, unknown> = { description: add.description, time: fromInputTime(add.time) ?? '', kind: add.kind, precision: add.precision };
+    if (add.end !== '') {
+        body.end_time = fromInputTime(add.end);
+    }
+    const observations = parseCodes(add.observations);
+    if (observations.length > 0) {
+        body.observations = observations;
+    }
+    try {
+        const created = await api.post<App.Data.EventData>(`${apiBase.value}/events`, body);
+        toast(`${created.code} recorded.`);
+        addOpen.value = false;
+        Object.assign(add, { description: '', time: '', end: '', observations: '' });
+        router.reload({ only: ['page'] });
+    } catch (error) {
+        if (error instanceof ApiError && error.status === 422) {
+            addErrors.value = error.errors;
+        } else {
+            toast(error instanceof Error ? error.message : 'The Event was not recorded.', 'bad');
+        }
+    }
+}
+
+function isStatus(e: App.Data.EventData): boolean {
+    return e.kind === 'incident_status';
+}
+function timeSub(e: App.Data.EventData): string {
+    return `recorded ${clock(e.recorded_time)}, ${e.skew === null ? 'no skew' : `skew ${skewText(e.skew.label)}`}`;
+}
+function endText(e: App.Data.EventData): string {
+    if (e.end_time === null) {
+        return '';
+    }
+    const end = formatUtc(e.end_time);
+    return end.slice(0, 10) === formatUtc(e.time).slice(0, 10) ? end.slice(11) : end;
+}
+function rangeNote(e: App.Data.EventData): string | null {
+    if (e.end_time === null) {
+        return null;
+    }
+    const minutes = Math.round((new Date(e.end_time).getTime() - new Date(e.time).getTime()) / 60_000);
+    return `Range Event, ${minutes} min${e.skew === null ? '' : ', both ends shifted'}`;
+}
+function note(e: App.Data.EventData): string | null {
+    if (isStatus(e)) {
+        return 'Status Event, written by the Lead, cannot be edited or cited';
+    }
+    if (e.review_state === 'proposed' && e.author_kind === 'agent') {
+        return `Proposed by ${e.author}, not counted in Support`;
+    }
+    return rangeNote(e);
+}
+const defaultTlp = computed(() => incident.value.default_tlp);
+</script>
+
+<template>
+    <PageHeader title="Timeline">
+        <template #meta>
+            <span>Computed on every read from accepted and proposed Events</span><span class="sep"></span><span>Clock Skew applied, recorded times kept</span>
+        </template>
+        <template #actions>
+            <Btn icon="export" :href="exportHref">Export</Btn>
+            <Btn v-if="page.can_write" variant="primary" icon="plus" @click="addOpen = true">Add Event</Btn>
+        </template>
+    </PageHeader>
+
+    <StatsStrip label="Timeline key numbers">
+        <Stat label="Total" :value="page.timeline.total" :note="`Events in ${code}`" />
+        <Stat label="Matched" :value="page.timeline.matched" note="by the current filter" />
+        <Stat label="Uncited" :value="page.timeline.uncited" note="of the matched, no Evidence" icon="alert" />
+    </StatsStrip>
+
+    <form class="toolbar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
+        <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search description and code" aria-label="Search Events" /></label>
+        <FilterPopover label="Host" :summary="summaries.host" @open="openDraft" @apply="patch({ host: parseCodes(draft.hosts) })" @clear="patch({ host: [] })">
+            <Field label="Host codes" hint="For example HO-001, HO-002" v-slot="{ id }"><input :id="id" v-model="draft.hosts" class="input" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Kind" :summary="summaries.kind" @open="openDraft" @apply="patch({ kind: draft.kind === '' ? null : (draft.kind as App.Timeline.EventKind) })" @clear="patch({ kind: null })">
+            <Field label="Kind" v-slot="{ id }">
+                <select :id="id" v-model="draft.kind" class="select"><option value="">Any kind</option><option v-for="k in kinds" :key="k.value" :value="k.value">{{ k.label }}</option></select>
+            </Field>
+        </FilterPopover>
+        <FilterPopover label="ATT&CK id" :summary="summaries.attack" @open="openDraft" @apply="patch({ attack_pattern: draft.attack.trim() })" @clear="patch({ attack_pattern: '' })">
+            <Field label="ATT&CK id contains" hint="For example T1021" v-slot="{ id }"><input :id="id" v-model="draft.attack" class="input" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Review State" :summary="summaries.review" @open="openDraft" @apply="patch({ review_state: draft.review as Filter['review_state'] })" @clear="patch({ review_state: [] })">
+            <fieldset class="stack stack--sm" style="border: 0; padding: 0; margin: 0">
+                <legend class="label">Review State</legend>
+                <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ state.charAt(0).toUpperCase() + state.slice(1) }}</label>
+            </fieldset>
+        </FilterPopover>
+        <FilterPopover label="Citations" :summary="summaries.citations" @open="openDraft" @apply="patch({ citations: draft.citations })" @clear="patch({ citations: 'all' })">
+            <Field label="Citations" v-slot="{ id }">
+                <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited</option><option value="without">Uncited</option></select>
+            </Field>
+        </FilterPopover>
+        <FilterPopover label="Time range" :summary="summaries.range" @open="openDraft" @apply="patch({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="patch({ time_from: null, time_to: null })">
+            <Field label="From (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.from" class="input" type="datetime-local" /></Field>
+            <Field label="To (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.to" class="input" type="datetime-local" /></Field>
+        </FilterPopover>
+        <span class="grow"></span>
+        <div class="saved">
+            <button class="btn" type="button" aria-haspopup="menu" :aria-expanded="savedOpen" @click="openSaved"><Icon name="filter" />Saved filters <Icon name="chevron-down" size="sm" /></button>
+            <div v-if="savedOpen" class="menu saved-menu" role="menu" aria-label="Saved filters">
+                <p v-if="page.saved_filters.length === 0" class="small muted saved-empty">No saved filters yet.</p>
+                <div v-for="saved in page.saved_filters" :key="saved.id" class="saved-row">
+                    <button type="button" role="menuitem" class="grow" @click="applySaved(saved)"><span class="grow">{{ saved.name }}<span class="sub small muted">{{ saved.saved_by }}, {{ saved.columns.length }} columns</span></span></button>
+                    <template v-if="page.can_write">
+                        <Btn variant="ghost" size="sm" icon="refresh" icon-only :aria-label="`Replace ${saved.name} with the current filter and columns`" @click="replaceSaved(saved)" />
+                        <Btn variant="ghost" size="sm" icon="trash" icon-only :aria-label="`Delete ${saved.name}`" @click="removeSaved(saved)" />
+                    </template>
+                </div>
+                <template v-if="page.can_write"><hr /><button type="button" role="menuitem" @click="saveOpen = true; savedOpen = false"><Icon name="plus" />Save current filter</button></template>
+            </div>
+        </div>
+        <Btn icon="columns" @click="openColumns">Columns <span class="count">{{ columns.length + 1 }}</span></Btn>
+    </form>
+
+    <DataTable v-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
+        <template #head>
+            <tr>
+                <template v-for="col in columns" :key="col.key">
+                    <th v-if="col.key === 'time'" scope="col">Time (UTC, skew applied)</th>
+                    <th v-else scope="col" :class="{ num: col.key === 'citations' }">{{ col.label }}</th>
+                </template>
+                <th scope="col">Markings</th>
+            </tr>
+        </template>
+        <tr v-for="e in events" :key="e.code" :class="{ 'is-status': isStatus(e) }">
+            <template v-for="col in columns" :key="col.key">
+                <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
+                <td v-else-if="col.key === 'precision'">{{ e.precision }}</td>
+                <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
+                <td v-else-if="col.key === 'description'" class="wrap">{{ e.description }}<span v-if="note(e)" class="sub">{{ note(e) }}</span></td>
+                <td v-else-if="col.key === 'host'" class="nowrap"><template v-if="e.hosts.length > 0"><span v-for="h in e.hosts" :key="h.code" class="code" :title="h.code">{{ h.name }} </span></template><span v-else class="muted">none</span></td>
+                <td v-else-if="col.key === 'user_account'" class="nowrap"><template v-if="e.user_accounts.length > 0"><span v-for="u in e.user_accounts" :key="u.code" class="code" :title="u.code">{{ u.name }} </span></template><span v-else class="muted">none</span></td>
+                <td v-else-if="col.key === 'threat_actor'" class="nowrap"><template v-if="e.threat_actors.length > 0"><span v-for="t in e.threat_actors" :key="t" class="code">{{ t }} </span></template><span v-else class="muted">none</span></td>
+                <td v-else-if="col.key === 'attack_pattern'" class="nowrap"><template v-if="e.attack_patterns.length > 0"><span v-for="a in e.attack_patterns" :key="a" class="code">{{ a }} </span></template><span v-else class="muted">none</span></td>
+                <td v-else-if="col.key === 'author'"><Author :username="e.author" /></td>
+                <td v-else-if="col.key === 'recorded_at'" class="nowrap"><Time :at="e.recorded_at" /></td>
+                <td v-else-if="col.key === 'citations'" class="num">
+                    <span v-if="isStatus(e)" class="muted small">Outside Support</span>
+                    <Badge v-else-if="e.uncited" tone="warn" icon="alert">Uncited</Badge>
+                    <span v-else class="small">{{ e.citation_count }}</span>
+                </td>
+                <td v-else-if="col.key === 'review_state'"><ReviewStateBadge :state="e.review_state" /></td>
+                <td v-else></td>
+            </template>
+            <td><MarkingGroup :tlp="e.tlp" :inherited-from="e.tlp === defaultTlp ? code : undefined" /></td>
+        </tr>
+        <template #foot>
+            <span class="small muted">Showing {{ events.length }} of {{ plural(page.timeline.matched, 'matched Event') }}</span><span class="grow"></span><span class="small muted">Status Events sit outside Support and are never counted as uncited</span>
+        </template>
+    </DataTable>
+    <EmptyState v-else :title="anyFilter ? 'No Events match this filter' : 'No Events yet'" icon="timeline">
+        {{ anyFilter ? 'Remove a filter to see more of the Timeline.' : 'Events appear here as they are recorded or imported.' }}
+    </EmptyState>
+
+    <Dialog :open="columnsOpen" title="Columns" @close="columnsOpen = false">
+        <form @submit.prevent="applyColumns">
+            <div class="dialog-body stack stack--sm">
+                <p class="small muted">Time is always shown first. Markings are always shown last.</p>
+                <label v-for="c in page.timeline.available_columns" :key="c.key" class="row"><input type="checkbox" :checked="c.key === 'time' || pickedColumns.includes(c.key)" :disabled="c.key === 'time'" @change="toggleColumn(c.key)" />{{ c.label }}</label>
+            </div>
+            <div class="dialog-foot"><Btn @click="columnsOpen = false">Cancel</Btn><Btn variant="primary" type="submit">Apply</Btn></div>
+        </form>
+    </Dialog>
+
+    <Dialog :open="saveOpen" title="Save filter" @close="saveOpen = false">
+        <form @submit.prevent="saveFilter">
+            <div class="dialog-body stack">
+                <Field label="Name" hint="Shared with every member of the Incident; names are unique ignoring case." :error="saveError" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="saveName" class="input" :class="{ 'is-invalid': invalid }" :aria-describedby="describedBy" :aria-invalid="invalid" required maxlength="100" /></Field>
+                <p class="small muted">Saves the current filter and the {{ columns.length }} shown columns.</p>
+            </div>
+            <div class="dialog-foot"><Btn @click="saveOpen = false">Cancel</Btn><Btn variant="primary" type="submit">Save filter</Btn></div>
+        </form>
+    </Dialog>
+
+    <Dialog :open="addOpen" title="Add Event" @close="addOpen = false">
+        <form @submit.prevent="addEvent">
+            <div class="dialog-body stack">
+                <Field label="Description" :error="addErrors.description?.[0]" v-slot="{ id, describedBy, invalid }"><textarea :id="id" v-model="add.description" class="textarea" :aria-describedby="describedBy" :aria-invalid="invalid" required maxlength="2000"></textarea></Field>
+                <div class="grid-3" style="grid-template-columns: 1fr 1fr">
+                    <Field label="Time (UTC)" hint="As the source clock recorded it" :error="addErrors.time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.time" class="input" type="datetime-local" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" required /></Field>
+                    <Field label="End time (UTC)" optional :error="addErrors.end_time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.end" class="input" type="datetime-local" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                    <Field label="Kind" v-slot="{ id }"><select :id="id" v-model="add.kind" class="select"><option v-for="k in kinds.filter((x) => x.value !== 'incident_status')" :key="k.value" :value="k.value">{{ k.label }}</option></select></Field>
+                    <Field label="Precision" v-slot="{ id }"><select :id="id" v-model="add.precision" class="select"><option v-for="p in precisions" :key="p" :value="p">{{ p }}</option></select></Field>
+                </div>
+                <Field label="Linked Observations" optional hint="Codes such as HO-001, UA-002" :error="addErrors['observations.0']?.[0] ?? addErrors.observations?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.observations" class="input" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+            </div>
+            <div class="dialog-foot"><Btn @click="addOpen = false">Cancel</Btn><Btn variant="primary" type="submit">Add Event</Btn></div>
+        </form>
+    </Dialog>
+</template>
+
+<style scoped>
+.saved { position: relative; }
+.saved-menu { right: 0; top: calc(100% + 4px); width: 300px; }
+.saved-row { display: flex; align-items: center; gap: 4px; }
+.saved-row .sub { display: block; }
+.saved-empty { padding: 8px 10px; }
+</style>
