@@ -12,7 +12,7 @@ ADR 0004 chose Python (FastAPI) for the server. Planning TLP/PAP, live updates, 
 - Images are `ghcr.io/mintopia/php:8.5-frankenphp` for web and `8.5-cli` for Horizon, the scheduler, Reverb and migrations, from one Dockerfile.
 - Target is any PostgreSQL and Valkey; AWS (RDS, ElastiCache) is the reference deployment.
 - The CLI stays Python, as a client package under `cli/` talking to the JSON API.
-- The rebuild is a straight rebuild, not a strangler: the Python server sits in `legacy/` as a reference until the rebuild reaches parity, then is deleted; the last Python commit is tagged `python-final`. New features are built on Laravel only.
+- The rebuild is a straight rebuild, not a strangler: the Python server sits in `legacy/` as a reference until the rebuild reaches parity, then is deleted (done in #54); the last Python commit is tagged `python-final`. New features are built on Laravel only.
 - Quality gate: Pint, Larastan at `max`, Pest feature tests against a real PostgreSQL.
 
 ## Consequences

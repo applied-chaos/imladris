@@ -43,6 +43,32 @@ enum ReviewKind: string
         };
     }
 
+    /** The plain name people see. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::Finding => 'Finding',
+            self::Relationship => 'Relationship',
+            self::Verdict => 'Verdict',
+            self::ReferenceLink => 'Reference Link',
+            self::Observation => 'Observation',
+            self::Event => 'Event',
+            self::ClockSkew => 'Clock Skew',
+        };
+    }
+
+    /** What the record says, for lists; null when the record has no text of its own. */
+    public function describe(Record $record): ?string
+    {
+        return match (true) {
+            $record instanceof Finding => $record->statement,
+            $record instanceof Observation => $record->name,
+            $record instanceof Event => $record->description,
+            $record instanceof ClockSkew => $record->label(),
+            default => null,
+        };
+    }
+
     public function nodeKind(): NodeKind
     {
         return match ($this) {

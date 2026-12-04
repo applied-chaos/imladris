@@ -53,6 +53,8 @@ final class EvidenceData extends Data
         public array $named_members,
         public Tlp $tlp,
         public Pap $pap,
+        public bool $tlp_inherited,
+        public bool $pap_inherited,
     ) {}
 
     /** @param list<string> $namedMembers */
@@ -85,6 +87,8 @@ final class EvidenceData extends Data
             $namedMembers,
             $marking->tlp,
             $marking->pap,
+            $marking->tlpInherited,
+            $marking->papInherited,
         );
     }
 }

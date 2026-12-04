@@ -15,6 +15,16 @@ export type AcceptSkippedData = {
 code: string,
 reason: string,
 };
+export type ActivityData = {
+sequence: number,
+occurred_at: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+entity_type: string,
+action: App.Records.AuditAction,
+code: string | null,
+review_state: App.Records.ReviewState | null,
+};
 export type AgentTokenData = {
 id: string,
 agent: string,
@@ -40,6 +50,13 @@ status: App.Agents.AgentTokenStatus,
 version: number,
 token: string,
 };
+export type AttentionItemData = {
+kind: App.Data.AttentionKind,
+code: string,
+title: string,
+detail: string,
+};
+export type AttentionKind = 'finding_unsupported' | 'finding_refuted' | 'evidence_pending' | 'token_expiring';
 export type AuditEntryData = {
 sequence: number,
 occurred_at: string,
@@ -67,6 +84,7 @@ export type CitationData = {
 id: string,
 evidence: string,
 evidence_title: string,
+sha256: string,
 stance: App.Citations.Stance,
 locator: string,
 excerpt: string,
@@ -89,6 +107,11 @@ years: App.Retention.RetentionYears,
 expires_at: string,
 purge: App.Retention.PurgeState,
 version: number | null,
+evidence_bytes: number,
+};
+export type ConflictData = {
+message: string,
+codes: string[],
 };
 export type CountData = {
 label: string,
@@ -128,6 +151,8 @@ review_state: App.Records.ReviewState,
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 };
 export type EventDetailData = {
 code: string,
@@ -156,6 +181,22 @@ version: number,
 citations: App.Data.CitationData[],
 cited_by: string[],
 };
+export type EvidenceChoiceData = {
+code: string,
+title: string,
+sha256: string,
+};
+export type EvidenceCitationData = {
+code: string,
+kind: App.Review.ReviewKind,
+stance: App.Citations.Stance,
+review_state: App.Records.ReviewState,
+locator: string,
+summary: string,
+};
+export type EvidenceCitedByData = {
+citations: App.Data.EvidenceCitationData[],
+};
 export type EvidenceData = {
 code: string,
 title: string,
@@ -181,6 +222,40 @@ restricted: boolean,
 named_members: string[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type EvidenceDetailPageData = {
+evidence: App.Data.EvidenceData | App.Data.RestrictedEvidenceData,
+custody: App.Data.CustodyEntryData[],
+members: App.Data.EvidenceMemberData[],
+can_write: boolean,
+can_manage: boolean,
+threshold_bytes: number,
+cited_by: App.Data.EvidenceCitedByData,
+};
+export type EvidenceListPageData = {
+items: (App.Data.EvidenceData | App.Data.RestrictedEvidenceData)[],
+can_add: boolean,
+};
+export type EvidenceMemberData = {
+username: string,
+role: App.Incidents.Role,
+};
+export type EvidenceNewPageData = {
+members: App.Data.EvidenceMemberData[],
+threshold_bytes: number,
+may_loosen: boolean,
+};
+export type ExportsPageData = {
+default_ceiling: App.Records.Tlp,
+stix: App.Data.StixExportData[],
+bundles: App.Data.BundleExportData[],
+timeline: App.Data.TimelineExportData[],
+reports: App.Data.ReportExportData[],
+can_bundle: boolean,
+can_name_individuals: boolean,
+closed: boolean,
 };
 export type FindingCitationData = {
 id: string,
@@ -223,6 +298,8 @@ updated_at: string,
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 };
 export type FindingDetailData = {
 code: string,
@@ -238,14 +315,29 @@ author_kind: App.Models.PrincipalKind,
 review_state: App.Records.ReviewState,
 updated_at: string,
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+created_at: string,
 narrative: string,
 citations: App.Data.FindingCitationData[],
 cited_by: App.Data.CitedByData[],
 support: App.Data.SupportData,
 };
+export type FindingHistoryEntryData = {
+sequence: number,
+occurred_at: string,
+author: string,
+summary: string,
+};
 export type FindingListData = {
 items: App.Data.FindingData[],
 counts: App.Data.FindingCountsData,
+};
+export type FindingPageData = {
+finding: App.Data.FindingDetailData,
+history: App.Data.FindingHistoryEntryData[],
 };
 export type GraphData = {
 root: string,
@@ -398,6 +490,18 @@ message: string,
 count: number,
 type: App.Imports.RecordType,
 };
+export type ImportsPageData = {
+imports: App.Data.ImportData[],
+selected: App.Data.ImportData | null,
+can_push: boolean,
+can_accept: boolean,
+can_rollback: boolean,
+can_restore: boolean,
+};
+export type IncidentContextData = {
+incident: App.Data.IncidentData,
+counts: App.Data.SectionCountsData,
+};
 export type IncidentCounts = {
 members: number,
 };
@@ -415,17 +519,43 @@ last_activity_at: string,
 counts: App.Data.IncidentCounts,
 retention: App.Data.RetentionData | null,
 };
+export type IncidentRowData = {
+incident: App.Data.IncidentData,
+lead: string | null,
+to_review: number,
+};
 export type ManifestEntryData = {
 code: string,
 sha256: string,
 size_bytes: number,
 status: string,
 };
+export type MarkingRowData = {
+code: string,
+type: App.Records.MarkedType,
+type_label: string,
+label: string | null,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+version: number,
+};
 export type MarkingsData = {
 code: string,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 version: number,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type MarkingsPageData = {
+default_tlp: App.Records.Tlp,
+default_pap: App.Records.Pap,
+rows: App.Data.MarkingRowData[],
+inheriting: number,
+can_edit: boolean,
+can_loosen: boolean,
 };
 export type MemberData = {
 username: string,
@@ -436,6 +566,17 @@ added_at: string,
 version: number,
 tlp: App.Records.Tlp | null,
 pap: App.Records.Pap | null,
+};
+export type MemberRowData = {
+member: App.Data.MemberData,
+restricted: string[],
+};
+export type MembersPageData = {
+members: App.Data.MemberRowData[],
+tokens: App.Data.AgentTokenData[],
+can_manage: boolean,
+can_tokens: boolean,
+can_mint_tokens: boolean,
 };
 export type MergeCollisionData = {
 absorbed: string,
@@ -484,6 +625,11 @@ upload_id: string,
 part_bytes: number,
 parts: App.Evidence.UploadPart[],
 };
+export type ObservationChoiceData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
 export type ObservationData = {
 code: string,
 kind: App.Observations.Kind,
@@ -499,6 +645,8 @@ merged_into: string | null,
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 };
 export type ObservationDetailData = {
 code: string,
@@ -516,16 +664,83 @@ version: number,
 outgoing: App.Data.RelationshipData[],
 incoming: App.Data.RelationshipData[],
 citations: App.Data.CitationData[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type ObservationFormData = {
+observations: App.Data.ObservationChoiceData[],
+evidence: App.Data.EvidenceChoiceData[],
+relationship_types: App.Observations.RelationshipType[],
+agent: boolean,
 };
 export type ObservationHistoryData = {
 total: number,
 entries: App.Data.HistoryEntryData[],
 next_cursor: number | null,
 };
+export type ObservationListPageData = {
+rows: App.Data.ObservationRowData[],
+total: number,
+offset: number,
+limit: number,
+q: string,
+kind: App.Observations.Kind | null,
+review_state: App.Records.ReviewState | null,
+verdict: App.Observations.VerdictValue | null,
+kind_counts: Record<string, number>,
+live: number,
+proposed: number,
+first_proposed: string | null,
+merged: number,
+show_merged: boolean,
+can_write: boolean,
+};
+export type ObservationPageData = {
+observation: App.Data.ObservationDetailData,
+children: App.Data.ObservationRowData[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+can_write: boolean,
+can_merge: boolean,
+};
 export type ObservationRefData = {
 code: string,
 kind: App.Observations.Kind,
 name: string,
+};
+export type ObservationRowData = {
+observation: App.Data.ObservationData,
+verdict: App.Observations.VerdictValue | null,
+events: number,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type OverviewData = {
+lead: string | null,
+stats: App.Data.OverviewStatsData,
+attention: App.Data.AttentionItemData[],
+activity: App.Data.ActivityData[],
+members: App.Data.MemberData[],
+agents: App.Data.AgentTokenData[],
+};
+export type OverviewStatsData = {
+observations: number,
+hosts: number,
+ip_addresses: number,
+evidence: number,
+evidence_pending: number,
+evidence_restricted: number,
+findings: number,
+findings_supported: number,
+findings_unsupported: number,
+findings_refuted: number,
+events: number,
+clock_skews: number,
+review: number,
 };
 export type PreviewData = {
 filename: string | null,
@@ -533,12 +748,19 @@ start: number,
 lines: string[],
 total_lines: number,
 };
+export type PrincipalChoiceData = {
+username: string,
+display_name: string,
+};
 export type PrincipalData = {
 id: string,
 kind: App.Models.PrincipalKind,
 username: string,
 display_name: string,
 is_admin: boolean,
+};
+export type PrincipalDirectoryData = {
+principals: App.Data.PrincipalChoiceData[],
 };
 export type ProposalData = {
 id: string,
@@ -638,6 +860,8 @@ citations: App.Data.CitationData[],
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 };
 export type ReferenceListData = {
 can_edit: boolean,
@@ -681,6 +905,8 @@ citations: App.Data.CitationData[],
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 };
 export type RelationshipRefData = {
 code: string,
@@ -731,6 +957,9 @@ exported_by: string,
 requested_at: string,
 finished_at: string | null,
 version: number,
+ceiling: App.Records.Tlp,
+omitted_above_ceiling: number,
+citations_withheld: number,
 };
 export type ReportFootnoteData = {
 n: number,
@@ -771,6 +1000,16 @@ generated_at: string,
 approved_by: string | null,
 approved_at: string | null,
 version: number,
+};
+export type ReportsPageData = {
+reports: App.Data.ReportSummaryData[],
+report: App.Data.ReportData | null,
+exports: App.Data.ReportExportData[],
+can_generate: boolean,
+can_approve: boolean,
+can_export: boolean,
+default_ceiling: App.Records.Tlp,
+ceilings: App.Records.Tlp[],
 };
 export type RestrictedEvidenceData = {
 view: 'restricted',
@@ -859,6 +1098,9 @@ counts: App.Data.ReviewCountsData,
 agents: App.Data.ReviewAgentCountData[],
 imports: App.Data.ReviewImportCountData[],
 };
+export type ReviewTotalData = {
+count: number,
+};
 export type RollbackPreviewData = {
 code: string,
 counts: Record<string, number>,
@@ -883,6 +1125,13 @@ path: string,
 export type SearchResultsData = {
 hits: App.Data.SearchHitData[],
 };
+export type SectionCountsData = {
+observations: number,
+evidence: number,
+findings: number,
+events: number,
+review: number,
+};
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
@@ -901,6 +1150,8 @@ recorded_at: string,
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 };
 export type StaleAgentToken = {
 message: string,
@@ -978,6 +1229,20 @@ export type StaleVerdict = {
 message: string,
 current: App.Data.VerdictData,
 };
+export type StatusChangeData = {
+code: string,
+from: App.Incidents.IncidentStatus | null,
+to: App.Incidents.IncidentStatus | null,
+reason: string,
+at: string,
+by: string,
+};
+export type StatusPageData = {
+history: App.Data.StatusChangeData[],
+can_change: boolean,
+default_years: number,
+allowed_years: number[],
+};
 export type StixExportData = {
 id: string,
 status: App.Timeline.ExportStatus,
@@ -1043,6 +1308,11 @@ version: number,
 ceiling: App.Records.Tlp,
 omitted_above_ceiling: number | null,
 };
+export type TimelineExportPageData = {
+default_ceiling: App.Records.Tlp,
+exports: App.Data.TimelineExportData[],
+filters: Record<string, any>,
+};
 export type TimelineFilterData = {
 review_state: ("proposed" | "accepted" | "rejected")[],
 host: string[],
@@ -1056,6 +1326,12 @@ threat_actor: string,
 attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
+};
+export type TimelinePageData = {
+timeline: App.Data.TimelineData,
+filter: App.Data.TimelineFilterData,
+saved_filters: App.Data.SavedFilterData[],
+can_write: boolean,
 };
 export type TombstoneData = {
 code: string,
@@ -1090,6 +1366,13 @@ citations: App.Data.CitationData[],
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type VerdictTargetData = {
+code: string,
+name: string,
+kind: App.Observations.Kind,
 };
 export type VerificationData = {
 status: App.Evidence.VerificationStatus,
@@ -1147,7 +1430,9 @@ export type Resolution = 'survivor' | 'absorbed' | 'both';
 }
 }
 namespace Records {
+export type AuditAction = 'created' | 'updated' | 'deleted';
 export type Confidence = 'none' | 'low' | 'med' | 'high';
+export type MarkedType = 'evidence' | 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
 export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
 export type ReviewState = 'proposed' | 'accepted' | 'rejected';
 export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';

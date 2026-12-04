@@ -1,6 +1,6 @@
 # Container image
 
-`ghcr.io/applied-chaos/imladris` (web target) and `ghcr.io/applied-chaos/imladris-cli` (cli target), both linux/amd64 and linux/arm64, built from one `Dockerfile` on `ghcr.io/mintopia/php:8.5`. Both run as the non-root user `imladris` (UID 10001). Tags: `X.Y.Z[-rc.N]`, `X.Y` (non-pre-release), `develop`, `main`, `sha-<short>`; `latest` only for non-pre-release versions.
+`ghcr.io/applied-chaos/imladris` (web target) and `ghcr.io/applied-chaos/imladris-cli` (cli target), both linux/amd64 and linux/arm64, built from one `Dockerfile` on `ghcr.io/mintopia/php:8.5`. Both run as the non-root user `imladris` (UID 10001). Tags: `X.Y.Z[-rc.N]`, `X.Y` (non-pre-release), `develop`, `main`, `sha-<short>`; `latest` only for non-pre-release versions. Versions are published by `.github/workflows/release.yml`: a `vX.Y.Z` tag on `main`, a `vX.Y.Z-rc.N` tag on `develop` or `main`, or a manual run on `develop` for a release candidate (`gh workflow run release.yml --ref develop -f version=X.Y.Z-rc.N`).
 
 | Target | Runs | Default command |
 | --- | --- | --- |

@@ -47,7 +47,7 @@ final class Markings
         foreach ($list as $i => $record) {
             $incident = $incidents->get($incidentIds[$i]);
             assert($incident instanceof Incident);
-            $out[$record->id] = new Marking(self::tlp($record, $incident), self::pap($record, $incident));
+            $out[$record->id] = new Marking(self::tlp($record, $incident), self::pap($record, $incident), $record->tlp === null, $record->pap === null);
         }
 
         return $out;

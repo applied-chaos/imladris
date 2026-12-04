@@ -21,9 +21,9 @@ PHP := docker run --rm --network host --user $(shell id -u):$(shell id -g) \
 
 CONTRACTS := openapi.json resources/js/types/generated.d.ts
 
-.PHONY: s3-check check php-check js-check cli-check check-generated gen fmt install database
+.PHONY: s3-check check php-check js-check cli-check release-check check-generated gen fmt install database
 
-check: php-check check-generated js-check cli-check
+check: php-check check-generated js-check cli-check release-check
 
 install: vendor/autoload.php node_modules/.package-lock.json
 
@@ -70,6 +70,9 @@ js-check: node_modules/.package-lock.json check-generated
 	npx vue-tsc --noEmit
 	npx vitest run
 	npx vite build
+
+release-check:
+	python3 -m unittest discover -s .github/scripts
 
 cli-check:
 	cd cli && uv sync --locked --quiet

@@ -1213,6 +1213,45 @@
                 }
             }
         },
+        "/incidents/{code}/evidence/{evidence}/cited-by": {
+            "get": {
+                "operationId": "evidence.cited-by",
+                "summary": "The live claims that cite this item (code, kind, stance, Review State). Same access as reading the content: Restricted Evidence answers 403 to members who are not named",
+                "tags": [
+                    "Evidence"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "evidence",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Claims citing the item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EvidenceCitedByData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/incidents/{code}/evidence/{evidence}/custody": {
             "get": {
                 "operationId": "evidence.custody",
@@ -3821,6 +3860,71 @@
                 }
             }
         },
+        "/principals": {
+            "get": {
+                "operationId": "principals",
+                "summary": "Search people by username or display name for the Add member picker. Only an Admin or a Lead of some Incident may list, and only people appear, never Agents",
+                "tags": [
+                    "PrincipalDirectory"
+                ],
+                "parameters": [
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 50
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "People matching the search, ordered by username",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PrincipalDirectoryData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/reference-data": {
             "get": {
                 "operationId": "reference.index",
@@ -5939,6 +6043,27 @@
                 }
             }
         },
+        "/review-count": {
+            "get": {
+                "operationId": "review-count",
+                "summary": "Proposed claims waiting across every open Incident where the caller is an Analyst or Lead and a person (zero for Agents). One grouped query per record kind, not one per Incident",
+                "tags": [
+                    "ReviewTotal"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The cross-Incident review count",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewTotalData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/token": {
             "delete": {
                 "operationId": "token.revoke",
@@ -7805,6 +7930,9 @@
                     "evidence_title": {
                         "type": "string"
                     },
+                    "sha256": {
+                        "type": "string"
+                    },
                     "stance": {
                         "$ref": "#/components/schemas/Stance"
                     },
@@ -7831,6 +7959,7 @@
                     "id",
                     "evidence",
                     "evidence_title",
+                    "sha256",
                     "stance",
                     "locator",
                     "excerpt",
@@ -8048,6 +8177,9 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "evidence_bytes": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -8297,6 +8429,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -8324,7 +8462,9 @@
                     "review_state",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "EventData"
             },
@@ -8482,6 +8622,51 @@
                 ],
                 "title": "EventKind"
             },
+            "EvidenceCitationData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ReviewKind"
+                    },
+                    "stance": {
+                        "$ref": "#/components/schemas/Stance"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "locator": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "stance",
+                    "review_state"
+                ],
+                "title": "EvidenceCitationData"
+            },
+            "EvidenceCitedByData": {
+                "type": "object",
+                "properties": {
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EvidenceCitationData"
+                        }
+                    }
+                },
+                "required": [
+                    "citations"
+                ],
+                "title": "EvidenceCitedByData"
+            },
             "EvidenceData": {
                 "type": "object",
                 "properties": {
@@ -8574,6 +8759,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -8600,7 +8791,9 @@
                     "restricted",
                     "named_members",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "EvidenceData"
             },
@@ -8967,6 +9160,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -8984,7 +9183,9 @@
                     "updated_at",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "FindingData"
             },
@@ -9046,6 +9247,21 @@
                     "version": {
                         "type": "integer"
                     },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
                     "narrative": {
                         "type": "string"
                     },
@@ -9079,6 +9295,11 @@
                     "review_state",
                     "updated_at",
                     "version",
+                    "tlp",
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited",
+                    "created_at",
                     "narrative",
                     "citations",
                     "cited_by",
@@ -10019,13 +10240,21 @@
                     },
                     "version": {
                         "type": "integer"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "code",
                     "tlp",
                     "pap",
-                    "version"
+                    "version",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "MarkingsData"
             },
@@ -10437,6 +10666,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -10453,7 +10688,9 @@
                     "merged_into",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "ObservationData"
             },
@@ -10516,6 +10753,18 @@
                         "items": {
                             "$ref": "#/components/schemas/CitationData"
                         }
+                    },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -10533,7 +10782,11 @@
                     "version",
                     "outgoing",
                     "incoming",
-                    "citations"
+                    "citations",
+                    "tlp",
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "ObservationDetailData"
             },
@@ -10644,6 +10897,22 @@
                 ],
                 "title": "PreviewData"
             },
+            "PrincipalChoiceData": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "username",
+                    "display_name"
+                ],
+                "title": "PrincipalChoiceData"
+            },
             "PrincipalData": {
                 "type": "object",
                 "properties": {
@@ -10671,6 +10940,21 @@
                     "is_admin"
                 ],
                 "title": "PrincipalData"
+            },
+            "PrincipalDirectoryData": {
+                "type": "object",
+                "properties": {
+                    "principals": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PrincipalChoiceData"
+                        }
+                    }
+                },
+                "required": [
+                    "principals"
+                ],
+                "title": "PrincipalDirectoryData"
             },
             "PrincipalKind": {
                 "type": "string",
@@ -11595,6 +11879,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -11613,7 +11903,9 @@
                     "citations",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "ReferenceLinkData"
             },
@@ -11837,6 +12129,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -11856,7 +12154,9 @@
                     "citations",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "RelationshipData"
             },
@@ -12072,6 +12372,15 @@
                     },
                     "version": {
                         "type": "integer"
+                    },
+                    "ceiling": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "omitted_above_ceiling": {
+                        "type": "integer"
+                    },
+                    "citations_withheld": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -12085,7 +12394,10 @@
                     "exported_by",
                     "requested_at",
                     "finished_at",
-                    "version"
+                    "version",
+                    "ceiling",
+                    "omitted_above_ceiling",
+                    "citations_withheld"
                 ],
                 "title": "ReportExportData"
             },
@@ -12788,6 +13100,18 @@
                 ],
                 "title": "ReviewState"
             },
+            "ReviewTotalData": {
+                "type": "object",
+                "properties": {
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "count"
+                ],
+                "title": "ReviewTotalData"
+            },
             "Role": {
                 "type": "string",
                 "description": "A member's role in one Incident. Admin is a system role (`Principal::is_admin`) that grants no Incident access.\n",
@@ -13083,6 +13407,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -13097,7 +13427,9 @@
                     "recorded_at",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "SkewData"
             },
@@ -15490,6 +15822,12 @@
                     },
                     "pap": {
                         "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -15506,7 +15844,9 @@
                     "citations",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
                 ],
                 "title": "VerdictData"
             },

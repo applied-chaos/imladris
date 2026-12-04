@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\ReferenceData;
 
+use App\Http\CodedConflict;
 use App\Models\Principal;
 use App\Records\StaleRecord;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -104,7 +105,7 @@ final class ReferenceItems
             ->when($otherThan !== null, static fn ($q) => $q->where('id', '!=', $otherThan))
             ->value('code');
         if (is_string($code)) {
-            throw new ConflictHttpException("Already in Reference Data as {$code}");
+            throw new CodedConflict("Already in Reference Data as {$code}", [$code]);
         }
     }
 

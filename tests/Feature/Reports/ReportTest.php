@@ -173,6 +173,8 @@ it('prints the ceiling and the counts in the exported file', function (): void {
     app()->call([new GenerateReportExport($id), 'handle']);
 
     expect((string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent())->toContain('Export Ceiling TLP:AMBER')->toContain('statements 1');
+    $listed = Api::rows($s->lead->get(REPORTS.'/RP-001/exports')->assertOk());
+    expect($listed[0])->toMatchArray(['ceiling' => 'AMBER', 'omitted_above_ceiling' => 1, 'citations_withheld' => 0]);
 });
 
 it('lets people who write generate a Report and everyone in the Incident read it', function (): void {

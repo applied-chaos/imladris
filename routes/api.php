@@ -21,6 +21,7 @@ use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
 use App\Http\Controllers\ObservationCitationController;
 use App\Http\Controllers\ObservationController;
+use App\Http\Controllers\PrincipalDirectoryController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceLinkController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\RetentionController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\ReviewTotalController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SavedFilterController;
 use App\Http\Controllers\SearchController;
@@ -46,6 +48,8 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::get('/me', WhoAmIController::class)->name('api.me');
+    Route::get('/review-count', ReviewTotalController::class)->name('api.review-count');
+    Route::get('/principals', PrincipalDirectoryController::class)->name('api.principals');
     Route::delete('/token', RevokeTokenController::class)->name('api.token.revoke');
 
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
@@ -101,6 +105,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::put('/{evidence}/restriction', [EvidenceController::class, 'restrict'])->name('api.evidence.restrict');
             Route::delete('/{evidence}/restriction', [EvidenceController::class, 'lift'])->name('api.evidence.lift');
             Route::post('/{evidence}/redactions', [EvidenceController::class, 'redact'])->name('api.evidence.redact');
+            Route::get('/{evidence}/cited-by', [EvidenceController::class, 'citedBy'])->name('api.evidence.cited-by');
             Route::get('/{evidence}/custody', [EvidenceController::class, 'custody'])->name('api.evidence.custody');
             Route::post('/{evidence}/custody', [EvidenceController::class, 'recordCustody'])->name('api.evidence.custody.record');
             Route::get('/{evidence}/content', [EvidenceController::class, 'content'])->name('api.evidence.content');

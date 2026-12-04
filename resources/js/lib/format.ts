@@ -1,0 +1,59 @@
+/** `2026-12-03 08:47`, UTC, as the mockups print times. */
+export function formatUtc(iso: string): string {
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+        return iso;
+    }
+    return date.toISOString().slice(0, 16).replace('T', ' ');
+}
+
+export function formatDate(iso: string): string {
+    return formatUtc(iso).slice(0, 10);
+}
+
+export function initials(username: string): string {
+    const parts = username.split(/[.\-_@ ]+/).filter((part) => part !== '');
+    const first = parts[0]?.[0] ?? '?';
+    const second = parts[1]?.[0] ?? parts[0]?.[1] ?? '';
+    return (first + second).toUpperCase();
+}
+
+export function expiresIn(iso: string, now: Date = new Date()): string {
+    const days = Math.round((new Date(iso).getTime() - now.getTime()) / 86_400_000);
+    if (days < 0) {
+        return days === -1 ? '1 day ago' : `${-days} days ago`;
+    }
+    return days === 1 ? 'in 1 day' : `in ${days} days`;
+}
+
+export function plural(count: number, one: string, many = `${one}s`): string {
+    return `${count} ${count === 1 ? one : many}`;
+}
+
+export function capitalise(text: string): string {
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** `snake_case` to `Snake case`. */
+export function humanise(text: string): string {
+    return capitalise(text.replaceAll('_', ' '));
+}
+
+/** Decimal units, matching the 64 MB upload threshold the server states. */
+export function formatBytes(bytes: number): string {
+    if (bytes < 1000) {
+        return `${bytes} B`;
+    }
+    const units = ['KB', 'MB', 'GB', 'TB'];
+    let value = bytes / 1000;
+    let unit = 0;
+    while (value >= 1000 && unit < units.length - 1) {
+        value /= 1000;
+        unit += 1;
+    }
+    return `${value >= 100 || Number.isInteger(value) ? value.toFixed(0) : value.toFixed(1)} ${units[unit]}`;
+}
+
+export function errorMessage(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}

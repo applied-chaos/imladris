@@ -42,6 +42,8 @@ final class VerdictPresenter
             $v->version,
             $marks[$v->id]->tlp,
             $marks[$v->id]->pap,
+            $marks[$v->id]->tlpInherited,
+            $marks[$v->id]->papInherited,
         ))->all());
     }
 }

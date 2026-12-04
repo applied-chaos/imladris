@@ -6,7 +6,9 @@ namespace App\Data;
 
 use App\Models\PrincipalKind;
 use App\Observations\Kind;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
@@ -41,6 +43,10 @@ final class ObservationDetailData extends Data
         public array $incoming,
         #[DataCollectionOf(CitationData::class)]
         public array $citations,
+        public Tlp $tlp,
+        public Pap $pap,
+        public bool $tlp_inherited,
+        public bool $pap_inherited,
     ) {}
 
     /**
@@ -53,6 +59,7 @@ final class ObservationDetailData extends Data
         return new self(
             $o->code, $o->kind, $o->name, $o->attributes, $o->created_by, $o->author_kind, $o->review_state,
             $o->created_at, $o->updated_at, $o->relationships, $o->merged_into, $o->version, $outgoing, $incoming, $citations,
+            $o->tlp, $o->pap, $o->tlp_inherited, $o->pap_inherited,
         );
     }
 }

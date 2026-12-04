@@ -71,6 +71,7 @@ final class FindingPresenter
 
         return FindingDetailData::fromSummary(
             $summary,
+            $finding->created_at->toIso8601String(),
             $finding->narrative,
             $this->citations($finding, $graph, $viewer),
             $citedBy,
@@ -120,6 +121,8 @@ final class FindingPresenter
                 $finding->version,
                 Markings::tlp($finding, $incident),
                 Markings::pap($finding, $incident),
+                $finding->tlp === null,
+                $finding->pap === null,
             );
         }
 

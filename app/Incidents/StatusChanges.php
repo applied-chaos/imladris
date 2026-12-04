@@ -35,7 +35,7 @@ final class StatusChanges
                 throw ValidationException::withMessages(['status' => ["{$stored->code} is already {$to->value}."]]);
             }
 
-            $description = "Incident status changed from {$stored->status->value} to {$to->value}".($reason === '' ? '' : ": {$reason}");
+            $description = StatusChangeText::compose($stored->status, $to, $reason);
             $changed = $stored->change($version, ['status' => $to], $author);
             if ($to === IncidentStatus::Closed) {
                 $this->retention->start($changed, $years, $author);

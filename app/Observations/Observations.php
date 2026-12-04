@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
+use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Records\Codes;
@@ -65,7 +66,7 @@ final class Observations
     public function edit(Incident $incident, Observation $observation, int $version, array $changes, Principal $author): Observation
     {
         if ($observation->merged_into_id !== null) {
-            throw new ConflictHttpException("{$observation->code} was merged into {$observation->mergedInto?->code}; edit the survivor.");
+            throw new CodedConflict("{$observation->code} was merged into {$observation->mergedInto?->code}; edit the survivor.", array_values(array_filter([$observation->code, $observation->mergedInto?->code])));
         }
         if ($observation->version !== $version) {
             throw new StaleRecord($observation);
@@ -96,14 +97,14 @@ final class Observations
 
         $live = (clone $query)->live()->value('code');
         if (is_string($live)) {
-            throw new ConflictHttpException("Already recorded in this Incident as {$live}.");
+            throw new CodedConflict("Already recorded in this Incident as {$live}.", [$live]);
         }
 
         $tombstone = (clone $query)->whereNotNull('merged_into_id')
             ->when($otherThan !== null, static fn ($q) => $q->where('merged_into_id', '!=', $otherThan))
             ->with('mergedInto')->first();
         if ($tombstone !== null) {
-            throw new ConflictHttpException("Already recorded in this Incident as {$tombstone->code}, merged into {$tombstone->mergedInto?->code}.");
+            throw new CodedConflict("Already recorded in this Incident as {$tombstone->code}, merged into {$tombstone->mergedInto?->code}.", array_values(array_filter([$tombstone->code, $tombstone->mergedInto?->code])));
         }
     }
 }
