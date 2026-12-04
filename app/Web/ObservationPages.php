@@ -107,6 +107,7 @@ final class ObservationPages
         $live = Observation::query()->live()->where('incident_id', $incident->id)->orderBy('position')->get();
         $hidden = EvidenceAccess::hiddenFrom($viewer, array_values(Evidence::query()->where('incident_id', $incident->id)->get()->map(static fn (Evidence $e): string => $e->id)->all()));
         $evidence = Evidence::query()->where('incident_id', $incident->id)->citable()->whereNotIn('id', $hidden)->orderBy('code')->get();
+
         return new ObservationFormData(
             array_values($live->map(static fn (Observation $o): ObservationChoiceData => new ObservationChoiceData($o->code, $o->kind, $o->name))->all()),
             array_values($evidence->map(static fn (Evidence $e): EvidenceChoiceData => new EvidenceChoiceData($e->code, $e->title, $e->sha256))->all()),
