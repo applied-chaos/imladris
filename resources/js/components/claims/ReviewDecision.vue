@@ -5,12 +5,11 @@ import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import Panel from '@/components/ui/Panel.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
-import StanceBadge from '@/components/ui/StanceBadge.vue';
-import SupportBadge from '@/components/ui/SupportBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import { ApiError, api } from '@/lib/api';
+import * as states from '@/lib/states';
 import ConfidenceBar from './ConfidenceBar.vue';
 import { kindLabel } from './claims';
 
@@ -78,12 +77,12 @@ async function decide(verb: 'accept' | 'reject'): Promise<void> {
             <Panel>
                 <template #head>
                     <h2><Code :code="detail.code" :incident="incident" /> {{ kindLabel[detail.kind] }}</h2>
-                    <ReviewStateBadge :state="detail.review_state" />
+                    <StateBadge :table="states.reviewState" :state="detail.review_state" />
                 </template>
                 <p>{{ detail.claim }}</p>
                 <dl class="dl" style="margin-top: 12px">
                     <dt>Support</dt>
-                    <dd><SupportBadge v-if="detail.support !== null" :state="detail.support" /><span v-else class="muted">Not needed for Observations</span></dd>
+                    <dd><StateBadge :table="states.supportState" v-if="detail.support !== null" :state="detail.support" /><span v-else class="muted">Not needed for Observations</span></dd>
                     <dt>Author</dt>
                     <dd><Author :username="detail.author" /><span v-if="detail.author_issuer" class="small muted"> token by {{ detail.author_issuer }}</span></dd>
                     <dt>Confidence</dt><dd><ConfidenceBar :value="detail.confidence" /></dd>
@@ -99,7 +98,7 @@ async function decide(verb: 'accept' | 'reject'): Promise<void> {
                 <div class="stack">
                     <div v-for="(c, index) in detail.citations" :key="index">
                         <div class="row">
-                            <StanceBadge :state="c.stance" square />
+                            <StateBadge :table="states.stance" :state="c.stance" square />
                             <Code :code="c.code" :incident="incident" />
                         </div>
                         <p class="small muted" style="margin-top: 4px">{{ kindLabel[c.kind] }}: {{ c.label }}<template v-if="c.locator">, {{ c.locator }}</template></p>

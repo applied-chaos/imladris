@@ -11,13 +11,13 @@ import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
 import Segmented from '@/components/ui/Segmented.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
-import VerdictBadge from '@/components/ui/VerdictBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -129,8 +129,8 @@ const other = computed(() =>
                 <span v-else-if="describe(row.observation)" class="sub">{{ describe(row.observation) }}</span>
                 <span v-if="row.observation.author_kind === 'agent'" class="sub">Recorded by <Author :username="row.observation.created_by" /></span>
             </td>
-            <td><VerdictBadge v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
-            <td><ReviewStateBadge :state="row.observation.review_state" /></td>
+            <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
+            <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
             <td>
                 <span class="markings">
                     <MarkingBadge kind="TLP" :value="row.observation.tlp" :inherited-from="row.tlp_inherited ? code : undefined" />

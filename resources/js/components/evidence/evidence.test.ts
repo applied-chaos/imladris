@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, hiddenNumbers, toUtcIso, typeLabel } from './evidence';
+import { hiddenNumbers, toUtcIso, typeLabel } from './evidence';
 import { hashFile } from './hash';
 import { inlineForm, partRange } from './upload';
 
 describe('evidence helpers', () => {
-    it('formats sizes in decimal units as the mockups do', () => {
-        expect(formatBytes(512)).toBe('512 B');
-        expect(formatBytes(14_000)).toBe('14.0 KB');
-        expect(formatBytes(2_300_000_000)).toBe('2.3 GB');
-        expect(formatBytes(640_000_000)).toBe('640 MB');
-    });
-
     it('reads a typed UTC time and refuses nonsense', () => {
         expect(toUtcIso('2026-12-03 07:30')).toBe('2026-12-03T07:30:00Z');
         expect(toUtcIso('2026-12-03T07:30:15Z')).toBe('2026-12-03T07:30:15Z');

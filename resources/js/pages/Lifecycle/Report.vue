@@ -10,16 +10,16 @@ import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
-import JobBadge from '@/components/ui/JobBadge.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
-import StanceBadge from '@/components/ui/StanceBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { pathFor } from '@/lib/codes';
+import * as states from '@/lib/states';
 import { incidentStatus } from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -201,7 +201,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                 <ul v-if="exports.length > 0" class="exports" aria-label="Exports of this Report">
                     <li v-for="row in exports" :key="row.id" class="row row--wrap">
                         <span class="mono">{{ row.format === 'pdf' ? 'PDF' : 'Markdown' }}</span>
-                        <JobBadge :state="row.status" />
+                        <StateBadge :table="states.job" :state="row.status" />
                         <template v-if="row.status === 'succeeded' && row.sha256 !== null">
                             <Hash :value="row.sha256" />
                             <span class="small muted">{{ sizeLabel(row.size_bytes) }}</span>
@@ -259,7 +259,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                             <div>
                                 <a v-if="note.kind === 'evidence'" class="code" :href="pathFor(incident.code, note.reference)">{{ note.reference }}</a>
                                 <span v-else class="code">{{ note.reference }}</span>
-                                <StanceBadge v-if="note.stance === 'supports' || note.stance === 'refutes' || note.stance === 'context'" :state="note.stance" />
+                                <StateBadge :table="states.stance" v-if="note.stance === 'supports' || note.stance === 'refutes' || note.stance === 'context'" :state="note.stance" />
                                 <Hash v-if="note.sha256 !== ''" :value="note.sha256" />
                                 <span class="sub small muted">{{ note.title }}<template v-if="note.locator !== ''"> · {{ note.locator }}</template><template v-if="note.excerpt !== ''"> · <span class="mono">{{ note.excerpt }}</span></template><template v-if="note.via !== ''"> · cited by {{ note.via }}</template></span>
                             </div>

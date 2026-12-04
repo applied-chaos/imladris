@@ -20,16 +20,15 @@ import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
-import StanceBadge from '@/components/ui/StanceBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
-import VerdictBadge from '@/components/ui/VerdictBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { incidentPath, pathFor } from '@/lib/codes';
 import type { ConflictField, ConflictValue, Values as ConflictValues } from '@/lib/conflict';
 import { formatUtc, plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -283,7 +282,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
         <PageHeader :crumbs="[{ label: 'Observations', href: list }, { label: o.code }]" :code="o.code" :title="o.name">
             <template #meta>
                 <Badge tone="plain" :icon="kindIcon[o.kind]">{{ kindLabel[o.kind] }}</Badge>
-                <ReviewStateBadge :state="o.review_state" />
+                <StateBadge :table="states.reviewState" :state="o.review_state" />
                 <span class="markings">
                     <MarkingBadge kind="TLP" :value="page.tlp" :inherited-from="page.tlp_inherited ? code : undefined" />
                     <MarkingBadge kind="PAP" :value="page.pap" :inherited-from="page.pap_inherited ? code : undefined" />
@@ -356,8 +355,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
                     <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
                     <td>{{ kindLabel[row.observation.kind] }}</td>
                     <td class="wrap">{{ row.observation.name }}</td>
-                    <td><VerdictBadge v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
-                    <td><ReviewStateBadge :state="row.observation.review_state" /></td>
+                    <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
+                    <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
                 </tr>
             </DataTable>
         </section>
@@ -379,7 +378,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
                 <tr v-for="event in events ?? []" :key="event.code">
                     <td><Link class="code" :href="pathFor(code, event.code)">{{ event.code }}</Link></td>
                     <td class="wrap">{{ event.description }}</td>
-                    <td><ReviewStateBadge :state="event.review_state" /></td>
+                    <td><StateBadge :table="states.reviewState" :state="event.review_state" /></td>
                     <td class="num"><Time :at="event.time" /></td>
                 </tr>
             </DataTable>
@@ -400,7 +399,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
                         <Link class="code" :href="pathFor(code, item.evidence)">{{ item.evidence }}</Link>
                         <span class="sub nowrap">{{ item.restricted ? 'Restricted Evidence' : item.evidence_title }}</span>
                     </td>
-                    <td><StanceBadge :state="item.stance" /></td>
+                    <td><StateBadge :table="states.stance" :state="item.stance" /></td>
                     <td class="wrap">{{ item.locator }}<span v-if="item.excerpt" class="sub mono">{{ item.excerpt }}</span></td>
                     <td><Author :username="item.cited_by" /><span class="sub"><Time :at="item.cited_at" /></span></td>
                     <td class="num"><Btn v-if="canWrite" size="sm" variant="danger-outline" icon="x" :aria-label="`Withdraw Citation of ${item.evidence}`" @click="withdraw(item)">Withdraw</Btn></td>
@@ -438,7 +437,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
                 <dl class="dl">
                     <dt>Kind</dt><dd>{{ kindLabel[o.kind] }}</dd>
                     <dt>Code</dt><dd class="code">{{ o.code }}</dd>
-                    <dt>Review State</dt><dd><ReviewStateBadge :state="o.review_state" /></dd>
+                    <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="o.review_state" /></dd>
                     <dt>Author</dt><dd><Author :username="o.created_by" /></dd>
                     <dt>Created</dt><dd class="time">{{ formatUtc(o.created_at) }} UTC</dd>
                     <dt>Version</dt><dd class="mono">{{ o.version }}</dd>

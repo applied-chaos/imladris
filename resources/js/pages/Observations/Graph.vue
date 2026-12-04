@@ -8,12 +8,12 @@ import Btn from '@/components/ui/Btn.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
-import VerdictBadge from '@/components/ui/VerdictBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -329,11 +329,11 @@ const filteredRoots = computed(() => {
                         <div class="small muted">{{ kindLabel[current.kind] }}<template v-if="current.depth > 0">, {{ plural(current.depth, 'hop') }} from the root</template></div>
                     </div>
                     <dl class="dl">
-                        <dt>Review State</dt><dd><ReviewStateBadge :state="current.review_state" /></dd>
+                        <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="current.review_state" /></dd>
                         <dt>Verdict</dt>
                         <dd>
                             <span v-if="current.verdicts.length === 0" class="muted">None</span>
-                            <span v-for="item in current.verdicts" :key="item.code" class="row" style="gap: 6px; margin-bottom: 4px"><VerdictBadge :state="item.verdict" /><ReviewStateBadge v-if="item.review_state !== 'accepted'" :state="item.review_state" /></span>
+                            <span v-for="item in current.verdicts" :key="item.code" class="row" style="gap: 6px; margin-bottom: 4px"><StateBadge :table="states.verdict" :state="item.verdict" /><StateBadge :table="states.reviewState" v-if="item.review_state !== 'accepted'" :state="item.review_state" /></span>
                         </dd>
                         <dt>Events</dt><dd>{{ current.events.length === 0 ? 'None linked' : `${current.events.length} linked` }}</dd>
                     </dl>
@@ -355,7 +355,7 @@ const filteredRoots = computed(() => {
                                 {{ edge.source === selected ? 'to' : 'from' }}
                                 <button type="button" class="link-btn code" @click="selected = edge.source === selected ? edge.target : edge.source">{{ edge.source === selected ? edge.target : edge.source }}</button>
                                 <span class="small muted"> {{ nameOf(edge.source === selected ? edge.target : edge.source) }}</span>
-                                <ReviewStateBadge v-if="edge.review_state !== 'accepted'" :state="edge.review_state" />
+                                <StateBadge :table="states.reviewState" v-if="edge.review_state !== 'accepted'" :state="edge.review_state" />
                             </div>
                         </li>
                     </ul>

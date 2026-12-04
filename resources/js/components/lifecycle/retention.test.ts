@@ -1,14 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, purgeColumn } from './retention';
-
-describe('formatBytes', () => {
-    it('uses binary units with one decimal under 100', () => {
-        expect(formatBytes(0)).toBe('0 B');
-        expect(formatBytes(1_395_864_371)).toBe('1.3 GB');
-        expect(formatBytes(4.2 * 1024 ** 3)).toBe('4.2 GB');
-        expect(formatBytes(512 * 1024 ** 2)).toBe('512 MB');
-    });
-});
+import { purgeColumn } from './retention';
 
 describe('purgeColumn', () => {
     const row = (purge: App.Data.ClosedIncidentData['purge']) =>

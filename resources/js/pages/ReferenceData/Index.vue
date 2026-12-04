@@ -7,15 +7,15 @@ import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
-import JobBadge from '@/components/ui/JobBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Tabs from '@/components/ui/Tabs.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api } from '@/lib/api';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -221,12 +221,12 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         <div class="panel-body row row--wrap" style="gap: 12px 20px">
             <b class="small">{{ run && (run.status === 'queued' || run.status === 'running') ? 'Importing' : 'Last sync' }}</b>
             <template v-if="run">
-                <JobBadge :state="run.status" />
+                <StateBadge :table="states.job" :state="run.status" />
                 <span class="small">{{ run.source }}</span>
                 <span v-if="run.error" class="small" style="color: var(--bad-text)">{{ run.error }}</span>
             </template>
             <template v-else-if="sync">
-                <JobBadge state="succeeded" />
+                <StateBadge :table="states.job" state="succeeded" />
                 <span class="small">{{ sync.source }}<template v-if="syncCounts">, {{ syncCounts }}</template></span>
                 <span class="small muted">Matched by stix_id, then natural key; a rerun changes nothing.</span>
                 <span class="small muted" style="margin-left: auto"><Time :at="sync.at" suffix /></span>
@@ -288,7 +288,7 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
             </template>
             <tr v-if="proposals.length === 0"><td colspan="6" class="muted">No pending proposals.</td></tr>
             <tr v-for="proposal in proposals" :key="proposal.id">
-                <td><ReviewStateBadge :state="proposal.state" /><span class="sub" style="margin-top: 4px">{{ summary(proposal) }}</span></td>
+                <td><StateBadge :table="states.reviewState" :state="proposal.state" /><span class="sub" style="margin-top: 4px">{{ summary(proposal) }}</span></td>
                 <td><span v-if="proposal.reference" class="code">{{ proposal.reference }}</span><span v-else class="muted">New</span></td>
                 <td><Author :username="proposal.proposed_by" /></td>
                 <td class="wrap">{{ detail(proposal) }}</td>

@@ -14,13 +14,14 @@ import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
-import StatusBadge from '@/components/ui/StatusBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
 import { formatDate } from '@/lib/format';
+import * as states from '@/lib/states';
 import { incidentStatus } from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -121,7 +122,7 @@ function cancel(): void {
         <PageHeader :crumbs="[{ label: 'Overview', href: `/incidents/${incident.code}` }, { label: 'Status' }]">
             <template #title><span class="code">{{ incident.code }}</span>Incident Status</template>
             <template #meta>
-                <StatusBadge :state="incident.status" />
+                <StateBadge :table="states.incidentStatus" :state="incident.status" />
                 <span>since <Time :at="since" suffix /></span>
                 <MarkingGroup :tlp="incident.default_tlp" :pap="incident.default_pap" />
             </template>
@@ -186,7 +187,7 @@ function cancel(): void {
                         <div class="feed-body">
                             <Code :code="change.code" :incident="incident.code" />{{ ' ' }}
                             <template v-if="change.from !== null && change.to !== null">
-                                <StatusBadge :state="change.from" /> <Icon name="arrow-right" size="sm" /> <StatusBadge :state="change.to" />
+                                <StateBadge :table="states.incidentStatus" :state="change.from" /> <Icon name="arrow-right" size="sm" /> <StateBadge :table="states.incidentStatus" :state="change.to" />
                             </template>
                             <span v-if="change.reason !== ''" class="sub muted small">{{ change.reason }}</span>
                             <span class="meta"><Time :at="change.at" suffix /> <span aria-hidden="true">·</span> <Author :username="change.by" /></span>
@@ -197,7 +198,7 @@ function cancel(): void {
 
             <Panel v-if="closed && incident.retention" title="State when closed">
                 <dl class="dl">
-                    <dt>Incident Status</dt><dd><StatusBadge state="closed" /> <Time :at="incident.retention.closed_at" suffix /></dd>
+                    <dt>Incident Status</dt><dd><StateBadge :table="states.incidentStatus" state="closed" /> <Time :at="incident.retention.closed_at" suffix /></dd>
                     <dt>Retention Period</dt><dd>{{ yearsLabel(incident.retention.years) }}, ends <span class="time">{{ formatDate(incident.retention.expires_at) }}</span> · set by <Author :username="incident.retention.set_by" /></dd>
                     <dt>Still available</dt><dd>Exports, Reports, revoking Agent tokens, changing status</dd>
                     <dt>Blocked</dt><dd>Adding or changing Observations, Evidence, Findings, Events, Imports, members</dd>

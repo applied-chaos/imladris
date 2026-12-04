@@ -5,10 +5,10 @@ import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
-import VerdictBadge from '@/components/ui/VerdictBadge.vue';
 import { api } from '@/lib/api';
+import * as states from '@/lib/states';
 import ConfidenceBar from './ConfidenceBar.vue';
 
 /** SCR-OBS-DETAIL Verdicts: loads the Observation's Verdicts itself, so the page that mounts it passes only codes. */
@@ -40,9 +40,9 @@ onMounted(async () => {
             </template>
             <tr v-for="v in verdicts" :key="v.code">
                 <td><Code :code="v.code" :incident="incident" /></td>
-                <td><VerdictBadge :state="v.verdict" /></td>
+                <td><StateBadge :table="states.verdict" :state="v.verdict" /></td>
                 <td><ConfidenceBar :value="v.confidence" /></td>
-                <td><ReviewStateBadge :state="v.review_state" /></td>
+                <td><StateBadge :table="states.reviewState" :state="v.review_state" /></td>
                 <td><Author :username="v.created_by" /></td>
                 <td class="num">{{ v.citations.length }}</td>
                 <td class="num"><Time :at="v.created_at" /></td>

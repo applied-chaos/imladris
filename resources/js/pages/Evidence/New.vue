@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
-import { collectionMethods, formatBytes, toUtcIso, typeOptions } from '@/components/evidence/evidence';
+import { collectionMethods, toUtcIso, typeOptions } from '@/components/evidence/evidence';
 import { hashFile } from '@/components/evidence/hash';
 import { describeError, uploadEvidence } from '@/components/evidence/upload';
 import MarkingPicker from '@/components/markings/MarkingPicker.vue';
@@ -16,6 +16,7 @@ import Panel from '@/components/ui/Panel.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
+import { formatBytes } from '@/lib/format';
 
 defineOptions({ layout: [IncidentLayout, { narrow: true }] });
 

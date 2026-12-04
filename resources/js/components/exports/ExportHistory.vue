@@ -5,9 +5,10 @@ import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
-import JobBadge from '@/components/ui/JobBadge.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
+import * as states from '@/lib/states';
 import type { ExportRow } from './rows';
 
 /** `compact` drops the Requested by and Citations withheld columns (Timeline exports withhold no Citations); the requester moves under the format. */
@@ -34,7 +35,7 @@ defineProps<{ rows: ExportRow[]; caption: string; compact?: boolean }>();
             <td v-if="!compact"><Author :username="row.by" /></td>
             <td><MarkingBadge v-if="row.ceiling" kind="TLP" :value="row.ceiling" /><span v-else class="muted small">none</span></td>
             <td>
-                <JobBadge :state="row.status" />
+                <StateBadge :table="states.job" :state="row.status" />
                 <span v-if="row.error" class="sub">{{ row.error }}</span>
             </td>
             <td class="num">{{ row.objects }}</td>

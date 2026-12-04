@@ -11,14 +11,14 @@ import DataTable from '@/components/ui/DataTable.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
-import StatusBadge from '@/components/ui/StatusBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
-import TokenStatusBadge from '@/components/ui/TokenStatusBadge.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
 import { expiresIn, formatDate } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -168,7 +168,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
     />
     <PageHeader :crumbs="[{ label: code, href: `/incidents/${code}` }, { label: 'Members' }]" title="Members and Agents">
         <template #meta>
-            <StatusBadge :state="incident.status" />
+            <StateBadge :table="states.incidentStatus" :state="incident.status" />
             <span>Only a Lead can change members. Admins see no Incident contents unless added.</span>
         </template>
         <template v-if="members.can_manage" #actions><Btn variant="primary" icon="plus" href="#add-member">Add member</Btn></template>
@@ -253,7 +253,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
                 <td><Time :at="token.expires_at" /><span class="sub">{{ tokenSub(token) }}</span></td>
                 <td><Time v-if="token.last_used_at" :at="token.last_used_at" /><span v-else class="muted">never</span></td>
                 <td class="num">{{ token.use_count }}</td>
-                <td><TokenStatusBadge :state="token.status" /></td>
+                <td><StateBadge :table="states.tokenStatus" :state="token.status" /></td>
                 <td class="num"><Btn v-if="token.status === 'active'" size="sm" variant="danger-outline" icon="trash" @click="revoke(token)">Revoke token</Btn></td>
             </tr>
         </DataTable>

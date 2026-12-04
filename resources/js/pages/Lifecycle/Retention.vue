@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, ref } from 'vue';
-import { formatBytes, purgeColumn } from '@/components/lifecycle/retention';
+import { purgeColumn } from '@/components/lifecycle/retention';
 import { yearsLabel } from '@/components/lifecycle/status';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
@@ -17,7 +17,7 @@ import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api } from '@/lib/api';
-import { formatDate, plural } from '@/lib/format';
+import { formatBytes, formatDate, plural } from '@/lib/format';
 
 defineOptions({ layout: GlobalLayout });
 

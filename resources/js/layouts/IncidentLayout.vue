@@ -4,8 +4,9 @@ import { computed } from 'vue';
 import { useIncidentLive } from '@/components/live/useIncidentLive';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
-import StatusBadge from '@/components/ui/StatusBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import { isCurrent, type Section, sectionHref, sections } from '@/lib/nav';
+import * as states from '@/lib/states';
 import AppLayout from './AppLayout.vue';
 
 /** AppLayout plus the Incident side navigation, driven by the shared `incident` prop and the list in lib/nav.ts. */
@@ -33,7 +34,7 @@ function count(section: Section): number | undefined {
                 <Link class="inc-switch" href="/incidents" aria-label="Switch Incident">
                     <span class="row"><span class="code">{{ incident.code }}</span><Icon class="muted" name="chevrons-up-down" size="sm" /></span>
                     <strong>{{ incident.title }}</strong>
-                    <span class="row"><StatusBadge :state="incident.status" /><span class="markings"><MarkingBadge kind="TLP" :value="incident.default_tlp" /></span></span>
+                    <span class="row"><StateBadge :table="states.incidentStatus" :state="incident.status" /><span class="markings"><MarkingBadge kind="TLP" :value="incident.default_tlp" /></span></span>
                 </Link>
                 <template v-for="(group, index) in groups" :key="index">
                     <div v-if="index > 0" class="side-label">Manage</div>

@@ -2,7 +2,7 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import CustodyFeed from '@/components/evidence/CustodyFeed.vue';
-import { custodyIcons, type EvidenceView, formatBytes, hiddenNumbers, isFull, typeLabel } from '@/components/evidence/evidence';
+import { custodyIcons, type EvidenceView, hiddenNumbers, isFull, typeLabel } from '@/components/evidence/evidence';
 import NamedMembersEditor from '@/components/evidence/NamedMembersEditor.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
@@ -13,18 +13,19 @@ import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import EvidenceStatusBadge from '@/components/ui/EvidenceStatusBadge.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { formatUtc } from '@/lib/format';
+import { formatBytes, formatUtc } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: [IncidentLayout, { split: true }] });
 
@@ -185,14 +186,14 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
         <PageHeader :crumbs="[{ label: code, href: incidentPath(code) }, { label: 'Evidence', href: incidentPath(code, 'evidence') }, { label: evidenceCode }]" :code="evidenceCode" :title="full ? full.title : 'Restricted Evidence'">
             <template #meta>
                 <template v-if="full">
-                    <EvidenceStatusBadge :state="full.status" />
-                    <EvidenceStatusBadge v-if="full.restricted" state="restricted" />
+                    <StateBadge :table="states.evidenceStatus" :state="full.status" />
+                    <StateBadge :table="states.evidenceStatus" v-if="full.restricted" state="restricted" />
                     <Badge>{{ typeLabel(full.type) }}</Badge>
                     <span v-if="full.filename" class="nowrap mono">{{ full.filename }}</span>
                     <span>from {{ full.source_system }}</span>
                 </template>
                 <template v-else>
-                    <EvidenceStatusBadge state="restricted" />
+                    <StateBadge :table="states.evidenceStatus" state="restricted" />
                     <span>Viewing as {{ me }}, {{ cap(role) }}</span>
                 </template>
                 <span v-if="full?.restricted">Viewing as {{ me }}, {{ cap(role) }}</span>
@@ -287,8 +288,8 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             <dl class="dl">
                 <dt>Status</dt>
                 <dd>
-                    <template v-if="full"><EvidenceStatusBadge :state="full.status" /> <EvidenceStatusBadge v-if="full.restricted" state="restricted" /></template>
-                    <EvidenceStatusBadge v-else state="restricted" />
+                    <template v-if="full"><StateBadge :table="states.evidenceStatus" :state="full.status" /> <StateBadge :table="states.evidenceStatus" v-if="full.restricted" state="restricted" /></template>
+                    <StateBadge :table="states.evidenceStatus" v-else state="restricted" />
                 </dd>
                 <dt>SHA-256</dt>
                 <dd class="block"><span class="copy"><span class="hash mono" style="word-break: break-all">{{ item.sha256 }}</span><CopyButton :text="item.sha256" /></span></dd>

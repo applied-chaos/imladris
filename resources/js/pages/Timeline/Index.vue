@@ -27,14 +27,15 @@ import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
 import Stat from '@/components/ui/Stat.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { formatUtc, plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -322,7 +323,7 @@ const defaultTlp = computed(() => incident.value.default_tlp);
                     <Badge v-else-if="e.uncited" tone="warn" icon="alert">Uncited</Badge>
                     <span v-else class="small">{{ e.citation_count }}</span>
                 </td>
-                <td v-else-if="col.key === 'review_state'"><ReviewStateBadge :state="e.review_state" /></td>
+                <td v-else-if="col.key === 'review_state'"><StateBadge :table="states.reviewState" :state="e.review_state" /></td>
                 <td v-else></td>
             </template>
             <td><MarkingGroup :tlp="e.tlp" :inherited-from="e.tlp === defaultTlp ? code : undefined" /></td>

@@ -6,9 +6,10 @@ import Btn from '@/components/ui/Btn.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Field from '@/components/ui/Field.vue';
 import Panel from '@/components/ui/Panel.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import { toast } from '@/components/ui/toast';
 import { ApiError, api, isStale } from '@/lib/api';
+import * as states from '@/lib/states';
 import { skewText } from './query';
 
 /** The Clock Skew of one Host: show it, replace it (needs a Citation) or clear it. The Observation page places it. */
@@ -81,7 +82,7 @@ async function clear(): Promise<void> {
         <Panel v-if="skew">
             <div class="row row--wrap" style="gap: 12px 16px">
                 <span class="mono" style="font-size: var(--t-xl); font-weight: 600">{{ skew.code }} {{ skewText(skew.label) }}</span>
-                <ReviewStateBadge :state="skew.review_state" />
+                <StateBadge :table="states.reviewState" :state="skew.review_state" />
                 <Author :username="skew.recorded_by" />
                 <span class="muted small">Corrects times this Host recorded.<template v-if="linkedEvents !== undefined"> {{ linkedEvents }} linked Events are shifted on read;</template> The recorded time stays as logged.<template v-if="skew.review_state !== 'accepted'"> Only an accepted Clock Skew shifts times.</template></span>
             </div>

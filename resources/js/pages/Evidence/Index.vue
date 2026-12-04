@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { type EvidenceView, formatBytes, isFull, typeLabel } from '@/components/evidence/evidence';
+import { type EvidenceView, isFull, typeLabel } from '@/components/evidence/evidence';
 import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -9,7 +9,6 @@ import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import EvidenceStatusBadge from '@/components/ui/EvidenceStatusBadge.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
@@ -17,11 +16,13 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import Stat from '@/components/ui/Stat.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
-import { formatUtc } from '@/lib/format';
+import { formatBytes, formatUtc } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -147,8 +148,8 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                 <td><Author :username="item.collected_by" /><span class="sub time"><Time :at="item.collected_at" /></span></td>
                 <td>
                     <Badge v-if="item.status === 'pending'" tone="info" icon="clock">Verifying hash</Badge>
-                    <EvidenceStatusBadge v-else :state="item.status" />
-                    <template v-if="item.restricted"> <EvidenceStatusBadge state="restricted" /></template>
+                    <StateBadge :table="states.evidenceStatus" v-else :state="item.status" />
+                    <template v-if="item.restricted"> <StateBadge :table="states.evidenceStatus" state="restricted" /></template>
                 </td>
                 <td><MarkingGroup :tlp="item.tlp" :pap="item.pap" /></td>
             </template>
@@ -158,7 +159,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                 <td class="num"></td>
                 <td><Hash :value="item.sha256" :length="6" /></td>
                 <td></td>
-                <td><EvidenceStatusBadge state="restricted" /></td>
+                <td><StateBadge :table="states.evidenceStatus" state="restricted" /></td>
                 <td></td>
             </template>
         </tr>

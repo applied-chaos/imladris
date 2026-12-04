@@ -1,21 +1,24 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
+import { incidentStatus } from '@/lib/states';
 import Dialog from './Dialog.vue';
 import MarkingBadge from './MarkingBadge.vue';
-import StatusBadge from './StatusBadge.vue';
+import StateBadge from './StateBadge.vue';
 import Tabs from './Tabs.vue';
 
-describe('StatusBadge', () => {
+describe('StateBadge', () => {
     it('shows label, icon and tone for an Incident Status', () => {
-        const badge = mount(StatusBadge, { props: { state: 'contained' } });
+        const badge = mount(StateBadge, { props: { table: incidentStatus, state: 'contained' } });
         expect(badge.text()).toBe('Contained');
         expect(badge.classes()).toContain('badge--warn');
         expect(badge.find('use').attributes('href')).toBe('/icons.svg#shield');
     });
 
     it('uses the unmodified badge for Closed, as the mockup does', () => {
-        expect(mount(StatusBadge, { props: { state: 'closed' } }).classes()).toEqual(['badge']);
+        expect(
+            mount(StateBadge, { props: { table: incidentStatus, state: 'closed' } }).classes(),
+        ).toEqual(['badge']);
     });
 });
 

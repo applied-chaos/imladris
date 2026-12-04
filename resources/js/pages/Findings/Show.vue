@@ -17,15 +17,14 @@ import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import Menu from '@/components/ui/Menu.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
-import StanceBadge from '@/components/ui/StanceBadge.vue';
-import SupportBadge from '@/components/ui/SupportBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Tabs from '@/components/ui/Tabs.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -104,8 +103,8 @@ function cited(): void {
         <div>
         <PageHeader :crumbs="[{ label: 'Findings', href: `/incidents/${code}/findings` }, { label: f.code }]" :code="f.code" :title="f.statement">
             <template #meta>
-                <SupportBadge :state="supportKey" />
-                <ReviewStateBadge :state="f.review_state" />
+                <StateBadge :table="states.supportState" :state="supportKey" />
+                <StateBadge :table="states.reviewState" :state="f.review_state" />
                 <MarkingGroup :tlp="f.tlp" :pap="f.pap" />
                 <Author :username="f.created_by" />
                 <span>Updated <Time :at="f.updated_at" suffix /></span>
@@ -153,7 +152,7 @@ function cited(): void {
                 <template #head><tr><th scope="col">Finding</th><th scope="col">Stance</th><th scope="col">Statement</th></tr></template>
                 <tr v-for="c in f.cited_by" :key="c.code">
                     <td><Link class="code" :href="`/incidents/${code}/findings/${c.code}`">{{ c.code }}</Link></td>
-                    <td><StanceBadge :state="c.stance" square /></td>
+                    <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
                     <td class="wrap">{{ c.statement }}</td>
                 </tr>
                 <tr v-if="f.cited_by.length === 0"><td colspan="3" class="muted">No Finding cites {{ f.code }}.</td></tr>
@@ -181,8 +180,8 @@ function cited(): void {
         <aside class="aside" aria-label="Finding details">
             <Panel title="Details">
                 <dl class="dl">
-                    <dt>Support</dt><dd><SupportBadge :state="supportKey" /></dd>
-                    <dt>Review State</dt><dd><ReviewStateBadge :state="f.review_state" /></dd>
+                    <dt>Support</dt><dd><StateBadge :table="states.supportState" :state="supportKey" /></dd>
+                    <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="f.review_state" /></dd>
                     <dt>Confidence</dt><dd><ConfidenceBar :value="f.confidence" /></dd>
                     <dt>Markings</dt><dd><MarkingGroup :tlp="f.tlp" :pap="f.pap" /></dd>
                     <dt>Author</dt><dd><Author :username="f.created_by" /></dd>
@@ -191,7 +190,7 @@ function cited(): void {
                 </dl>
             </Panel>
             <Panel title="Support chain">
-                <template #head><SupportBadge :state="supportKey" /></template>
+                <template #head><StateBadge :table="states.supportState" :state="supportKey" /></template>
                 <SupportTree :node="f.support.tree" :refuted-by="refuting" :label="`Support chain of ${f.code}`" />
                 <p v-if="f.state === 'refuted'" class="small muted" style="margin-top: 12px">A refuting Citation counts only when accepted. This one is, so the Finding is Refuted although its supporting chain may be complete.</p>
             </Panel>

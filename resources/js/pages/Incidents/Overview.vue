@@ -13,14 +13,15 @@ import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Stat from '@/components/ui/Stat.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import StatsStrip from '@/components/ui/StatsStrip.vue';
-import StatusBadge from '@/components/ui/StatusBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath, pathFor } from '@/lib/codes';
 import { expiresIn, formatDate, plural } from '@/lib/format';
 import { sections } from '@/lib/nav';
 import type { Tone } from '@/lib/states';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -64,7 +65,7 @@ function tokenNote(token: App.Data.AgentTokenData): string {
 <template>
     <PageHeader :crumbs="[{ label: 'Incidents', href: '/incidents' }, { label: code }]" :code="code" :title="incident.title">
         <template #meta>
-            <StatusBadge :state="incident.status" />
+            <StateBadge :table="states.incidentStatus" :state="incident.status" />
             <MarkingGroup :tlp="incident.default_tlp" :pap="incident.default_pap" />
             <span v-if="overview.lead">Lead <Author :username="overview.lead" /></span>
             <span>Opened <Time :at="incident.created_at" suffix /></span>

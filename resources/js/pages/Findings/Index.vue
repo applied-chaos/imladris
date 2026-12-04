@@ -11,12 +11,12 @@ import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
 import Segmented from '@/components/ui/Segmented.vue';
-import SupportBadge from '@/components/ui/SupportBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -115,9 +115,9 @@ function created(code: string): void {
         <tr v-for="f in rows" :key="f.code">
             <td><Link class="code" :href="`/incidents/${incident.code}/findings/${f.code}`">{{ f.code }}</Link></td>
             <td class="wrap">{{ f.statement }}<span v-if="f.why" class="sub">{{ f.why }}</span></td>
-            <td><SupportBadge :state="supportKey(f)" /></td>
+            <td><StateBadge :table="states.supportState" :state="supportKey(f)" /></td>
             <td><ConfidenceBar :value="f.confidence" /></td>
-            <td><ReviewStateBadge :state="f.review_state" /></td>
+            <td><StateBadge :table="states.reviewState" :state="f.review_state" /></td>
             <td><Author :username="f.created_by" /></td>
             <td class="num"><Time :at="f.updated_at" /></td>
         </tr>

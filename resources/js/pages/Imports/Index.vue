@@ -11,18 +11,18 @@ import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import JobBadge from '@/components/ui/JobBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import Stat from '@/components/ui/Stat.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { formatUtc, plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -210,7 +210,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                     <span v-if="sourceNote(batch)" class="sub">{{ sourceNote(batch) }}</span>
                 </td>
                 <td><Author :username="batch.author" /></td>
-                <td><JobBadge :state="jobState(batch)" /></td>
+                <td><StateBadge :table="states.job" :state="jobState(batch)" /></td>
                 <td class="num">{{ batch.status === 'queued' || batch.status === 'running' ? 'pending' : batch.records }}</td>
                 <td class="nowrap"><Time :at="batch.received_at" suffix /></td>
             </tr>
@@ -222,9 +222,9 @@ function sourceNote(batch: App.Data.ImportData): string | null {
             <div class="title">
                 <h1><span class="code">{{ selected.code }}</span>{{ selected.source ?? 'No source' }}</h1>
                 <div class="page-meta">
-                    <JobBadge :state="jobState(selected)" />
+                    <StateBadge :table="states.job" :state="jobState(selected)" />
                     <span>Author <Author :username="selected.author" /></span>
-                    <ReviewStateBadge :state="selected.review_state" />
+                    <StateBadge :table="states.reviewState" :state="selected.review_state" />
                     <span>Received <Time :at="selected.received_at" suffix /></span>
                 </div>
             </div>
@@ -291,7 +291,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                         <Badge v-else-if="row.outcome === 'created'" tone="ok" icon="plus">Created</Badge>
                         <Badge v-else icon="link">Matched</Badge>
                     </td>
-                    <td><ReviewStateBadge :state="row.review_state" /></td>
+                    <td><StateBadge :table="states.reviewState" :state="row.review_state" /></td>
                     <td class="wrap"><span v-if="row.warnings.length === 0" class="muted">none</span><template v-else>{{ row.warnings.join('; ') }}</template></td>
                     <td v-if="imports.can_restore"><Btn v-if="row.tombstoned" size="sm" icon="undo" @click="restore(row)">Restore<span class="sr"> {{ row.code }}</span></Btn></td>
                 </tr>

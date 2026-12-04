@@ -12,11 +12,12 @@ import Code from '@/components/ui/Code.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterChip from '@/components/ui/FilterChip.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import SupportBadge from '@/components/ui/SupportBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -168,7 +169,7 @@ function decided(claim: string): void {
                             <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
                             <td class="wrap">{{ c.claim }}<span v-if="c.import_code" class="sub">Import {{ c.import_code }}</span></td>
                             <td><Author :username="c.author" /></td>
-                            <td><SupportBadge v-if="c.support !== null" :state="c.support" /><span v-else class="muted small">Not needed</span></td>
+                            <td><StateBadge :table="states.supportState" v-if="c.support !== null" :state="c.support" /><span v-else class="muted small">Not needed</span></td>
                             <td class="num"><Btn size="sm" :aria-label="`Review ${c.code}`" @click="active = c.code">Review</Btn></td>
                         </tr>
                         <tr v-if="rows.length === 0">

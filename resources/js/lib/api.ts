@@ -15,7 +15,14 @@ export class ApiError extends Error {
     /** Field errors of a 422, keyed by the request field (`citations.0.evidence`). */
     get errors(): Record<string, string[]> {
         const errors = isRecord(this.body) ? this.body.errors : undefined;
-        return isRecord(errors) ? (errors as Record<string, string[]>) : {};
+        if (!isRecord(errors)) {
+            return {};
+        }
+        return Object.fromEntries(
+            Object.entries(errors).filter((entry): entry is [string, string[]] =>
+                Array.isArray(entry[1]),
+            ),
+        );
     }
 
     firstError(field: string): string | undefined {
@@ -45,7 +52,16 @@ export function xsrfToken(cookie: string = document.cookie): string {
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
-export async function request<T>(method: Method, url: string, body?: unknown): Promise<T> {
+/**
+ * `T` is the contract: the generated `App.Data.*` type the route's Scramble docs declare. Callers must state it
+ * (the default `never` fails to compile when they use an unstated result) and may pass `parse` to check the shape.
+ */
+export async function request<T = never>(
+    method: Method,
+    url: string,
+    body?: unknown,
+    parse?: (raw: unknown) => T,
+): Promise<T> {
     const headers: Record<string, string> = {
         Accept: 'application/json',
         'X-Requested-With': 'XMLHttpRequest',
@@ -74,7 +90,8 @@ export async function request<T>(method: Method, url: string, body?: unknown): P
                 : response.statusText;
         throw new ApiError(response.status, parsed, message);
     }
-    return parsed as T;
+    // The one place JSON becomes T; the route's documented Data class vouches for the shape unless `parse` checks it.
+    return parse === undefined ? (parsed as T) : parse(parsed);
 }
 
 function parseJson(text: string): unknown {
@@ -86,9 +103,14 @@ function parseJson(text: string): unknown {
 }
 
 export const api = {
-    get: <T>(url: string) => request<T>('GET', url),
-    post: <T>(url: string, body?: unknown) => request<T>('POST', url, body),
-    put: <T>(url: string, body?: unknown) => request<T>('PUT', url, body),
-    patch: <T>(url: string, body?: unknown) => request<T>('PATCH', url, body),
-    delete: <T = void>(url: string) => request<T>('DELETE', url),
+    get: <T = never>(url: string, parse?: (raw: unknown) => T) =>
+        request<T>('GET', url, undefined, parse),
+    post: <T = never>(url: string, body?: unknown, parse?: (raw: unknown) => T) =>
+        request<T>('POST', url, body, parse),
+    put: <T = never>(url: string, body?: unknown, parse?: (raw: unknown) => T) =>
+        request<T>('PUT', url, body, parse),
+    patch: <T = never>(url: string, body?: unknown, parse?: (raw: unknown) => T) =>
+        request<T>('PATCH', url, body, parse),
+    delete: <T = void>(url: string, parse?: (raw: unknown) => T) =>
+        request<T>('DELETE', url, undefined, parse),
 };

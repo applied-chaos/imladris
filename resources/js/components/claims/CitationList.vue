@@ -3,8 +3,8 @@ import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Hash from '@/components/ui/Hash.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
-import StanceBadge from '@/components/ui/StanceBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
+import * as states from '@/lib/states';
 import { kindLabel } from './claims';
 
 /**
@@ -42,7 +42,7 @@ function via(citation: App.Data.FindingCitationData): string {
                 <Code :code="c.target" :incident="incident" />
                 <span class="sub nowrap">{{ c.kind === 'evidence' ? c.note || kindLabel.evidence : kindLabel[c.kind] }}</span>
             </td>
-            <td><StanceBadge :state="c.stance" square /></td>
+            <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
             <td class="wrap">
                 <template v-if="c.restricted">Restricted Evidence</template>
                 <template v-else-if="c.kind === 'evidence'">
@@ -55,7 +55,7 @@ function via(citation: App.Data.FindingCitationData): string {
                 <span v-if="c.review_state === 'proposed'" class="sub">Not counted until accepted</span>
                 <span v-else-if="c.review_state === 'rejected'" class="sub">Rejected, breaks Support until withdrawn</span>
             </td>
-            <td><ReviewStateBadge :state="c.review_state" /></td>
+            <td><StateBadge :table="states.reviewState" :state="c.review_state" /></td>
             <td class="num">
                 <Hash v-if="c.sha256 !== null" :value="c.sha256" />
                 <Btn v-else-if="c.review_state === 'proposed'" size="sm" :href="`/incidents/${incident}/review?select=${c.target}`">Review</Btn>

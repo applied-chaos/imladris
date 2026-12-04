@@ -11,13 +11,14 @@ import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import ReviewStateBadge from '@/components/ui/ReviewStateBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -179,7 +180,7 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
                     <div class="panel-body">
                         <dl class="dl">
                             <dt>Author</dt><dd><Author :username="side.created_by" /></dd>
-                            <dt>Review State</dt><dd><ReviewStateBadge :state="side.review_state" /></dd>
+                            <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="side.review_state" /></dd>
                             <dt>Relationships</dt><dd>{{ side.relationships }}</dd>
                             <dt>Created</dt><dd><Time :at="side.created_at" suffix /></dd>
                             <dt>Version</dt><dd class="mono">{{ side.version }}</dd>

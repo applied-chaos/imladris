@@ -11,12 +11,13 @@ import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Segmented from '@/components/ui/Segmented.vue';
-import StatusBadge from '@/components/ui/StatusBadge.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
 import { sections } from '@/lib/nav';
+import * as states from '@/lib/states';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -101,7 +102,7 @@ async function create(): Promise<void> {
                 <Link :href="incidentPath(row.incident.code)">{{ row.incident.title }}</Link>
                 <span v-if="row.incident.retention" class="sub">Read-only. Retention Period {{ row.incident.retention.years }} years</span>
             </td>
-            <td><StatusBadge :state="row.incident.status" /></td>
+            <td><StateBadge :table="states.incidentStatus" :state="row.incident.status" /></td>
             <td><MarkingGroup :tlp="row.incident.default_tlp" :pap="row.incident.default_pap" /></td>
             <td><Author v-if="row.lead" :username="row.lead" /></td>
             <td class="num">{{ row.incident.counts.members }}</td>
