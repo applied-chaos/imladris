@@ -25,8 +25,12 @@ Facts that hold regardless of any **Incident**, such as a **Vulnerability**, an 
 _Avoid_: Global inventory, master data
 
 **Attack Pattern**:
-A way adversaries attempt to compromise targets, such as a MITRE ATT&CK technique, held as **Reference Data**, which **Events** and **Findings** are linked to through a **Relationship**.
+A way adversaries attempt to compromise targets, such as a MITRE ATT&CK technique, held as **Reference Data**, which **Events** and **Findings** use and **Threat Actors** use through a **Reference Link**.
 _Avoid_: ATT&CK Technique, TTP, tag
+
+**Reference Link**:
+An **Incident**'s claim that a **Threat Actor** is `attributed-to` an **Intrusion Set**, or that a Threat Actor, **Event** or **Finding** `uses` an **Attack Pattern**. A claim with its own **Confidence**, **Citations** and **Review State**, so it needs **Support** to be accepted.
+_Avoid_: Link, tag, attribution
 
 **Retention Period**:
 How long an **Incident**'s data is kept after it is closed, set by a **Lead**.
@@ -49,7 +53,7 @@ A stated conclusion about an **Incident** that cites the **Evidence**, **Events*
 _Avoid_: Conclusion, hypothesis, note
 
 **Citation**:
-A pointer from a claim to an item of **Evidence**, optionally narrowed by a locator (line range, offset, record id) and an excerpt, with a **Stance**.
+A pointer from a claim to an item of **Evidence**, or from a **Finding** to another claim it relies on (a **Relationship**, **Verdict**, **Reference Link**, **Event** or Finding), optionally narrowed by a locator (line range, offset, record id) and an excerpt, with a **Stance**.
 _Avoid_: Reference, source, link
 
 **Stance**:

@@ -233,7 +233,7 @@ it('removes a Finding with its Citations unless another Finding cites it', funct
     $s->viewer->get(FINDINGS.'/FD-001')->assertNotFound();
     $s->viewer->get(FINDINGS)->assertJsonPath('counts.all', 0);
     expect(DB::table('findings')->whereNull('deleted_at')->count())->toBe(0)->and(DB::table('citations')->whereNull('deleted_at')->count())->toBe(0)
-        ->and(DB::table('finding_links')->whereNull('deleted_at')->count())->toBe(0)
+        ->and(DB::table('finding_citations')->whereNull('deleted_at')->count())->toBe(0)
         ->and(DB::table('audit_log')->where('entity_type', 'findings')->where('action', 'deleted')->count())->toBe(2);
 });
 

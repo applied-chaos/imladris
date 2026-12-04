@@ -167,10 +167,10 @@ final class ReportBuilder
     {
         $numbers = [];
         $via = $graph->code($claim);
-        foreach ($graph->linksOf($claim) as $link) {
-            $target = $link->target;
+        foreach ($graph->citationsOf($claim) as $cite) {
+            $target = $cite->target;
             if ($target->kind === NodeKind::Evidence) {
-                $note = $this->evidenceNote($target->id, $link->stance, $link->locator, $link->excerpt, $via);
+                $note = $this->evidenceNote($target->id, $cite->stance, $cite->locator, $cite->excerpt, $via);
                 $note === null || $numbers[] = $note;
 
                 continue;
@@ -181,8 +181,8 @@ final class ReportBuilder
 
                 continue;
             }
-            $numbers[] = $this->note('claim', $code, $graph->labels[$target->key()] ?? '', '', $link->stance->value, $link->locator, $link->excerpt, $via);
-            if ($link->stance === Stance::Supports && ! in_array($target->id, $seen, true)) {
+            $numbers[] = $this->note('claim', $code, $graph->labels[$target->key()] ?? '', '', $cite->stance->value, $cite->locator, $cite->excerpt, $via);
+            if ($cite->stance === Stance::Supports && ! in_array($target->id, $seen, true)) {
                 array_push($numbers, ...$this->footnoteNumbersIncludingSupport($graph, $target, [...$seen, $claim->id]));
             }
         }

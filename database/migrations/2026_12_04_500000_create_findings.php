@@ -24,7 +24,7 @@ return new class extends Migration
             $table->unique(['incident_id', 'code']);
         });
 
-        Schema::create('finding_links', function (Blueprint $table): void {
+        Schema::create('finding_citations', function (Blueprint $table): void {
             RecordColumns::add($table, markings: false);
             $table->foreignUuid('incident_id')->constrained('incidents');
             $table->foreignUuid('finding_id')->constrained('findings');
@@ -41,7 +41,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('finding_links');
+        Schema::dropIfExists('finding_citations');
         Schema::dropIfExists('findings');
     }
 };

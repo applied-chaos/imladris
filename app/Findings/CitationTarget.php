@@ -7,7 +7,7 @@ namespace App\Findings;
 use App\Findings\Support\NodeKind;
 
 /** What a Finding can cite besides Evidence, which goes through `Citations`. */
-enum LinkTarget: string
+enum CitationTarget: string
 {
     case Relationship = 'relationship';
     case Finding = 'finding';

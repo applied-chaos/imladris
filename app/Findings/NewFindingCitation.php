@@ -29,7 +29,7 @@ final readonly class NewFindingCitation
     /** @return array<string, array<int, mixed>> */
     public static function rules(string $prefix = ''): array
     {
-        $prefixes = ['EV', ...array_map(static fn (LinkTarget $t): string => $t->prefix(), LinkTarget::cases())];
+        $prefixes = ['EV', ...array_map(static fn (CitationTarget $t): string => $t->prefix(), CitationTarget::cases())];
         usort($prefixes, static fn (string $a, string $b): int => strlen($b) <=> strlen($a));
         $rules = NewCitation::rules($prefix);
         unset($rules["{$prefix}evidence"]);
@@ -37,9 +37,9 @@ final readonly class NewFindingCitation
         return ["{$prefix}target" => ['required', 'string', 'regex:/^('.implode('|', $prefixes).')-\d+$/'], ...$rules];
     }
 
-    public function linkTarget(): ?LinkTarget
+    public function citationTarget(): ?CitationTarget
     {
-        foreach (LinkTarget::cases() as $case) {
+        foreach (CitationTarget::cases() as $case) {
             if (str_starts_with($this->target, $case->prefix().'-')) {
                 return $case;
             }

@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A stated conclusion that cites Evidence, Relationships or other Findings. Evidence is cited through `Citation`
- * (claim type finding); everything else through `FindingLink`.
+ * (claim type finding); everything else through `FindingCitation`.
  *
  * @property string $incident_id
  * @property string $code

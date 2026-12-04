@@ -7,10 +7,10 @@ namespace App\Imports\Types;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\Evidence;
+use App\Findings\CitationTarget;
 use App\Findings\Finding;
-use App\Findings\FindingLink;
+use App\Findings\FindingCitation;
 use App\Findings\Findings;
-use App\Findings\LinkTarget;
 use App\Findings\NewFindingCitation;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
@@ -105,7 +105,7 @@ final class FindingHandler extends RecordHandler
     {
         return [
             ...Citation::withTrashed()->on(ClaimType::Finding, $record->id)->get()->all(),
-            ...FindingLink::withTrashed()->where('finding_id', $record->id)->get()->all(),
+            ...FindingCitation::withTrashed()->where('finding_id', $record->id)->get()->all(),
         ];
     }
 
@@ -117,7 +117,7 @@ final class FindingHandler extends RecordHandler
     /** A Citation as a Finding's own are compared: target code, stance, locator, excerpt. A record target is cited once, so only its code counts. */
     private function citationKey(NewFindingCitation $cite, ApplyContext $ctx): string
     {
-        if ($cite->linkTarget() !== null) {
+        if ($cite->citationTarget() !== null) {
             return $cite->target;
         }
         $code = $cite->sha256 === null ? $cite->target : Evidence::query()->where('incident_id', $ctx->incident->id)->where('sha256', $cite->sha256)
@@ -133,13 +133,13 @@ final class FindingHandler extends RecordHandler
         foreach (Citation::query()->on(ClaimType::Finding, $finding->id)->with('evidence')->get() as $c) {
             $keys[] = implode('|', [$c->evidence->code, $c->stance->value, $c->locator, $c->excerpt]);
         }
-        foreach (FindingLink::query()->where('finding_id', $finding->id)->get() as $link) {
+        foreach (FindingCitation::query()->where('finding_id', $finding->id)->get() as $link) {
             $class = match ($link->target_type) {
-                LinkTarget::Relationship => Relationship::class,
-                LinkTarget::Finding => Finding::class,
-                LinkTarget::Verdict => Verdict::class,
-                LinkTarget::ReferenceLink => ReferenceLink::class,
-                LinkTarget::Event => Event::class,
+                CitationTarget::Relationship => Relationship::class,
+                CitationTarget::Finding => Finding::class,
+                CitationTarget::Verdict => Verdict::class,
+                CitationTarget::ReferenceLink => ReferenceLink::class,
+                CitationTarget::Event => Event::class,
             };
             $code = $class::query()->whereKey($link->target_id)->value('code');
             if (is_string($code)) {

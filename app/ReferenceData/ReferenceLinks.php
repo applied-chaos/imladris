@@ -7,6 +7,7 @@ namespace App\ReferenceData;
 use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Citations\NewCitation;
+use App\Findings\Finding;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Codes;
@@ -98,12 +99,18 @@ final class ReferenceLinks
         $idsOf = static fn (LinkSource $kind): array => array_values(array_map(static fn (ReferenceLink $l): string => $l->source_id, array_filter($links, static fn (ReferenceLink $l): bool => $l->source_type === $kind)));
         $observations = Observation::query()->whereIn('id', $idsOf(LinkSource::Observation))->get()->keyBy('id');
         $events = Event::query()->whereIn('id', $idsOf(LinkSource::Event))->get()->keyBy('id');
+        $findings = Finding::query()->whereIn('id', $idsOf(LinkSource::Finding))->get()->keyBy('id');
 
         $out = [];
         foreach ($links as $link) {
-            $source = $link->source_type === LinkSource::Event ? $events->get($link->source_id) : $observations->get($link->source_id);
+            $source = match ($link->source_type) {
+                LinkSource::Observation => $observations->get($link->source_id),
+                LinkSource::Event => $events->get($link->source_id),
+                LinkSource::Finding => $findings->get($link->source_id),
+            };
             $out[$link->id] = match (true) {
                 $source instanceof Event => ['code' => $source->code, 'name' => $source->description],
+                $source instanceof Finding => ['code' => $source->code, 'name' => $source->statement],
                 $source instanceof Observation => ['code' => $source->code, 'name' => $source->name],
                 default => throw new LogicException("{$link->code} has no source record."),
             };
@@ -129,13 +136,23 @@ final class ReferenceLinks
             return [LinkSource::Event, $event->id];
         }
 
+        if (str_starts_with($code, 'FD-')) {
+            $finding = Finding::query()->where('incident_id', $incident->id)->where('code', $code)->first()
+                ?? throw ValidationException::withMessages(['source' => ["{$code} is not a Finding in this Incident."]]);
+            if ($type !== LinkType::Uses) {
+                throw ValidationException::withMessages(['source' => ['A Finding can only use an Attack Pattern.']]);
+            }
+
+            return [LinkSource::Finding, $finding->id];
+        }
+
         try {
             $observation = $this->observations->find($incident, $code);
         } catch (NotFoundHttpException) {
             throw ValidationException::withMessages(['source' => ["{$code} is not an Observation in this Incident."]]);
         }
         if ($observation->kind !== Kind::ThreatActor) {
-            throw ValidationException::withMessages(['source' => ['Only a Threat Actor or an Event can link to Reference Data.']]);
+            throw ValidationException::withMessages(['source' => ['Only a Threat Actor, an Event or a Finding can link to Reference Data.']]);
         }
 
         return [LinkSource::Observation, $observation->id];

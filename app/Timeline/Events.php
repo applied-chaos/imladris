@@ -8,8 +8,8 @@ use App\Citations\Citation;
 use App\Citations\Citations;
 use App\Citations\ClaimType;
 use App\Citations\NewCitation;
-use App\Findings\FindingLink;
-use App\Findings\LinkTarget;
+use App\Findings\CitationTarget;
+use App\Findings\FindingCitation;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Codes;
@@ -125,8 +125,8 @@ final class Events
         DB::transaction(function () use ($event, $version, $author): void {
             $event->tombstone($version, $author);
 
-            $citing = FindingLink::query()->with('finding')->where('target_type', LinkTarget::Event)->where('target_id', $event->id)->get()
-                ->map(static fn (FindingLink $l): string => $l->finding->code)->unique()->sort()->values()->all();
+            $citing = FindingCitation::query()->with('finding')->where('target_type', CitationTarget::Event)->where('target_id', $event->id)->get()
+                ->map(static fn (FindingCitation $l): string => $l->finding->code)->unique()->sort()->values()->all();
             if ($citing !== []) {
                 throw new ConflictHttpException('Cited by '.implode(', ', $citing).'; remove those Citations first.');
             }

@@ -8,14 +8,13 @@ use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\Evidence;
 use App\Findings\Finding;
-use App\Findings\FindingLink;
+use App\Findings\FindingCitation;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\ReviewState;
-use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
 use App\ReferenceData\ReferenceLinks;
 use App\Timeline\ClockSkew;
@@ -65,7 +64,7 @@ final class SupportGraphLoader
         $linkSources = ReferenceLinks::sources($links);
         foreach ($links as $link) {
             $set(new Node(NodeKind::ReferenceLink, $link->id), $link->code, "{$linkSources[$link->id]['name']} {$link->type->value} {$link->reference->name}", $link->review_state, $link->author);
-            $graph->needs[$link->id] = [new Node($link->source_type === LinkSource::Event ? NodeKind::Event : NodeKind::Observation, $link->source_id)];
+            $graph->needs[$link->id] = [new Node($link->source_type->nodeKind(), $link->source_id)];
         }
         $needed = array_values(array_unique(array_merge(...array_map(static fn (array $nodes): array => array_map(static fn (Node $n): string => $n->id, $nodes), array_values($graph->needs)))));
         foreach (Observation::query()->with('author')->whereIn('id', $needed)->get() as $observation) {
@@ -80,13 +79,13 @@ final class SupportGraphLoader
             $target = new Node(NodeKind::Evidence, $citation->evidence_id);
             if (isset($graph->codes[$target->key()])) {
                 $hidden = in_array($citation->evidence_id, $hiddenEvidence, true);
-                $graph->links[$citation->claim_id][] = new Link($target, $citation->stance, $hidden ? '' : $citation->locator, $hidden ? '' : $citation->excerpt);
+                $graph->citations[$citation->claim_id][] = new SupportCitation($target, $citation->stance, $hidden ? '' : $citation->locator, $hidden ? '' : $citation->excerpt);
             }
         }
-        foreach (FindingLink::query()->where('incident_id', $incident->id)->get() as $link) {
-            $target = new Node($link->target_type->nodeKind(), $link->target_id);
+        foreach (FindingCitation::query()->where('incident_id', $incident->id)->get() as $cite) {
+            $target = new Node($cite->target_type->nodeKind(), $cite->target_id);
             if (isset($graph->codes[$target->key()])) {
-                $graph->links[$link->finding_id][] = new Link($target, $link->stance, $link->locator, $link->excerpt);
+                $graph->citations[$cite->finding_id][] = new SupportCitation($target, $cite->stance, $cite->locator, $cite->excerpt);
             }
         }
 

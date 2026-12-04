@@ -34,7 +34,7 @@ final class Extensions
         self::EXPOSURE => ['property-extension', 'An exposed-to relationship from a Host: its status (suspected, confirmed, exploited, remediated) and the Service it concerns.'],
         self::EXPORT => ['property-extension', 'Where an Incident export came from and what the Export Ceiling held back.'],
         self::HOST => ['new-sco', 'A Host: a machine seen in an Incident, with the Services found on it.'],
-        self::EVIDENCE => ['new-sdo', 'Evidence: a preserved artefact described by hash, name, media type, size, collection time and a custody summary. Never its content.'],
+        self::EVIDENCE => ['new-sdo', 'Evidence: a preserved item described by hash, name, media type, size, collection time and a custody summary. Never its content.'],
         self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns.'],
     ];
 

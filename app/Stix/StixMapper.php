@@ -7,7 +7,7 @@ namespace App\Stix;
 use App\Citations\ClaimType;
 use App\Data\EventData;
 use App\Findings\Finding;
-use App\Findings\FindingLink;
+use App\Findings\FindingCitation;
 use App\Findings\Support\Node;
 use App\Findings\Support\NodeKind;
 use App\Findings\Support\Supporter;
@@ -285,7 +285,7 @@ final class StixMapper
                 $claimRefs[NodeKind::Finding->value.':'.$f->id] = Ids::own('note', $f->id);
             }
         }
-        $links = FindingLink::query()->whereIn('finding_id', array_keys($exportable))->orderBy('created_at')->orderBy('id')->get()->groupBy('finding_id');
+        $links = FindingCitation::query()->whereIn('finding_id', array_keys($exportable))->orderBy('created_at')->orderBy('id')->get()->groupBy('finding_id');
         foreach ($exportable as $f) {
             $claim = $citer->claim($f, ClaimType::Finding, ['support' => SupportState::Supported->value]);
             $refs = $incidentRef === null ? [] : [$incidentRef];

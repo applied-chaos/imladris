@@ -9,7 +9,7 @@ use App\Models\PrincipalKind;
 use App\Records\ReviewState;
 
 /**
- * The input to `Supporter`, with no database access. Keys are `Node::key()`; links and needs are keyed by the claim's id.
+ * The input to `Supporter`, with no database access. Keys are `Node::key()`; citations and needs are keyed by the claim's id.
  *
  * `needs` are the Observations a claim is about (a Relationship's ends): one that is rejected breaks a chain through the
  * claim, one that is proposed leaves the claim uncounted.
@@ -19,7 +19,7 @@ final class SupportGraph
     /**
      * @param  array<string, string>  $codes
      * @param  array<string, string>  $labels
-     * @param  array<string, list<Link>>  $links
+     * @param  array<string, list<SupportCitation>>  $citations
      * @param  array<string, ReviewState>  $states  absent means accepted (Evidence)
      * @param  array<string, string>  $rejecters  claim to the username of who rejected it
      * @param  array<string, array{string, PrincipalKind}>  $authors  claim to its Author's username and kind
@@ -28,7 +28,7 @@ final class SupportGraph
     public function __construct(
         public array $codes = [],
         public array $labels = [],
-        public array $links = [],
+        public array $citations = [],
         public array $states = [],
         public array $rejecters = [],
         public array $authors = [],
@@ -45,10 +45,10 @@ final class SupportGraph
         return $this->states[$node->key()] ?? ReviewState::Accepted;
     }
 
-    /** @return list<Link> */
-    public function linksOf(Node $claim): array
+    /** @return list<SupportCitation> */
+    public function citationsOf(Node $claim): array
     {
-        return $this->links[$claim->id] ?? [];
+        return $this->citations[$claim->id] ?? [];
     }
 
     /** The Observation a claim is about that stops it counting: rejected before proposed. */
@@ -71,9 +71,9 @@ final class SupportGraph
         $frontier = [$claim->id => true];
         while ($frontier !== []) {
             $found = [];
-            foreach ($this->links as $holder => $links) {
-                foreach ($links as $link) {
-                    if ($link->stance === Stance::Supports && isset($frontier[$link->target->id])) {
+            foreach ($this->citations as $holder => $cites) {
+                foreach ($cites as $cite) {
+                    if ($cite->stance === Stance::Supports && isset($frontier[$cite->target->id])) {
                         $found[$holder] = true;
                     }
                 }

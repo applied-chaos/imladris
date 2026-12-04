@@ -5,10 +5,10 @@ declare(strict_types=1);
 use App\Citations\Stance;
 use App\Data\SupportData;
 use App\Findings\Support\BranchEnd;
-use App\Findings\Support\Link;
 use App\Findings\Support\Node;
 use App\Findings\Support\NodeKind;
 use App\Findings\Support\Problem;
+use App\Findings\Support\SupportCitation;
 use App\Findings\Support\Supporter;
 use App\Findings\Support\SupportGraph;
 use App\Findings\Support\SupportState;
@@ -57,7 +57,7 @@ it('shows a proposed link but does not count it, and it does not break support',
 
 it('leaves a Finding resting only on proposed links unsupported, with both reasons', function (): void {
     $s = SupportScene::make(relationship: ReviewState::Proposed);
-    $s->graph->links['fd'] = [new Link($s->rl, Stance::Supports)];
+    $s->graph->citations['fd'] = [new SupportCitation($s->rl, Stance::Supports)];
 
     $out = judge($s);
 
@@ -83,7 +83,7 @@ it('shows a claim about a proposed Observation without counting it', function ()
         ->and($out->tree->children[0]->code)->toBe('RL-001')->and($out->tree->children[0]->counted)->toBeFalse()
         ->and($out->tree->children[0]->children[0]->code)->toBe('HO-001');
 
-    $s->graph->links['fd'] = [new Link($s->rl, Stance::Supports)];
+    $s->graph->citations['fd'] = [new SupportCitation($s->rl, Stance::Supports)];
     expect(judge($s)->problems[1]->detail)->toBe('proposed link: HO-001, not counted until accepted');
 });
 
@@ -98,7 +98,7 @@ it('judges a claim as accepted but not the Observation it is about when that is 
 it('flags a cycle through the whole loop', function (): void {
     $a = new Node(NodeKind::Finding, 'a');
     $b = new Node(NodeKind::Finding, 'b');
-    $graph = new SupportGraph(codes: [$a->key() => 'FD-001', $b->key() => 'FD-002'], links: ['a' => [new Link($b, Stance::Supports)], 'b' => [new Link($a, Stance::Supports)]]);
+    $graph = new SupportGraph(codes: [$a->key() => 'FD-001', $b->key() => 'FD-002'], citations: ['a' => [new SupportCitation($b, Stance::Supports)], 'b' => [new SupportCitation($a, Stance::Supports)]]);
 
     $out = (new Supporter)->evaluate($graph, $a);
 
@@ -124,7 +124,7 @@ it('counts neither a rejected nor a proposed refuter', function (ReviewState $st
 
 it('does not let a refuter about an unaccepted Observation refute', function (): void {
     $s = SupportScene::make(host: ReviewState::Proposed);
-    $s->graph->links['fd'] = [new Link($s->ev, Stance::Supports), new Link($s->rl, Stance::Refutes)];
+    $s->graph->citations['fd'] = [new SupportCitation($s->ev, Stance::Supports), new SupportCitation($s->rl, Stance::Refutes)];
 
     expect(judge($s)->refuted_by)->toBe([]);
 

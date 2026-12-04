@@ -16,4 +16,6 @@ enum HitKind: string
     case Verdict = 'verdict';
     case Evidence = 'evidence';
     case Import = 'import';
+    case ReferenceLink = 'reference_link';
+    case ClockSkew = 'clock_skew';
 }

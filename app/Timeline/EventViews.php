@@ -10,8 +10,8 @@ use App\Data\EventData;
 use App\Data\EventDetailData;
 use App\Data\ObservationRefData;
 use App\Data\SkewData;
-use App\Findings\FindingLink;
-use App\Findings\LinkTarget;
+use App\Findings\CitationTarget;
+use App\Findings\FindingCitation;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Kind;
@@ -104,8 +104,8 @@ final class EventViews
 
     public function detail(Incident $incident, Event $event, Principal $viewer): EventDetailData
     {
-        $citedBy = FindingLink::query()->with('finding')->where('target_type', LinkTarget::Event)->where('target_id', $event->id)->get()
-            ->map(static fn (FindingLink $l): string => $l->finding->code)->unique()->sort()->all();
+        $citedBy = FindingCitation::query()->with('finding')->where('target_type', CitationTarget::Event)->where('target_id', $event->id)->get()
+            ->map(static fn (FindingCitation $l): string => $l->finding->code)->unique()->sort()->all();
         $citedBy = array_values($citedBy);
 
         return EventDetailData::fromEvent(
