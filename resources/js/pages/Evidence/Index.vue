@@ -2,6 +2,7 @@
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { type EvidenceView, formatBytes, isFull, typeLabel } from '@/components/evidence/evidence';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -79,6 +80,8 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
         <template #meta><span>{{ items.length }} items in {{ code }}</span><span>Immutable once registered</span></template>
         <template v-if="page.can_add" #actions><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>
     </PageHeader>
+
+    <LiveSlot />
 
     <StatsStrip label="Evidence by status">
         <Stat label="Registered" :value="counts.registered" note="citable" />

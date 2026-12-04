@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import MarkingsDialog from '@/components/markings/MarkingsDialog.vue';
 import { rank } from '@/components/markings/markings';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
@@ -42,6 +43,8 @@ function saved(): void {
             <span>{{ plural(markings.inheriting, 'record') }} {{ markings.inheriting === 1 ? 'follows' : 'follow' }} the default</span>
         </template>
     </PageHeader>
+
+    <LiveSlot />
 
     <div class="grid-2 top">
         <Panel title="How markings are decided">

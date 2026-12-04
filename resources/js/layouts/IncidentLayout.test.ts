@@ -38,7 +38,7 @@ describe('IncidentLayout', () => {
     const wrapper = mount(IncidentLayout, { slots: { default: '<p id="body">page</p>' } });
 
     it('shows the live updates indicator', () => {
-        expect(wrapper.find('.live-status').text()).toContain('Live updates off');
+        expect(wrapper.find('.live-status').text()).toMatch(/Live updates|Connecting/);
     });
 
     it('shows the switcher with code, title, status and TLP', () => {

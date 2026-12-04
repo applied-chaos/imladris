@@ -3,6 +3,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ImportRollbackDialog from '@/components/imports/ImportRollbackDialog.vue';
 import PushBundleDialog from '@/components/imports/PushBundleDialog.vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -188,6 +189,8 @@ function sourceNote(batch: App.Data.ImportData): string | null {
             <Btn v-if="imports.can_push" icon="upload" @click="pushing = true">Push bundle</Btn>
         </template>
     </PageHeader>
+
+    <LiveSlot />
 
     <EmptyState v-if="imports.imports.length === 0" title="No Imports yet" icon="import">
         Push an Import Bundle, or run a parser from the CLI, to load records in bulk.

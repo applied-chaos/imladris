@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import { retentionEnds, statusHint, statusIcon, statusOrder, yearsLabel } from '@/components/lifecycle/status';
+import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -17,6 +19,7 @@ import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
+import type { ConflictField, Values } from '@/lib/conflict';
 import { formatDate } from '@/lib/format';
 import { incidentStatus } from '@/lib/states';
 
@@ -35,6 +38,8 @@ const reason = ref('');
 const years = ref(props.status.default_years);
 const busy = ref(false);
 const failure = ref('');
+const statusField: ConflictField<'status'>[] = [{ key: 'status', label: 'Status', kind: 'scalar', format: (v) => (v === null ? '' : (incidentStatus[v as keyof typeof incidentStatus]?.label ?? String(v))) }];
+const statusConflict = ref<{ mine: string; reason: string; base: string; baseVersion: number; current: App.Data.IncidentData } | null>(null);
 const reasonError = ref<string | undefined>(undefined);
 
 const closing = computed(() => target.value === 'closed');
@@ -61,7 +66,7 @@ async function change(status: App.Incidents.IncidentStatus, why: string): Promis
         router.reload();
     } catch (error) {
         if (isStale<App.Data.IncidentData>(error)) {
-            failure.value = 'Someone changed this Incident first. The page has been refreshed; check the status and try again.';
+            statusConflict.value = { mine: status, reason: why, base: incident.value.status, baseVersion: incident.value.version, current: error.body.current };
             router.reload();
         } else if (error instanceof ApiError) {
             reasonError.value = error.firstError('reason');
@@ -71,6 +76,14 @@ async function change(status: App.Incidents.IncidentStatus, why: string): Promis
         }
     } finally {
         busy.value = false;
+    }
+}
+
+async function reapplyStatus(values: Values<'status'>): Promise<void> {
+    const pending = statusConflict.value;
+    statusConflict.value = null;
+    if (pending !== null) {
+        await change(values.status as Parameters<typeof change>[0], pending.reason);
     }
 }
 
@@ -88,6 +101,21 @@ function cancel(): void {
 </script>
 
 <template>
+    <ConflictDialog
+        v-if="statusConflict"
+        open
+        noun="Incident Status"
+        :code="incident.code"
+        :fields="statusField"
+        :base="{ status: statusConflict.base }"
+        :mine="{ status: statusConflict.mine }"
+        :current="{ status: statusConflict.current.status }"
+        :base-version="statusConflict.baseVersion"
+        :current-version="statusConflict.current.version"
+        @reapply="reapplyStatus"
+        @keep="statusConflict = null"
+        @close="statusConflict = null"
+    />
     <div class="split">
         <div>
         <PageHeader :crumbs="[{ label: 'Overview', href: `/incidents/${incident.code}` }, { label: 'Status' }]">
@@ -98,6 +126,8 @@ function cancel(): void {
                 <MarkingGroup :tlp="incident.default_tlp" :pap="incident.default_pap" />
             </template>
         </PageHeader>
+
+    <LiveSlot />
             <Alert v-if="closed" tone="info" role="status" class="gap">
                 <p><b>{{ incident.code }} is closed.</b> Records are read-only; exports and the Report still work. Writes answer 423 Locked.</p>
                 <template v-if="status.can_change" #action>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
     clock,
@@ -239,6 +240,8 @@ const defaultTlp = computed(() => incident.value.default_tlp);
             <Btn v-if="page.can_write" variant="primary" icon="plus" @click="addOpen = true">Add Event</Btn>
         </template>
     </PageHeader>
+
+    <LiveSlot :show="() => router.reload({ only: ['page'] })" />
 
     <StatsStrip label="Timeline key numbers">
         <Stat label="Total" :value="page.timeline.total" :note="`Events in ${code}`" />
