@@ -6,9 +6,6 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
-legacy/web/node_modules/
-legacy/web/dist/
-legacy/web/coverage/
 .env
 *.tsbuildinfo
 *.log
