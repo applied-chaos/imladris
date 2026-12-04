@@ -80,7 +80,7 @@ final class TimelineExportController extends Controller
         return ExportDownload::file($content, $item->format->mediaType(), "{$access->incident->code}-timeline.{$item->format->extension()}", $item->sha256);
     }
 
-    private static function view(TimelineExport $e): TimelineExportData
+    public static function view(TimelineExport $e): TimelineExportData
     {
         return new TimelineExportData(
             $e->id,

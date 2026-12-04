@@ -1107,6 +1107,14 @@ version: number,
 ceiling: App.Records.Tlp,
 omitted_above_ceiling: number | null,
 };
+export type TimelineExportPageData = {
+filter: App.Data.TimelineFilterData,
+total: number,
+matched: number,
+default_ceiling: App.Records.Tlp,
+columns: string[],
+exports: App.Data.TimelineExportData[],
+};
 export type TimelineFilterData = {
 review_state: ("proposed" | "accepted" | "rejected")[],
 host: string[],
@@ -1120,6 +1128,12 @@ threat_actor: string,
 attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
+};
+export type TimelinePageData = {
+timeline: App.Data.TimelineData,
+filter: App.Data.TimelineFilterData,
+saved_filters: App.Data.SavedFilterData[],
+can_write: boolean,
 };
 export type TombstoneData = {
 code: string,
