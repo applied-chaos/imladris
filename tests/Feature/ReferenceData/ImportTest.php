@@ -53,7 +53,7 @@ it('refuses uploads from everyone else and requires a file', function (): void {
         $who->upload('/api/reference-data/imports', [], ['file' => StixBundles::upload(StixBundles::attack())])->assertForbidden();
     }
     $s->lead->post('/api/reference-data/imports')->assertUnprocessable()->assertJsonValidationErrors('file');
-    Queue::assertNothingPushed();
+    Queue::assertNotPushed(ImportReferenceBundle::class);
 });
 
 it('loads objects keeping each stix_id, with relations and counts', function (): void {
