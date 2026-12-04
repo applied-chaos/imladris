@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
+use App\Incidents\Incident;
 use App\Jobs\GenerateStixExport;
 use App\Models\Principal;
 use App\ReferenceData\ReferenceItem;
@@ -167,7 +168,7 @@ it('maps a Host to x-imladris-host with its Services embedded, and an Exposure t
         ->and(array_unique(array_column($exposures, 'source_ref')))->toBe([$host['id']])
         ->and(stixObjects($bundle, 'vulnerability'))->toHaveCount(2)
         ->and(array_column(stixObjects($bundle, 'vulnerability'), 'name'))->toContain('CVE-2020-0796', 'SMB signing not required');
-    $confirmed = $exposures[0]['confidence'] === 70 ? $exposures[0] : $exposures[1];
+    $confirmed = ($exposures[0]['confidence'] ?? null) === 70 ? $exposures[0] : $exposures[1];
     $extension = Parsed::map(Parsed::map($confirmed, 'extensions'), array_keys(Parsed::map($confirmed, 'extensions'))[1]);
     expect($extension)->toHaveKey('status');
 });
@@ -187,4 +188,203 @@ it('exports only malicious Verdicts as indicators and every Verdict as an extens
         ->and($indicators[0]['confidence'])->toBe(90)
         ->and($verdicts($ip)[0]['verdict'])->toBe('malicious')
         ->and($verdicts($host)[0]['verdict'])->toBe('suspicious');
+});
+
+it('exports only accepted, Supported Findings, as notes that cite what they rest on', function (): void {
+    $s = stixScene();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $notes = stixObjects($bundle, 'note');
+    $extension = static fn (array $o): array => Parsed::map(Parsed::map($o, 'extensions'), 'extension-definition--'.substr(\App\Stix\Extensions::id('x-imladris-claim'), 22));
+
+    $byAbstract = array_column($notes, null, 'abstract');
+    $notes = [$byAbstract['Backup account used'], $byAbstract['Chain']];
+
+    expect(array_keys($byAbstract))->toEqualCanonicalizing(['Backup account used', 'Chain', 'Sealed'])
+        ->and($notes[0]['content'])->toBe('n')
+        ->and($notes[0]['confidence'])->toBe(80)
+        ->and($extension($notes[0])['support'])->toBe('supported')
+        ->and(Parsed::rows($extension($notes[0]), 'citations')[0]['excerpt'])->toBe('logon ok')
+        ->and(Parsed::rows($extension($notes[1]), 'citations'))->toHaveCount(2)
+        ->and($notes[1]['object_refs'])->toContain(stixObjects($bundle, 'incident')[0]['id'])
+        ->and($notes[0])->not->toHaveKey('authors');
+});
+
+it('withholds Restricted Evidence entirely and counts the Citations to it', function (): void {
+    $s = stixScene();
+
+    ['bundle' => $bundle, 'raw' => $raw, 'export' => $export] = exportStix($s->lead);
+    $sealed = Evidence::query()->where('code', 'EV-002')->firstOrFail();
+    $evidence = stixObjects($bundle, 'x-imladris-evidence');
+
+    expect($raw)->not->toContain('EV-002')->not->toContain($sealed->sha256)->not->toContain('secret line')
+        ->and(array_column($evidence, 'name'))->toHaveCount(1)
+        ->and($evidence[0]['hashes'])->toHaveKey('SHA-256')
+        ->and($evidence[0])->toHaveKeys(['size', 'media_type', 'collected_at', 'custody'])
+        ->and($export['citations_withheld'])->toBe(1);
+    $incident = Parsed::map(stixObjects($bundle, 'incident')[0], 'extensions');
+    expect(array_values($incident)[0])->toHaveKey('citations_withheld');
+});
+
+it('leaves out records above the ceiling and counts them, and takes them back when the ceiling is raised', function (): void {
+    $s = stixScene();
+    $s->lead->put(TimelineScene::BASE.'/records/FD-002/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+    $s->lead->put(TimelineScene::BASE.'/records/HO-002/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+
+    ['bundle' => $bundle, 'export' => $export] = exportStix($s->lead);
+    ['bundle' => $raised, 'export' => $raisedExport] = exportStix($s->lead, ['ceiling' => 'RED']);
+
+    expect(array_column(stixObjects($bundle, 'note'), 'abstract'))->not->toContain('Chain')
+        ->and(array_column(stixObjects($bundle, 'x-imladris-host'), 'name'))->toBe(['fs-01'])
+        ->and($export['ceiling'])->toBe('AMBER')
+        ->and($export['omitted_above_ceiling'])->toBe(2)
+        ->and(array_column(stixObjects($raised, 'note'), 'abstract'))->toContain('Chain')
+        ->and(array_column(stixObjects($raised, 'x-imladris-host'), 'name'))->toContain('dc-01')
+        ->and($raisedExport['omitted_above_ceiling'])->toBe(0);
+});
+
+it('marks every object with its TLP 2.0 marking definition', function (): void {
+    $s = stixScene();
+    $s->lead->put(TimelineScene::BASE.'/records/HO-002/markings', ['version' => 1, 'tlp' => 'GREEN'])->assertOk();
+
+    ['bundle' => $bundle] = exportStix($s->lead, ['ceiling' => 'RED']);
+
+    expect(stixObject($bundle, 'x-imladris-host', 'name', 'dc-01')['object_marking_refs'])->toBe(['marking-definition--bab4a63c-aed9-4cf5-a766-dfca5abac2bb'])
+        ->and(stixObject($bundle, 'x-imladris-host', 'name', 'fs-01')['object_marking_refs'])->toBe(['marking-definition--55d920b0-5e8b-4f79-9ee9-91f868d9b421'])
+        ->and(array_column(stixObjects($bundle, 'marking-definition'), 'name'))->toContain('TLP:GREEN', 'TLP:AMBER');
+});
+
+it('keeps the stored stix_id of Reference Data and links Attack Patterns and Intrusion Sets to their sources', function (): void {
+    $s = stixScene();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $actor = stixObject($bundle, 'threat-actor', 'name', 'HERON-7');
+    $set = stixObject($bundle, 'intrusion-set', 'name', 'Grey Heron');
+    $relationships = stixObjects($bundle, 'relationship');
+    $uses = array_values(array_filter($relationships, static fn (array $r): bool => $r['relationship_type'] === 'uses' && $r['source_ref'] === $actor['id']));
+    $attributed = array_values(array_filter($relationships, static fn (array $r): bool => $r['relationship_type'] === 'attributed-to'));
+
+    expect(stixObject($bundle, 'attack-pattern', 'name', 'Phishing')['id'])->toBe(ATTACK_PATTERN_ID)
+        ->and(stixObject($bundle, 'attack-pattern', 'name', 'Phishing')['external_references'][0])->toBe(['source_name' => 'mitre-attack', 'external_id' => 'T1566'])
+        ->and(stixObject($bundle, 'attack-pattern', 'name', 'Phishing')['kill_chain_phases'])->toBe([['kill_chain_name' => 'mitre-attack', 'phase_name' => 'initial-access']])
+        ->and($set['id'])->toStartWith('intrusion-set--')
+        ->and(array_column($uses, 'target_ref'))->toContain(ATTACK_PATTERN_ID)
+        ->and($uses[0]['source_ref'])->toBe($actor['id'])
+        ->and($attributed)->toHaveCount(1)
+        ->and([$attributed[0]['source_ref'], $attributed[0]['target_ref']])->toBe([$set['id'], $actor['id']]);
+});
+
+it('maps Observation Relationships between exported observables', function (): void {
+    $s = stixScene();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $rel = array_values(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'communicates-with'));
+
+    expect($rel)->toHaveCount(1)
+        ->and($rel[0]['source_ref'])->toBe(stixObject($bundle, 'x-imladris-host', 'name', 'fs-01')['id'])
+        ->and($rel[0]['target_ref'])->toBe(stixObject($bundle, 'ipv4-addr', 'value', '198.51.100.7')['id'])
+        ->and($rel[0]['description'])->toBe('beacon');
+});
+
+it('maps accepted Events to x-imladris-event and leaves out proposed ones', function (): void {
+    $s = stixScene();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $events = stixObjects($bundle, 'x-imladris-event');
+
+    expect($events)->toHaveCount(1)
+        ->and($events[0]['description'])->toBe('Logon')
+        ->and($events[0]['time'])->toBe('2026-11-28T02:00:00Z')
+        ->and($events[0]['observable_refs'])->toHaveCount(2);
+});
+
+it('names the organisation as author, Agents as system identities, and individuals only when a Lead asks', function (): void {
+    $s = stixScene();
+    $s->record('identity', ['name' => 'Agent note target'], $s->agent);
+    $s->lead->post(TimelineScene::BASE.'/review/ID-002/accept', ['reason' => 'ok'])->assertOk();
+
+    ['bundle' => $plain] = exportStix($s->lead);
+    ['bundle' => $named] = exportStix($s->lead, ['name_individuals' => true]);
+    $analyst = (string) Principal::query()->where('username', 'analyst')->value('display_name');
+    $identities = static fn (array $b): array => array_column(stixObjects($b, 'identity'), 'identity_class', 'name');
+    $authors = static fn (array $b): array => array_values(array_unique(array_column(array_filter(stixObjects($b), static fn (array $o): bool => isset($o['created_by_ref']) && $o['type'] === 'note'), 'created_by_ref')));
+
+    expect($identities($plain))->toHaveKey('imladris', 'organization')
+        ->and(count($authors($plain)))->toBe(1)
+        ->and(stixObject($plain, 'identity', 'name', 'imladris')['id'])->toBe('identity--02e1b712-e1e4-5922-9e0f-d13b32962b5b')
+        ->and($authors($plain)[0])->toBe('identity--02e1b712-e1e4-5922-9e0f-d13b32962b5b')
+        ->and($identities($plain))->not->toHaveKey($analyst)
+        ->and($identities($named)[$analyst])->toBe('individual')
+        ->and(stixObjects($named, 'note')[0]['authors'])->toBe([$analyst])
+        ->and($identities($named))->toHaveKey('agent:triage-bot', 'system');
+    $s->analyst->post(STIX, ['name_individuals' => true])->assertForbidden();
+});
+
+it('includes the approved Incident Report as a report object referencing everything exported', function (): void {
+    $s = stixScene();
+    $s->analyst->post(TimelineScene::BASE.'/reports')->assertCreated();
+    ['bundle' => $draft] = exportStix($s->lead);
+    $s->lead->post(TimelineScene::BASE.'/reports/RP-001/approve', ['version' => 1])->assertOk();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $reports = stixObjects($bundle, 'report');
+    $refs = $reports[0]['object_refs'] ?? [];
+    assert(is_array($refs));
+    $ids = array_column(stixObjects($bundle), 'id');
+
+    expect(stixObjects($draft, 'report'))->toBe([])
+        ->and($reports)->toHaveCount(1)
+        ->and($reports[0]['name'])->toBe('RP-001: Finance intrusion')
+        ->and($reports[0]['report_types'])->toBe(['threat-report'])
+        ->and($refs)->toContain(stixObjects($bundle, 'incident')[0]['id'], stixObjects($bundle, 'note')[0]['id'])
+        ->and(array_diff($refs, $ids))->toBe([])
+        ->and(array_filter($refs, static fn (string $r): bool => str_starts_with($r, 'marking-definition--') || str_starts_with($r, 'extension-definition--')))->toBe([])
+        ->and(StixSchema::violations(json_encode($bundle, JSON_THROW_ON_ERROR)))->toBe([]);
+});
+
+it('exports the same bytes when nothing has changed', function (): void {
+    $s = stixScene();
+
+    $first = exportStix($s->lead);
+    $second = exportStix($s->lead);
+    $third = exportStix($s->lead, ['ceiling' => 'RED']);
+
+    expect($second['raw'])->toBe($first['raw'])
+        ->and($second['export']['sha256'])->toBe($first['export']['sha256'])
+        ->and($third['raw'])->not->toBe($first['raw']);
+});
+
+it('gives each object times from record history, not from the export', function (): void {
+    $s = stixScene();
+    $incident = Incident::query()->where('code', 'INC-0001')->firstOrFail();
+
+    $object = stixObjects(exportStix($s->lead)['bundle'], 'incident')[0];
+
+    expect($object['created'])->toBe($incident->created_at?->utc()->format('Y-m-d\TH:i:s.v\Z'))
+        ->and($object['modified'])->toBe($incident->updated_at?->utc()->format('Y-m-d\TH:i:s.v\Z'));
+});
+
+it('records each export in the audit history with the file hash, for Viewers and above only', function (): void {
+    $s = stixScene();
+
+    ['export' => $export, 'raw' => $raw] = exportStix($s->viewer);
+    $audit = Parsed::lastAudit('stix_exports', Parsed::str($export, 'id'));
+
+    expect($export['status'])->toBe('succeeded')
+        ->and($export['sha256'])->toBe(hash('sha256', $raw))
+        ->and($export['exported_by'])->toBe('viewer')
+        ->and($audit['sha256'])->toBe(hash('sha256', $raw));
+    $s->outsider->post(STIX)->assertNotFound();
+    $s->agent->post(STIX)->assertForbidden();
+    $s->viewer->post(STIX, ['ceiling' => 'PURPLE'])->assertUnprocessable();
+    expect(Json::column($s->viewer->get(STIX)->assertOk(), 'id'))->toHaveCount(1);
+});
+
+it('exports a closed Incident', function (): void {
+    $s = stixScene();
+    $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'contained', 'version' => 1])->assertOk();
+
+    ['export' => $export] = exportStix($s->lead);
+
+    expect($export['status'])->toBe('succeeded');
 });

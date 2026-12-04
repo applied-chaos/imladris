@@ -106,7 +106,7 @@ final class StixMapper
 
         $incidentRef = $run->ceiling->admits($incident) ? Ids::own('incident', $incident->id) : null;
         $this->findings($run, $citer, $graph, $claimRefs, $incidentRef);
-        $this->report($run);
+        $this->report($run, $incidentRef);
         $this->incidentObject($run, $incidentRef);
 
         return $this->document($run);
@@ -328,7 +328,7 @@ final class StixMapper
         }
     }
 
-    private function report(Run $run): void
+    private function report(Run $run, ?string $incidentRef): void
     {
         $report = IncidentReport::query()->where('incident_id', $run->incident->id)->where('status', ReportStatus::Approved)->orderByDesc('approved_at')->orderByDesc('id')->first();
         if ($report === null || $report->approved_at === null) {
@@ -339,7 +339,7 @@ final class StixMapper
 
             return;
         }
-        $refs = [];
+        $refs = $incidentRef === null ? [] : [$incidentRef];
         foreach ($run->objects as $id => $object) {
             if (! in_array($object['type'], ['marking-definition', 'extension-definition'], true)) {
                 $refs[] = $id;
