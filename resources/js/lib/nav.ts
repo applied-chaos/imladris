@@ -66,7 +66,7 @@ export const sections: Section[] = [
         icon: 'timeline',
         group: 'main',
         path: 'timeline',
-        enabled: false,
+        enabled: true,
         count: 'events',
     },
     { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph', enabled: true },
@@ -94,7 +94,15 @@ export const sections: Section[] = [
         icon: 'export',
         group: 'manage',
         path: 'exports',
-        enabled: false,
+        enabled: true,
+    },
+    {
+        id: 'markings',
+        label: 'Markings',
+        icon: 'tag',
+        group: 'manage',
+        path: 'markings',
+        enabled: true,
     },
     {
         id: 'report',
@@ -102,7 +110,7 @@ export const sections: Section[] = [
         icon: 'report',
         group: 'manage',
         path: 'reports',
-        enabled: false,
+        enabled: true,
     },
     {
         id: 'members',
@@ -118,7 +126,7 @@ export const sections: Section[] = [
         icon: 'status',
         group: 'manage',
         path: 'status',
-        enabled: false,
+        enabled: true,
     },
 ];
 
