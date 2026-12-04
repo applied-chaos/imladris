@@ -64,11 +64,18 @@ IMLADRIS_VERSION=0.2.0-rc.2
 APP_URL=https://imladris.example.org
 APP_KEY=base64:...
 
+AUTH_PROVIDERS=oidc,github
+AUTH_ADMINS=you@example.org
+AUTH_ALLOWLIST=
+
 OIDC_ISSUER=https://id.example.org/realms/main
 OIDC_CLIENT_ID=imladris
 OIDC_CLIENT_SECRET=...
 OIDC_REDIRECT_URI=https://imladris.example.org/auth/oidc/callback
 OIDC_ADMIN_GROUP=imladris-admins
+
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
 
 EVIDENCE_S3_PUBLIC_ENDPOINT=https://s3.imladris.example.org
 REVERB_PUBLIC_HOST=ws.imladris.example.org
@@ -76,7 +83,9 @@ REVERB_PUBLIC_PORT=443
 REVERB_PUBLIC_SCHEME=https
 ```
 
-In your identity provider, register `OIDC_REDIRECT_URI` as the client's redirect URI and put a `groups` claim in the ID token. Members of `OIDC_ADMIN_GROUP` can change system settings but get no automatic access to Incidents.
+People sign in through the providers in `AUTH_PROVIDERS` (the first is the primary): your OpenID Connect provider, GitHub, or any other [Socialite](https://laravel.com/docs/socialite) driver. Use only the ones you need. In your identity provider, register `OIDC_REDIRECT_URI` as the client's redirect URI and put a `groups` claim in the ID token. For GitHub, create an OAuth app whose callback URL is `${APP_URL}/auth/github/callback`.
+
+Sign-in is deny by default: only people on the allowlist get in. `AUTH_ADMINS` and `AUTH_ALLOWLIST` (comma lists) always apply; Admins add more under Settings, Sign-in allowlist. An entry is an email (`you@example.org`, matched only when the provider says the email is verified), a username on one provider (`github:alice`) or a username on the primary provider (`alice`). Someone who signs in through two providers with the same verified email is one person. Removing an entry ends that person's sessions and CLI tokens within 15 minutes. Admins (from `AUTH_ADMINS`, an entry with the Admin flag, or for OIDC sign-ins `OIDC_ADMIN_GROUP`) can change system settings but get no automatic access to Incidents. See [ADR 0025](docs/decisions/0025-sign-in-providers-and-allowlist.md).
 
 To keep Evidence in AWS S3 or another S3-compatible store instead of the bundled SeaweedFS, set `AWS_*` to that store, point `EVIDENCE_S3_PUBLIC_ENDPOINT` at it, and leave out `--profile s3`. Browsers upload large files straight to the store with presigned URLs, so its CORS policy must allow `PUT` from `APP_URL` and expose the `ETag` header.
 
@@ -108,7 +117,7 @@ s3.imladris.example.org {
 }
 ```
 
-Open `APP_URL`, sign in through your identity provider and create the first Incident.
+Open `APP_URL`, sign in as the person named in `AUTH_ADMINS` and create the first Incident.
 
 ### Upgrade
 
