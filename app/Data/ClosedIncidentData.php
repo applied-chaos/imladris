@@ -9,7 +9,7 @@ use App\Retention\RetentionYears;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** A closed (or purged) Incident as the retention console lists it: metadata only. */
+/** A closed (or purged) Incident as the retention console lists it: metadata only. `version` is the live period's, null once purged. */
 #[TypeScript]
 final class ClosedIncidentData extends Data
 {
@@ -21,5 +21,6 @@ final class ClosedIncidentData extends Data
         public RetentionYears $years,
         public string $expires_at,
         public PurgeState $purge,
+        public ?int $version,
     ) {}
 }
