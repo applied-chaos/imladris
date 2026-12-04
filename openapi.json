@@ -1,0 +1,93 @@
+{
+    "openapi": "3.1.2",
+    "info": {
+        "title": "imladris API",
+        "version": "0.1.0"
+    },
+    "servers": [
+        {
+            "url": "/"
+        }
+    ],
+    "paths": {
+        "/healthz": {
+            "get": {
+                "operationId": "health",
+                "summary": "Report whether PostgreSQL, Valkey and the queue are reachable",
+                "tags": [
+                    "Health"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Every dependency is reachable",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "503": {
+                        "description": "At least one dependency is failing",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "schemas": {
+            "CheckStatus": {
+                "type": "string",
+                "enum": [
+                    "ok",
+                    "failing"
+                ],
+                "title": "CheckStatus"
+            },
+            "HealthChecks": {
+                "type": "object",
+                "properties": {
+                    "database": {
+                        "$ref": "#/components/schemas/CheckStatus"
+                    },
+                    "valkey": {
+                        "$ref": "#/components/schemas/CheckStatus"
+                    },
+                    "queue": {
+                        "$ref": "#/components/schemas/CheckStatus"
+                    }
+                },
+                "required": [
+                    "database",
+                    "valkey",
+                    "queue"
+                ],
+                "title": "HealthChecks"
+            },
+            "HealthReport": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/CheckStatus"
+                    },
+                    "checks": {
+                        "$ref": "#/components/schemas/HealthChecks"
+                    }
+                },
+                "required": [
+                    "status",
+                    "checks"
+                ],
+                "title": "HealthReport"
+            }
+        }
+    }
+}
