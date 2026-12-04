@@ -13,7 +13,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
 use function Pest\Laravel\withUnencryptedCookies;
 
-/** Drives the real OIDC login and carries the resulting session cookies, as a browser would. */
+/** Drives the real sign-in through a provider (OIDC by default) and carries the resulting session cookies, as a browser would. */
 final class BrowserSession
 {
     /**
@@ -21,13 +21,13 @@ final class BrowserSession
      */
     private function __construct(private array $cookies) {}
 
-    public static function login(): self
+    public static function login(string $provider = 'oidc'): self
     {
-        $redirect = get('/auth/oidc/redirect');
+        $redirect = get('/auth/'.$provider.'/redirect');
         parse_str((string) parse_url((string) $redirect->headers->get('Location'), PHP_URL_QUERY), $query);
 
         withUnencryptedCookies(self::cookiesFrom($redirect));
-        $callback = get('/auth/oidc/callback?'.http_build_query(['code' => 'abc', 'state' => $query['state']]));
+        $callback = get('/auth/'.$provider.'/callback?'.http_build_query(['code' => 'abc', 'state' => $query['state']]));
         $callback->assertRedirect('/');
 
         return new self([...self::cookiesFrom($redirect), ...self::cookiesFrom($callback)]);

@@ -24,11 +24,11 @@ final class DevLoginController extends Controller
         if ($request->has('admin')) {
             $attributes['is_admin'] = $request->boolean('admin');
         }
-        $principal = Principal::query()->updateOrCreate(['issuer' => 'dev', 'subject' => $username], $attributes);
+        $principal = Principal::query()->updateOrCreate(['kind' => PrincipalKind::Human, 'username' => $username], $attributes);
 
         Auth::guard('web')->login($principal);
         $request->session()->regenerate();
-        $recheck->remember($principal, null);
+        $recheck->checked($principal);
         $oidc->begin($request->session());
 
         $to = $request->string('to')->toString();

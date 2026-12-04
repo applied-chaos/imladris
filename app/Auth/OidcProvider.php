@@ -28,7 +28,7 @@ final class OidcProvider extends AbstractProvider
      * @throws RequestException
      * @throws InvalidIdentity
      */
-    public function identity(): OidcIdentity
+    public function identity(): ProviderIdentity
     {
         if ($this->hasInvalidState()) {
             throw new InvalidStateException;
@@ -41,7 +41,7 @@ final class OidcProvider extends AbstractProvider
      * @throws RequestException
      * @throws InvalidIdentity
      */
-    public function identityFromRefreshToken(string $refreshToken): OidcIdentity
+    public function identityFromRefreshToken(string $refreshToken): ProviderIdentity
     {
         return $this->identityFrom($this->getRefreshTokenResponse($refreshToken), $refreshToken);
     }
@@ -107,7 +107,7 @@ final class OidcProvider extends AbstractProvider
      * @throws RequestException
      * @throws InvalidIdentity
      */
-    private function identityFrom(array $response, ?string $previousRefreshToken): OidcIdentity
+    private function identityFrom(array $response, ?string $previousRefreshToken): ProviderIdentity
     {
         $accessToken = $response['access_token'] ?? null;
         if (! is_string($accessToken)) {
@@ -116,9 +116,36 @@ final class OidcProvider extends AbstractProvider
 
         $refreshToken = $response['refresh_token'] ?? $previousRefreshToken;
 
-        return new OidcIdentity(
-            Claims::fromUserinfo($this->getUserByToken($accessToken)),
-            is_string($refreshToken) ? $refreshToken : null,
+        return self::identityFromUserinfo($this->getUserByToken($accessToken), is_string($refreshToken) ? $refreshToken : null);
+    }
+
+    /**
+     * @param  array<mixed>  $userinfo
+     *
+     * @throws InvalidIdentity
+     */
+    private static function identityFromUserinfo(array $userinfo, ?string $refreshToken): ProviderIdentity
+    {
+        $subject = $userinfo['sub'] ?? null;
+        $username = Arr::get($userinfo, config()->string('oidc.username_claim'));
+
+        if (! is_string($subject) || $subject === '' || ! is_string($username) || $username === '') {
+            throw new InvalidIdentity('The identity provider did not return a subject and username.');
+        }
+
+        $groups = Arr::get($userinfo, config()->string('oidc.groups_claim'), []);
+        $name = $userinfo['name'] ?? null;
+        $email = $userinfo['email'] ?? null;
+
+        return new ProviderIdentity(
+            provider: 'oidc',
+            subject: $subject,
+            username: $username,
+            displayName: is_string($name) && $name !== '' ? $name : $username,
+            email: is_string($email) ? $email : null,
+            emailVerified: ($userinfo['email_verified'] ?? null) === true,
+            adminClaim: is_array($groups) && in_array(config()->string('oidc.admin_group'), $groups, true),
+            refreshToken: $refreshToken,
         );
     }
 
