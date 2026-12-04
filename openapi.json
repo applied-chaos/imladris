@@ -8639,6 +8639,9 @@
                     },
                     "locator": {
                         "type": "string"
+                    },
+                    "summary": {
+                        "type": "string"
                     }
                 },
                 "required": [

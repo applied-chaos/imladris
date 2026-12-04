@@ -29,6 +29,7 @@ use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Records\AuditAction;
 use App\Records\AuditEntry;
+use App\Records\ReviewState;
 use App\Timeline\ClockSkew;
 use Illuminate\Support\Facades\Date;
 
@@ -130,7 +131,7 @@ final class OverviewBuilder
             if (! is_string($code) && ! in_array($entry->entity_type, self::UNCODED_ENTRIES, true)) {
                 continue;
             }
-            $out[] = new ActivityData($entry->sequence, $entry->occurred_at->toIso8601String(), $entry->author->username, $entry->author->kind, $entry->entity_type, AuditAction::from($entry->action), is_string($code) ? $code : null);
+            $out[] = new ActivityData($entry->sequence, $entry->occurred_at->toIso8601String(), $entry->author->username, $entry->author->kind, $entry->entity_type, AuditAction::from($entry->action), is_string($code) ? $code : null, is_array($snapshot) && is_string($snapshot['review_state'] ?? null) ? ReviewState::tryFrom($snapshot['review_state']) : null);
             if (count($out) === self::FEED) {
                 break;
             }

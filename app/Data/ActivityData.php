@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Models\PrincipalKind;
 use App\Records\AuditAction;
+use App\Records\ReviewState;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -21,5 +22,6 @@ final class ActivityData extends Data
         public string $entity_type,
         public AuditAction $action,
         public ?string $code,
+        public ?ReviewState $review_state = null,
     ) {}
 }

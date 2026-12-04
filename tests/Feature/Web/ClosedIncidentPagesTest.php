@@ -62,3 +62,14 @@ it('fills the Overview activity feed with coded records and leaves Citation rows
         });
     });
 });
+
+it('carries the Review State of a claim on its Overview feed row so Agent claims read Proposed', function (): void {
+    $scene = closedWebScene();
+    ObservationScene::evidence();
+    $scene->agent->post('/api/incidents/INC-0001/findings', ['statement' => 'Agent view', 'citations' => [['target' => 'EV-001']]])->assertCreated();
+
+    Web::asNamed('lead')->get('/incidents/INC-0001')->assertInertia(function (AssertableInertia $p): void {
+        /** @param  Collection<int, array<string, mixed>>  $rows */
+        $p->where('overview.activity', fn (Collection $rows): bool => $rows->contains(fn (array $r): bool => $r['code'] === 'FD-001' && $r['review_state'] === 'proposed' && $r['author_kind'] === 'agent'));
+    });
+});

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
-import { kindLabel } from '@/components/claims/claims';
 import CustodyFeed from '@/components/evidence/CustodyFeed.vue';
 import { custodyIcons, type EvidenceView, hiddenNumbers, isFull, typeLabel } from '@/components/evidence/evidence';
 import NamedMembersEditor from '@/components/evidence/NamedMembersEditor.vue';
@@ -288,7 +287,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             <DataTable v-else caption="Claims that cite this Evidence">
                 <template #head><tr><th scope="col">Claim</th><th scope="col">Stance</th><th scope="col">Locator</th><th scope="col">Review State</th></tr></template>
                 <tr v-for="c in page.cited_by.citations" :key="`${c.code}-${c.stance}`">
-                    <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
+                    <td><Code :code="c.code" :incident="code" /><span class="sub">{{ c.summary }}</span></td>
                     <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
                     <td>{{ c.locator }}</td>
                     <td><StateBadge :table="states.reviewState" :state="c.review_state" /></td>

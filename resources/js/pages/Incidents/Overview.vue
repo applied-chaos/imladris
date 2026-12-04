@@ -101,7 +101,7 @@ function tokenNote(token: App.Data.AgentTokenData): string {
                         <span class="feed-icon"><Icon :name="activityIcon(entry)" /></span>
                         <div class="feed-body">
                             <Code v-if="entry.code" :code="entry.code" :incident="code" /><template v-else>{{ entityLabel(entry.entity_type) }}</template>
-                            {{ actionVerb[entry.action] }} by <Author :username="entry.author" /><Time :at="entry.occurred_at" suffix />
+                            {{ actionVerb[entry.action] }} by <Author :username="entry.author" /> <StateBadge v-if="entry.review_state === 'proposed'" :table="states.reviewState" state="proposed" /><Time :at="entry.occurred_at" suffix />
                         </div>
                     </li>
                 </ol>

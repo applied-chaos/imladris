@@ -23,6 +23,7 @@ author_kind: App.Models.PrincipalKind,
 entity_type: string,
 action: App.Records.AuditAction,
 code: string | null,
+review_state: App.Records.ReviewState | null,
 };
 export type AgentTokenData = {
 id: string,
@@ -191,6 +192,7 @@ kind: App.Review.ReviewKind,
 stance: App.Citations.Stance,
 review_state: App.Records.ReviewState,
 locator: string,
+summary: string,
 };
 export type EvidenceCitedByData = {
 citations: App.Data.EvidenceCitationData[],
