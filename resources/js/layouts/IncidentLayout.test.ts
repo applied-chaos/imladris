@@ -47,7 +47,9 @@ describe('IncidentLayout', () => {
         const links = wrapper.findAll('.sidenav nav a').map((a) => a.text());
         expect(links.map((l) => l.replace(/\s*\d+$/, ''))).toEqual([
             'Overview',
+            'Observations',
             'Timeline',
+            'Graph',
             'Imports',
             'Exports',
             'Markings',

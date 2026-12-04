@@ -44,14 +44,16 @@ final class ObservationPages
     {
         $incident = $access->incident;
         $base = fn (): Builder => Observation::query()->where('incident_id', $incident->id);
-        $kindCounts = $base()->live()->select('kind', DB::raw('count(*) as n'))->groupBy('kind')->pluck('n', 'kind')->map(static fn (mixed $n): int => is_numeric($n) ? (int) $n : 0)->all();
+        $kindCounts = [];
+        foreach ($base()->live()->select('kind', DB::raw('count(*) as n'))->groupBy('kind')->get() as $row) {
+            $kindCounts[$row->kind->value] = is_numeric($row->getAttribute('n')) ? (int) $row->getAttribute('n') : 0;
+        }
 
         $query = ($showMerged ? $base() : $base()->live())
             ->when($kind !== null, static fn (Builder $q) => $q->where('kind', $kind))
             ->when($state !== null, static fn (Builder $q) => $q->where('review_state', $state))
-            ->when($verdict !== null, static fn (Builder $q) => $q->whereExists(static fn ($v) => $v->selectRaw('1')->from('verdicts')
-                ->whereColumn('verdicts.observation_id', 'observations.id')->whereNull('verdicts.deleted_at')
-                ->where('verdicts.verdict', $verdict->value)->where('verdicts.review_state', '!=', ReviewState::Rejected->value)))
+            ->when($verdict !== null, static fn (Builder $q) => $q->whereIn('id', Verdict::query()->select('observation_id')
+                ->where('verdict', $verdict?->value)->where('review_state', '!=', ReviewState::Rejected->value)))
             ->when($search !== '', static function (Builder $q) use ($search): void {
                 $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
                 $q->where(static fn (Builder $w) => $w->whereRaw('lower(code) like ?', [$like])
@@ -74,7 +76,7 @@ final class ObservationPages
             $kindCounts,
             array_sum($kindCounts),
             (clone $proposed)->count(),
-            (clone $proposed)->orderBy('position')->value('code'),
+            self::text((clone $proposed)->orderBy('position')->value('code')),
             $base()->whereNotNull('merged_into_id')->count(),
             $showMerged,
             $access->role->atLeast(Role::Analyst),
@@ -107,7 +109,7 @@ final class ObservationPages
     {
         $incident = $access->incident;
         $live = Observation::query()->live()->where('incident_id', $incident->id)->orderBy('position')->get();
-        $hidden = EvidenceAccess::hiddenFrom($viewer, array_values(Evidence::query()->where('incident_id', $incident->id)->pluck('id')->all()));
+        $hidden = EvidenceAccess::hiddenFrom($viewer, array_values(Evidence::query()->where('incident_id', $incident->id)->get()->map(static fn (Evidence $e): string => $e->id)->all()));
         $evidence = Evidence::query()->where('incident_id', $incident->id)->citable()->whereNotIn('id', $hidden)->orderBy('code')->get();
         $subject = $code === null ? null : $this->observations->find($incident, $code);
         $agentVerdict = $subject === null ? null : Verdict::query()->where('observation_id', $subject->id)->where('review_state', ReviewState::Proposed)
@@ -141,12 +143,17 @@ final class ObservationPages
         }
         $events = EventLink::query()->whereIn('observation_id', $ids)->select('observation_id', DB::raw('count(*) as n'))->groupBy('observation_id')->pluck('n', 'observation_id');
 
-        return array_values(array_map(static fn (Observation $o, ObservationData $view): ObservationRowData => new ObservationRowData(
+        return array_map(static fn (Observation $o, ObservationData $view): ObservationRowData => new ObservationRowData(
             $view,
             $worst[$o->id] ?? null,
-            (int) ($events[$o->id] ?? 0),
+            is_numeric($events[$o->id] ?? 0) ? (int) ($events[$o->id] ?? 0) : 0,
             $o->tlp === null,
             $o->pap === null,
-        ), $items, $views));
+        ), $items, $views);
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        return is_string($value) ? $value : null;
     }
 }

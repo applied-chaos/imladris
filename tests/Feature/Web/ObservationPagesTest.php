@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Models\Principal;
 use App\Observations\Kind;
 use Illuminate\Foundation\Testing\TestCase;
-use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\ObservationScene;
 use Tests\Support\Web;
@@ -103,9 +102,7 @@ it('names the survivor and offers only same-Kind candidates on the Merge page', 
 it('serves Reference Data to any signed-in person with their edit rights', function (): void {
     ObservationScene::make();
 
-    $response = webAs('analyst')->get('/reference-data');
-    assert($response instanceof TestResponse);
-    $response->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+    webAs('analyst')->get('/reference-data')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('ReferenceData/Index')->where('can_propose', true)->where('can_edit', false)->where('incident', null));
     webAs('outsider')->get('/reference-data')->assertOk();
 });
