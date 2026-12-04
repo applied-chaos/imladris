@@ -27,6 +27,7 @@ abstract class EvidenceMetaRequest extends FormRequest
             'supersedes' => ['nullable', 'string', 'regex:/^EV-\d+$/'],
             'restricted_to' => ['nullable', 'array'],
             'restricted_to.*' => ['required', 'string'],
+            'custody_note' => ['nullable', 'string', 'max:500'],
         ];
     }
 
@@ -45,6 +46,7 @@ abstract class EvidenceMetaRequest extends FormRequest
             $this->filled('collected_by') ? $this->string('collected_by')->toString() : null,
             $this->filled('supersedes') ? $this->string('supersedes')->toString() : null,
             array_values(array_unique(array_filter((array) $this->input('restricted_to', []), is_string(...)))),
+            $this->filled('custody_note') ? trim($this->string('custody_note')->toString()) : null,
         );
     }
 }

@@ -91,6 +91,15 @@ it('hashes an inline upload, registers it at once and records custody', function
         ->and($custody[0])->toMatchArray(['number' => 1, 'action' => 'collected', 'by' => 'ann', 'hash_verified' => true]);
 });
 
+it('adds the uploader\'s custody note to the collected entry', function (): void {
+    ['analyst' => $analyst] = evidenceScene();
+
+    uploadWith($analyst, LOG, ['custody_note' => 'Looked up under PAP GREEN.'])->assertCreated();
+
+    $custody = Api::rows($analyst->get('/api/incidents/INC-0001/evidence/EV-001/custody')->assertOk());
+    expect($custody[0]['detail'])->toBe('Collected from fw-edge-02. Looked up under PAP GREEN.');
+});
+
 it('rejects an inline upload whose declared hash differs, and one above the threshold', function (): void {
     ['analyst' => $analyst] = evidenceScene();
     $file = UploadedFile::fake()->createWithContent('vpn.log', LOG);

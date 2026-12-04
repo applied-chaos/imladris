@@ -84,7 +84,7 @@ final class StoreEvidence
     {
         $by = $evidence->collected_by === $uploader->id ? '' : " by {$evidence->collector->username}";
 
-        return "Collected{$by} from {$evidence->source_system}.";
+        return "Collected{$by} from {$evidence->source_system}.".($evidence->custody_note === null ? '' : " {$evidence->custody_note}");
     }
 
     /** @param array<string, mixed> $content */
@@ -107,6 +107,7 @@ final class StoreEvidence
             'source_system' => $meta->sourceSystem,
             'collection_method' => $meta->collectionMethod,
             'collected_at' => $meta->collectedAt,
+            'custody_note' => $meta->custodyNote,
             'collected_by' => $this->collector($incident, $uploader, $meta->collectedBy)->id,
             'supersedes_id' => $this->supersedes($incident, $uploader, $meta->supersedes)?->id,
             'author_id' => $uploader->id,

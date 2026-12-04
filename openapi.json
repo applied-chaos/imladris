@@ -7588,6 +7588,13 @@
                             "type": "string"
                         }
                     },
+                    "custody_note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
                     "size_bytes": {
                         "type": "integer",
                         "minimum": 1
@@ -11148,6 +11155,13 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "custody_note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
                     },
                     "file": {
                         "type": "string",
@@ -15237,6 +15251,13 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "custody_note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
                     },
                     "file": {
                         "type": "string",
