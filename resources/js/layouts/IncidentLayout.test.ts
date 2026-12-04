@@ -48,6 +48,7 @@ describe('IncidentLayout', () => {
         expect(links.map((l) => l.replace(/\s*\d+$/, ''))).toEqual([
             'Overview',
             'Timeline',
+            'Imports',
             'Exports',
             'Markings',
             'Report',

@@ -56,6 +56,9 @@ export async function request<T>(method: Method, url: string, body?: unknown): P
     }
     if (body instanceof FormData) {
         init.body = body;
+    } else if (body instanceof Blob) {
+        headers['Content-Type'] = body.type;
+        init.body = body;
     } else if (body !== undefined) {
         headers['Content-Type'] = 'application/json';
         init.body = JSON.stringify(body);
