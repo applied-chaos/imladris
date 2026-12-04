@@ -1,6 +1,6 @@
 [project]
 name = "imladris"
-version = "0.1.0rc1"
+version = "0.1.0rc2"
 description = "Incident Case Record: a shared, evidence-backed record of an IT security incident"
 requires-python = ">=3.13"
 dependencies = [
