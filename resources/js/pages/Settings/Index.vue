@@ -76,6 +76,7 @@ function takeTheirs(): void {
         <nav class="subnav" aria-label="Settings sections">
             <a href="#markings" aria-current="page"><Icon name="tag" />Markings</a>
             <a href="#evidence-uploads"><Icon name="upload" />Evidence uploads</a>
+            <a href="/admin/retention"><Icon name="archive" />Retention and Purge</a>
         </nav>
         <div class="stack">
             <Alert v-if="conflict" tone="warn" role="alert">

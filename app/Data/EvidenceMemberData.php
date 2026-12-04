@@ -29,6 +29,6 @@ final class EvidenceMemberData extends Data
             ->map(static fn (IncidentMember $m): self => new self($m->principal->username, $m->role))
             ->sortBy('username')->values()->all();
 
-        return $rows;
+        return array_values($rows);
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatBytes, hiddenNumbers, markingChoices, toUtcIso, typeLabel } from './evidence';
+import { formatBytes, hiddenNumbers, toUtcIso, typeLabel } from './evidence';
 import { hashFile } from './hash';
 import { inlineForm, partRange } from './upload';
 
@@ -16,19 +16,6 @@ describe('evidence helpers', () => {
         expect(toUtcIso('2026-12-03T07:30:15Z')).toBe('2026-12-03T07:30:15Z');
         expect(toUtcIso('yesterday')).toBeNull();
         expect(toUtcIso('2026-13-40 07:30')).toBeNull();
-    });
-
-    it('offers only the Incident default or stricter unless the person may loosen', () => {
-        expect(markingChoices(['CLEAR', 'GREEN', 'AMBER', 'RED'], 'AMBER', false)).toEqual([
-            'AMBER',
-            'RED',
-        ]);
-        expect(markingChoices(['CLEAR', 'GREEN', 'AMBER', 'RED'], 'AMBER', true)).toEqual([
-            'CLEAR',
-            'GREEN',
-            'AMBER',
-            'RED',
-        ]);
     });
 
     it('finds the custody numbers a restricted viewer is not shown', () => {

@@ -9,6 +9,8 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Support\Api;
 use Tests\Support\Web;
 
+use function Pest\Laravel\get;
+
 /** @return array{lead: Principal, analyst: Principal, viewer: Principal, outsider: Principal} */
 function evidencePagesScene(): array
 {
@@ -42,7 +44,7 @@ it('sends guests to login and hides Evidence pages from non-members', function (
     ['outsider' => $outsider, 'lead' => $lead] = evidencePagesScene();
     $code = evidencePagesItem($lead);
 
-    $this->get('/incidents/INC-0001/evidence')->assertRedirect('/login');
+    get('/incidents/INC-0001/evidence')->assertRedirect('/login');
     foreach (['', '/new', "/{$code}"] as $suffix) {
         Web::as($outsider)->get("/incidents/INC-0001/evidence{$suffix}")->assertNotFound();
     }

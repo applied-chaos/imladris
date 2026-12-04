@@ -102,8 +102,10 @@ export async function uploadEvidence(
         evidence = begun.evidence;
     }
     if (markings.tlp !== undefined || markings.pap !== undefined) {
+        // Settling a multipart upload bumps the version, so read it again rather than trust the one from creation.
+        const current = await api.get<App.Data.EvidenceData>(`${base}/evidence/${evidence.code}`);
         await api.put(`${base}/records/${evidence.code}/markings`, {
-            version: evidence.version,
+            version: current.version,
             ...(markings.tlp === undefined ? {} : { tlp: markings.tlp }),
             ...(markings.pap === undefined ? {} : { pap: markings.pap }),
         });

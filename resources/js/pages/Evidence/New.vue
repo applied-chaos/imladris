@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
-import { collectionMethods, formatBytes, papChoices, tlpChoices, toUtcIso, typeOptions } from '@/components/evidence/evidence';
+import { collectionMethods, formatBytes, toUtcIso, typeOptions } from '@/components/evidence/evidence';
 import { hashFile } from '@/components/evidence/hash';
 import { describeError, uploadEvidence } from '@/components/evidence/upload';
+import MarkingPicker from '@/components/markings/MarkingPicker.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -62,8 +63,6 @@ const addable = computed(() => people.value.filter((name) => !locked.value.inclu
 const adding = ref('');
 const roleOf = (username: string): string => props.page.members.find((m) => m.username === username)?.role ?? '';
 const role = (username: string): string => `${roleOf(username).charAt(0).toUpperCase()}${roleOf(username).slice(1)}`;
-const tlps = computed(() => tlpChoices(incident.default_tlp, props.page.may_loosen));
-const paps = computed(() => papChoices(incident.default_pap, props.page.may_loosen));
 const ownMarkings = computed(() => ({
     tlp: form.tlp === incident.default_tlp ? undefined : form.tlp,
     pap: form.pap === incident.default_pap ? undefined : form.pap,
@@ -227,16 +226,8 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
             <template #head><span class="small muted">Default inherited from {{ code }}</span></template>
             <div class="stack">
                 <div class="form-grid">
-                    <Field v-slot="{ id }" label="TLP" :error="err('tlp')">
-                        <select :id="id" v-model="form.tlp" class="select">
-                            <option v-for="tlp in tlps" :key="tlp" :value="tlp">{{ tlp === incident.default_tlp ? `Inherit: TLP:${tlp}` : `TLP:${tlp}` }}</option>
-                        </select>
-                    </Field>
-                    <Field v-slot="{ id }" label="PAP" :error="err('pap')">
-                        <select :id="id" v-model="form.pap" class="select">
-                            <option v-for="pap in paps" :key="pap" :value="pap">{{ pap === incident.default_pap ? `Inherit: PAP:${pap}` : `PAP:${pap}` }}</option>
-                        </select>
-                    </Field>
+                    <MarkingPicker v-model="form.tlp" kind="TLP" :current="incident.default_tlp" :default-value="incident.default_tlp" :may-loosen="page.may_loosen" />
+                    <MarkingPicker v-model="form.pap" kind="PAP" :current="incident.default_pap" :default-value="incident.default_pap" :may-loosen="page.may_loosen" />
                 </div>
                 <p class="hint">
                     {{ page.may_loosen ? 'As a Lead you may also loosen markings.' : 'Analysts may only make markings stricter than the Incident default. Loosening them needs a Lead, and the options above are limited to what you may choose.' }}

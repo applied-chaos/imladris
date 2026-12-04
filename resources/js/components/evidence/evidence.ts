@@ -57,23 +57,6 @@ export const custodyIcons: Record<App.Evidence.CustodyAction, IconId> = {
     redaction_created: 'scissors',
 };
 
-const TLP_ORDER = ['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED'] as const;
-const PAP_ORDER = ['CLEAR', 'GREEN', 'AMBER', 'RED'] as const;
-
-/** Markings a person may pick: any when they may loosen, otherwise the Incident default or stricter. */
-export function markingChoices<T extends string>(
-    order: readonly T[],
-    current: T,
-    mayLoosen: boolean,
-): T[] {
-    const from = mayLoosen ? 0 : order.indexOf(current);
-    return order.slice(Math.max(from, 0));
-}
-export const tlpChoices = (current: App.Records.Tlp, mayLoosen: boolean) =>
-    markingChoices(TLP_ORDER, current, mayLoosen);
-export const papChoices = (current: App.Records.Pap, mayLoosen: boolean) =>
-    markingChoices(PAP_ORDER, current, mayLoosen);
-
 /** Custody numbers missing from what a restricted viewer sees, for the "not shown to you" footnote. */
 export function hiddenNumbers(entries: { number: number }[]): number[] {
     const seen = new Set(entries.map((entry) => entry.number));
