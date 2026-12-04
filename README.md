@@ -45,7 +45,7 @@ curl -fsSL -o .env https://raw.githubusercontent.com/applied-chaos/imladris/deve
 
 ```sh
 # Application key
-docker run --rm ghcr.io/applied-chaos/imladris-cli:0.2.0-rc.2 php artisan key:generate --show
+docker run --rm ghcr.io/applied-chaos/imladris-cli:0.2.0-rc.3 php artisan key:generate --show
 
 # API token signing keys, pasted into PASSPORT_PRIVATE_KEY and PASSPORT_PUBLIC_KEY
 openssl genrsa -out passport-private.key 4096
@@ -60,7 +60,7 @@ openssl rand -hex 24
 The settings that most deployments change:
 
 ```dotenv
-IMLADRIS_VERSION=0.2.0-rc.2
+IMLADRIS_VERSION=0.2.0-rc.3
 APP_URL=https://imladris.example.org
 APP_KEY=base64:...
 
@@ -148,7 +148,7 @@ Run the same images on any container platform. Use the web image for the app, an
 The `imladris` CLI talks to the JSON API. It converts EVTX, Linux log and CSV files into Import Bundles, pushes them, and runs the Enrichment Agent. It needs Python 3.13 and installs from the wheel on each [release](https://github.com/applied-chaos/imladris/releases):
 
 ```sh
-uv tool install https://github.com/applied-chaos/imladris/releases/download/v0.2.0-rc.2/imladris-0.2.0rc2-py3-none-any.whl
+uv tool install https://github.com/applied-chaos/imladris/releases/download/v0.2.0-rc.3/imladris-0.2.0rc3-py3-none-any.whl
 imladris --version
 imladris login --url https://imladris.example.org   # device login through your identity provider
 imladris incidents list
