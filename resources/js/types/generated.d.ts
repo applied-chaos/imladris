@@ -82,6 +82,7 @@ hosts: App.Data.ObservationRefData[],
 user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
+attack_patterns: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,
 recorded_at: string,
@@ -106,6 +107,7 @@ hosts: App.Data.ObservationRefData[],
 user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
+attack_patterns: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,
 recorded_at: string,
@@ -771,6 +773,7 @@ time_to: string | null,
 kind: App.Timeline.EventKind | null,
 text: string,
 threat_actor: string,
+attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
 };
@@ -850,7 +853,7 @@ export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 }
 namespace ReferenceData {
 export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
-export type LinkSource = 'observation';
+export type LinkSource = 'observation' | 'event';
 export type LinkType = 'attributed-to' | 'uses';
 export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';

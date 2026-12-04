@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Jobs\GenerateTimelineExport;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 use Tests\Support\TimelineScene;
@@ -99,12 +102,12 @@ it('filters and shows the Timeline by Attack Pattern', function (): void {
 
 it('exports the Attack Pattern column', function (): void {
     [$s] = attackScene();
-    Illuminate\Support\Facades\Storage::fake();
-    Illuminate\Support\Facades\Queue::fake();
+    Storage::fake();
+    Queue::fake();
     TimelineScene::event($s, ['attack_patterns' => ['T1021.001']]);
     $id = Json::string($s->viewer->post(TimelineScene::BASE.'/timeline/exports', ['format' => 'csv', 'columns' => ['event', 'attack_pattern']])->assertStatus(202), 'id');
 
-    app()->call([new App\Jobs\GenerateTimelineExport($id), 'handle']);
+    app()->call([new GenerateTimelineExport($id), 'handle']);
 
     expect((string) $s->viewer->get(TimelineScene::BASE."/timeline/exports/{$id}/download")->getContent())->toContain("Time,Event,\"Attack Pattern\"\r\n")->toContain('EVT-001,T1021.001');
 });

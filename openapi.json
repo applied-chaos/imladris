@@ -3346,7 +3346,7 @@
                         "in": "query",
                         "schema": {
                             "type": "string",
-                            "pattern": "^[A-Z]{2}-\\d+$"
+                            "pattern": "^([A-Z]{2}|EVT)-\\d+$"
                         }
                     },
                     {
@@ -4961,6 +4961,17 @@
                         }
                     },
                     {
+                        "name": "attack_pattern",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        }
+                    },
+                    {
                         "name": "author",
                         "in": "query",
                         "schema": {
@@ -6310,6 +6321,12 @@
                             "type": "string"
                         }
                     },
+                    "attack_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "author": {
                         "type": "string"
                     },
@@ -6348,6 +6365,7 @@
                     "user_accounts",
                     "observations",
                     "threat_actors",
+                    "attack_patterns",
                     "author",
                     "author_kind",
                     "recorded_at",
@@ -6431,6 +6449,12 @@
                             "type": "string"
                         }
                     },
+                    "attack_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "author": {
                         "type": "string"
                     },
@@ -6481,6 +6505,7 @@
                     "user_accounts",
                     "observations",
                     "threat_actors",
+                    "attack_patterns",
                     "author",
                     "author_kind",
                     "recorded_at",
@@ -6724,6 +6749,13 @@
                                 "maxLength": 200
                             },
                             "threat_actor": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            },
+                            "attack_pattern": {
                                 "type": [
                                     "string",
                                     "null"
@@ -7547,9 +7579,10 @@
             },
             "LinkSource": {
                 "type": "string",
-                "description": "The records that can link to Reference Data. Findings and Events join when they exist.\n",
+                "description": "The records that can link to Reference Data. Findings join when they exist.\n",
                 "enum": [
-                    "observation"
+                    "observation",
+                    "event"
                 ],
                 "title": "LinkSource"
             },
@@ -9854,6 +9887,13 @@
                                 ],
                                 "maxLength": 200
                             },
+                            "attack_pattern": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            },
                             "author": {
                                 "type": [
                                     "string",
@@ -10312,6 +10352,14 @@
                         },
                         "maxItems": 200
                     },
+                    "attack_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "maxItems": 200
+                    },
                     "citations": {
                         "type": "array",
                         "items": {
@@ -10697,7 +10745,7 @@
                     },
                     "source": {
                         "type": "string",
-                        "pattern": "^[A-Z]{2}-\\d+$"
+                        "pattern": "^([A-Z]{2}|EVT)-\\d+$"
                     },
                     "reference": {
                         "type": "string",
@@ -11406,6 +11454,9 @@
                     "threat_actor": {
                         "type": "string"
                     },
+                    "attack_pattern": {
+                        "type": "string"
+                    },
                     "author": {
                         "type": "string"
                     },
@@ -11423,6 +11474,7 @@
                     "kind",
                     "text",
                     "threat_actor",
+                    "attack_pattern",
                     "author",
                     "citations"
                 ],
@@ -11489,6 +11541,14 @@
                         "items": {
                             "type": "string",
                             "pattern": "^TA-\\d+$"
+                        },
+                        "maxItems": 200
+                    },
+                    "attack_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
                         },
                         "maxItems": 200
                     }
