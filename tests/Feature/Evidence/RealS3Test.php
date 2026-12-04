@@ -3,10 +3,15 @@
 declare(strict_types=1);
 
 use App\Evidence\Evidence;
+use App\Jobs\PurgeIncident;
 use App\Models\Principal;
+use App\Retention\IncidentTombstone;
+use App\Retention\RetentionPeriod;
 use Aws\S3\S3Client;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\Support\Api;
 
 /*
@@ -71,4 +76,25 @@ it('uploads inline and by presigned multipart against a real S3-compatible store
     expect(array_column($custody, 'action'))->toBe(['collected', 'verified'])
         ->and($custody[1]['hash_verified'])->toBeTrue();
     expect(hash('sha256', $lead->get('/api/incidents/INC-0001/evidence/EV-002/content')->assertOk()->streamedContent()))->toBe(hash('sha256', $big));
+})->skip(fn (): bool => ! is_string(getenv('S3_TEST_ENDPOINT')) || getenv('S3_TEST_ENDPOINT') === '', 'S3_TEST_ENDPOINT is not set');
+
+it('purges an Incident and deletes its stored objects from a real S3-compatible store', function (): void {
+    realS3();
+    $lead = Api::as(Principal::factory()->create(['username' => 'lead']));
+    $admin = Principal::factory()->admin()->create(['username' => 'root']);
+    $lead->post('/api/incidents', ['title' => 'Finance intrusion'])->assertCreated();
+    $lead->postFile('/api/incidents/INC-0001/evidence', [
+        ...evidenceMeta(), 'file' => UploadedFile::fake()->createWithContent('small.log', str_repeat("line\n", 50)),
+    ])->assertCreated();
+    $key = Evidence::query()->where('code', 'EV-001')->firstOrFail()->storage_key;
+    $disk = Storage::disk('evidence_real');
+    expect($disk->exists($key))->toBeTrue();
+
+    $version = $lead->get('/api/incidents/INC-0001')->json('version');
+    $lead->post('/api/incidents/INC-0001/status', ['status' => 'closed', 'version' => $version])->assertOk();
+    RetentionPeriod::query()->update(['expires_at' => Date::now()->subDay()]);
+    app()->call([new PurgeIncident('INC-0001', $admin->id), 'handle']);
+
+    expect($disk->exists($key))->toBeFalse()
+        ->and(IncidentTombstone::query()->where('code', 'INC-0001')->firstOrFail()->blobs_removed_at)->not->toBeNull();
 })->skip(fn (): bool => ! is_string(getenv('S3_TEST_ENDPOINT')) || getenv('S3_TEST_ENDPOINT') === '', 'S3_TEST_ENDPOINT is not set');

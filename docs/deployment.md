@@ -1,25 +1,57 @@
 # Container image
 
-`ghcr.io/applied-chaos/imladris` (linux/amd64 and linux/arm64) runs the API and the web UI on port 8000. It runs as the non-root user `imladris`. Tags: `X.Y.Z[-rc.N]`, `X.Y` (non-pre-release), `develop`, `main`, `sha-<short>`; `latest` only for non-pre-release versions.
+`ghcr.io/applied-chaos/imladris` (web target) and `ghcr.io/applied-chaos/imladris-cli` (cli target), both linux/amd64 and linux/arm64, built from one `Dockerfile` on `ghcr.io/mintopia/php:8.5`. Both run as the non-root user `imladris` (UID 10001). Tags: `X.Y.Z[-rc.N]`, `X.Y` (non-pre-release), `develop`, `main`, `sha-<short>`; `latest` only for non-pre-release versions.
 
-```sh
-docker run --rm -e ... ghcr.io/applied-chaos/imladris imladris-server migrate   # apply migrations (idempotent)
-docker run -d -p 8000:8000 -e ... -v imladris-evidence:/var/lib/imladris/evidence ghcr.io/applied-chaos/imladris
-```
+| Target | Runs | Default command |
+| --- | --- | --- |
+| `web` | FrankenPHP with Laravel Octane (4 workers, `LARAVEL_OCTANE_WORKERS`) serving the API and web UI on port 8080 | image entrypoint |
+| `cli` | Artisan processes | `php artisan horizon` |
 
-Other commands: `imladris-server load-reference FILE` (STIX bundle) and `imladris-server serve`. The healthcheck polls `/healthz`, which returns 200 `{"status": "ok"}` when the database answers and 503 `{"status": "unavailable"}` when it does not.
+The same `cli` image runs every other process by overriding the command:
+
+| Process | Command | Notes |
+| --- | --- | --- |
+| Migrations | `php artisan migrate --force` | Idempotent; run before starting or upgrading `web` and `horizon` |
+| Horizon | `php artisan horizon` | Queue workers (evidence settle and verify, imports, purge, exports, broadcasts); run at least one |
+| Scheduler | `php artisan schedule:work` | Run exactly one |
+| Reverb | `php artisan reverb:start --host=0.0.0.0 --port=8080` | WebSocket server for live updates; expose it on `REVERB_PORT` and terminate TLS in front of it |
+
+`compose.yaml` is a complete local stack (PostgreSQL 17, Valkey 8, SeaweedFS as S3, migrate, web, horizon, scheduler, reverb) for development, with pinned images and throwaway credentials. Do not use it as a production template without replacing every secret.
+
+## Health
+
+The `web` image healthcheck polls `GET /healthz` on port 8080. It returns 200 `{"status": "ok", "checks": {...}}` when PostgreSQL, Valkey and the queue answer, and 503 naming the failing check otherwise.
+
+## Dependencies
+
+- PostgreSQL 17. Required; triggers enforce append-only audit and frozen Evidence, so use a role that can run migrations.
+- Valkey 8 (Redis protocol, phpredis). Cache, sessions, queues and Horizon.
+- S3-compatible object store for Evidence (AWS S3, MinIO, SeaweedFS). Create the bucket first. Set `AWS_USE_PATH_STYLE_ENDPOINT=true` for most self-hosted stores. Browsers upload multipart parts straight to `EVIDENCE_S3_PUBLIC_ENDPOINT` using presigned URLs, so that URL must be reachable by users and the bucket must expose the `ETag` header to them (CORS).
+- An OIDC identity provider for sign-in.
+
+## Configuration
+
+Set through environment variables (`.env.example` lists them all with local defaults). Generate `APP_KEY` with `php artisan key:generate --show`.
 
 | Variable | Required | Meaning |
 | --- | --- | --- |
-| `IMLADRIS_DATABASE_URL` | yes | SQLAlchemy URL, `postgresql+psycopg://user:pw@host/db` (PostgreSQL 17) |
-| `IMLADRIS_OIDC_ISSUER` | yes | OIDC issuer; tokens must carry this `iss` |
-| `IMLADRIS_OIDC_AUDIENCE` | yes | Required `aud` of access tokens |
-| `IMLADRIS_OIDC_CLIENT_ID` | yes | Public client id for the web UI and CLI |
-| `IMLADRIS_OIDC_JWKS` | no | Static JWKS JSON; default is discovery from the issuer |
-| `IMLADRIS_OIDC_USERNAME_CLAIM` / `_GROUPS_CLAIM` | no | Defaults `preferred_username` / `groups` |
-| `IMLADRIS_OIDC_ADMIN_GROUP` | no | Admin group, default `imladris-admins` |
-| `IMLADRIS_BLOB_STORE_URL` | no | `file:<dir>` or `s3://<bucket>[/<prefix>]`; image default `file:/var/lib/imladris/evidence` |
-| `IMLADRIS_BLOB_STORE_S3_ENDPOINT` | no | Endpoint for S3-compatible stores |
-| `IMLADRIS_WEB_DIR` | no | Built web UI; set to `/app/web` in the image, unset serves the API only |
+| `APP_KEY` | yes | `base64:` application key |
+| `APP_URL` | yes | Public URL of the web service |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | yes | PostgreSQL connection |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_CACHE_DB`, `REDIS_PREFIX` | yes | Valkey connection |
+| `SESSION_SECURE_COOKIE` | no | Default `true`; only `false` for plain HTTP development |
+| `EVIDENCE_DISK` | no | Filesystem disk for Evidence, `s3` in production |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`, `AWS_BUCKET` | yes with `s3` | Evidence bucket credentials |
+| `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT` | no | Endpoint and addressing for S3-compatible stores |
+| `EVIDENCE_S3_PUBLIC_ENDPOINT` | no | Endpoint put into presigned URLs when users reach the store by another address |
+| `EVIDENCE_INLINE_THRESHOLD_BYTES` | no | Largest upload sent through the API; larger ones use multipart (default 64 MiB) |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI` | yes | Identity provider; redirect is `${APP_URL}/auth/oidc/callback` |
+| `OIDC_USERNAME_CLAIM`, `OIDC_GROUPS_CLAIM`, `OIDC_ADMIN_GROUP` | no | Defaults `preferred_username`, `groups`, `imladris-admins` |
+| `PASSPORT_PRIVATE_KEY`, `PASSPORT_PUBLIC_KEY` | yes | Token signing keys (`php artisan passport:keys` prints them; supply the PEM contents) |
+| `BROADCAST_CONNECTION` | no | `reverb` (default) |
+| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | yes with `reverb` | Reverb credentials and the public address browsers connect to |
+| `STIX_ORGANISATION` | no | Author name in STIX exports, default `APP_NAME` |
+| `LARAVEL_OCTANE_WORKERS` | no | Worker count of the `web` image, default 4 |
+| `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | no | Default 72M in the image; keep above the inline threshold |
 
-`dev/oidc_provider.py` is not in the image.
+`APP_ENV=production` and `APP_DEBUG=false` are set in both targets.

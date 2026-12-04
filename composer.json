@@ -6,7 +6,7 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.5",
         "dedoc/scramble": "^0.13.55",
         "dompdf/dompdf": "^3.1",
         "inertiajs/inertia-laravel": "^3.8",

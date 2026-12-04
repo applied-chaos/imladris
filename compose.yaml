@@ -26,13 +26,13 @@ x-app: &app
     REVERB_SCHEME: http
     FILESYSTEM_DISK: local
     EVIDENCE_DISK: s3
-    AWS_ACCESS_KEY_ID: imladris
-    AWS_SECRET_ACCESS_KEY: imladris-minio-secret
+    AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-imladris}
+    AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-imladris-local-secret}
     AWS_DEFAULT_REGION: us-east-1
     AWS_BUCKET: imladris-evidence
-    AWS_ENDPOINT: http://minio:9000
+    AWS_ENDPOINT: http://s3:8333
     AWS_USE_PATH_STYLE_ENDPOINT: "true"
-    EVIDENCE_S3_PUBLIC_ENDPOINT: http://localhost:${MINIO_PORT:-9000}
+    EVIDENCE_S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
   depends_on:
     postgres: { condition: service_healthy }
     valkey: { condition: service_healthy }
@@ -63,30 +63,27 @@ services:
       timeout: 3s
       retries: 10
 
-  minio:
-    image: minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
-    environment:
-      MINIO_ROOT_USER: imladris
-      MINIO_ROOT_PASSWORD: imladris-minio-secret
+  s3:
+    image: chrislusf/seaweedfs:4.31
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+    configs:
+      - source: s3-identities
+        target: /etc/seaweedfs/s3.json
     ports:
-      - "${MINIO_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "${S3_PORT:-8333}:8333"
     volumes:
-      - minio:/data
+      - s3:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/healthz && wget -q -O /dev/null --server-response http://127.0.0.1:8333/ 2>&1 | grep -q 'HTTP/'"]
       interval: 5s
       timeout: 3s
-      retries: 10
+      retries: 20
 
-  minio-setup:
-    image: minio/mc:latest
+  s3-setup:
+    image: chrislusf/seaweedfs:4.31
     depends_on:
-      minio: { condition: service_healthy }
-    entrypoint: >
-      sh -c "mc alias set local http://minio:9000 imladris imladris-minio-secret
-      && mc mb --ignore-existing local/imladris-evidence"
+      s3: { condition: service_healthy }
+    entrypoint: ["sh", "-c", "echo 's3.bucket.create -name imladris-evidence' | weed shell -master=s3:9333"]
     restart: "no"
 
   migrate:
@@ -103,6 +100,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
+      s3-setup: { condition: service_completed_successfully }
       migrate: { condition: service_completed_successfully }
 
   horizon:
@@ -112,6 +110,7 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
+      s3-setup: { condition: service_completed_successfully }
       migrate: { condition: service_completed_successfully }
 
   scheduler:
@@ -130,7 +129,12 @@ services:
     ports:
       - "${REVERB_PORT:-8081}:8080"
 
+configs:
+  s3-identities:
+    content: |
+      {"identities": [{"name": "imladris", "credentials": [{"accessKey": "${S3_ACCESS_KEY:-imladris}", "secretKey": "${S3_SECRET_KEY:-imladris-local-secret}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+
 volumes:
   postgres:
   valkey:
-  minio:
+  s3:

@@ -34,7 +34,7 @@ final class ImportPresenter
         $by = $all->groupBy('import_id');
         $issuers = $this->issuers($imports);
 
-        return array_map(fn (Import $import): ImportData => $this->one($import, $by->get($import->id, new Collection), $states, $issuers[$import->author_id] ?? null), $imports);
+        return array_map(fn (Import $import): ImportData => $this->one($import, $by->get($import->id, new Collection), $states, $import->author_id === null ? null : ($issuers[$import->author_id] ?? null)), $imports);
     }
 
     /**
