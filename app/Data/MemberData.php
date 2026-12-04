@@ -32,7 +32,7 @@ final class MemberData extends Data
             $member->principal->display_name,
             $member->role,
             $member->adder->username,
-            (string) $member->created_at?->toIso8601String(),
+            $member->created_at->toIso8601String(),
             $member->version,
             $member->tlp,
             $member->pap,

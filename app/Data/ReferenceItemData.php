@@ -36,7 +36,7 @@ final class ReferenceItemData extends Data
             $item->description,
             (object) $item->details,
             $item->version,
-            (string) $item->updated_at?->toIso8601String(),
+            $item->updated_at->toIso8601String(),
             $attackPatterns,
         );
     }

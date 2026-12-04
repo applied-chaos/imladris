@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
+use App\ReferenceData\NewReference;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\Support\ReferenceScene;
 
 function proposedIntrusionSet(ReferenceScene $s): string
@@ -90,4 +92,11 @@ it('shows Leads and Admins every proposal and everyone else only their own', fun
     $s->lead->get('/api/reference-data/proposals?state=bogus')->assertUnprocessable();
     $s->analyst->post('/api/reference-data/proposals/'.fake()->uuid().'/accept')->assertForbidden();
     $s->lead->post('/api/reference-data/proposals/'.fake()->uuid().'/accept')->assertNotFound();
+});
+
+it('answers a create without a kind with a validation error, not a crash', function (): void {
+    $s = ReferenceScene::make();
+    $s->analyst->post('/api/reference-data/proposals', ['action' => 'create', 'create' => ['name' => 'No Kind']])->assertUnprocessable()->assertJsonValidationErrors(['create.kind']);
+
+    expect(fn (): NewReference => NewReference::parse(['name' => 'No Kind'], 'create.'))->toThrow(ValidationException::class);
 });

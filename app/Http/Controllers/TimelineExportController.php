@@ -92,7 +92,7 @@ final class TimelineExportController extends Controller
             $e->event_count,
             $e->error,
             $e->author->username,
-            $e->created_at?->toIso8601ZuluString() ?? '',
+            $e->created_at->toIso8601ZuluString(),
             $e->finished_at?->toIso8601ZuluString(),
             $e->version,
             ExportOptions::fromArray($e->options)->ceiling ?? Tlp::Clear,

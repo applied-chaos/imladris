@@ -56,7 +56,7 @@ final class StixExportData extends Data
             $e->citations_withheld,
             $e->error,
             $e->author->username,
-            $e->created_at?->toIso8601ZuluString() ?? '',
+            $e->created_at->toIso8601ZuluString(),
             $e->finished_at?->toIso8601ZuluString(),
             $e->version,
         );

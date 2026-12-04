@@ -9,6 +9,7 @@ use App\Data\HistoryEntryData;
 use App\Data\ObservationHistoryData;
 use App\Evidence\EvidenceAccess;
 use App\Models\Principal;
+use App\Records\Json;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -256,8 +257,8 @@ final class History
      */
     private static function snapshot(mixed $json): array
     {
-        $decoded = is_string($json) ? json_decode($json, true) : null;
-        if (! is_array($decoded)) {
+        $decoded = Json::object(is_string($json) ? json_decode($json, true) : null);
+        if ($decoded === null) {
             return [];
         }
         foreach (['details', 'changed', 'moved'] as $column) {
@@ -266,7 +267,6 @@ final class History
             }
         }
 
-        /** @var array<string, mixed> $decoded */
         return $decoded;
     }
 

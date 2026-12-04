@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Observations\Kinds;
 
 use App\Observations\Kind;
+use App\ReferenceData\ExternalId;
 use App\ReferenceData\ReferenceItem;
 use App\ReferenceData\RefKind;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +16,7 @@ final class ExposureKind extends KindDefinition
     {
         return [
             'target' => ['required', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
-            'vulnerability' => ['nullable', 'string', 'regex:/^CVE-\d{4}-\d{4,}$/'],
+            'vulnerability' => ['nullable', 'string', 'regex:'.ExternalId::CVE],
             'weakness' => ['nullable', 'string', 'max:5000'],
             'status' => ['nullable', 'in:suspected,confirmed,exploited,remediated'],
             'confidence' => ['nullable', 'integer', 'between:0,100'],

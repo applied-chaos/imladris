@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Reports\Export;
 
 use App\Data\ReportContentData;
-use App\Data\ReportFootnoteData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
 use Dompdf\Dompdf;
@@ -38,7 +37,7 @@ final class PdfRenderer implements Renderer
 
         $notes = '';
         foreach ($content->footnotes as $note) {
-            $notes .= '<li value="'.$note->n.'">'.$h($this->source($note)).'</li>';
+            $notes .= '<li value="'.$note->n.'">'.$h($note->citation(static fn (string $text): string => $text)).'</li>';
         }
 
         return '<html><head><meta charset="utf-8"><style>'
@@ -54,7 +53,7 @@ final class PdfRenderer implements Renderer
             .'<div class="footer">TLP:'.$h($content->banner->value).' '.$h($content->incident_code).' Incident Report <span class="page" style="float:right"></span></div>'
             .'<div class="banner">TLP:'.$h($content->banner->value).'</div>'
             .'<h1>'.$h($content->incident_code).' Incident Report: '.$h($content->incident_title).'</h1>'
-            .'<p class="meta">Status: '.$h($content->incident_status->value).'. Generated '.($report->created_at?->utc()->format('Y-m-d H:i') ?? '').' UTC by '.$h($report->author->username).'. '.$approved.'.</p>'
+            .'<p class="meta">Status: '.$h($content->incident_status->value).'. Generated '.$report->created_at->utc()->format('Y-m-d H:i').' UTC by '.$h($report->author->username).'. '.$approved.'.</p>'
             .'<h2>Summary</h2><p>'.(trim($content->summary) === '' ? 'No summary.' : nl2br($h(trim($content->summary)))).self::sup($content->summary_footnotes).'</p>'
             .'<h2>Findings</h2>'.$this->statements($content->findings, $h, narrativeFootnoted: true)
             .'<h2>Timeline</h2>'.$this->statements($content->timeline, $h)
@@ -91,18 +90,5 @@ final class PdfRenderer implements Renderer
     private static function sup(array $numbers): string
     {
         return $numbers === [] ? '' : '<sup>'.implode(',', $numbers).'</sup>';
-    }
-
-    private function source(ReportFootnoteData $note): string
-    {
-        $text = match ($note->kind) {
-            'evidence' => "{$note->reference}, "."\"{$note->title}\"".", sha256 {$note->sha256}, {$note->stance}",
-            'claim' => "{$note->reference}, \"{$note->title}\", {$note->stance}",
-            default => "{$note->reference}, {$note->title}",
-        };
-        $text .= $note->locator === '' ? '' : ", {$note->locator}";
-        $text .= $note->excerpt === '' ? '' : ": \"{$note->excerpt}\"";
-
-        return "{$text} (cited by {$note->via})";
     }
 }

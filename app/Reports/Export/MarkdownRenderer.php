@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Reports\Export;
 
 use App\Data\ReportContentData;
-use App\Data\ReportFootnoteData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
 
@@ -19,7 +18,7 @@ final class MarkdownRenderer implements Renderer
         $approved = $report->approver === null || $report->approved_at === null ? 'Not approved' : 'Approved by '.$line($report->approver->username).' on '.$report->approved_at->utc()->format('Y-m-d H:i').' UTC';
 
         $out = ["TLP:{$content->banner->value}", '', '# '.$line($content->incident_code).' Incident Report: '.$line($content->incident_title), ''];
-        $out[] = 'Status: '.$content->incident_status->value.'. Generated '.($report->created_at?->utc()->format('Y-m-d H:i') ?? '').' UTC by '.$line($report->author->username).". {$approved}.";
+        $out[] = 'Status: '.$content->incident_status->value.'. Generated '.$report->created_at->utc()->format('Y-m-d H:i').' UTC by '.$line($report->author->username).". {$approved}.";
         $out[] = '';
         $out[] = '## Summary';
         $out[] = '';
@@ -43,7 +42,7 @@ final class MarkdownRenderer implements Renderer
         $out[] = '## Sources';
         $out[] = '';
         foreach ($content->footnotes as $note) {
-            $out[] = "[^{$note->n}]: ".$this->source($note, $line);
+            $out[] = "[^{$note->n}]: ".$note->citation($line);
         }
 
         return implode("\n", $out)."\n";
@@ -78,25 +77,6 @@ final class MarkdownRenderer implements Renderer
     private function marks(array $numbers): string
     {
         return implode('', array_map(static fn (int $n): string => "[^{$n}]", $numbers));
-    }
-
-    /** @param callable(string): string $line */
-    private function source(ReportFootnoteData $note, callable $line): string
-    {
-        $parts = match ($note->kind) {
-            'evidence' => [$line($note->reference), '"'.$line($note->title).'"', "sha256 {$note->sha256}", $note->stance],
-            'claim' => [$line($note->reference), '"'.$line($note->title).'"', $note->stance],
-            default => [$line($note->reference), $line($note->title)],
-        };
-        $text = implode(', ', $parts);
-        if ($note->locator !== '') {
-            $text .= ', '.$line($note->locator);
-        }
-        if ($note->excerpt !== '') {
-            $text .= ': "'.$line($note->excerpt).'"';
-        }
-
-        return $text.' (cited by '.$line($note->via).')';
     }
 
     public static function escape(string $text): string

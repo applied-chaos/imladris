@@ -41,7 +41,7 @@ final class ReferenceLinkPresenter
             $l->description,
             $l->review_state,
             $l->author->username,
-            (string) $l->created_at?->toIso8601String(),
+            $l->created_at->toIso8601String(),
             $citations[$l->id] ?? [],
             $l->version,
             $marks[$l->id]->tlp,

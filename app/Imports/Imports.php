@@ -6,7 +6,7 @@ namespace App\Imports;
 
 use App\Incidents\Incident;
 use App\Models\Principal;
-use App\Observations\Codes;
+use App\Records\Codes;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

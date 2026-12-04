@@ -116,7 +116,7 @@ final class FindingPresenter
                 $finding->author->username,
                 $finding->author->kind,
                 $finding->review_state,
-                ($activity[$finding->id] ?? $finding->created_at)?->toIso8601String() ?? '',
+                ($activity[$finding->id] ?? $finding->created_at)->toIso8601String(),
                 $finding->version,
                 Markings::tlp($finding, $incident),
                 Markings::pap($finding, $incident),
@@ -173,7 +173,7 @@ final class FindingPresenter
                 $citation->evidence->sha256,
                 $restricted,
                 $citation->author->username,
-                (string) $citation->created_at?->toIso8601String(),
+                $citation->created_at->toIso8601String(),
                 ReviewState::Accepted,
                 $citation->author->username,
                 $citation->author->kind,
@@ -200,7 +200,7 @@ final class FindingPresenter
                 null,
                 false,
                 $cite->author->username,
-                (string) $cite->created_at?->toIso8601String(),
+                $cite->created_at->toIso8601String(),
                 $graph->state($target),
                 $author,
                 $authorKind,
@@ -208,7 +208,7 @@ final class FindingPresenter
             )];
         }
 
-        usort($rows, static fn (array $a, array $b): int => [$a[0]?->getTimestamp(), $a[1]] <=> [$b[0]?->getTimestamp(), $b[1]]);
+        usort($rows, static fn (array $a, array $b): int => [$a[0]->getTimestamp(), $a[1]] <=> [$b[0]->getTimestamp(), $b[1]]);
 
         return array_map(static fn (array $row): FindingCitationData => $row[2], $rows);
     }

@@ -30,7 +30,7 @@ final class ReportData extends Data
             $report->code,
             $report->status,
             $report->author->username,
-            $report->created_at?->toIso8601ZuluString() ?? '',
+            $report->created_at->toIso8601ZuluString(),
             $report->approver?->username,
             $report->approved_at?->toIso8601ZuluString(),
             $report->version,

@@ -106,7 +106,7 @@ final readonly class StixBundle
         switch ($kind) {
             case RefKind::AttackPattern:
                 $external = self::externalId($references, ['mitre-attack', 'mitre-mobile-attack', 'mitre-ics-attack']);
-                if ($external === null || preg_match('/^T\d{4}(\.\d{3})?$/', $external) !== 1) {
+                if ($external === null || preg_match(ExternalId::ATTACK, $external) !== 1) {
                     return null;
                 }
                 $phases = [];
@@ -121,7 +121,7 @@ final readonly class StixBundle
                 break;
             case RefKind::Vulnerability:
                 $external = strtoupper(self::externalId($references, ['cve']) ?? $name);
-                if (preg_match('/^CVE-\d{4}-\d{4,}$/', $external) !== 1) {
+                if (preg_match(ExternalId::CVE, $external) !== 1) {
                     return null;
                 }
                 $key = $external;

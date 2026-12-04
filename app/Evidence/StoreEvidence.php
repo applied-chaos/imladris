@@ -8,6 +8,7 @@ use App\Incidents\Incident;
 use App\Incidents\IncidentMember;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
+use App\Records\Codes;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -90,16 +91,13 @@ final class StoreEvidence
     /** @param array<string, mixed> $content */
     private function create(Incident $incident, Principal $uploader, EvidenceMeta $meta, array $content): Evidence
     {
-        // Locking the Incident serialises code allocation, so codes stay gap-free and roll back with the transaction.
-        Incident::query()->whereKey($incident->id)->lockForUpdate()->firstOrFail();
-        $last = DB::table('evidence')->where('incident_id', $incident->id)->selectRaw('coalesce(max(substr(code, 4)::int), 0) as n')->value('n');
         $id = (string) Str::uuid();
 
         $evidence = Evidence::query()->create([
             ...$content,
             'id' => $id,
             'incident_id' => $incident->id,
-            'code' => sprintf('EV-%03d', (is_numeric($last) ? (int) $last : 0) + 1),
+            'code' => Codes::next($incident, 'EV', 'evidence'),
             'title' => $meta->title,
             'type' => $meta->type,
             'description' => $meta->description,

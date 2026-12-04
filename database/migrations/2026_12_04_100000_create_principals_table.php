@@ -18,7 +18,8 @@ return new class extends Migration
             $table->string('username')->unique();
             $table->string('display_name');
             $table->boolean('is_admin')->default(false);
-            $table->timestamps();
+            $table->timestamp('created_at');
+            $table->timestamp('updated_at');
 
             $table->unique(['issuer', 'subject']);
         });

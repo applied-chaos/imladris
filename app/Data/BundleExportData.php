@@ -44,7 +44,7 @@ final class BundleExportData extends Data
             $e->withheld_citations,
             $e->error,
             $e->author->username,
-            $e->created_at?->toIso8601ZuluString() ?? '',
+            $e->created_at->toIso8601ZuluString(),
             $e->finished_at?->toIso8601ZuluString(),
             $e->version,
         );

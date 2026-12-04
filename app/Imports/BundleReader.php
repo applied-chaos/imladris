@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Records\Json;
 use JsonException;
 use Opis\JsonSchema\Errors\ErrorFormatter;
 use Opis\JsonSchema\Validator;
@@ -94,9 +95,9 @@ final class BundleReader
     {
         $out = [];
         foreach ($records as $record) {
-            if (is_array($record)) {
-                /** @var array<string, mixed> $record */
-                $out[] = new BundleRecord($record);
+            $object = Json::object($record);
+            if ($object !== null) {
+                $out[] = new BundleRecord($object);
             }
         }
 
@@ -161,7 +162,8 @@ final class BundleReader
         } catch (JsonException $e) {
             throw new InvalidBundle(['Not valid JSON: '.$e->getMessage()]);
         }
-        if (! is_array($data) || array_is_list($data)) {
+        $data = Json::object($data);
+        if ($data === null || $data === []) {
             throw new InvalidBundle(['The bundle must be a JSON object']);
         }
         $records = $data['records'] ?? [];
@@ -170,7 +172,6 @@ final class BundleReader
             throw new InvalidBundle(['bundle: records: must be an array']);
         }
 
-        /** @var array<string, mixed> $data */
         return [$data, $records, []];
     }
 
@@ -193,13 +194,12 @@ final class BundleReader
         if ($parsed === []) {
             throw new InvalidBundle(['The bundle is empty']);
         }
-        $header = array_shift($parsed);
+        $header = Json::object(array_shift($parsed));
         array_shift($lines);
-        if (! is_array($header) || array_is_list($header)) {
+        if ($header === null || $header === []) {
             throw new InvalidBundle(['line 1: the header must be a JSON object']);
         }
 
-        /** @var array<string, mixed> $header */
         return [$header, $parsed, $lines];
     }
 }

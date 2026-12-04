@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Records\Json;
+
 /** One record of a bundle that passed the schema, read through typed accessors so handlers never cast `mixed`. */
 final readonly class BundleRecord
 {
@@ -58,24 +60,12 @@ final readonly class BundleRecord
     /** @return array<string, mixed> */
     public function map(string $key): array
     {
-        $value = $this->data[$key] ?? null;
-        if (! is_array($value)) {
-            return [];
-        }
-
-        /** @var array<string, mixed> $value */
-        return $value;
+        return Json::object($this->data[$key] ?? null) ?? [];
     }
 
     /** @return list<array<string, mixed>> */
     public function maps(string $key): array
     {
-        $value = $this->data[$key] ?? null;
-        if (! is_array($value)) {
-            return [];
-        }
-
-        /** @var list<array<string, mixed>> $value */
-        return array_values(array_filter($value, is_array(...)));
+        return Json::objects($this->data[$key] ?? null);
     }
 }

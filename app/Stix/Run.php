@@ -173,8 +173,8 @@ final class Run
         $principal = Principal::query()->find($principalId);
         $ref = match (true) {
             $principal === null => $this->organisation,
-            $principal->kind === PrincipalKind::Agent => $this->add(self::identity($principal->username, 'system', $principal->created_at ?? CarbonImmutable::now())),
-            $this->settings->nameIndividuals => $this->add(self::identity($principal->display_name !== '' ? $principal->display_name : $principal->username, 'individual', $principal->created_at ?? CarbonImmutable::now())),
+            $principal->kind === PrincipalKind::Agent => $this->add(self::identity($principal->username, 'system', $principal->created_at)),
+            $this->settings->nameIndividuals => $this->add(self::identity($principal->display_name !== '' ? $principal->display_name : $principal->username, 'individual', $principal->created_at)),
             default => $this->organisation,
         };
 
@@ -193,8 +193,8 @@ final class Run
             'spec_version' => '2.1',
             'id' => $id,
             'created_by_ref' => $this->author($record->author_id),
-            'created' => self::time($record->created_at ?? CarbonImmutable::now()),
-            'modified' => self::time($record->updated_at ?? CarbonImmutable::now()),
+            'created' => self::time($record->created_at),
+            'modified' => self::time($record->updated_at),
             'object_marking_refs' => $this->markings($record),
         ];
     }

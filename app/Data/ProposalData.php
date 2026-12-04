@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\ReferenceData\NewReference;
 use App\ReferenceData\ProposalAction;
 use App\ReferenceData\ProposalState;
 use App\ReferenceData\ReferenceProposal;
 use App\ReferenceData\RefKind;
+use LogicException;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -35,19 +37,18 @@ final class ProposalData extends Data
     public static function fromProposal(ReferenceProposal $proposal): self
     {
         $target = $proposal->result ?? $proposal->reference;
-        $kind = $target->kind ?? RefKind::from(is_string($proposal->payload['kind'] ?? null) ? $proposal->payload['kind'] : '');
-        $name = $target->name ?? (is_string($proposal->payload['name'] ?? null) ? $proposal->payload['name'] : '');
+        $proposed = $target === null && $proposal->action === ProposalAction::Create ? NewReference::parse($proposal->payload) : null;
 
         return new self(
             $proposal->id,
             $proposal->action,
             $proposal->state,
-            $kind,
-            $name,
+            $target->kind ?? $proposed->kind ?? throw new LogicException('An edit proposal names no Reference Data'),
+            $target->name ?? $proposed->name ?? '',
             $target?->code,
             $proposal->payload,
             $proposal->proposer->username,
-            (string) $proposal->created_at?->toIso8601String(),
+            $proposal->created_at->toIso8601String(),
             $proposal->reviewer?->username,
             $proposal->reason,
             $proposal->version,

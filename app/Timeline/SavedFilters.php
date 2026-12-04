@@ -79,7 +79,7 @@ final class SavedFilters
             TimelineFilterData::fromFilter(TimelineFilter::fromInput($saved->filters)),
             $saved->columns,
             $saved->author->username,
-            $saved->updated_at?->toIso8601ZuluString() ?? '',
+            $saved->updated_at->toIso8601ZuluString(),
             $saved->version,
         );
     }

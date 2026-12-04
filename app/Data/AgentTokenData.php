@@ -31,7 +31,7 @@ final class AgentTokenData extends Data
             $token->id,
             $token->agent->username,
             $token->issuer->username,
-            (string) $token->created_at?->toIso8601String(),
+            $token->created_at->toIso8601String(),
             $token->expires_at->toIso8601String(),
             $token->revoked_at?->toIso8601String(),
             $token->last_used_at?->toIso8601String(),

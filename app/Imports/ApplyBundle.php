@@ -64,10 +64,8 @@ final class ApplyBundle
         try {
             DB::transaction($action);
         } catch (ValidationException $e) {
-            /** @var array<string, list<string>> $errors */
-            $errors = $e->errors();
-            foreach ($errors as $field => $messages) {
-                foreach ($messages as $message) {
+            foreach ($e->errors() as $field => $messages) {
+                foreach (array_filter((array) $messages, is_string(...)) as $message) {
                     $this->fail($ctx, $id, $problems, "{$field}: {$message}");
                 }
             }

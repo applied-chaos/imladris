@@ -392,8 +392,8 @@ it('gives each object times from record history, not from the export', function 
 
     $object = stixObjects(exportStix($s->lead)['bundle'], 'incident')[0];
 
-    expect($object['created'])->toBe($incident->created_at?->utc()->format('Y-m-d\TH:i:s.v\Z'))
-        ->and($object['modified'])->toBe($incident->updated_at?->utc()->format('Y-m-d\TH:i:s.v\Z'));
+    expect($object['created'])->toBe($incident->created_at->utc()->format('Y-m-d\TH:i:s.v\Z'))
+        ->and($object['modified'])->toBe($incident->updated_at->utc()->format('Y-m-d\TH:i:s.v\Z'));
 });
 
 it('records each export in the audit history with the file hash, for Viewers and above only', function (): void {
