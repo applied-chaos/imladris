@@ -6,7 +6,9 @@ requires-python = ">=3.13"
 dependencies = [
     "defusedxml>=0.7.1",
     "httpx>=0.29.0",
+    "pyyaml>=6.0.4",
     "typer>=0.29.3",
+    "tzdata>=2026.6",
 ]
 
 [project.scripts]
@@ -31,6 +33,9 @@ dev = [
     "moto[s3]>=5",
     "pypdf>=7.2.0",
     "testcontainers[postgres]>=4.15.0",
+    "types-pyyaml>=6.0.12.20261122",
+    "jsonschema>=4.26.0",
+    "types-jsonschema>=4.26.0.20261006",
 ]
 
 [tool.uv.sources]
