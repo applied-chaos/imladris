@@ -2,6 +2,10 @@ declare namespace App {
 namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
+namespace Citations {
+export type ClaimType = 'observation' | 'relationship';
+export type Stance = 'supports' | 'refutes';
+}
 namespace Data {
 export type AgentTokenData = {
 id: string,
@@ -36,6 +40,17 @@ entity_type: string,
 action: string,
 before: Record<string, unknown> | null,
 after: Record<string, unknown> | null,
+};
+export type CitationData = {
+id: string,
+evidence: string,
+evidence_title: string,
+stance: App.Citations.Stance,
+locator: string,
+excerpt: string,
+cited_by: string,
+cited_at: string,
+version: number,
 };
 export type CustodyEntryData = {
 number: number,
@@ -73,6 +88,19 @@ export type HealthReport = {
 status: App.Health.CheckStatus,
 checks: App.Data.HealthChecks,
 };
+export type HistoryChangeData = {
+field: string,
+before: string,
+after: string,
+};
+export type HistoryEntryData = {
+id: number,
+occurred_at: string,
+author: string,
+subject: string,
+action: string,
+changes: App.Data.HistoryChangeData[],
+};
 export type IncidentCounts = {
 members: number,
 };
@@ -99,11 +127,88 @@ version: number,
 tlp: App.Records.Tlp | null,
 pap: App.Records.Pap | null,
 };
+export type MergeCollisionData = {
+absorbed: string,
+survivor: string,
+};
+export type MergeData = {
+id: string,
+absorbed: string,
+survivor: App.Data.ObservationData,
+duplicate_of: App.Data.RelationshipData,
+moves: App.Data.MergeMoveData[],
+};
+export type MergeFieldData = {
+field: string,
+survivor: string | null,
+absorbed: string | null,
+state: App.Observations.Merge.FieldState,
+};
+export type MergeMoveData = {
+name: string,
+label: string,
+count: number,
+collisions: App.Data.MergeCollisionData[],
+};
+export type MergePreviewData = {
+survivor: App.Data.ObservationData,
+absorbed: App.Data.ObservationData,
+fields: App.Data.MergeFieldData[],
+moves: App.Data.MergeMoveData[],
+proposed: App.Data.ProposedMoveData[],
+};
+export type MergeRecordData = {
+id: string,
+survivor: string,
+absorbed: string,
+duplicate_of: string,
+merged_by: string,
+merged_at: string,
+reversed: boolean,
+reversed_by: string | null,
+reversed_at: string | null,
+};
 export type MultipartUploadData = {
 evidence: App.Data.EvidenceData,
 upload_id: string,
 part_bytes: number,
 parts: App.Evidence.UploadPart[],
+};
+export type ObservationData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+attributes: Record<string, string | number | null>,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+created_at: string,
+updated_at: string,
+relationships: number,
+merged_into: string | null,
+version: number,
+};
+export type ObservationDetailData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+attributes: Record<string, string | number | null>,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+created_at: string,
+updated_at: string,
+relationships: number,
+merged_into: string | null,
+version: number,
+outgoing: App.Data.RelationshipData[],
+incoming: App.Data.RelationshipData[],
+citations: App.Data.CitationData[],
+};
+export type ObservationHistoryData = {
+total: number,
+entries: App.Data.HistoryEntryData[],
+next_cursor: number | null,
 };
 export type PreviewData = {
 filename: string | null,
@@ -131,6 +236,11 @@ proposed_at: string,
 reviewed_by: string | null,
 reason: string,
 version: number,
+};
+export type ProposedMoveData = {
+code: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
 };
 export type ReferenceCountsData = {
 threat_actor: number,
@@ -198,6 +308,28 @@ source: string,
 at: string,
 counts: Record<string, number>,
 };
+export type RelationshipData = {
+code: string,
+type: string,
+source: App.Data.RelationshipRefData,
+target: App.Data.RelationshipRefData,
+start_time: string | null,
+stop_time: string | null,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+description: string,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+created_at: string,
+citations: App.Data.CitationData[],
+version: number,
+};
+export type RelationshipRefData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
@@ -207,6 +339,10 @@ export type StaleAgentToken = {
 message: string,
 current: App.Data.AgentTokenData,
 };
+export type StaleCitation = {
+message: string,
+current: App.Data.CitationData,
+};
 export type StaleIncident = {
 message: string,
 current: App.Data.IncidentData,
@@ -214,6 +350,10 @@ current: App.Data.IncidentData,
 export type StaleMember = {
 message: string,
 current: App.Data.MemberData,
+};
+export type StaleObservation = {
+message: string,
+current: App.Data.ObservationData,
 };
 export type StaleProposal = {
 message: string,
@@ -259,7 +399,16 @@ export type Role = 'viewer' | 'analyst' | 'lead';
 namespace Models {
 export type PrincipalKind = 'human' | 'agent';
 }
+namespace Observations {
+export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'exposure';
+export type RelationshipType = 'duplicate-of';
+namespace Merge {
+export type FieldState = 'identical' | 'survivor_only' | 'absorbed_only' | 'conflict';
+export type Resolution = 'survivor' | 'absorbed' | 'both';
+}
+}
 namespace Records {
+export type Confidence = 'none' | 'low' | 'med' | 'high';
 export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
 export type ReviewState = 'proposed' | 'accepted' | 'rejected';
 export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';

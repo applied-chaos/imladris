@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Observations;
+
+use App\Observations\Kinds\DomainNameKind;
+use App\Observations\Kinds\ExposureKind;
+use App\Observations\Kinds\FileKind;
+use App\Observations\Kinds\HostKind;
+use App\Observations\Kinds\IpAddressKind;
+use App\Observations\Kinds\KindDefinition;
+use App\Observations\Kinds\NetworkKind;
+use App\Observations\Kinds\ServiceKind;
+use App\Observations\Kinds\UserAccountKind;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+/** What an Observation describes. Each kind's fields and rules live in its `KindDefinition`. */
+#[TypeScript]
+enum Kind: string
+{
+    case Host = 'host';
+    case IpAddress = 'ip_address';
+    case DomainName = 'domain_name';
+    case Network = 'network';
+    case Service = 'service';
+    case File = 'file';
+    case UserAccount = 'user_account';
+    case Exposure = 'exposure';
+
+    /** The two-letter code prefix: HO-001. */
+    public function prefix(): string
+    {
+        return match ($this) {
+            self::Host => 'HO',
+            self::IpAddress => 'IP',
+            self::DomainName => 'DN',
+            self::Network => 'NW',
+            self::Service => 'SV',
+            self::File => 'FI',
+            self::UserAccount => 'UA',
+            self::Exposure => 'EX',
+        };
+    }
+
+    public function definition(): KindDefinition
+    {
+        return match ($this) {
+            self::Host => new HostKind,
+            self::IpAddress => new IpAddressKind,
+            self::DomainName => new DomainNameKind,
+            self::Network => new NetworkKind,
+            self::Service => new ServiceKind,
+            self::File => new FileKind,
+            self::UserAccount => new UserAccountKind,
+            self::Exposure => new ExposureKind,
+        };
+    }
+}

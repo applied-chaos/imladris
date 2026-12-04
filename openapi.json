@@ -1133,6 +1133,650 @@
                 }
             }
         },
+        "/incidents/{code}/observations/{observation}/merge-preview": {
+            "get": {
+                "operationId": "observations.merge.preview",
+                "summary": "Compare two Observations of one kind and count what a Merge of this one into `into` would move. Records nothing",
+                "tags": [
+                    "Merge"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "into",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The fields, what moves and which moving claims are still proposed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MergePreviewData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}/merge": {
+            "post": {
+                "operationId": "observations.merge.store",
+                "summary": "Merge this Observation into another: record `duplicate-of` with Citations, move its Relationships, Citations and dependants to the survivor and leave a tombstone. Reversible. People only: an Agent cannot conclude that two records are one",
+                "tags": [
+                    "Merge"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MergeObservationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Merge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}/merges": {
+            "get": {
+                "operationId": "observations.merges",
+                "summary": "The Merges this Observation took part in, as survivor or absorbed, newest first",
+                "tags": [
+                    "Merge"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Merges",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/MergeRecordData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/merges/{merge}/reverse": {
+            "post": {
+                "operationId": "merges.reverse",
+                "summary": "Reverse a Merge: restore the absorbed Observation and everything that moved. People only. Refused once reversed, or while a later Merge of the survivor stands",
+                "tags": [
+                    "Merge"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "merge",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The reversed Merge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MergeRecordData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations": {
+            "get": {
+                "operationId": "observations.index",
+                "summary": "An Incident's Observations in the order they were recorded; Merge tombstones are left out",
+                "tags": [
+                    "Observation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Kind"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Observations, oldest first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ObservationData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "observations.store",
+                "summary": "Record something seen in this Incident. Natural keys are unique within the Incident. Agents' Observations start `proposed`",
+                "tags": [
+                    "Observation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreObservationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The recorded Observation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ObservationData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}": {
+            "get": {
+                "operationId": "observations.show",
+                "summary": "One Observation with the Relationships that start or end at it, including a Merge tombstone (which names its survivor)",
+                "tags": [
+                    "Observation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Observation with its Relationships and Citations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ObservationDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "observations.update",
+                "summary": "Change an Observation's attributes; send the `version` you read. Earlier values stay in the history. A merged Observation cannot be edited",
+                "tags": [
+                    "Observation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateObservationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Observation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ObservationData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, a key already recorded or a merged Observation; a stale body carries the current Observation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleObservation"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}/history": {
+            "get": {
+                "operationId": "observations.history",
+                "summary": "Audit log rows for this Observation and the Relationships, Citations and Merges that touch it, newest first",
+                "tags": [
+                    "Observation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of history",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ObservationHistoryData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}/citations": {
+            "post": {
+                "operationId": "observations.citations.store",
+                "summary": "Cite registered Evidence for the Observation itself, for example the Evidence behind an Exposure. Pending or failed Evidence is refused",
+                "tags": [
+                    "ObservationCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}/citations/{citation}": {
+            "delete": {
+                "operationId": "observations.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "ObservationCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCitation"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/reference-data": {
             "get": {
                 "operationId": "reference.index",
@@ -2080,6 +2724,91 @@
                 ],
                 "title": "CheckStatus"
             },
+            "CitationData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "evidence": {
+                        "type": "string"
+                    },
+                    "evidence_title": {
+                        "type": "string"
+                    },
+                    "stance": {
+                        "$ref": "#/components/schemas/Stance"
+                    },
+                    "locator": {
+                        "type": "string"
+                    },
+                    "excerpt": {
+                        "type": "string"
+                    },
+                    "cited_by": {
+                        "type": "string"
+                    },
+                    "cited_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "evidence",
+                    "evidence_title",
+                    "stance",
+                    "locator",
+                    "excerpt",
+                    "cited_by",
+                    "cited_at",
+                    "version"
+                ],
+                "title": "CitationData"
+            },
+            "CiteRequest": {
+                "type": "object",
+                "properties": {
+                    "evidence": {
+                        "type": "string",
+                        "pattern": "^EV-\\d+$"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^[0-9a-fA-F]{64}$"
+                    },
+                    "stance": {
+                        "type": "string",
+                        "enum": [
+                            "supports",
+                            "refutes"
+                        ]
+                    },
+                    "locator": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "excerpt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    }
+                },
+                "required": [
+                    "evidence"
+                ],
+                "title": "CiteRequest"
+            },
             "CompleteUploadRequest": {
                 "type": "object",
                 "properties": {
@@ -2110,6 +2839,17 @@
                     "parts"
                 ],
                 "title": "CompleteUploadRequest"
+            },
+            "Confidence": {
+                "type": "string",
+                "description": "The STIX 2.1 confidence scale: None 0, Low 1-29, Med 30-69, High 70-100.\n",
+                "enum": [
+                    "none",
+                    "low",
+                    "med",
+                    "high"
+                ],
+                "title": "Confidence"
             },
             "CustodyAction": {
                 "type": "string",
@@ -2260,6 +3000,16 @@
                 ],
                 "title": "EvidenceType"
             },
+            "FieldState": {
+                "type": "string",
+                "enum": [
+                    "identical",
+                    "survivor_only",
+                    "absorbed_only",
+                    "conflict"
+                ],
+                "title": "FieldState"
+            },
             "HealthChecks": {
                 "type": "object",
                 "properties": {
@@ -2295,6 +3045,61 @@
                     "checks"
                 ],
                 "title": "HealthReport"
+            },
+            "HistoryChangeData": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "before": {
+                        "type": "string"
+                    },
+                    "after": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "field",
+                    "before",
+                    "after"
+                ],
+                "title": "HistoryChangeData"
+            },
+            "HistoryEntryData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "occurred_at": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "type": "string"
+                    },
+                    "changes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HistoryChangeData"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "occurred_at",
+                    "author",
+                    "subject",
+                    "action",
+                    "changes"
+                ],
+                "title": "HistoryEntryData"
             },
             "ImportStatus": {
                 "type": "string",
@@ -2400,6 +3205,21 @@
                 ],
                 "title": "IssueAgentTokenRequest"
             },
+            "Kind": {
+                "type": "string",
+                "description": "What an Observation describes. Each kind's fields and rules live in its `KindDefinition`.\n",
+                "enum": [
+                    "host",
+                    "ip_address",
+                    "domain_name",
+                    "network",
+                    "service",
+                    "file",
+                    "user_account",
+                    "exposure"
+                ],
+                "title": "Kind"
+            },
             "MemberData": {
                 "type": "object",
                 "properties": {
@@ -2454,6 +3274,261 @@
                 ],
                 "title": "MemberData"
             },
+            "MergeCollisionData": {
+                "type": "object",
+                "properties": {
+                    "absorbed": {
+                        "type": "string"
+                    },
+                    "survivor": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "absorbed",
+                    "survivor"
+                ],
+                "title": "MergeCollisionData"
+            },
+            "MergeData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "absorbed": {
+                        "type": "string"
+                    },
+                    "survivor": {
+                        "$ref": "#/components/schemas/ObservationData"
+                    },
+                    "duplicate_of": {
+                        "$ref": "#/components/schemas/RelationshipData"
+                    },
+                    "moves": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MergeMoveData"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "absorbed",
+                    "survivor",
+                    "duplicate_of",
+                    "moves"
+                ],
+                "title": "MergeData"
+            },
+            "MergeFieldData": {
+                "type": "object",
+                "properties": {
+                    "field": {
+                        "type": "string"
+                    },
+                    "survivor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "absorbed": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/FieldState"
+                    }
+                },
+                "required": [
+                    "field",
+                    "survivor",
+                    "absorbed",
+                    "state"
+                ],
+                "title": "MergeFieldData"
+            },
+            "MergeMoveData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    },
+                    "collisions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MergeCollisionData"
+                        }
+                    }
+                },
+                "required": [
+                    "name",
+                    "label",
+                    "count",
+                    "collisions"
+                ],
+                "title": "MergeMoveData"
+            },
+            "MergeObservationRequest": {
+                "type": "object",
+                "properties": {
+                    "into": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}-\\d+$"
+                    },
+                    "resolutions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Resolution"
+                        }
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "evidence": {
+                                    "type": "string",
+                                    "pattern": "^EV-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "evidence"
+                            ]
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "into",
+                    "citations"
+                ],
+                "title": "MergeObservationRequest"
+            },
+            "MergePreviewData": {
+                "type": "object",
+                "properties": {
+                    "survivor": {
+                        "$ref": "#/components/schemas/ObservationData"
+                    },
+                    "absorbed": {
+                        "$ref": "#/components/schemas/ObservationData"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MergeFieldData"
+                        }
+                    },
+                    "moves": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/MergeMoveData"
+                        }
+                    },
+                    "proposed": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ProposedMoveData"
+                        }
+                    }
+                },
+                "required": [
+                    "survivor",
+                    "absorbed",
+                    "fields",
+                    "moves",
+                    "proposed"
+                ],
+                "title": "MergePreviewData"
+            },
+            "MergeRecordData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "survivor": {
+                        "type": "string"
+                    },
+                    "absorbed": {
+                        "type": "string"
+                    },
+                    "duplicate_of": {
+                        "type": "string"
+                    },
+                    "merged_by": {
+                        "type": "string"
+                    },
+                    "merged_at": {
+                        "type": "string"
+                    },
+                    "reversed": {
+                        "type": "boolean"
+                    },
+                    "reversed_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reversed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "survivor",
+                    "absorbed",
+                    "duplicate_of",
+                    "merged_by",
+                    "merged_at",
+                    "reversed",
+                    "reversed_by",
+                    "reversed_at"
+                ],
+                "title": "MergeRecordData"
+            },
             "MultipartUploadData": {
                 "type": "object",
                 "properties": {
@@ -2480,6 +3555,171 @@
                     "parts"
                 ],
                 "title": "MultipartUploadData"
+            },
+            "ObservationData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "attributes": {
+                        "type": "object"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "relationships": {
+                        "type": "integer"
+                    },
+                    "merged_into": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name",
+                    "attributes",
+                    "created_by",
+                    "author_kind",
+                    "review_state",
+                    "created_at",
+                    "updated_at",
+                    "relationships",
+                    "merged_into",
+                    "version"
+                ],
+                "title": "ObservationData"
+            },
+            "ObservationDetailData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "attributes": {
+                        "type": "object"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "relationships": {
+                        "type": "integer"
+                    },
+                    "merged_into": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "outgoing": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RelationshipData"
+                        }
+                    },
+                    "incoming": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RelationshipData"
+                        }
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name",
+                    "attributes",
+                    "created_by",
+                    "author_kind",
+                    "review_state",
+                    "created_at",
+                    "updated_at",
+                    "relationships",
+                    "merged_into",
+                    "version",
+                    "outgoing",
+                    "incoming",
+                    "citations"
+                ],
+                "title": "ObservationDetailData"
+            },
+            "ObservationHistoryData": {
+                "type": "object",
+                "properties": {
+                    "total": {
+                        "type": "integer"
+                    },
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/HistoryEntryData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "total",
+                    "entries",
+                    "next_cursor"
+                ],
+                "title": "ObservationHistoryData"
             },
             "Pap": {
                 "type": "string",
@@ -2935,6 +4175,26 @@
                 ],
                 "title": "ProposeReferenceRequest"
             },
+            "ProposedMoveData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    }
+                },
+                "required": [
+                    "code",
+                    "author",
+                    "author_kind"
+                ],
+                "title": "ProposedMoveData"
+            },
             "RecordCustodyRequest": {
                 "type": "object",
                 "properties": {
@@ -3304,6 +4564,133 @@
                 ],
                 "title": "RelationType"
             },
+            "RelationshipData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/RelationshipRefData"
+                    },
+                    "target": {
+                        "$ref": "#/components/schemas/RelationshipRefData"
+                    },
+                    "start_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stop_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "type",
+                    "source",
+                    "target",
+                    "start_time",
+                    "stop_time",
+                    "confidence",
+                    "confidence_label",
+                    "description",
+                    "created_by",
+                    "author_kind",
+                    "review_state",
+                    "created_at",
+                    "citations",
+                    "version"
+                ],
+                "title": "RelationshipData"
+            },
+            "RelationshipRefData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name"
+                ],
+                "title": "RelationshipRefData"
+            },
+            "Resolution": {
+                "type": "string",
+                "description": "Which value a Merge keeps for a field the two Observations disagree on.\n",
+                "enum": [
+                    "survivor",
+                    "absorbed",
+                    "both"
+                ],
+                "title": "Resolution"
+            },
+            "ReviewState": {
+                "type": "string",
+                "description": "Whether a claim has been checked (ADR 0003).\n",
+                "enum": [
+                    "proposed",
+                    "accepted",
+                    "rejected"
+                ],
+                "title": "ReviewState"
+            },
             "Role": {
                 "type": "string",
                 "description": "A member's role in one Incident. Admin is a system role (`Principal::is_admin`) that grants no Incident access.\n",
@@ -3350,6 +4737,22 @@
                 ],
                 "title": "StaleAgentToken"
             },
+            "StaleCitation": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/CitationData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleCitation"
+            },
             "StaleIncident": {
                 "type": "object",
                 "properties": {
@@ -3381,6 +4784,22 @@
                     "current"
                 ],
                 "title": "StaleMember"
+            },
+            "StaleObservation": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ObservationData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleObservation"
             },
             "StaleProposal": {
                 "type": "object",
@@ -3429,6 +4848,15 @@
                     "current"
                 ],
                 "title": "StaleSettings"
+            },
+            "Stance": {
+                "type": "string",
+                "description": "Whether a Citation supports or refutes the claim it is attached to.\n",
+                "enum": [
+                    "supports",
+                    "refutes"
+                ],
+                "title": "Stance"
             },
             "StoreIncidentRequest": {
                 "type": "object",
@@ -3490,6 +4918,183 @@
                     "title"
                 ],
                 "title": "StoreIncidentRequest"
+            },
+            "StoreObservationRequest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind"
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "os": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "host_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "first_seen": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "last_seen": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cidr": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "protocol": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "product": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "product_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "host": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "path": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "sha1": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "md5": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "account_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "login": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "target": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "vulnerability": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "weakness": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "size_bytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "kind"
+                ],
+                "title": "StoreObservationRequest"
             },
             "StoreReferenceRequest": {
                 "type": "object",
@@ -3716,6 +5321,184 @@
                     "version"
                 ],
                 "title": "UpdateMemberRequest"
+            },
+            "UpdateObservationRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "os": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "host_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "first_seen": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "last_seen": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "address": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cidr": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "protocol": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "product": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "product_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "host": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "path": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "sha1": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "md5": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "account_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "login": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "target": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "vulnerability": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "weakness": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "status": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "size_bytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateObservationRequest"
             },
             "UpdateReferenceRequest": {
                 "type": "object",

@@ -8,6 +8,9 @@ use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\EvidenceUploadController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\MergeController;
+use App\Http\Controllers\ObservationCitationController;
+use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceProposalController;
@@ -65,6 +68,20 @@ Route::middleware('principal')->group(function (): void {
             Route::get('/{evidence}/preview', [EvidenceController::class, 'preview'])->name('api.evidence.preview');
             Route::post('/{evidence}/verify', [EvidenceController::class, 'verify'])->name('api.evidence.verify');
         });
+
+        Route::prefix('/observations')->where(['observation' => '[A-Z]{2}-\d+'])->group(function (): void {
+            Route::get('/', [ObservationController::class, 'index'])->name('api.observations.index');
+            Route::post('/', [ObservationController::class, 'store'])->name('api.observations.store');
+            Route::get('/{observation}', [ObservationController::class, 'show'])->name('api.observations.show');
+            Route::patch('/{observation}', [ObservationController::class, 'update'])->name('api.observations.update');
+            Route::get('/{observation}/history', [ObservationController::class, 'history'])->name('api.observations.history');
+            Route::post('/{observation}/citations', [ObservationCitationController::class, 'store'])->name('api.observations.citations.store');
+            Route::delete('/{observation}/citations/{citation}', [ObservationCitationController::class, 'destroy'])->whereUuid('citation')->name('api.observations.citations.destroy');
+            Route::get('/{observation}/merge-preview', [MergeController::class, 'preview'])->name('api.observations.merge.preview');
+            Route::post('/{observation}/merge', [MergeController::class, 'store'])->name('api.observations.merge.store');
+            Route::get('/{observation}/merges', [MergeController::class, 'index'])->name('api.observations.merges');
+        });
+        Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');
 
         Route::get('/agent-tokens', [AgentTokenController::class, 'index'])->name('api.agent-tokens.index');
         Route::post('/agent-tokens', [AgentTokenController::class, 'store'])->name('api.agent-tokens.store');
