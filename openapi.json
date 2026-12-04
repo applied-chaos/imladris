@@ -9049,6 +9049,15 @@
                     "version": {
                         "type": "integer"
                     },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
                     "narrative": {
                         "type": "string"
                     },
@@ -9082,6 +9091,9 @@
                     "review_state",
                     "updated_at",
                     "version",
+                    "tlp",
+                    "pap",
+                    "created_at",
                     "narrative",
                     "citations",
                     "cited_by",

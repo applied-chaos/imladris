@@ -57,7 +57,7 @@ export const sections: Section[] = [
         icon: 'findings',
         group: 'main',
         path: 'findings',
-        enabled: false,
+        enabled: true,
         count: 'findings',
     },
     {
@@ -76,7 +76,7 @@ export const sections: Section[] = [
         icon: 'review',
         group: 'main',
         path: 'review',
-        enabled: false,
+        enabled: true,
         count: 'review',
         accent: true,
     },

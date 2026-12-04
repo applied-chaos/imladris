@@ -71,6 +71,7 @@ final class FindingPresenter
 
         return FindingDetailData::fromSummary(
             $summary,
+            $finding->created_at->toIso8601String(),
             $finding->narrative,
             $this->citations($finding, $graph, $viewer),
             $citedBy,
