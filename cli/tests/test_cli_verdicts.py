@@ -36,10 +36,12 @@ def test_verdict_cite_uncite_and_delete(incident_cli: Cli) -> None:
     shown = json.loads(incident_cli("m.arden", "--json", "verdicts", "show", "INC-0001", "VD-001"))
     refuting = next(c for c in shown["citations"] if c["stance"] == "refutes")
     assert "Withdrew Citation" in incident_cli(
-        "m.arden", "verdicts", "uncite", "INC-0001", "VD-001", refuting["id"]
+        "m.arden", "verdicts", "uncite", "INC-0001", "VD-001", refuting["id"], "--version", "1"
     )
     deleted = json.loads(
-        incident_cli("m.arden", "--json", "verdicts", "delete", "INC-0001", "VD-001")
+        incident_cli(
+            "m.arden", "--json", "verdicts", "delete", "INC-0001", "VD-001", "--version", "1"
+        )
     )
     assert deleted == {"deleted": "VD-001"}
 

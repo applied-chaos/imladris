@@ -39,6 +39,8 @@ def test_reference_link_add_list_cite_delete(incident_cli: Cli) -> None:
     )
     assert "RL-001 now cites EV-001 (refutes)" in cited
     deleted = json.loads(
-        incident_cli("m.arden", "--json", "reference-links", "delete", "INC-0001", "RL-001")
+        incident_cli(
+            "m.arden", "--json", "reference-links", "delete", "INC-0001", "RL-001", "--version", "1"
+        )
     )
     assert deleted == {"deleted": "RL-001"}

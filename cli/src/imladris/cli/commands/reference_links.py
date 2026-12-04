@@ -3,15 +3,18 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.options import (
+    CitationVersion,
     Confidence,
     Excerpt,
     Locator,
+    RecordVersion,
     Stance,
     StanceOption,
     citations,
     cite_record,
     incident_path,
     remove_record,
+    withdraw_citation,
 )
 from imladris.cli.output import emit, state, table
 
@@ -90,9 +93,9 @@ def list_(
 
 
 @app.command()
-def delete(ctx: typer.Context, code: str, link: str) -> None:
+def delete(ctx: typer.Context, code: str, link: str, version: RecordVersion) -> None:
     """Remove a link recorded in error; it stays in the audit log."""
-    remove_record(state(ctx), f"{_base(code)}/{link}", link)
+    remove_record(state(ctx), f"{_base(code)}/{link}", link, version)
 
 
 @app.command()
@@ -115,4 +118,17 @@ def cite(
         stance,
         locator,
         excerpt,
+    )
+
+
+@app.command()
+def uncite(
+    ctx: typer.Context, code: str, link: str, citation_id: str, version: CitationVersion
+) -> None:
+    """Withdraw a Citation added in error; it stays in the history."""
+    withdraw_citation(
+        state(ctx),
+        f"{_base(code)}/{link}/citations/{citation_id}",
+        citation_id,
+        version=version,
     )
