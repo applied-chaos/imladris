@@ -190,7 +190,6 @@ final class ReportBuilder
         return array_values(array_unique($numbers));
     }
 
-    /** A claim may be footnoted when it and everything it is about (the Observations of a Relationship, Verdict or Link) is within the ceiling. */
     private function admitted(SupportGraph $graph, Node $node): bool
     {
         if (! $this->ceiling->admitsTlp($this->claimTlp[$node->key()] ?? $this->ceiling->incident->default_tlp)) {

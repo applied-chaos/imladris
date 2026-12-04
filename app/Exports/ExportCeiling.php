@@ -11,7 +11,6 @@ use App\Records\Markings;
 use App\Records\Record;
 use App\Records\Tlp;
 
-/** The highest TLP an export may contain (ADR 0019). Records above it, and all Restricted Evidence, stay out. */
 final readonly class ExportCeiling
 {
     public function __construct(public Incident $incident, public Tlp $limit) {}
@@ -27,8 +26,6 @@ final readonly class ExportCeiling
     }
 
     /**
-     * The Evidence that may be exported: within the ceiling and not Restricted, whoever asks.
-     *
      * @param  list<string>  $ids
      * @return array<string, Evidence> by id
      */

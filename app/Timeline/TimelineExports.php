@@ -137,8 +137,6 @@ final class TimelineExports
     }
 
     /**
-     * Citations of Evidence that may leave; the codes of Evidence above the ceiling or Restricted are returned apart.
-     *
      * @param  list<string>  $eventCodes
      * @return array{cited: array<string, list<CitedEvidence>>, withheld: list<string>}
      */

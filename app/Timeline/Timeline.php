@@ -37,9 +37,6 @@ final class Timeline
     }
 
     /**
-     * With a ceiling (an export), Events above it are dropped, as are the linked Observations, Clock Skews and Evidence
-     * above it or Restricted; `omitted` counts Events, Observations and Clock Skews left out and `withheld_evidence` lists the Evidence codes.
-     *
      * @return array{total: int, events: list<EventData>, omitted: int, withheld_evidence: list<string>} `total` counts the Incident's Events before filtering
      */
     public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false, ?ExportCeiling $ceiling = null): array
@@ -69,7 +66,7 @@ final class Timeline
             foreach ($e->observations as $ref) {
                 $codes[$ref->code] = true;
             }
-            foreach ($e->skew?->evidence ?? [] as $code) {
+            foreach ($e->skew === null ? [] : $e->skew->evidence as $code) {
                 $evidenceCodes[$code] = true;
             }
         }
@@ -77,8 +74,11 @@ final class Timeline
         foreach (Observation::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', array_keys($codes))->get() as $o) {
             $ceiling->admits($o) || $hiddenObservations[$o->code] = true;
         }
-        $evidenceIds = Evidence::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', array_keys($evidenceCodes))->pluck('id')->all();
-        $visibleEvidence = array_map(static fn (Evidence $e): string => $e->code, array_values($ceiling->evidence(array_values(array_map(strval(...), $evidenceIds)))));
+        $evidenceIds = [];
+        foreach (Evidence::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', array_keys($evidenceCodes))->get(['id']) as $item) {
+            $evidenceIds[] = $item->id;
+        }
+        $visibleEvidence = array_map(static fn (Evidence $e): string => $e->code, array_values($ceiling->evidence($evidenceIds)));
         $hiddenEvidence = array_diff(array_keys($evidenceCodes), $visibleEvidence);
 
         $hiddenSkews = [];

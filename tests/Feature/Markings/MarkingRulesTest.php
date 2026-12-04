@@ -3,10 +3,16 @@
 declare(strict_types=1);
 
 use App\Records\AuditEntry;
+use Tests\Support\Api;
 use Tests\Support\ObservationScene;
 use Tests\Support\TimelineScene;
 
 const MARKED = '/api/incidents/INC-0001/records/HO-001/markings';
+
+function markedActor(ObservationScene $s, string $as): Api
+{
+    return $as === 'agent' ? $s->agent : $s->analyst;
+}
 
 function markedScene(): ObservationScene
 {
@@ -25,7 +31,7 @@ it('shows the effective markings, the Incident default where a record has none',
 it('lets an Analyst or Agent make a marking stricter and audits the change', function (string $as): void {
     $s = markedScene();
 
-    $s->{$as}->put(MARKED, ['version' => 1, 'tlp' => 'RED'])->assertOk()
+    markedActor($s, $as)->put(MARKED, ['version' => 1, 'tlp' => 'RED'])->assertOk()
         ->assertJsonPath('tlp', 'RED')->assertJsonPath('pap', 'AMBER')->assertJsonPath('version', 2);
     $s->get('observations')->assertJsonPath('0.tlp', 'RED');
 
@@ -37,9 +43,9 @@ it('refuses an Analyst or Agent loosening a marking', function (string $as): voi
     $s = markedScene();
     $s->lead->put(MARKED, ['version' => 1, 'tlp' => 'RED', 'pap' => 'RED'])->assertOk();
 
-    $s->{$as}->put(MARKED, ['version' => 2, 'tlp' => 'AMBER'])->assertForbidden();
-    $s->{$as}->put(MARKED, ['version' => 2, 'pap' => 'GREEN'])->assertForbidden();
-    $s->{$as}->put(MARKED, ['version' => 2, 'tlp' => 'GREEN', 'pap' => 'RED'])->assertForbidden();
+    markedActor($s, $as)->put(MARKED, ['version' => 2, 'tlp' => 'AMBER'])->assertForbidden();
+    markedActor($s, $as)->put(MARKED, ['version' => 2, 'pap' => 'GREEN'])->assertForbidden();
+    markedActor($s, $as)->put(MARKED, ['version' => 2, 'tlp' => 'GREEN', 'pap' => 'RED'])->assertForbidden();
     $s->get('observations')->assertJsonPath('0.tlp', 'RED')->assertJsonPath('0.version', 2);
 })->with(['analyst', 'agent']);
 
@@ -67,7 +73,6 @@ it('answers 409 with the current markings for a stale version, 404 outside the I
     $s->lead->put(MARKED, ['version' => 2])->assertUnprocessable();
 });
 
-/** One of every record type that carries markings, by code. */
 function markedRecords(): ObservationScene
 {
     $s = ObservationScene::make();

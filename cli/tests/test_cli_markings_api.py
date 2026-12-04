@@ -1,5 +1,3 @@
-"""Markings and the Export Ceiling against the Laravel API contract."""
-
 import hashlib
 import json
 from pathlib import Path

@@ -5,10 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
-/**
- * ADR 0019 lets any record's marking change, Evidence included. Stored Evidence stays frozen in every other column
- * (ADR 0002). The function is patched in place, so a ticket that edits it too (the Purge exception) keeps its change.
- */
+// Patched in place rather than redefined, so any other edit to evidence_immutable() survives.
 return new class extends Migration
 {
     private const GUARD = "if tg_op = 'DELETE' or old.status <> 'pending' then";
@@ -35,6 +32,6 @@ return new class extends Migration
     {
         $definition = DB::scalar("select pg_get_functiondef('evidence_immutable'::regproc)");
         assert(is_string($definition) && str_contains($definition, $from), 'evidence_immutable() no longer has the expected guard');
-        DB::unprepared(str_replace($from, $to, $definition));
+        DB::getPdo()->exec(str_replace($from, $to, $definition));
     }
 };

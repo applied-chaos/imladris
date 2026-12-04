@@ -220,7 +220,7 @@ it('leaves out linked Observations, Clock Skews and Evidence above the ceiling f
     $id = requestExport($s, ['format' => 'json', 'ceiling' => 'AMBER']);
     runExport($id);
 
-    $event = download($s, $id)->json('events.0');
+    $event = Json::row(download($s, $id), 'events.0');
     expect($event['code'])->toBe('EVT-001')->and($event['observations'])->toBe([])->and($event['clock_skew'])->toBeNull()->and($event['citations'])->toBe([])
         ->and(download($s, $id)->json('omitted'))->toBe(3);
 });

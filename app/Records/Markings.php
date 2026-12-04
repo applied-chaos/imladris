@@ -14,7 +14,6 @@ use App\Review\Reviews;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/** TLP and PAP of a record: its own override or the Incident default, and the one way to change them (ADR 0019). */
 final class Markings
 {
     public function __construct(private readonly Reviews $reviews) {}
@@ -30,20 +29,23 @@ final class Markings
     }
 
     /**
-     * Effective markings of records of one or more Incidents, with one query for the Incident defaults.
-     *
      * @param  iterable<Record>  $records
      * @return array<string, Marking> by record id
      */
     public static function of(iterable $records): array
     {
         $list = [...$records];
-        $ids = array_values(array_unique(array_map(static fn (Record $r): string => (string) $r->getAttribute('incident_id'), $list)));
-        $incidents = Incident::query()->whereIn('id', $ids)->get()->keyBy('id');
+        $incidentIds = array_map(static function (Record $r): string {
+            $id = $r->getAttribute('incident_id');
+            assert(is_string($id));
+
+            return $id;
+        }, $list);
+        $incidents = Incident::query()->whereIn('id', array_values(array_unique($incidentIds)))->get()->keyBy('id');
 
         $out = [];
-        foreach ($list as $record) {
-            $incident = $incidents->get($record->getAttribute('incident_id'));
+        foreach ($list as $i => $record) {
+            $incident = $incidents->get($incidentIds[$i]);
             assert($incident instanceof Incident);
             $out[$record->id] = new Marking(self::tlp($record, $incident), self::pap($record, $incident));
         }
@@ -68,8 +70,6 @@ final class Markings
     }
 
     /**
-     * Sets overrides on a record; only a Lead may make either one looser than it is now.
-     *
      * @throws MarkingRefused
      * @throws StaleRecord
      */

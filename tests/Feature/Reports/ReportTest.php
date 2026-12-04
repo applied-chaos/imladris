@@ -137,9 +137,9 @@ it('never footnotes Restricted Evidence or Evidence above the ceiling, and count
 
     $report = $s->analyst->post(REPORTS)->assertCreated();
 
-    $references = array_column(Json::rows($report, 'content.footnotes'), 'reference');
-    expect($references)->not->toContain('EV-001')->not->toContain('EV-002')->and($references)->toContain('RL-001')
-        ->and(array_column(Json::rows($report, 'content.findings'), 'code'))->toBe(['FD-001', 'FD-004']);
+    $references = Json::column($report, 'reference', 'content.footnotes');
+    expect(array_intersect($references, ['EV-001', 'EV-002']))->toBe([])->and(in_array('RL-001', $references, true))->toBeTrue()
+        ->and(Json::column($report, 'code', 'content.findings'))->toBe(['FD-001', 'FD-004']);
     $report->assertJsonPath('content.omitted.citations_withheld', 2);
     expect(str_contains((string) $report->getContent(), hash('sha256', 'EV-001')))->toBeFalse();
 });
@@ -150,7 +150,7 @@ it('leaves a Claim above the ceiling out of the footnotes, with whatever it rest
 
     $report = $s->analyst->post(REPORTS)->assertCreated();
 
-    expect(array_column(Json::rows($report, 'content.footnotes'), 'reference'))->not->toContain('RL-001')->not->toContain('EV-002');
+    expect(array_intersect(Json::column($report, 'reference', 'content.footnotes'), ['RL-001', 'EV-002']))->toBe([]);
     $report->assertJsonPath('content.omitted.citations_withheld', 1);
 });
 
