@@ -388,3 +388,41 @@ it('exports a closed Incident', function (): void {
 
     expect($export['status'])->toBe('succeeded');
 });
+
+/** @return array{bundle: array<string, mixed>, raw: string, response: Illuminate\Testing\TestResponse<Symfony\Component\HttpFoundation\Response>} */
+function exportTimelineStix(ObservationScene $s, array $body = []): array
+{
+    $id = Json::string($s->lead->post(TimelineScene::BASE.'/timeline/exports', ['format' => 'stix', 'include_proposed' => false, ...$body])->assertStatus(202), 'id');
+    app()->call([new App\Jobs\GenerateTimelineExport($id), 'handle']);
+    $response = $s->lead->get(TimelineScene::BASE."/timeline/exports/{$id}/download")->assertOk();
+    $raw = (string) $response->getContent();
+
+    return ['bundle' => Parsed::decode($raw), 'raw' => $raw, 'response' => $response];
+}
+
+it('exports the Timeline as a valid STIX bundle through the same mapping as the Incident export', function (): void {
+    $s = stixScene();
+
+    ['bundle' => $timeline, 'raw' => $raw, 'response' => $response] = exportTimelineStix($s);
+    ['bundle' => $incident] = exportStix($s->lead);
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($response->headers->get('Content-Type'))->toBe('application/stix+json;version=2.1')
+        ->and($response->headers->get('Content-Disposition'))->toContain('INC-0001-timeline.json')
+        ->and(stixObjects($timeline, 'x-imladris-event'))->toBe(stixObjects($incident, 'x-imladris-event'))
+        ->and(array_column(stixObjects($timeline, 'x-imladris-host'), 'name'))->toBe(['fs-01'])
+        ->and(array_column(stixObjects($timeline, 'ipv4-addr'), 'value'))->toBe(['198.51.100.7'])
+        ->and(stixObjects($timeline, 'note'))->toBe([])
+        ->and(stixObjects($timeline, 'relationship'))->not->toBe([]);
+});
+
+it('keeps the Timeline STIX export to the ceiling', function (): void {
+    $s = stixScene();
+    $s->lead->put(TimelineScene::BASE.'/records/HO-001/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+
+    ['bundle' => $bundle] = exportTimelineStix($s);
+    ['bundle' => $raised] = exportTimelineStix($s, ['ceiling' => 'RED']);
+
+    expect(array_column(stixObjects($bundle, 'x-imladris-host'), 'name'))->toBe([])
+        ->and(array_column(stixObjects($raised, 'x-imladris-host'), 'name'))->toBe(['fs-01']);
+});

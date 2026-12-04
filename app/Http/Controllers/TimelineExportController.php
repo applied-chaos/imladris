@@ -38,7 +38,7 @@ final class TimelineExportController extends Controller
     }
 
     /**
-     * Ask for an export of the Timeline as csv, json or pdf with the given filters and columns. It runs as a job: follow `id` until `status` is `succeeded`, then download it. Excerpts of Restricted Evidence are never included. The finished export is recorded in the audit history with the file's SHA-256.
+     * Ask for an export of the Timeline as csv, json, pdf or stix (a STIX 2.1 bundle of the Events and the Observations they link, through the same mapping as the Incident export) with the given filters and columns. It runs as a job: follow `id` until `status` is `succeeded`, then download it. Excerpts of Restricted Evidence are never included. The finished export is recorded in the audit history with the file's SHA-256.
      */
     #[Response(202, 'The export job', type: 'TimelineExportData')]
     public function store(ExportTimelineRequest $request, string $code): JsonResponse
@@ -75,7 +75,7 @@ final class TimelineExportController extends Controller
 
         return response($content, 200, [
             'Content-Type' => $item->format->mediaType(),
-            'Content-Disposition' => "attachment; filename=\"{$access->incident->code}-timeline.{$item->format->value}\"",
+            'Content-Disposition' => "attachment; filename=\"{$access->incident->code}-timeline.{$item->format->extension()}\"",
             'X-Export-SHA256' => (string) $item->sha256,
             'X-Content-Type-Options' => 'nosniff',
         ]);

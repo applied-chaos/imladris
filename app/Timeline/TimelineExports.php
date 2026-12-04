@@ -19,6 +19,7 @@ use App\Timeline\Export\ExportOptions;
 use App\Timeline\Export\JsonRenderer;
 use App\Timeline\Export\PdfRenderer;
 use App\Timeline\Export\Renderer;
+use App\Timeline\Export\StixRenderer;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -90,7 +91,7 @@ final class TimelineExports
             $ceiling->limit,
             $omitted + count(array_unique([...$skewEvidence, ...$withheld])),
         ));
-        $path = "timeline-exports/{$export->id}.{$export->format->value}";
+        $path = "timeline-exports/{$export->id}.{$export->format->extension()}";
         Storage::put($path, $content);
 
         $export->change($export->version, [
@@ -133,6 +134,7 @@ final class TimelineExports
             ExportFormat::Csv => new CsvRenderer,
             ExportFormat::Json => new JsonRenderer,
             ExportFormat::Pdf => new PdfRenderer,
+            ExportFormat::Stix => app(StixRenderer::class),
         };
     }
 

@@ -257,7 +257,7 @@ it('escapes everything it puts in the PDF', function (): void {
 it('validates the request', function (): void {
     [$s] = exportableIncident();
 
-    foreach ([[], ['format' => 'stix'], ['format' => 'xml'], ['format' => 'csv', 'columns' => ['nope']], ['format' => 'csv', 'filters' => ['kind' => 'dance']], ['format' => 'csv', 'include_original' => 'maybe']] as $body) {
+    foreach ([[], ['format' => 'xml'], ['format' => 'csv', 'columns' => ['nope']], ['format' => 'csv', 'filters' => ['kind' => 'dance']], ['format' => 'csv', 'include_original' => 'maybe']] as $body) {
         $s->viewer->post(EXPORTS, $body)->assertUnprocessable();
     }
     expect(DB::table('timeline_exports')->count())->toBe(0);
