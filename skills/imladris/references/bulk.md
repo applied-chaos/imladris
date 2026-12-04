@@ -1,0 +1,34 @@
+# Bulk loading: Imports
+
+The Import Bundle is the only way to load many records at once. An Import is one batch from one source by one Author: reviewable and reversible as a unit.
+
+## From tool output
+
+Parsers run on your machine and send nothing; each writes a bundle you then push.
+
+| Source | Command |
+| --- | --- |
+| nmap XML (`-oX`) | `imladris parse nmap scan.xml -o bundle.json` |
+| Windows EVTX, Sysmon | `imladris parse evtx Security.evtx --incident INC-0001 -o bundle.json` |
+| Linux auth.log, secure, journald JSON, syslog | `imladris parse linux auth.log --incident INC-0001 -o bundle.json` |
+| Any CSV | `imladris parse csv export.csv --mapping map.yaml -o bundle.json` |
+
+Each record cites the log as Evidence by line or record id. Upload it yourself first with `evidence add` and its real provenance, then pass `--evidence EV-001`; `--incident` uploads it for you with generic provenance (and reuses an item with the same hash). A parser records only the lines it recognises and skips the rest silently: compare its record count with the source before relying on it. RFC 3164 syslog has no year or zone: give `--year` and `--tz`. A CSV mapping names the columns; see `parse csv --help`.
+
+## Push and check
+
+1. `imladris imports push INC-0001 bundle.json`. Small bundles apply at once; large ones queue and the command waits for the outcome. A refused bundle changes nothing and lists every problem as `record <id>: <field>: <reason>`: fix them all and push again.
+2. `imports show INC-0001 IM-001` gives counts and warnings; `imports records INC-0001 IM-001 --warnings-only` shows what to look at.
+3. Records match existing ones by natural key, so pushing the same bundle again changes nothing, and a matched record only gains the bundle's new Citations. The same bytes pushed twice return the first Import.
+
+## Writing a bundle by hand
+
+`imladris imports schema` prints the JSON Schema (bundle version `2.0`); validate against it before pushing. Give each record a stable bundle id (`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$`, never shaped like a code such as `HO-001`); records refer to each other by bundle id or by an existing code. Evidence is never inside a bundle: upload it first and cite it by code plus `sha256`. Leave `tlp`/`pap` out unless the source knows better.
+
+## Review and undo
+
+An Agent's Import lands `proposed`: `review list INC-0001 --import IM-001`. A person can accept every Supported claim of it with `imports accept INC-0001 IM-001`. `imports rollback INC-0001 IM-001` previews what would go and which claims of others depend on it; adding `--confirm IM-001` tombstones what the Import created, keeping its Evidence. `imports restore` brings one record back.
+
+## Enrichment
+
+`imladris enrich run INC-0001` (with an Agent token) looks up the Incident's public IP Addresses and Domain Names in third-party sources, keeps each response as Evidence, and pushes one Import of proposed Verdicts that cite it. It honours PAP: `RED` is never looked up, `AMBER` only in passive sources. Sources and API keys live in `~/.config/imladris/enrichment.yaml`; a lookup within 7 days is reused unless `--refresh`. Exit 1 means at least one lookup failed; a rerun converges.

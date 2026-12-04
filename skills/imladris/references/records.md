@@ -1,0 +1,45 @@
+# Record types
+
+What each record is, what it cites, and what the server refuses. Flags: `imladris <group> <command> --help`.
+
+## Evidence (`EV-001`)
+
+An immutable item (file, log extract, command output, screenshot, written observation) identified by its SHA-256 and provenance. `evidence add` hashes locally and the server confirms the hash. Only registered Evidence can be cited; `pending` and `failed` never can. Never edited: `--supersedes EV-001` replaces an item, `evidence redact` makes a new item with sensitive content removed. Every download is an `accessed` entry in its Chain of Custody (`evidence custody`). `evidence cited-by` lists the claims resting on it.
+
+## Observations (`HO-`, `IP-`, `DN-`, `NW-`, `SV-`, `FI-`, `UA-`, `ID-`, `TA-`, `EX-`)
+
+What was seen in this Incident; may be wrong. `observations add CODE KIND VALUE`; the kind names for `add` (`ip`, `domain`, `user-account`) differ from those for `list --kind` (`ip_address`, `domain_name`, `user_account`).
+
+- A Service or File belongs to a Host (`--host HO-001`); a Service's VALUE is `port/protocol` (`445/tcp`).
+- An IP Address is never a property of a Host: join them with a time-bound Relationship.
+- An Exposure's VALUE is the Host or Service code it affects, with `--cve` (a Vulnerability in Reference Data) or `--weakness`, and `--status` suspected, confirmed, exploited or remediated.
+- A natural key is unique per Incident: an existing one is refused, so search first. Duplicates are resolved by a person's Merge (`observations merge`, reversible with `unmerge`).
+- `observations cite` backs the Observation itself (the Evidence an Exposure rests on).
+
+## Relationships (`RL-001`)
+
+A typed, directed link between two Observations (`DN-001 resolves-to IP-002`). `relationships types` lists the vocabulary and the kinds each type joins; a type outside it, or a wrong pair of kinds, is refused. `--from`/`--to` bound it in time. `duplicate-of` is made only by Merge.
+
+## Verdicts (`VD-001`)
+
+`malicious`, `suspicious`, `benign` or `unknown` about one Observation. Needs at least one supporting Citation (`--cite EV-001:line 42`), and the last supporting one cannot be withdrawn.
+
+## Events (`EVT-001`)
+
+Something that happened at a time or span. Record the time as the source gave it, with a timezone; `--precision` second, minute, hour or day; `--original` keeps the raw string and `--zone` its zone. Link what it involves with `--observation`, `--threat-actor`, `--attack-pattern` (each repeatable; on `edit` a given list replaces the old one). An Event without Citations is flagged on the Timeline. Status-change Events (written when a Lead changes Incident Status) cannot be cited or edited. Deleting an Event a Finding cites is refused.
+
+## Clock Skew (`CS-001`)
+
+Seconds to add to every time a Host recorded, one per Host, citing the Evidence that shows the drift. `clock-skew set` replaces the earlier one; an Agent may not replace an accepted one. Only an accepted Clock Skew shifts the Timeline, and the raw time is always kept.
+
+## Findings (`FD-001`)
+
+One stated conclusion (statement up to 300 characters, optional narrative and Confidence). Cites Evidence, Relationships, Verdicts, Reference Links, Events or other Findings (`findings cite CODE FD-001 RL-003`). `findings add --cite` gives every Citation the same `--locator` and `--excerpt`; to give each its own, add the Finding with one, then `findings cite` the rest one at a time. `findings show` prints the support chain; `findings list --support unsupported` finds the weak ones. A proposed claim it cites is shown but does not count until accepted; a rejected one breaks its Support. Deleting a Finding another Finding cites is refused.
+
+## Reference Data and Reference Links (`REF-...`, `LK-001`)
+
+Reference Data (Threat Actors, Intrusion Sets, Attack Patterns, Vulnerabilities) is shared by every Incident; find items with `reference-data list` and `show` (an ATT&CK id such as `T1110.003` or a CVE id works as a code). Agents only read it; Analysts propose changes, Leads and Admins make them. A Reference Link is this Incident's claim about it: a Threat Actor, Event or Finding `uses` an Attack Pattern, or a Threat Actor is `attributed-to` an Intrusion Set. It is a claim like any other: cite it.
+
+## Confidence
+
+`none`, `low`, `med`, `high`, or 0-100, on Findings, Relationships, Verdicts, Reference Links and Exposures: how strongly the Author believes the claim, not how well it is supported. Support is computed; Confidence is stated.

@@ -167,6 +167,8 @@ imladris incidents list
 
 Agents use a token minted for one Incident (`IMLADRIS_URL` and `IMLADRIS_TOKEN` in the environment). Run `imladris --help` for every command.
 
+For AI agents driving the CLI, [`skills/imladris`](skills/imladris/SKILL.md) is an Agent Skill covering the record model, Citations and Support, and the working loop. Copy the folder into the agent's skills directory (for Claude Code, `~/.claude/skills/imladris`).
+
 ## Develop
 
 [compose.yaml](compose.yaml) at the repository root is a local stack that builds from source and uses throwaway credentials:

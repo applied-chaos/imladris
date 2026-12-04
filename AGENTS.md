@@ -19,6 +19,7 @@ Single-context: root `GLOSSARY.md`, ADRs in `docs/decisions/`. See `docs/agents/
 - Repo root: the Laravel app (PHP 8.5, Octane on FrankenPHP, Inertia + Vue with TypeScript strict).
 - `cli/`: the Python CLI, its own package (`uv`), tests in `cli/tests`. Contract tests script the API with `cli/tests/cli_server.py` (`Server(*replies)`, subclass with `prefix` for a command group); do not copy it into a test file.
 - Tag `python-final` marks the last Python-only commit; the old Python server and React app (`legacy/`) were deleted after parity (ADR 0012) and live only at that tag.
+- `skills/imladris/`: the Agent Skill for driving the CLI (SKILL.md plus `references/`). A CLI change that renames a command, flag or rule it names updates it in the same change.
 - Known parity gaps: the CLI's `evidence register`, `evidence cite` and `evidence cited-by` call routes the Laravel API does not have (the Python server did; ADR 0017 replaced registering by external location). Per-claim `cite` commands cover citing.
 - CLI tests all run against scripted API replies (`httpx.MockTransport`) that follow the Laravel contract; there is no server in the CLI suite.
 
