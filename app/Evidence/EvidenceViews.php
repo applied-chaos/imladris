@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Evidence;
 
+use App\Data\CustodyEntryData;
 use App\Data\EvidenceData;
 use App\Data\RestrictedEvidenceData;
 use App\Incidents\Incident;
@@ -39,6 +40,30 @@ final class EvidenceViews
         }
 
         return $views;
+    }
+
+    /**
+     * The Chain of Custody as this member may read it, oldest first. Members not named on a Restricted item see only
+     * `collected`, `redaction_created` (without who or what) and `restriction_changed`; `number` keeps its true position.
+     *
+     * @return list<CustodyEntryData>
+     */
+    public static function custody(Evidence $item, Principal $viewer): array
+    {
+        $visible = EvidenceAccess::mayRead($item, $viewer);
+        $number = 0;
+        $entries = [];
+        foreach ($item->custody()->with('by')->get() as $entry) {
+            $number++;
+            $data = CustodyEntryData::fromEntry($entry, $number);
+            if ($visible || $entry->action === CustodyAction::RestrictionChanged) {
+                $entries[] = $data;
+            } elseif (in_array($entry->action, [CustodyAction::Collected, CustodyAction::RedactionCreated], true)) {
+                $entries[] = $data->withoutDetail();
+            }
+        }
+
+        return $entries;
     }
 
     /** @return list<string> */

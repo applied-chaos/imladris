@@ -8,6 +8,7 @@ import { isCurrent, type Section, sectionHref, sections } from '@/lib/nav';
 import AppLayout from './AppLayout.vue';
 
 /** AppLayout plus the Incident side navigation, driven by the shared `incident` prop and the list in lib/nav.ts. */
+defineProps<{ narrow?: boolean; split?: boolean }>();
 const page = usePage();
 const context = computed(() => page.props.incident as App.Data.IncidentContextData);
 const incident = computed(() => context.value.incident);
@@ -19,7 +20,7 @@ function count(section: Section): number | undefined {
 </script>
 
 <template>
-    <AppLayout>
+    <AppLayout :narrow="narrow" :split="split">
         <template #side>
             <aside class="sidenav" aria-label="Incident">
                 <Link class="inc-switch" href="/incidents" aria-label="Switch Incident">

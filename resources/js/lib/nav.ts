@@ -48,7 +48,7 @@ export const sections: Section[] = [
         icon: 'evidence',
         group: 'main',
         path: 'evidence',
-        enabled: false,
+        enabled: true,
         count: 'evidence',
     },
     {
