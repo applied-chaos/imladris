@@ -23,6 +23,8 @@
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="reverb"/>
+        <!-- Forced: the base image sets TRUSTED_PROXIES empty. -->
+        <env name="TRUSTED_PROXIES" value="0.0.0.0/0" force="true"/>
         <env name="REVERB_APP_ID" value="test"/>
         <env name="REVERB_APP_KEY" value="test-key"/>
         <env name="REVERB_APP_SECRET" value="test-secret"/>

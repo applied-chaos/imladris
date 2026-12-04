@@ -37,6 +37,7 @@ Set through environment variables (`.env.example` lists them all with local defa
 | --- | --- | --- |
 | `APP_KEY` | yes | `base64:` application key |
 | `APP_URL` | yes | Public URL of the web service |
+| `TRUSTED_PROXIES` | yes behind a proxy | Addresses of the reverse proxy whose `X-Forwarded-*` headers are trusted (a CIDR such as `10.0.0.0/8`, or `0.0.0.0/0` for any; the image's Caddy reads it too, so `*` does not work); unset, every URL and redirect is built as plain `http` |
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | yes | PostgreSQL connection |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_CACHE_DB`, `REDIS_PREFIX` | yes | Valkey connection |
 | `SESSION_SECURE_COOKIE` | no | Default `true`; only `false` for plain HTTP development |

@@ -29,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withBroadcasting(__DIR__.'/../routes/channels.php', ['middleware' => ['web', 'auth:web']])
     ->withMiddleware(function (Middleware $middleware): void {
+        // TLS ends at the operator's reverse proxy; without this every URL and redirect comes out as plain http.
+        $middleware->trustProxies(at: in_array($proxies = getenv('TRUSTED_PROXIES'), [false, ''], true) ? null : $proxies);
         $middleware->web(append: [EnforceSessionPolicy::class, HandleInertiaRequests::class]);
         $middleware->appendToPriorityList(after: StartSession::class, append: EnforceSessionPolicy::class);
         $middleware->alias(['principal' => AuthenticatePrincipal::class, 'authorise' => AuthoriseRoute::class]);
