@@ -13,7 +13,7 @@ export interface TopNavItem {
 export const topNav: TopNavItem[] = [
     { id: 'incidents', label: 'Incidents', href: '/incidents', enabled: true },
     { id: 'review', label: 'Review queue', href: '/review', enabled: false },
-    { id: 'reference', label: 'Reference Data', href: '/reference-data', enabled: false },
+    { id: 'reference', label: 'Reference Data', href: '/reference-data', enabled: true },
     { id: 'admin', label: 'Admin', href: '/settings', enabled: true, adminOnly: true },
 ];
 
@@ -39,7 +39,7 @@ export const sections: Section[] = [
         icon: 'observations',
         group: 'main',
         path: 'observations',
-        enabled: false,
+        enabled: true,
         count: 'observations',
     },
     {
@@ -69,7 +69,7 @@ export const sections: Section[] = [
         enabled: false,
         count: 'events',
     },
-    { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph', enabled: false },
+    { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph', enabled: true },
     {
         id: 'review',
         label: 'Review',

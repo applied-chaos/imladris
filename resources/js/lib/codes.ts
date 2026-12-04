@@ -9,7 +9,7 @@ const sectionOf: Record<string, string> = {
     VD: 'observations',
     LK: 'observations',
 };
-const observationPrefixes = ['HO', 'IP', 'DN', 'NW', 'SV', 'FL', 'UA', 'ID', 'TA', 'EX'];
+const observationPrefixes = ['HO', 'IP', 'DN', 'NW', 'SV', 'FI', 'UA', 'ID', 'TA', 'EX'];
 
 export function incidentPath(incident: string, section = ''): string {
     return `/incidents/${incident}${section === '' ? '' : `/${section}`}`;
