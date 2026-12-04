@@ -3,7 +3,7 @@ namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
 namespace Citations {
-export type ClaimType = 'observation' | 'relationship' | 'finding';
+export type ClaimType = 'observation' | 'relationship' | 'finding' | 'event' | 'clock_skew';
 export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
@@ -65,6 +65,56 @@ action: App.Evidence.CustodyAction,
 by: string,
 detail: string,
 hash_verified: boolean,
+};
+export type EventData = {
+code: string,
+kind: App.Timeline.EventKind,
+description: string,
+time: string,
+end_time: string | null,
+recorded_time: string,
+precision: App.Timeline.Precision,
+original_timestamp: string,
+source_zone: string,
+skew: App.Data.SkewData | null,
+other_skew_hosts: string[],
+hosts: App.Data.ObservationRefData[],
+user_accounts: App.Data.ObservationRefData[],
+observations: App.Data.ObservationRefData[],
+threat_actors: string[],
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+citation_count: number,
+uncited: boolean,
+review_state: App.Records.ReviewState,
+version: number,
+};
+export type EventDetailData = {
+code: string,
+kind: App.Timeline.EventKind,
+description: string,
+time: string,
+end_time: string | null,
+recorded_time: string,
+precision: App.Timeline.Precision,
+original_timestamp: string,
+source_zone: string,
+skew: App.Data.SkewData | null,
+other_skew_hosts: string[],
+hosts: App.Data.ObservationRefData[],
+user_accounts: App.Data.ObservationRefData[],
+observations: App.Data.ObservationRefData[],
+threat_actors: string[],
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+citation_count: number,
+uncited: boolean,
+review_state: App.Records.ReviewState,
+version: number,
+citations: App.Data.CitationData[],
+cited_by: string[],
 };
 export type EvidenceData = {
 code: string,
@@ -284,6 +334,11 @@ total: number,
 entries: App.Data.HistoryEntryData[],
 next_cursor: number | null,
 };
+export type ObservationRefData = {
+code: string,
+kind: App.Observations.Kind,
+name: string,
+};
 export type PreviewData = {
 filename: string | null,
 start: number,
@@ -424,9 +479,30 @@ custody_entries: number,
 leads: string[],
 named_members: string[],
 };
+export type SavedFilterData = {
+id: string,
+name: string,
+filters: App.Data.TimelineFilterData,
+columns: string[],
+saved_by: string,
+saved_at: string,
+version: number,
+};
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
+version: number,
+};
+export type SkewData = {
+code: string,
+review_state: App.Records.ReviewState,
+host: App.Data.ObservationRefData,
+offset_seconds: number,
+label: string,
+note: string,
+evidence: string[],
+recorded_by: string,
+recorded_at: string,
 version: number,
 };
 export type StaleAgentToken = {
@@ -436,6 +512,14 @@ current: App.Data.AgentTokenData,
 export type StaleCitation = {
 message: string,
 current: App.Data.CitationData,
+};
+export type StaleClockSkew = {
+message: string,
+current: App.Data.SkewData,
+};
+export type StaleEvent = {
+message: string,
+current: App.Data.EventData,
 };
 export type StaleFinding = {
 message: string,
@@ -465,6 +549,10 @@ export type StaleReference = {
 message: string,
 current: App.Data.ReferenceItemData,
 };
+export type StaleSavedFilter = {
+message: string,
+current: App.Data.SavedFilterData,
+};
 export type StaleSettings = {
 message: string,
 current: App.Data.SettingsData,
@@ -491,6 +579,44 @@ kind: App.Findings.Support.Problem,
 path: string[],
 detail: string,
 };
+export type TimelineColumnData = {
+key: string,
+label: string,
+};
+export type TimelineData = {
+total: number,
+matched: number,
+uncited: number,
+columns: App.Data.TimelineColumnData[],
+available_columns: App.Data.TimelineColumnData[],
+events: App.Data.EventData[],
+};
+export type TimelineExportData = {
+id: string,
+format: App.Timeline.ExportFormat,
+status: App.Timeline.ExportStatus,
+sha256: string | null,
+size_bytes: number | null,
+event_count: number | null,
+error: string | null,
+exported_by: string,
+requested_at: string,
+finished_at: string | null,
+version: number,
+};
+export type TimelineFilterData = {
+review_state: ("proposed" | "accepted" | "rejected")[],
+host: string[],
+user_account: string[],
+observation: string[],
+time_from: string | null,
+time_to: string | null,
+kind: App.Timeline.EventKind | null,
+text: string,
+threat_actor: string,
+author: string,
+citations: App.Timeline.CitationFilter,
+};
 export type UploadPolicyData = {
 path: App.Evidence.UploadPath,
 threshold_bytes: number,
@@ -514,11 +640,11 @@ export type UploadPath = 'inline' | 'multipart';
 export type VerificationStatus = 'complete' | 'queued';
 }
 namespace Findings {
-export type LinkTarget = 'relationship' | 'finding';
+export type LinkTarget = 'relationship' | 'finding' | 'event';
 export type SupportFilter = 'all' | 'supported' | 'unsupported' | 'refuted' | 'cycle';
 namespace Support {
 export type BranchEnd = 'evidence' | 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
-export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation';
+export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'event';
 export type Problem = 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
 export type SupportState = 'supported' | 'unsupported' | 'refuted';
 }
@@ -553,5 +679,12 @@ export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
 export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
 export type RelationType = 'uses' | 'attributed-to';
+}
+namespace Timeline {
+export type CitationFilter = 'all' | 'cites' | 'without';
+export type EventKind = 'authentication' | 'execution' | 'network' | 'file' | 'other';
+export type ExportFormat = 'csv' | 'json' | 'pdf';
+export type ExportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type Precision = 'second' | 'minute' | 'hour' | 'day';
 }
 }

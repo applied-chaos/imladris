@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use App\Timeline\EventKind;
+use App\Timeline\NewEvent;
+use App\Timeline\Precision;
+use App\Timeline\Rules\AwareTimestamp;
+use App\Timeline\Rules\SourceZone;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+final class UpdateEventRequest extends FormRequest
+{
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        return [
+            'version' => ['required', 'integer', 'min:1'],
+            'description' => ['sometimes', 'required', 'string', 'max:2000'],
+            'time' => ['sometimes', 'required', new AwareTimestamp],
+            'end_time' => ['sometimes', 'nullable', new AwareTimestamp],
+            'kind' => ['sometimes', 'required', Rule::enum(EventKind::class)],
+            'precision' => ['sometimes', 'required', Rule::enum(Precision::class)],
+            'original_timestamp' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'source_zone' => ['sometimes', 'required', new SourceZone],
+            'observations' => ['sometimes', 'array', 'max:200'],
+            'observations.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
+            'threat_actors' => ['sometimes', 'array', 'max:200'],
+            'threat_actors.*' => ['string', 'regex:/^TA-\d+$/'],
+        ];
+    }
+
+    /**
+     * Event columns for only the fields sent; `end_time: null` makes it a point in time.
+     *
+     * @return array<string, mixed>
+     */
+    public function columns(): array
+    {
+        $in = $this->validated();
+        $columns = [];
+        foreach (['description', 'kind', 'precision', 'source_zone'] as $field) {
+            if (array_key_exists($field, $in)) {
+                $columns[$field] = $in[$field];
+            }
+        }
+        if (array_key_exists('original_timestamp', $in)) {
+            $columns['original_timestamp'] = is_string($in['original_timestamp']) ? $in['original_timestamp'] : '';
+        }
+        if (is_string($in['time'] ?? null)) {
+            $columns['starts_at'] = AwareTimestamp::read($in['time']);
+        }
+        if (array_key_exists('end_time', $in)) {
+            $columns['ends_at'] = is_string($in['end_time']) ? AwareTimestamp::read($in['end_time']) : null;
+        }
+
+        return $columns;
+    }
+
+    /** @return list<string>|null */
+    public function observations(): ?array
+    {
+        return $this->has('observations') ? NewEvent::codes($this->validated('observations')) : null;
+    }
+
+    /** @return list<string>|null */
+    public function threatActors(): ?array
+    {
+        return $this->has('threat_actors') ? NewEvent::codes($this->validated('threat_actors')) : null;
+    }
+}

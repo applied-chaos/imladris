@@ -1,0 +1,99 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers;
+
+use App\Data\EventDetailData;
+use App\Data\StaleEvent;
+use App\Http\Requests\StoreEventRequest;
+use App\Http\Requests\UpdateEventRequest;
+use App\Incidents\Incident;
+use App\Incidents\IncidentAccess;
+use App\Incidents\Role;
+use App\Records\StaleRecord;
+use App\Timeline\Event;
+use App\Timeline\Events;
+use App\Timeline\EventViews;
+use Dedoc\Scramble\Attributes\Response;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+final class EventController extends Controller
+{
+    public function __construct(private readonly Events $events, private readonly EventViews $views) {}
+
+    /**
+     * Record an Event with its time as the source clock recorded it (UTC or with an offset), optionally linked to Observations and citing Evidence. Agents' Events start `proposed`.
+     */
+    #[Response(201, 'The Event with Clock Skew applied', type: 'EventDetailData')]
+    public function store(StoreEventRequest $request, string $code): JsonResponse
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $event = $this->events->record($access->incident, $request->event(), $principal);
+
+        return response()->json($this->views->detail($access->incident, $event, $principal), 201);
+    }
+
+    /**
+     * An Event with its Citations, the Clock Skew applied to it and the Findings citing it.
+     */
+    #[Response(200, 'The Event', type: 'EventDetailData')]
+    public function show(Request $request, string $code, string $event): EventDetailData
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+
+        return $this->views->detail($access->incident, $this->events->find($access->incident, $event), $principal);
+    }
+
+    /**
+     * Change an Event; send the `version` you read. A list of links (`observations`, `threat_actors`) replaces that list; `end_time: null` makes it a point in time.
+     */
+    #[Response(200, 'The updated Event', type: 'EventDetailData')]
+    #[Response(409, 'Stale version; the body carries the current Event', type: 'StaleEvent')]
+    public function update(UpdateEventRequest $request, string $code, string $event): EventDetailData|JsonResponse
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $item = $this->events->find($access->incident, $event);
+
+        try {
+            $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $principal);
+        } catch (StaleRecord $stale) {
+            return $this->stale($access->incident, $stale);
+        }
+
+        return $this->views->detail($access->incident, $changed, $principal);
+    }
+
+    /**
+     * Remove an Event recorded in error; it, its links and its Citations stay in the history. Send `?version=`. Refused while a Finding cites it.
+     */
+    #[Response(204, 'Removed')]
+    #[Response(409, 'Stale version (body carries the current Event) or cited by a Finding', type: 'StaleEvent')]
+    public function destroy(Request $request, string $code, string $event): \Illuminate\Http\Response|JsonResponse
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $request->validate(['version' => ['required', 'integer', 'min:1']]);
+        $item = $this->events->find($access->incident, $event);
+
+        try {
+            $this->events->delete($item, $request->integer('version'), $principal);
+        } catch (StaleRecord $stale) {
+            return $this->stale($access->incident, $stale);
+        }
+
+        return response()->noContent();
+    }
+
+    private function stale(Incident $incident, StaleRecord $stale): JsonResponse
+    {
+        $current = $stale->current;
+        assert($current instanceof Event);
+
+        return response()->json(new StaleEvent($stale->getMessage(), $this->views->summary($incident, $current)), 409);
+    }
+}

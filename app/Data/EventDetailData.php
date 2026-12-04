@@ -1,0 +1,77 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Data;
+
+use App\Models\PrincipalKind;
+use App\OpenApi\StringList;
+use App\Records\ReviewState;
+use App\Timeline\EventKind;
+use App\Timeline\Precision;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+/** An Event with its Citations and the Findings that cite it; its own fields are repeated flat so a Timeline row and a detail read alike. */
+#[TypeScript]
+final class EventDetailData extends Data
+{
+    /**
+     * @param  list<string>  $other_skew_hosts
+     * @param  list<ObservationRefData>  $hosts
+     * @param  list<ObservationRefData>  $user_accounts
+     * @param  list<ObservationRefData>  $observations
+     * @param  list<string>  $threat_actors
+     * @param  list<CitationData>  $citations  oldest first
+     * @param  list<string>  $cited_by  codes of the Findings citing this Event
+     */
+    public function __construct(
+        public string $code,
+        public EventKind $kind,
+        public string $description,
+        public string $time,
+        public ?string $end_time,
+        public string $recorded_time,
+        public Precision $precision,
+        public string $original_timestamp,
+        public string $source_zone,
+        public ?SkewData $skew,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $other_skew_hosts,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $hosts,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $user_accounts,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $observations,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $threat_actors,
+        public string $author,
+        public PrincipalKind $author_kind,
+        public string $recorded_at,
+        public int $citation_count,
+        public bool $uncited,
+        public ReviewState $review_state,
+        public int $version,
+        #[DataCollectionOf(CitationData::class)]
+        public array $citations,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $cited_by,
+    ) {}
+
+    /**
+     * @param  list<CitationData>  $citations
+     * @param  list<string>  $citedBy
+     */
+    public static function fromEvent(EventData $e, array $citations, array $citedBy): self
+    {
+        return new self(
+            $e->code, $e->kind, $e->description, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
+            $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors,
+            $e->author, $e->author_kind, $e->recorded_at, $e->citation_count, $e->uncited, $e->review_state, $e->version,
+            $citations, $citedBy,
+        );
+    }
+}

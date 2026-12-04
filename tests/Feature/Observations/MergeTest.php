@@ -41,7 +41,7 @@ it('previews a Merge without recording anything', function (): void {
         ['field' => 'name', 'survivor' => 'fs-01', 'absorbed' => 'fs-01.corp', 'state' => 'conflict'],
         ['field' => 'os', 'survivor' => 'Windows 2019', 'absorbed' => 'Windows 2022', 'state' => 'conflict'],
         ['field' => 'host_type', 'survivor' => null, 'absorbed' => 'virtual', 'state' => 'absorbed_only'],
-    ])->and(array_column(Json::rows($preview, 'moves'), 'count', 'name'))->toBe(['relationships' => 0, 'references' => 1, 'exposures' => 0, 'citations' => 0]);
+    ])->and(array_column(Json::rows($preview, 'moves'), 'count', 'name'))->toBe(['relationships' => 0, 'references' => 1, 'exposures' => 0, 'citations' => 0, 'events' => 0, 'clock_skews' => 0]);
     expect(DB::table('observation_merges')->count())->toBe(0)
         ->and(Observation::query()->where('code', $b)->value('merged_into_id'))->toBeNull();
 });
@@ -60,7 +60,7 @@ it('merges: resolves conflicts, tombstones the duplicate, records duplicate-of w
         ->assertJsonPath('survivor.attributes.host_type', 'virtual')->assertJsonPath('survivor.name', 'fs-01')
         ->assertJsonPath('duplicate_of.type', 'duplicate-of')->assertJsonPath('duplicate_of.source.code', $b)->assertJsonPath('duplicate_of.target.code', $a)
         ->assertJsonPath('duplicate_of.citations.0.locator', 'row 4')->assertJsonPath('duplicate_of.review_state', 'accepted');
-    expect(array_column(Json::rows($merged, 'moves'), 'count', 'name'))->toBe(['relationships' => 1, 'references' => 1, 'exposures' => 0, 'citations' => 1]);
+    expect(array_column(Json::rows($merged, 'moves'), 'count', 'name'))->toBe(['relationships' => 1, 'references' => 1, 'exposures' => 0, 'citations' => 1, 'events' => 0, 'clock_skews' => 0]);
 
     $s->get("observations/{$b}")->assertOk()->assertJsonPath('merged_into', $a)->assertJsonPath('citations', []);
     $s->get("observations/{$a}")->assertJsonPath('citations.0.evidence', 'EV-001')->assertJsonPath('incoming.0.type', 'assigned-to')->assertJsonPath('incoming.0.source.code', $ip);

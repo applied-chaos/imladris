@@ -14,6 +14,7 @@ use App\Observations\Relationship;
 use App\Records\Record;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
+use App\Timeline\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -149,6 +150,7 @@ final class Findings
         $class = match ($type) {
             LinkTarget::Relationship => Relationship::class,
             LinkTarget::Finding => Finding::class,
+            LinkTarget::Event => Event::class,
         };
         $id = $class::query()->where('incident_id', $incident->id)->where('code', $code)->value('id');
 

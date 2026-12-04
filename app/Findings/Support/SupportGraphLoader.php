@@ -14,6 +14,7 @@ use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Relationship;
 use App\Records\ReviewState;
+use App\Timeline\Event;
 use Illuminate\Support\Facades\DB;
 
 /** Reads an Incident's claims, Citations and Review States into a `SupportGraph`. */
@@ -38,6 +39,10 @@ final class SupportGraphLoader
             $set(new Node(NodeKind::Finding, $finding->id), $finding->code, $finding->statement, $finding->review_state, $finding->author);
         }
 
+        foreach (Event::query()->with('author')->where('incident_id', $incident->id)->get() as $event) {
+            $set(new Node(NodeKind::Event, $event->id), $event->code, $event->description, $event->review_state, $event->author);
+        }
+
         $relationships = Relationship::query()->with(['author', 'source', 'target'])->where('incident_id', $incident->id)->get();
         foreach ($relationships as $relationship) {
             $set(new Node(NodeKind::Relationship, $relationship->id), $relationship->code, "{$relationship->source->name} {$relationship->type} {$relationship->target->name}", $relationship->review_state, $relationship->author);
@@ -52,7 +57,7 @@ final class SupportGraphLoader
             $set(new Node(NodeKind::Evidence, $evidence->id), $evidence->code, in_array($evidence->id, $hiddenEvidence, true) ? '' : $evidence->title);
         }
 
-        foreach (Citation::query()->where('incident_id', $incident->id)->whereIn('claim_type', [ClaimType::Finding, ClaimType::Relationship])->get() as $citation) {
+        foreach (Citation::query()->where('incident_id', $incident->id)->whereIn('claim_type', [ClaimType::Finding, ClaimType::Relationship, ClaimType::Event])->get() as $citation) {
             $target = new Node(NodeKind::Evidence, $citation->evidence_id);
             if (isset($graph->codes[$target->key()])) {
                 $hidden = in_array($citation->evidence_id, $hiddenEvidence, true);
@@ -78,7 +83,7 @@ final class SupportGraphLoader
      */
     private function rejecters(SupportGraph $graph): array
     {
-        $tables = [NodeKind::Finding->value => 'findings', NodeKind::Relationship->value => 'relationships', NodeKind::Observation->value => 'observations'];
+        $tables = [NodeKind::Finding->value => 'findings', NodeKind::Relationship->value => 'relationships', NodeKind::Observation->value => 'observations', NodeKind::Event->value => 'events'];
         $rejecters = [];
         foreach ($tables as $kind => $table) {
             $ids = [];

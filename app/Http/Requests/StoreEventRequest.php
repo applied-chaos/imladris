@@ -1,0 +1,43 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use App\Citations\NewCitation;
+use App\Timeline\EventKind;
+use App\Timeline\NewEvent;
+use App\Timeline\Precision;
+use App\Timeline\Rules\AwareTimestamp;
+use App\Timeline\Rules\SourceZone;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+final class StoreEventRequest extends FormRequest
+{
+    /** @return array<string, array<int, mixed>> */
+    public function rules(): array
+    {
+        return [
+            'description' => ['required', 'string', 'min:1', 'max:2000'],
+            'time' => ['required', new AwareTimestamp],
+            'end_time' => ['nullable', new AwareTimestamp],
+            'kind' => ['sometimes', Rule::enum(EventKind::class)],
+            'precision' => ['sometimes', Rule::enum(Precision::class)],
+            'original_timestamp' => ['nullable', 'string', 'max:200'],
+            'source_zone' => ['sometimes', new SourceZone],
+            'observations' => ['sometimes', 'array', 'max:200'],
+            'observations.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
+            'threat_actors' => ['sometimes', 'array', 'max:200'],
+            'threat_actors.*' => ['string', 'regex:/^TA-\d+$/'],
+            'citations' => ['sometimes', 'array', 'max:200'],
+            'citations.*' => ['array'],
+            ...NewCitation::rules('citations.*.'),
+        ];
+    }
+
+    public function event(): NewEvent
+    {
+        return NewEvent::fromInput($this->validated());
+    }
+}

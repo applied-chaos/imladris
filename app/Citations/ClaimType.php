@@ -10,4 +10,6 @@ enum ClaimType: string
     case Observation = 'observation';
     case Relationship = 'relationship';
     case Finding = 'finding';
+    case Event = 'event';
+    case ClockSkew = 'clock_skew';
 }

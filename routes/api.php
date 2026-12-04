@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\ClockSkewController;
+use App\Http\Controllers\EventCitationController;
+use App\Http\Controllers\EventController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\EvidenceUploadController;
 use App\Http\Controllers\FindingCitationController;
@@ -17,7 +20,10 @@ use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceProposalController;
 use App\Http\Controllers\RevokeTokenController;
+use App\Http\Controllers\SavedFilterController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\TimelineController;
+use App\Http\Controllers\TimelineExportController;
 use App\Http\Controllers\UploadPolicyController;
 use App\Http\Controllers\WhoAmIController;
 use App\Http\Requests\ReferenceRef;
@@ -94,6 +100,32 @@ Route::middleware('principal')->group(function (): void {
             Route::delete('/{finding}', [FindingController::class, 'destroy'])->name('api.findings.destroy');
             Route::post('/{finding}/citations', [FindingCitationController::class, 'store'])->name('api.findings.citations.store');
             Route::delete('/{finding}/citations/{citation}', [FindingCitationController::class, 'destroy'])->whereUuid('citation')->name('api.findings.citations.destroy');
+        });
+
+        Route::prefix('/events')->where(['event' => 'EVT-\d+'])->group(function (): void {
+            Route::post('/', [EventController::class, 'store'])->name('api.events.store');
+            Route::get('/{event}', [EventController::class, 'show'])->name('api.events.show');
+            Route::patch('/{event}', [EventController::class, 'update'])->name('api.events.update');
+            Route::delete('/{event}', [EventController::class, 'destroy'])->name('api.events.destroy');
+            Route::post('/{event}/citations', [EventCitationController::class, 'store'])->name('api.events.citations.store');
+            Route::delete('/{event}/citations/{citation}', [EventCitationController::class, 'destroy'])->whereUuid('citation')->name('api.events.citations.destroy');
+        });
+        Route::get('/clock-skews', [ClockSkewController::class, 'index'])->name('api.clock-skews.index');
+        Route::prefix('/hosts/{host}/clock-skew')->where(['host' => 'HO-\d+'])->group(function (): void {
+            Route::get('/', [ClockSkewController::class, 'show'])->name('api.clock-skew.show');
+            Route::put('/', [ClockSkewController::class, 'update'])->name('api.clock-skew.update');
+            Route::delete('/', [ClockSkewController::class, 'destroy'])->name('api.clock-skew.destroy');
+        });
+        Route::prefix('/timeline')->group(function (): void {
+            Route::get('/', [TimelineController::class, 'show'])->name('api.timeline.show');
+            Route::get('/filters', [SavedFilterController::class, 'index'])->name('api.timeline.filters.index');
+            Route::post('/filters', [SavedFilterController::class, 'store'])->name('api.timeline.filters.store');
+            Route::put('/filters/{filter}', [SavedFilterController::class, 'update'])->whereUuid('filter')->name('api.timeline.filters.update');
+            Route::delete('/filters/{filter}', [SavedFilterController::class, 'destroy'])->whereUuid('filter')->name('api.timeline.filters.destroy');
+            Route::get('/exports', [TimelineExportController::class, 'index'])->name('api.timeline.exports.index');
+            Route::post('/exports', [TimelineExportController::class, 'store'])->name('api.timeline.exports.store');
+            Route::get('/exports/{export}', [TimelineExportController::class, 'show'])->whereUuid('export')->name('api.timeline.exports.show');
+            Route::get('/exports/{export}/download', [TimelineExportController::class, 'download'])->whereUuid('export')->name('api.timeline.exports.download');
         });
 
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');

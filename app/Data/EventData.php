@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Data;
+
+use App\Models\PrincipalKind;
+use App\OpenApi\StringList;
+use App\Records\ReviewState;
+use App\Timeline\EventKind;
+use App\Timeline\Precision;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+/** An Event with Clock Skew applied. Times are UTC. */
+#[TypeScript]
+final class EventData extends Data
+{
+    /**
+     * @param  string  $time  Skew applied
+     * @param  string  $recorded_time  as the source clock recorded it, no Skew
+     * @param  list<string>  $other_skew_hosts  other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied
+     * @param  list<ObservationRefData>  $hosts
+     * @param  list<ObservationRefData>  $user_accounts
+     * @param  list<ObservationRefData>  $observations  every linked Observation
+     * @param  list<string>  $threat_actors  codes
+     * @param  bool  $uncited  no Evidence cited
+     */
+    public function __construct(
+        public string $code,
+        public EventKind $kind,
+        public string $description,
+        public string $time,
+        public ?string $end_time,
+        public string $recorded_time,
+        public Precision $precision,
+        public string $original_timestamp,
+        public string $source_zone,
+        public ?SkewData $skew,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $other_skew_hosts,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $hosts,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $user_accounts,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $observations,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $threat_actors,
+        public string $author,
+        public PrincipalKind $author_kind,
+        public string $recorded_at,
+        public int $citation_count,
+        public bool $uncited,
+        public ReviewState $review_state,
+        public int $version,
+    ) {}
+}
