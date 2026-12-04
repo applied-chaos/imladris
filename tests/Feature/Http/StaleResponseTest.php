@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Log;
 use Tests\Support\ObservationScene;
 use Tests\Support\TimelineScene;
 
@@ -69,4 +70,15 @@ it('rejects a removal without a version before touching the record', function ()
     $event = TimelineScene::event($s);
 
     $s->analyst->delete(STALE_BASE."/events/{$event}")->assertUnprocessable()->assertJsonValidationErrors('version');
+});
+
+it('does not log an expected 409 as an error', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'fs-01']);
+    $log = Log::spy();
+
+    $s->analyst->patch(STALE_BASE."/observations/{$host}", ['version' => 9, 'name' => 'fs-02'])->assertConflict();
+
+    $log->shouldNotHaveReceived('error');
+    $log->shouldNotHaveReceived('log');
 });

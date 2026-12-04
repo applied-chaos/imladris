@@ -139,3 +139,11 @@ export function skewText(label: string): string {
 export function clock(iso: string): string {
     return iso.slice(11, 19);
 }
+
+/** The Host's live Clock Skew from the Incident list; null when it has none. */
+export function skewFor(
+    skews: readonly App.Data.SkewData[],
+    host: string,
+): App.Data.SkewData | null {
+    return skews.find((s) => s.host.code === host) ?? null;
+}

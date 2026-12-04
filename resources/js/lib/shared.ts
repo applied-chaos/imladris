@@ -42,3 +42,8 @@ export function useIncident(): ComputedRef<App.Data.IncidentData> {
     const context = useIncidentContext();
     return computed(() => context.value.incident);
 }
+
+/** Analyst or above on an open Incident: the server answers 423 to every write once it is closed. */
+export function mayWrite(incident: Pick<App.Data.IncidentData, 'your_role' | 'status'>): boolean {
+    return incident.your_role !== 'viewer' && incident.status !== 'closed';
+}

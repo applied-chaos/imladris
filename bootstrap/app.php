@@ -35,6 +35,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->dontReport([StaleRecord::class, CodedConflict::class]);
         $exceptions->render(static fn (CodedConflict $e) => response()->json(new ConflictData($e->getMessage(), $e->codes), 409));
         $exceptions->render(fn (StaleRecord $stale, Request $request) => app(StaleResponse::class)($stale, $request));
     })->create();

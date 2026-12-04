@@ -17,7 +17,7 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { plural } from '@/lib/format';
-import { useIncident } from '@/lib/shared';
+import { mayWrite, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -25,7 +25,7 @@ defineOptions({ layout: IncidentLayout });
 const props = defineProps<{ findings: App.Data.FindingListData }>();
 
 const incident = useIncident();
-const canWrite = computed(() => incident.value.your_role !== 'viewer');
+const canWrite = computed(() => mayWrite(incident.value));
 
 const initial = new URLSearchParams(window.location.search).get('support');
 const filter = reactive<{ support: SupportFilter; review: string; author: string; query: string }>({

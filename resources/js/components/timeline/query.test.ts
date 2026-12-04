@@ -7,6 +7,7 @@ import {
     parseCodes,
     queryString,
     rangeLabel,
+    skewFor,
     skewText,
     toInputTime,
 } from './query';
@@ -66,5 +67,14 @@ describe('time helpers', () => {
 
     it('splits typed codes', () => {
         expect(parseCodes('ho-001, HO-002  ho-003')).toEqual(['HO-001', 'HO-002', 'HO-003']);
+    });
+});
+
+describe('skewFor', () => {
+    const skew = (code: string) => ({ code: 'CS-001', host: { code } }) as App.Data.SkewData;
+
+    it("picks the Host's Clock Skew from the Incident list, or null without a 404 round trip", () => {
+        expect(skewFor([skew('HO-001'), skew('HO-002')], 'HO-002')?.host.code).toBe('HO-002');
+        expect(skewFor([skew('HO-001')], 'HO-009')).toBeNull();
     });
 });

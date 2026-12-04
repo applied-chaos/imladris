@@ -11,6 +11,7 @@ import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import { kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
+import { skewFor } from '@/components/timeline/query';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -81,16 +82,7 @@ async function loadLazy(): Promise<void> {
         history.value = page.entries;
         historyTotal.value = page.total;
         historyNext.value = page.next_cursor;
-        skew.value = null;
-        if (isHost.value) {
-            try {
-                skew.value = await api.get<App.Data.SkewData>(`${base.value}/hosts/${o.value.code}/clock-skew`);
-            } catch (error) {
-                if (!(error instanceof ApiError && error.status === 404)) {
-                    throw error;
-                }
-            }
-        }
+        skew.value = isHost.value ? skewFor(await api.get<App.Data.SkewData[]>(`${base.value}/clock-skews`), o.value.code) : null;
     } catch (error) {
         lazyError.value = errorMessage(error);
     }

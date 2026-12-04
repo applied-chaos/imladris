@@ -25,7 +25,7 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { capitalise, errorMessage, formatBytes, formatUtc } from '@/lib/format';
+import { capitalise, errorMessage, formatBytes, formatUtc, plural } from '@/lib/format';
 import { useAuth, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
@@ -272,6 +272,18 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             </div>
         </Panel>
 
+        <Panel v-if="full" title="Cited by" :count="page.cited_by.citations.length" bare class="mb-20">
+            <p v-if="page.cited_by.citations.length === 0" class="muted small pad-8">No claim cites this Evidence yet.</p>
+            <DataTable v-else caption="Claims that cite this Evidence">
+                <template #head><tr><th scope="col">Claim</th><th scope="col">Stance</th><th scope="col">Review State</th></tr></template>
+                <tr v-for="c in page.cited_by.citations" :key="`${c.code}-${c.stance}`">
+                    <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
+                    <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
+                    <td><StateBadge :table="states.reviewState" :state="c.review_state" /></td>
+                </tr>
+            </DataTable>
+        </Panel>
+
         <template v-if="full === null">
             <div class="section-title"><h2>Chain of Custody</h2><span class="small muted">Reduced view</span></div>
             <DataTable :caption="`Chain of Custody of ${evidenceCode} visible to members who are not named`">
@@ -309,21 +321,10 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                     <template v-if="full.superseded_by.length > 0"><dt>Superseded by</dt><dd><Code v-for="c in full.superseded_by" :key="c" :code="c" :incident="code" /></dd></template>
                     <template v-if="full.redacted_from"><dt>Redacted from</dt><dd><Code :code="full.redacted_from" :incident="code" /></dd></template>
                     <template v-if="full.redacted_copies.length > 0"><dt>Redacted copies</dt><dd><Code v-for="c in full.redacted_copies" :key="c" :code="c" :incident="code" /></dd></template>
+                    <dt>Cited by</dt><dd>{{ plural(page.cited_by.citations.length, 'record') }}</dd>
                     <dt>Version</dt><dd class="mono">{{ full.version }}</dd>
                 </template>
             </dl>
-        </Panel>
-
-        <Panel v-if="full" title="Cited by" bare>
-            <p v-if="page.cited_by.citations.length === 0" class="muted small pad-8">No claim cites this Evidence yet.</p>
-            <DataTable v-else caption="Claims that cite this Evidence">
-                <template #head><tr><th scope="col">Claim</th><th scope="col">Stance</th><th scope="col">Review State</th></tr></template>
-                <tr v-for="c in page.cited_by.citations" :key="`${c.code}-${c.stance}`">
-                    <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
-                    <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
-                    <td><StateBadge :table="states.reviewState" :state="c.review_state" /></td>
-                </tr>
-            </DataTable>
         </Panel>
 
         <Panel v-if="full === null && item.view === 'restricted'" title="Who can open it">

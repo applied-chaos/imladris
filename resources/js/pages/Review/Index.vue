@@ -17,7 +17,7 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, conflictCodes } from '@/lib/api';
 import { errorMessage, plural } from '@/lib/format';
-import { useIncident } from '@/lib/shared';
+import { mayWrite, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -26,7 +26,7 @@ const props = defineProps<{ queue: App.Data.ReviewQueueData }>();
 
 const incident = useIncident();
 const code = computed(() => incident.value.code);
-const canDecide = computed(() => incident.value.your_role !== 'viewer');
+const canDecide = computed(() => mayWrite(incident.value));
 const base = computed(() => `/api/incidents/${code.value}/review`);
 
 const query = new URLSearchParams(window.location.search);

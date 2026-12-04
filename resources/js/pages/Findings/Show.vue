@@ -25,7 +25,7 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { errorMessage, plural } from '@/lib/format';
-import { useIncident } from '@/lib/shared';
+import { mayWrite, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -34,7 +34,7 @@ const props = defineProps<{ page: App.Data.FindingPageData }>();
 
 const incident = useIncident();
 const code = computed(() => incident.value.code);
-const canWrite = computed(() => incident.value.your_role !== 'viewer');
+const canWrite = computed(() => mayWrite(incident.value));
 const f = computed(() => props.page.finding);
 const base = computed(() => `/api/incidents/${code.value}/findings/${f.value.code}`);
 
