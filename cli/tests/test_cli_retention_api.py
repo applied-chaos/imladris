@@ -13,6 +13,7 @@ from imladris.cli.main import app
 from imladris.cli.output import State
 
 CLOSED = {
+    "version": 1,
     "code": "INC-0001",
     "title": "Finance intrusion",
     "closed_at": "2026-12-04T10:00:00Z",
@@ -96,16 +97,23 @@ def test_status_show_prints_the_retention_period_of_a_closed_incident() -> None:
 
 
 def test_admin_changes_the_retention_period_of_one_incident() -> None:
-    changed = {"code": "INC-0001", "years": 5, "expires_at": "2031-12-04T10:00:00Z"}
-    server = Server((200, changed))
-    code, out = server.run("retention", "set", "INC-0001", "5")
+    changed = {**CLOSED, "years": 5, "expires_at": "2031-12-04T10:00:00Z", "version": 2}
+    server = Server((200, {**overview(), "closed": [changed]}))
+    code, out = server.run("retention", "set", "INC-0001", "5", "--version", "1")
     assert code == 0, out
     assert (server.requests[0].method, server.requests[0].url.path) == (
         "PUT",
         "/api/admin/retention/incidents/INC-0001",
     )
-    assert server.sent() == {"years": 5}
+    assert server.sent() == {"years": 5, "version": 1}
     assert "INC-0001 Retention Period is now 5 years, expires 2031-12-04" in out
+
+
+def test_stale_retention_version_is_refused() -> None:
+    stale = {"message": "This period changed since you read it.", "current": CLOSED}
+    code, out = Server((409, stale)).run("retention", "set", "INC-0001", "5", "--version", "1")
+    assert code == 1
+    assert "changed since you read it" in out
 
 
 def test_show_default_and_preview() -> None:

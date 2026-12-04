@@ -305,8 +305,8 @@ def test_merge_sends_resolutions_and_citations() -> None:
     assert server.requests[0].url.path == f"{BASE}/HO-002/merge"
     body = server.sent()
     assert body["into"] == "HO-001"
-    assert body["absorbed_version"] == 2
-    assert body["survivor_version"] == 3
+    assert body["version"] == 2
+    assert body["into_version"] == 3
     assert body["resolutions"] == {"os": "absorbed"}
     assert body["citations"][0]["evidence"] == "EV-001"
     assert body["citations"][0]["locator"] == "row 4"

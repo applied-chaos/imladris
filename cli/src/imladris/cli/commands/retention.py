@@ -25,10 +25,11 @@ def _render(data: dict[str, Any]) -> str:
             f"{c['years']} years",
             utc(c["expires_at"])[:10],
             c["purge"].replace("_", " "),
+            c.get("version") or "-",
         )
         for c in data["closed"]
     ]
-    head = ["CODE", "TITLE", "CLOSED", "SET BY", "RETENTION", "EXPIRES", "PURGE"]
+    head = ["CODE", "TITLE", "CLOSED", "SET BY", "RETENTION", "EXPIRES", "PURGE", "VERSION"]
     return f"{table(rows, head)}\n\nDefault Retention Period: {data['default_years']} years"
 
 
@@ -67,19 +68,21 @@ def set_(
     ctx: typer.Context,
     code: str,
     years: Annotated[int, typer.Argument(help="1, 2, 3 or 5; counted from when it was closed")],
+    version: Annotated[int, typer.Option(help="The period's version (see `retention show`)")],
 ) -> None:
     """Change the Retention Period of one closed Incident. A Lead sets it on closing with
     `incident-status set ... closed --retention-years`."""
     st = state(ctx)
-    done = st.api.put(f"/admin/retention/incidents/{code}", {"years": years})
-    emit(
-        st,
-        done,
-        lambda d: (
-            f"{d['code']} Retention Period is now {d['years']} years, "
-            f"expires {utc(d['expires_at'])[:10]}"
-        ),
-    )
+    done = st.api.put(f"/admin/retention/incidents/{code}", {"years": years, "version": version})
+
+    def render(overview: dict[str, Any]) -> str:
+        row = next(c for c in overview["closed"] if c["code"] == code)
+        return (
+            f"{code} Retention Period is now {row['years']} years, "
+            f"expires {utc(row['expires_at'])[:10]}"
+        )
+
+    emit(st, done, render)
 
 
 @app.command()

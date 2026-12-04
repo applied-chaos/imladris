@@ -456,8 +456,8 @@ def merge(
         fail("A Merge needs --version and --into-version, the versions shown by --preview")
     body = {
         "into": into,
-        "absorbed_version": version,
-        "survivor_version": into_version,
+        "version": version,
+        "into_version": into_version,
         "resolutions": _keep(keep),
         "citations": [
             citation_body("evidence", ev, Stance.SUPPORTS, locator, excerpt) for ev in cite
