@@ -45,9 +45,13 @@ describe('IncidentLayout', () => {
 
     it('lists only enabled sections and marks the current one', () => {
         const links = wrapper.findAll('.sidenav nav a').map((a) => a.text());
-        expect(links[0]).toBe('Overview');
-        expect(links.at(-1)).toBe('Members');
-        expect(links.join(' ')).not.toContain('Graph');
+        expect(links.map((l) => l.replace(/\s*\d+$/, ''))).toEqual([
+            'Overview',
+            'Timeline',
+            'Exports',
+            'Markings',
+            'Members',
+        ]);
         expect(wrapper.find('.sidenav a[aria-current="page"]').text()).toBe('Members');
         expect(wrapper.find('.sidenav .side-label').text()).toBe('Manage');
     });

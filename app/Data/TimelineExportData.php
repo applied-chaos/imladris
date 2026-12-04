@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Records\Tlp;
+use App\Timeline\Export\ExportOptions;
 use App\Timeline\ExportFormat;
 use App\Timeline\ExportStatus;
+use App\Timeline\TimelineExport;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -35,4 +37,23 @@ final class TimelineExportData extends Data
         public Tlp $ceiling,
         public ?int $omitted_above_ceiling,
     ) {}
+
+    public static function of(TimelineExport $e): self
+    {
+        return new self(
+            $e->id,
+            $e->format,
+            $e->status,
+            $e->sha256,
+            $e->size_bytes,
+            $e->event_count,
+            $e->error,
+            $e->author->username,
+            $e->created_at->toIso8601ZuluString(),
+            $e->finished_at?->toIso8601ZuluString(),
+            $e->version,
+            ExportOptions::fromArray($e->options)->ceiling ?? Tlp::Clear,
+            $e->omitted_above_ceiling,
+        );
+    }
 }

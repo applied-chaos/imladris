@@ -28,7 +28,7 @@ function timelineWebScene(): array
 
 it('hides the Timeline pages from non-members', function (string $uri): void {
     Web::as(timelineWebScene()['outsider'])->get($uri)->assertNotFound();
-})->with(['/incidents/INC-0001/timeline', '/incidents/INC-0001/timeline/export']);
+})->with(['/incidents/INC-0001/timeline']);
 
 it('renders the Timeline for a Viewer read-only, narrowed by the query string', function (): void {
     ['viewer' => $viewer] = timelineWebScene();
@@ -51,17 +51,4 @@ it('lets an Analyst write on the Timeline page and lists saved filters', functio
         ->where('page.can_write', true)
         ->where('page.saved_filters.0.name', 'Logons')
         ->where('page.saved_filters.0.filters.text', 'logon'));
-});
-
-it('renders the export page with the filter, counts, default ceiling and past exports', function (): void {
-    ['viewer' => $viewer] = timelineWebScene();
-    Api::as($viewer)->post('/api/incidents/INC-0001/timeline/exports', ['format' => 'csv'])->assertStatus(202);
-
-    Web::as($viewer)->get('/incidents/INC-0001/timeline/export?text=task')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-        ->component('Timeline/Export')
-        ->where('page.total', 2)
-        ->where('page.matched', 1)
-        ->where('page.default_ceiling', 'AMBER')
-        ->where('page.filter.text', 'task')
-        ->where('page.exports.0.format', 'csv'));
 });
