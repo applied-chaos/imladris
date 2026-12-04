@@ -18,6 +18,7 @@ final class GraphNodeData extends Data
      * @param  int  $depth  hops from the root; 0 is the root
      * @param  int  $hidden_neighbours  neighbours (after filters) not in the view
      * @param  list<GraphVerdictData>  $verdicts  live Verdicts on the Observation
+     * @param  list<GraphEventData>  $events  Events linked to the Observation, by time
      */
     public function __construct(
         public string $code,
@@ -29,5 +30,7 @@ final class GraphNodeData extends Data
         public int $hidden_neighbours,
         #[DataCollectionOf(GraphVerdictData::class)]
         public array $verdicts,
+        #[DataCollectionOf(GraphEventData::class)]
+        public array $events,
     ) {}
 }

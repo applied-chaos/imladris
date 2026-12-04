@@ -7197,6 +7197,34 @@
                 ],
                 "title": "GraphEdgeData"
             },
+            "GraphEventData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "time": {
+                        "type": "string"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    }
+                },
+                "required": [
+                    "code",
+                    "description",
+                    "time",
+                    "review_state",
+                    "author_kind"
+                ],
+                "title": "GraphEventData"
+            },
             "GraphNodeData": {
                 "type": "object",
                 "properties": {
@@ -7226,6 +7254,12 @@
                         "items": {
                             "$ref": "#/components/schemas/GraphVerdictData"
                         }
+                    },
+                    "events": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphEventData"
+                        }
                     }
                 },
                 "required": [
@@ -7236,7 +7270,8 @@
                     "review_state",
                     "depth",
                     "hidden_neighbours",
-                    "verdicts"
+                    "verdicts",
+                    "events"
                 ],
                 "title": "GraphNodeData"
             },
@@ -7383,6 +7418,7 @@
                     "observation",
                     "relationship",
                     "finding",
+                    "event",
                     "verdict",
                     "evidence"
                 ],

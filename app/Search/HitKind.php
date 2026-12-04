@@ -12,6 +12,7 @@ enum HitKind: string
     case Observation = 'observation';
     case Relationship = 'relationship';
     case Finding = 'finding';
+    case Event = 'event';
     case Verdict = 'verdict';
     case Evidence = 'evidence';
 }

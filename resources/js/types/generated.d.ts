@@ -227,6 +227,13 @@ author_kind: App.Models.PrincipalKind,
 review_state: App.Records.ReviewState,
 citations: App.Data.CitationData[],
 };
+export type GraphEventData = {
+code: string,
+description: string,
+time: string,
+review_state: App.Records.ReviewState,
+author_kind: App.Models.PrincipalKind,
+};
 export type GraphNodeData = {
 code: string,
 kind: App.Observations.Kind,
@@ -236,6 +243,7 @@ review_state: App.Records.ReviewState,
 depth: number,
 hidden_neighbours: number,
 verdicts: App.Data.GraphVerdictData[],
+events: App.Data.GraphEventData[],
 };
 export type GraphVerdictData = {
 code: string,
@@ -853,7 +861,7 @@ namespace Review {
 export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
 }
 namespace Search {
-export type HitKind = 'observation' | 'relationship' | 'finding' | 'verdict' | 'evidence';
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence';
 }
 namespace Timeline {
 export type CitationFilter = 'all' | 'cites' | 'without';
