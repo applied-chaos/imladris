@@ -6,7 +6,6 @@ namespace App\Imports\Types;
 
 use App\Citations\ClaimType;
 use App\Citations\NewCitation;
-use App\Findings\Support\NodeKind;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
 use App\Imports\BundleRecord;
@@ -55,12 +54,6 @@ abstract class RecordHandler
 
     /** The claim type whose Citations belong to records of this type and roll back with them. */
     public function claimType(): ?ClaimType
-    {
-        return null;
-    }
-
-    /** Where the record sits in the Support graph; null when Support does not apply and acceptance needs no check. */
-    public function supportNode(): ?NodeKind
     {
         return null;
     }

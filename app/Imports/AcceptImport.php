@@ -4,66 +4,54 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
-use App\Findings\Support\Node;
-use App\Findings\Support\Supporter;
-use App\Findings\Support\SupportGraphLoader;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Records\ReviewState;
+use App\Review\Reviews;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /**
- * Accepts the proposed claims an Import created, as far as their Support allows: Verdicts, Reference Links and Findings must be
- * Supported, the rest are accepted outright. Accepting one claim can support another, so it repeats until nothing more moves.
+ * Accepts the proposed claims an Import created through the review queue's own rules (`Reviews`), so each decision is audited
+ * with the reviewer and a claim that is not Supported stays proposed. Accepting one claim can support another, so it repeats
+ * until nothing more moves.
  */
 final class AcceptImport
 {
-    public function __construct(
-        private readonly RecordHandlers $handlers,
-        private readonly ImportLedger $ledger,
-        private readonly SupportGraphLoader $loader,
-        private readonly Supporter $supporter,
-    ) {}
+    public function __construct(private readonly ImportLedger $ledger, private readonly Reviews $reviews) {}
 
     /** @return array{accepted: list<string>, skipped: list<array{code: string, reason: string}>} */
     public function __invoke(Incident $incident, Import $import, Principal $by): array
     {
-        return DB::transaction(function () use ($incident, $import, $by): array {
-            $rows = $this->ledger->rows([$import->id])->filter(static fn (ImportRecord $r): bool => $r->outcome === Outcome::Created);
-            $states = $this->ledger->states($rows);
-            $gone = $this->ledger->tombstoned($rows);
-            $pending = $rows->filter(static fn (ImportRecord $r): bool => ($states[$r->record_id] ?? null) === ReviewState::Proposed && ! isset($gone[$r->record_id]))->values()->all();
+        $rows = $this->ledger->rows([$import->id])->filter(static fn (ImportRecord $r): bool => $r->outcome === Outcome::Created);
+        $states = $this->ledger->states($rows);
+        $gone = $this->ledger->tombstoned($rows);
+        $pending = array_values(array_map(
+            static fn (ImportRecord $r): string => $r->code,
+            $rows->filter(static fn (ImportRecord $r): bool => ($states[$r->record_id] ?? null) === ReviewState::Proposed && ! isset($gone[$r->record_id]))->all(),
+        ));
 
-            $accepted = [];
-            for ($pass = 0; $pass <= count($pending) && $pending !== []; $pass++) {
-                $graph = $this->loader->load($incident, []);
-                $moved = false;
-                foreach ($pending as $i => $row) {
-                    $handler = $this->handlers->for($row->record_type);
-                    $node = $handler->supportNode();
-                    if ($node !== null && ! $this->supporter->evaluate($graph, new Node($node, $row->record_id))->supported) {
-                        continue;
-                    }
-                    $record = $handler->model()::query()->findOrFail($row->record_id);
-                    $record->change($record->version, ['review_state' => ReviewState::Accepted], $by);
-                    $accepted[] = $row->code;
-                    unset($pending[$i]);
-                    $moved = true;
+        $accepted = [];
+        $why = [];
+        do {
+            $moved = false;
+            foreach ($pending as $i => $code) {
+                try {
+                    DB::transaction(fn () => $this->reviews->accept($incident, $by, [$code], "Accepted with {$import->code}"));
+                } catch (ConflictHttpException $e) {
+                    $why[$code] = $e->getMessage();
+
+                    continue;
                 }
-                if (! $moved) {
-                    break;
-                }
+                $accepted[] = $code;
+                unset($pending[$i]);
+                $moved = true;
             }
+        } while ($moved && $pending !== []);
 
-            $graph = $this->loader->load($incident, []);
-            $skipped = [];
-            foreach ($pending as $row) {
-                $node = $this->handlers->for($row->record_type)->supportNode();
-                $support = $node === null ? null : $this->supporter->evaluate($graph, new Node($node, $row->record_id));
-                $skipped[] = ['code' => $row->code, 'reason' => $support === null ? 'not accepted' : ($support->problems[0]->detail ?? $support->state->value)];
-            }
-
-            return ['accepted' => $accepted, 'skipped' => $skipped];
-        });
+        return [
+            'accepted' => $accepted,
+            'skipped' => array_map(static fn (string $code): array => ['code' => $code, 'reason' => $why[$code] ?? 'not accepted'], array_values($pending)),
+        ];
     }
 }

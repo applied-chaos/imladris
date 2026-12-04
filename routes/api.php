@@ -8,6 +8,7 @@ use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\EvidenceUploadController;
 use App\Http\Controllers\FindingCitationController;
 use App\Http\Controllers\FindingController;
+use App\Http\Controllers\GraphController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
@@ -19,7 +20,9 @@ use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceLinkController;
 use App\Http\Controllers\ReferenceProposalController;
 use App\Http\Controllers\RelationshipController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UploadPolicyController;
 use App\Http\Controllers\VerdictController;
@@ -58,6 +61,8 @@ Route::middleware('principal')->group(function (): void {
         Route::get('/', [IncidentController::class, 'show'])->name('api.incidents.show');
         Route::patch('/', [IncidentController::class, 'update'])->name('api.incidents.update');
         Route::get('/audit', [AuditController::class, 'index'])->name('api.incidents.audit');
+        Route::get('/search', SearchController::class)->name('api.incidents.search');
+        Route::get('/graph', GraphController::class)->name('api.incidents.graph');
         Route::get('/members', [MemberController::class, 'index'])->name('api.members.index');
         Route::post('/members', [MemberController::class, 'store'])->name('api.members.store');
         Route::patch('/members/{username}', [MemberController::class, 'update'])->name('api.members.update');
@@ -134,6 +139,14 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/{import}/rollback', [ImportController::class, 'rollback'])->name('api.imports.rollback');
             Route::post('/{import}/records/{record}/restore', [ImportController::class, 'restore'])->where('record', '[A-Z]{2,3}-\d+')->name('api.imports.restore');
             Route::post('/{import}/accept', [ImportController::class, 'accept'])->name('api.imports.accept');
+        });
+
+        Route::prefix('/review')->where(['claim' => '[A-Z]+-\d+'])->group(function (): void {
+            Route::get('/', [ReviewController::class, 'index'])->name('api.review.index');
+            Route::post('/accept', [ReviewController::class, 'acceptMany'])->name('api.review.accept-many');
+            Route::get('/{claim}', [ReviewController::class, 'show'])->name('api.review.show');
+            Route::post('/{claim}/accept', [ReviewController::class, 'accept'])->name('api.review.accept');
+            Route::post('/{claim}/reject', [ReviewController::class, 'reject'])->name('api.review.reject');
         });
 
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');

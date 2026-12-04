@@ -60,10 +60,13 @@ def list_(
         ),
     ] = None,
     agent: Annotated[str | None, typer.Option(help="Only this Agent's claims")] = None,
+    import_code: Annotated[
+        str | None, typer.Option("--import", help="Only claims this Import created, e.g. IM-001")
+    ] = None,
 ) -> None:
     """List proposed claims awaiting review."""
     st = state(ctx)
-    params = {k: v for k, v in {"kind": kind, "agent": agent}.items() if v}
+    params = {k: v for k, v in {"kind": kind, "agent": agent, "import": import_code}.items() if v}
     path = f"/incidents/{code}/review"
     if params:
         path += "?" + "&".join(f"{k}={v}" for k, v in params.items())

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Bundles;
+use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
 /** An Agent Import: a Host, an IP, a cited Verdict, a Finding that cites EV-001 and the Verdict, and an unsupported Finding. */
@@ -47,4 +48,16 @@ it('is for people who can review, not Viewers or Agents', function (): void {
     $s->viewer->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertForbidden();
     $s->agent->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertForbidden();
     $s->outsider->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertNotFound();
+});
+
+it('marks claims in the review queue with their Import and filters the queue by it', function (): void {
+    $s = agentImport();
+    $s->agent->post('/api/incidents/INC-0001/findings', ['statement' => 'Agent finding by hand'])->assertCreated();
+
+    $all = $s->analyst->get('/api/incidents/INC-0001/review')->assertOk()->json('items');
+    $mine = Json::column($s->analyst->get('/api/incidents/INC-0001/review?import=IM-001')->assertOk(), 'code', 'items');
+
+    expect($mine)->toContain('HO-001')->not->toContain('FD-003')->and(is_countable($all) ? count($all) : 0)->toBe(5);
+    $s->analyst->get('/api/incidents/INC-0001/review/HO-001')->assertOk()->assertJsonPath('import_code', 'IM-001');
+    $s->analyst->get('/api/incidents/INC-0001/review?import=bogus')->assertUnprocessable();
 });

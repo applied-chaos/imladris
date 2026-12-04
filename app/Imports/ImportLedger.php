@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Incidents\Incident;
 use App\Records\ReviewState;
 use Illuminate\Support\Collection;
 
@@ -85,6 +86,25 @@ final class ImportLedger
         $out = [];
         foreach ($rows as $row) {
             $out[$row->record_type->value][] = $row->record_id;
+        }
+
+        return $out;
+    }
+
+    /**
+     * The code of the live Import that created each record, by record id: what the review queue shows in its Import column.
+     *
+     * @return array<string, string>
+     */
+    public function codesByRecord(Incident $incident): array
+    {
+        $out = [];
+        $rows = ImportRecord::query()->join('imports', 'imports.id', '=', 'import_records.import_id')
+            ->where('import_records.incident_id', $incident->id)->where('import_records.outcome', Outcome::Created)->whereNull('imports.deleted_at')
+            ->get(['import_records.record_id', 'imports.code']);
+        foreach ($rows as $row) {
+            $code = $row->getAttribute('code');
+            $out[$row->record_id] = is_string($code) ? $code : '';
         }
 
         return $out;

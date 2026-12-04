@@ -6,7 +6,6 @@ namespace App\Imports\Types;
 
 use App\Citations\Citation;
 use App\Citations\ClaimType;
-use App\Findings\Support\NodeKind;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
 use App\Imports\BundleRecord;
@@ -36,11 +35,6 @@ final class VerdictHandler extends RecordHandler
     public function claimType(): ClaimType
     {
         return ClaimType::Verdict;
-    }
-
-    public function supportNode(): NodeKind
-    {
-        return NodeKind::Verdict;
     }
 
     public function apply(BundleRecord $record, ApplyContext $ctx): Applied

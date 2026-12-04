@@ -12,7 +12,6 @@ use App\Findings\FindingLink;
 use App\Findings\Findings;
 use App\Findings\LinkTarget;
 use App\Findings\NewFindingCitation;
-use App\Findings\Support\NodeKind;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
 use App\Imports\BundleRecord;
@@ -40,11 +39,6 @@ final class FindingHandler extends RecordHandler
     public function claimType(): ClaimType
     {
         return ClaimType::Finding;
-    }
-
-    public function supportNode(): NodeKind
-    {
-        return NodeKind::Finding;
     }
 
     public function apply(BundleRecord $record, ApplyContext $ctx): Applied
