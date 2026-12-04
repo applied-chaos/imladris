@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Findings\Support;
 
+use App\Citations\Stance;
 use App\Models\PrincipalKind;
 use App\Records\ReviewState;
 
@@ -57,5 +58,44 @@ final class SupportGraph
         usort($unaccepted, fn (Node $a, Node $b): int => ($this->state($a) !== ReviewState::Rejected) <=> ($this->state($b) !== ReviewState::Rejected));
 
         return $unaccepted[0] ?? null;
+    }
+
+    /**
+     * Findings whose supporting chains pass through `$claim`, directly or not.
+     *
+     * @return list<string> Finding ids
+     */
+    public function reliantFindings(Node $claim): array
+    {
+        $reliant = [];
+        $frontier = [$claim->id => true];
+        while ($frontier !== []) {
+            $found = [];
+            foreach ($this->links as $holder => $links) {
+                foreach ($links as $link) {
+                    if ($link->stance === Stance::Supports && isset($frontier[$link->target->id])) {
+                        $found[$holder] = true;
+                    }
+                }
+            }
+            foreach ($this->needs as $holder => $needed) {
+                foreach ($needed as $node) {
+                    if (isset($frontier[$node->id])) {
+                        $found[$holder] = true;
+                    }
+                }
+            }
+            $frontier = array_diff_key($found, $reliant, [$claim->id => true]);
+            $reliant += $found;
+        }
+        $findings = [];
+        foreach ($this->codes as $key => $code) {
+            $id = str_starts_with($key, NodeKind::Finding->value.':') ? substr($key, strlen(NodeKind::Finding->value) + 1) : null;
+            if ($id !== null && isset($reliant[$id]) && $id !== $claim->id) {
+                $findings[] = $id;
+            }
+        }
+
+        return $findings;
     }
 }

@@ -430,6 +430,10 @@ name: string,
 description: string,
 pairs: App.Observations.Kind[][] | null,
 };
+export type ReliantFindingData = {
+code: string,
+statement: string,
+};
 export type RestrictedEvidenceData = {
 view: 'restricted',
 code: string,
@@ -444,6 +448,64 @@ redacted_copies: string[],
 custody_entries: number,
 leads: string[],
 named_members: string[],
+};
+export type ReviewAgentCountData = {
+name: string,
+count: number,
+};
+export type ReviewCitationData = {
+code: string,
+kind: App.Findings.Support.NodeKind,
+stance: App.Citations.Stance,
+label: string,
+locator: string,
+excerpt: string,
+};
+export type ReviewClaimData = {
+code: string,
+kind: App.Review.ReviewKind,
+claim: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+support: App.Findings.Support.SupportState | null,
+counted_links: number,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+proposed_at: string,
+};
+export type ReviewCountsData = {
+all: number,
+finding: number,
+relationship: number,
+verdict: number,
+reference_link: number,
+observation: number,
+};
+export type ReviewDetailData = {
+code: string,
+kind: App.Review.ReviewKind,
+claim: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+support: App.Findings.Support.SupportState | null,
+counted_links: number,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+proposed_at: string,
+author_issuer: string | null,
+reviewed_by: string | null,
+reviewed_at: string | null,
+reason: string,
+citations: App.Data.ReviewCitationData[],
+support_detail: App.Data.SupportData | null,
+relied_on_by: App.Data.ReliantFindingData[],
+};
+export type ReviewQueueData = {
+items: App.Data.ReviewClaimData[],
+counts: App.Data.ReviewCountsData,
+agents: App.Data.ReviewAgentCountData[],
 };
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
@@ -603,5 +665,8 @@ export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
 export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
 export type RelationType = 'uses' | 'attributed-to';
+}
+namespace Review {
+export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation';
 }
 }

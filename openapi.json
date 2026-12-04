@@ -3544,6 +3544,289 @@
                 }
             }
         },
+        "/incidents/{code}/review": {
+            "get": {
+                "operationId": "review.index",
+                "summary": "Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind` or by one `agent`. Counts ignore the filters",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReviewKind"
+                        }
+                    },
+                    {
+                        "name": "agent",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The queue with counts per kind and Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewQueueData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/accept": {
+            "post": {
+                "operationId": "review.accept-many",
+                "summary": "Accept up to 200 claims at once. If any is not Supported (409) or unknown (404) none is accepted",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkAcceptRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The accepted claims",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "A claim is not Supported; nothing was accepted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/{claim}": {
+            "get": {
+                "operationId": "review.show",
+                "summary": "A claim with its Citations, support chain, last decision and the Findings that rely on it",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The claim under review",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewDetailData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/{claim}/accept": {
+            "post": {
+                "operationId": "review.accept",
+                "summary": "Accept a claim, or reverse a rejection. People only (Agents get 403). Refused with 409 unless Supported; accepting what is already accepted changes nothing",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The claim after the decision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "The claim is not Supported",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/{claim}/reject": {
+            "post": {
+                "operationId": "review.reject",
+                "summary": "Reject a claim with a `reason`; Findings relying on it become Unsupported. People only (Agents get 403). Rejecting what is already rejected changes nothing",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The claim after the decision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A reason is required",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/token": {
             "delete": {
                 "operationId": "token.revoke",
@@ -4322,6 +4605,24 @@
                     "proposed"
                 ],
                 "title": "BranchEnd"
+            },
+            "BulkAcceptRequest": {
+                "type": "object",
+                "properties": {
+                    "codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Z]+-\\d+$"
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "codes"
+                ],
+                "title": "BulkAcceptRequest"
             },
             "CheckStatus": {
                 "type": "string",
@@ -6903,6 +7204,22 @@
                 ],
                 "title": "RelationshipTypeData"
             },
+            "ReliantFindingData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "statement": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "statement"
+                ],
+                "title": "ReliantFindingData"
+            },
             "Resolution": {
                 "type": "string",
                 "description": "Which value a Merge keeps for a field the two Observations disagree on.\n",
@@ -7006,6 +7323,325 @@
                     "named_members"
                 ],
                 "title": "RestrictedEvidenceData"
+            },
+            "ReviewAgentCountData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "name",
+                    "count"
+                ],
+                "title": "ReviewAgentCountData"
+            },
+            "ReviewCitationData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/NodeKind"
+                    },
+                    "stance": {
+                        "$ref": "#/components/schemas/Stance"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "locator": {
+                        "type": "string"
+                    },
+                    "excerpt": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "stance",
+                    "label",
+                    "locator",
+                    "excerpt"
+                ],
+                "title": "ReviewCitationData"
+            },
+            "ReviewClaimData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ReviewKind"
+                    },
+                    "claim": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "support": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "counted_links": {
+                        "type": "integer"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "proposed_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "claim",
+                    "author",
+                    "author_kind",
+                    "review_state",
+                    "support",
+                    "counted_links",
+                    "confidence",
+                    "confidence_label",
+                    "proposed_at"
+                ],
+                "title": "ReviewClaimData"
+            },
+            "ReviewCountsData": {
+                "type": "object",
+                "properties": {
+                    "all": {
+                        "type": "integer"
+                    },
+                    "finding": {
+                        "type": "integer"
+                    },
+                    "relationship": {
+                        "type": "integer"
+                    },
+                    "verdict": {
+                        "type": "integer"
+                    },
+                    "reference_link": {
+                        "type": "integer"
+                    },
+                    "observation": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "all",
+                    "finding",
+                    "relationship",
+                    "verdict",
+                    "reference_link",
+                    "observation"
+                ],
+                "title": "ReviewCountsData"
+            },
+            "ReviewDetailData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ReviewKind"
+                    },
+                    "claim": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "support": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "counted_links": {
+                        "type": "integer"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "proposed_at": {
+                        "type": "string"
+                    },
+                    "author_issuer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reviewed_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reviewed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewCitationData"
+                        }
+                    },
+                    "support_detail": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "relied_on_by": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReliantFindingData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "claim",
+                    "author",
+                    "author_kind",
+                    "review_state",
+                    "support",
+                    "counted_links",
+                    "confidence",
+                    "confidence_label",
+                    "proposed_at",
+                    "author_issuer",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "reason",
+                    "citations",
+                    "support_detail",
+                    "relied_on_by"
+                ],
+                "title": "ReviewDetailData"
+            },
+            "ReviewKind": {
+                "type": "string",
+                "description": "The records a person reviews. A ticket adding a claim record adds its case here, with a prefix.\n",
+                "enum": [
+                    "finding",
+                    "relationship",
+                    "verdict",
+                    "reference_link",
+                    "observation"
+                ],
+                "title": "ReviewKind"
+            },
+            "ReviewQueueData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewClaimData"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/ReviewCountsData"
+                    },
+                    "agents": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewAgentCountData"
+                        }
+                    }
+                },
+                "required": [
+                    "items",
+                    "counts",
+                    "agents"
+                ],
+                "title": "ReviewQueueData"
+            },
+            "ReviewReasonRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    }
+                },
+                "title": "ReviewReasonRequest"
             },
             "ReviewState": {
                 "type": "string",

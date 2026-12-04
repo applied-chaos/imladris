@@ -18,6 +18,7 @@ use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceLinkController;
 use App\Http\Controllers\ReferenceProposalController;
 use App\Http\Controllers\RelationshipController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UploadPolicyController;
@@ -121,6 +122,14 @@ Route::middleware('principal')->group(function (): void {
             Route::delete('/{finding}', [FindingController::class, 'destroy'])->name('api.findings.destroy');
             Route::post('/{finding}/citations', [FindingCitationController::class, 'store'])->name('api.findings.citations.store');
             Route::delete('/{finding}/citations/{citation}', [FindingCitationController::class, 'destroy'])->whereUuid('citation')->name('api.findings.citations.destroy');
+        });
+
+        Route::prefix('/review')->where(['claim' => '[A-Z]+-\d+'])->group(function (): void {
+            Route::get('/', [ReviewController::class, 'index'])->name('api.review.index');
+            Route::post('/accept', [ReviewController::class, 'acceptMany'])->name('api.review.accept-many');
+            Route::get('/{claim}', [ReviewController::class, 'show'])->name('api.review.show');
+            Route::post('/{claim}/accept', [ReviewController::class, 'accept'])->name('api.review.accept');
+            Route::post('/{claim}/reject', [ReviewController::class, 'reject'])->name('api.review.reject');
         });
 
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');
