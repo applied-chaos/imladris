@@ -9,7 +9,9 @@ use App\Findings\Support\SupportState;
 use App\Models\PrincipalKind;
 use App\OpenApi\StringList;
 use App\Records\Confidence;
+use App\Records\Pap;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
@@ -39,6 +41,9 @@ final class FindingDetailData extends Data
         public ReviewState $review_state,
         public string $updated_at,
         public int $version,
+        public Tlp $tlp,
+        public Pap $pap,
+        public string $created_at,
         public string $narrative,
         #[DataCollectionOf(FindingCitationData::class)]
         public array $citations,
@@ -51,11 +56,11 @@ final class FindingDetailData extends Data
      * @param  list<FindingCitationData>  $citations
      * @param  list<CitedByData>  $citedBy
      */
-    public static function fromSummary(FindingData $f, string $narrative, array $citations, array $citedBy, SupportData $support): self
+    public static function fromSummary(FindingData $f, string $createdAt, string $narrative, array $citations, array $citedBy, SupportData $support): self
     {
         return new self(
             $f->code, $f->statement, $f->confidence, $f->confidence_label, $f->state, $f->supported, $f->problems, $f->why,
-            $f->created_by, $f->author_kind, $f->review_state, $f->updated_at, $f->version,
+            $f->created_by, $f->author_kind, $f->review_state, $f->updated_at, $f->version, $f->tlp, $f->pap, $createdAt,
             $narrative, $citations, $citedBy, $support,
         );
     }
