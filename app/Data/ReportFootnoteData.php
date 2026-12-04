@@ -13,10 +13,9 @@ final class ReportFootnoteData extends Data
 {
     /**
      * @param  string  $reference  the Evidence, claim or Event code
-     * @param  string  $title  Evidence title, claim text or audit note; empty for Restricted Evidence
+     * @param  string  $title  Evidence title, claim text or audit note
      * @param  string  $sha256  of the Evidence; empty for other kinds
      * @param  string  $via  the claim that makes this Citation
-     * @param  bool  $restricted  Restricted Evidence: code and hash only
      */
     public function __construct(
         public int $n,
@@ -28,6 +27,5 @@ final class ReportFootnoteData extends Data
         public string $locator,
         public string $excerpt,
         public string $via,
-        public bool $restricted,
     ) {}
 }

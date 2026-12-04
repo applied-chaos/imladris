@@ -7,6 +7,9 @@ use App\Evidence\NamedMember;
 use App\Findings\Finding;
 use App\Jobs\GenerateReportExport;
 use App\Models\Principal;
+use App\Observations\Observation;
+use App\Observations\Relationship;
+use App\Timeline\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -78,7 +81,7 @@ it('builds a Report of accepted, Supported Findings and Events, footnoting every
 
     $notes = notesByNumber($report);
     $first = $notes[Parsed::ints($findings[0], 'footnotes')[0]];
-    expect($first)->toMatchArray(['kind' => 'evidence', 'reference' => 'EV-001', 'sha256' => hash('sha256', 'EV-001'), 'stance' => 'supports', 'locator' => 'line 4', 'excerpt' => 'logon ok', 'restricted' => false]);
+    expect($first)->toMatchArray(['kind' => 'evidence', 'reference' => 'EV-001', 'sha256' => hash('sha256', 'EV-001'), 'stance' => 'supports', 'locator' => 'line 4', 'excerpt' => 'logon ok']);
     $chain = array_map(static fn (int $n): string => Parsed::str($notes[$n], 'reference'), Parsed::ints($findings[1], 'footnotes'));
     expect($chain)->toBe(['RL-001', 'EV-002']);
 
@@ -105,17 +108,70 @@ it('footnotes a status Event to the audit log and keeps it in the Timeline', fun
     expect($note['kind'])->toBe('audit')->and($note['title'])->toContain('lead')->and($note['reference'])->toBe($status['code']);
 });
 
-it('takes its banner from the strictest record included and hides Restricted Evidence from the footnotes', function (): void {
+it('takes its banner from the highest TLP included, so a ceiling above the default lets stricter records in', function (): void {
     $s = reportScene();
     Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
+
+    $s->analyst->post(REPORTS, ['ceiling' => 'RED'])->assertCreated()->assertJsonPath('content.banner', 'RED')->assertJsonPath('content.ceiling', 'RED')
+        ->assertJsonPath('content.omitted.above_ceiling', 0)->assertJsonPath('content.findings.0.code', 'FD-001');
+});
+
+it('leaves out records above the Export Ceiling (the Incident default unless given) and says how many', function (): void {
+    $s = reportScene();
+    Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
+    Event::query()->where('code', 'EVT-001')->update(['tlp' => 'AMBER+STRICT']);
+
+    $report = $s->analyst->post(REPORTS)->assertCreated()->assertJsonPath('content.banner', 'AMBER')->assertJsonPath('content.ceiling', 'AMBER');
+
+    expect(array_column(Json::rows($report, 'content.findings'), 'code'))->toBe(['FD-004'])->and(Json::rows($report, 'content.timeline'))->toBe([]);
+    $report->assertJsonPath('content.omitted.above_ceiling', 2);
+    $s->analyst->post(REPORTS, ['ceiling' => 'GREEN'])->assertCreated()->assertJsonPath('content.banner', 'GREEN')->assertJsonPath('content.omitted.above_ceiling', 3);
+    $s->analyst->post(REPORTS, ['ceiling' => 'PURPLE'])->assertUnprocessable();
+});
+
+it('never footnotes Restricted Evidence or Evidence above the ceiling, and counts what it withheld', function (): void {
+    $s = reportScene();
     $evidence = Evidence::query()->where('code', 'EV-001')->firstOrFail();
     NamedMember::query()->create(['incident_id' => $evidence->incident_id, 'evidence_id' => $evidence->id, 'principal_id' => Principal::query()->where('username', 'lead')->firstOrFail()->id, 'author_id' => $evidence->author_id]);
+    Evidence::query()->where('code', 'EV-002')->update(['tlp' => 'RED']);
 
-    $report = $s->analyst->post(REPORTS)->assertCreated()->assertJsonPath('content.banner', 'RED');
-    $note = array_values(array_filter(Json::rows($report, 'content.footnotes'), static fn (array $n): bool => $n['reference'] === 'EV-001'))[0];
+    $report = $s->analyst->post(REPORTS)->assertCreated();
 
-    expect($note['restricted'])->toBeTrue()->and($note['sha256'])->toBe(hash('sha256', 'EV-001'))
-        ->and($note['excerpt'])->toBe('')->and($note['locator'])->toBe('')->and($note['title'])->toBe('');
+    $references = array_column(Json::rows($report, 'content.footnotes'), 'reference');
+    expect($references)->not->toContain('EV-001')->not->toContain('EV-002')->and($references)->toContain('RL-001')
+        ->and(array_column(Json::rows($report, 'content.findings'), 'code'))->toBe(['FD-001', 'FD-004']);
+    $report->assertJsonPath('content.omitted.citations_withheld', 2);
+    expect(str_contains((string) $report->getContent(), hash('sha256', 'EV-001')))->toBeFalse();
+});
+
+it('leaves a Claim above the ceiling out of the footnotes, with whatever it rests on', function (): void {
+    $s = reportScene();
+    Relationship::query()->where('code', 'RL-001')->update(['tlp' => 'RED']);
+
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    expect(array_column(Json::rows($report, 'content.footnotes'), 'reference'))->not->toContain('RL-001')->not->toContain('EV-002');
+    $report->assertJsonPath('content.omitted.citations_withheld', 1);
+});
+
+it('does not name Hosts above the ceiling in an Event', function (): void {
+    $s = reportScene();
+    Observation::query()->where('code', 'HO-001')->update(['tlp' => 'RED']);
+
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    expect(Json::rows($report, 'content.timeline')[0]['detail'])->toBe('')->and(array_filter(Json::rows($report, 'content.footnotes'), static fn (array $n): bool => str_contains(Parsed::str($n, 'title'), 'fs-01')))->toBe([]);
+});
+
+it('prints the ceiling and the counts in the exported file', function (): void {
+    $s = reportScene();
+    Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
+    $s->analyst->post(REPORTS)->assertCreated();
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202), 'id');
+    app()->call([new GenerateReportExport($id), 'handle']);
+
+    expect((string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent())->toContain('Export Ceiling TLP:AMBER')->toContain('statements 1');
 });
 
 it('lets people who write generate a Report and everyone in the Incident read it', function (): void {

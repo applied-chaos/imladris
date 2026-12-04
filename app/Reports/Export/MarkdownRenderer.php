@@ -38,6 +38,8 @@ final class MarkdownRenderer implements Renderer
         $out[] = '';
         $out[] = "A statement appears only when it is accepted and Supported. Left out: {$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review.";
         $out[] = '';
+        $out[] = "Export Ceiling TLP:{$content->ceiling->value}. Left out above it or as Restricted Evidence: statements {$o->above_ceiling}, cited records {$o->citations_withheld}.";
+        $out[] = '';
         $out[] = '## Sources';
         $out[] = '';
         foreach ($content->footnotes as $note) {
@@ -74,7 +76,7 @@ final class MarkdownRenderer implements Renderer
     private function source(ReportFootnoteData $note, callable $line): string
     {
         $parts = match ($note->kind) {
-            'evidence' => [$line($note->reference), $note->restricted ? 'Restricted Evidence, content withheld' : '"'.$line($note->title).'"', "sha256 {$note->sha256}", $note->stance],
+            'evidence' => [$line($note->reference), '"'.$line($note->title).'"', "sha256 {$note->sha256}", $note->stance],
             'claim' => [$line($note->reference), '"'.$line($note->title).'"', $note->stance],
             default => [$line($note->reference), $line($note->title)],
         };

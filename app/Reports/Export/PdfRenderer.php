@@ -60,6 +60,7 @@ final class PdfRenderer implements Renderer
             .'<h2>Timeline</h2>'.$this->statements($content->timeline, $h)
             .'<h2>Left out</h2><p class="meta">A statement appears only when it is accepted and Supported. Left out: '
             ."{$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review.</p>"
+            .'<p class="meta">Export Ceiling TLP:'.$h($content->ceiling->value).". Left out above it or as Restricted Evidence: statements {$o->above_ceiling}, cited records {$o->citations_withheld}.</p>"
             .'<h2>Sources</h2><ol class="sources">'.$notes.'</ol>'
             .'</body></html>';
     }
@@ -89,7 +90,7 @@ final class PdfRenderer implements Renderer
     private function source(ReportFootnoteData $note): string
     {
         $text = match ($note->kind) {
-            'evidence' => "{$note->reference}, ".($note->restricted ? 'Restricted Evidence, content withheld' : "\"{$note->title}\"").", sha256 {$note->sha256}, {$note->stance}",
+            'evidence' => "{$note->reference}, "."\"{$note->title}\"".", sha256 {$note->sha256}, {$note->stance}",
             'claim' => "{$note->reference}, \"{$note->title}\", {$note->stance}",
             default => "{$note->reference}, {$note->title}",
         };

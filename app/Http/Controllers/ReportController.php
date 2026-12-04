@@ -8,9 +8,11 @@ use App\Data\ReportData;
 use App\Data\ReportSummaryData;
 use App\Data\StaleReport;
 use App\Http\Requests\ApproveReportRequest;
+use App\Http\Requests\GenerateReportRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Records\StaleRecord;
+use App\Records\Tlp;
 use App\Reports\IncidentReport;
 use App\Reports\Reports;
 use Dedoc\Scramble\Attributes\Response;
@@ -36,15 +38,15 @@ final class ReportController extends Controller
     }
 
     /**
-     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Restricted Evidence shows its code and hash only. The content is fixed at generation. Works on a closed Incident.
+     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident.
      */
     #[Response(201, 'The draft Report', type: 'ReportData')]
-    public function store(Request $request, string $code): JsonResponse
+    public function store(GenerateReportRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
 
-        return response()->json(ReportData::of($this->reports->generate($access->incident, $principal)), 201);
+        return response()->json(ReportData::of($this->reports->generate($access->incident, $principal, $request->enum('ceiling', Tlp::class))), 201);
     }
 
     #[Response(200, 'The Report', type: 'ReportData')]

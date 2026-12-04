@@ -8,6 +8,7 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Codes;
 use App\Records\StaleRecord;
+use App\Records\Tlp;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -25,15 +26,15 @@ final class Reports
     }
 
     /** A draft reflecting the Incident as it stands; earlier Reports stay as they were. */
-    public function generate(Incident $incident, Principal $author): IncidentReport
+    public function generate(Incident $incident, Principal $author, ?Tlp $ceiling = null): IncidentReport
     {
-        return DB::transaction(function () use ($incident, $author): IncidentReport {
+        return DB::transaction(function () use ($incident, $author, $ceiling): IncidentReport {
             $code = Codes::next($incident, 'RP', 'incident_reports');
             $report = IncidentReport::query()->create([
                 'incident_id' => $incident->id,
                 'code' => $code,
                 'status' => ReportStatus::Draft,
-                'content' => $this->builder->build($incident)->toArray(),
+                'content' => $this->builder->build($incident, $ceiling)->toArray(),
                 'author_id' => $author->id,
             ]);
 

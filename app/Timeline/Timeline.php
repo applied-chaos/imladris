@@ -61,7 +61,7 @@ final class Timeline
      * @param  list<EventData>  $events
      * @return array{events: list<EventData>, omitted: int, evidence: list<string>}
      */
-    private function withholdReferences(array $events, ExportCeiling $ceiling): array
+    public function withholdReferences(array $events, ExportCeiling $ceiling): array
     {
         $codes = [];
         $evidenceCodes = [];

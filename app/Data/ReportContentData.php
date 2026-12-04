@@ -16,6 +16,7 @@ final class ReportContentData extends Data
 {
     /**
      * @param  Tlp  $banner  the strictest marking of anything included
+     * @param  Tlp  $ceiling  the Export Ceiling the Report was generated with
      * @param  list<ReportStatementData>  $findings
      * @param  list<ReportStatementData>  $timeline
      * @param  list<ReportFootnoteData>  $footnotes
@@ -26,6 +27,7 @@ final class ReportContentData extends Data
         public IncidentStatus $incident_status,
         public string $summary,
         public Tlp $banner,
+        public Tlp $ceiling,
         #[DataCollectionOf(ReportStatementData::class)]
         public array $findings,
         #[DataCollectionOf(ReportStatementData::class)]

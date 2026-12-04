@@ -7,7 +7,10 @@ namespace App\Data;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** What the Report leaves out, because a statement needs to be accepted and Supported to appear. */
+/**
+ * What the Report leaves out: a statement needs to be accepted and Supported to appear, and records above the Export
+ * Ceiling stay out (`above_ceiling` counts statements, `citations_withheld` the cited records, Restricted Evidence included).
+ */
 #[TypeScript]
 final class ReportOmittedData extends Data
 {
@@ -17,5 +20,7 @@ final class ReportOmittedData extends Data
         public int $findings_unreviewed,
         public int $events_not_supported,
         public int $events_unreviewed,
+        public int $above_ceiling,
+        public int $citations_withheld,
     ) {}
 }
