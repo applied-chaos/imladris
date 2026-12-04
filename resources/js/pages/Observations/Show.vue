@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
+import RelationshipsPanel from '@/components/claims/RelationshipsPanel.vue';
+import VerdictsPanel from '@/components/claims/VerdictsPanel.vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation } from '@/components/observations/citations';
@@ -12,7 +14,6 @@ import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
-import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
@@ -235,11 +236,8 @@ async function withdraw(item: App.Data.CitationData): Promise<void> {
     }
 }
 
-const otherEnd = (link: App.Data.RelationshipData): { ref: App.Data.RelationshipRefData; direction: string } =>
-    link.source.code === o.value.code ? { ref: link.target, direction: 'outgoing' } : { ref: link.source, direction: 'incoming' };
 const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'trash' =>
     (({ created: 'plus', updated: 'pencil', deleted: 'trash' }) as Record<string, 'plus' | 'pencil' | 'trash'>)[action] ?? 'link';
-const verdictsOpen = computed(() => props.page.verdicts.filter((verdict) => verdict.review_state !== 'rejected'));
 </script>
 
 <template>
@@ -298,54 +296,15 @@ const verdictsOpen = computed(() => props.page.verdicts.filter((verdict) => verd
             <a href="#history">History <span class="count">{{ historyTotal }}</span></a>
         </nav>
 
-        <section id="relationships" aria-labelledby="h-rel" style="margin-bottom: 28px">
-            <div class="section-title" style="margin-top: 0">
-                <h2 id="h-rel">Relationships</h2>
-                <Btn size="sm" icon="graph" :href="`${incidentPath(code, 'graph')}?root=${o.code}`">Open in graph</Btn>
-            </div>
-            <DataTable :caption="`Relationships of ${o.code}`">
-                <template #head>
-                    <tr><th scope="col">Code</th><th scope="col">Type</th><th scope="col">Other Observation</th><th scope="col">Review State</th><th scope="col" class="num">Citations</th></tr>
+        <div id="relationships">
+            <RelationshipsPanel :incident="code" :observation="o.code" :outgoing="o.outgoing" :incoming="o.incoming">
+                <template #actions>
+                    <Btn size="sm" icon="graph" :href="`${incidentPath(code, 'graph')}?root=${o.code}`">Open in graph</Btn>
                 </template>
-                <tr v-if="links.length === 0"><td colspan="5" class="muted">No Relationships yet.</td></tr>
-                <tr v-for="link in links" :key="link.code">
-                    <td><span class="code">{{ link.code }}</span></td>
-                    <td><code>{{ link.type }}</code><span class="sub">{{ otherEnd(link).direction }}</span></td>
-                    <td>
-                        <Link class="code" :href="`${list}/${otherEnd(link).ref.code}`">{{ otherEnd(link).ref.code }}</Link>
-                        <span class="sub">{{ otherEnd(link).ref.name }}<template v-if="link.author_kind === 'agent'">, recorded by {{ link.created_by }}</template></span>
-                    </td>
-                    <td><ReviewStateBadge :state="link.review_state" /></td>
-                    <td class="num">{{ link.citations.length }}</td>
-                </tr>
-            </DataTable>
-        </section>
+            </RelationshipsPanel>
+        </div>
 
-        <section aria-labelledby="h-vd" style="margin-bottom: 28px">
-            <div class="section-title" style="margin-top: 0">
-                <h2 id="h-vd">Verdicts</h2>
-                <Btn v-if="canWrite && o.merged_into === null" size="sm" icon="plus" :href="`${here}/verdicts/new`">Add Verdict</Btn>
-            </div>
-            <div v-if="page.verdicts.length === 0" class="panel">
-                <EmptyState :title="`No Verdict on this ${kindLabel[o.kind]} yet`" icon="v-unknown">
-                    <p>A Verdict is a claim with its own Citations. Add one when Evidence shows whether {{ o.name }} is malicious, suspicious or benign.</p>
-                </EmptyState>
-            </div>
-            <DataTable v-else :caption="`Verdicts on ${o.code}`">
-                <template #head>
-                    <tr><th scope="col">Code</th><th scope="col">Verdict</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num">Citations</th><th scope="col" class="num">Recorded (UTC)</th></tr>
-                </template>
-                <tr v-for="verdict in page.verdicts" :key="verdict.code">
-                    <td><span class="code">{{ verdict.code }}</span></td>
-                    <td><VerdictBadge :state="verdict.verdict" /><span v-if="verdict.confidence_label" class="sub">Confidence {{ verdict.confidence_label }}</span></td>
-                    <td><ReviewStateBadge :state="verdict.review_state" /></td>
-                    <td><Author :username="verdict.created_by" /></td>
-                    <td class="num">{{ verdict.citations.length }}</td>
-                    <td class="num"><Time :at="verdict.created_at" /></td>
-                </tr>
-            </DataTable>
-            <p v-if="verdictsOpen.length > 1" class="hint" style="margin-top: 8px">Several Verdicts stand together. Review resolves them; none replaces another.</p>
-        </section>
+        <VerdictsPanel :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" />
 
         <section v-if="isHost" aria-labelledby="h-svc" style="margin-bottom: 28px">
             <div class="section-title" style="margin-top: 0"><h2 id="h-svc">Services and Files on this Host</h2></div>

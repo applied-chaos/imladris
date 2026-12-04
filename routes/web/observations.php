@@ -14,7 +14,6 @@ Route::prefix('/incidents/{code}')->where(['code' => 'INC-\d+', 'observation' =>
     Route::get('/observations', ObservationListController::class)->name('observations.index');
     Route::get('/observations/new', [ObservationFormController::class, 'create'])->name('observations.create');
     Route::get('/observations/{observation}', ObservationShowController::class)->name('observations.show');
-    Route::get('/observations/{observation}/verdicts/new', [ObservationFormController::class, 'verdict'])->name('observations.verdicts.create');
     Route::get('/observations/{observation}/merge', ObservationMergeController::class)->name('observations.merge');
     Route::get('/graph', GraphPageController::class)->name('graph');
 });

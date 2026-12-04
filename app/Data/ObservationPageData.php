@@ -15,13 +15,10 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 final class ObservationPageData extends Data
 {
     /**
-     * @param  list<VerdictData>  $verdicts
      * @param  list<ObservationRowData>  $children  Services and Files recorded on this Host
      */
     public function __construct(
         public ObservationDetailData $observation,
-        #[DataCollectionOf(VerdictData::class)]
-        public array $verdicts,
         #[DataCollectionOf(ObservationRowData::class)]
         public array $children,
         public Tlp $tlp,

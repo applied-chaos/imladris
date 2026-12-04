@@ -43,7 +43,7 @@ it('lists live Observations with kind counts, filters by kind and search, and fl
         ->where('list.total', 1));
 });
 
-it('shows an Observation with its Relationships, Verdicts and the Services on a Host', function (): void {
+it('shows an Observation with its Relationships and the Services on a Host', function (): void {
     ['host' => $host, 'ip' => $ip] = observationPages();
     ObservationScene::relate($ip, $host, 'resolves-to');
 
@@ -67,14 +67,14 @@ it('refuses the Observation pages to non-members, Admins and under-role members'
             webAs($who)->get("/incidents/INC-0001{$path}")->assertNotFound();
         }
     }
-    foreach (['/observations/new', "/observations/{$host}/verdicts/new", "/observations/{$host}/merge"] as $path) {
+    foreach (['/observations/new', "/observations/{$host}/merge"] as $path) {
         webAs('viewer')->get("/incidents/INC-0001{$path}")->assertForbidden();
     }
     webAs('viewer')->get('/incidents/INC-0001/graph')->assertOk();
 });
 
-it('offers registered Evidence and live Observations on the forms', function (): void {
-    ['host' => $host] = observationPages();
+it('offers registered Evidence and live Observations on the form', function (): void {
+    observationPages();
     ObservationScene::evidence('EV-001');
 
     webAs('analyst')->get('/incidents/INC-0001/observations/new')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
@@ -82,8 +82,6 @@ it('offers registered Evidence and live Observations on the forms', function ():
         ->has('form.observations', 3)
         ->has('form.evidence', 1)
         ->where('form.evidence.0.code', 'EV-001'));
-    webAs('analyst')->get("/incidents/INC-0001/observations/{$host}/verdicts/new")->assertInertia(fn (AssertableInertia $page) => $page
-        ->component('Observations/AddVerdict')->where('form.observation.code', $host));
 });
 
 it('names the survivor and offers only same-Kind candidates on the Merge page', function (): void {

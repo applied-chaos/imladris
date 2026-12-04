@@ -23,7 +23,6 @@ use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
 use App\Observations\RelationshipType;
 use App\Observations\Verdict;
-use App\Observations\VerdictPresenter;
 use App\Observations\VerdictValue;
 use App\Records\Markings;
 use App\Records\ReviewState;
@@ -36,7 +35,6 @@ final class ObservationPages
 {
     public function __construct(
         private readonly ObservationPresenter $presenter,
-        private readonly VerdictPresenter $verdicts,
         private readonly Observations $observations,
     ) {}
 
@@ -86,14 +84,12 @@ final class ObservationPages
     public function show(IncidentAccess $access, Principal $viewer, string $code): ObservationPageData
     {
         $observation = $this->observations->find($access->incident, $code, tombstones: true);
-        $verdicts = Verdict::query()->where('observation_id', $observation->id)->orderBy('code')->get();
         $children = Observation::query()->live()->where('incident_id', $access->incident->id)->where(static fn (Builder $q) => $q->where('host_id', $observation->id))->orderBy('position')->get();
         $person = $viewer->kind === PrincipalKind::Human;
         $marking = Markings::of([$observation])[$observation->id];
 
         return new ObservationPageData(
             $this->presenter->detail($observation, $viewer),
-            $this->verdicts->verdicts(array_values($verdicts->all()), $viewer),
             $this->rows(array_values($children->all())),
             $marking->tlp,
             $marking->pap,
@@ -104,23 +100,17 @@ final class ObservationPages
         );
     }
 
-    /** The New Observation page, or Add Verdict when `$code` names the Observation. */
-    public function form(IncidentAccess $access, Principal $viewer, ?string $code): ObservationFormData
+    /** The New Observation page's pickers. */
+    public function form(IncidentAccess $access, Principal $viewer): ObservationFormData
     {
         $incident = $access->incident;
         $live = Observation::query()->live()->where('incident_id', $incident->id)->orderBy('position')->get();
         $hidden = EvidenceAccess::hiddenFrom($viewer, array_values(Evidence::query()->where('incident_id', $incident->id)->get()->map(static fn (Evidence $e): string => $e->id)->all()));
         $evidence = Evidence::query()->where('incident_id', $incident->id)->citable()->whereNotIn('id', $hidden)->orderBy('code')->get();
-        $subject = $code === null ? null : $this->observations->find($incident, $code);
-        $agentVerdict = $subject === null ? null : Verdict::query()->where('observation_id', $subject->id)->where('review_state', ReviewState::Proposed)
-            ->whereHas('author', static fn (Builder $q) => $q->where('kind', PrincipalKind::Agent))->orderBy('code')->value('code');
-
         return new ObservationFormData(
             array_values($live->map(static fn (Observation $o): ObservationChoiceData => new ObservationChoiceData($o->code, $o->kind, $o->name))->all()),
             array_values($evidence->map(static fn (Evidence $e): EvidenceChoiceData => new EvidenceChoiceData($e->code, $e->title, $e->sha256))->all()),
             array_values(array_map(static fn (RelationshipType $t): string => $t->value, array_filter(RelationshipType::cases(), static fn (RelationshipType $t): bool => $t !== RelationshipType::DuplicateOf))),
-            $subject === null ? null : $this->presenter->observation($subject),
-            is_string($agentVerdict) ? $agentVerdict : null,
             $viewer->kind === PrincipalKind::Agent,
         );
     }

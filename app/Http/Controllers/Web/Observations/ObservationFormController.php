@@ -12,18 +12,12 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
-/** New Observation and Add Verdict: both are Analyst forms over the same pickers. */
+/** The New Observation form (Add Verdict is `Claims/AddVerdict`, #48). */
 final class ObservationFormController extends Controller
 {
     #[RequiresRole(Role::Analyst)]
     public function create(Request $request, string $code, ObservationPages $pages): Response
     {
-        return Inertia::render('Observations/Create', ['form' => $pages->form($this->access($request), $this->principal($request), null)]);
-    }
-
-    #[RequiresRole(Role::Analyst)]
-    public function verdict(Request $request, string $code, string $observation, ObservationPages $pages): Response
-    {
-        return Inertia::render('Observations/AddVerdict', ['form' => $pages->form($this->access($request), $this->principal($request), $observation)]);
+        return Inertia::render('Observations/Create', ['form' => $pages->form($this->access($request), $this->principal($request))]);
     }
 }

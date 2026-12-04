@@ -638,8 +638,6 @@ export type ObservationFormData = {
 observations: App.Data.ObservationChoiceData[],
 evidence: App.Data.EvidenceChoiceData[],
 relationship_types: string[],
-observation: App.Data.ObservationData | null,
-agent_verdict: string | null,
 agent: boolean,
 };
 export type ObservationHistoryData = {
@@ -666,7 +664,6 @@ can_write: boolean,
 };
 export type ObservationPageData = {
 observation: App.Data.ObservationDetailData,
-verdicts: App.Data.VerdictData[],
 children: App.Data.ObservationRowData[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,

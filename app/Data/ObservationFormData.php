@@ -8,7 +8,7 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** What the New Observation and Add Verdict pages pick from; `observation` is set only on Add Verdict. */
+/** What the New Observation page picks from. */
 #[TypeScript]
 final class ObservationFormData extends Data
 {
@@ -23,8 +23,6 @@ final class ObservationFormData extends Data
         #[DataCollectionOf(EvidenceChoiceData::class)]
         public array $evidence,
         public array $relationship_types,
-        public ?ObservationData $observation,
-        public ?string $agent_verdict,
         public bool $agent,
     ) {}
 }
