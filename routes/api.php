@@ -54,6 +54,7 @@ Route::middleware('principal')->group(function (): void {
     Route::prefix('/admin/retention')->where(['code' => 'INC-\d+'])->group(function (): void {
         Route::get('/', [RetentionController::class, 'index'])->name('api.retention.index');
         Route::put('/default', [RetentionController::class, 'setDefault'])->name('api.retention.default');
+        Route::put('/incidents/{code}', [RetentionController::class, 'change'])->name('api.retention.change');
         Route::get('/incidents/{code}/purge', [RetentionController::class, 'preview'])->name('api.retention.preview');
         Route::post('/incidents/{code}/purge', [RetentionController::class, 'purge'])->name('api.retention.purge');
         Route::get('/tombstones/{code}', [RetentionController::class, 'tombstone'])->name('api.retention.tombstone');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
+use App\Agents\AgentTokens;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -19,7 +20,7 @@ use Laravel\Passport\Passport;
  */
 final class RecheckGroups
 {
-    public function __construct(private readonly OidcClient $client, private readonly SyncPrincipal $sync) {}
+    public function __construct(private readonly OidcClient $client, private readonly SyncPrincipal $sync, private readonly AgentTokens $agentTokens) {}
 
     public function __invoke(Principal $principal): RecheckResult
     {
@@ -94,7 +95,8 @@ final class RecheckGroups
 
     private function refuse(Principal $principal): RecheckResult
     {
-        DB::transaction(static function () use ($principal): void {
+        DB::transaction(function () use ($principal): void {
+            $this->agentTokens->revokeAllIssuedBy($principal);
             $tokenIds = Passport::token()->newQuery()->where('user_id', $principal->id)->pluck('id');
             Passport::refreshToken()->newQuery()->whereIn('access_token_id', $tokenIds)->update(['revoked' => true]);
             Passport::token()->newQuery()->whereIn('id', $tokenIds)->update(['revoked' => true]);

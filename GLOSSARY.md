@@ -33,7 +33,7 @@ An **Incident**'s claim that a **Threat Actor** is `attributed-to` an **Intrusio
 _Avoid_: Link, tag, attribution
 
 **Retention Period**:
-How long an **Incident**'s data is kept after it is closed, set by a **Lead**.
+How long an **Incident**'s data is kept after it is closed. A **Lead** sets it when closing; an **Admin** may change it for any one **Incident** while it is closed.
 
 **Purge**:
 The **Admin**-approved removal of an **Incident**'s data once its **Retention Period** has expired, leaving only a tombstone. The only true deletion in the system.

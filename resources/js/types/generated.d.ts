@@ -88,6 +88,7 @@ set_by: string,
 years: App.Retention.RetentionYears,
 expires_at: string,
 purge: App.Retention.PurgeState,
+version: number | null,
 };
 export type CountData = {
 label: string,
@@ -776,6 +777,7 @@ years: App.Retention.RetentionYears,
 closed_at: string,
 expires_at: string,
 set_by: string,
+version: number,
 };
 export type RetentionOverviewData = {
 default_years: number,
@@ -952,6 +954,10 @@ current: App.Data.RelationshipData,
 export type StaleReport = {
 message: string,
 current: App.Data.ReportData,
+};
+export type StaleRetention = {
+message: string,
+current: App.Data.ClosedIncidentData,
 };
 export type StaleSavedFilter = {
 message: string,

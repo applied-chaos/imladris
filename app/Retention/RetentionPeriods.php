@@ -6,6 +6,7 @@ namespace App\Retention;
 
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Records\StaleRecord;
 use App\Settings\SystemSettings;
 use Illuminate\Support\Facades\Date;
 
@@ -29,6 +30,16 @@ final class RetentionPeriods
             'expires_at' => $years->expiresFrom($closedAt),
             'author_id' => $lead->id,
         ]);
+    }
+
+    /**
+     * An Admin's change for one Incident; the audit row names the Admin, `author_id` stays the Lead who closed it.
+     *
+     * @throws StaleRecord
+     */
+    public function change(RetentionPeriod $period, int $version, RetentionYears $years, Principal $admin): RetentionPeriod
+    {
+        return $period->changeAs($admin, $version, ['years' => $years, 'expires_at' => $years->expiresFrom($period->closed_at)]);
     }
 
     /** Reopening ends the period; closing again starts a new one. */

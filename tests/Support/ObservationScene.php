@@ -93,6 +93,23 @@ final readonly class ObservationScene
     }
 
     /** Draws a Relationship the way the Relationships ticket's API will, as the Analyst. */
+    /** @return array{version: int, into_version: int} the stored versions a Merge request must send */
+    public static function mergeVersions(string $absorbed, string $survivor): array
+    {
+        return [
+            'version' => self::versionOf($absorbed),
+            'into_version' => self::versionOf($survivor),
+        ];
+    }
+
+    /** 1 for a code nobody holds, so a request about a missing Observation still passes validation. */
+    private static function versionOf(string $code): int
+    {
+        $version = Observation::query()->where('code', $code)->value('version');
+
+        return is_int($version) ? $version : 1;
+    }
+
     public static function relate(string $source, string $target, string $type = 'related-to', ReviewState $state = ReviewState::Accepted): Relationship
     {
         $incident = Incident::query()->where('code', 'INC-0001')->firstOrFail();

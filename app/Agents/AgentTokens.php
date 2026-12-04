@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Agents;
 
 use App\Incidents\Incident;
+use App\Incidents\IncidentAccess;
+use App\Incidents\Role;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Records\StaleRecord;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -58,11 +61,39 @@ final class AgentTokens
         });
     }
 
+    /**
+     * Tokens outlive nothing that justified them: once the issuer is below Analyst in the Incident
+     * (demoted or removed) their active tokens there are revoked, audited as `$by`'s doing.
+     */
+    public function revokeIfIssuerLostAccess(Incident $incident, Principal $issuer, Principal $by): void
+    {
+        $role = IncidentAccess::roleOf($issuer, $incident);
+        if ($role?->atLeast(Role::Analyst) === true) {
+            return;
+        }
+
+        $this->revokeActive(AgentToken::query()->where('incident_id', $incident->id)->where('issued_by', $issuer->id), $by);
+    }
+
+    /** The issuer is disabled or refused by the identity provider: nothing they issued may keep working. */
+    public function revokeAllIssuedBy(Principal $issuer): void
+    {
+        $this->revokeActive(AgentToken::query()->where('issued_by', $issuer->id), $issuer);
+    }
+
     /** An Agent logging itself out (`DELETE /api/token`) must not leave its row looking active. */
     public function markRevokedByPassportToken(string $passportTokenId, Principal $by): void
     {
         $token = AgentToken::query()->where('passport_token_id', $passportTokenId)->first();
         if ($token !== null) {
+            $this->revoke($token, $token->version, $by);
+        }
+    }
+
+    /** @param  Builder<AgentToken>  $query */
+    private function revokeActive(Builder $query, Principal $by): void
+    {
+        foreach ($query->whereNull('revoked_at')->get() as $token) {
             $this->revoke($token, $token->version, $by);
         }
     }

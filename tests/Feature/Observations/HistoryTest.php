@@ -57,7 +57,7 @@ it('includes Citations, Relationships and Merges that touch the Observation', fu
     $s->analyst->post("/api/incidents/INC-0001/observations/{$a}/citations", ['evidence' => 'EV-001', 'stance' => 'refutes'])->assertCreated();
     ObservationScene::relate($ip, $a, 'assigned-to');
     $merge = Json::string($s->analyst->post("/api/incidents/INC-0001/observations/{$b}/merge", [
-        'into' => $a, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']],
+        ...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']],
     ])->assertCreated(), 'id');
 
     $subjects = historyActions($s->get("observations/{$a}/history"));

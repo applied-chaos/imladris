@@ -130,7 +130,7 @@ it('moves a Clock Skew and Event links to the survivor of a Host Merge and back 
     $event = TimelineScene::event($s, ['observations' => [$b]]);
     TimelineScene::skew($s, $b, 90)->assertOk();
 
-    $merge = Json::string($s->analyst->post(TimelineScene::BASE."/observations/{$b}/merge", ['into' => $a, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']]])->assertCreated(), 'id');
+    $merge = Json::string($s->analyst->post(TimelineScene::BASE."/observations/{$b}/merge", [...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']]])->assertCreated(), 'id');
     $s->viewer->get(TimelineScene::BASE."/events/{$event}")->assertJsonPath('hosts.0.code', $a)->assertJsonPath('time', '2026-11-28T02:27:18Z');
     $s->viewer->get(TimelineScene::BASE."/hosts/{$a}/clock-skew")->assertOk()->assertJsonPath('offset_seconds', 90);
 
@@ -149,7 +149,7 @@ it('keeps the survivor\'s Clock Skew when both Hosts have one, and drops a dupli
     TimelineScene::skew($s, $a, 10)->assertOk();
     TimelineScene::skew($s, $b, 20)->assertOk();
 
-    $merge = Json::string($s->analyst->post(TimelineScene::BASE."/observations/{$b}/merge", ['into' => $a, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']]])->assertCreated(), 'id');
+    $merge = Json::string($s->analyst->post(TimelineScene::BASE."/observations/{$b}/merge", [...ObservationScene::mergeVersions($b, $a), 'into' => $a, 'resolutions' => ['name' => 'survivor'], 'citations' => [['evidence' => 'EV-001']]])->assertCreated(), 'id');
     $s->viewer->get(TimelineScene::BASE."/hosts/{$a}/clock-skew")->assertJsonPath('offset_seconds', 10);
     $s->viewer->get(TimelineScene::BASE."/events/{$event}")->assertJsonCount(1, 'observations');
 
