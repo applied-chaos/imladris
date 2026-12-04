@@ -29,15 +29,16 @@ final class FindingHistory
             })
             ->orderByDesc('audit_log.sequence')
             ->get(['audit_log.sequence', 'audit_log.occurred_at', 'audit_log.entity_type', 'audit_log.action', 'audit_log.before', 'audit_log.after', 'principals.username as author_name'])->all();
+        $rows = array_values($rows);
 
         $codes = $this->codes($rows);
 
-        return array_values(array_map(fn (stdClass $row): FindingHistoryEntryData => new FindingHistoryEntryData(
+        return array_map(fn (stdClass $row): FindingHistoryEntryData => new FindingHistoryEntryData(
             self::int($row->sequence),
             self::str($row->occurred_at),
             self::str($row->author_name),
             $this->sentence($row, $codes),
-        ), $rows));
+        ), $rows);
     }
 
     /**
@@ -112,7 +113,10 @@ final class FindingHistory
     {
         $decoded = is_string($raw) ? json_decode($raw, true) : null;
 
-        return is_array($decoded) ? $decoded : [];
+        /** @var array<string, mixed> $row */
+        $row = is_array($decoded) ? $decoded : [];
+
+        return $row;
     }
 
     private static function str(mixed $value): string
