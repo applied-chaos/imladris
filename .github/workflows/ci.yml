@@ -7,52 +7,49 @@ on:
   pull_request:
 
 jobs:
-  python:
+  check:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-      - run: uv sync --locked
-      - name: Format
-        run: uv run ruff format --check .
-      - name: Lint
-        run: uv run ruff check .
-      - name: Type check
-        run: uv run mypy
-      - name: Test (PostgreSQL via testcontainers)
-        run: uv run pytest
-
-  web:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: imladris
+          POSTGRES_PASSWORD: imladris
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U imladris"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      valkey:
+        image: valkey/valkey:8
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "valkey-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
-      - name: API types match the published OpenAPI spec
-        run: npm run -s gen:api && git diff --exit-code -- src/app/api-schema.ts
-      - name: Format and lint
-        run: npx biome check .
-      - name: Type check
-        run: npx tsc -b
-      - name: Test
-        run: npx vitest run
-      - name: Build
-        run: npx vite build
+      - uses: astral-sh/setup-uv@v6
+      # The same command as local development: Pint, Larastan, Pest, generated-file drift,
+      # Biome, vue-tsc, Vitest, the Vite build and the CLI's own checks.
+      - run: make check
 
   image:
-    needs: [python, web]
+    needs: [check]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
+    strategy:
+      matrix:
+        include:
+          - target: web
+            image: ghcr.io/applied-chaos/imladris
+          - target: cli
+            image: ghcr.io/applied-chaos/imladris-cli
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -65,7 +62,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/applied-chaos/imladris
+          images: ${{ matrix.image }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}},enable=${{ !contains(github.ref_name, '-') }}
@@ -75,9 +72,10 @@ jobs:
       - uses: docker/build-push-action@v6
         with:
           context: .
+          target: ${{ matrix.target }}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.target }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}
