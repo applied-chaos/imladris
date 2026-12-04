@@ -3,15 +3,16 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\HomeController;
-use App\Http\Controllers\OidcLoginController;
+use App\Http\Controllers\SignInController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
-Route::get('/login', [OidcLoginController::class, 'show'])->name('login');
-Route::get('/auth/oidc/redirect', [OidcLoginController::class, 'redirect'])->name('oidc.redirect');
-Route::get('/auth/oidc/callback', [OidcLoginController::class, 'callback'])->name('oidc.callback');
-Route::post('/logout', [OidcLoginController::class, 'logout'])->name('logout');
+Route::get('/login', [SignInController::class, 'show'])->name('login');
+// `/auth/oidc/callback` is the redirect URI already registered with identity providers; unknown or disabled providers 404.
+Route::get('/auth/{provider}/redirect', [SignInController::class, 'redirect'])->where('provider', '[a-z][a-z0-9-]*')->name('signin.redirect');
+Route::get('/auth/{provider}/callback', [SignInController::class, 'callback'])->where('provider', '[a-z][a-z0-9-]*')->name('signin.callback');
+Route::post('/logout', [SignInController::class, 'logout'])->name('logout');
 
 // One file per area in routes/web/, signed-in pages only. `authorise` runs each method's #[RequiresRole] / #[RequiresAdmin].
 Route::middleware(['auth:web', 'authorise'])->group(function (): void {
@@ -22,7 +23,7 @@ Route::middleware(['auth:web', 'authorise'])->group(function (): void {
     }
 });
 
-// Never registered outside the local environment, so a deployed app has no way in but OIDC.
+// Never registered outside the local environment, so a deployed app has no way in but its sign-in providers.
 if (app()->environment('local')) {
     require __DIR__.'/dev.php';
 }

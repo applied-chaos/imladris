@@ -36,6 +36,16 @@ x-app: &app
     AWS_ENDPOINT: http://s3:8333
     AWS_USE_PATH_STYLE_ENDPOINT: "true"
     EVIDENCE_S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
+    # Sign-in (ADR 0025): set these in your shell or a .env beside this file. Nobody can sign in until AUTH_ALLOWLIST or AUTH_ADMINS names someone.
+    AUTH_PROVIDERS: ${AUTH_PROVIDERS:-oidc}
+    AUTH_ALLOWLIST: ${AUTH_ALLOWLIST:-}
+    AUTH_ADMINS: ${AUTH_ADMINS:-}
+    OIDC_ISSUER: ${OIDC_ISSUER:-}
+    OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+    OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+    OIDC_REDIRECT_URI: http://localhost:${WEB_PORT:-8080}/auth/oidc/callback
+    GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+    GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
   depends_on:
     postgres: { condition: service_healthy }
     valkey: { condition: service_healthy }

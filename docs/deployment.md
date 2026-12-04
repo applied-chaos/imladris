@@ -27,7 +27,7 @@ The `web` image healthcheck polls `GET /healthz` on port 8080. It returns 200 `{
 - PostgreSQL 17. Required; triggers enforce append-only audit and frozen Evidence, so use a role that can run migrations.
 - Valkey 8 (Redis protocol, phpredis). Cache, sessions, queues and Horizon.
 - S3-compatible object store for Evidence (AWS S3, MinIO, SeaweedFS). Create the bucket first. Set `AWS_USE_PATH_STYLE_ENDPOINT=true` for most self-hosted stores. Browsers upload multipart parts straight to `EVIDENCE_S3_PUBLIC_ENDPOINT` using presigned URLs, so that URL must be reachable by users and the bucket must expose the `ETag` header to them (CORS).
-- An OIDC identity provider for sign-in.
+- A sign-in provider: an OIDC identity provider, a GitHub OAuth app, or another Socialite driver (ADR 0025).
 
 ## Configuration
 
@@ -46,8 +46,13 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT` | no | Endpoint and addressing for S3-compatible stores |
 | `EVIDENCE_S3_PUBLIC_ENDPOINT` | no | Endpoint put into presigned URLs when users reach the store by another address |
 | `EVIDENCE_INLINE_THRESHOLD_BYTES` | no | Largest upload sent through the API; larger ones use multipart (default 64 MiB) |
-| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI` | yes | Identity provider; redirect is `${APP_URL}/auth/oidc/callback` |
-| `OIDC_USERNAME_CLAIM`, `OIDC_GROUPS_CLAIM`, `OIDC_ADMIN_GROUP` | no | Defaults `preferred_username`, `groups`, `imladris-admins` |
+| `AUTH_PROVIDERS` | no | Sign-in providers in order, the first being the primary; default `oidc`. Any of `oidc`, `github`, or another Socialite driver name with a `services.<name>` entry |
+| `AUTH_ALLOWLIST`, `AUTH_ADMINS` | yes, one of them | Comma lists of who may sign in; `AUTH_ADMINS` entries are also Admins. `a@b.org` matches an email the provider verified, `github:alice` a username on that provider, `alice` a username on the primary provider. Always apply on top of the entries Admins add in Settings; with none at all nobody can sign in |
+| `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI` | with `oidc` | Identity provider; redirect is `${APP_URL}/auth/oidc/callback` |
+| `OIDC_USERNAME_CLAIM`, `OIDC_GROUPS_CLAIM`, `OIDC_ADMIN_GROUP`, `OIDC_LABEL` | no | Defaults `preferred_username`, `groups`, `imladris-admins`, `your identity provider` (the login button) |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GITHUB_REDIRECT_URI` | with `github` | GitHub OAuth app; redirect defaults to `${APP_URL}/auth/github/callback` |
+| `GITHUB_BASE_URL`, `GITHUB_API_URL` | no | GitHub Enterprise Server, e.g. `https://github.example.org` and `https://github.example.org/api/v3` |
+| `GITLAB_*`, `GOOGLE_*`, `BITBUCKET_*`, `SLACK_*`, `LINKEDIN_*`, `X_*`, `FACEBOOK_*` | with that provider | `<NAME>_CLIENT_ID`, `<NAME>_CLIENT_SECRET`, `<NAME>_REDIRECT_URI` (default `${APP_URL}/auth/<driver>/callback`; LinkedIn's driver is `linkedin-openid`); `GITLAB_HOST` for self-hosted GitLab |
 | `PASSPORT_PRIVATE_KEY`, `PASSPORT_PUBLIC_KEY` | yes | Token signing keys (`php artisan passport:keys` prints them; supply the PEM contents) |
 | `BROADCAST_CONNECTION` | no | `reverb` (default) |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | yes with `reverb` | Reverb credentials; only the key reaches the browser |
@@ -58,3 +63,10 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | no | Default 72M in the image; keep above the inline threshold |
 
 `APP_ENV=production` and `APP_DEBUG=false` are set in both targets.
+
+## Sign-in providers (ADR 0025)
+
+- **Upgrading from OIDC only**: sign-in is now deny by default. Set `AUTH_ADMINS` (and `AUTH_ALLOWLIST`) before upgrading, or nobody, Admin group members included, gets in. Existing people keep their Principal; the redirect URI `/auth/oidc/callback` is unchanged.
+- **Linking**: a person who signs in through a second provider with the same email is linked to their existing Principal only when both providers say the email is verified (OIDC `email_verified: true`, GitHub's verified primary email, Google's `email_verified`). Other drivers never link and never match an email entry, so allow them by `provider:username`. Trust a provider to link only if it verifies emails and never hands an address to someone else.
+- **Recheck**: every 15 minutes per person, imladris refreshes each OIDC identity (an IdP refusal ends everything, as before) and re-reads the allowlist. GitHub and other providers without refresh tokens are rechecked against the allowlist only. Removing a provider from `AUTH_PROVIDERS` ends the sessions it vouched for.
+- **Another provider from [SocialiteProviders](https://socialiteproviders.com)**: `composer require socialiteproviders/<name>`, register its listener in `AppServiceProvider::boot()` as its README says (`Event::listen(SocialiteWasCalled::class, ...)`), add a `services.<name>` entry in `config/services.php` with `client_id`, `client_secret` and `redirect` (`/auth/<name>/callback`), optionally a label in `config/signin.php`, then name it in `AUTH_PROVIDERS`. Its emails count as unverified unless you add it to `SocialiteSignIn::VERIFIES_EMAIL` after checking what its `email_verified` means.

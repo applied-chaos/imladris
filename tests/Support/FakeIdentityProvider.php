@@ -29,8 +29,18 @@ final class FakeIdentityProvider
     /**
      * @param  list<string>  $groups
      */
-    public static function install(string $username = 'j.okafor', array $groups = [], string $subject = 'sub-1'): self
-    {
+    public static function install(
+        string $username = 'j.okafor',
+        array $groups = [],
+        string $subject = 'sub-1',
+        ?string $email = null,
+        bool $emailVerified = true,
+        bool $allowlisted = true,
+    ): self {
+        if ($allowlisted) {
+            config(['signin.allowlist' => [...config()->array('signin.allowlist', []), $username]]);
+        }
+
         config([
             'oidc.issuer' => self::ISSUER,
             'oidc.client_id' => 'imladris-web',
@@ -44,6 +54,7 @@ final class FakeIdentityProvider
             'preferred_username' => $username,
             'name' => 'Jo Okafor',
             'groups' => $groups,
+            ...($email === null ? [] : ['email' => $email, 'email_verified' => $emailVerified]),
         ]);
 
         Http::fake([

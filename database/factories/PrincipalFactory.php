@@ -19,8 +19,6 @@ final class PrincipalFactory extends Factory
 
         return [
             'kind' => PrincipalKind::Human,
-            'issuer' => 'https://idp.test',
-            'subject' => fake()->uuid(),
             'username' => $username,
             'display_name' => $username,
             'is_admin' => false,

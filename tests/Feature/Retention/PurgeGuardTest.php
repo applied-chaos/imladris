@@ -12,6 +12,7 @@ use Tests\Support\ObservationScene;
 
 /** Tables that hold no Incident's rows. A new table must be listed here or be reachable by Purge. */
 const NOT_INCIDENT_DATA = [
+    'allowlist_entries',
     'incident_tombstones',
     'migrations',
     'oauth_access_tokens',
@@ -19,6 +20,7 @@ const NOT_INCIDENT_DATA = [
     'oauth_clients',
     'oauth_device_codes',
     'oauth_refresh_tokens',
+    'principal_identities',
     'principals',
     'reference_imports',
     'reference_items',

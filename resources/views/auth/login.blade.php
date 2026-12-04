@@ -11,7 +11,11 @@
             @error('login')
                 <p role="alert">{{ $message }}</p>
             @enderror
-            <p><a href="/auth/oidc/redirect">Sign in with your identity provider</a></p>
+            @forelse ($providers as $provider)
+                <p><a href="/auth/{{ $provider['name'] }}/redirect">Sign in with {{ $provider['label'] }}</a></p>
+            @empty
+                <p>No sign-in provider is configured. Set AUTH_PROVIDERS and its credentials.</p>
+            @endforelse
         </main>
     </body>
 </html>

@@ -147,6 +147,204 @@
                 }
             }
         },
+        "/settings/allowlist": {
+            "get": {
+                "operationId": "allowlist.index",
+                "summary": "The sign-in allowlist (Admin only): environment entries first, then the entries Admins added",
+                "tags": [
+                    "Allowlist"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The allowlist",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AllowlistData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "allowlist.store",
+                "summary": "Add an entry (Admin only): an email (matches only an email the provider verified) or a username.\nA username with no `provider` matches the primary provider only. Values are stored lower case",
+                "tags": [
+                    "Allowlist"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddAllowlistEntryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The entry",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AllowlistEntryData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/allowlist/{entry}": {
+            "patch": {
+                "operationId": "allowlist.update",
+                "summary": "Set or clear an entry's Admin flag (Admin only). Send the `version` you read",
+                "tags": [
+                    "Allowlist"
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAllowlistEntryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The entry",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AllowlistEntryData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current entry",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleAllowlistEntry"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "allowlist.destroy",
+                "summary": "Remove an entry (Admin only); it stays in the audit log. Send `?version=`. Sessions and tokens of\npeople it let in end at their next recheck, within 15 minutes",
+                "tags": [
+                    "Allowlist"
+                ],
+                "parameters": [
+                    {
+                        "name": "entry",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current entry",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleAllowlistEntry"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/incidents/{code}/audit": {
             "get": {
                 "operationId": "incidents.audit",
@@ -7472,6 +7670,36 @@
                 ],
                 "title": "AcceptSkippedData"
             },
+            "AddAllowlistEntryRequest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/AllowlistKind"
+                    },
+                    "provider": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A username on one provider; leave it out for the primary provider. Never with an email.",
+                        "pattern": "^[a-z][a-z0-9-]*$",
+                        "maxLength": 64
+                    },
+                    "value": {
+                        "type": "string",
+                        "pattern": "^[^\\s:]+$",
+                        "maxLength": 255
+                    },
+                    "is_admin": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "value"
+                ],
+                "title": "AddAllowlistEntryRequest"
+            },
             "AddMemberRequest": {
                 "type": "object",
                 "properties": {
@@ -7608,6 +7836,111 @@
                     "expired"
                 ],
                 "title": "AgentTokenStatus"
+            },
+            "AllowlistData": {
+                "type": "object",
+                "properties": {
+                    "entries": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AllowlistEntryData"
+                        }
+                    },
+                    "primary": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "providers": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "entries",
+                    "primary",
+                    "providers"
+                ],
+                "title": "AllowlistData"
+            },
+            "AllowlistEntryData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/AllowlistKind"
+                    },
+                    "provider": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "value": {
+                        "type": "string"
+                    },
+                    "is_admin": {
+                        "type": "boolean"
+                    },
+                    "source": {
+                        "$ref": "#/components/schemas/AllowlistSource"
+                    },
+                    "version": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "added_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "added_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "kind",
+                    "provider",
+                    "value",
+                    "is_admin",
+                    "source",
+                    "version",
+                    "added_by",
+                    "added_at"
+                ],
+                "title": "AllowlistEntryData"
+            },
+            "AllowlistKind": {
+                "type": "string",
+                "enum": [
+                    "email",
+                    "username"
+                ],
+                "title": "AllowlistKind"
+            },
+            "AllowlistSource": {
+                "type": "string",
+                "description": "`environment` entries come from AUTH_ALLOWLIST / AUTH_ADMINS and cannot be changed here.\n",
+                "enum": [
+                    "settings",
+                    "environment"
+                ],
+                "title": "AllowlistSource"
             },
             "ApproveReportRequest": {
                 "type": "object",
@@ -13449,6 +13782,22 @@
                 ],
                 "title": "StaleAgentToken"
             },
+            "StaleAllowlistEntry": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/AllowlistEntryData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleAllowlistEntry"
+            },
             "StaleCitation": {
                 "type": "object",
                 "properties": {
@@ -15096,6 +15445,23 @@
                     "bytes_removed"
                 ],
                 "title": "TombstoneData"
+            },
+            "UpdateAllowlistEntryRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "is_admin": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "version",
+                    "is_admin"
+                ],
+                "title": "UpdateAllowlistEntryRequest"
             },
             "UpdateEventRequest": {
                 "type": "object",

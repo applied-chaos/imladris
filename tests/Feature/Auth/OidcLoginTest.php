@@ -26,6 +26,8 @@ function completeOidcLogin(): TestResponse
 }
 
 it('shows a login page that starts the OIDC flow', function (): void {
+    FakeIdentityProvider::install();
+
     get('/login')->assertOk()->assertSee('/auth/oidc/redirect', false);
 });
 
@@ -38,8 +40,7 @@ it('creates a human principal from the OIDC claims and signs them in', function 
     expect($principal->username)->toBe('j.okafor')
         ->and($principal->display_name)->toBe('Jo Okafor')
         ->and($principal->kind)->toBe(PrincipalKind::Human)
-        ->and($principal->issuer)->toBe(FakeIdentityProvider::ISSUER)
-        ->and($principal->subject)->toBe('sub-1')
+        ->and($principal->identities()->sole()->only(['provider', 'subject']))->toBe(['provider' => 'oidc', 'subject' => 'sub-1'])
         ->and($principal->is_admin)->toBeFalse();
     assertAuthenticatedAs($principal);
 });
@@ -64,7 +65,7 @@ it('syncs the same principal on later logins instead of duplicating it', functio
 });
 
 it('refuses a login whose username belongs to a different identity', function (): void {
-    Principal::factory()->create(['username' => 'j.okafor', 'subject' => 'someone-else']);
+    Principal::factory()->create(['username' => 'j.okafor']);
     FakeIdentityProvider::install(subject: 'sub-1');
 
     completeOidcLogin()->assertRedirect('/login');
