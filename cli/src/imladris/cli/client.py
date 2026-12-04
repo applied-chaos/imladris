@@ -110,6 +110,25 @@ class HttpClient(Protocol):
     ) -> Response: ...
 
 
+def _error_detail(response: Response) -> str:
+    """The server's message; a stale save (409) also carries the record as stored now."""
+    try:
+        body = response.json()
+    except ValueError:
+        return response.text
+    if not isinstance(body, dict):
+        return response.text
+    detail = body.get("detail") or body.get("message") or response.text
+    if not isinstance(detail, str):
+        detail = "; ".join(str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail)
+    errors = body.get("errors")
+    if isinstance(errors, dict):
+        detail = "; ".join([detail, *(str(m) for messages in errors.values() for m in messages)])
+    if "current" in body:
+        detail += "\nCurrent record:\n" + json.dumps(body["current"], indent=2)
+    return detail
+
+
 @dataclass
 class Api:
     http: HttpClient
@@ -119,15 +138,7 @@ class Api:
         if response.status_code == 401:
             fail("Not signed in, or your token has expired. Run `imladris login`.")
         if response.is_error:
-            try:
-                detail = response.json().get("detail", response.text)
-            except ValueError:
-                detail = response.text
-            if not isinstance(detail, str):
-                detail = "; ".join(
-                    str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail
-                )
-            fail(f"{response.status_code}: {detail}")
+            fail(f"{response.status_code}: {_error_detail(response)}")
         if raw:
             return response.content
         return response.json() if response.content else None
@@ -156,8 +167,8 @@ class Api:
     def patch(self, path: str, body: object) -> Any:
         return self.request("PATCH", path, json=body)
 
-    def delete(self, path: str) -> Any:
-        return self.request("DELETE", path)
+    def delete(self, path: str, **kwargs: Any) -> Any:
+        return self.request("DELETE", path, **kwargs)
 
 
 def default_api(url: str, token: str | None) -> Api:

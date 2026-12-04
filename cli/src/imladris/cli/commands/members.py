@@ -15,8 +15,11 @@ class Role(StrEnum):
 
 
 def _render(members: list[dict[str, Any]]) -> str:
-    rows = [(m["username"], m["role"], m["added_by"], utc(m["added_at"])) for m in members]
-    return table(rows, ["MEMBER", "ROLE", "ADDED BY", "ADDED AT"])
+    rows = [
+        (m["username"], m["role"], m.get("version", ""), m["added_by"], utc(m["added_at"]))
+        for m in members
+    ]
+    return table(rows, ["MEMBER", "ROLE", "VERSION", "ADDED BY", "ADDED AT"])
 
 
 @app.command("list")
@@ -40,17 +43,23 @@ def add(
     )
 
 
+VersionOption = Annotated[int, typer.Option(help="The member's version from `members list`")]
+
+
 @app.command("set-role")
-def set_role(ctx: typer.Context, code: str, username: str, role: Role) -> None:
-    """Change a member's role (Lead only)."""
+def set_role(
+    ctx: typer.Context, code: str, username: str, role: Role, version: VersionOption
+) -> None:
+    """Change a member's role (Lead only). A stale --version is refused with the current member."""
     st = state(ctx)
-    emit(st, st.api.patch(f"/incidents/{code}/members/{username}", {"role": role}), _render)
+    body = {"role": role, "version": version}
+    emit(st, st.api.patch(f"/incidents/{code}/members/{username}", body), _render)
 
 
 @app.command()
-def remove(ctx: typer.Context, code: str, username: str) -> None:
+def remove(ctx: typer.Context, code: str, username: str, version: VersionOption) -> None:
     """Remove a member (Lead only). The membership is kept as a tombstone."""
     st = state(ctx)
-    st.api.delete(f"/incidents/{code}/members/{username}")
+    st.api.delete(f"/incidents/{code}/members/{username}", params={"version": version})
     if not st.as_json:
         typer.echo(f"Removed {username} from {code}")

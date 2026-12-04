@@ -11,9 +11,9 @@ def test_members_json_remove_and_last_lead_guard(incident_cli: Cli) -> None:
     }
     assert roles["r.lindqvist"] == "analyst"
     assert "Removed r.lindqvist" in incident_cli(
-        "j.okafor", "members", "remove", "INC-0001", "r.lindqvist"
+        "j.okafor", "members", "remove", "INC-0001", "r.lindqvist", "--version", "1"
     )
     assert "Last Lead" in incident_cli.fails(
-        "j.okafor", "members", "remove", "INC-0001", "j.okafor"
+        "j.okafor", "members", "remove", "INC-0001", "j.okafor", "--version", "1"
     )
     incident_cli.fails_usage("j.okafor", "members", "add", "INC-0001", "x", "--role", "boss")

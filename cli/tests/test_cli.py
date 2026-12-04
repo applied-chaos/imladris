@@ -38,21 +38,21 @@ def test_cli_manages_membership(cli: Cli) -> None:
     cli("j.okafor", "incidents", "create", "Payroll phishing wave")
 
     cli("j.okafor", "members", "add", "INC-0001", "r.lindqvist", "--role", "viewer")
-    cli("j.okafor", "members", "set-role", "INC-0001", "r.lindqvist", "analyst")
+    cli("j.okafor", "members", "set-role", "INC-0001", "r.lindqvist", "analyst", "--version", "1")
     members = json.loads(cli("j.okafor", "--json", "members", "list", "INC-0001"))
     assert {m["username"]: m["role"] for m in members} == {
         "j.okafor": "lead",
         "r.lindqvist": "analyst",
     }
 
-    cli("j.okafor", "members", "remove", "INC-0001", "r.lindqvist")
+    cli("j.okafor", "members", "remove", "INC-0001", "r.lindqvist", "--version", "1")
     assert "r.lindqvist" not in cli("j.okafor", "members", "list", "INC-0001")
 
 
 def test_cli_reports_api_refusals(cli: Cli) -> None:
     cli("j.okafor", "incidents", "create", "Payroll phishing wave")
 
-    out = cli.fails("j.okafor", "members", "remove", "INC-0001", "j.okafor")
+    out = cli.fails("j.okafor", "members", "remove", "INC-0001", "j.okafor", "--version", "1")
 
     assert "409: Last Lead. Make another member Lead first." in out
 

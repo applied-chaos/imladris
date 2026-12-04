@@ -24,7 +24,10 @@ def _render_list(incidents: list[dict[str, Any]]) -> str:
 
 
 def _render_one(i: dict[str, Any]) -> str:
-    return f"{i['code']}  {i['title']}\n{i['status']} · your role: {i['your_role']}\n{i['summary']}"
+    head = f"{i['code']}  {i['title']}\n{i['status']} · your role: {i['your_role']}"
+    if "version" in i:
+        head += f" · version {i['version']} · TLP {i['default_tlp']} · PAP {i['default_pap']}"
+    return f"{head}\n{i['summary']}"
 
 
 def _member(spec: str) -> dict[str, str]:
@@ -53,10 +56,24 @@ def create(
     member: Annotated[
         list[str] | None, typer.Option(help="Initial member as username:role; repeatable")
     ] = None,
+    tlp: Annotated[
+        str | None, typer.Option(help="Default TLP; the system default if omitted")
+    ] = None,
+    pap: Annotated[
+        str | None, typer.Option(help="Default PAP; the system default if omitted")
+    ] = None,
 ) -> None:
     """Open an Incident. You become its Lead."""
     st = state(ctx)
-    body = {"title": title, "summary": summary, "members": [_member(m) for m in member or []]}
+    body: dict[str, Any] = {
+        "title": title,
+        "summary": summary,
+        "members": [_member(m) for m in member or []],
+    }
+    if tlp:
+        body["default_tlp"] = tlp
+    if pap:
+        body["default_pap"] = pap
     emit(st, st.api.post("/incidents", body), _render_one)
 
 
@@ -65,6 +82,23 @@ def show(ctx: typer.Context, code: str) -> None:
     """Show one Incident."""
     st = state(ctx)
     emit(st, st.api.get(f"/incidents/{code}"), _render_one)
+
+
+@app.command()
+def update(
+    ctx: typer.Context,
+    code: str,
+    version: Annotated[int, typer.Option(help="The version you read (see `incidents show`)")],
+    title: Annotated[str | None, typer.Option()] = None,
+    summary: Annotated[str | None, typer.Option()] = None,
+    tlp: Annotated[str | None, typer.Option(help="Default TLP")] = None,
+    pap: Annotated[str | None, typer.Option(help="Default PAP")] = None,
+) -> None:
+    """Change an Incident (Lead only). A stale --version is refused with the current record."""
+    st = state(ctx)
+    changes = {"title": title, "summary": summary, "default_tlp": tlp, "default_pap": pap}
+    body = {"version": version, **{k: v for k, v in changes.items() if v is not None}}
+    emit(st, st.api.patch(f"/incidents/{code}", body), _render_one)
 
 
 @app.command()
