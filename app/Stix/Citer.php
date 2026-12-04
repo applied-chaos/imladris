@@ -8,6 +8,7 @@ use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\CustodyEntry;
 use App\Evidence\Evidence;
+use App\Evidence\EvidenceAccess;
 use App\Records\Markings;
 use App\Records\Record;
 use stdClass;
@@ -34,6 +35,12 @@ final class Citer
             $this->evidence[$item->id] = $item;
         }
         $this->admitted = $run->ceiling->evidence(array_keys($this->evidence));
+    }
+
+    /** @return list<string> ids of the Evidence only named members may read */
+    public function restricted(): array
+    {
+        return array_keys(EvidenceAccess::named(array_keys($this->evidence)));
     }
 
     /**

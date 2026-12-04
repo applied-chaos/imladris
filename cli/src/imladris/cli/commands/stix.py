@@ -23,10 +23,14 @@ STATUS_POLL_SECONDS = 1.0
 def export(
     ctx: typer.Context,
     code: str,
-    output: Annotated[Path | None, typer.Option(help="File to write (default: ./<code>-stix.json)")] = None,
+    output: Annotated[
+        Path | None, typer.Option(help="File to write (default: ./<code>-stix.json)")
+    ] = None,
     ceiling: Annotated[
         str | None,
-        typer.Option(help="Export Ceiling: CLEAR, GREEN, AMBER, AMBER+STRICT or RED (default: the Incident's TLP)"),
+        typer.Option(
+            help="Export Ceiling: CLEAR, GREEN, AMBER, AMBER+STRICT or RED (default: Incident TLP)"
+        ),
     ] = None,
     name_individuals: Annotated[
         bool, typer.Option(help="Name authors instead of the organisation (Lead only)")
@@ -46,7 +50,8 @@ def export(
     left_out, withheld = job.get("omitted_above_ceiling") or 0, job.get("citations_withheld") or 0
     if (left_out or withheld) and not st.as_json:
         typer.echo(
-            f"Export Ceiling {job['ceiling']}: {left_out} records and {withheld} Citations left out",
+            f"Export Ceiling {job['ceiling']}: {left_out} records and {withheld} "
+            "Citations left out",
             err=True,
         )
     exports.save(st, base, job, output or Path(f"{code}-stix.json"))
@@ -72,7 +77,9 @@ def push(
     ctx: typer.Context,
     collection_url: Annotated[str, typer.Argument(help="TAXII 2.1 collection URL")],
     code: Annotated[str | None, typer.Option(help="Incident to export first")] = None,
-    file: Annotated[Path | None, typer.Option(help="A bundle already exported with `stix export`")] = None,
+    file: Annotated[
+        Path | None, typer.Option(help="A bundle already exported with `stix export`")
+    ] = None,
     ceiling: Annotated[str | None, typer.Option(help="Export Ceiling when exporting first")] = None,
     token: Annotated[
         str | None, typer.Option(envvar="TAXII_TOKEN", help="Bearer token for the TAXII server")
@@ -80,7 +87,9 @@ def push(
     username: Annotated[str | None, typer.Option(envvar="TAXII_USERNAME")] = None,
     password: Annotated[str | None, typer.Option(envvar="TAXII_PASSWORD")] = None,
     batch_size: Annotated[int, typer.Option(help="Objects per request")] = 250,
-    timeout: Annotated[int, typer.Option(help="Seconds to wait for the export job and for each batch")] = 600,
+    timeout: Annotated[
+        int, typer.Option(help="Seconds to wait for the export job and for each batch")
+    ] = 600,
 ) -> None:
     """Push a STIX bundle to an external TAXII 2.1 server. Give `--code` to export the Incident
     first (same rules as `stix export`) or `--file` for a bundle you already have."""
@@ -103,7 +112,9 @@ def push(
     root = _api_root(collection_url)
     with taxii_client(headers, auth) as client:
         for batch in _batches(objects, batch_size):
-            response = client.post(f"{collection_url.rstrip('/')}/objects/", json={"objects": batch})
+            response = client.post(
+                f"{collection_url.rstrip('/')}/objects/", json={"objects": batch}
+            )
             if response.status_code not in (200, 202):
                 fail(f"TAXII server answered {response.status_code}: {response.text[:200]}")
             status = response.json()
@@ -116,5 +127,6 @@ def push(
                 polled.raise_for_status()
                 status = polled.json()
             if status.get("failure_count"):
-                fail(f"TAXII server rejected {status['failure_count']} objects: {json.dumps(status.get('failures', []))[:300]}")
+                failures = json.dumps(status.get("failures", []))[:300]
+                fail(f"TAXII server rejected {status['failure_count']} objects: {failures}")
     typer.echo(f"Pushed {len(objects)} objects to {collection_url}")

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Stix;
 
-use App\ReferenceData\RefKind;
 use App\ReferenceData\ReferenceItem;
+use App\ReferenceData\RefKind;
 
 /**
  * Reference Data as STIX objects (ADR 0021): the `stix_id` an item was loaded with is kept, an id is minted only when

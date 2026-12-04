@@ -40,13 +40,13 @@ final class Observables
             }
             $claim = $this->citer->claim($service, ClaimType::Observation);
             $details = $service->details;
-            $this->run->objects[$host]['services'][] = [
+            $this->run->push($host, 'services', [
                 'protocol' => $details['protocol'] ?? null,
                 'port' => $details['port'] ?? null,
                 'product' => $details['product'] ?? '',
                 'product_version' => $details['product_version'] ?? '',
                 ...$claim['body'],
-            ];
+            ]);
             $this->refs[$service->id] = $host;
             $this->mapped[$service->id] = $service;
         }

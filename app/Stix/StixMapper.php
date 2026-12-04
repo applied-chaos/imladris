@@ -6,11 +6,8 @@ namespace App\Stix;
 
 use App\Citations\ClaimType;
 use App\Data\EventData;
-use App\Evidence\Evidence;
-use App\Evidence\EvidenceAccess;
 use App\Findings\Finding;
 use App\Findings\FindingLink;
-use App\Findings\LinkTarget;
 use App\Findings\Support\Node;
 use App\Findings\Support\NodeKind;
 use App\Findings\Support\Supporter;
@@ -33,7 +30,6 @@ use App\Reports\ReportStatus;
 use App\Timeline\Event;
 use App\Timeline\Timeline;
 use App\Timeline\TimelineFilter;
-use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The one mapping from imladris records to STIX 2.1 (ADR 0021), shared by the Incident export and the Timeline export.
@@ -50,7 +46,7 @@ final class StixMapper
         $citer = new Citer($run);
         $observables = new Observables($run, $citer);
         $references = new References($run);
-        $graph = $this->loader->load($incident, array_keys(EvidenceAccess::named(Evidence::query()->where('incident_id', $incident->id)->pluck('id')->all())));
+        $graph = $this->loader->load($incident, $citer->restricted());
 
         $all = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->orderBy('code')->get();
         $observables->map($this->leaving($run, $all));
@@ -83,9 +79,7 @@ final class StixMapper
                 continue;
             }
             $claim = $citer->claim($v, ClaimType::Verdict, ['observation' => $v->observation->code, 'verdict' => $v->verdict->value, 'confidence' => $v->confidence]);
-            $ext = Extensions::id(Extensions::VERDICT);
-            isset($run->objects[$ref]['extensions'][$ext]) || $run->extend($ref, Extensions::VERDICT, ['verdicts' => []]);
-            $run->objects[$ref]['extensions'][$ext]['verdicts'][] = $claim['body'];
+            $run->pushExtension($ref, Extensions::VERDICT, 'verdicts', $claim['body']);
             $run->touch($ref, $v->updated_at ?? now());
             $claimRefs[NodeKind::Verdict->value.':'.$v->id] = $ref;
             $pattern = $v->verdict === VerdictValue::Malicious ? $observables->pattern($v->observation) : null;

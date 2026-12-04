@@ -1,4 +1,4 @@
-"""The CLI STIX export and TAXII push against the Laravel API contract and a stand-in TAXII server."""
+"""The CLI STIX export and TAXII push against the API contract and a stand-in TAXII server."""
 
 import hashlib
 import json
@@ -25,7 +25,11 @@ JOB: dict[str, Any] = {
     "citations_withheld": None,
     "error": None,
 }
-BUNDLE = {"type": "bundle", "id": "bundle--1", "objects": [{"id": f"identity--{i}"} for i in range(5)]}
+BUNDLE = {
+    "type": "bundle",
+    "id": "bundle--1",
+    "objects": [{"id": f"identity--{i}"} for i in range(5)],
+}
 COLLECTION = "https://taxii.example/root/collections/c1/"
 
 
@@ -37,7 +41,11 @@ class Server:
     def handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         status, body = self.replies.pop(0)
-        return httpx.Response(status, content=body) if isinstance(body, bytes) else httpx.Response(status, json=body)
+        return (
+            httpx.Response(status, content=body)
+            if isinstance(body, bytes)
+            else httpx.Response(status, json=body)
+        )
 
     def run(self, *args: str) -> tuple[int, str]:
         client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
@@ -58,10 +66,18 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_export_sends_the_ceiling_follows_the_job_and_checks_the_hash(tmp_path: Path) -> None:
     content = json.dumps(BUNDLE).encode()
-    done = {**JOB, "status": "succeeded", "sha256": hashlib.sha256(content).hexdigest(), "omitted_above_ceiling": 2, "citations_withheld": 1}
+    done = {
+        **JOB,
+        "status": "succeeded",
+        "sha256": hashlib.sha256(content).hexdigest(),
+        "omitted_above_ceiling": 2,
+        "citations_withheld": 1,
+    }
     server = Server((202, JOB), (200, done), (200, content))
     target = tmp_path / "out.json"
-    code, out = server.run("stix", "export", "INC-0001", "--ceiling", "GREEN", "--output", str(target))
+    code, out = server.run(
+        "stix", "export", "INC-0001", "--ceiling", "GREEN", "--output", str(target)
+    )
     assert code == 0, out
     assert server.requests[0].url.path == BASE
     assert server.sent(0) == {"ceiling": "GREEN"}
@@ -69,11 +85,15 @@ def test_export_sends_the_ceiling_follows_the_job_and_checks_the_hash(tmp_path: 
     assert "Export Ceiling AMBER: 2 records and 1 Citations left out" in out
 
 
-def test_export_can_name_individuals_and_refuses_a_download_that_does_not_match(tmp_path: Path) -> None:
+def test_export_can_name_individuals_and_refuses_a_download_that_does_not_match(
+    tmp_path: Path,
+) -> None:
     done = {**JOB, "status": "succeeded", "sha256": "ab" * 32}
     server = Server((202, done), (200, b"tampered"))
     target = tmp_path / "out.json"
-    code, out = server.run("stix", "export", "INC-0001", "--name-individuals", "--output", str(target))
+    code, out = server.run(
+        "stix", "export", "INC-0001", "--name-individuals", "--output", str(target)
+    )
     assert code == 1
     assert server.sent(0) == {"name_individuals": True}
     assert "does not match the recorded SHA-256" in out
@@ -85,7 +105,9 @@ def _taxii(monkeypatch: pytest.MonkeyPatch, *replies: tuple[int, Any]) -> Server
     monkeypatch.setattr(
         stix,
         "taxii_client",
-        lambda headers, auth: httpx.Client(transport=httpx.MockTransport(server.handle), headers=headers, auth=auth),
+        lambda headers, auth: httpx.Client(
+            transport=httpx.MockTransport(server.handle), headers=headers, auth=auth
+        ),
     )
     return server
 
@@ -121,7 +143,18 @@ def test_push_exports_the_incident_first_and_reports_rejected_objects(
     content = json.dumps(BUNDLE).encode()
     done = {**JOB, "status": "succeeded", "sha256": hashlib.sha256(content).hexdigest()}
     api = Server((202, done), (200, content))
-    taxii = _taxii(monkeypatch, (200, {"id": "s1", "status": "complete", "failure_count": 1, "failures": [{"id": "x", "message": "bad"}]}))
+    taxii = _taxii(
+        monkeypatch,
+        (
+            200,
+            {
+                "id": "s1",
+                "status": "complete",
+                "failure_count": 1,
+                "failures": [{"id": "x", "message": "bad"}],
+            },
+        ),
+    )
     code, out = api.run("stix", "push", COLLECTION, "--code", "INC-0001", "--ceiling", "RED")
     assert code == 1
     assert api.sent(0) == {"ceiling": "RED"}

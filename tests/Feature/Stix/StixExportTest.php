@@ -6,10 +6,14 @@ use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Incidents\Incident;
 use App\Jobs\GenerateStixExport;
+use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
 use App\ReferenceData\ReferenceItem;
+use App\Stix\Extensions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
@@ -116,6 +120,38 @@ function stixScene(): ObservationScene
 }
 
 /**
+ * @param  array<array-key, mixed>  $values
+ * @return list<string>
+ */
+function stixStrings(array $values): array
+{
+    return array_values(array_filter($values, is_string(...)));
+}
+
+/**
+ * @param  array<string, mixed>  $bundle
+ * @return array<string, string> identity class by name
+ */
+function stixIdentities(array $bundle): array
+{
+    $out = [];
+    foreach (stixObjects($bundle, 'identity') as $identity) {
+        $out[Parsed::str($identity, 'name')] = Parsed::str($identity, 'identity_class');
+    }
+
+    return $out;
+}
+
+/**
+ * @param  array<string, mixed>  $bundle
+ * @return list<string> the identities that notes name as author
+ */
+function stixNoteAuthors(array $bundle): array
+{
+    return array_values(array_unique(array_map(static fn (array $note): string => Parsed::str($note, 'created_by_ref'), stixObjects($bundle, 'note'))));
+}
+
+/**
  * @param  array<string, mixed>  $bundle
  * @return array<string, mixed>
  */
@@ -165,7 +201,7 @@ it('maps a Host to x-imladris-host with its Services embedded, and an Exposure t
         ->and(Parsed::rows($host, 'services'))->toHaveCount(1)
         ->and(Parsed::rows($host, 'services')[0]['port'])->toBe(445)
         ->and($exposures)->toHaveCount(2)
-        ->and(array_unique(array_column($exposures, 'source_ref')))->toBe([$host['id']])
+        ->and(array_unique(stixStrings(array_column($exposures, 'source_ref'))))->toBe([$host['id']])
         ->and(stixObjects($bundle, 'vulnerability'))->toHaveCount(2)
         ->and(array_column(stixObjects($bundle, 'vulnerability'), 'name'))->toContain('CVE-2020-0796', 'SMB signing not required');
     $confirmed = ($exposures[0]['confidence'] ?? null) === 70 ? $exposures[0] : $exposures[1];
@@ -180,7 +216,7 @@ it('exports only malicious Verdicts as indicators and every Verdict as an extens
     $indicators = stixObjects($bundle, 'indicator');
     $ip = stixObject($bundle, 'ipv4-addr', 'value', '198.51.100.7');
     $host = stixObject($bundle, 'x-imladris-host', 'name', 'fs-01');
-    $verdicts = static fn (array $o): array => Parsed::rows(Parsed::map(Parsed::map($o, 'extensions'), 'extension-definition--'.substr(\App\Stix\Extensions::id('x-imladris-verdict'), 22)), 'verdicts');
+    $verdicts = static fn (array $o): array => Parsed::rows(Parsed::map(Parsed::map($o, 'extensions'), 'extension-definition--'.substr(Extensions::id('x-imladris-verdict'), 22)), 'verdicts');
 
     expect($indicators)->toHaveCount(1)
         ->and($indicators[0]['pattern'])->toBe("[ipv4-addr:value = '198.51.100.7']")
@@ -195,7 +231,7 @@ it('exports only accepted, Supported Findings, as notes that cite what they rest
 
     ['bundle' => $bundle] = exportStix($s->lead);
     $notes = stixObjects($bundle, 'note');
-    $extension = static fn (array $o): array => Parsed::map(Parsed::map($o, 'extensions'), 'extension-definition--'.substr(\App\Stix\Extensions::id('x-imladris-claim'), 22));
+    $extension = static fn (array $o): array => Parsed::map(Parsed::map($o, 'extensions'), 'extension-definition--'.substr(Extensions::id('x-imladris-claim'), 22));
 
     $byAbstract = array_column($notes, null, 'abstract');
     $notes = [$byAbstract['Backup account used'], $byAbstract['Chain']];
@@ -217,7 +253,7 @@ it('withholds Restricted Evidence entirely and counts the Citations to it', func
     $sealed = Evidence::query()->where('code', 'EV-002')->firstOrFail();
     $evidence = stixObjects($bundle, 'x-imladris-evidence');
 
-    expect($raw)->not->toContain('EV-002')->not->toContain($sealed->sha256)->not->toContain('secret line')
+    expect([str_contains($raw, 'EV-002'), str_contains($raw, $sealed->sha256), str_contains($raw, 'secret line')])->toBe([false, false, false])
         ->and(array_column($evidence, 'name'))->toHaveCount(1)
         ->and($evidence[0]['hashes'])->toHaveKey('SHA-256')
         ->and($evidence[0])->toHaveKeys(['size', 'media_type', 'collected_at', 'custody'])
@@ -265,7 +301,7 @@ it('keeps the stored stix_id of Reference Data and links Attack Patterns and Int
     $attributed = array_values(array_filter($relationships, static fn (array $r): bool => $r['relationship_type'] === 'attributed-to'));
 
     expect(stixObject($bundle, 'attack-pattern', 'name', 'Phishing')['id'])->toBe(ATTACK_PATTERN_ID)
-        ->and(stixObject($bundle, 'attack-pattern', 'name', 'Phishing')['external_references'][0])->toBe(['source_name' => 'mitre-attack', 'external_id' => 'T1566'])
+        ->and(Parsed::rows(stixObject($bundle, 'attack-pattern', 'name', 'Phishing'), 'external_references')[0])->toBe(['source_name' => 'mitre-attack', 'external_id' => 'T1566'])
         ->and(stixObject($bundle, 'attack-pattern', 'name', 'Phishing')['kill_chain_phases'])->toBe([['kill_chain_name' => 'mitre-attack', 'phase_name' => 'initial-access']])
         ->and($set['id'])->toStartWith('intrusion-set--')
         ->and(array_column($uses, 'target_ref'))->toContain(ATTACK_PATTERN_ID)
@@ -305,18 +341,15 @@ it('names the organisation as author, Agents as system identities, and individua
 
     ['bundle' => $plain] = exportStix($s->lead);
     ['bundle' => $named] = exportStix($s->lead, ['name_individuals' => true]);
-    $analyst = (string) Principal::query()->where('username', 'analyst')->value('display_name');
-    $identities = static fn (array $b): array => array_column(stixObjects($b, 'identity'), 'identity_class', 'name');
-    $authors = static fn (array $b): array => array_values(array_unique(array_column(array_filter(stixObjects($b), static fn (array $o): bool => isset($o['created_by_ref']) && $o['type'] === 'note'), 'created_by_ref')));
-
-    expect($identities($plain))->toHaveKey('imladris', 'organization')
-        ->and(count($authors($plain)))->toBe(1)
+    $analyst = Principal::query()->where('username', 'analyst')->firstOrFail()->display_name;
+    expect(stixIdentities($plain))->toHaveKey('imladris', 'organization')
+        ->and(count(stixNoteAuthors($plain)))->toBe(1)
         ->and(stixObject($plain, 'identity', 'name', 'imladris')['id'])->toBe('identity--02e1b712-e1e4-5922-9e0f-d13b32962b5b')
-        ->and($authors($plain)[0])->toBe('identity--02e1b712-e1e4-5922-9e0f-d13b32962b5b')
-        ->and($identities($plain))->not->toHaveKey($analyst)
-        ->and($identities($named)[$analyst])->toBe('individual')
+        ->and(stixNoteAuthors($plain)[0])->toBe('identity--02e1b712-e1e4-5922-9e0f-d13b32962b5b')
+        ->and(stixIdentities($plain))->not->toHaveKey($analyst)
+        ->and(stixIdentities($named)[$analyst])->toBe('individual')
         ->and(stixObjects($named, 'note')[0]['authors'])->toBe([$analyst])
-        ->and($identities($named))->toHaveKey('agent:triage-bot', 'system');
+        ->and(stixIdentities($named))->toHaveKey('agent:triage-bot', 'system');
     $s->analyst->post(STIX, ['name_individuals' => true])->assertForbidden();
 });
 
@@ -328,9 +361,8 @@ it('includes the approved Incident Report as a report object referencing everyth
 
     ['bundle' => $bundle] = exportStix($s->lead);
     $reports = stixObjects($bundle, 'report');
-    $refs = $reports[0]['object_refs'] ?? [];
-    assert(is_array($refs));
-    $ids = array_column(stixObjects($bundle), 'id');
+    $refs = stixStrings(Parsed::map($reports[0], 'object_refs'));
+    $ids = stixStrings(array_column(stixObjects($bundle), 'id'));
 
     expect(stixObjects($draft, 'report'))->toBe([])
         ->and($reports)->toHaveCount(1)
@@ -389,11 +421,14 @@ it('exports a closed Incident', function (): void {
     expect($export['status'])->toBe('succeeded');
 });
 
-/** @return array{bundle: array<string, mixed>, raw: string, response: Illuminate\Testing\TestResponse<Symfony\Component\HttpFoundation\Response>} */
+/**
+ * @param  array<string, mixed>  $body
+ * @return array{bundle: array<string, mixed>, raw: string, response: TestResponse<Response>}
+ */
 function exportTimelineStix(ObservationScene $s, array $body = []): array
 {
     $id = Json::string($s->lead->post(TimelineScene::BASE.'/timeline/exports', ['format' => 'stix', 'include_proposed' => false, ...$body])->assertStatus(202), 'id');
-    app()->call([new App\Jobs\GenerateTimelineExport($id), 'handle']);
+    app()->call([new GenerateTimelineExport($id), 'handle']);
     $response = $s->lead->get(TimelineScene::BASE."/timeline/exports/{$id}/download")->assertOk();
     $raw = (string) $response->getContent();
 

@@ -47,7 +47,14 @@ final class Run
         $this->ceiling = new ExportCeiling($incident, $settings->ceiling ?? $incident->default_tlp);
         $since = Incident::query()->min('created_at');
         $at = CarbonImmutable::parse(is_string($since) ? $since : 'now');
-        $this->organisation = $this->add(self::identity((string) config('stix.organisation'), 'organization', $at));
+        $this->organisation = $this->add(self::identity(self::organisationName(), 'organization', $at));
+    }
+
+    private static function organisationName(): string
+    {
+        $name = config('stix.organisation');
+
+        return is_string($name) && $name !== '' ? $name : 'imladris';
     }
 
     /** @param array<string, mixed> $object */
@@ -64,7 +71,8 @@ final class Run
     public function touch(string $id, CarbonInterface $at): void
     {
         $at = CarbonImmutable::instance($at);
-        if (isset($this->objects[$id]['modified']) && (! isset($this->modified[$id]) || $at > $this->modified[$id])) {
+        $object = $this->objects[$id] ?? [];
+        if (isset($object['modified']) && (! isset($this->modified[$id]) || $at > $this->modified[$id])) {
             $this->modified[$id] = $at;
         }
     }
@@ -73,14 +81,55 @@ final class Run
     public function extend(string $id, string $name, array $body, string $type = 'property-extension'): void
     {
         $this->add(Extensions::definition($name, $this->organisation));
-        $this->objects[$id]['extensions'][Extensions::id($name)] = ['extension_type' => $type, ...$body];
+        $object = $this->objects[$id];
+        $extensions = is_array($object['extensions'] ?? null) ? $object['extensions'] : [];
+        $extensions[Extensions::id($name)] = ['extension_type' => $type, ...$body];
+        $this->objects[$id]['extensions'] = $extensions;
     }
 
-    /** @param array<string, mixed> $object */
+    /**
+     * Adds an entry to a list property of an object already collected.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    public function push(string $id, string $property, array $entry): void
+    {
+        $list = is_array($this->objects[$id][$property] ?? null) ? $this->objects[$id][$property] : [];
+        $list[] = $entry;
+        $this->objects[$id][$property] = $list;
+    }
+
+    /**
+     * Adds an entry to a list inside an extension, creating the extension when the object has none yet.
+     *
+     * @param  array<string, mixed>  $entry
+     */
+    public function pushExtension(string $id, string $name, string $property, array $entry): void
+    {
+        $key = Extensions::id($name);
+        $extensions = is_array($this->objects[$id]['extensions'] ?? null) ? $this->objects[$id]['extensions'] : [];
+        if (! is_array($extensions[$key] ?? null)) {
+            $this->extend($id, $name, []);
+            $extensions = is_array($this->objects[$id]['extensions'] ?? null) ? $this->objects[$id]['extensions'] : [];
+        }
+        $body = is_array($extensions[$key] ?? null) ? $extensions[$key] : [];
+        $list = is_array($body[$property] ?? null) ? $body[$property] : [];
+        $list[] = $entry;
+        $body[$property] = $list;
+        $extensions[$key] = $body;
+        $this->objects[$id]['extensions'] = $extensions;
+    }
+
+    /**
+     * @param  array<string, mixed>  $object
+     * @return array<string, mixed>
+     */
     public function withExtension(array $object, string $name, string $type = 'property-extension'): array
     {
         $this->add(Extensions::definition($name, $this->organisation));
-        $object['extensions'][Extensions::id($name)] = ['extension_type' => $type];
+        $extensions = is_array($object['extensions'] ?? null) ? $object['extensions'] : [];
+        $extensions[Extensions::id($name)] = ['extension_type' => $type];
+        $object['extensions'] = $extensions;
 
         return $object;
     }
