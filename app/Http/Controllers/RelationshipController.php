@@ -9,9 +9,10 @@ use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Data\RelationshipData;
 use App\Data\RelationshipTypeData;
-use App\Data\StaleRelationship;
 use App\Http\Controllers\Concerns\CitesClaims;
+use App\Http\Requests\RelationshipListRequest;
 use App\Http\Requests\StoreRelationshipRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
@@ -20,7 +21,6 @@ use App\Observations\Observations;
 use App\Observations\Relationship;
 use App\Observations\Relationships;
 use App\Observations\RelationshipType;
-use App\Records\StaleRecord;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -60,11 +60,10 @@ final class RelationshipController extends Controller
      * @return list<RelationshipData>
      */
     #[Response(200, 'Relationships', type: 'list<RelationshipData>')]
-    public function index(Request $request, string $code): array
+    public function index(RelationshipListRequest $request, string $code): array
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate(['observation' => ['sometimes', 'string', 'regex:/^[A-Z]{2}-\d+$/']]);
         $touching = $request->has('observation') ? $this->observations->find($access->incident, $request->string('observation')->toString(), tombstones: true) : null;
 
         $items = Relationship::query()->where('incident_id', $access->incident->id)
@@ -118,21 +117,13 @@ final class RelationshipController extends Controller
      */
     #[Response(204, 'Withdrawn')]
     #[Response(409, 'Stale version, or a duplicate-of recorded by a Merge; a stale body carries the current Relationship', type: 'StaleRelationship')]
-    public function destroy(Request $request, string $code, string $claim): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $relationship = $this->relationships->find($access->incident, $claim);
 
-        try {
-            $this->relationships->withdraw($relationship, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof Relationship);
-
-            return response()->json(new StaleRelationship($stale->getMessage(), $this->presenter->relationships([$current], $principal)[0]), 409);
-        }
+        $this->relationships->withdraw($relationship, $request->integer('version'), $principal);
 
         return response()->noContent();
     }

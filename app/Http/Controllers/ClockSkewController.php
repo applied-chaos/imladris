@@ -5,17 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\SkewData;
-use App\Data\StaleClockSkew;
 use App\Http\Requests\ClockSkewRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\StaleRecord;
-use App\Timeline\ClockSkew;
 use App\Timeline\ClockSkews;
 use App\Timeline\EventViews;
 use Dedoc\Scramble\Attributes\Response;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 final class ClockSkewController extends Controller
@@ -64,27 +61,14 @@ final class ClockSkewController extends Controller
      */
     #[Response(204, 'Removed')]
     #[Response(409, 'Stale version; the body carries the current Clock Skew', type: 'StaleClockSkew')]
-    public function destroy(Request $request, string $code, string $host): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $host): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $skew = $this->skews->forHost($this->skews->host($access->incident, $host));
 
-        try {
-            $this->skews->clear($skew, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            return $this->stale($stale);
-        }
+        $this->skews->clear($skew, $request->integer('version'), $principal);
 
         return response()->noContent();
-    }
-
-    private function stale(StaleRecord $stale): JsonResponse
-    {
-        $current = $stale->current;
-        assert($current instanceof ClockSkew);
-
-        return response()->json(new StaleClockSkew($stale->getMessage(), $this->views->skew($current)), 409);
     }
 }

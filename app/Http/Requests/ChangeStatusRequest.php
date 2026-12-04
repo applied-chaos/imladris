@@ -16,7 +16,7 @@ final class ChangeStatusRequest extends FormRequest
     {
         return [
             'status' => ['required', Rule::enum(IncidentStatus::class)],
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
             'retention_years' => ['nullable', 'prohibited_unless:status,closed', Rule::enum(RetentionYears::class)],
             'reason' => ['nullable', 'string', 'max:500'],
         ];

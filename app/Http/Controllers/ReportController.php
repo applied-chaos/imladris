@@ -6,12 +6,10 @@ namespace App\Http\Controllers;
 
 use App\Data\ReportData;
 use App\Data\ReportSummaryData;
-use App\Data\StaleReport;
 use App\Http\Requests\ApproveReportRequest;
 use App\Http\Requests\GenerateReportRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\StaleRecord;
 use App\Records\Tlp;
 use App\Reports\IncidentReport;
 use App\Reports\Reports;
@@ -68,14 +66,7 @@ final class ReportController extends Controller
         $access = IncidentAccess::requireHuman($principal, $code, Role::Lead);
         $found = $this->reports->find($access->incident, $report);
 
-        try {
-            $approved = $this->reports->approve($found, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof IncidentReport);
-
-            return response()->json(new StaleReport($stale->getMessage(), ReportData::of($current->load(['author', 'approver']))), 409);
-        }
+        $approved = $this->reports->approve($found, $request->integer('version'), $principal);
 
         return response()->json(ReportData::of($approved));
     }

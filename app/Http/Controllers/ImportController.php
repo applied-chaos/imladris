@@ -11,6 +11,8 @@ use App\Data\ImportRecordData;
 use App\Data\ImportRecordsData;
 use App\Data\ImportResultData;
 use App\Data\RollbackPreviewData;
+use App\Http\Requests\ConfirmImportRequest;
+use App\Http\Requests\ImportRecordsRequest;
 use App\Imports\AcceptImport;
 use App\Imports\BundleReader;
 use App\Imports\Import;
@@ -20,7 +22,6 @@ use App\Imports\ImportRecord;
 use App\Imports\ImportRunStatus;
 use App\Imports\Imports;
 use App\Imports\InvalidBundle;
-use App\Imports\RecordType;
 use App\Imports\RollbackImport;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
@@ -29,7 +30,6 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -121,17 +121,9 @@ final class ImportController extends Controller
      * The records an Import created or matched, tombstoned ones included, with the filters the review screen needs.
      */
     #[Response(200, 'The records', type: 'ImportRecordsData')]
-    public function records(Request $request, string $code, string $import): ImportRecordsData
+    public function records(ImportRecordsRequest $request, string $code, string $import): ImportRecordsData
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
-        $request->validate([
-            'type' => ['sometimes', Rule::enum(RecordType::class)],
-            'review_state' => ['sometimes', Rule::enum(ReviewState::class)],
-            'warnings_only' => ['sometimes', 'boolean'],
-            'warning' => ['sometimes', 'string'],
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:500'],
-            'offset' => ['sometimes', 'integer', 'min:0'],
-        ]);
         $batch = $this->imports->find($access->incident, $import);
         $rows = $this->ledger->rows([$batch->id]);
         $states = $this->ledger->states($rows);
@@ -171,7 +163,7 @@ final class ImportController extends Controller
      * Tombstone every record the Import created, in one step; type the Import code in `confirm`. Nothing is deleted and each record can be restored on its own. Evidence is left in place (ADR 0020). A Lead or the person who made the Import may do this.
      */
     #[Response(200, 'The rolled-back Import', type: 'ImportData')]
-    public function rollback(Request $request, string $code, string $import): JsonResponse
+    public function rollback(ConfirmImportRequest $request, string $code, string $import): JsonResponse
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
@@ -179,7 +171,6 @@ final class ImportController extends Controller
         if ($access->role !== Role::Lead && $batch->author_id !== $principal->id) {
             throw new AccessDeniedHttpException("Only a Lead or the Import's own Author can roll it back");
         }
-        $request->validate(['confirm' => ['required', 'string', 'in:'.$batch->code]], ['confirm.in' => "Type {$batch->code} to confirm"]);
 
         return response()->json($this->presenter->imports([$this->rollbacks->rollback($batch, $principal)])[0]);
     }

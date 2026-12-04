@@ -13,7 +13,7 @@ final class UpdateReferenceRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
             'name' => ['sometimes', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:20000'],
             ...ReferenceAttributes::rules(''),

@@ -16,7 +16,7 @@ final class UpdateMemberRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
             'role' => ['sometimes', Rule::enum(Role::class)],
             'tlp' => ['sometimes', 'nullable', Rule::enum(Tlp::class)],
             'pap' => ['sometimes', 'nullable', Rule::enum(Pap::class)],

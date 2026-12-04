@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\EventDetailData;
-use App\Data\StaleEvent;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
-use App\Incidents\Incident;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\StaleRecord;
 use App\Timeline\Event;
 use App\Timeline\Events;
 use App\Timeline\EventViews;
@@ -53,17 +51,13 @@ final class EventController extends Controller
      */
     #[Response(200, 'The updated Event', type: 'EventDetailData')]
     #[Response(409, 'Stale version; the body carries the current Event', type: 'StaleEvent')]
-    public function update(UpdateEventRequest $request, string $code, string $event): EventDetailData|JsonResponse
+    public function update(UpdateEventRequest $request, string $code, string $event): EventDetailData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
         $item = $this->events->find($access->incident, $event);
 
-        try {
-            $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $principal);
-        } catch (StaleRecord $stale) {
-            return $this->stale($access->incident, $stale);
-        }
+        $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $principal);
 
         return $this->views->detail($access->incident, $changed, $principal);
     }
@@ -73,27 +67,14 @@ final class EventController extends Controller
      */
     #[Response(204, 'Removed')]
     #[Response(409, 'Stale version (body carries the current Event) or cited by a Finding', type: 'StaleEvent')]
-    public function destroy(Request $request, string $code, string $event): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $event): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $item = $this->events->find($access->incident, $event);
 
-        try {
-            $this->events->delete($item, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            return $this->stale($access->incident, $stale);
-        }
+        $this->events->delete($item, $request->integer('version'), $principal);
 
         return response()->noContent();
-    }
-
-    private function stale(Incident $incident, StaleRecord $stale): JsonResponse
-    {
-        $current = $stale->current;
-        assert($current instanceof Event);
-
-        return response()->json(new StaleEvent($stale->getMessage(), $this->views->summary($incident, $current)), 409);
     }
 }

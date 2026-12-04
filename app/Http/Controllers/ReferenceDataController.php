@@ -9,11 +9,10 @@ use App\Data\ReferenceDetailData;
 use App\Data\ReferenceItemData;
 use App\Data\ReferenceListData;
 use App\Data\ReferenceSyncData;
-use App\Data\StaleReference;
+use App\Http\Requests\ReferenceListRequest;
 use App\Http\Requests\RelateReferenceRequest;
 use App\Http\Requests\StoreReferenceRequest;
 use App\Http\Requests\UpdateReferenceRequest;
-use App\Records\StaleRecord;
 use App\ReferenceData\ImportStatus;
 use App\ReferenceData\NewReference;
 use App\ReferenceData\ReferenceAccess;
@@ -27,7 +26,6 @@ use App\ReferenceData\RelationType;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 final class ReferenceDataController extends Controller
 {
@@ -37,15 +35,9 @@ final class ReferenceDataController extends Controller
      * Shared Reference Data of one kind, with the size of every kind for the tabs.
      */
     #[Response(200, 'One page of items', type: 'ReferenceListData')]
-    public function index(Request $request): ReferenceListData
+    public function index(ReferenceListRequest $request): ReferenceListData
     {
         $principal = $this->principal($request);
-        $request->validate([
-            'kind' => ['sometimes', Rule::enum(RefKind::class)],
-            'q' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'limit' => ['sometimes', 'integer', 'min:1', 'max:500'],
-            'offset' => ['sometimes', 'integer', 'min:0'],
-        ]);
         $kind = $request->enum('kind', RefKind::class) ?? RefKind::IntrusionSet;
         $search = trim($request->string('q')->toString());
 
@@ -102,20 +94,13 @@ final class ReferenceDataController extends Controller
      */
     #[Response(200, 'The updated item', type: 'ReferenceItemData')]
     #[Response(409, 'Stale version; the body carries the current item', type: 'StaleReference')]
-    public function update(UpdateReferenceRequest $request, string $ref): ReferenceItemData|JsonResponse
+    public function update(UpdateReferenceRequest $request, string $ref): ReferenceItemData
     {
         $principal = $this->principal($request);
         ReferenceAccess::requireEditor($principal);
         $item = $this->items->find($ref);
 
-        try {
-            $changed = $this->items->change($item, $request->integer('version'), ReferencePatch::parse($request->validated()), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof ReferenceItem);
-
-            return response()->json(new StaleReference($stale->getMessage(), $this->presenter->item($current)), 409);
-        }
+        $changed = $this->items->change($item, $request->integer('version'), ReferencePatch::parse($request->validated()), $principal);
 
         return $this->presenter->item($changed);
     }

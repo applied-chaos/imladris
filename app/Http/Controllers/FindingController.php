@@ -6,20 +6,19 @@ namespace App\Http\Controllers;
 
 use App\Data\FindingDetailData;
 use App\Data\FindingListData;
-use App\Data\StaleFinding;
 use App\Findings\Finding;
 use App\Findings\FindingPresenter;
 use App\Findings\Findings;
 use App\Findings\SupportFilter;
+use App\Http\Requests\FindingListRequest;
 use App\Http\Requests\StoreFindingRequest;
 use App\Http\Requests\UpdateFindingRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\StaleRecord;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 final class FindingController extends Controller
 {
@@ -29,11 +28,10 @@ final class FindingController extends Controller
      * An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence.
      */
     #[Response(200, 'Findings and counts per support filter', type: 'FindingListData')]
-    public function index(Request $request, string $code): FindingListData
+    public function index(FindingListRequest $request, string $code): FindingListData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate(['support' => ['sometimes', Rule::enum(SupportFilter::class)]]);
 
         return $this->presenter->list($access->incident, $principal, $request->enum('support', SupportFilter::class) ?? SupportFilter::All);
     }
@@ -68,20 +66,13 @@ final class FindingController extends Controller
      */
     #[Response(200, 'The updated Finding with its support', type: 'FindingDetailData')]
     #[Response(409, 'Stale version; the body carries the current Finding', type: 'StaleFinding')]
-    public function update(UpdateFindingRequest $request, string $code, string $finding): FindingDetailData|JsonResponse
+    public function update(UpdateFindingRequest $request, string $code, string $finding): FindingDetailData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
         $item = $this->findings->find($access->incident, $finding);
 
-        try {
-            $changed = $this->findings->edit($item, $request->integer('version'), $request->changes(), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof Finding);
-
-            return response()->json(new StaleFinding($stale->getMessage(), $this->presenter->summary($access->incident, $current, $principal)), 409);
-        }
+        $changed = $this->findings->edit($item, $request->integer('version'), $request->changes(), $principal);
 
         return $this->presenter->detail($access->incident, $changed, $principal);
     }
@@ -91,21 +82,13 @@ final class FindingController extends Controller
      */
     #[Response(204, 'Removed')]
     #[Response(409, 'Stale version (body carries the current Finding) or cited by another Finding', type: 'StaleFinding')]
-    public function destroy(Request $request, string $code, string $finding): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $finding): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $item = $this->findings->find($access->incident, $finding);
 
-        try {
-            $this->findings->delete($item, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof Finding);
-
-            return response()->json(new StaleFinding($stale->getMessage(), $this->presenter->summary($access->incident, $current, $principal)), 409);
-        }
+        $this->findings->delete($item, $request->integer('version'), $principal);
 
         return response()->noContent();
     }

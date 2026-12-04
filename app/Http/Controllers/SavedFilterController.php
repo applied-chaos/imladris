@@ -5,12 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\SavedFilterData;
-use App\Data\StaleSavedFilter;
 use App\Http\Requests\SavedFilterRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\StaleRecord;
-use App\Timeline\SavedFilter;
 use App\Timeline\SavedFilters;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -51,17 +49,13 @@ final class SavedFilterController extends Controller
      */
     #[Response(200, 'The saved filter', type: 'SavedFilterData')]
     #[Response(409, 'Stale version (body carries the current filter) or the name is taken', type: 'StaleSavedFilter')]
-    public function update(SavedFilterRequest $request, string $code, string $filter): SavedFilterData|JsonResponse
+    public function update(SavedFilterRequest $request, string $code, string $filter): SavedFilterData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
         $saved = $this->filters->find($access->incident, $filter);
 
-        try {
-            return $this->filters->view($this->filters->replace($saved, $request->integer('version'), $request->name(), $request->filter(), $request->columns(), $principal));
-        } catch (StaleRecord $stale) {
-            return $this->stale($stale);
-        }
+        return $this->filters->view($this->filters->replace($saved, $request->integer('version'), $request->name(), $request->filter(), $request->columns(), $principal));
     }
 
     /**
@@ -69,27 +63,14 @@ final class SavedFilterController extends Controller
      */
     #[Response(204, 'Deleted')]
     #[Response(409, 'Stale version; the body carries the current filter', type: 'StaleSavedFilter')]
-    public function destroy(Request $request, string $code, string $filter): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $filter): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $saved = $this->filters->find($access->incident, $filter);
 
-        try {
-            $this->filters->delete($saved, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            return $this->stale($stale);
-        }
+        $this->filters->delete($saved, $request->integer('version'), $principal);
 
         return response()->noContent();
-    }
-
-    private function stale(StaleRecord $stale): JsonResponse
-    {
-        $current = $stale->current;
-        assert($current instanceof SavedFilter);
-
-        return response()->json(new StaleSavedFilter($stale->getMessage(), $this->filters->view($current)), 409);
     }
 }

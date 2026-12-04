@@ -12,7 +12,7 @@ final class UpdateObservationRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['version' => ['required', 'integer', 'min:1'], ...ObservationFields::rules()];
+        return ['version' => Version::rule(), ...ObservationFields::rules()];
     }
 
     /** @return array<string, mixed> */

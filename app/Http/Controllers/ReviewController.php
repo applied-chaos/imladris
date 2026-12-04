@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\ReviewDetailData;
 use App\Data\ReviewQueueData;
 use App\Http\Requests\BulkAcceptRequest;
+use App\Http\Requests\ReviewQueueRequest;
 use App\Http\Requests\ReviewReasonRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
@@ -16,7 +17,6 @@ use App\Review\Reviews;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 final class ReviewController extends Controller
@@ -27,11 +27,10 @@ final class ReviewController extends Controller
      * Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). Counts ignore the filters.
      */
     #[Response(200, 'The queue with counts per kind and Agent', type: 'ReviewQueueData')]
-    public function index(Request $request, string $code): ReviewQueueData
+    public function index(ReviewQueueRequest $request, string $code): ReviewQueueData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate(['kind' => ['sometimes', Rule::enum(ReviewKind::class)], 'agent' => ['sometimes', 'string'], 'import' => ['sometimes', 'string', 'regex:/^IM-\d+$/']]);
         $agent = $request->query('agent');
         $import = $request->query('import');
 

@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\MemberData;
-use App\Data\StaleMember;
 use App\Http\Requests\AddMemberRequest;
 use App\Http\Requests\UpdateMemberRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\IncidentMember;
 use App\Incidents\Membership;
 use App\Incidents\Role;
 use App\Records\Pap;
-use App\Records\StaleRecord;
 use App\Records\Tlp;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -58,11 +57,11 @@ final class MemberController extends Controller
     /**
      * Change a member's role or markings (Lead only). Send the member's `version`. Returns the members.
      *
-     * @return list<MemberData>|JsonResponse
+     * @return list<MemberData>
      */
     #[Response(200, 'The members after the change', type: 'list<MemberData>')]
     #[Response(409, 'Stale version, or the last Lead; a stale body carries the current member', type: 'StaleMember')]
-    public function update(UpdateMemberRequest $request, string $code, string $username): array|JsonResponse
+    public function update(UpdateMemberRequest $request, string $code, string $username): array
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Lead);
@@ -76,11 +75,7 @@ final class MemberController extends Controller
             }
         }
 
-        try {
-            $this->membership->change($access->incident, $username, $request->integer('version'), $changes, $principal);
-        } catch (StaleRecord $stale) {
-            return $this->stale($stale);
-        }
+        $this->membership->change($access->incident, $username, $request->integer('version'), $changes, $principal);
 
         return $this->members($access->incident);
     }
@@ -90,17 +85,12 @@ final class MemberController extends Controller
      */
     #[Response(204, 'Removed')]
     #[Response(409, 'Stale version, or the last Lead; a stale body carries the current member', type: 'StaleMember')]
-    public function destroy(Request $request, string $code, string $username): JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $username): JsonResponse
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Lead);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
 
-        try {
-            $this->membership->remove($access->incident, $username, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            return $this->stale($stale);
-        }
+        $this->membership->remove($access->incident, $username, $request->integer('version'), $principal);
 
         return response()->json(null, 204);
     }
@@ -112,14 +102,5 @@ final class MemberController extends Controller
             ->with(['principal', 'adder'])->orderBy('created_at')->orderBy('id')->get()
             ->map(static fn (IncidentMember $m): MemberData => MemberData::fromMember($m))
             ->all());
-    }
-
-    private function stale(StaleRecord $stale): JsonResponse
-    {
-        $current = $stale->current;
-        assert($current instanceof IncidentMember);
-        $current->load(['principal', 'adder']);
-
-        return response()->json(new StaleMember($stale->getMessage(), MemberData::fromMember($current)), 409);
     }
 }

@@ -8,15 +8,15 @@ use App\Citations\Citations;
 use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Data\ReferenceLinkData;
-use App\Data\StaleReferenceLink;
 use App\Http\Controllers\Concerns\CitesClaims;
+use App\Http\Requests\ReferenceLinkListRequest;
 use App\Http\Requests\StoreReferenceLinkRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
-use App\Records\StaleRecord;
 use App\ReferenceData\ReferenceItems;
 use App\ReferenceData\ReferenceLink;
 use App\ReferenceData\ReferenceLinkPresenter;
@@ -24,7 +24,6 @@ use App\ReferenceData\ReferenceLinks;
 use App\Timeline\Event;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -71,11 +70,10 @@ final class ReferenceLinkController extends Controller
      * @return list<ReferenceLinkData>
      */
     #[Response(200, 'Links', type: 'list<ReferenceLinkData>')]
-    public function index(Request $request, string $code): array
+    public function index(ReferenceLinkListRequest $request, string $code): array
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate(['source' => ['sometimes', 'string', 'regex:/^([A-Z]{2}|EVT)-\d+$/'], 'reference' => ['sometimes', 'string', 'max:64']]);
 
         try {
             $wanted = $request->string('source')->toString();
@@ -104,21 +102,13 @@ final class ReferenceLinkController extends Controller
      */
     #[Response(204, 'Withdrawn')]
     #[Response(409, 'Stale version; the body carries the current link', type: 'StaleReferenceLink')]
-    public function destroy(Request $request, string $code, string $claim): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $link = $this->links->find($access->incident, $claim);
 
-        try {
-            $this->links->withdraw($link, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof ReferenceLink);
-
-            return response()->json(new StaleReferenceLink($stale->getMessage(), $this->views->links([$current], $principal)[0]), 409);
-        }
+        $this->links->withdraw($link, $request->integer('version'), $principal);
 
         return response()->noContent();
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\ReferenceImportData;
+use App\Http\Requests\ReferenceImportUploadRequest;
 use App\ReferenceData\ImportReferenceBundle;
 use App\ReferenceData\ImportStatus;
 use App\ReferenceData\ReferenceAccess;
@@ -22,11 +23,10 @@ final class ReferenceImportController extends Controller
      * Queue a STIX 2.1 bundle (MITRE ATT&CK, NVD and similar) for loading into Reference Data (Lead or Admin). Loading is idempotent; each object keeps its source `stix_id`.
      */
     #[Response(202, 'The queued import; poll it until its status is succeeded or failed', type: 'ReferenceImportData')]
-    public function store(Request $request): JsonResponse
+    public function store(ReferenceImportUploadRequest $request): JsonResponse
     {
         $principal = $this->principal($request);
         ReferenceAccess::requireEditor($principal);
-        $request->validate(['file' => ['required', 'file', 'max:204800']]);
         $file = $request->file('file');
         assert($file instanceof UploadedFile);
 

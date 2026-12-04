@@ -4,24 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Data\ClosedIncidentData;
 use App\Data\PurgePreviewData;
 use App\Data\PurgeRequestedData;
 use App\Data\RetentionOverviewData;
-use App\Data\StaleRetention;
 use App\Data\TombstoneData;
 use App\Http\Requests\ChangeRetentionRequest;
 use App\Http\Requests\DefaultRetentionRequest;
 use App\Http\Requests\PurgeRequest;
+use App\Http\RetentionOverviewPresenter;
 use App\Incidents\Incident;
 use App\Incidents\IncidentStatus;
 use App\Jobs\PurgeIncident;
 use App\Models\Principal;
-use App\Records\StaleRecord;
 use App\Retention\IncidentTombstone;
 use App\Retention\Purges;
-use App\Retention\PurgeState;
-use App\Retention\RetentionPeriod;
 use App\Retention\RetentionPeriods;
 use App\Retention\RetentionYears;
 use Dedoc\Scramble\Attributes\Response;
@@ -37,7 +33,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class RetentionController extends Controller
 {
-    public function __construct(private readonly RetentionPeriods $periods, private readonly Purges $purges) {}
+    public function __construct(private readonly RetentionPeriods $periods, private readonly Purges $purges, private readonly RetentionOverviewPresenter $overviews) {}
 
     /**
      * Closed Incidents with their Retention Periods and Purge state, and the tombstones of purged ones (Admin). Metadata only.
@@ -69,21 +65,14 @@ final class RetentionController extends Controller
      */
     #[Response(200, 'The retention overview', type: 'RetentionOverviewData')]
     #[Response(409, 'Stale version; the body carries the current period', type: 'StaleRetention')]
-    public function change(ChangeRetentionRequest $request, string $code): RetentionOverviewData|JsonResponse
+    public function change(ChangeRetentionRequest $request, string $code): RetentionOverviewData
     {
         $admin = $this->admin($request);
         $period = $this->periods->live($this->closedIncident($code)) ?? throw new NotFoundHttpException('No closed Incident has that code.');
         $years = $request->enum('years', RetentionYears::class);
         assert($years instanceof RetentionYears);
 
-        try {
-            $this->periods->change($period, $request->integer('version'), $years, $admin);
-        } catch (StaleRecord $stale) {
-            $row = collect($this->overview()->closed)->firstWhere('code', $code);
-            assert($row instanceof ClosedIncidentData);
-
-            return response()->json(new StaleRetention($stale->getMessage(), $row), 409);
-        }
+        $this->periods->change($period, $request->integer('version'), $years, $admin);
 
         return $this->overview();
     }
@@ -153,27 +142,6 @@ final class RetentionController extends Controller
 
     private function overview(): RetentionOverviewData
     {
-        $now = now();
-        $closed = [];
-        $live = RetentionPeriod::query()->with('author')->get();
-        $incidents = Incident::query()->whereIn('id', $live->pluck('incident_id'))->where('status', IncidentStatus::Closed)->get()->keyBy('id');
-        foreach ($live as $period) {
-            $incident = $incidents->get($period->incident_id);
-            if ($incident !== null) {
-                $closed[] = new ClosedIncidentData($incident->code, $incident->title, $period->closed_at->toIso8601ZuluString(), $period->author->username, $period->years, $period->expires_at->toIso8601ZuluString(), $period->expires_at <= $now ? PurgeState::Eligible : PurgeState::NotYet, $period->version);
-            }
-        }
-        $tombstones = IncidentTombstone::query()->with(['purger', 'retentionSetter'])->orderByDesc('purged_at')->get();
-        foreach ($tombstones as $t) {
-            $closed[] = new ClosedIncidentData($t->code, $t->title, $t->closed_at->toIso8601ZuluString(), $t->retentionSetter->username, $t->retention_years, $t->expires_at->toIso8601ZuluString(), PurgeState::Purged, null);
-        }
-        usort($closed, static fn (ClosedIncidentData $a, ClosedIncidentData $b): int => strcmp($b->code, $a->code));
-
-        return new RetentionOverviewData(
-            $this->periods->defaultYears()->value,
-            RetentionYears::offered(),
-            $closed,
-            array_values($tombstones->map(TombstoneData::of(...))->all()),
-        );
+        return $this->overviews->overview();
     }
 }

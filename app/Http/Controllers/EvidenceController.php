@@ -20,6 +20,7 @@ use App\Evidence\StoredContent;
 use App\Evidence\StoreEvidence;
 use App\Evidence\UploadPath;
 use App\Evidence\VerifyContent;
+use App\Http\Requests\EvidencePreviewRequest;
 use App\Http\Requests\RecordCustodyRequest;
 use App\Http\Requests\RedactEvidenceRequest;
 use App\Http\Requests\RestrictEvidenceRequest;
@@ -219,14 +220,10 @@ final class EvidenceController extends Controller
      * Text lines of the content. Appends an `accessed` entry to the Chain of Custody.
      */
     #[Response(200, 'A window of lines', type: 'PreviewData')]
-    public function preview(Request $request, string $code, string $evidence): PreviewData
+    public function preview(EvidencePreviewRequest $request, string $code, string $evidence): PreviewData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate([
-            'start' => ['sometimes', 'integer', 'min:1'],
-            'count' => ['sometimes', 'integer', 'min:1', 'max:1000'],
-        ]);
         $start = $request->integer('start', 1);
         $count = $request->integer('count', 200);
         $item = $this->registered($access->incident, $evidence);

@@ -7,10 +7,11 @@ namespace App\Http\Controllers;
 use App\Citations\Citations;
 use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
-use App\Data\StaleVerdict;
 use App\Data\VerdictData;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\StoreVerdictRequest;
+use App\Http\Requests\VerdictListRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
@@ -19,13 +20,9 @@ use App\Observations\Observations;
 use App\Observations\Verdict;
 use App\Observations\VerdictPresenter;
 use App\Observations\Verdicts;
-use App\Observations\VerdictValue;
-use App\Records\ReviewState;
-use App\Records\StaleRecord;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 final class VerdictController extends Controller
 {
@@ -60,15 +57,10 @@ final class VerdictController extends Controller
      * @return list<VerdictData>
      */
     #[Response(200, 'Verdicts', type: 'list<VerdictData>')]
-    public function index(Request $request, string $code): array
+    public function index(VerdictListRequest $request, string $code): array
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
-        $request->validate([
-            'observation' => ['sometimes', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
-            'verdict' => ['sometimes', Rule::enum(VerdictValue::class)],
-            'review_state' => ['sometimes', Rule::enum(ReviewState::class)],
-        ]);
         $observation = $request->has('observation') ? $this->observations->find($access->incident, $request->string('observation')->toString(), tombstones: true) : null;
 
         $items = Verdict::query()->where('incident_id', $access->incident->id)
@@ -97,21 +89,13 @@ final class VerdictController extends Controller
      */
     #[Response(204, 'Withdrawn')]
     #[Response(409, 'Stale version; the body carries the current Verdict', type: 'StaleVerdict')]
-    public function destroy(Request $request, string $code, string $claim): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $verdict = $this->verdicts->find($access->incident, $claim);
 
-        try {
-            $this->verdicts->withdraw($verdict, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof Verdict);
-
-            return response()->json(new StaleVerdict($stale->getMessage(), $this->views->verdicts([$current], $principal)[0]), 409);
-        }
+        $this->verdicts->withdraw($verdict, $request->integer('version'), $principal);
 
         return response()->noContent();
     }

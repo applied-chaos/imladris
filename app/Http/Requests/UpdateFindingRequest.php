@@ -12,7 +12,7 @@ final class UpdateFindingRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
             'statement' => ['sometimes', 'required', 'string', 'max:300'],
             'narrative' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'confidence' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],

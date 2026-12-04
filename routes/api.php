@@ -114,8 +114,8 @@ Route::middleware('principal')->group(function (): void {
             Route::get('/{observation}', [ObservationController::class, 'show'])->name('api.observations.show');
             Route::patch('/{observation}', [ObservationController::class, 'update'])->name('api.observations.update');
             Route::get('/{observation}/history', [ObservationController::class, 'history'])->name('api.observations.history');
-            Route::post('/{observation}/citations', [ObservationCitationController::class, 'store'])->name('api.observations.citations.store');
-            Route::delete('/{observation}/citations/{citation}', [ObservationCitationController::class, 'destroy'])->whereUuid('citation')->name('api.observations.citations.destroy');
+            Route::post('/{observation}/citations', [ObservationCitationController::class, 'cite'])->name('api.observations.citations.store');
+            Route::delete('/{observation}/citations/{citation}', [ObservationCitationController::class, 'uncite'])->whereUuid('citation')->name('api.observations.citations.destroy');
             Route::get('/{observation}/merge-preview', [MergeController::class, 'preview'])->name('api.observations.merge.preview');
             Route::post('/{observation}/merge', [MergeController::class, 'store'])->name('api.observations.merge.store');
             Route::get('/{observation}/merges', [MergeController::class, 'index'])->name('api.observations.merges');
@@ -180,8 +180,8 @@ Route::middleware('principal')->group(function (): void {
             Route::get('/{event}', [EventController::class, 'show'])->name('api.events.show');
             Route::patch('/{event}', [EventController::class, 'update'])->name('api.events.update');
             Route::delete('/{event}', [EventController::class, 'destroy'])->name('api.events.destroy');
-            Route::post('/{event}/citations', [EventCitationController::class, 'store'])->name('api.events.citations.store');
-            Route::delete('/{event}/citations/{citation}', [EventCitationController::class, 'destroy'])->whereUuid('citation')->name('api.events.citations.destroy');
+            Route::post('/{event}/citations', [EventCitationController::class, 'cite'])->name('api.events.citations.store');
+            Route::delete('/{event}/citations/{citation}', [EventCitationController::class, 'uncite'])->whereUuid('citation')->name('api.events.citations.destroy');
         });
         Route::get('/clock-skews', [ClockSkewController::class, 'index'])->name('api.clock-skews.index');
         Route::prefix('/hosts/{host}/clock-skew')->where(['host' => 'HO-\d+'])->group(function (): void {

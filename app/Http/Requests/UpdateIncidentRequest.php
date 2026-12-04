@@ -15,7 +15,7 @@ final class UpdateIncidentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
             'title' => ['sometimes', 'string', 'max:200'],
             'summary' => ['sometimes', 'string', 'max:10000'],
             'default_tlp' => ['sometimes', Rule::enum(Tlp::class)],

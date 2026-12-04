@@ -18,7 +18,7 @@ final class UpdateEventRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
             'description' => ['sometimes', 'required', 'string', 'max:2000'],
             'time' => ['sometimes', 'required', new AwareTimestamp],
             'end_time' => ['sometimes', 'nullable', new AwareTimestamp],

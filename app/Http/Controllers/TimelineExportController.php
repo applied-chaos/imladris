@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\TimelineExportData;
 use App\Http\Requests\ExportTimelineRequest;
+use App\Http\Requests\TimelineExportListRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Records\Tlp;
@@ -27,10 +28,9 @@ final class TimelineExportController extends Controller
      * @return list<TimelineExportData>
      */
     #[Response(200, 'Exports', type: 'list<TimelineExportData>')]
-    public function index(Request $request, string $code): array
+    public function index(TimelineExportListRequest $request, string $code): array
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
-        $request->validate(['limit' => ['sometimes', 'integer', 'min:1', 'max:100']]);
         $rows = TimelineExport::query()->with('author')->where('incident_id', $access->incident->id)
             ->orderByDesc('created_at')->orderByDesc('id')->limit($request->integer('limit', 20))->get();
 

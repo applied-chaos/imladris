@@ -15,7 +15,7 @@ final class ChangeRetentionRequest extends FormRequest
     {
         return [
             'years' => ['required', Rule::enum(RetentionYears::class)],
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
         ];
     }
 }

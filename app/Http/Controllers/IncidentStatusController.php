@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Data\StaleIncident;
 use App\Http\Requests\ChangeStatusRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
@@ -12,7 +11,6 @@ use App\Incidents\IncidentPresenter;
 use App\Incidents\IncidentStatus;
 use App\Incidents\Role;
 use App\Incidents\StatusChanges;
-use App\Records\StaleRecord;
 use App\Retention\RetentionYears;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -35,14 +33,7 @@ final class IncidentStatusController extends Controller
         $reason = $request->input('reason');
         $years = $request->enum('retention_years', RetentionYears::class);
 
-        try {
-            $incident = $this->changes->change($access->incident, $request->integer('version'), $status, is_string($reason) ? trim($reason) : '', $principal, $years);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof Incident);
-
-            return response()->json(new StaleIncident($stale->getMessage(), $this->presenter->one($current, $access->role)), 409);
-        }
+        $incident = $this->changes->change($access->incident, $request->integer('version'), $status, is_string($reason) ? trim($reason) : '', $principal, $years);
 
         return response()->json($this->presenter->one($incident, $access->role));
     }

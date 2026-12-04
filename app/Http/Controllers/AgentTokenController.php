@@ -8,11 +8,10 @@ use App\Agents\AgentToken;
 use App\Agents\AgentTokens;
 use App\Data\AgentTokenData;
 use App\Data\AgentTokenIssued;
-use App\Data\StaleAgentToken;
 use App\Http\Requests\IssueAgentTokenRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\StaleRecord;
 use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -62,21 +61,13 @@ final class AgentTokenController extends Controller
      */
     #[Response(204, 'Revoked')]
     #[Response(409, 'Stale version; the body carries the current token', type: 'StaleAgentToken')]
-    public function destroy(Request $request, string $code, string $id): JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $id): JsonResponse
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $token = AgentToken::query()->where('incident_id', $access->incident->id)->findOrFail($id);
 
-        try {
-            $this->tokens->revoke($token, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof AgentToken);
-
-            return response()->json(new StaleAgentToken($stale->getMessage(), AgentTokenData::fromToken($current->load(['agent', 'issuer']))), 409);
-        }
+        $this->tokens->revoke($token, $request->integer('version'), $principal);
 
         return response()->json(null, 204);
     }

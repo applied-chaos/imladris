@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\IncidentData;
-use App\Data\StaleIncident;
 use App\Http\Requests\StoreIncidentRequest;
 use App\Http\Requests\UpdateIncidentRequest;
 use App\Incidents\Incident;
@@ -16,7 +15,6 @@ use App\Incidents\OpenIncident;
 use App\Incidents\Role;
 use App\Models\PrincipalKind;
 use App\Records\Pap;
-use App\Records\StaleRecord;
 use App\Records\Tlp;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
@@ -91,7 +89,7 @@ final class IncidentController extends Controller
      */
     #[Response(200, 'The updated Incident', type: 'IncidentData')]
     #[Response(409, 'Stale version; the body carries the current Incident', type: 'StaleIncident')]
-    public function update(UpdateIncidentRequest $request, string $code): IncidentData|JsonResponse
+    public function update(UpdateIncidentRequest $request, string $code): IncidentData
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Lead);
@@ -102,14 +100,7 @@ final class IncidentController extends Controller
             'default_pap' => $request->enum('default_pap', Pap::class),
         ], static fn (mixed $value): bool => $value !== null);
 
-        try {
-            $incident = $access->incident->change($request->integer('version'), $changes, $principal);
-        } catch (StaleRecord $stale) {
-            $current = $stale->current;
-            assert($current instanceof Incident);
-
-            return response()->json(new StaleIncident($stale->getMessage(), $this->presenter->one($current, $access->role)), 409);
-        }
+        $incident = $access->incident->change($request->integer('version'), $changes, $principal);
 
         return $this->presenter->one($incident, $access->role);
     }

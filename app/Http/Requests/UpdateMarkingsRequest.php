@@ -15,7 +15,7 @@ final class UpdateMarkingsRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'version' => ['required', 'integer', 'min:1'],
+            'version' => Version::rule(),
             'tlp' => ['required_without:pap', Rule::enum(Tlp::class)],
             'pap' => ['required_without:tlp', Rule::enum(Pap::class)],
         ];

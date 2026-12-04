@@ -4,16 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Data\StaleFindingCitation;
 use App\Findings\FindingPresenter;
 use App\Findings\Findings;
 use App\Http\Requests\CiteFindingRequest;
+use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Records\StaleRecord;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 
 final class FindingCitationController extends Controller
 {
@@ -38,18 +36,13 @@ final class FindingCitationController extends Controller
      */
     #[Response(204, 'Withdrawn')]
     #[Response(409, 'Stale version; the body carries the current Citation', type: 'StaleFindingCitation')]
-    public function destroy(Request $request, string $code, string $finding, string $citation): \Illuminate\Http\Response|JsonResponse
+    public function destroy(VersionRequest $request, string $code, string $finding, string $citation): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
-        $request->validate(['version' => ['required', 'integer', 'min:1']]);
         $item = $this->findings->find($access->incident, $finding);
 
-        try {
-            $this->findings->uncite($item, $citation, $request->integer('version'), $principal);
-        } catch (StaleRecord $stale) {
-            return response()->json(new StaleFindingCitation($stale->getMessage(), $this->presenter->citation($access->incident, $item, $stale->current->id, $principal)), 409);
-        }
+        $this->findings->uncite($item, $citation, $request->integer('version'), $principal);
 
         return response()->noContent();
     }
