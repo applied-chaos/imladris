@@ -9,6 +9,7 @@ use App\Agents\AgentTokenStatus;
 use App\Data\ActivityData;
 use App\Data\AgentTokenData;
 use App\Data\AttentionItemData;
+use App\Data\AttentionKind;
 use App\Data\FindingData;
 use App\Data\MemberData;
 use App\Data\OverviewData;
@@ -18,6 +19,7 @@ use App\Evidence\EvidenceAccess;
 use App\Evidence\EvidenceStatus;
 use App\Evidence\NamedMember;
 use App\Findings\FindingPresenter;
+use App\Findings\Support\SupportState;
 use App\Findings\SupportFilter;
 use App\Incidents\IncidentAccess;
 use App\Incidents\IncidentMember;
@@ -25,6 +27,7 @@ use App\Incidents\Role;
 use App\Models\Principal;
 use App\Observations\Kind;
 use App\Observations\Observation;
+use App\Records\AuditAction;
 use App\Records\AuditEntry;
 use App\Timeline\ClockSkew;
 use Illuminate\Support\Facades\Date;
@@ -91,19 +94,19 @@ final class OverviewBuilder
     {
         $items = [];
         foreach ($findings as $finding) {
-            if ($finding->state->value === 'refuted') {
-                $items[] = new AttentionItemData('finding_refuted', $finding->code, "{$finding->code} is Refuted", $finding->why ?? 'A Citation refutes it. Answer it before the Report is approved.');
+            if ($finding->state === SupportState::Refuted) {
+                $items[] = new AttentionItemData(AttentionKind::FindingRefuted, $finding->code, "{$finding->code} is Refuted", $finding->why ?? 'A Citation refutes it. Answer it before the Report is approved.');
             } elseif (! $finding->supported) {
-                $items[] = new AttentionItemData('finding_unsupported', $finding->code, "{$finding->code} is Unsupported", $finding->why ?? 'No Citations yet.');
+                $items[] = new AttentionItemData(AttentionKind::FindingUnsupported, $finding->code, "{$finding->code} is Unsupported", $finding->why ?? 'No Citations yet.');
             }
         }
         foreach (Evidence::query()->where('incident_id', $incidentId)->where('status', EvidenceStatus::Pending)->orderBy('code')->get() as $evidence) {
-            $items[] = new AttentionItemData('evidence_pending', $evidence->code, "{$evidence->code} upload is pending", 'The upload has not been completed. It cannot be cited yet.');
+            $items[] = new AttentionItemData(AttentionKind::EvidencePending, $evidence->code, "{$evidence->code} upload is pending", 'The upload has not been completed. It cannot be cited yet.');
         }
         $soon = Date::now()->addDays(7);
         foreach ($tokens as $token) {
             if ($token->expires_at->lessThanOrEqualTo($soon)) {
-                $items[] = new AttentionItemData('token_expiring', $token->agent->username, "Agent token for {$token->agent->username} expires {$token->expires_at->toDateString()}", 'Mint a new token before then, or the Agent loses access.');
+                $items[] = new AttentionItemData(AttentionKind::TokenExpiring, $token->agent->username, "Agent token for {$token->agent->username} expires {$token->expires_at->toDateString()}", 'Mint a new token before then, or the Agent loses access.');
             }
         }
 
@@ -121,7 +124,7 @@ final class OverviewBuilder
             }
             $snapshot = $entry->after ?? $entry->before;
             $code = $entry->entity_type === 'citations' ? null : ($snapshot['code'] ?? null);
-            $out[] = new ActivityData($entry->sequence, $entry->occurred_at->toIso8601String(), $entry->author->username, $entry->author->kind, $entry->entity_type, $entry->action, is_string($code) ? $code : null);
+            $out[] = new ActivityData($entry->sequence, $entry->occurred_at->toIso8601String(), $entry->author->username, $entry->author->kind, $entry->entity_type, AuditAction::from($entry->action), is_string($code) ? $code : null);
             if (count($out) === self::FEED) {
                 break;
             }

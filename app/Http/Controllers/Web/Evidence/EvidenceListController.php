@@ -9,8 +9,8 @@ use App\Evidence\Evidence;
 use App\Evidence\EvidenceViews;
 use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Controller;
-use App\Incidents\IncidentStatus;
 use App\Incidents\Role;
+use App\Web\Capabilities;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,7 +26,7 @@ final class EvidenceListController extends Controller
             ->orderByDesc('created_at')->orderByDesc('code')->get());
 
         return Inertia::render('Evidence/Index', [
-            'page' => new EvidenceListPageData($items, $access->role->atLeast(Role::Analyst) && $access->incident->status !== IncidentStatus::Closed),
+            'page' => new EvidenceListPageData($items, Capabilities::of($access, $this->principal($request))->write()),
         ]);
     }
 }

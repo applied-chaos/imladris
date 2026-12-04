@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Incidents\IncidentStatus;
+use App\Incidents\StatusChangeText;
 use App\Timeline\Event;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -24,13 +25,13 @@ final class StatusChangeData extends Data
 
     public static function fromEvent(Event $event): self
     {
-        $matched = preg_match('/^Incident status changed from (\w+) to (\w+)(?:: (.*))?$/s', $event->description, $m) === 1;
+        $parsed = StatusChangeText::parse($event->description);
 
         return new self(
             $event->code,
-            $matched ? IncidentStatus::tryFrom($m[1]) : null,
-            $matched ? IncidentStatus::tryFrom($m[2]) : null,
-            $matched ? ($m[3] ?? '') : $event->description,
+            $parsed['from'] ?? null,
+            $parsed['to'] ?? null,
+            $parsed['reason'] ?? $event->description,
             $event->starts_at->toIso8601ZuluString(),
             $event->author->username,
         );

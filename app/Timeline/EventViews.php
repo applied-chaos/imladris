@@ -91,6 +91,8 @@ final class EventViews
                 $event->version,
                 Markings::tlp($event, $incident),
                 Markings::pap($event, $incident),
+                $event->tlp === null,
+                $event->pap === null,
             );
         }
 
@@ -174,6 +176,8 @@ final class EventViews
             $s->version,
             $marks[$s->id]->tlp,
             $marks[$s->id]->pap,
+            $marks[$s->id]->tlpInherited,
+            $marks[$s->id]->papInherited,
         ), $skews);
     }
 

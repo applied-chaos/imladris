@@ -4,14 +4,15 @@ import json
 from pathlib import Path
 from typing import Any
 
-import httpx
 import pytest
-from typer.testing import CliRunner
+from cli_server import Server as ScriptedServer
 
-from imladris.cli.client import Api as CliApi
 from imladris.cli.commands import imports as imports_command
-from imladris.cli.main import app
-from imladris.cli.output import State
+
+
+class Server(ScriptedServer):
+    prefix = ("imports",)
+
 
 BATCH: dict[str, Any] = {
     "code": "IM-001",
@@ -48,24 +49,6 @@ BATCH: dict[str, Any] = {
 QUEUED = {**BATCH, "status": "queued", "source": None, "bundle_version": None, "records": 0}
 FAILED = {**QUEUED, "status": "failed", "problems": ["record v1: verdict: not one of the values"]}
 BASE = "/api/incidents/INC-0001/imports"
-Reply = tuple[int, Any]
-
-
-class Server:
-    def __init__(self, *replies: Reply) -> None:
-        self.replies = list(replies)
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.replies.pop(0)
-        return httpx.Response(status, json=body)
-
-    def run(self, *args: str) -> tuple[int, str]:
-        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
-        state = State(api_factory=lambda *_: CliApi(client))
-        result = CliRunner().invoke(app, ["imports", *args], obj=state)
-        return result.exit_code, result.output
 
 
 @pytest.fixture(autouse=True)

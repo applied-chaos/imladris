@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from test_cli_claims_api import Server
+from cli_server import Server
 
 BASE = "/api/incidents/INC-0001/review"
 CLAIM: dict[str, Any] = {

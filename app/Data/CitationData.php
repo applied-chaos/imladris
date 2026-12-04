@@ -16,6 +16,7 @@ final class CitationData extends Data
         public string $id,
         public string $evidence,
         public string $evidence_title,
+        public string $sha256,
         public Stance $stance,
         public string $locator,
         public string $excerpt,
@@ -25,13 +26,14 @@ final class CitationData extends Data
         public int $version,
     ) {}
 
-    /** @param bool $restricted Restricted Evidence the viewer is not named on: its title, locator and excerpt are blank */
+    /** @param bool $restricted Restricted Evidence the viewer is not named on: its title, locator and excerpt are blank; the SHA-256 stays, as on the Evidence hash-only view */
     public static function fromCitation(Citation $citation, bool $restricted): self
     {
         return new self(
             $citation->id,
             $citation->evidence->code,
             $restricted ? '' : $citation->evidence->title,
+            $citation->evidence->sha256,
             $citation->stance,
             $restricted ? '' : $citation->locator,
             $restricted ? '' : $citation->excerpt,

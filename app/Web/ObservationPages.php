@@ -14,7 +14,6 @@ use App\Data\ObservationRowData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
 use App\Incidents\IncidentAccess;
-use App\Incidents\Role;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Observations\Kind;
@@ -26,6 +25,7 @@ use App\Observations\Verdict;
 use App\Observations\VerdictValue;
 use App\Records\Markings;
 use App\Records\ReviewState;
+use App\Support\Scalar;
 use App\Timeline\EventLink;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -38,13 +38,13 @@ final class ObservationPages
         private readonly Observations $observations,
     ) {}
 
-    public function list(IncidentAccess $access, ?Kind $kind, string $search, int $offset, int $limit, bool $showMerged, ?ReviewState $state, ?VerdictValue $verdict): ObservationListPageData
+    public function list(IncidentAccess $access, Principal $viewer, ?Kind $kind, string $search, int $offset, int $limit, bool $showMerged, ?ReviewState $state, ?VerdictValue $verdict): ObservationListPageData
     {
         $incident = $access->incident;
         $base = fn (): Builder => Observation::query()->where('incident_id', $incident->id);
         $kindCounts = [];
         foreach ($base()->live()->select('kind', DB::raw('count(*) as n'))->groupBy('kind')->get() as $row) {
-            $kindCounts[$row->kind->value] = is_numeric($row->getAttribute('n')) ? (int) $row->getAttribute('n') : 0;
+            $kindCounts[$row->kind->value] = Scalar::int($row->getAttribute('n'));
         }
 
         $query = ($showMerged ? $base() : $base()->live())
@@ -77,7 +77,7 @@ final class ObservationPages
             self::text((clone $proposed)->orderBy('position')->value('code')),
             $base()->whereNotNull('merged_into_id')->count(),
             $showMerged,
-            $access->role->atLeast(Role::Analyst),
+            Capabilities::of($access, $viewer)->write(),
         );
     }
 
@@ -85,7 +85,7 @@ final class ObservationPages
     {
         $observation = $this->observations->find($access->incident, $code, tombstones: true);
         $children = Observation::query()->live()->where('incident_id', $access->incident->id)->where(static fn (Builder $q) => $q->where('host_id', $observation->id))->orderBy('position')->get();
-        $person = $viewer->kind === PrincipalKind::Human;
+        $caps = Capabilities::of($access, $viewer);
         $marking = Markings::of([$observation])[$observation->id];
 
         return new ObservationPageData(
@@ -95,8 +95,8 @@ final class ObservationPages
             $marking->pap,
             $observation->tlp === null,
             $observation->pap === null,
-            $access->role->atLeast(Role::Analyst),
-            $person && $access->role->atLeast(Role::Analyst) && $observation->merged_into_id === null,
+            $caps->write(),
+            $caps->writeAsPerson() && $observation->merged_into_id === null,
         );
     }
 
@@ -109,9 +109,9 @@ final class ObservationPages
         $evidence = Evidence::query()->where('incident_id', $incident->id)->citable()->whereNotIn('id', $hidden)->orderBy('code')->get();
 
         return new ObservationFormData(
-            array_values($live->map(static fn (Observation $o): ObservationChoiceData => new ObservationChoiceData($o->code, $o->kind, $o->name))->all()),
+            ObservationChoiceData::many($live),
             array_values($evidence->map(static fn (Evidence $e): EvidenceChoiceData => new EvidenceChoiceData($e->code, $e->title, $e->sha256))->all()),
-            array_values(array_map(static fn (RelationshipType $t): string => $t->value, array_filter(RelationshipType::cases(), static fn (RelationshipType $t): bool => $t !== RelationshipType::DuplicateOf))),
+            array_values(array_filter(RelationshipType::cases(), static fn (RelationshipType $t): bool => $t !== RelationshipType::DuplicateOf)),
             $viewer->kind === PrincipalKind::Agent,
         );
     }
@@ -137,7 +137,7 @@ final class ObservationPages
         return array_map(static fn (Observation $o, ObservationData $view): ObservationRowData => new ObservationRowData(
             $view,
             $worst[$o->id] ?? null,
-            is_numeric($events[$o->id] ?? 0) ? (int) ($events[$o->id] ?? 0) : 0,
+            Scalar::int($events[$o->id] ?? 0),
             $o->tlp === null,
             $o->pap === null,
         ), $items, $views);

@@ -9,7 +9,7 @@ use App\Data\HistoryEntryData;
 use App\Data\ObservationHistoryData;
 use App\Evidence\EvidenceAccess;
 use App\Models\Principal;
-use App\Records\Json;
+use App\Records\AuditRows;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -53,7 +53,7 @@ final class History
         return new ObservationHistoryData(
             $total,
             array_map(fn (stdClass $row): HistoryEntryData => $this->entry($row, $names, $hidden), $shown),
-            count($rows) > $limit && $shown !== [] ? self::int(end($shown)->sequence) : null,
+            count($rows) > $limit && $shown !== [] ? AuditRows::int(end($shown)->sequence) : null,
         );
     }
 
@@ -109,7 +109,7 @@ final class History
     {
         $ids = [];
         foreach ($rows as $row) {
-            foreach ([self::snapshot($row->before), self::snapshot($row->after)] as $snapshot) {
+            foreach ([AuditRows::snapshot($row->before), AuditRows::snapshot($row->after)] as $snapshot) {
                 foreach (self::REFERENCES as $column) {
                     $value = $snapshot[$column] ?? null;
                     if (is_string($value)) {
@@ -141,8 +141,8 @@ final class History
         $ids = [];
         foreach ($rows as $row) {
             if ($row->entity_type === 'citations') {
-                foreach ([self::snapshot($row->before), self::snapshot($row->after)] as $snapshot) {
-                    $ids[] = self::str($snapshot['evidence_id'] ?? null);
+                foreach ([AuditRows::snapshot($row->before), AuditRows::snapshot($row->after)] as $snapshot) {
+                    $ids[] = AuditRows::str($snapshot['evidence_id'] ?? null);
                 }
             }
         }
@@ -156,21 +156,21 @@ final class History
      */
     private function entry(stdClass $row, array $names, array $hidden): HistoryEntryData
     {
-        $before = self::snapshot($row->before);
-        $after = self::snapshot($row->after);
+        $before = AuditRows::snapshot($row->before);
+        $after = AuditRows::snapshot($row->after);
         $type = is_string($row->entity_type) ? $row->entity_type : '';
-        if ($type === 'citations' && in_array(self::str($after['evidence_id'] ?? $before['evidence_id'] ?? null), $hidden, true)) {
+        if ($type === 'citations' && in_array(AuditRows::str($after['evidence_id'] ?? $before['evidence_id'] ?? null), $hidden, true)) {
             $before = array_diff_key($before, ['locator' => 0, 'excerpt' => 0]);
             $after = array_diff_key($after, ['locator' => 0, 'excerpt' => 0]);
         }
-        $code = $after['code'] ?? $before['code'] ?? ($type === 'citations' ? ($names[self::str($after['evidence_id'] ?? $before['evidence_id'] ?? null)] ?? null) : null);
+        $code = $after['code'] ?? $before['code'] ?? ($type === 'citations' ? ($names[AuditRows::str($after['evidence_id'] ?? $before['evidence_id'] ?? null)] ?? null) : null);
 
         return new HistoryEntryData(
-            self::int($row->sequence),
-            self::str($row->occurred_at),
-            self::str($row->author_name),
+            AuditRows::int($row->sequence),
+            AuditRows::str($row->occurred_at),
+            AuditRows::str($row->author_name),
             (self::NOUNS[$type] ?? $type).(is_string($code) ? " {$code}" : ''),
-            $this->action(self::str($row->action), $type, $before, $after),
+            $this->action(AuditRows::str($row->action), $type, $before, $after),
             $this->changes($before, $after, $names),
         );
     }
@@ -250,33 +250,5 @@ final class History
             is_scalar($value) => (string) $value,
             default => '',
         };
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function snapshot(mixed $json): array
-    {
-        $decoded = Json::object(is_string($json) ? json_decode($json, true) : null);
-        if ($decoded === null) {
-            return [];
-        }
-        foreach (['details', 'changed', 'moved'] as $column) {
-            if (is_string($decoded[$column] ?? null)) {
-                $decoded[$column] = json_decode($decoded[$column], true);
-            }
-        }
-
-        return $decoded;
-    }
-
-    private static function str(mixed $value): string
-    {
-        return is_string($value) ? $value : '';
-    }
-
-    private static function int(mixed $value): int
-    {
-        return is_numeric($value) ? (int) $value : 0;
     }
 }

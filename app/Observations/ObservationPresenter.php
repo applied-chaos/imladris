@@ -56,6 +56,8 @@ final class ObservationPresenter
             $o->version,
             $marks[$o->id]->tlp,
             $marks[$o->id]->pap,
+            $marks[$o->id]->tlpInherited,
+            $marks[$o->id]->papInherited,
         ))->all());
     }
 
@@ -104,6 +106,8 @@ final class ObservationPresenter
             $r->version,
             $marks[$r->id]->tlp,
             $marks[$r->id]->pap,
+            $marks[$r->id]->tlpInherited,
+            $marks[$r->id]->papInherited,
         ))->all());
     }
 

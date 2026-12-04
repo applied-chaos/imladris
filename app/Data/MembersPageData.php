@@ -8,7 +8,7 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** `tokens` is empty unless the viewer is a person who is at least Analyst (`can_tokens`). */
+/** `tokens` is empty unless the viewer is a person who is at least Analyst (`can_tokens`); `can_mint_tokens` is false once the Incident is closed, when revoking still works. */
 #[TypeScript]
 final class MembersPageData extends Data
 {
@@ -23,5 +23,6 @@ final class MembersPageData extends Data
         public array $tokens,
         public bool $can_manage,
         public bool $can_tokens,
+        public bool $can_mint_tokens,
     ) {}
 }

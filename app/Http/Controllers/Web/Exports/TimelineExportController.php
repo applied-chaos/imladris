@@ -21,7 +21,7 @@ final class TimelineExportController extends Controller
     public function __invoke(TimelineQueryRequest $request, string $code): Response
     {
         $incident = $this->access($request)->incident;
-        $rows = TimelineExport::query()->with('author')->where('incident_id', $incident->id)->orderByDesc('created_at')->orderByDesc('id')->get();
+        $rows = TimelineExport::query()->with('author')->where('incident_id', $incident->id)->newestFirst()->get();
 
         return Inertia::render('Exports/Timeline', ['timeline' => new TimelineExportPageData(
             $incident->default_tlp,

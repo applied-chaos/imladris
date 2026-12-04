@@ -11,7 +11,7 @@ use App\Imports\Import;
 use App\Imports\ImportPresenter;
 use App\Imports\Imports;
 use App\Incidents\Role;
-use App\Models\PrincipalKind;
+use App\Web\Capabilities;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,8 +25,7 @@ final class ImportsController extends Controller
     {
         $principal = $this->principal($request);
         $access = $this->access($request);
-        $person = $principal->kind === PrincipalKind::Human;
-        $analyst = $access->role->atLeast(Role::Analyst);
+        $caps = Capabilities::of($access, $principal);
 
         $rows = array_values(Import::query()->where('incident_id', $access->incident->id)->orderByDesc('created_at')->orderByDesc('code')->get()->all());
         $selected = $import === null ? null : $this->imports->find($access->incident, $import);
@@ -36,10 +35,10 @@ final class ImportsController extends Controller
         return Inertia::render('Imports/Index', ['imports' => new ImportsPageData(
             $list,
             $detail,
-            $analyst,
-            $person && $analyst,
-            $person && $analyst && $selected !== null && ($access->role === Role::Lead || $selected->author_id === $principal->id),
-            $person && $analyst,
+            $caps->write(),
+            $caps->writeAsPerson(),
+            $caps->writeAsPerson() && $selected !== null && ($access->role === Role::Lead || $selected->author_id === $principal->id),
+            $caps->writeAsPerson(),
         )]);
     }
 }

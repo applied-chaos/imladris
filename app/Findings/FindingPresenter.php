@@ -121,6 +121,8 @@ final class FindingPresenter
                 $finding->version,
                 Markings::tlp($finding, $incident),
                 Markings::pap($finding, $incident),
+                $finding->tlp === null,
+                $finding->pap === null,
             );
         }
 

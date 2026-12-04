@@ -1,17 +1,12 @@
 """The CLI's events, clock-skew and timeline commands against the Laravel API contract."""
 
 import hashlib
-import json
 from typing import Any
 
-import httpx
 import pytest
-from typer.testing import CliRunner
+from cli_server import Server
 
-from imladris.cli.client import Api as CliApi
 from imladris.cli.commands import timeline
-from imladris.cli.main import app
-from imladris.cli.output import State
 
 BASE = "/api/incidents/INC-0001"
 HOST = {"code": "HO-001", "kind": "host", "name": "fs-01"}
@@ -87,30 +82,6 @@ FILTER: dict[str, Any] = {
     "saved_at": "2026-12-04T10:00:00Z",
     "version": 5,
 }
-Reply = tuple[int, Any]
-
-
-class Server:
-    def __init__(self, *replies: Reply) -> None:
-        self.replies = list(replies)
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.replies.pop(0)
-        if isinstance(body, bytes):
-            return httpx.Response(status, content=body)
-        return httpx.Response(status, json=body) if body is not None else httpx.Response(status)
-
-    def run(self, *args: str) -> tuple[int, str]:
-        client = httpx.Client(transport=httpx.MockTransport(self.handle), base_url="http://t")
-        state = State(api_factory=lambda *_: CliApi(client))
-        result = CliRunner().invoke(app, list(args), obj=state)
-        return result.exit_code, result.output
-
-    def sent(self, index: int = 0) -> dict[str, Any]:
-        body: dict[str, Any] = json.loads(self.requests[index].content)
-        return body
 
 
 def test_event_show_prints_version_citation_ids_and_the_skew() -> None:

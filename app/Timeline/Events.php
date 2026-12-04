@@ -10,6 +10,7 @@ use App\Citations\ClaimType;
 use App\Citations\NewCitation;
 use App\Findings\CitationTarget;
 use App\Findings\FindingCitation;
+use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Kind;
@@ -128,7 +129,7 @@ final class Events
             $citing = FindingCitation::query()->with('finding')->where('target_type', CitationTarget::Event)->where('target_id', $event->id)->get()
                 ->map(static fn (FindingCitation $l): string => $l->finding->code)->unique()->sort()->values()->all();
             if ($citing !== []) {
-                throw new ConflictHttpException('Cited by '.implode(', ', $citing).'; remove those Citations first.');
+                throw new CodedConflict('Cited by '.implode(', ', $citing).'; remove those Citations first.', array_values($citing));
             }
 
             ReferenceLink::query()->where('source_type', LinkSource::Event)->where('source_id', $event->id)->get()

@@ -46,6 +46,8 @@ final class ReferenceLinkPresenter
             $l->version,
             $marks[$l->id]->tlp,
             $marks[$l->id]->pap,
+            $marks[$l->id]->tlpInherited,
+            $marks[$l->id]->papInherited,
         ))->all());
     }
 }

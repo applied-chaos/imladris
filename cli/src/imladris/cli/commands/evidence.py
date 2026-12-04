@@ -8,11 +8,6 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.options import (
-    Excerpt,
-    Locator,
-    Stance,
-    StanceOption,
-    citation_body,
     incident_path,
 )
 from imladris.cli.output import State, emit, state, table, utc
@@ -294,42 +289,6 @@ def add(
 
 
 @app.command()
-def register(
-    ctx: typer.Context,
-    code: str,
-    sha256: Annotated[str, typer.Option(help="SHA-256 of the item (64 hex characters)")],
-    size: Annotated[int, typer.Option(help="Size in bytes")],
-    location: Annotated[str, typer.Option(help="Where the item is held, outside imladris")],
-    title: Title,
-    source: Source,
-    method: Method,
-    kind: Kind = EvidenceType.FILE,
-    filename: Annotated[str | None, typer.Option()] = None,
-    description: Description = "",
-    collected_at: CollectedAt = None,
-    collected_by: CollectedBy = None,
-    supersedes: Supersedes = None,
-    restrict_to: RestrictTo = None,
-) -> None:
-    """Register a large item by hash and external location, without uploading it."""
-    st = state(ctx)
-    body: dict[str, Any] = _meta(
-        title,
-        kind,
-        description,
-        source,
-        method,
-        collected_at,
-        collected_by,
-        supersedes,
-        restrict_to,
-    ) | {"sha256": sha256.lower(), "size_bytes": size, "external_location": location}
-    if filename:
-        body["filename"] = filename
-    emit(st, st.api.post(f"{_base(code)}/register", body), _render_one)
-
-
-@app.command()
 def restrict(
     ctx: typer.Context,
     code: str,
@@ -474,32 +433,12 @@ def verify(ctx: typer.Context, code: str, evidence: str) -> None:
 def cited_by(ctx: typer.Context, code: str, evidence: str) -> None:
     """List the claims that cite an item of Evidence."""
     st = state(ctx)
-    rows = st.api.get(f"{_base(code)}/{evidence}/cited-by")
+    result = st.api.get(f"{_base(code)}/{evidence}/cited-by")
     emit(
         st,
-        rows,
-        lambda items: table(
-            [
-                (c["claim"], c["summary"], c["stance"], c["locator"] or "-", c["review_state"])
-                for c in items
-            ],
-            ["CLAIM", "SUMMARY", "STANCE", "LOCATOR", "REVIEW STATE"],
+        result,
+        lambda r: table(
+            [(c["code"], c["kind"], c["stance"], c["review_state"]) for c in r["citations"]],
+            ["CLAIM", "KIND", "STANCE", "REVIEW STATE"],
         ),
     )
-
-
-@app.command()
-def cite(
-    ctx: typer.Context,
-    code: str,
-    evidence: str,
-    claim: Annotated[str, typer.Argument(help="Code of a Relationship, Finding, Verdict, ...")],
-    stance: StanceOption = Stance.SUPPORTS,
-    locator: Locator = "",
-    excerpt: Excerpt = "",
-) -> None:
-    """Cite an item of Evidence for an existing claim."""
-    st = state(ctx)
-    body = citation_body("claim", claim, stance, locator, excerpt)
-    made = st.api.post(f"{_base(code)}/{evidence}/cite", body)
-    emit(st, made, lambda c: f"{c['claim']} now cites {evidence} ({c['stance']})")

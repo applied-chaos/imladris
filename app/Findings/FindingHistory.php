@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Findings;
 
 use App\Data\FindingHistoryEntryData;
+use App\Records\AuditRows;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use stdClass;
@@ -34,9 +35,9 @@ final class FindingHistory
         $codes = $this->codes($rows);
 
         return array_map(fn (stdClass $row): FindingHistoryEntryData => new FindingHistoryEntryData(
-            self::int($row->sequence),
-            self::str($row->occurred_at),
-            self::str($row->author_name),
+            AuditRows::int($row->sequence),
+            AuditRows::str($row->occurred_at),
+            AuditRows::str($row->author_name),
             $this->sentence($row, $codes),
         ), $rows);
     }
@@ -46,10 +47,10 @@ final class FindingHistory
      */
     private function sentence(stdClass $row, array $codes): string
     {
-        $before = self::snapshot($row->before);
-        $after = self::snapshot($row->after);
-        $action = self::str($row->action);
-        $type = self::str($row->entity_type);
+        $before = AuditRows::snapshot($row->before);
+        $after = AuditRows::snapshot($row->after);
+        $action = AuditRows::str($row->action);
+        $type = AuditRows::str($row->entity_type);
         if ($type === 'findings') {
             if ($action === 'created') {
                 return 'Finding stated';
@@ -58,16 +59,16 @@ final class FindingHistory
                 return 'Finding removed';
             }
             if (($before['review_state'] ?? null) !== ($after['review_state'] ?? null)) {
-                return sprintf('Review State changed from %s to %s', self::str($before['review_state'] ?? null), self::str($after['review_state'] ?? null));
+                return sprintf('Review State changed from %s to %s', AuditRows::str($before['review_state'] ?? null), AuditRows::str($after['review_state'] ?? null));
             }
 
             return 'Finding edited';
         }
         $snapshot = $after !== [] ? $after : $before;
         $target = $type === 'citations'
-            ? ($codes[self::str($snapshot['evidence_id'] ?? null)] ?? 'Evidence')
-            : ($codes[self::str($snapshot['target_id'] ?? null)] ?? 'a record');
-        $stance = self::str($snapshot['stance'] ?? null);
+            ? ($codes[AuditRows::str($snapshot['evidence_id'] ?? null)] ?? 'Evidence')
+            : ($codes[AuditRows::str($snapshot['target_id'] ?? null)] ?? 'a record');
+        $stance = AuditRows::str($snapshot['stance'] ?? null);
 
         return match ($action) {
             'created' => sprintf('Citation of %s added%s', $target, $stance === '' ? '' : " ({$stance})"),
@@ -85,7 +86,7 @@ final class FindingHistory
         $evidence = [];
         $targets = [];
         foreach ($rows as $row) {
-            foreach ([self::snapshot($row->before), self::snapshot($row->after)] as $snapshot) {
+            foreach ([AuditRows::snapshot($row->before), AuditRows::snapshot($row->after)] as $snapshot) {
                 $evidenceId = $snapshot['evidence_id'] ?? null;
                 if (is_string($evidenceId)) {
                     $evidence[] = $evidenceId;
@@ -106,26 +107,5 @@ final class FindingHistory
         }
 
         return $codes;
-    }
-
-    /** @return array<string, mixed> */
-    private static function snapshot(mixed $raw): array
-    {
-        $decoded = is_string($raw) ? json_decode($raw, true) : null;
-
-        /** @var array<string, mixed> $row */
-        $row = is_array($decoded) ? $decoded : [];
-
-        return $row;
-    }
-
-    private static function str(mixed $value): string
-    {
-        return is_scalar($value) ? (string) $value : '';
-    }
-
-    private static function int(mixed $value): int
-    {
-        return is_numeric($value) ? (int) $value : 0;
     }
 }

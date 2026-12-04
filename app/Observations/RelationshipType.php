@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
 /** The Relationship vocabulary: STIX 2.1 names where one exists (ADR 0008), plus ours. */
+#[TypeScript]
 enum RelationshipType: string
 {
     case ResolvesTo = 'resolves-to';

@@ -25,8 +25,8 @@ final class ObservationMergeController extends Controller
         $others = Observation::query()->live()->where('incident_id', $access->incident->id)->where('kind', $subject->kind)->whereKeyNot($subject->id)->orderBy('position')->get();
 
         return Inertia::render('Observations/Merge', [
-            'subject' => new ObservationChoiceData($subject->code, $subject->kind, $subject->name),
-            'candidates' => array_values($others->map(static fn (Observation $o): ObservationChoiceData => new ObservationChoiceData($o->code, $o->kind, $o->name))->all()),
+            'subject' => ObservationChoiceData::of($subject),
+            'candidates' => ObservationChoiceData::many($others),
             'absorb' => $request->string('absorb')->toString(),
         ]);
     }
