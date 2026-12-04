@@ -15,6 +15,7 @@ use App\Http\Requests\ConfirmImportRequest;
 use App\Http\Requests\ImportRecordsRequest;
 use App\Imports\AcceptImport;
 use App\Imports\BundleReader;
+use App\Records\Json;
 use App\Imports\Import;
 use App\Imports\ImportLedger;
 use App\Imports\ImportPresenter;
@@ -52,11 +53,7 @@ final class ImportController extends Controller
     #[Response(200, 'The Import Bundle JSON Schema', type: 'array<string, mixed>')]
     public function schema(): array
     {
-        $schema = json_decode(BundleReader::schemaText(), true, 512, JSON_THROW_ON_ERROR);
-        assert(is_array($schema));
-
-        /** @var array<string, mixed> $schema */
-        return $schema;
+        return Json::object(json_decode(BundleReader::schemaText(), true, 512, JSON_THROW_ON_ERROR)) ?? [];
     }
 
     /**
