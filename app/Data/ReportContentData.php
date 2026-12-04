@@ -1,0 +1,37 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Data;
+
+use App\Incidents\IncidentStatus;
+use App\Records\Tlp;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+/** Everything a Report says, fixed when it was generated. */
+#[TypeScript]
+final class ReportContentData extends Data
+{
+    /**
+     * @param  Tlp  $banner  the strictest marking of anything included
+     * @param  list<ReportStatementData>  $findings
+     * @param  list<ReportStatementData>  $timeline
+     * @param  list<ReportFootnoteData>  $footnotes
+     */
+    public function __construct(
+        public string $incident_code,
+        public string $incident_title,
+        public IncidentStatus $incident_status,
+        public string $summary,
+        public Tlp $banner,
+        #[DataCollectionOf(ReportStatementData::class)]
+        public array $findings,
+        #[DataCollectionOf(ReportStatementData::class)]
+        public array $timeline,
+        public ReportOmittedData $omitted,
+        #[DataCollectionOf(ReportFootnoteData::class)]
+        public array $footnotes,
+    ) {}
+}

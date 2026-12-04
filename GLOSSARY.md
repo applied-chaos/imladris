@@ -13,7 +13,7 @@ Any record that describes what was seen during one **Incident** (a **Host**, an 
 _Avoid_: Inventory item, artefact
 
 **Incident Status**:
-The response phase an **Incident** is in: `open`, `contained`, `eradicated`, `recovered` or `closed`. Each change is recorded as an **Event**; a closed Incident is read-only until reopened by a **Lead**.
+The response phase an **Incident** is in: `open`, `contained`, `eradicated`, `recovered` or `closed`. Each change is recorded as an **Event** that needs no **Citation** and cannot be cited as support; a closed Incident is read-only until reopened by a **Lead**.
 _Avoid_: State, stage
 
 **Incident Report**:

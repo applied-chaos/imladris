@@ -85,7 +85,7 @@ final class EventViews
                 $event->author->kind,
                 $event->created_at?->toIso8601ZuluString() ?? '',
                 (int) $cited,
-                (int) $cited === 0,
+                (int) $cited === 0 && ! $event->isStatusChange(),
                 $event->review_state,
                 $event->version,
             );

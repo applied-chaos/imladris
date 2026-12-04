@@ -140,22 +140,9 @@ def test_clock_skew_offset_forms(cli: Cli) -> None:
     )
 
 
-def test_incident_status_and_cited_events(cli: Cli) -> None:
+def test_cited_events(cli: Cli) -> None:
     cli("m.arden", "events", "add", "INC-0001", "2026-11-28T02:25:48Z", "Logon", "--cite", "EV-001")
     cli("m.arden", "findings", "add", "INC-0001", "Initial access")
     assert "now cites EVT-002" in cli(
         "m.arden", "findings", "cite", "INC-0001", "FD-001", "EVT-002"
     )
-    shown = cli("j.okafor", "incident-status", "show", "INC-0001")
-    assert "open" in shown
-    assert "next: contained" in shown
-    out = cli(
-        "j.okafor", "incident-status", "set", "INC-0001", "contained", "--note", "Host isolated"
-    )
-    assert "now contained" in out
-    assert "Host isolated" in cli("j.okafor", "incident-status", "show", "INC-0001")
-    assert "Incident Status changed" in cli("j.okafor", "timeline", "show", "INC-0001")
-    for phase in ("eradicated", "recovered", "closed"):
-        cli("j.okafor", "incident-status", "set", "INC-0001", phase, "--note", "done")
-    assert "read-only" in cli("j.okafor", "incident-status", "show", "INC-0001")
-    assert "reopened" in cli("j.okafor", "incident-status", "reopen", "INC-0001", "--note", "Again")

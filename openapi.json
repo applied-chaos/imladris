@@ -201,6 +201,190 @@
                 }
             }
         },
+        "/incidents/{code}/bundle-exports": {
+            "get": {
+                "operationId": "bundle-exports.index",
+                "summary": "Past and running bundle exports, newest first (Lead, a person)",
+                "tags": [
+                    "BundleExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Exports",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/BundleExportData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "bundle-exports.store",
+                "summary": "Ask for the whole Incident as an Import Bundle (Lead, a person). Every live claim leaves with its Review State, markings and Citations; there is no Export Ceiling. Evidence bytes do not: Citations name Evidence by code and SHA-256, so upload the same Evidence to the new Incident before importing the bundle there. Restricted Evidence is cited by code and hash only, and status changes stay behind. It runs as a job: follow `id` until `status` is `succeeded`, then download it. The finished export is recorded in the audit history with the file's SHA-256. Works on a closed Incident",
+                "tags": [
+                    "BundleExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "The export job",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BundleExportData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/bundle-exports/{export}": {
+            "get": {
+                "operationId": "bundle-exports.show",
+                "summary": "An export job and, once `succeeded`, the SHA-256 and size of its file",
+                "tags": [
+                    "BundleExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The export",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BundleExportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/bundle-exports/{export}/download": {
+            "get": {
+                "operationId": "bundle-exports.download",
+                "summary": "The bundle, with its SHA-256 in `X-Export-SHA256`. 409 until the export has succeeded",
+                "tags": [
+                    "BundleExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The file",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Export-SHA256": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The export has not succeeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/clock-skews": {
             "get": {
                 "operationId": "clock-skews.index",
@@ -2675,6 +2859,60 @@
                 }
             }
         },
+        "/incidents/{code}/status": {
+            "post": {
+                "operationId": "incidents.status",
+                "summary": "Move the Incident to another status (Lead, a person). Each change is recorded as an Event on the Timeline. `closed` makes the Incident read-only; a Lead reopens it by moving it to any other status. Send the `version` you read",
+                "tags": [
+                    "IncidentStatus"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChangeStatusRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleIncident"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/members": {
             "get": {
                 "operationId": "members.index",
@@ -4705,6 +4943,429 @@
                 }
             }
         },
+        "/incidents/{code}/reports": {
+            "get": {
+                "operationId": "reports.index",
+                "summary": "The Incident's Reports, newest first, without their content",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Reports",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ReportSummaryData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "reports.store",
+                "summary": "Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Restricted Evidence shows its code and hash only. The content is fixed at generation. Works on a closed Incident",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "The draft Report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reports/{report}": {
+            "get": {
+                "operationId": "reports.show",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reports/{report}/approve": {
+            "post": {
+                "operationId": "reports.approve",
+                "summary": "Approve the Report (Lead, a person). Approving an approved Report changes nothing. Only an approved Report can be exported",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApproveReportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The approved Report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Report",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleReport"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reports/{report}/exports": {
+            "get": {
+                "operationId": "reports.exports.index",
+                "summary": "Past and running exports of the Report, newest first",
+                "tags": [
+                    "ReportExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Exports",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ReportExportData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "reports.exports.store",
+                "summary": "Ask for an approved Report as `markdown` or `pdf`. It runs as a job: follow `id` until `status` is `succeeded`, then download it. The finished export is recorded in the audit history with the file's SHA-256. 409 until a Lead has approved the Report",
+                "tags": [
+                    "ReportExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ExportReportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "The export job",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportExportData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The Report is not approved",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reports/{report}/exports/{export}": {
+            "get": {
+                "operationId": "reports.exports.show",
+                "summary": "An export job and, once `succeeded`, the SHA-256 and size of its file",
+                "tags": [
+                    "ReportExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The export",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReportExportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reports/{report}/exports/{export}/download": {
+            "get": {
+                "operationId": "reports.exports.download",
+                "summary": "The exported file, with its SHA-256 in `X-Export-SHA256`. 409 until the export has succeeded",
+                "tags": [
+                    "ReportExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "report",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The file",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        },
+                        "headers": {
+                            "Content-Disposition": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Export-SHA256": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            },
+                            "X-Content-Type-Options": {
+                                "schema": {
+                                    "type": "string",
+                                    "const": "nosniff"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The export has not succeeded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/review": {
             "get": {
                 "operationId": "review.index",
@@ -6330,6 +6991,19 @@
                 ],
                 "title": "AgentTokenStatus"
             },
+            "ApproveReportRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "ApproveReportRequest"
+            },
             "AuditEntryData": {
                 "type": "object",
                 "properties": {
@@ -6482,6 +7156,93 @@
                     "codes"
                 ],
                 "title": "BulkAcceptRequest"
+            },
+            "BundleExportData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ExportStatus"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "size_bytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "record_count": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "exported_by": {
+                        "type": "string"
+                    },
+                    "requested_at": {
+                        "type": "string"
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "sha256",
+                    "size_bytes",
+                    "record_count",
+                    "error",
+                    "exported_by",
+                    "requested_at",
+                    "finished_at",
+                    "version"
+                ],
+                "title": "BundleExportData"
+            },
+            "ChangeStatusRequest": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/IncidentStatus"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "status",
+                    "version"
+                ],
+                "title": "ChangeStatusRequest"
             },
             "CheckStatus": {
                 "type": "string",
@@ -7081,7 +7842,8 @@
                     "execution",
                     "network",
                     "file",
-                    "other"
+                    "other",
+                    "incident_status"
                 ],
                 "title": "EventKind"
             },
@@ -7228,6 +7990,18 @@
                     "pdf"
                 ],
                 "title": "ExportFormat"
+            },
+            "ExportReportRequest": {
+                "type": "object",
+                "properties": {
+                    "format": {
+                        "$ref": "#/components/schemas/ReportFormat"
+                    }
+                },
+                "required": [
+                    "format"
+                ],
+                "title": "ExportReportRequest"
             },
             "ExportStatus": {
                 "type": "string",
@@ -10214,6 +10988,353 @@
                 ],
                 "title": "ReliantFindingData"
             },
+            "ReportContentData": {
+                "type": "object",
+                "properties": {
+                    "incident_code": {
+                        "type": "string"
+                    },
+                    "incident_title": {
+                        "type": "string"
+                    },
+                    "incident_status": {
+                        "$ref": "#/components/schemas/IncidentStatus"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "banner": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "findings": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportStatementData"
+                        }
+                    },
+                    "timeline": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportStatementData"
+                        }
+                    },
+                    "omitted": {
+                        "$ref": "#/components/schemas/ReportOmittedData"
+                    },
+                    "footnotes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportFootnoteData"
+                        }
+                    }
+                },
+                "required": [
+                    "incident_code",
+                    "incident_title",
+                    "incident_status",
+                    "summary",
+                    "banner",
+                    "findings",
+                    "timeline",
+                    "omitted",
+                    "footnotes"
+                ],
+                "title": "ReportContentData"
+            },
+            "ReportData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ReportStatus"
+                    },
+                    "generated_by": {
+                        "type": "string"
+                    },
+                    "generated_at": {
+                        "type": "string"
+                    },
+                    "approved_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "approved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "content": {
+                        "$ref": "#/components/schemas/ReportContentData"
+                    }
+                },
+                "required": [
+                    "code",
+                    "status",
+                    "generated_by",
+                    "generated_at",
+                    "approved_by",
+                    "approved_at",
+                    "version",
+                    "content"
+                ],
+                "title": "ReportData"
+            },
+            "ReportExportData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "report": {
+                        "type": "string"
+                    },
+                    "format": {
+                        "$ref": "#/components/schemas/ReportFormat"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ExportStatus"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "size_bytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "exported_by": {
+                        "type": "string"
+                    },
+                    "requested_at": {
+                        "type": "string"
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "report",
+                    "format",
+                    "status",
+                    "sha256",
+                    "size_bytes",
+                    "error",
+                    "exported_by",
+                    "requested_at",
+                    "finished_at",
+                    "version"
+                ],
+                "title": "ReportExportData"
+            },
+            "ReportFootnoteData": {
+                "type": "object",
+                "properties": {
+                    "n": {
+                        "type": "integer"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "stance": {
+                        "type": "string"
+                    },
+                    "locator": {
+                        "type": "string"
+                    },
+                    "excerpt": {
+                        "type": "string"
+                    },
+                    "via": {
+                        "type": "string"
+                    },
+                    "restricted": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "n",
+                    "kind",
+                    "reference",
+                    "title",
+                    "sha256",
+                    "stance",
+                    "locator",
+                    "excerpt",
+                    "via",
+                    "restricted"
+                ],
+                "title": "ReportFootnoteData"
+            },
+            "ReportFormat": {
+                "type": "string",
+                "enum": [
+                    "markdown",
+                    "pdf"
+                ],
+                "title": "ReportFormat"
+            },
+            "ReportOmittedData": {
+                "type": "object",
+                "properties": {
+                    "findings_not_supported": {
+                        "type": "integer"
+                    },
+                    "findings_refuted": {
+                        "type": "integer"
+                    },
+                    "findings_unreviewed": {
+                        "type": "integer"
+                    },
+                    "events_not_supported": {
+                        "type": "integer"
+                    },
+                    "events_unreviewed": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "findings_not_supported",
+                    "findings_refuted",
+                    "findings_unreviewed",
+                    "events_not_supported",
+                    "events_unreviewed"
+                ],
+                "title": "ReportOmittedData"
+            },
+            "ReportStatementData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string"
+                    },
+                    "detail": {
+                        "type": "string"
+                    },
+                    "time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "footnotes": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "code",
+                    "text",
+                    "detail",
+                    "time",
+                    "confidence",
+                    "footnotes"
+                ],
+                "title": "ReportStatementData"
+            },
+            "ReportStatus": {
+                "type": "string",
+                "enum": [
+                    "draft",
+                    "approved"
+                ],
+                "title": "ReportStatus"
+            },
+            "ReportSummaryData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ReportStatus"
+                    },
+                    "banner": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "finding_count": {
+                        "type": "integer"
+                    },
+                    "event_count": {
+                        "type": "integer"
+                    },
+                    "generated_by": {
+                        "type": "string"
+                    },
+                    "generated_at": {
+                        "type": "string"
+                    },
+                    "approved_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "approved_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "status",
+                    "banner",
+                    "finding_count",
+                    "event_count",
+                    "generated_by",
+                    "generated_at",
+                    "approved_by",
+                    "approved_at",
+                    "version"
+                ],
+                "title": "ReportSummaryData"
+            },
             "Resolution": {
                 "type": "string",
                 "description": "Which value a Merge keeps for a field the two Observations disagree on.\n",
@@ -11213,6 +12334,22 @@
                 ],
                 "title": "StaleRelationship"
             },
+            "StaleReport": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ReportData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleReport"
+            },
             "StaleSavedFilter": {
                 "type": "object",
                 "properties": {
@@ -11288,7 +12425,14 @@
                         ]
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/EventKind"
+                        "type": "string",
+                        "enum": [
+                            "authentication",
+                            "execution",
+                            "network",
+                            "file",
+                            "other"
+                        ]
                     },
                     "precision": {
                         "$ref": "#/components/schemas/Precision"
@@ -12480,7 +13624,14 @@
                         ]
                     },
                     "kind": {
-                        "$ref": "#/components/schemas/EventKind"
+                        "type": "string",
+                        "enum": [
+                            "authentication",
+                            "execution",
+                            "network",
+                            "file",
+                            "other"
+                        ]
                     },
                     "precision": {
                         "$ref": "#/components/schemas/Precision"

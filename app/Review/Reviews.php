@@ -12,6 +12,8 @@ use App\Models\Principal;
 use App\Observations\Observation;
 use App\Records\Record;
 use App\Records\ReviewState;
+use App\Timeline\Event;
+use App\Timeline\EventKind;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -35,6 +37,9 @@ final class Reviews
             if ($kind === ReviewKind::Observation) {
                 $query->whereNull('merged_into_id');
             }
+            if ($kind === ReviewKind::Event) {
+                $query->where('kind', '!=', EventKind::IncidentStatus->value);
+            }
             if ($lock) {
                 $query->lockForUpdate();
             }
@@ -52,6 +57,9 @@ final class Reviews
         /** @var Builder<Record>|null $query */
         $query = $kind?->model()::query()->with('author')->where('incident_id', $incident->id)->where('code', $code);
         $record = $query?->first();
+        if ($record instanceof Event && $record->isStatusChange()) {
+            $record = null;
+        }
 
         return $kind === null || $record === null || ($record instanceof Observation && $record->merged_into_id !== null)
             ? throw new NotFoundHttpException('Claim not found')

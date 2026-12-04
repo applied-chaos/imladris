@@ -22,7 +22,7 @@ final class UpdateEventRequest extends FormRequest
             'description' => ['sometimes', 'required', 'string', 'max:2000'],
             'time' => ['sometimes', 'required', new AwareTimestamp],
             'end_time' => ['sometimes', 'nullable', new AwareTimestamp],
-            'kind' => ['sometimes', 'required', Rule::enum(EventKind::class)],
+            'kind' => ['sometimes', 'required', Rule::enum(EventKind::class)->except(EventKind::IncidentStatus)],
             'precision' => ['sometimes', 'required', Rule::enum(Precision::class)],
             'original_timestamp' => ['sometimes', 'nullable', 'string', 'max:200'],
             'source_zone' => ['sometimes', 'required', new SourceZone],

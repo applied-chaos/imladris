@@ -14,4 +14,5 @@ enum EventKind: string
     case Network = 'network';
     case File = 'file';
     case Other = 'other';
+    case IncidentStatus = 'incident_status';
 }

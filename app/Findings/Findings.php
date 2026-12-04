@@ -17,6 +17,7 @@ use App\Records\ReviewState;
 use App\Records\StaleRecord;
 use App\ReferenceData\ReferenceLink;
 use App\Timeline\Event;
+use App\Timeline\EventKind;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
@@ -83,6 +84,9 @@ final class Findings
             return $this->citations->add($incident, ClaimType::Finding, $finding->id, $cite->asEvidenceCitation(), $author, $field)->id;
         }
 
+        if ($type === LinkTarget::Event && Event::query()->where('incident_id', $incident->id)->where('code', $cite->target)->where('kind', EventKind::IncidentStatus->value)->exists()) {
+            throw ValidationException::withMessages([$field => ["{$cite->target} records an Incident Status change, which is a decision and not Evidence; cite the Evidence behind it."]]);
+        }
         $target = $this->target($incident, $type, $cite->target) ?? throw ValidationException::withMessages([$field => ["{$cite->target} is not in this Incident."]]);
         if ($type === LinkTarget::Finding && $target === $finding->id) {
             throw ValidationException::withMessages([$field => ["{$finding->code} cannot cite itself."]]);

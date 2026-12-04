@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BundleExportController;
 use App\Http\Controllers\ClockSkewController;
 use App\Http\Controllers\EventCitationController;
 use App\Http\Controllers\EventController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\FindingController;
 use App\Http\Controllers\GraphController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\IncidentStatusController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
 use App\Http\Controllers\ObservationCitationController;
@@ -23,6 +25,8 @@ use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceLinkController;
 use App\Http\Controllers\ReferenceProposalController;
 use App\Http\Controllers\RelationshipController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SavedFilterController;
@@ -33,6 +37,7 @@ use App\Http\Controllers\TimelineExportController;
 use App\Http\Controllers\UploadPolicyController;
 use App\Http\Controllers\VerdictController;
 use App\Http\Controllers\WhoAmIController;
+use App\Http\Middleware\RejectWritesToClosedIncident;
 use App\Http\Requests\ReferenceRef;
 use Illuminate\Support\Facades\Route;
 
@@ -63,8 +68,9 @@ Route::middleware('principal')->group(function (): void {
     Route::post('/reference-data/proposals/{id}/accept', [ReferenceProposalController::class, 'accept'])->whereUuid('id')->name('api.reference.proposals.accept');
     Route::post('/reference-data/proposals/{id}/reject', [ReferenceProposalController::class, 'reject'])->whereUuid('id')->name('api.reference.proposals.reject');
 
-    Route::prefix('/incidents/{code}')->where(['code' => 'INC-\d+'])->group(function (): void {
+    Route::prefix('/incidents/{code}')->where(['code' => 'INC-\d+'])->middleware(RejectWritesToClosedIncident::class)->group(function (): void {
         Route::get('/', [IncidentController::class, 'show'])->name('api.incidents.show');
+        Route::post('/status', [IncidentStatusController::class, 'update'])->withoutMiddleware(RejectWritesToClosedIncident::class)->name('api.incidents.status');
         Route::patch('/', [IncidentController::class, 'update'])->name('api.incidents.update');
         Route::get('/audit', [AuditController::class, 'index'])->name('api.incidents.audit');
         Route::get('/search', SearchController::class)->name('api.incidents.search');
@@ -176,15 +182,33 @@ Route::middleware('principal')->group(function (): void {
             Route::put('/filters/{filter}', [SavedFilterController::class, 'update'])->whereUuid('filter')->name('api.timeline.filters.update');
             Route::delete('/filters/{filter}', [SavedFilterController::class, 'destroy'])->whereUuid('filter')->name('api.timeline.filters.destroy');
             Route::get('/exports', [TimelineExportController::class, 'index'])->name('api.timeline.exports.index');
-            Route::post('/exports', [TimelineExportController::class, 'store'])->name('api.timeline.exports.store');
+            Route::post('/exports', [TimelineExportController::class, 'store'])->withoutMiddleware(RejectWritesToClosedIncident::class)->name('api.timeline.exports.store');
             Route::get('/exports/{export}', [TimelineExportController::class, 'show'])->whereUuid('export')->name('api.timeline.exports.show');
             Route::get('/exports/{export}/download', [TimelineExportController::class, 'download'])->whereUuid('export')->name('api.timeline.exports.download');
+        });
+
+        Route::prefix('/reports')->where(['report' => 'RP-\d+'])->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
+            Route::get('/', [ReportController::class, 'index'])->name('api.reports.index');
+            Route::post('/', [ReportController::class, 'store'])->name('api.reports.store');
+            Route::get('/{report}', [ReportController::class, 'show'])->name('api.reports.show');
+            Route::post('/{report}/approve', [ReportController::class, 'approve'])->name('api.reports.approve');
+            Route::get('/{report}/exports', [ReportExportController::class, 'index'])->name('api.reports.exports.index');
+            Route::post('/{report}/exports', [ReportExportController::class, 'store'])->name('api.reports.exports.store');
+            Route::get('/{report}/exports/{export}', [ReportExportController::class, 'show'])->whereUuid('export')->name('api.reports.exports.show');
+            Route::get('/{report}/exports/{export}/download', [ReportExportController::class, 'download'])->whereUuid('export')->name('api.reports.exports.download');
+        });
+
+        Route::prefix('/bundle-exports')->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
+            Route::get('/', [BundleExportController::class, 'index'])->name('api.bundle-exports.index');
+            Route::post('/', [BundleExportController::class, 'store'])->name('api.bundle-exports.store');
+            Route::get('/{export}', [BundleExportController::class, 'show'])->whereUuid('export')->name('api.bundle-exports.show');
+            Route::get('/{export}/download', [BundleExportController::class, 'download'])->whereUuid('export')->name('api.bundle-exports.download');
         });
 
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');
 
         Route::get('/agent-tokens', [AgentTokenController::class, 'index'])->name('api.agent-tokens.index');
         Route::post('/agent-tokens', [AgentTokenController::class, 'store'])->name('api.agent-tokens.store');
-        Route::delete('/agent-tokens/{id}', [AgentTokenController::class, 'destroy'])->name('api.agent-tokens.destroy');
+        Route::delete('/agent-tokens/{id}', [AgentTokenController::class, 'destroy'])->withoutMiddleware(RejectWritesToClosedIncident::class)->name('api.agent-tokens.destroy');
     });
 });
