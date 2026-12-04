@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 use App\Models\Principal;
 use App\Observations\Kind;
+use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\ObservationScene;
 use Tests\Support\Web;
 
-function webAs(string $username): \Illuminate\Foundation\Testing\TestCase
+function webAs(string $username): TestCase
 {
     return Web::as(Principal::query()->where('username', $username)->firstOrFail());
 }

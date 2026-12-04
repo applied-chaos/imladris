@@ -4,6 +4,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
 import CitationFields, { type CitationDraft, emptyCitation } from '@/components/observations/CitationFields.vue';
 import { kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
+import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -233,56 +234,6 @@ async function withdraw(item: App.Data.CitationData): Promise<void> {
     }
 }
 
-/* Clock Skew */
-const skewing = ref(false);
-const skewForm = reactive({ offset: '0', note: '' });
-const skewCitations = ref<CitationDraft[]>([emptyCitation()]);
-const skewErrors = ref<Record<string, string[]>>({});
-const skewFailure = ref('');
-
-async function openSkew(): Promise<void> {
-    skewErrors.value = {};
-    skewFailure.value = '';
-    Object.assign(skewForm, { offset: String(skew.value?.offset_seconds ?? 0), note: skew.value?.note ?? '' });
-    skewing.value = true;
-    if (evidence.value.length === 0) {
-        const rows = await api.get<App.Data.EvidenceData[]>(`${base.value}/evidence`);
-        evidence.value = rows.filter((row) => row.status === 'registered').map((row) => ({ code: row.code, title: row.title, sha256: row.sha256 }));
-    }
-    skewCitations.value = [emptyCitation(evidence.value[0]?.code)];
-}
-
-async function saveSkew(): Promise<void> {
-    skewErrors.value = {};
-    skewFailure.value = '';
-    try {
-        await api.put(`${base.value}/hosts/${o.value.code}/clock-skew`, { offset_seconds: Number(skewForm.offset), note: skewForm.note, citations: skewCitations.value });
-        skewing.value = false;
-        toast('Clock Skew set.');
-        await loadLazy();
-    } catch (error) {
-        if (error instanceof ApiError && error.status === 422) {
-            skewErrors.value = error.errors;
-        } else {
-            skewFailure.value = failure(error, 'The Clock Skew was not set.');
-        }
-    }
-}
-
-async function clearSkew(): Promise<void> {
-    if (skew.value === null) {
-        return;
-    }
-    try {
-        await api.delete(`${base.value}/hosts/${o.value.code}/clock-skew?version=${skew.value.version}`);
-        toast('Clock Skew cleared.');
-        await loadLazy();
-    } catch (error) {
-        toast(failure(error, 'The Clock Skew was not cleared.'), 'bad');
-    }
-}
-
-const signed = (seconds: number): string => `${seconds >= 0 ? '+' : '−'}${Math.abs(seconds)} s`;
 const otherEnd = (link: App.Data.RelationshipData): { ref: App.Data.RelationshipRefData; direction: string } =>
     link.source.code === o.value.code ? { ref: link.target, direction: 'outgoing' } : { ref: link.source, direction: 'incoming' };
 const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'trash' =>
@@ -412,37 +363,8 @@ const verdictsOpen = computed(() => props.page.verdicts.filter((verdict) => verd
             </DataTable>
         </section>
 
-        <section v-if="isHost" id="clock-skew" aria-labelledby="h-cs" style="margin-bottom: 28px">
-            <div class="section-title" style="margin-top: 0">
-                <h2 id="h-cs">Clock Skew</h2>
-                <template v-if="canWrite">
-                    <Btn size="sm" icon="refresh" @click="openSkew">{{ skew ? 'Replace Clock Skew' : 'Set Clock Skew' }}</Btn>
-                    <Btn v-if="skew" size="sm" variant="danger-outline" icon="x" @click="clearSkew">Clear</Btn>
-                </template>
-            </div>
-            <div class="panel">
-                <div v-if="skew" class="panel-body">
-                    <div class="row row--wrap" style="gap: 12px 16px">
-                        <span style="font-size: var(--t-xl); font-weight: 600" class="mono">{{ skew.code }} {{ signed(skew.offset_seconds) }}</span>
-                        <ReviewStateBadge :state="skew.review_state" />
-                        <Author :username="skew.recorded_by" />
-                        <span class="muted small">Corrects times this Host recorded. Linked Events are shifted on read; the recorded time stays as logged.</span>
-                    </div>
-                    <template v-if="skew.note || skew.evidence.length > 0">
-                        <hr class="divider" />
-                        <div class="row row--wrap">
-                            <template v-if="skew.evidence.length > 0">
-                                <span class="small muted">Cited by</span>
-                                <Link v-for="item in skew.evidence" :key="item" class="code" :href="pathFor(code, item)">{{ item }}</Link>
-                            </template>
-                            <span v-if="skew.note" class="small">{{ skew.note }}</span>
-                        </div>
-                    </template>
-                </div>
-                <EmptyState v-else title="No Clock Skew on this Host" icon="clock">
-                    <p>Event times are shown as the Host recorded them. Set a Clock Skew when Evidence shows its clock was off.</p>
-                </EmptyState>
-            </div>
+        <section v-if="isHost" id="clock-skew" style="margin-bottom: 28px">
+            <ClockSkewPanel :incident="code" :host="o.code" :skew="skew" :can-write="canWrite" :linked-events="events?.length ?? 0" @changed="loadLazy" />
         </section>
 
         <section id="events" aria-labelledby="h-ev" style="margin-bottom: 28px">
@@ -593,22 +515,6 @@ const verdictsOpen = computed(() => props.page.verdicts.filter((verdict) => verd
                 <CitationFields v-model="citation" :evidence="evidence" :errors="citationErrors" prefix="cite" :min="1" />
             </div>
             <div class="dialog-foot"><Btn @click="citing = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="evidence.length === 0">Add Citation</Btn></div>
-        </form>
-    </Dialog>
-
-    <Dialog :open="skewing" :title="`${skew ? 'Replace' : 'Set'} Clock Skew on ${o.code}`" @close="skewing = false">
-        <form @submit.prevent="saveSkew">
-            <div class="dialog-body">
-                <Alert v-if="skewFailure" tone="bad" role="alert"><p>{{ skewFailure }}</p></Alert>
-                <div class="form-grid">
-                    <Field v-slot="{ id, describedBy, invalid }" label="Seconds to add" hint="Negative when the Host clock was ahead." :error="skewErrors.offset_seconds?.[0]">
-                        <input :id="id" v-model="skewForm.offset" class="input mono" type="number" required :class="{ 'is-invalid': invalid }" :aria-describedby="describedBy" />
-                    </Field>
-                    <Field v-slot="{ id }" label="Note" optional><input :id="id" v-model="skewForm.note" class="input" /></Field>
-                </div>
-                <CitationFields v-model="skewCitations" :evidence="evidence" :errors="skewErrors" prefix="citations" :min="1" />
-            </div>
-            <div class="dialog-foot"><Btn @click="skewing = false">Cancel</Btn><Btn variant="primary" type="submit">Save Clock Skew</Btn></div>
         </form>
     </Dialog>
 </template>

@@ -20,7 +20,11 @@ describe('graph layout', () => {
     });
 
     it('is stable for the same input in both layouts', () => {
-        const edges = [{ source: 'HO-001', target: 'IP-001' }, { source: 'HO-001', target: 'UA-001' }, { source: 'UA-001', target: 'FI-001' }];
+        const edges = [
+            { source: 'HO-001', target: 'IP-001' },
+            { source: 'HO-001', target: 'UA-001' },
+            { source: 'UA-001', target: 'FI-001' },
+        ];
         expect(layered(nodes)).toEqual(layered(nodes));
         expect(force(nodes, edges)).toEqual(force(nodes, edges));
     });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { kindLabel, kinds } from '@/components/observations/kinds';
+import { describe, kindLabel, kinds } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -17,7 +17,6 @@ import VerdictBadge from '@/components/ui/VerdictBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
-import { describe } from '@/components/observations/kinds';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -76,7 +75,7 @@ const other = computed(() =>
         </template>
     </PageHeader>
 
-    <form class="toolbar" role="search" @submit.prevent="visit({ q: query.trim() })">
+    <form class="toolbar" @submit.prevent="visit({ q: query.trim() })">
         <label class="input-icon search">
             <Icon name="search" />
             <input v-model="query" class="input" type="search" placeholder="Search code, name or address" aria-label="Search Observations" />

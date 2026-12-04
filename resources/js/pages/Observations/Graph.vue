@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { anchor, bounds, force, layered, type LayoutName, NODE_H, NODE_W, type Placed } from '@/components/observations/graphLayout';
+import { anchor, bounds, force, type LayoutName, layered, NODE_H, NODE_W, type Placed } from '@/components/observations/graphLayout';
 import { kindIcon, kindLabel, kinds } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -261,7 +261,6 @@ const filteredRoots = computed(() => {
                             class="gc"
                             :viewBox="`${box.x} ${box.y} ${box.width} ${box.height}`"
                             :style="{ width: `${box.width * scale}px`, height: `${box.height * scale}px` }"
-                            role="group"
                             aria-labelledby="gt gd"
                         >
                             <title id="gt">Relationship graph for {{ code }}</title>
@@ -295,11 +294,11 @@ const filteredRoots = computed(() => {
                             >
                                 <template v-if="at.get(node.code)">
                                     <rect :x="at.get(node.code)?.x" :y="at.get(node.code)?.y" :width="NODE_W" :height="NODE_H" rx="10" :class="{ prop: node.review_state === 'proposed' }" />
-                                    <svg class="icon" :x="(at.get(node.code)?.x ?? 0) + 10" :y="(at.get(node.code)?.y ?? 0) + 10" width="16" height="16"><use :href="`/icons.svg#${kindIcon[node.kind]}`" /></svg>
+                                    <svg class="icon" aria-hidden="true" :x="(at.get(node.code)?.x ?? 0) + 10" :y="(at.get(node.code)?.y ?? 0) + 10" width="16" height="16"><use :href="`/icons.svg#${kindIcon[node.kind]}`" /></svg>
                                     <text class="c" :x="(at.get(node.code)?.x ?? 0) + 32" :y="(at.get(node.code)?.y ?? 0) + 22">{{ node.code }}</text>
                                     <text class="nm" :x="(at.get(node.code)?.x ?? 0) + 10" :y="(at.get(node.code)?.y ?? 0) + 40">{{ trim(node.name) }}</text>
                                     <template v-if="showVerdicts && worst(node)">
-                                        <svg class="icon vbad" :class="{ vwarn: worst(node) === 'suspicious', vok: worst(node) === 'benign' || worst(node) === 'unknown' }" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 72" :y="(at.get(node.code)?.y ?? 0) + 8" width="13" height="13"><use :href="`/icons.svg#v-${worst(node)}`" /></svg>
+                                        <svg class="icon vbad" aria-hidden="true" :class="{ vwarn: worst(node) === 'suspicious', vok: worst(node) === 'benign' || worst(node) === 'unknown' }" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 72" :y="(at.get(node.code)?.y ?? 0) + 8" width="13" height="13"><use :href="`/icons.svg#v-${worst(node)}`" /></svg>
                                         <text class="v" :class="{ vwarn: worst(node) === 'suspicious', vok: worst(node) === 'benign' || worst(node) === 'unknown' }" text-anchor="end" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 8" :y="(at.get(node.code)?.y ?? 0) + 19">{{ worst(node) === 'malicious' ? 'Malicious' : worst(node) === 'suspicious' ? 'Suspicious' : worst(node) === 'benign' ? 'Benign' : 'Unknown' }}</text>
                                     </template>
                                     <text v-if="node.hidden_neighbours > 0" class="more" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 8" :y="(at.get(node.code)?.y ?? 0) + 50" text-anchor="end">+{{ node.hidden_neighbours }} more</text>
@@ -309,7 +308,7 @@ const filteredRoots = computed(() => {
                         <p v-else class="muted" style="padding: 24px">{{ loading ? 'Loading the graph.' : 'No graph loaded.' }}</p>
                     </div>
                     <div class="panel-foot" style="justify-content: flex-start; border-radius: 0">
-                        <div class="legend" aria-label="Legend">
+                        <div class="legend">
                             <span><i class="swatch"></i>Solid line: accepted Relationship, with its type on the line</span>
                             <span><i class="swatch swatch--p"></i>Dashed line with a Proposed label: not counted until a person accepts it</span>
                             <span><i class="swatch swatch--s"></i>Heavy purple line and node outline: selected</span>

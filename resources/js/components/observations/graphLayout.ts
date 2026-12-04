@@ -22,7 +22,9 @@ export type LayoutName = 'layered' | 'force';
 /** Columns by hop distance from the root, each column centred; the same input always gives the same picture. */
 export function layered(nodes: LayoutNode[], gapX = 110, gapY = 36): Placed[] {
     const columns = new Map<number, LayoutNode[]>();
-    for (const node of [...nodes].sort((a, b) => a.depth - b.depth || a.code.localeCompare(b.code))) {
+    for (const node of [...nodes].sort(
+        (a, b) => a.depth - b.depth || a.code.localeCompare(b.code),
+    )) {
         columns.set(node.depth, [...(columns.get(node.depth) ?? []), node]);
     }
     const tallest = Math.max(1, ...[...columns.values()].map((column) => column.length));
@@ -31,7 +33,11 @@ export function layered(nodes: LayoutNode[], gapX = 110, gapY = 36): Placed[] {
     for (const [depth, column] of columns) {
         const used = column.length * NODE_H + (column.length - 1) * gapY;
         column.forEach((node, index) => {
-            placed.push({ code: node.code, x: depth * (NODE_W + gapX), y: (height - used) / 2 + index * (NODE_H + gapY) });
+            placed.push({
+                code: node.code,
+                x: depth * (NODE_W + gapX),
+                y: (height - used) / 2 + index * (NODE_H + gapY),
+            });
         });
     }
     return placed;
@@ -96,10 +102,17 @@ export function force(nodes: LayoutNode[], edges: LayoutEdge[], iterations = 250
     }
     const minX = Math.min(...points.map((point) => point.x));
     const minY = Math.min(...points.map((point) => point.y));
-    return points.map((point) => ({ code: point.code, x: Math.round(point.x - minX), y: Math.round(point.y - minY) }));
+    return points.map((point) => ({
+        code: point.code,
+        x: Math.round(point.x - minX),
+        y: Math.round(point.y - minY),
+    }));
 }
 
-export function bounds(placed: Placed[], margin = 20): { x: number; y: number; width: number; height: number } {
+export function bounds(
+    placed: Placed[],
+    margin = 20,
+): { x: number; y: number; width: number; height: number } {
     if (placed.length === 0) {
         return { x: 0, y: 0, width: 780, height: 300 };
     }
@@ -119,6 +132,9 @@ export function anchor(from: Placed, to: Placed): { x: number; y: number } {
     if (dx === 0 && dy === 0) {
         return { x: cx, y: cy };
     }
-    const scale = Math.min(dx === 0 ? Infinity : NODE_W / 2 / Math.abs(dx), dy === 0 ? Infinity : NODE_H / 2 / Math.abs(dy));
+    const scale = Math.min(
+        dx === 0 ? Infinity : NODE_W / 2 / Math.abs(dx),
+        dy === 0 ? Infinity : NODE_H / 2 / Math.abs(dy),
+    );
     return { x: cx + dx * scale, y: cy + dy * scale };
 }
