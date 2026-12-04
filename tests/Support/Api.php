@@ -11,6 +11,7 @@ use Illuminate\Testing\TestResponse;
 use Laravel\Passport\ClientRepository;
 use Symfony\Component\HttpFoundation\Response;
 
+use function Pest\Laravel\call;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
@@ -82,6 +83,18 @@ final class Api
     public function patch(string $uri, array $data = []): TestResponse
     {
         return $this->send(fn (array $h): TestResponse => patchJson($uri, $data, $h));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, mixed>  $files
+     * @return TestResponse<Response>
+     */
+    public function upload(string $uri, array $data, array $files): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => call('POST', $uri, $data, [], $files, [
+            'HTTP_AUTHORIZATION' => $h['Authorization'], 'HTTP_ACCEPT' => 'application/json',
+        ]));
     }
 
     /** @return TestResponse<Response> */

@@ -16,6 +16,7 @@ use LogicException;
 use ReflectionClass;
 use ReflectionNamedType;
 use ReflectionParameter;
+use ReflectionProperty;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 
@@ -42,7 +43,7 @@ final class DataToSchema extends TypeToSchemaExtension
             }
 
             $property = match (true) {
-                $propertyType->getName() === 'array' => $this->array($parameter),
+                $propertyType->getName() === 'array' => $this->array($class, $parameter),
                 $propertyType->isBuiltin() => $this->scalar($propertyType->getName()),
                 default => $this->openApiTransformer->transform(new ObjectType($propertyType->getName())),
             };
@@ -67,7 +68,8 @@ final class DataToSchema extends TypeToSchemaExtension
     }
 
     /** An array is a list of strings (#[StringList]), a list of the Data class named by #[DataCollectionOf], else a free-form object. */
-    private function array(ReflectionParameter $parameter): OpenApi\Type
+    /** @param class-string<Data> $class */
+    private function array(string $class, ReflectionParameter $parameter): OpenApi\Type
     {
         if ($parameter->getAttributes(StringList::class) !== []) {
             $strings = new OpenApi\ArrayType;
@@ -76,28 +78,16 @@ final class DataToSchema extends TypeToSchemaExtension
             return $strings;
         }
 
-        $of = $parameter->getAttributes(DataCollectionOf::class)[0] ?? null;
+        // A promoted parameter's attribute only instantiates through the property, which is the target it allows.
+        $of = (new ReflectionProperty($class, $parameter->getName()))->getAttributes(DataCollectionOf::class)[0] ?? null;
         if ($of === null) {
             return new OpenApi\ObjectType;
         }
 
         $array = new OpenApi\ArrayType;
-        $array->setItems($this->openApiTransformer->transform(new ObjectType($this->collectionClass($of))));
+        $array->setItems($this->openApiTransformer->transform(new ObjectType($of->newInstance()->class)));
 
         return $array;
-    }
-
-    /**
-     * Read from the arguments: newInstance() refuses a promoted property's attribute when reflected from its parameter.
-     *
-     * @param  \ReflectionAttribute<DataCollectionOf>  $of
-     */
-    private function collectionClass(\ReflectionAttribute $of): string
-    {
-        $class = $of->getArguments()[0] ?? $of->getArguments()['class'] ?? null;
-        assert(is_string($class));
-
-        return $class;
     }
 
     private function scalar(string $builtin): OpenApi\Type
@@ -107,6 +97,7 @@ final class DataToSchema extends TypeToSchemaExtension
             'int' => new OpenApi\IntegerType,
             'float' => new OpenApi\NumberType,
             'bool' => new OpenApi\BooleanType,
+            'object' => new OpenApi\ObjectType,
             default => throw new LogicException("Cannot document builtin type {$builtin}."),
         };
     }

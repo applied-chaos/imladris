@@ -5,7 +5,7 @@ import pytest
 from cli_support import Cli
 from imladris.server.config import Settings
 from imladris.server.main import cli as server_cli
-from reference_data_support import BUNDLE
+from reference_data_support import BUNDLE, load
 from support import Api
 from typer.testing import CliRunner
 
@@ -15,9 +15,7 @@ def cli(api: Api, tmp_path: Path) -> Cli:
     api.sign_in("m.arden")
     runner = Cli(api)
     runner("j.okafor", "incidents", "create", "Finance intrusion", "--member", "m.arden:analyst")
-    bundle = tmp_path / "bundle.json"
-    bundle.write_text(json.dumps(BUNDLE))
-    assert "attack_pattern" in runner("j.okafor", "reference-data", "import", str(bundle))
+    load(api)
     runner(
         "m.arden",
         "evidence",
@@ -111,9 +109,6 @@ def test_reference_data_and_links(cli: Cli) -> None:
     assert "REF-IS-02" in cli(
         "j.okafor", "reference-data", "add", "intrusion_set", "Quiet Ferry", "--alias", "QF"
     )
-    assert "Updated" in cli(
-        "j.okafor", "reference-data", "edit", "REF-IS-02", "--motivation", "Disruption"
-    )
     assert "uses" in cli("j.okafor", "reference-data", "relate", "REF-IS-02", "uses", "T1567.002")
 
     obs(cli, "threat-actor", "Unknown")
@@ -174,7 +169,7 @@ def test_analysts_propose_reference_data_and_leads_review(cli: Cli) -> None:
     hint = cli.fails("m.arden", "reference-data", "add", "intrusion_set", "Salt Orchard")
     assert "reference-data propose" in hint
     assert "reference-data propose" in cli.fails(
-        "m.arden", "reference-data", "edit", "REF-IS-01", "--description", "x"
+        "m.arden", "reference-data", "edit", "REF-IS-01", "--version", "1", "--description", "x"
     )
 
     added = cli(

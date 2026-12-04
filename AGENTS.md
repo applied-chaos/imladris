@@ -99,6 +99,13 @@ Every later record type (Observation, Event, Finding and so on) reuses this; do 
 - **Real S3**: `make s3-check` (opt-in, not in `check`) runs `RealS3Test` against any S3-compatible store: `S3_TEST_ENDPOINT=http://127.0.0.1:58333 S3_TEST_KEY=imladris S3_TEST_SECRET=imladris-secret S3_TEST_BUCKET=imladris-t26 make s3-check` (path-style, bucket created if missing). Proved against SeaweedFS, including the CLI end to end (inline, multipart, Horizon-style `queue:work` settle, verify, download). Compose uses MinIO the same way.
 - Not built yet: Restricted Evidence, redaction, cited-by (later tickets); route access is Viewer to read, Analyst to write.
 
+## Reference Data (ADR 0001, 0008, 0011)
+
+- `App\ReferenceData`: `ReferenceItem` (kinds in `RefKind`, per-kind facts in `details`, exposed as `attributes`), `ReferenceRelation` (`uses`, `attributed-to`), `ReferenceProposal`, `ReferenceImport`. All are `Record`s without an Incident (`auditIncidentId()` is null) and without markings. Codes `REF-TA-01`, `REF-IS-01`, `REF-AP-0001`, `REF-VU-0001` are gap-free per kind under a transaction advisory lock (`ReferenceItems::lastNumber`).
+- Access (`ReferenceAccess`): Admins and Leads of any Incident change items directly; Analysts of any Incident propose (a Lead or Admin accepts or rejects); everyone authenticated reads. Agents only read.
+- Items change only through `ReferenceItems::change()` with the version; 409 bodies are `StaleReference` / `StaleProposal` `{message, current}`.
+- STIX import: `POST /api/reference-data/imports` stores the upload on the default disk and queues `ImportReferenceBundle` (Horizon). The `ReferenceImport` row is the job reference (`queued|running|succeeded|failed`) and the sync record behind `last_sync`. `StixBundle` parses, `LoadStixBundle` writes in one transaction, matching by `stix_id` then natural key, so a rerun or a retry changes nothing. Each object keeps its source `stix_id`, relations too.
+
 ## Live updates (ADR 0016)
 
 - `Record::audit()` dispatches `App\Incidents\AuditEntryRecorded` after commit for every audit row with an Incident. It broadcasts on private channel `incident.{code}` (event `audit.recorded`) `{record_type, code, action, sequence}` and never content. `code` is the record's `auditCode()` (Incident code; null for records without one, override it on new record types that have one).

@@ -1,3 +1,4 @@
+import time
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -58,6 +59,9 @@ def _new_item(
     }
 
 
+Version = Annotated[int, typer.Option(help="The version you read (see `reference-data show`)")]
+
+
 def _changes(
     name: str | None,
     description: str | None,
@@ -82,12 +86,12 @@ def _render_list(data: dict[str, Any]) -> str:
             i["external_id"] or "-",
             i["name"],
             i["attack_patterns"],
-            i["incidents"],
+            i.get("version", "-"),
             utc(i["updated_at"]),
         )
         for i in data["items"]
     ]
-    text = table(rows, ["CODE", "ID", "NAME", "ATTACK PATTERNS", "INCIDENTS", "UPDATED"])
+    text = table(rows, ["CODE", "ID", "NAME", "ATTACK PATTERNS", "VERSION", "UPDATED"])
     sync = data["last_sync"]
     note = f"\n\n{data['total']} item(s)"
     if sync:
@@ -102,17 +106,19 @@ def _related(items: list[dict[str, Any]]) -> str:
 def _render_one(d: dict[str, Any]) -> str:
     lines = [
         ("Reference", f"{d['code']}  {d['name']}"),
+        ("Version", str(d.get("version", "-"))),
         ("Kind", d["kind"]),
         ("ID", d["external_id"] or "-"),
         ("Uses", _related(d["uses"])),
         ("Used by", _related(d["used_by"])),
         ("Attributed to", _related(d["attributed_to"])),
     ]
-    lines += [(k, str(v)) for k, v in d["attributes"].items() if v not in (None, "", [])]
+    shown = ((k, v) for k, v in d["attributes"].items() if k != "external_references")
+    lines += [(k, str(v)) for k, v in shown if v not in (None, "", [])]
     text = "\n".join(f"{k:<15}{v}" for k, v in lines)
     if d["description"]:
         text += f"\n\n{d['description']}"
-    if d["linked_in"]:
+    if d.get("linked_in"):
         text += "\n\n" + table(
             [
                 (x["incident"], x["link"], x["type"], x["source"], x["review_state"])
@@ -120,7 +126,7 @@ def _render_one(d: dict[str, Any]) -> str:
             ],
             ["INCIDENT", "LINK", "TYPE", "VIA", "REVIEW STATE"],
         )
-    if d["hidden_incidents"]:
+    if d.get("hidden_incidents"):
         text += f"\n\n{d['hidden_incidents']} more Incident(s) you cannot open link to this item."
     return text
 
@@ -192,6 +198,7 @@ def add(
 def edit(
     ctx: typer.Context,
     ref: str,
+    version: Version,
     name: Annotated[str | None, typer.Option()] = None,
     description: Description = None,
     alias: Aliases = None,
@@ -201,13 +208,14 @@ def edit(
     cvss: Annotated[float | None, typer.Option()] = None,
     published: Annotated[str | None, typer.Option()] = None,
 ) -> None:
-    """Change an item; fields given replace the stored values (Analysts use `propose edit`)."""
+    """Change an item; fields given replace the stored values. A stale --version is refused with
+    the current item (Analysts use `propose edit`)."""
     st = state(ctx)
     _must_edit_directly(st)
     body = _changes(
         name, description, _attributes(alias, motivation, tactic, platform, cvss, published)
     )
-    updated = st.api.patch(f"/reference-data/{ref}", body)
+    updated = st.api.patch(f"/reference-data/{ref}", {"version": version, **body})
     emit(st, updated, lambda i: f"Updated {i['code']} {i['name']}")
 
 
@@ -225,22 +233,67 @@ def relate(
     emit(st, done, lambda d: f"{d['code']} {type_} {target}")
 
 
+def _import_summary(name: str, job: dict[str, Any]) -> str:
+    counts = job["counts"]
+    loaded = ", ".join(f"{n} {k}" for k, n in counts.items() if n)
+    return f"Loaded {name}: {loaded or 'nothing new'} ({job['skipped']} skipped)"
+
+
+def _await_import(st: Any, job: dict[str, Any], timeout: int) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+    while job["status"] in ("queued", "running"):
+        if time.monotonic() >= deadline:
+            fail(
+                f"Import {job['id']} is still {job['status']}; "
+                f"see `reference-data imports {job['id']}`"
+            )
+        time.sleep(POLL_SECONDS)
+        job = st.api.get(f"/reference-data/imports/{job['id']}")
+    if job["status"] == "failed":
+        fail(f"Import failed: {job['error']}")
+    return job
+
+
+POLL_SECONDS = 1.0
+
+
 @app.command("import")
 def import_(
     ctx: typer.Context,
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
+    wait: Annotated[bool, typer.Option(help="Wait for the background load to finish")] = True,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait")] = 600,
 ) -> None:
-    """Load an offline STIX 2.1 bundle (MITRE ATT&CK, CVEs) through the API. Idempotent."""
+    """Load an offline STIX 2.1 bundle (MITRE ATT&CK, CVEs) in the background (Leads and Admins).
+    Loading again changes nothing that is already held."""
     st = state(ctx)
     with file.open("rb") as fh:
-        done = st.api.upload("/reference-data/import", {}, file.name, fh)
+        job = st.api.upload("/reference-data/imports", {}, file.name, fh)
+    if wait:
+        job = _await_import(st, job, timeout)
     emit(
         st,
-        done,
-        lambda r: (
-            f"Loaded {file.name}: "
-            + ", ".join(f"{n} {k}" for k, n in r["counts"].items() if n)
-            + f" ({r['skipped']} skipped)"
+        job,
+        lambda j: (
+            _import_summary(file.name, j)
+            if j["status"] == "succeeded"
+            else f"Queued {file.name} as import {j['id']}"
+        ),
+    )
+
+
+@app.command("imports")
+def show_import(ctx: typer.Context, import_id: str) -> None:
+    """Show the state of a bundle import."""
+    st = state(ctx)
+    job = st.api.get(f"/reference-data/imports/{import_id}")
+    emit(
+        st,
+        job,
+        lambda j: (
+            f"{j['id']}  {j['source']}  {j['status']}"
+            + (f"\n{_import_summary(j['source'], j)}" if j["status"] == "succeeded" else "")
+            + (f"\nError: {j['error']}" if j["error"] else "")
         ),
     )
 
