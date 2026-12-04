@@ -110,6 +110,8 @@ citation_count: number,
 uncited: boolean,
 review_state: App.Records.ReviewState,
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type EventDetailData = {
 code: string,
@@ -161,6 +163,8 @@ redacted_from: string | null,
 redacted_copies: string[],
 restricted: boolean,
 named_members: string[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type FindingCitationData = {
 id: string,
@@ -201,6 +205,8 @@ author_kind: App.Models.PrincipalKind,
 review_state: App.Records.ReviewState,
 updated_at: string,
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type FindingDetailData = {
 code: string,
@@ -385,6 +391,12 @@ created_at: string,
 last_activity_at: string,
 counts: App.Data.IncidentCounts,
 };
+export type MarkingsData = {
+code: string,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+version: number,
+};
 export type MemberData = {
 username: string,
 display_name: string,
@@ -455,6 +467,8 @@ updated_at: string,
 relationships: number,
 merged_into: string | null,
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type ObservationDetailData = {
 code: string,
@@ -577,6 +591,8 @@ created_by: string,
 created_at: string,
 citations: App.Data.CitationData[],
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type ReferenceListData = {
 can_edit: boolean,
@@ -618,6 +634,8 @@ review_state: App.Records.ReviewState,
 created_at: string,
 citations: App.Data.CitationData[],
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type RelationshipRefData = {
 code: string,
@@ -639,6 +657,7 @@ incident_title: string,
 incident_status: App.Incidents.IncidentStatus,
 summary: string,
 banner: App.Records.Tlp,
+ceiling: App.Records.Tlp,
 findings: App.Data.ReportStatementData[],
 timeline: App.Data.ReportStatementData[],
 omitted: App.Data.ReportOmittedData,
@@ -677,7 +696,6 @@ stance: string,
 locator: string,
 excerpt: string,
 via: string,
-restricted: boolean,
 };
 export type ReportOmittedData = {
 findings_not_supported: number,
@@ -685,6 +703,8 @@ findings_refuted: number,
 findings_unreviewed: number,
 events_not_supported: number,
 events_unreviewed: number,
+above_ceiling: number,
+citations_withheld: number,
 };
 export type ReportStatementData = {
 code: string,
@@ -720,6 +740,8 @@ redacted_copies: string[],
 custody_entries: number,
 leads: string[],
 named_members: string[],
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type ReviewAgentCountData = {
 name: string,
@@ -828,6 +850,8 @@ evidence: string[],
 recorded_by: string,
 recorded_at: string,
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type StaleAgentToken = {
 message: string,
@@ -856,6 +880,10 @@ current: App.Data.FindingCitationData,
 export type StaleIncident = {
 message: string,
 current: App.Data.IncidentData,
+};
+export type StaleMarkings = {
+message: string,
+current: App.Data.MarkingsData,
 };
 export type StaleMember = {
 message: string,
@@ -943,6 +971,8 @@ exported_by: string,
 requested_at: string,
 finished_at: string | null,
 version: number,
+ceiling: App.Records.Tlp,
+omitted_above_ceiling: number | null,
 };
 export type TimelineFilterData = {
 review_state: ("proposed" | "accepted" | "rejected")[],
@@ -975,6 +1005,8 @@ created_by_agent: boolean,
 created_at: string,
 citations: App.Data.CitationData[],
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
 };
 export type VerificationData = {
 status: App.Evidence.VerificationStatus,
