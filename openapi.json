@@ -8048,6 +8048,9 @@
                             "integer",
                             "null"
                         ]
+                    },
+                    "evidence_bytes": {
+                        "type": "integer"
                     }
                 },
                 "required": [
