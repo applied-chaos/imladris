@@ -7679,6 +7679,18 @@
                             "null"
                         ]
                     },
+                    "withheld_evidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "withheld_citations": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "error": {
                         "type": [
                             "string",
@@ -7707,6 +7719,8 @@
                     "sha256",
                     "size_bytes",
                     "record_count",
+                    "withheld_evidence",
+                    "withheld_citations",
                     "error",
                     "exported_by",
                     "requested_at",
@@ -11820,6 +11834,9 @@
                         "items": {
                             "$ref": "#/components/schemas/ReportFootnoteData"
                         }
+                    },
+                    "summary_footnotes": {
+                        "type": "object"
                     }
                 },
                 "required": [
@@ -12172,42 +12189,6 @@
                     "sha256": {
                         "type": "string"
                     },
-                    "size_bytes": {
-                        "type": "integer"
-                    },
-                    "collected_at": {
-                        "type": "string"
-                    },
-                    "collected_by": {
-                        "type": "string"
-                    },
-                    "supersedes": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "superseded_by": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "redacted_from": {
-                        "type": [
-                            "string",
-                            "null"
-                        ]
-                    },
-                    "redacted_copies": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
-                    },
-                    "custody_entries": {
-                        "type": "integer"
-                    },
                     "leads": {
                         "type": "array",
                         "items": {
@@ -12219,30 +12200,14 @@
                         "items": {
                             "type": "string"
                         }
-                    },
-                    "tlp": {
-                        "$ref": "#/components/schemas/Tlp"
-                    },
-                    "pap": {
-                        "$ref": "#/components/schemas/Pap"
                     }
                 },
                 "required": [
                     "view",
                     "code",
                     "sha256",
-                    "size_bytes",
-                    "collected_at",
-                    "collected_by",
-                    "supersedes",
-                    "superseded_by",
-                    "redacted_from",
-                    "redacted_copies",
-                    "custody_entries",
                     "leads",
-                    "named_members",
-                    "tlp",
-                    "pap"
+                    "named_members"
                 ],
                 "title": "RestrictedEvidenceData"
             },

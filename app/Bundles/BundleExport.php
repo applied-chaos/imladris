@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $sha256
  * @property int|null $size_bytes
  * @property int|null $record_count
+ * @property int|null $withheld_evidence Restricted Evidence items left out
+ * @property int|null $withheld_citations Citations to them left out
  * @property string|null $path
  * @property string|null $error
  * @property CarbonImmutable|null $finished_at
@@ -33,7 +35,7 @@ final class BundleExport extends Record
 
     protected function casts(): array
     {
-        return [...parent::casts(), 'status' => ExportStatus::class, 'size_bytes' => 'integer', 'record_count' => 'integer', 'finished_at' => 'immutable_datetime'];
+        return [...parent::casts(), 'status' => ExportStatus::class, 'size_bytes' => 'integer', 'record_count' => 'integer', 'withheld_evidence' => 'integer', 'withheld_citations' => 'integer', 'finished_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<Principal, $this> */

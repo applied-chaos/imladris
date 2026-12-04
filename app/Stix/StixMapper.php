@@ -32,9 +32,8 @@ use App\Timeline\Timeline;
 use App\Timeline\TimelineFilter;
 
 /**
- * The one mapping from imladris records to STIX 2.1 (ADR 0021), shared by the Incident export and the Timeline export.
- * Only accepted claims leave, Findings and Verdicts only when Supported, and nothing above the Export Ceiling.
- * Every id is deterministic and every `created` and `modified` comes from record history, so unchanged data re-exports identically.
+ * The one mapping from records to STIX 2.1 (ADR 0021), shared by the Incident and Timeline exports. Ids and
+ * `created`/`modified` come from record history, so unchanged data re-exports identically.
  */
 final class StixMapper
 {

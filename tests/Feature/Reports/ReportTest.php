@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Findings\Finding;
+use App\Incidents\Incident;
 use App\Jobs\GenerateReportExport;
 use App\Models\Principal;
 use App\Observations\Observation;
@@ -256,4 +257,21 @@ it('works on a closed Incident, which is when a Report is usually made', functio
     $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
     $s->viewer->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202);
     $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Late'])->assertStatus(423);
+});
+
+it('footnotes the summary and every Finding narrative to the Citations behind them', function (): void {
+    $s = reportScene();
+    Incident::query()->where('code', 'INC-0001')->update(['summary' => 'Backup account abused']);
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    $own = Parsed::ints(Json::rows($report, 'content.findings')[0], 'footnotes');
+    $summary = Parsed::ints(Json::row($report, 'content'), 'summary_footnotes');
+    expect($summary)->not->toBeEmpty()->and(array_diff($own, $summary))->toBe([]);
+
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202), 'id');
+    app()->call([new GenerateReportExport($id), 'handle']);
+    $md = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
+    $mark = "[^{$own[0]}]";
+    expect($md)->toContain("Backup account abused{$mark}")->toContain("About Backup account used{$mark}");
 });
