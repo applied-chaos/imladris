@@ -154,12 +154,12 @@ function cancel(): void {
                     <li v-for="change in status.history" :key="change.code">
                         <span class="feed-icon"><Icon :name="change.to === null ? 'status' : statusIcon(change.to)" /></span>
                         <div class="feed-body">
-                            <Code :code="change.code" :incident="incident.code" />
+                            <Code :code="change.code" :incident="incident.code" />{{ ' ' }}
                             <template v-if="change.from !== null && change.to !== null">
                                 <StatusBadge :state="change.from" /> <Icon name="arrow-right" size="sm" /> <StatusBadge :state="change.to" />
                             </template>
                             <span v-if="change.reason !== ''" class="sub muted small">{{ change.reason }}</span>
-                            <span class="time"><Time :at="change.at" suffix /> · <Author :username="change.by" /></span>
+                            <span class="meta"><Time :at="change.at" suffix /> <span aria-hidden="true">·</span> <Author :username="change.by" /></span>
                         </div>
                     </li>
                 </ul>
@@ -193,6 +193,8 @@ function cancel(): void {
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .ends { display: flex; align-items: center; }
 .sub { display: block; }
+.meta { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--text-3); }
+.meta :deep(.time) { display: inline; margin: 0; }
 .aside { position: sticky; top: 76px; }
 @media (max-width: 1100px) { .split { grid-template-columns: 1fr; } .aside { position: static; } }
 </style>

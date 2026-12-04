@@ -305,8 +305,12 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
 .exports { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sub { display: block; }
 .detail { display: block; font-size: var(--t-xs); color: var(--text-3); }
+.prose h3 { margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.prose h3:first-of-type { margin-top: 12px; }
 .fn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.fn-list li { display: flex; gap: 10px; align-items: baseline; }
+.fn-list li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: var(--t-sm); }
+sup + sup::before { content: ","; }
+.aside :deep(.table-wrap) { border: 0; }
 @media (max-width: 1100px) { .split { grid-template-columns: 1fr; } .aside { position: static; } }
 @media print {
     .split { display: block; }
