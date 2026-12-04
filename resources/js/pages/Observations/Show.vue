@@ -3,6 +3,8 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
 import RelationshipsPanel from '@/components/claims/RelationshipsPanel.vue';
 import VerdictsPanel from '@/components/claims/VerdictsPanel.vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation } from '@/components/observations/citations';
@@ -26,6 +28,7 @@ import VerdictBadge from '@/components/ui/VerdictBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { incidentPath, pathFor } from '@/lib/codes';
+import type { ConflictField, ConflictValue, Values as ConflictValues } from '@/lib/conflict';
 import { formatUtc, plural } from '@/lib/format';
 
 defineOptions({ layout: IncidentLayout });
@@ -114,8 +117,42 @@ const editValues = ref<Values>({});
 const editErrors = ref<Record<string, string[]>>({});
 const editFailure = ref('');
 
+const editVersion = ref(0);
+const editBase = ref<Values>({});
+const editConflict = ref<App.Data.ObservationData | null>(null);
+const conflictFields = computed<ConflictField[]>(() =>
+    kindFields[o.value.kind].map((f) => ({ key: f.name, label: f.label, kind: f.type === 'textarea' ? 'long' : 'scalar' })),
+);
+const flat = (values: Values): ConflictValues<string> =>
+    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : v])) as ConflictValues<string>;
+
+function reapplyEdit(merged: ConflictValues<string>, version: number): void {
+    const next = editConflict.value;
+    const values: Values = {};
+    for (const f of kindFields[o.value.kind]) {
+        const v: ConflictValue | undefined = merged[f.name];
+        values[f.name] = f.type === 'tags' ? String(v ?? '').split(',').map((t) => t.trim()).filter((t) => t !== '') : String(v ?? '');
+    }
+    editValues.value = values;
+    editVersion.value = version;
+    editBase.value = next === null ? values : valuesFrom(next.kind, next.attributes);
+    editConflict.value = null;
+}
+
+function keepCurrent(): void {
+    const next = editConflict.value;
+    if (next !== null) {
+        reapplyEdit(flat(valuesFrom(next.kind, next.attributes)), next.version);
+    }
+    editing.value = false;
+    reload();
+}
+
 function openEdit(): void {
     editValues.value = valuesFrom(o.value.kind, o.value.attributes);
+    editBase.value = valuesFrom(o.value.kind, o.value.attributes);
+    editVersion.value = o.value.version;
+    editConflict.value = null;
     editErrors.value = {};
     editFailure.value = '';
     editing.value = true;
@@ -125,13 +162,13 @@ async function saveEdit(): Promise<void> {
     editErrors.value = {};
     editFailure.value = '';
     try {
-        await api.patch(`${base.value}/observations/${o.value.code}`, { version: o.value.version, ...payloadFrom(o.value.kind, editValues.value) });
+        await api.patch(`${base.value}/observations/${o.value.code}`, { version: editVersion.value, ...payloadFrom(o.value.kind, editValues.value) });
         editing.value = false;
         toast(`${o.value.code} was updated.`);
         reload();
     } catch (error) {
         if (isStale<App.Data.ObservationData>(error)) {
-            editFailure.value = `${error.body.message} Reload to see version ${error.body.current.version}, then repeat your change.`;
+            editConflict.value = error.body.current;
         } else if (error instanceof ApiError && error.status === 422) {
             editErrors.value = error.errors;
         } else {
@@ -259,6 +296,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
                 <Btn variant="primary" icon="plus" @click="openRelation">Add Relationship</Btn>
             </template>
         </PageHeader>
+
+        <LiveSlot />
 
         <Alert v-if="o.merged_into" tone="warn" style="margin-bottom: 20px" icon="merge">
             <p><b>Merged.</b> {{ o.code }} was absorbed by <Link class="code" :href="`${list}/${o.merged_into}`">{{ o.merged_into }}</Link> and keeps its code as a tombstone. It cannot be edited.</p>
@@ -429,7 +468,22 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
     </aside>
     </div>
 
-    <Dialog :open="editing" :title="`Edit ${o.code}`" @close="editing = false">
+    <ConflictDialog
+        v-if="editConflict"
+        open
+        noun="Observation"
+        :code="o.code"
+        :fields="conflictFields"
+        :base="flat(editBase)"
+        :mine="flat(editValues)"
+        :current="flat(valuesFrom(editConflict.kind, editConflict.attributes))"
+        :base-version="editVersion"
+        :current-version="editConflict.version"
+        @reapply="reapplyEdit"
+        @keep="keepCurrent"
+        @close="editConflict = null"
+    />
+    <Dialog :open="editing && editConflict === null" :title="`Edit ${o.code}`" @close="editing = false">
         <form @submit.prevent="saveEdit">
             <div class="dialog-body">
                 <Alert v-if="editFailure" tone="bad" role="alert"><p>{{ editFailure }}</p></Alert>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import { describe, kindLabel, kinds } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
@@ -74,6 +75,8 @@ const other = computed(() =>
             <Btn v-if="list.can_write" icon="plus" variant="primary" :href="`${base}/new`">New Observation</Btn>
         </template>
     </PageHeader>
+
+    <LiveSlot />
 
     <form class="toolbar" @submit.prevent="visit({ q: query.trim() })">
         <label class="input-icon search">
