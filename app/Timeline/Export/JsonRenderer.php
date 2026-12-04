@@ -16,6 +16,8 @@ final class JsonRenderer implements Renderer
             'incident' => ['code' => $ctx->incidentCode, 'title' => $ctx->incidentTitle],
             'generated_at' => $ctx->generatedAt->toIso8601ZuluString(),
             'generated_by' => $ctx->generatedBy,
+            'ceiling' => $ctx->ceiling?->value,
+            'omitted' => $ctx->omitted,
             'filter' => $ctx->filter,
             'columns' => array_map(static fn (TimelineColumnData $c): string => $c->key, $ctx->columns),
             'matched' => count($ctx->events),

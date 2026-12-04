@@ -8,6 +8,8 @@ use App\Data\TimelineExportData;
 use App\Http\Requests\ExportTimelineRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
+use App\Records\Tlp;
+use App\Timeline\Export\ExportOptions;
 use App\Timeline\TimelineExport;
 use App\Timeline\TimelineExports;
 use Dedoc\Scramble\Attributes\Response;
@@ -93,6 +95,8 @@ final class TimelineExportController extends Controller
             $e->created_at?->toIso8601ZuluString() ?? '',
             $e->finished_at?->toIso8601ZuluString(),
             $e->version,
+            ExportOptions::fromArray($e->options)->ceiling ?? Tlp::Clear,
+            $e->omitted_above_ceiling,
         );
     }
 }

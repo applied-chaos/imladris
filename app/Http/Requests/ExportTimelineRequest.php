@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Records\Tlp;
 use App\Timeline\Columns;
 use App\Timeline\Export\ExportOptions;
 use App\Timeline\ExportFormat;
@@ -25,6 +26,7 @@ final class ExportTimelineRequest extends FormRequest
             'include_original' => ['sometimes', 'boolean'],
             'include_citations' => ['sometimes', 'boolean'],
             'include_proposed' => ['sometimes', 'boolean'],
+            'ceiling' => ['sometimes', Rule::enum(Tlp::class)],
         ];
     }
 
@@ -50,6 +52,6 @@ final class ExportTimelineRequest extends FormRequest
 
     public function options(): ExportOptions
     {
-        return ExportOptions::fromArray($this->safe()->only(['include_original', 'include_citations', 'include_proposed']));
+        return ExportOptions::fromArray($this->safe()->only(['include_original', 'include_citations', 'include_proposed', 'ceiling']));
     }
 }

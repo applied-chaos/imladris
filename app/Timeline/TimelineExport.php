@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string|null $sha256
  * @property int|null $size_bytes
  * @property int|null $event_count
+ * @property int|null $omitted_above_ceiling
  * @property string|null $path
  * @property string|null $error
  * @property CarbonImmutable|null $finished_at
@@ -45,6 +46,7 @@ final class TimelineExport extends Record
             'options' => 'array',
             'size_bytes' => 'integer',
             'event_count' => 'integer',
+            'omitted_above_ceiling' => 'integer',
             'finished_at' => 'immutable_datetime',
         ];
     }

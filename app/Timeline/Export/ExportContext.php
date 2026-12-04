@@ -6,10 +6,11 @@ namespace App\Timeline\Export;
 
 use App\Data\EventData;
 use App\Data\TimelineColumnData;
+use App\Records\Tlp;
 use Carbon\CarbonImmutable;
 
 /**
- * Everything a renderer needs. Citations carry no locator or excerpt for Restricted Evidence (ADR 0009).
+ * Everything a renderer needs. `omitted` counts the records left out above the ceiling or as Restricted Evidence (ADR 0019).
  */
 final readonly class ExportContext
 {
@@ -31,5 +32,7 @@ final readonly class ExportContext
         public int $total,
         public array $events,
         public array $citations,
+        public ?Tlp $ceiling = null,
+        public int $omitted = 0,
     ) {}
 }

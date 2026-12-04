@@ -8,7 +8,7 @@ use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Data\EventData;
 use App\Data\TimelineColumnData;
-use App\Evidence\EvidenceAccess;
+use App\Exports\ExportCeiling;
 use App\Incidents\Incident;
 use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
@@ -47,7 +47,7 @@ final class TimelineExports
             'status' => ExportStatus::Queued,
             'filters' => $filter->toArray(),
             'columns' => $columns,
-            'options' => $options->toArray(),
+            'options' => [...$options->toArray(), 'ceiling' => ($options->ceiling ?? $incident->default_tlp)->value],
             'author_id' => $author->id,
         ]);
         GenerateTimelineExport::dispatch($export->id)->afterCommit();
@@ -70,9 +70,11 @@ final class TimelineExports
         $incident = Incident::query()->findOrFail($export->incident_id);
         $options = ExportOptions::fromArray($export->options);
         $filter = TimelineFilter::fromInput($export->filters);
-        ['total' => $total, 'events' => $events] = $this->timeline->matching($incident, $filter, dropProposed: ! $options->includeProposed);
+        $ceiling = new ExportCeiling($incident, $options->ceiling ?? $incident->default_tlp);
+        ['total' => $total, 'events' => $events, 'omitted' => $omitted, 'withheld_evidence' => $skewEvidence] = $this->timeline->matching($incident, $filter, dropProposed: ! $options->includeProposed, ceiling: $ceiling);
         $columns = array_map(static fn (string $k): TimelineColumnData => new TimelineColumnData($k, Columns::LABELS[$k] ?? $k), $export->columns);
 
+        ['cited' => $citations, 'withheld' => $withheld] = $this->citations($ceiling, array_map(static fn (EventData $e): string => $e->code, $events));
         $content = $this->renderer($export->format)->render(new ExportContext(
             $incident->code,
             $incident->title,
@@ -84,7 +86,9 @@ final class TimelineExports
             $columns,
             $total,
             $events,
-            $this->citations($incident, array_map(static fn (EventData $e): string => $e->code, $events)),
+            $citations,
+            $ceiling->limit,
+            $omitted + count(array_unique([...$skewEvidence, ...$withheld])),
         ));
         $path = "timeline-exports/{$export->id}.{$export->format->value}";
         Storage::put($path, $content);
@@ -94,6 +98,7 @@ final class TimelineExports
             'sha256' => hash('sha256', $content),
             'size_bytes' => strlen($content),
             'event_count' => count($events),
+            'omitted_above_ceiling' => $omitted + count(array_unique([...$skewEvidence, ...$withheld])),
             'path' => $path,
             'error' => null,
             'finished_at' => Date::now(),
@@ -132,31 +137,32 @@ final class TimelineExports
     }
 
     /**
+     * Citations of Evidence that may leave; the codes of Evidence above the ceiling or Restricted are returned apart.
+     *
      * @param  list<string>  $eventCodes
-     * @return array<string, list<CitedEvidence>>
+     * @return array{cited: array<string, list<CitedEvidence>>, withheld: list<string>}
      */
-    private function citations(Incident $incident, array $eventCodes): array
+    private function citations(ExportCeiling $ceiling, array $eventCodes): array
     {
         $codes = [];
-        foreach (Event::query()->where('incident_id', $incident->id)->whereIn('code', $eventCodes)->get(['id', 'code']) as $event) {
+        foreach (Event::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', $eventCodes)->get(['id', 'code']) as $event) {
             $codes[$event->id] = $event->code;
         }
         $citations = Citation::query()->with('evidence')->where('claim_type', ClaimType::Event)->whereIn('claim_id', array_keys($codes))
             ->orderBy('created_at')->orderBy('id')->get();
-        $restricted = array_keys(EvidenceAccess::named(array_values(array_unique(array_map(static fn (Citation $c): string => $c->evidence_id, $citations->all())))));
+        $allowed = $ceiling->evidence(array_values(array_unique(array_map(static fn (Citation $c): string => $c->evidence_id, $citations->all()))));
 
         $out = [];
+        $withheld = [];
         foreach ($citations as $citation) {
-            $hidden = in_array($citation->evidence_id, $restricted, true);
-            $out[$codes[$citation->claim_id]][] = new CitedEvidence(
-                $citation->evidence->code,
-                $citation->evidence->sha256,
-                $citation->stance->value,
-                $hidden ? '' : $citation->locator,
-                $hidden ? '' : $citation->excerpt,
-            );
+            if (! isset($allowed[$citation->evidence_id])) {
+                $withheld[] = $citation->evidence->code;
+
+                continue;
+            }
+            $out[$codes[$citation->claim_id]][] = new CitedEvidence($citation->evidence->code, $citation->evidence->sha256, $citation->stance->value, $citation->locator, $citation->excerpt);
         }
 
-        return $out;
+        return ['cited' => $out, 'withheld' => array_values(array_unique($withheld))];
     }
 }

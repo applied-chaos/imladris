@@ -181,13 +181,57 @@ it('counts Citations instead of listing Evidence when asked', function (): void 
     expect($csv)->toContain("EVT-001,1\r\n")->and(str_contains($csv, 'sha256:'))->toBeFalse();
 });
 
-it('never exports an excerpt or locator of Restricted Evidence', function (): void {
+it('never exports Restricted Evidence, not even its code, and counts it as left out', function (): void {
     [$s] = exportableIncident();
     $s->lead->put(TimelineScene::BASE.'/evidence/EV-001/restriction', ['named_members' => ['analyst']])->assertOk();
     $json = requestExport($s, ['format' => 'json']);
     runExport($json);
 
-    expect(download($s, $json)->json('events.0.citations.0'))->toBe(['evidence' => 'EV-001', 'sha256' => hash('sha256', 'EV-001'), 'stance' => 'supports', 'locator' => '', 'excerpt' => '']);
+    $doc = download($s, $json);
+    expect($doc->json('events.0.citations'))->toBe([])->and($doc->json('omitted'))->toBe(1)
+        ->and(str_contains((string) $doc->getContent(), hash('sha256', 'EV-001')))->toBeFalse();
+    $s->viewer->get(EXPORTS."/{$json}")->assertJsonPath('omitted_above_ceiling', 1);
+});
+
+it('leaves out Events above the Export Ceiling and says how many; the Incident default is the ceiling when none is given', function (): void {
+    [$s] = exportableIncident();
+    $s->analyst->put(TimelineScene::BASE.'/records/EVT-001/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+
+    $default = requestExport($s, ['format' => 'json']);
+    runExport($default);
+    $green = requestExport($s, ['format' => 'json', 'ceiling' => 'GREEN']);
+    runExport($green);
+    $red = requestExport($s, ['format' => 'json', 'ceiling' => 'RED']);
+    runExport($red);
+
+    expect(download($s, $default)->json('events.*.code'))->toBe(['EVT-002'])->and(download($s, $default)->json('ceiling'))->toBe('AMBER')->and(download($s, $default)->json('omitted'))->toBe(1)
+        ->and(download($s, $green)->json('events'))->toBe([])->and(download($s, $green)->json('omitted'))->toBe(2)
+        ->and(download($s, $red)->json('events.*.code'))->toBe(['EVT-001', 'EVT-002'])->and(download($s, $red)->json('omitted'))->toBe(0);
+    $s->viewer->get(EXPORTS."/{$green}")->assertJsonPath('ceiling', 'GREEN')->assertJsonPath('omitted_above_ceiling', 2)->assertJsonPath('event_count', 0);
+    $s->viewer->post(EXPORTS, ['format' => 'json', 'ceiling' => 'PURPLE'])->assertUnprocessable();
+});
+
+it('leaves out linked Observations, Clock Skews and Evidence above the ceiling from the Events it keeps', function (): void {
+    [$s] = exportableIncident();
+    $s->analyst->put(TimelineScene::BASE.'/records/HO-001/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+    $s->analyst->put(TimelineScene::BASE.'/records/CS-001/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+    $s->analyst->put(TimelineScene::BASE.'/records/EV-001/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+
+    $id = requestExport($s, ['format' => 'json', 'ceiling' => 'AMBER']);
+    runExport($id);
+
+    $event = download($s, $id)->json('events.0');
+    expect($event['code'])->toBe('EVT-001')->and($event['observations'])->toBe([])->and($event['clock_skew'])->toBeNull()->and($event['citations'])->toBe([])
+        ->and(download($s, $id)->json('omitted'))->toBe(3);
+});
+
+it('applies the ceiling to a CSV export too', function (): void {
+    [$s] = exportableIncident();
+    $s->analyst->put(TimelineScene::BASE.'/records/EVT-001/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+    $csv = requestExport($s, ['format' => 'csv']);
+    runExport($csv);
+
+    expect(str_contains((string) download($s, $csv)->getContent(), 'EVT-001'))->toBeFalse();
 });
 
 it('escapes everything it puts in the PDF', function (): void {

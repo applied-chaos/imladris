@@ -8,8 +8,11 @@ use App\Data\EventData;
 use App\Data\ObservationRefData;
 use App\Data\TimelineColumnData;
 use App\Data\TimelineData;
+use App\Evidence\Evidence;
+use App\Exports\ExportCeiling;
 use App\Incidents\Incident;
 use App\Observations\Kind;
+use App\Observations\Observation;
 use App\Records\ReviewState;
 use Carbon\CarbonImmutable;
 
@@ -33,14 +36,71 @@ final class Timeline
         );
     }
 
-    /** @return array{total: int, events: list<EventData>} `total` counts the Incident's Events before filtering */
-    public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false): array
+    /**
+     * With a ceiling (an export), Events above it are dropped, as are the linked Observations, Clock Skews and Evidence
+     * above it or Restricted; `omitted` counts Events, Observations and Clock Skews left out and `withheld_evidence` lists the Evidence codes.
+     *
+     * @return array{total: int, events: list<EventData>, omitted: int, withheld_evidence: list<string>} `total` counts the Incident's Events before filtering
+     */
+    public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false, ?ExportCeiling $ceiling = null): array
     {
         $views = $this->views->summaries($incident, array_values(Event::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all()));
         $matched = array_values(array_filter($views, fn (EventData $e): bool => self::matches($e, $filter) && ! ($dropProposed && $e->review_state === ReviewState::Proposed)));
         usort($matched, static fn (EventData $a, EventData $b): int => [$a->time, $a->code] <=> [$b->time, $b->code]);
 
-        return ['total' => count($views), 'events' => $matched];
+        if ($ceiling === null) {
+            return ['total' => count($views), 'events' => $matched, 'omitted' => 0, 'withheld_evidence' => []];
+        }
+        $kept = array_values(array_filter($matched, static fn (EventData $e): bool => $ceiling->admitsTlp($e->tlp)));
+        ['events' => $kept, 'omitted' => $hidden, 'evidence' => $evidence] = $this->withholdReferences($kept, $ceiling);
+
+        return ['total' => count($views), 'events' => $kept, 'omitted' => count($matched) - count($kept) + $hidden, 'withheld_evidence' => $evidence];
+    }
+
+    /**
+     * @param  list<EventData>  $events
+     * @return array{events: list<EventData>, omitted: int, evidence: list<string>}
+     */
+    private function withholdReferences(array $events, ExportCeiling $ceiling): array
+    {
+        $codes = [];
+        $evidenceCodes = [];
+        foreach ($events as $e) {
+            foreach ($e->observations as $ref) {
+                $codes[$ref->code] = true;
+            }
+            foreach ($e->skew?->evidence ?? [] as $code) {
+                $evidenceCodes[$code] = true;
+            }
+        }
+        $hiddenObservations = [];
+        foreach (Observation::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', array_keys($codes))->get() as $o) {
+            $ceiling->admits($o) || $hiddenObservations[$o->code] = true;
+        }
+        $evidenceIds = Evidence::query()->where('incident_id', $ceiling->incident->id)->whereIn('code', array_keys($evidenceCodes))->pluck('id')->all();
+        $visibleEvidence = array_map(static fn (Evidence $e): string => $e->code, array_values($ceiling->evidence(array_values(array_map(strval(...), $evidenceIds)))));
+        $hiddenEvidence = array_diff(array_keys($evidenceCodes), $visibleEvidence);
+
+        $hiddenSkews = [];
+        $out = [];
+        foreach ($events as $e) {
+            $e = clone $e;
+            $notHidden = static fn (ObservationRefData $r): bool => ! isset($hiddenObservations[$r->code]);
+            $e->observations = array_values(array_filter($e->observations, $notHidden));
+            $e->hosts = array_values(array_filter($e->hosts, $notHidden));
+            $e->user_accounts = array_values(array_filter($e->user_accounts, $notHidden));
+            $e->threat_actors = array_values(array_filter($e->threat_actors, static fn (string $code): bool => ! isset($hiddenObservations[$code])));
+            if ($e->skew !== null && ! $ceiling->admitsTlp($e->skew->tlp)) {
+                $hiddenSkews[$e->skew->code] = true;
+                $e->skew = null;
+            } elseif ($e->skew !== null) {
+                $e->skew = clone $e->skew;
+                $e->skew->evidence = array_values(array_filter($e->skew->evidence, static fn (string $code): bool => ! in_array($code, $hiddenEvidence, true)));
+            }
+            $out[] = $e;
+        }
+
+        return ['events' => $out, 'omitted' => count($hiddenObservations) + count($hiddenSkews), 'evidence' => array_values($hiddenEvidence)];
     }
 
     private static function matches(EventData $e, TimelineFilter $f): bool

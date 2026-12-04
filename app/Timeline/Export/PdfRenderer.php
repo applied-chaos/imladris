@@ -68,7 +68,7 @@ final class PdfRenderer implements Renderer
             .'<p>'.$h($ctx->incidentTitle).'</p>'
             .'<p>Generated '.$h($ctx->generatedAt->format('Y-m-d H:i')).' UTC by '.$h($ctx->generatedBy).'</p>'
             .'<p>Filter: '.$h($ctx->filterText).'</p>'
-            .'<p>'.$count.' of '.$ctx->total.' Events</p>'
+            .'<p>'.$count.' of '.$ctx->total.' Events'.($ctx->ceiling === null ? '' : '. Export Ceiling TLP:'.$h($ctx->ceiling->value).', '.$ctx->omitted.' records left out').'</p>'
             .'<table><thead><tr>'.$head.'</tr></thead><tbody>'.$rows.'</tbody></table>'
             .'</body></html>';
     }
