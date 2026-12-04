@@ -43,7 +43,10 @@ REPORT: dict[str, Any] = {
             "findings_unreviewed": 2,
             "events_not_supported": 0,
             "events_unreviewed": 0,
+            "above_ceiling": 2,
+            "citations_withheld": 3,
         },
+        "ceiling": "AMBER",
     },
 }
 JOB: dict[str, Any] = {
@@ -131,6 +134,18 @@ def test_report_generate_prints_what_it_includes_and_leaves_out() -> None:
     assert "RP-001 draft (version 1), TLP:AMBER" in out
     assert "FD-001  Backup account used [1]" in out
     assert "Left out: 1 Findings not Supported" in out
+
+
+def test_report_generate_prints_the_ceiling_and_what_it_held_back() -> None:
+    server = Server((201, REPORT))
+    code, out = server.run("report", "generate", "INC-0001", "--ceiling", "GREEN")
+    assert code == 0, out
+    assert server.sent() == {"ceiling": "GREEN"}
+    assert "Export Ceiling TLP:AMBER: 2 statements and 3 cited records left out" in out
+
+    server = Server((201, REPORT))
+    assert server.run("report", "generate", "INC-0001")[0] == 0
+    assert server.sent() == {}
 
 
 def test_report_approve_sends_the_version() -> None:

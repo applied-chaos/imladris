@@ -227,10 +227,15 @@ def export(
     no_proposed: Annotated[
         bool, typer.Option("--no-proposed", help="Leave out proposed Events")
     ] = False,
+    ceiling: Annotated[
+        str | None,
+        typer.Option(help="Export Ceiling, a TLP (default: the Incident's default TLP)"),
+    ] = None,
     timeout: Annotated[int, typer.Option(help="Seconds to wait for the export job")] = 600,
 ) -> None:
     """Export with the filter and columns given: the server renders it in the background and the
-    file is downloaded when it is ready. Restricted Evidence excerpts are never included."""
+    file is downloaded when it is ready. Records above the Export Ceiling and Restricted Evidence
+    are left out."""
     st = state(ctx)
     flt, cols = _resolve(
         st,
@@ -258,6 +263,8 @@ def export(
         "include_citations": not no_citations,
         "include_proposed": not no_proposed,
     }
+    if ceiling is not None:
+        body["ceiling"] = ceiling
     if cols:
         body["columns"] = cols
     job = _await_export(st, code, st.api.post(f"{_base(code)}/exports", body), timeout)
@@ -267,6 +274,9 @@ def export(
         fail(f"The downloaded file does not match the recorded SHA-256 {job['sha256']}")
     target = output or Path(f"{code}-timeline.{format_}")
     target.write_bytes(content)
+    left_out = job.get("omitted_above_ceiling") or 0
+    if left_out and not st.as_json:
+        typer.echo(f"{left_out} records left out above the Export Ceiling", err=True)
     if st.as_json:
         typer.echo(f'{{"path": "{target}", "sha256": "{digest}", "size_bytes": {len(content)}}}')
     else:

@@ -37,6 +37,8 @@ def _render(r: dict[str, Any]) -> str:
         f"{o['findings_refuted']} refuted, {o['findings_unreviewed']} awaiting review; "
         f"{o['events_not_supported']} Events not Supported, "
         f"{o['events_unreviewed']} awaiting review",
+        f"Export Ceiling TLP:{c['ceiling']}: {o['above_ceiling']} statements and "
+        f"{o['citations_withheld']} cited records left out",
         "",
     ]
     for f in c["findings"]:
@@ -49,10 +51,19 @@ def _render(r: dict[str, Any]) -> str:
 
 
 @app.command()
-def generate(ctx: typer.Context, code: str) -> None:
-    """Generate a draft Report from the Incident as it stands (Analyst or Lead)."""
+def generate(
+    ctx: typer.Context,
+    code: str,
+    ceiling: Annotated[
+        str | None,
+        typer.Option(help="Export Ceiling, a TLP (default: the Incident's default TLP)"),
+    ] = None,
+) -> None:
+    """Generate a draft Report from the Incident as it stands (Analyst or Lead). Records marked
+    above the Export Ceiling, and Restricted Evidence, are left out and counted."""
     st = state(ctx)
-    emit(st, st.api.post(f"/incidents/{code}/reports", {}), _render)
+    body = {} if ceiling is None else {"ceiling": ceiling}
+    emit(st, st.api.post(f"/incidents/{code}/reports", body), _render)
 
 
 @app.command("list")
