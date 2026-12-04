@@ -103,6 +103,11 @@ def linux(
         bundle = linux_parser.convert(data, name=file.name, year=year, tz=tz, evidence=evidence)
     except linux_parser.LinuxError as exc:
         fail(str(exc))
+    text = write_bundle(bundle, out, ndjson)
+    if out is None:
+        typer.echo(text, nl=False)
+    else:
+        typer.echo(f"Wrote {len(bundle['records'])} records to {out}", err=True)
 
 
 @app.command()
