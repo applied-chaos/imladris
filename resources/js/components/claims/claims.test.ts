@@ -132,7 +132,7 @@ describe('CitationList', () => {
         expect(rows[2]?.text()).toContain('Proposed');
         expect(rows[2]?.text()).toContain('Not counted until accepted');
         expect(rows[2]?.text()).toContain('Review');
-        expect(wrapper.findAll('button').filter((b) => b.text() === 'Withdraw')).toHaveLength(3);
+        expect(wrapper.findAll('button[aria-label^="Withdraw Citation"]')).toHaveLength(3);
     });
 
     it('offers no Withdraw to a reader and flags an empty list', () => {

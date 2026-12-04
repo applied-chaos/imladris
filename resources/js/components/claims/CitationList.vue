@@ -61,7 +61,7 @@ function via(citation: App.Data.FindingCitationData): string {
                 <Btn v-else-if="c.review_state === 'proposed'" size="sm" :href="`/incidents/${incident}/review?select=${c.target}`">Review</Btn>
                 <span v-else class="muted">{{ via(c) }}</span>
             </td>
-            <td v-if="canWrite" class="num"><Btn size="sm" variant="ghost" type="button" @click="emit('withdraw', c)">Withdraw</Btn></td>
+            <td v-if="canWrite" class="num"><Btn size="sm" variant="ghost" icon="x" icon-only :aria-label="`Withdraw Citation of ${c.target}`" @click="emit('withdraw', c)" /></td>
         </tr>
         <tr v-if="citations.length === 0"><td :colspan="canWrite ? 6 : 5" class="muted">This Finding cites nothing yet, so it is Unsupported.</td></tr>
     </DataTable>
