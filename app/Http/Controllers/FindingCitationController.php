@@ -20,7 +20,7 @@ final class FindingCitationController extends Controller
     public function __construct(private readonly Findings $findings, private readonly FindingPresenter $presenter) {}
 
     /**
-     * Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-) with a Stance, locator and excerpt. Pending or failed Evidence and citing the Finding itself are refused; citing the same record twice is a conflict.
+     * Cite Evidence (EV-), a Relationship (RL-), Verdict (VD-), Reference Link (LK-) or another Finding (FD-) with a Stance, locator and excerpt. Pending or failed Evidence and citing the Finding itself are refused; citing the same record twice is a conflict.
      */
     #[Response(201, 'The Citation', type: 'FindingCitationData')]
     public function store(CiteFindingRequest $request, string $code, string $finding): JsonResponse

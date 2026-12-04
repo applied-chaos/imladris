@@ -1501,7 +1501,7 @@
             },
             "post": {
                 "operationId": "findings.store",
-                "summary": "State a Finding, optionally citing Evidence (EV-), Relationships (RL-) and other Findings (FD-). Pending or failed Evidence is refused. Agents' Findings start `proposed`",
+                "summary": "State a Finding, optionally citing Evidence (EV-), Relationships (RL-), Verdicts (VD-), Reference Links (LK-) and other Findings (FD-). Pending or failed Evidence is refused. Agents' Findings start `proposed`",
                 "tags": [
                     "Finding"
                 ],
@@ -1731,7 +1731,7 @@
         "/incidents/{code}/findings/{finding}/citations": {
             "post": {
                 "operationId": "findings.citations.store",
-                "summary": "Cite Evidence (EV-), a Relationship (RL-) or another Finding (FD-) with a Stance, locator and excerpt. Pending or failed Evidence and citing the Finding itself are refused; citing the same record twice is a conflict",
+                "summary": "Cite Evidence (EV-), a Relationship (RL-), Verdict (VD-), Reference Link (LK-) or another Finding (FD-) with a Stance, locator and excerpt. Pending or failed Evidence and citing the Finding itself are refused; citing the same record twice is a conflict",
                 "tags": [
                     "FindingCitation"
                 ],
@@ -1870,6 +1870,106 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/graph": {
+            "get": {
+                "operationId": "incidents.graph",
+                "summary": "The Relationship neighbourhood of an Observation, `depth` hops out (1 to 3), for the explorer. `expand[]` opens one more hop at those nodes, `type[]` keeps only those Relationship types, `since` and `until` bound the Relationship times, and `review_state=accepted` hides proposed records. Rejected Observations and Relationships are never drawn",
+                "tags": [
+                    "Graph"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "root",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    },
+                    {
+                        "name": "depth",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 3
+                        }
+                    },
+                    {
+                        "name": "expand[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{2}-\\d+$"
+                            }
+                        }
+                    },
+                    {
+                        "name": "type[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "maxLength": 64
+                            }
+                        }
+                    },
+                    {
+                        "name": "since",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "until",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "review_state",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReviewFilter"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Nodes and edges around the root",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/GraphData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             }
@@ -3225,6 +3325,311 @@
                 }
             }
         },
+        "/incidents/{code}/reference-links": {
+            "get": {
+                "operationId": "reference-links.index",
+                "summary": "An Incident's links to Reference Data in code order, optionally for one source record or one Reference Data item (REF- code or ATT&CK id)",
+                "tags": [
+                    "ReferenceLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "source",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    },
+                    {
+                        "name": "reference",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Links",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ReferenceLinkData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "reference-links.store",
+                "summary": "Record that a Threat Actor is `attributed-to` an Intrusion Set or `uses` an Attack Pattern. A claim with its own Confidence, Citations and Review State; an Agent's starts `proposed`",
+                "tags": [
+                    "ReferenceLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreReferenceLinkRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The recorded link",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceLinkData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reference-links/{claim}": {
+            "delete": {
+                "operationId": "reference-links.destroy",
+                "summary": "Remove a link recorded in error, with its Citations; it stays in the audit log. Send its `version`",
+                "tags": [
+                    "ReferenceLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current link",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleReferenceLink"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reference-links/{claim}/citations": {
+            "post": {
+                "operationId": "reference-links.citations.store",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
+                "tags": [
+                    "ReferenceLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reference-links/{claim}/citations/{citation}": {
+            "delete": {
+                "operationId": "reference-links.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "ReferenceLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCitation"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/reference-data/proposals": {
             "get": {
                 "operationId": "reference.proposals.index",
@@ -3431,6 +3836,641 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationship-types": {
+            "get": {
+                "operationId": "relationships.types",
+                "summary": "The fixed vocabulary of Relationship types (STIX names plus ours) and the kinds each joins",
+                "tags": [
+                    "Relationship"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relationship types",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RelationshipTypeData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships": {
+            "get": {
+                "operationId": "relationships.index",
+                "summary": "An Incident's Relationships in code order, optionally only those touching one Observation",
+                "tags": [
+                    "Relationship"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Relationships",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/RelationshipData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "relationships.store",
+                "summary": "Link two Observations with a typed, directed Relationship, optionally within a time window and citing Evidence. Agents' Relationships start `proposed`. `duplicate-of` is recorded by Merge only",
+                "tags": [
+                    "Relationship"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreRelationshipRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The recorded Relationship",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelationshipData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships/{claim}": {
+            "get": {
+                "operationId": "relationships.show",
+                "summary": "One Relationship with its Citations",
+                "tags": [
+                    "Relationship"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Relationship",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RelationshipData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "relationships.destroy",
+                "summary": "Remove a Relationship recorded in error, with its Citations; it stays in the audit log. Send its `version`",
+                "tags": [
+                    "Relationship"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or a duplicate-of recorded by a Merge; a stale body carries the current Relationship",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleRelationship"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships/{claim}/citations": {
+            "post": {
+                "operationId": "relationships.citations.store",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
+                "tags": [
+                    "Relationship"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships/{claim}/citations/{citation}": {
+            "delete": {
+                "operationId": "relationships.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "Relationship"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCitation"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review": {
+            "get": {
+                "operationId": "review.index",
+                "summary": "Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind` or by one `agent`. Counts ignore the filters",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReviewKind"
+                        }
+                    },
+                    {
+                        "name": "agent",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The queue with counts per kind and Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewQueueData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/accept": {
+            "post": {
+                "operationId": "review.accept-many",
+                "summary": "Accept up to 200 claims at once. If any is not Supported (409) or unknown (404) none is accepted",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkAcceptRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The accepted claims",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "A claim is not Supported; nothing was accepted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/{claim}": {
+            "get": {
+                "operationId": "review.show",
+                "summary": "A claim with its Citations, support chain, last decision and the Findings that rely on it",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The claim under review",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewDetailData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/{claim}/accept": {
+            "post": {
+                "operationId": "review.accept",
+                "summary": "Accept a claim, or reverse a rejection. People only (Agents get 403). Refused with 409 unless Supported; accepting what is already accepted changes nothing",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The claim after the decision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "The claim is not Supported",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/review/{claim}/reject": {
+            "post": {
+                "operationId": "review.reject",
+                "summary": "Reject a claim with a `reason`; Findings relying on it become Unsupported. People only (Agents get 403). Rejecting what is already rejected changes nothing",
+                "tags": [
+                    "Review"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviewReasonRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The claim after the decision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReviewDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A reason is required",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -3674,6 +4714,51 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/search": {
+            "get": {
+                "operationId": "incidents.search",
+                "summary": "Find records in this Incident by code, name or natural key (Observations), Relationship type, Finding statement, Verdict code, or Evidence code, title or hash prefix. Restricted Evidence matches by code only and its title is withheld from members who are not named",
+                "tags": [
+                    "Search"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Hits grouped by kind, at most eight each",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SearchResultsData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -4172,6 +5257,351 @@
                 }
             }
         },
+        "/incidents/{code}/observations/{observation}/verdicts": {
+            "post": {
+                "operationId": "verdicts.store",
+                "summary": "Declare an Observation malicious, suspicious, benign or unknown. A Verdict is a claim: it needs a supporting Citation of registered Evidence, and an Agent's starts `proposed` (ADR 0003, 0006)",
+                "tags": [
+                    "Verdict"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreVerdictRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The recorded Verdict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VerdictData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts": {
+            "get": {
+                "operationId": "verdicts.index",
+                "summary": "An Incident's Verdicts in code order, optionally for one Observation, value or Review State",
+                "tags": [
+                    "Verdict"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    },
+                    {
+                        "name": "verdict",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/VerdictValue"
+                        }
+                    },
+                    {
+                        "name": "review_state",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ReviewState"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Verdicts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/VerdictData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts/{claim}": {
+            "get": {
+                "operationId": "verdicts.show",
+                "summary": "One Verdict with its Citations",
+                "tags": [
+                    "Verdict"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Verdict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/VerdictData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "verdicts.destroy",
+                "summary": "Withdraw a Verdict recorded in error, with its Citations; it stays in the audit log. Send its `version`",
+                "tags": [
+                    "Verdict"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Verdict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleVerdict"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts/{claim}/citations": {
+            "post": {
+                "operationId": "verdicts.citations.store",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
+                "tags": [
+                    "Verdict"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts/{claim}/citations/{citation}": {
+            "delete": {
+                "operationId": "verdicts.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "Verdict"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCitation"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/me": {
             "get": {
                 "operationId": "me",
@@ -4468,6 +5898,24 @@
                 ],
                 "title": "BranchEnd"
             },
+            "BulkAcceptRequest": {
+                "type": "object",
+                "properties": {
+                    "codes": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Z]+-\\d+$"
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "codes"
+                ],
+                "title": "BulkAcceptRequest"
+            },
             "CheckStatus": {
                 "type": "string",
                 "enum": [
@@ -4538,7 +5986,7 @@
                 "properties": {
                     "target": {
                         "type": "string",
-                        "pattern": "^(EVT|EV|RL|FD)-\\d+$"
+                        "pattern": "^(EVT|EV|RL|FD|VD|LK)-\\d+$"
                     },
                     "sha256": {
                         "type": [
@@ -5628,6 +7076,216 @@
                 ],
                 "title": "FindingListData"
             },
+            "GraphData": {
+                "type": "object",
+                "properties": {
+                    "root": {
+                        "type": "string"
+                    },
+                    "depth": {
+                        "type": "integer"
+                    },
+                    "nodes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphNodeData"
+                        }
+                    },
+                    "edges": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphEdgeData"
+                        }
+                    },
+                    "total_observations": {
+                        "type": "integer"
+                    },
+                    "next_hop_adds": {
+                        "type": "integer"
+                    },
+                    "available_types": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "root",
+                    "depth",
+                    "nodes",
+                    "edges",
+                    "total_observations",
+                    "next_hop_adds",
+                    "available_types"
+                ],
+                "title": "GraphData"
+            },
+            "GraphEdgeData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "target": {
+                        "type": "string"
+                    },
+                    "start_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "stop_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "type",
+                    "source",
+                    "target",
+                    "start_time",
+                    "stop_time",
+                    "confidence",
+                    "confidence_label",
+                    "description",
+                    "created_by",
+                    "author_kind",
+                    "review_state",
+                    "citations"
+                ],
+                "title": "GraphEdgeData"
+            },
+            "GraphNodeData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/Kind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "depth": {
+                        "type": "integer"
+                    },
+                    "hidden_neighbours": {
+                        "type": "integer"
+                    },
+                    "verdicts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphVerdictData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name",
+                    "author_kind",
+                    "review_state",
+                    "depth",
+                    "hidden_neighbours",
+                    "verdicts"
+                ],
+                "title": "GraphNodeData"
+            },
+            "GraphVerdictData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "verdict": {
+                        "$ref": "#/components/schemas/VerdictValue"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "created_by_agent": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "verdict",
+                    "review_state",
+                    "confidence",
+                    "confidence_label",
+                    "created_by",
+                    "created_by_agent"
+                ],
+                "title": "GraphVerdictData"
+            },
             "HealthChecks": {
                 "type": "object",
                 "properties": {
@@ -5718,6 +7376,17 @@
                     "changes"
                 ],
                 "title": "HistoryEntryData"
+            },
+            "HitKind": {
+                "type": "string",
+                "enum": [
+                    "observation",
+                    "relationship",
+                    "finding",
+                    "verdict",
+                    "evidence"
+                ],
+                "title": "HitKind"
             },
             "ImportStatus": {
                 "type": "string",
@@ -5839,6 +7508,23 @@
                     "exposure"
                 ],
                 "title": "Kind"
+            },
+            "LinkSource": {
+                "type": "string",
+                "description": "The records that can link to Reference Data. Findings and Events join when they exist.\n",
+                "enum": [
+                    "observation"
+                ],
+                "title": "LinkSource"
+            },
+            "LinkType": {
+                "type": "string",
+                "description": "How an Incident's record points at Reference Data.\n",
+                "enum": [
+                    "attributed-to",
+                    "uses"
+                ],
+                "title": "LinkType"
             },
             "MemberData": {
                 "type": "object",
@@ -6184,7 +7870,10 @@
                     "relationship",
                     "finding",
                     "observation",
-                    "event"
+                    "verdict",
+                    "reference_link",
+                    "event",
+                    "clock_skew"
                 ],
                 "title": "NodeKind"
             },
@@ -7193,6 +8882,83 @@
                 ],
                 "title": "ReferenceItemData"
             },
+            "ReferenceLinkData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/LinkType"
+                    },
+                    "source_type": {
+                        "$ref": "#/components/schemas/LinkSource"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "source_name": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "$ref": "#/components/schemas/ReferenceRelatedData"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "type",
+                    "source_type",
+                    "source",
+                    "source_name",
+                    "reference",
+                    "confidence",
+                    "confidence_label",
+                    "description",
+                    "review_state",
+                    "created_by",
+                    "created_at",
+                    "citations",
+                    "version"
+                ],
+                "title": "ReferenceLinkData"
+            },
             "ReferenceListData": {
                 "type": "object",
                 "properties": {
@@ -7435,6 +9201,45 @@
                 ],
                 "title": "RelationshipRefData"
             },
+            "RelationshipTypeData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "pairs": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "name",
+                    "description",
+                    "pairs"
+                ],
+                "title": "RelationshipTypeData"
+            },
+            "ReliantFindingData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "statement": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "statement"
+                ],
+                "title": "ReliantFindingData"
+            },
             "Resolution": {
                 "type": "string",
                 "description": "Which value a Merge keeps for a field the two Observations disagree on.\n",
@@ -7538,6 +9343,343 @@
                     "named_members"
                 ],
                 "title": "RestrictedEvidenceData"
+            },
+            "ReviewAgentCountData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "name",
+                    "count"
+                ],
+                "title": "ReviewAgentCountData"
+            },
+            "ReviewCitationData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/NodeKind"
+                    },
+                    "stance": {
+                        "$ref": "#/components/schemas/Stance"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "locator": {
+                        "type": "string"
+                    },
+                    "excerpt": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "stance",
+                    "label",
+                    "locator",
+                    "excerpt"
+                ],
+                "title": "ReviewCitationData"
+            },
+            "ReviewClaimData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ReviewKind"
+                    },
+                    "claim": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "support": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "counted_links": {
+                        "type": "integer"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "proposed_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "claim",
+                    "author",
+                    "author_kind",
+                    "review_state",
+                    "support",
+                    "counted_links",
+                    "confidence",
+                    "confidence_label",
+                    "proposed_at"
+                ],
+                "title": "ReviewClaimData"
+            },
+            "ReviewCountsData": {
+                "type": "object",
+                "properties": {
+                    "all": {
+                        "type": "integer"
+                    },
+                    "finding": {
+                        "type": "integer"
+                    },
+                    "relationship": {
+                        "type": "integer"
+                    },
+                    "verdict": {
+                        "type": "integer"
+                    },
+                    "reference_link": {
+                        "type": "integer"
+                    },
+                    "observation": {
+                        "type": "integer"
+                    },
+                    "event": {
+                        "type": "integer"
+                    },
+                    "clock_skew": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "all",
+                    "finding",
+                    "relationship",
+                    "verdict",
+                    "reference_link",
+                    "observation",
+                    "event",
+                    "clock_skew"
+                ],
+                "title": "ReviewCountsData"
+            },
+            "ReviewDetailData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/ReviewKind"
+                    },
+                    "claim": {
+                        "type": "string"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "support": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "counted_links": {
+                        "type": "integer"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "proposed_at": {
+                        "type": "string"
+                    },
+                    "author_issuer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reviewed_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reviewed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewCitationData"
+                        }
+                    },
+                    "support_detail": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "relied_on_by": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReliantFindingData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "claim",
+                    "author",
+                    "author_kind",
+                    "review_state",
+                    "support",
+                    "counted_links",
+                    "confidence",
+                    "confidence_label",
+                    "proposed_at",
+                    "author_issuer",
+                    "reviewed_by",
+                    "reviewed_at",
+                    "reason",
+                    "citations",
+                    "support_detail",
+                    "relied_on_by"
+                ],
+                "title": "ReviewDetailData"
+            },
+            "ReviewFilter": {
+                "type": "string",
+                "enum": [
+                    "accepted",
+                    "include_proposed"
+                ],
+                "title": "ReviewFilter"
+            },
+            "ReviewKind": {
+                "type": "string",
+                "description": "The records a person reviews. A ticket adding a claim record adds its case here, with a prefix.\n",
+                "enum": [
+                    "finding",
+                    "relationship",
+                    "verdict",
+                    "reference_link",
+                    "observation",
+                    "event",
+                    "clock_skew"
+                ],
+                "title": "ReviewKind"
+            },
+            "ReviewQueueData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewClaimData"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/ReviewCountsData"
+                    },
+                    "agents": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewAgentCountData"
+                        }
+                    }
+                },
+                "required": [
+                    "items",
+                    "counts",
+                    "agents"
+                ],
+                "title": "ReviewQueueData"
+            },
+            "ReviewReasonRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    }
+                },
+                "title": "ReviewReasonRequest"
             },
             "ReviewState": {
                 "type": "string",
@@ -7706,6 +9848,48 @@
                     "name"
                 ],
                 "title": "SavedFilterRequest"
+            },
+            "SearchHitData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/HitKind"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "code",
+                    "title",
+                    "path"
+                ],
+                "title": "SearchHitData"
+            },
+            "SearchResultsData": {
+                "type": "object",
+                "properties": {
+                    "hits": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SearchHitData"
+                        }
+                    }
+                },
+                "required": [
+                    "hits"
+                ],
+                "title": "SearchResultsData"
             },
             "SettingsData": {
                 "type": "object",
@@ -7954,6 +10138,38 @@
                 ],
                 "title": "StaleReference"
             },
+            "StaleReferenceLink": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ReferenceLinkData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleReferenceLink"
+            },
+            "StaleRelationship": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/RelationshipData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleRelationship"
+            },
             "StaleSavedFilter": {
                 "type": "object",
                 "properties": {
@@ -7985,6 +10201,22 @@
                     "current"
                 ],
                 "title": "StaleSettings"
+            },
+            "StaleVerdict": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/VerdictData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleVerdict"
             },
             "Stance": {
                 "type": "string",
@@ -8124,7 +10356,7 @@
                             "properties": {
                                 "target": {
                                     "type": "string",
-                                    "pattern": "^(EVT|EV|RL|FD)-\\d+$"
+                                    "pattern": "^(EVT|EV|RL|FD|VD|LK)-\\d+$"
                                 },
                                 "sha256": {
                                     "type": [
@@ -8421,6 +10653,86 @@
                 ],
                 "title": "StoreObservationRequest"
             },
+            "StoreReferenceLinkRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/LinkType"
+                    },
+                    "source": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}-\\d+$"
+                    },
+                    "reference": {
+                        "type": "string",
+                        "maxLength": 64
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "evidence": {
+                                    "type": "string",
+                                    "pattern": "^EV-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "evidence"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "type",
+                    "source",
+                    "reference"
+                ],
+                "title": "StoreReferenceLinkRequest"
+            },
             "StoreReferenceRequest": {
                 "type": "object",
                 "properties": {
@@ -8571,6 +10883,185 @@
                     "attributes"
                 ],
                 "title": "StoreReferenceRequest"
+            },
+            "StoreRelationshipRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "description": "The Relationship vocabulary: STIX 2.1 names where one exists (ADR 0008), plus ours.\n",
+                        "enum": [
+                            "resolves-to",
+                            "belongs-to",
+                            "communicates-with",
+                            "assigned-to",
+                            "found-on",
+                            "owns",
+                            "logged-on-to",
+                            "authenticated-as",
+                            "member-of",
+                            "affects",
+                            "attributed-to",
+                            "uses",
+                            "targets",
+                            "exploits",
+                            "compromises",
+                            "derived-from",
+                            "related-to"
+                        ]
+                    },
+                    "source": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}-\\d+$"
+                    },
+                    "target": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{2}-\\d+$"
+                    },
+                    "start_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "stop_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "evidence": {
+                                    "type": "string",
+                                    "pattern": "^EV-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "evidence"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "type",
+                    "source",
+                    "target"
+                ],
+                "title": "StoreRelationshipRequest"
+            },
+            "StoreVerdictRequest": {
+                "type": "object",
+                "properties": {
+                    "verdict": {
+                        "$ref": "#/components/schemas/VerdictValue"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "evidence": {
+                                    "type": "string",
+                                    "pattern": "^EV-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "evidence"
+                            ]
+                        },
+                        "minItems": 1
+                    }
+                },
+                "required": [
+                    "verdict",
+                    "citations"
+                ],
+                "title": "StoreVerdictRequest"
             },
             "SupportData": {
                 "type": "object",
@@ -9539,6 +12030,86 @@
                     "threshold_bytes"
                 ],
                 "title": "UploadPolicyData"
+            },
+            "VerdictData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "observation": {
+                        "type": "string"
+                    },
+                    "observation_name": {
+                        "type": "string"
+                    },
+                    "verdict": {
+                        "$ref": "#/components/schemas/VerdictValue"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "created_by_agent": {
+                        "type": "boolean"
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "observation",
+                    "observation_name",
+                    "verdict",
+                    "confidence",
+                    "confidence_label",
+                    "review_state",
+                    "created_by",
+                    "created_by_agent",
+                    "created_at",
+                    "citations",
+                    "version"
+                ],
+                "title": "VerdictData"
+            },
+            "VerdictValue": {
+                "type": "string",
+                "description": "STIX `malware-result-ov` (ADR 0006, 0008).\n",
+                "enum": [
+                    "malicious",
+                    "suspicious",
+                    "benign",
+                    "unknown"
+                ],
+                "title": "VerdictValue"
             },
             "VerificationData": {
                 "type": "object",

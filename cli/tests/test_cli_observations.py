@@ -104,7 +104,7 @@ def test_delete_relationship(cli: Cli) -> None:
     add(cli, "host", "a")
     add(cli, "host", "b")
     cli("m.arden", "relationships", "add", "INC-0001", "HO-001", "related-to", "HO-002")
-    cli("m.arden", "relationships", "delete", "INC-0001", "RL-001")
+    cli("m.arden", "relationships", "delete", "INC-0001", "RL-001", "--version", "1")
     assert "RL-001" not in cli("m.arden", "relationships", "list", "INC-0001")
 
 

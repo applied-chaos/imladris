@@ -93,7 +93,7 @@ def test_verdicts_lifecycle(cli: Cli) -> None:
     assert "accepted" in shown
     filtered = cli("m.arden", "verdicts", "list", "INC-0001", "--verdict", "benign")
     assert "VD-001" not in filtered
-    assert "Removed" in cli("m.arden", "verdicts", "delete", "INC-0001", "VD-001")
+    assert "Removed" in cli("m.arden", "verdicts", "delete", "INC-0001", "VD-001", "--version", "1")
 
 
 def test_reference_data_and_links(cli: Cli) -> None:
@@ -124,7 +124,9 @@ def test_reference_data_and_links(cli: Cli) -> None:
     listing = cli("m.arden", "reference-links", "list", "INC-0001", "--source", "TA-001")
     assert "Grey Heron" in listing
     assert "now cites" in cli("m.arden", "reference-links", "cite", "INC-0001", "RL-001", "EV-001")
-    assert "Removed" in cli("m.arden", "reference-links", "delete", "INC-0001", "RL-001")
+    assert "Removed" in cli(
+        "m.arden", "reference-links", "delete", "INC-0001", "RL-001", "--version", "1"
+    )
 
 
 def test_evidence_cited_by_and_cite(cli: Cli) -> None:

@@ -11,6 +11,7 @@ use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\EvidenceUploadController;
 use App\Http\Controllers\FindingCitationController;
 use App\Http\Controllers\FindingController;
+use App\Http\Controllers\GraphController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
@@ -18,13 +19,18 @@ use App\Http\Controllers\ObservationCitationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ReferenceImportController;
+use App\Http\Controllers\ReferenceLinkController;
 use App\Http\Controllers\ReferenceProposalController;
+use App\Http\Controllers\RelationshipController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SavedFilterController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\TimelineExportController;
 use App\Http\Controllers\UploadPolicyController;
+use App\Http\Controllers\VerdictController;
 use App\Http\Controllers\WhoAmIController;
 use App\Http\Requests\ReferenceRef;
 use Illuminate\Support\Facades\Route;
@@ -59,6 +65,8 @@ Route::middleware('principal')->group(function (): void {
         Route::get('/', [IncidentController::class, 'show'])->name('api.incidents.show');
         Route::patch('/', [IncidentController::class, 'update'])->name('api.incidents.update');
         Route::get('/audit', [AuditController::class, 'index'])->name('api.incidents.audit');
+        Route::get('/search', SearchController::class)->name('api.incidents.search');
+        Route::get('/graph', GraphController::class)->name('api.incidents.graph');
         Route::get('/members', [MemberController::class, 'index'])->name('api.members.index');
         Route::post('/members', [MemberController::class, 'store'])->name('api.members.store');
         Route::patch('/members/{username}', [MemberController::class, 'update'])->name('api.members.update');
@@ -92,6 +100,30 @@ Route::middleware('principal')->group(function (): void {
             Route::post('/{observation}/merge', [MergeController::class, 'store'])->name('api.observations.merge.store');
             Route::get('/{observation}/merges', [MergeController::class, 'index'])->name('api.observations.merges');
         });
+        Route::post('/observations/{observation}/verdicts', [VerdictController::class, 'store'])->where('observation', '[A-Z]{2}-\d+')->name('api.verdicts.store');
+        Route::prefix('/verdicts')->where(['claim' => 'VD-\d+'])->group(function (): void {
+            Route::get('/', [VerdictController::class, 'index'])->name('api.verdicts.index');
+            Route::get('/{claim}', [VerdictController::class, 'show'])->name('api.verdicts.show');
+            Route::delete('/{claim}', [VerdictController::class, 'destroy'])->name('api.verdicts.destroy');
+            Route::post('/{claim}/citations', [VerdictController::class, 'cite'])->name('api.verdicts.citations.store');
+            Route::delete('/{claim}/citations/{citation}', [VerdictController::class, 'uncite'])->whereUuid('citation')->name('api.verdicts.citations.destroy');
+        });
+        Route::prefix('/reference-links')->where(['claim' => 'LK-\d+'])->group(function (): void {
+            Route::get('/', [ReferenceLinkController::class, 'index'])->name('api.reference-links.index');
+            Route::post('/', [ReferenceLinkController::class, 'store'])->name('api.reference-links.store');
+            Route::delete('/{claim}', [ReferenceLinkController::class, 'destroy'])->name('api.reference-links.destroy');
+            Route::post('/{claim}/citations', [ReferenceLinkController::class, 'cite'])->name('api.reference-links.citations.store');
+            Route::delete('/{claim}/citations/{citation}', [ReferenceLinkController::class, 'uncite'])->whereUuid('citation')->name('api.reference-links.citations.destroy');
+        });
+        Route::get('/relationship-types', [RelationshipController::class, 'types'])->name('api.relationships.types');
+        Route::prefix('/relationships')->where(['claim' => 'RL-\d+'])->group(function (): void {
+            Route::get('/', [RelationshipController::class, 'index'])->name('api.relationships.index');
+            Route::post('/', [RelationshipController::class, 'store'])->name('api.relationships.store');
+            Route::get('/{claim}', [RelationshipController::class, 'show'])->name('api.relationships.show');
+            Route::delete('/{claim}', [RelationshipController::class, 'destroy'])->name('api.relationships.destroy');
+            Route::post('/{claim}/citations', [RelationshipController::class, 'cite'])->name('api.relationships.citations.store');
+            Route::delete('/{claim}/citations/{citation}', [RelationshipController::class, 'uncite'])->whereUuid('citation')->name('api.relationships.citations.destroy');
+        });
         Route::prefix('/findings')->where(['finding' => 'FD-\d+'])->group(function (): void {
             Route::get('/', [FindingController::class, 'index'])->name('api.findings.index');
             Route::post('/', [FindingController::class, 'store'])->name('api.findings.store');
@@ -100,6 +132,14 @@ Route::middleware('principal')->group(function (): void {
             Route::delete('/{finding}', [FindingController::class, 'destroy'])->name('api.findings.destroy');
             Route::post('/{finding}/citations', [FindingCitationController::class, 'store'])->name('api.findings.citations.store');
             Route::delete('/{finding}/citations/{citation}', [FindingCitationController::class, 'destroy'])->whereUuid('citation')->name('api.findings.citations.destroy');
+        });
+
+        Route::prefix('/review')->where(['claim' => '[A-Z]+-\d+'])->group(function (): void {
+            Route::get('/', [ReviewController::class, 'index'])->name('api.review.index');
+            Route::post('/accept', [ReviewController::class, 'acceptMany'])->name('api.review.accept-many');
+            Route::get('/{claim}', [ReviewController::class, 'show'])->name('api.review.show');
+            Route::post('/{claim}/accept', [ReviewController::class, 'accept'])->name('api.review.accept');
+            Route::post('/{claim}/reject', [ReviewController::class, 'reject'])->name('api.review.reject');
         });
 
         Route::prefix('/events')->where(['event' => 'EVT-\d+'])->group(function (): void {

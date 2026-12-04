@@ -11,6 +11,8 @@ enum LinkTarget: string
 {
     case Relationship = 'relationship';
     case Finding = 'finding';
+    case Verdict = 'verdict';
+    case ReferenceLink = 'reference_link';
     case Event = 'event';
 
     public function prefix(): string
@@ -18,6 +20,8 @@ enum LinkTarget: string
         return match ($this) {
             self::Relationship => 'RL',
             self::Finding => 'FD',
+            self::Verdict => 'VD',
+            self::ReferenceLink => 'LK',
             self::Event => 'EVT',
         };
     }
@@ -27,6 +31,8 @@ enum LinkTarget: string
         return match ($this) {
             self::Relationship => NodeKind::Relationship,
             self::Finding => NodeKind::Finding,
+            self::Verdict => NodeKind::Verdict,
+            self::ReferenceLink => NodeKind::ReferenceLink,
             self::Event => NodeKind::Event,
         };
     }

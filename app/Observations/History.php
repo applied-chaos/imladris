@@ -21,17 +21,19 @@ final class History
         'relationships' => 'Relationship',
         'citations' => 'Citation',
         'observation_merges' => 'Merge',
+        'verdicts' => 'Verdict',
+        'reference_links' => 'Link',
     ];
 
     private const VERBS = ['created' => 'created', 'updated' => 'edited', 'deleted' => 'deleted'];
 
     /** Columns holding the id of another record, shown as its code. */
-    private const REFERENCES = ['host_id', 'source_id', 'target_id', 'evidence_id'];
+    private const REFERENCES = ['host_id', 'source_id', 'target_id', 'evidence_id', 'reference_id'];
 
     /** Columns that say where a record is, not what it says. */
     private const PLUMBING = [
         'id', 'incident_id', 'version', 'created_at', 'updated_at', 'deleted_at', 'author_id', 'natural_key', 'name',
-        'claim_id', 'claim_type', 'duplicate_of_id', 'survivor_id', 'absorbed_id', 'reversed_by',
+        'claim_id', 'claim_type', 'observation_id', 'source_type', 'duplicate_of_id', 'survivor_id', 'absorbed_id', 'reversed_by',
         'moved', 'merged_into_id',
     ];
 
@@ -64,17 +66,38 @@ final class History
             ->distinct()->pluck('entity_id') as $id) {
             $edges[] = is_string($id) ? $id : '';
         }
-        $claims = '{'.implode(',', [$me, ...$edges]).'}';
+        $verdicts = $this->claimsOf('verdicts', 'observation_id', $observation);
+        $links = $this->claimsOf('reference_links', 'source_id', $observation);
+        $claims = '{'.implode(',', [$me, ...$edges, ...$verdicts, ...$links]).'}';
 
-        return DB::table('audit_log')->where('audit_log.incident_id', $observation->incident_id)->where(static function (Builder $q) use ($me, $edges, $claims): void {
+        return DB::table('audit_log')->where('audit_log.incident_id', $observation->incident_id)->where(static function (Builder $q) use ($me, $edges, $verdicts, $links, $claims): void {
             $q->where(static fn (Builder $w) => $w->where('audit_log.entity_type', 'observations')->where('audit_log.entity_id', $me))
                 ->orWhere(static fn (Builder $w) => $w->where('audit_log.entity_type', 'relationships')->whereIn('audit_log.entity_id', $edges))
+                ->orWhere(static fn (Builder $w) => $w->where('audit_log.entity_type', 'verdicts')->whereIn('audit_log.entity_id', $verdicts))
+                ->orWhere(static fn (Builder $w) => $w->where('audit_log.entity_type', 'reference_links')->whereIn('audit_log.entity_id', $links))
                 ->orWhere(static fn (Builder $w) => $w->where('audit_log.entity_type', 'citations')
                     ->where(static fn (Builder $c) => $c->whereRaw("audit_log.after->>'claim_id' = any(?)", [$claims])
                         ->orWhereRaw("audit_log.before->>'claim_id' = any(?)", [$claims])))
                 ->orWhere(static fn (Builder $w) => $w->where('audit_log.entity_type', 'observation_merges')
                     ->where(static fn (Builder $m) => $m->whereRaw("audit_log.after->>'survivor_id' = ?", [$me])->orWhereRaw("audit_log.after->>'absorbed_id' = ?", [$me])));
         });
+    }
+
+    /**
+     * Ids of the records of a table that were ever attached to the Observation, including withdrawn ones and ones a Merge moved away.
+     *
+     * @return list<string>
+     */
+    private function claimsOf(string $table, string $column, Observation $observation): array
+    {
+        $ids = [];
+        foreach (DB::table('audit_log')->where('incident_id', $observation->incident_id)->where('entity_type', $table)
+            ->where(static fn (Builder $q) => $q->whereRaw('after->>? = ?', [$column, $observation->id])->orWhereRaw('before->>? = ?', [$column, $observation->id]))
+            ->distinct()->pluck('entity_id') as $id) {
+            $ids[] = is_string($id) ? $id : '';
+        }
+
+        return $ids;
     }
 
     /**
@@ -97,7 +120,7 @@ final class History
         $ids = array_values(array_unique($ids));
 
         $names = [];
-        foreach (['observations', 'evidence'] as $table) {
+        foreach (['observations', 'evidence', 'reference_items'] as $table) {
             foreach (DB::table($table)->whereIn('id', $ids)->pluck('code', 'id') as $id => $code) {
                 $names[(string) $id] = is_string($code) ? $code : '';
             }

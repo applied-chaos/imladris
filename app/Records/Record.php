@@ -39,6 +39,8 @@ abstract class Record extends Model
 
     protected $guarded = [];
 
+    private ?string $actorId = null;
+
     /** The Incident this record belongs to, or null for system-wide records. */
     abstract protected function auditIncidentId(): ?string;
 
@@ -94,13 +96,36 @@ abstract class Record extends Model
      */
     public function change(int $expectedVersion, array $changes, Principal $author): static
     {
-        return DB::transaction(function () use ($expectedVersion, $changes, $author): static {
+        return $this->apply($expectedVersion, $changes, $author, $author);
+    }
+
+    /**
+     * Like `change()` for a decision about someone else's record (a review): the audit row names `$actor`, `author_id` stays.
+     *
+     * @param  array<string, mixed>  $changes
+     *
+     * @throws StaleRecord
+     */
+    public function changeAs(Principal $actor, int $expectedVersion, array $changes): static
+    {
+        return $this->apply($expectedVersion, $changes, null, $actor);
+    }
+
+    /**
+     * @param  array<string, mixed>  $changes
+     *
+     * @throws StaleRecord
+     */
+    private function apply(int $expectedVersion, array $changes, ?Principal $author, Principal $actor): static
+    {
+        return DB::transaction(function () use ($expectedVersion, $changes, $author, $actor): static {
             $stored = static::query()->whereKey($this->getKey())->lockForUpdate()->firstOrFail();
             if ($stored->version !== $expectedVersion) {
                 throw new StaleRecord($stored);
             }
 
-            $stored->forceFill([...$changes, 'author_id' => $author->id])->save();
+            $stored->actorId = $actor->id;
+            $stored->forceFill($author === null ? $changes : [...$changes, 'author_id' => $author->id])->save();
 
             return $stored;
         });
@@ -121,11 +146,12 @@ abstract class Record extends Model
         if ($this->author_id === null) {
             throw new LogicException(static::class.' was saved without an Author.');
         }
+        $actorId = $this->actorId ?? $this->author_id;
 
         $incidentId = $this->auditIncidentId();
         $sequence = DB::table('audit_log')->insertGetId([
             'occurred_at' => Date::now(),
-            'author_id' => $this->author_id,
+            'author_id' => $actorId,
             'incident_id' => $incidentId,
             'entity_type' => $this->getTable(),
             'entity_id' => $this->getKey(),

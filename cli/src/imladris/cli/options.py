@@ -30,6 +30,10 @@ Confidence = Annotated[
 StanceOption = Annotated[Stance, typer.Option(help="supports or refutes")]
 Locator = Annotated[str, typer.Option(help="Line range, offset or record id")]
 Excerpt = Annotated[str, typer.Option(help="Quoted text from the cited record")]
+RecordVersion = Annotated[
+    int, typer.Option("--version", help="Version you read (see `show` or `list`)")
+]
+CitationVersion = Annotated[int, typer.Option("--version", help="Citation version (see `show`)")]
 
 
 def incident_path(code: str, segment: str) -> str:
@@ -65,8 +69,8 @@ def cite_record(
     emit(st, made, lambda c: f"{owner} now cites {c[key]} ({c['stance']})")
 
 
-def remove_record(st: State, path: str, code: str) -> None:
-    st.api.delete(path)
+def remove_record(st: State, path: str, code: str, version: int | None = None) -> None:
+    st.api.delete(path, **({"params": {"version": version}} if version is not None else {}))
     emit(st, {"deleted": code}, lambda _: f"Removed {code}")
 
 

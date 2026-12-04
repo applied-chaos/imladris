@@ -16,6 +16,8 @@ final class MergeParticipants
             new RelationshipsParticipant,
             new HostedParticipant,
             new ExposuresParticipant,
+            new VerdictsParticipant,
+            new ReferenceLinksParticipant,
             new CitationsParticipant,
             new EventLinksParticipant,
             new ClockSkewParticipant,

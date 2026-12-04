@@ -4,9 +4,11 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.options import (
+    CitationVersion,
     Confidence,
     Excerpt,
     Locator,
+    RecordVersion,
     Stance,
     StanceOption,
     citations,
@@ -130,9 +132,9 @@ def show(ctx: typer.Context, code: str, verdict: str) -> None:
 
 
 @app.command()
-def delete(ctx: typer.Context, code: str, verdict: str) -> None:
+def delete(ctx: typer.Context, code: str, verdict: str, version: RecordVersion) -> None:
     """Withdraw a Verdict recorded in error; it stays in the audit log."""
-    remove_record(state(ctx), f"{_base(code)}/{verdict}", verdict)
+    remove_record(state(ctx), f"{_base(code)}/{verdict}", verdict, version)
 
 
 @app.command()
@@ -159,6 +161,13 @@ def cite(
 
 
 @app.command()
-def uncite(ctx: typer.Context, code: str, verdict: str, citation_id: str) -> None:
+def uncite(
+    ctx: typer.Context, code: str, verdict: str, citation_id: str, version: CitationVersion
+) -> None:
     """Withdraw a Citation; the last supporting one cannot go."""
-    withdraw_citation(state(ctx), f"{_base(code)}/{verdict}/citations/{citation_id}", citation_id)
+    withdraw_citation(
+        state(ctx),
+        f"{_base(code)}/{verdict}/citations/{citation_id}",
+        citation_id,
+        version=version,
+    )

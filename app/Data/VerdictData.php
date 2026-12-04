@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Data;
+
+use App\Observations\VerdictValue;
+use App\Records\Confidence;
+use App\Records\ReviewState;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+#[TypeScript]
+final class VerdictData extends Data
+{
+    /** @param list<CitationData> $citations */
+    public function __construct(
+        public string $code,
+        public string $observation,
+        public string $observation_name,
+        public VerdictValue $verdict,
+        public ?int $confidence,
+        public ?Confidence $confidence_label,
+        public ReviewState $review_state,
+        public string $created_by,
+        public bool $created_by_agent,
+        public string $created_at,
+        #[DataCollectionOf(CitationData::class)]
+        public array $citations,
+        public int $version,
+    ) {}
+}

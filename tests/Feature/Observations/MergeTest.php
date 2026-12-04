@@ -6,6 +6,7 @@ use App\Observations\Observation;
 use App\Observations\Relationship;
 use App\Records\ReviewState;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
@@ -41,7 +42,7 @@ it('previews a Merge without recording anything', function (): void {
         ['field' => 'name', 'survivor' => 'fs-01', 'absorbed' => 'fs-01.corp', 'state' => 'conflict'],
         ['field' => 'os', 'survivor' => 'Windows 2019', 'absorbed' => 'Windows 2022', 'state' => 'conflict'],
         ['field' => 'host_type', 'survivor' => null, 'absorbed' => 'virtual', 'state' => 'absorbed_only'],
-    ])->and(array_column(Json::rows($preview, 'moves'), 'count', 'name'))->toBe(['relationships' => 0, 'references' => 1, 'exposures' => 0, 'citations' => 0, 'events' => 0, 'clock_skews' => 0]);
+    ])->and(array_column(Json::rows($preview, 'moves'), 'count', 'name'))->toBe(['relationships' => 0, 'references' => 1, 'exposures' => 0, 'verdicts' => 0, 'citations' => 0, 'events' => 0, 'clock_skews' => 0]);
     expect(DB::table('observation_merges')->count())->toBe(0)
         ->and(Observation::query()->where('code', $b)->value('merged_into_id'))->toBeNull();
 });
@@ -60,7 +61,7 @@ it('merges: resolves conflicts, tombstones the duplicate, records duplicate-of w
         ->assertJsonPath('survivor.attributes.host_type', 'virtual')->assertJsonPath('survivor.name', 'fs-01')
         ->assertJsonPath('duplicate_of.type', 'duplicate-of')->assertJsonPath('duplicate_of.source.code', $b)->assertJsonPath('duplicate_of.target.code', $a)
         ->assertJsonPath('duplicate_of.citations.0.locator', 'row 4')->assertJsonPath('duplicate_of.review_state', 'accepted');
-    expect(array_column(Json::rows($merged, 'moves'), 'count', 'name'))->toBe(['relationships' => 1, 'references' => 1, 'exposures' => 0, 'citations' => 1, 'events' => 0, 'clock_skews' => 0]);
+    expect(array_column(Json::rows($merged, 'moves'), 'count', 'name'))->toBe(['relationships' => 1, 'references' => 1, 'exposures' => 0, 'verdicts' => 0, 'citations' => 1, 'events' => 0, 'clock_skews' => 0]);
 
     $s->get("observations/{$b}")->assertOk()->assertJsonPath('merged_into', $a)->assertJsonPath('citations', []);
     $s->get("observations/{$a}")->assertJsonPath('citations.0.evidence', 'EV-001')->assertJsonPath('incoming.0.type', 'assigned-to')->assertJsonPath('incoming.0.source.code', $ip);
@@ -221,4 +222,50 @@ it('lists the Merges an Observation took part in, newest first', function (): vo
     expect(array_column($rows, 'absorbed'))->toBe([$c, $b])
         ->and($rows[0]['survivor'])->toBe($a)->and($rows[0]['duplicate_of'])->toBe('RL-002')->and($rows[0]['merged_by'])->toBe('analyst');
     expect(Json::rows($s->get("observations/{$b}/merges")))->toHaveCount(1);
+});
+
+it('moves Verdicts to the survivor and puts them back on reverse', function (): void {
+    [$s, $a, $b] = twoHosts();
+    $mine = Json::string($s->analyst->post(MERGE_BASE."/observations/{$a}/verdicts", ['verdict' => 'benign', 'citations' => [['evidence' => 'EV-001']]])->assertCreated(), 'code');
+    $theirs = Json::string($s->agent->post(MERGE_BASE."/observations/{$b}/verdicts", ['verdict' => 'malicious', 'citations' => [['evidence' => 'EV-001']]])->assertCreated(), 'code');
+
+    $preview = $s->get("observations/{$b}/merge-preview?into={$a}")->assertOk();
+    expect(array_column(Json::rows($preview, 'moves'), 'count', 'name')['verdicts'])->toBe(1)
+        ->and(Json::column($preview, 'code', 'proposed'))->toBe([$theirs]);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    expect(Json::column($s->get("verdicts?observation={$a}"), 'code'))->toBe([$mine, $theirs])
+        ->and(Json::column($s->get("verdicts?observation={$b}"), 'code'))->toBe([]);
+    $s->get("verdicts/{$theirs}")->assertJsonCount(1, 'citations');
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    expect(Json::column($s->get("verdicts?observation={$a}"), 'code'))->toBe([$mine])
+        ->and(Json::column($s->get("verdicts?observation={$b}"), 'code'))->toBe([$theirs]);
+});
+
+it('moves Threat Actor links to the survivor, drops ones it already has, and restores both on reverse', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $s->lead->post('/api/reference-data', ['kind' => 'intrusion_set', 'name' => 'Grey Heron'])->assertCreated();
+    $s->lead->post('/api/reference-data', ['kind' => 'attack_pattern', 'name' => 'Phishing', 'external_id' => 'T1566'])->assertCreated();
+    $s->lead->post('/api/reference-data', ['kind' => 'attack_pattern', 'name' => 'Valid Accounts', 'external_id' => 'T1078'])->assertCreated();
+    $a = $s->record('threat_actor', ['name' => 'HERON-7']);
+    $b = $s->record('threat_actor', ['name' => 'heron seven']);
+    $link = static fn (string $source, string $reference, ?Api $as = null): string => Json::string(($as ?? $s->analyst)->post(MERGE_BASE.'/reference-links', ['type' => 'uses', 'source' => $source, 'reference' => $reference, 'citations' => [['evidence' => 'EV-001']]])->assertCreated(), 'code');
+    $link($a, 'T1566');
+    $moves = $link($b, 'T1078');
+    $dupe = $link($b, 'T1566');
+    $merge = [...mergeBody($a, ['name' => 'survivor']), 'into' => $a];
+
+    $preview = $s->get("observations/{$b}/merge-preview?into={$a}")->assertOk();
+    $links = array_column(Json::rows($preview, 'moves'), null, 'name')['reference_links'];
+    expect($links['count'])->toBe(1)->and($links['collisions'])->toBe([['absorbed' => $dupe, 'survivor' => 'LK-001']]);
+
+    $id = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", $merge)->assertCreated(), 'id');
+    expect(Json::column($s->get("reference-links?source={$a}"), 'code'))->toBe(['LK-001', $moves])
+        ->and(Json::column($s->get('reference-links'), 'code'))->toBe(['LK-001', $moves]);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$id}/reverse")->assertOk();
+    expect(Json::column($s->get("reference-links?source={$a}"), 'code'))->toBe(['LK-001'])
+        ->and(Json::column($s->get("reference-links?source={$b}"), 'code'))->toBe([$moves, $dupe]);
 });

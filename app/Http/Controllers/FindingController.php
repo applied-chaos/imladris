@@ -39,7 +39,7 @@ final class FindingController extends Controller
     }
 
     /**
-     * State a Finding, optionally citing Evidence (EV-), Relationships (RL-) and other Findings (FD-). Pending or failed Evidence is refused. Agents' Findings start `proposed`.
+     * State a Finding, optionally citing Evidence (EV-), Relationships (RL-), Verdicts (VD-), Reference Links (LK-) and other Findings (FD-). Pending or failed Evidence is refused. Agents' Findings start `proposed`.
      */
     #[Response(201, 'The Finding with its support', type: 'FindingDetailData')]
     public function store(StoreFindingRequest $request, string $code): JsonResponse

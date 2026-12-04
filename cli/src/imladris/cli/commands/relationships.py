@@ -4,15 +4,18 @@ import typer
 
 from imladris.cli.commands.observations import _window
 from imladris.cli.options import (
+    CitationVersion,
     Confidence,
     Excerpt,
     Locator,
+    RecordVersion,
     Stance,
     StanceOption,
     citation_body,
     cite_record,
     incident_path,
     remove_record,
+    withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
 
@@ -164,6 +167,19 @@ def cite(
 
 
 @app.command()
-def delete(ctx: typer.Context, code: str, relationship: str) -> None:
+def delete(ctx: typer.Context, code: str, relationship: str, version: RecordVersion) -> None:
     """Remove a Relationship recorded in error; it stays in the audit log."""
-    remove_record(state(ctx), f"{_base(code)}/{relationship}", relationship)
+    remove_record(state(ctx), f"{_base(code)}/{relationship}", relationship, version)
+
+
+@app.command()
+def uncite(
+    ctx: typer.Context, code: str, relationship: str, citation_id: str, version: CitationVersion
+) -> None:
+    """Withdraw a Citation added in error; it stays in the history."""
+    withdraw_citation(
+        state(ctx),
+        f"{_base(code)}/{relationship}/citations/{citation_id}",
+        citation_id,
+        version=version,
+    )
