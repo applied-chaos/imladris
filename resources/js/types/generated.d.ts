@@ -1031,6 +1031,12 @@ allowed_years: number[],
 closed: App.Data.ClosedIncidentData[],
 tombstones: App.Data.TombstoneData[],
 };
+export type ReverbClientData = {
+key: string,
+host: string,
+port: number,
+scheme: string,
+};
 export type ReviewAgentCountData = {
 name: string,
 count: number,

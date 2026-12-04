@@ -5,6 +5,8 @@ import { type ComputedRef, computed } from 'vue';
 export interface SharedProps {
     auth: { user: App.Data.PrincipalData | null };
     incident: App.Data.IncidentContextData | null;
+    /** Where the browser's Echo client connects; null when live updates are not configured. */
+    reverb: App.Data.ReverbClientData | null;
     /** Proposed claims the caller may review, summed over their Incidents. */
     review_total: number;
     [key: string]: unknown;

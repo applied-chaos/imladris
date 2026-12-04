@@ -5,6 +5,7 @@ import { defineComponent, h } from 'vue';
 const page = {
     url: '/incidents/INC-0031/members',
     props: {
+        reverb: null,
         auth: { user: { username: 'j.okafor', is_admin: false } },
         incident: {
             incident: {

@@ -21,9 +21,12 @@ x-app: &app
     REVERB_APP_ID: imladris
     REVERB_APP_KEY: imladris-local-key
     REVERB_APP_SECRET: imladris-local-secret
-    REVERB_HOST: localhost
-    REVERB_PORT: ${REVERB_PORT:-8081}
+    REVERB_HOST: reverb
+    REVERB_PORT: "8080"
     REVERB_SCHEME: http
+    REVERB_PUBLIC_HOST: ${REVERB_PUBLIC_HOST:-localhost}
+    REVERB_PUBLIC_PORT: ${REVERB_PUBLIC_PORT:-8081}
+    REVERB_PUBLIC_SCHEME: ${REVERB_PUBLIC_SCHEME:-http}
     FILESYSTEM_DISK: local
     EVIDENCE_DISK: s3
     AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-imladris}
@@ -127,7 +130,7 @@ services:
     build: { context: ., target: cli }
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
     ports:
-      - "${REVERB_PORT:-8081}:8080"
+      - "${REVERB_PUBLIC_PORT:-8081}:8080"
 
 configs:
   s3-identities:

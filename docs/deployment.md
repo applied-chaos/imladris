@@ -49,7 +49,9 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `OIDC_USERNAME_CLAIM`, `OIDC_GROUPS_CLAIM`, `OIDC_ADMIN_GROUP` | no | Defaults `preferred_username`, `groups`, `imladris-admins` |
 | `PASSPORT_PRIVATE_KEY`, `PASSPORT_PUBLIC_KEY` | yes | Token signing keys (`php artisan passport:keys` prints them; supply the PEM contents) |
 | `BROADCAST_CONNECTION` | no | `reverb` (default) |
-| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET`, `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | yes with `reverb` | Reverb credentials and the public address browsers connect to |
+| `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | yes with `reverb` | Reverb credentials; only the key reaches the browser |
+| `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | yes with `reverb` | The address the app (web, Horizon) publishes broadcasts to, as seen from those containers (compose: `reverb`, `8080`, `http`) |
+| `REVERB_PUBLIC_HOST`, `REVERB_PUBLIC_PORT`, `REVERB_PUBLIC_SCHEME` | no | The address browsers connect to, read at runtime and sent to the page (no build-time variables). Each defaults to its `REVERB_` counterpart; compose sets `localhost`, `8081`, `http` |
 | `STIX_ORGANISATION` | no | Author name in STIX exports, default `APP_NAME` |
 | `LARAVEL_OCTANE_WORKERS` | no | Worker count of the `web` image, default 4 |
 | `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | no | Default 72M in the image; keep above the inline threshold |
