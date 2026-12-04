@@ -2,17 +2,7 @@
 import Btn from '@/components/ui/Btn.vue';
 import Field from '@/components/ui/Field.vue';
 
-/** One Citation to send with a new claim; `supportsOnly` fixes the stance (a duplicate-of is always supported). */
-export interface CitationDraft {
-    evidence: string;
-    stance: 'supports' | 'refutes';
-    locator: string;
-    excerpt: string;
-}
-
-export function emptyCitation(evidence = ''): CitationDraft {
-    return { evidence, stance: 'supports', locator: '', excerpt: '' };
-}
+import { type CitationDraft, emptyCitation } from './citations';
 
 const drafts = defineModel<CitationDraft[]>({ required: true });
 const props = defineProps<{

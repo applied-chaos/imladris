@@ -2,7 +2,8 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
-import CitationFields, { type CitationDraft } from '@/components/observations/CitationFields.vue';
+import CitationFields from '@/components/observations/CitationFields.vue';
+import type { CitationDraft } from '@/components/observations/citations';
 import { type ConfidenceLabel, confidenceLabels, confidenceScore, kindFields, kindIcon, kindLabel, kindPrefix, kinds, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';

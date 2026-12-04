@@ -2,7 +2,8 @@
 import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
-import CitationFields, { type CitationDraft, emptyCitation } from '@/components/observations/CitationFields.vue';
+import CitationFields from '@/components/observations/CitationFields.vue';
+import { type CitationDraft, emptyCitation } from '@/components/observations/citations';
 import { kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import Alert from '@/components/ui/Alert.vue';

@@ -325,7 +325,7 @@ const filteredRoots = computed(() => {
                 <div class="panel-body stack">
                     <div>
                         <Link class="code" style="font-size: var(--t-lg)" :href="`${list}/${current.code}`">{{ current.code }}</Link>
-                        <b style="font-size: var(--t-lg)"> {{ current.name }}</b>
+                        <b style="font-size: var(--t-lg); margin-left: 8px">{{ current.name }}</b>
                         <div class="small muted">{{ kindLabel[current.kind] }}<template v-if="current.depth > 0">, {{ plural(current.depth, 'hop') }} from the root</template></div>
                     </div>
                     <dl class="dl">

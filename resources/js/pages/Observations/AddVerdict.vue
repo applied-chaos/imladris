@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import CitationFields, { type CitationDraft, emptyCitation } from '@/components/observations/CitationFields.vue';
+import CitationFields from '@/components/observations/CitationFields.vue';
+import { type CitationDraft, emptyCitation } from '@/components/observations/citations';
 import { type ConfidenceLabel, confidenceLabels, confidenceScore } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
