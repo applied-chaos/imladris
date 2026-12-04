@@ -6,13 +6,13 @@ namespace App\Http\Controllers;
 
 use App\Data\SettingsData;
 use App\Data\StaleSettings;
+use App\Http\Access\RequiresAdmin;
 use App\Http\Requests\UpdateSettingsRequest;
 use App\Records\Pap;
 use App\Records\Tlp;
 use App\Settings\SystemSettings;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 final class SettingsController extends Controller
 {
@@ -32,12 +32,11 @@ final class SettingsController extends Controller
      */
     #[Response(200, 'The updated settings', type: 'SettingsData')]
     #[Response(409, 'Stale version; the body carries the current settings', type: StaleSettings::class)]
+    #[Response(403, 'Requires an Admin')]
+    #[RequiresAdmin]
     public function update(UpdateSettingsRequest $request): SettingsData
     {
         $principal = $this->principal($request);
-        if (! $principal->is_admin) {
-            throw new AccessDeniedHttpException('Requires an Admin');
-        }
         $changes = array_filter([
             'default_tlp' => $request->enum('default_tlp', Tlp::class),
             'default_pap' => $request->enum('default_pap', Pap::class),

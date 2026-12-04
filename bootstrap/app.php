@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\AuthenticatePrincipal;
+use App\Http\Middleware\AuthoriseRoute;
 use App\Http\Middleware\EnforceSessionPolicy;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\StaleResponse;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [EnforceSessionPolicy::class, HandleInertiaRequests::class]);
         $middleware->appendToPriorityList(after: StartSession::class, append: EnforceSessionPolicy::class);
-        $middleware->alias(['principal' => AuthenticatePrincipal::class]);
+        $middleware->alias(['principal' => AuthenticatePrincipal::class, 'authorise' => AuthoriseRoute::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

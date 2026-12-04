@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\SkewData;
 use App\Data\StaleClockSkew;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\ClockSkewRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
@@ -48,10 +49,11 @@ final class ClockSkewController extends Controller
      * Set the Host's Clock Skew: seconds to add to the times it recorded, backed by at least one Citation. Replaces the earlier one. Only an accepted Clock Skew shifts times; an Agent's starts `proposed` and an Agent cannot replace an accepted one.
      */
     #[Response(200, 'The Clock Skew', type: 'SkewData')]
+    #[RequiresRole(Role::Analyst)]
     public function update(ClockSkewRequest $request, string $code, string $host): SkewData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $skew = $this->skews->replace($access->incident, $this->skews->host($access->incident, $host), $request->offsetSeconds(), $request->note(), $request->citations(), $principal);
 
         return $this->views->skew($skew);
@@ -62,10 +64,11 @@ final class ClockSkewController extends Controller
      */
     #[Response(204, 'Removed')]
     #[Response(409, 'Stale version; the body carries the current Clock Skew', type: StaleClockSkew::class)]
+    #[RequiresRole(Role::Analyst)]
     public function destroy(VersionRequest $request, string $code, string $host): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $skew = $this->skews->forHost($this->skews->host($access->incident, $host));
 
         $this->skews->clear($skew, $request->integer('version'), $principal);

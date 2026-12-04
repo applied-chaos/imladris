@@ -11,9 +11,9 @@ use App\Evidence\EvidenceStatus;
 use App\Evidence\MultipartUploads;
 use App\Evidence\StoreEvidence;
 use App\Evidence\UploadPath;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\BeginUploadRequest;
 use App\Http\Requests\CompleteUploadRequest;
-use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Jobs\SettleEvidenceUpload;
 use Dedoc\Scramble\Attributes\Response;
@@ -31,10 +31,11 @@ final class EvidenceUploadController extends Controller
      * called and a background job has verified the SHA-256 you declare here.
      */
     #[Response(201, 'The pending Evidence and where to PUT each part', type: 'MultipartUploadData')]
+    #[RequiresRole(Role::Analyst)]
     public function begin(BeginUploadRequest $request, string $code, StoreEvidence $store, MultipartUploads $uploads): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $size = $request->integer('size_bytes');
         if (UploadPath::forSize($size) === UploadPath::Inline) {
             throw ValidationException::withMessages(['size_bytes' => 'Small enough for an inline upload; POST the file to the evidence collection instead.']);
@@ -65,9 +66,10 @@ final class EvidenceUploadController extends Controller
      */
     #[Response(202, 'Completion accepted; verification is queued', type: 'EvidenceData')]
     #[Response(200, 'Already registered', type: 'EvidenceData')]
+    #[RequiresRole(Role::Analyst)]
     public function complete(CompleteUploadRequest $request, string $code, string $evidence, MultipartUploads $uploads): JsonResponse
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Analyst);
+        $access = $this->access($request);
         $item = Evidence::query()->where('incident_id', $access->incident->id)->where('code', $evidence)->first()
             ?? throw new NotFoundHttpException('Evidence not found');
 

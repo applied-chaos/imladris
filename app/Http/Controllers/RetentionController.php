@@ -9,6 +9,7 @@ use App\Data\PurgeRequestedData;
 use App\Data\RetentionOverviewData;
 use App\Data\StaleRetention;
 use App\Data\TombstoneData;
+use App\Http\Access\RequiresAdmin;
 use App\Http\Requests\ChangeRetentionRequest;
 use App\Http\Requests\DefaultRetentionRequest;
 use App\Http\Requests\PurgeRequest;
@@ -51,9 +52,10 @@ final class RetentionController extends Controller
      * Set the default Retention Period for Incidents closed from now on (Admin).
      */
     #[Response(200, 'The retention overview', type: 'RetentionOverviewData')]
+    #[RequiresAdmin]
     public function setDefault(DefaultRetentionRequest $request): RetentionOverviewData
     {
-        $admin = $this->admin($request);
+        $admin = $this->principal($request);
         $years = $request->enum('years', RetentionYears::class);
         assert($years instanceof RetentionYears);
         $this->periods->setDefault($years, $admin);
@@ -66,9 +68,10 @@ final class RetentionController extends Controller
      */
     #[Response(200, 'The retention overview', type: 'RetentionOverviewData')]
     #[Response(409, 'Stale version; the body carries the current period', type: StaleRetention::class)]
+    #[RequiresAdmin]
     public function change(ChangeRetentionRequest $request, string $code): RetentionOverviewData
     {
-        $admin = $this->admin($request);
+        $admin = $this->principal($request);
         $period = $this->periods->live($this->closedIncident($code)) ?? throw new NotFoundHttpException('No closed Incident has that code.');
         $years = $request->enum('years', RetentionYears::class);
         assert($years instanceof RetentionYears);
@@ -96,9 +99,10 @@ final class RetentionController extends Controller
      */
     #[Response(202, 'The Purge is queued', type: 'PurgeRequestedData')]
     #[Response(409, 'The Incident is not closed with an expired Retention Period')]
+    #[RequiresAdmin]
     public function purge(PurgeRequest $request, string $code): JsonResponse
     {
-        $admin = $this->admin($request);
+        $admin = $this->principal($request);
         if ($request->string('confirm')->toString() !== $code) {
             throw ValidationException::withMessages(['confirm' => ["Type {$code} to confirm."]]);
         }

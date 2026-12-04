@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\StixExportData;
+use App\Http\Access\RequiresRole;
 use App\Http\ExportDownload;
 use App\Http\Requests\ExportStixRequest;
 use App\Incidents\IncidentAccess;
@@ -40,10 +41,11 @@ final class StixExportController extends Controller
      */
     #[Response(202, 'The export job', type: 'StixExportData')]
     #[Response(403, 'Only a Lead may name individuals')]
+    #[RequiresRole(Role::Viewer, human: true)]
     public function store(ExportStixRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $settings = $request->settings();
         if ($settings->nameIndividuals && IncidentAccess::roleOf($principal, $access->incident) !== Role::Lead) {
             throw new AccessDeniedHttpException('Only a Lead may name individuals in an export.');

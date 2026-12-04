@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\StaleIncident;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\ChangeStatusRequest;
 use App\Incidents\Incident;
-use App\Incidents\IncidentAccess;
 use App\Incidents\IncidentPresenter;
 use App\Incidents\IncidentStatus;
 use App\Incidents\Role;
@@ -25,10 +25,11 @@ final class IncidentStatusController extends Controller
      */
     #[Response(200, 'The updated Incident', type: 'IncidentData')]
     #[Response(409, 'Stale version; the body carries the current Incident', type: StaleIncident::class)]
+    #[RequiresRole(Role::Lead, human: true)]
     public function update(ChangeStatusRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Lead);
+        $access = $this->access($request);
         $status = $request->enum('status', IncidentStatus::class);
         assert($status instanceof IncidentStatus);
         $reason = $request->input('reason');

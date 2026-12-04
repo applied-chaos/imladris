@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\SavedFilterData;
 use App\Data\StaleSavedFilter;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\SavedFilterRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
@@ -36,10 +37,11 @@ final class SavedFilterController extends Controller
      * Save a filter and column set under a name; names are unique ignoring case (409 otherwise).
      */
     #[Response(201, 'The saved filter', type: 'SavedFilterData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(SavedFilterRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $saved = $this->filters->save($access->incident, $request->name(), $request->filter(), $request->columns(), $principal);
 
         return response()->json($this->filters->view($saved), 201);
@@ -50,10 +52,11 @@ final class SavedFilterController extends Controller
      */
     #[Response(200, 'The saved filter', type: 'SavedFilterData')]
     #[Response(409, 'Stale version (body carries the current filter) or the name is taken', type: StaleSavedFilter::class)]
+    #[RequiresRole(Role::Analyst)]
     public function update(SavedFilterRequest $request, string $code, string $filter): SavedFilterData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $saved = $this->filters->find($access->incident, $filter);
 
         return $this->filters->view($this->filters->replace($saved, $request->integer('version'), $request->name(), $request->filter(), $request->columns(), $principal));
@@ -64,10 +67,11 @@ final class SavedFilterController extends Controller
      */
     #[Response(204, 'Deleted')]
     #[Response(409, 'Stale version; the body carries the current filter', type: StaleSavedFilter::class)]
+    #[RequiresRole(Role::Analyst)]
     public function destroy(VersionRequest $request, string $code, string $filter): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $saved = $this->filters->find($access->incident, $filter);
 
         $this->filters->delete($saved, $request->integer('version'), $principal);

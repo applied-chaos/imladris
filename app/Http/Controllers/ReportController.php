@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\ReportData;
 use App\Data\ReportSummaryData;
 use App\Data\StaleReport;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\ApproveReportRequest;
 use App\Http\Requests\GenerateReportRequest;
 use App\Incidents\IncidentAccess;
@@ -40,10 +41,11 @@ final class ReportController extends Controller
      * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident.
      */
     #[Response(201, 'The draft Report', type: 'ReportData')]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function store(GenerateReportRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
+        $access = $this->access($request);
 
         return response()->json(ReportData::of($this->reports->generate($access->incident, $principal, $request->enum('ceiling', Tlp::class))), 201);
     }
@@ -61,10 +63,11 @@ final class ReportController extends Controller
      */
     #[Response(200, 'The approved Report', type: 'ReportData')]
     #[Response(409, 'Stale version; the body carries the current Report', type: StaleReport::class)]
+    #[RequiresRole(Role::Lead, human: true)]
     public function approve(ApproveReportRequest $request, string $code, string $report): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Lead);
+        $access = $this->access($request);
         $found = $this->reports->find($access->incident, $report);
 
         $approved = $this->reports->approve($found, $request->integer('version'), $principal);

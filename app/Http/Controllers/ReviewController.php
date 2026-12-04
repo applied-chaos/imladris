@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\ReviewDetailData;
 use App\Data\ReviewQueueData;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\BulkAcceptRequest;
 use App\Http\Requests\ReviewQueueRequest;
 use App\Http\Requests\ReviewReasonRequest;
@@ -27,10 +28,11 @@ final class ReviewController extends Controller
      * Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). Counts ignore the filters.
      */
     #[Response(200, 'The queue with counts per kind and Agent', type: 'ReviewQueueData')]
+    #[RequiresRole(Role::Viewer)]
     public function index(ReviewQueueRequest $request, string $code): ReviewQueueData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $agent = $request->query('agent');
         $import = $request->query('import');
 
@@ -54,10 +56,11 @@ final class ReviewController extends Controller
      */
     #[Response(200, 'The claim after the decision', type: 'ReviewDetailData')]
     #[Response(409, 'The claim is not Supported')]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function accept(ReviewReasonRequest $request, string $code, string $claim): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireReviewer($principal, $code);
+        $access = $this->access($request);
         $done = $this->reviews->accept($access->incident, $principal, [$claim], $request->reason());
 
         return response()->json($this->presenter->detail($access->incident, $principal, $done[0]));
@@ -68,10 +71,11 @@ final class ReviewController extends Controller
      */
     #[Response(200, 'The claim after the decision', type: 'ReviewDetailData')]
     #[Response(422, 'A reason is required')]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function reject(ReviewReasonRequest $request, string $code, string $claim): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireReviewer($principal, $code);
+        $access = $this->access($request);
         if ($request->reason() === '') {
             throw ValidationException::withMessages(['reason' => ['A reason is required to reject a claim.']]);
         }
@@ -85,10 +89,11 @@ final class ReviewController extends Controller
      */
     #[Response(200, 'The accepted claims', type: 'list<ReviewClaimData>')]
     #[Response(409, 'A claim is not Supported; nothing was accepted')]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function acceptMany(BulkAcceptRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireReviewer($principal, $code);
+        $access = $this->access($request);
         $done = $this->reviews->accept($access->incident, $principal, $request->codes(), '');
 
         return response()->json($this->presenter->summaries($access->incident, $principal, $done));

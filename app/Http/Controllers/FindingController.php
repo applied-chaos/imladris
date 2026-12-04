@@ -11,6 +11,7 @@ use App\Findings\Finding;
 use App\Findings\FindingPresenter;
 use App\Findings\Findings;
 use App\Findings\SupportFilter;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\FindingListRequest;
 use App\Http\Requests\StoreFindingRequest;
 use App\Http\Requests\UpdateFindingRequest;
@@ -29,10 +30,11 @@ final class FindingController extends Controller
      * An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence.
      */
     #[Response(200, 'Findings and counts per support filter', type: 'FindingListData')]
+    #[RequiresRole(Role::Viewer)]
     public function index(FindingListRequest $request, string $code): FindingListData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
 
         return $this->presenter->list($access->incident, $principal, $request->enum('support', SupportFilter::class) ?? SupportFilter::All);
     }
@@ -41,10 +43,11 @@ final class FindingController extends Controller
      * State a Finding, optionally citing Evidence (EV-), Relationships (RL-), Verdicts (VD-), Reference Links (LK-) and other Findings (FD-). Pending or failed Evidence is refused. Agents' Findings start `proposed`.
      */
     #[Response(201, 'The Finding with its support', type: 'FindingDetailData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(StoreFindingRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $finding = $this->findings->record($access->incident, $request->statement(), $request->narrative(), $request->confidence(), $request->citations(), $principal);
 
         return response()->json($this->presenter->detail($access->incident, $finding, $principal), 201);
@@ -67,10 +70,11 @@ final class FindingController extends Controller
      */
     #[Response(200, 'The updated Finding with its support', type: 'FindingDetailData')]
     #[Response(409, 'Stale version; the body carries the current Finding', type: StaleFinding::class)]
+    #[RequiresRole(Role::Analyst)]
     public function update(UpdateFindingRequest $request, string $code, string $finding): FindingDetailData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $item = $this->findings->find($access->incident, $finding);
 
         $changed = $this->findings->edit($item, $request->integer('version'), $request->changes(), $principal);
@@ -83,10 +87,11 @@ final class FindingController extends Controller
      */
     #[Response(204, 'Removed')]
     #[Response(409, 'Stale version (body carries the current Finding) or cited by another Finding', type: StaleFinding::class)]
+    #[RequiresRole(Role::Analyst)]
     public function destroy(VersionRequest $request, string $code, string $finding): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $item = $this->findings->find($access->incident, $finding);
 
         $this->findings->delete($item, $request->integer('version'), $principal);

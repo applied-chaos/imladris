@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\MergePreviewData;
 use App\Data\MergeRecordData;
 use App\Data\StaleObservation;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\MergeObservationRequest;
 use App\Http\Requests\MergePreviewRequest;
 use App\Incidents\Incident;
@@ -35,10 +36,11 @@ final class MergeController extends Controller
      * Compare two Observations of one kind and count what a Merge of this one into `into` would move. Records nothing.
      */
     #[Response(200, 'The fields, what moves and which moving claims are still proposed', type: 'MergePreviewData')]
+    #[RequiresRole(Role::Viewer)]
     public function preview(MergePreviewRequest $request, string $code, string $observation): MergePreviewData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $absorbed = $this->observations->find($access->incident, $observation);
         $survivor = $this->survivor($access->incident, $request->string('into')->toString());
 
@@ -50,10 +52,11 @@ final class MergeController extends Controller
      */
     #[Response(201, 'The Merge', type: 'MergeData')]
     #[Response(409, 'Stale version of this Observation (`version`) or the survivor (`into_version`), or one already merged; a stale body carries the current Observation', type: StaleObservation::class)]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function store(MergeObservationRequest $request, string $code, string $observation): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $absorbed = $this->observations->find($access->incident, $observation);
         $survivor = $this->survivor($access->incident, $request->string('into')->toString());
         $moves = $this->merger->preview($access->incident, $absorbed, $survivor, $principal)->moves;

@@ -9,6 +9,7 @@ use App\Agents\AgentTokens;
 use App\Data\AgentTokenData;
 use App\Data\AgentTokenIssued;
 use App\Data\StaleAgentToken;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\IssueAgentTokenRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
@@ -42,10 +43,11 @@ final class AgentTokenController extends Controller
      * Issue a token that lets an Agent act in this Incident until `expires_at` (at most 90 days). The token is shown once.
      */
     #[Response(201, 'The token record and the plain token', type: 'AgentTokenIssued')]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function store(IssueAgentTokenRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
+        $access = $this->access($request);
 
         [$token, $plain] = $this->tokens->issue(
             $access->incident,
@@ -62,10 +64,11 @@ final class AgentTokenController extends Controller
      */
     #[Response(204, 'Revoked')]
     #[Response(409, 'Stale version; the body carries the current token', type: StaleAgentToken::class)]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function destroy(VersionRequest $request, string $code, string $id): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $token = AgentToken::query()->where('incident_id', $access->incident->id)->findOrFail($id);
 
         $this->tokens->revoke($token, $request->integer('version'), $principal);

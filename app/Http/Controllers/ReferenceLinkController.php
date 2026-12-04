@@ -10,12 +10,12 @@ use App\Citations\ClaimType;
 use App\Data\ReferenceLinkData;
 use App\Data\StaleReferenceLink;
 use App\Findings\Finding;
+use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\ReferenceLinkListRequest;
 use App\Http\Requests\StoreReferenceLinkRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\Incident;
-use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
@@ -47,10 +47,11 @@ final class ReferenceLinkController extends Controller
      * Record that a Threat Actor is `attributed-to` an Intrusion Set or `uses` an Attack Pattern. A claim with its own Confidence, Citations and Review State; an Agent's starts `proposed`.
      */
     #[Response(201, 'The recorded link', type: 'ReferenceLinkData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(StoreReferenceLinkRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
 
         $link = $this->links->record(
             $access->incident,
@@ -72,10 +73,11 @@ final class ReferenceLinkController extends Controller
      * @return list<ReferenceLinkData>
      */
     #[Response(200, 'Links', type: 'list<ReferenceLinkData>')]
+    #[RequiresRole(Role::Viewer)]
     public function index(ReferenceLinkListRequest $request, string $code): array
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
 
         try {
             $wanted = $request->string('source')->toString();
@@ -106,10 +108,11 @@ final class ReferenceLinkController extends Controller
      */
     #[Response(204, 'Withdrawn')]
     #[Response(409, 'Stale version; the body carries the current link', type: StaleReferenceLink::class)]
+    #[RequiresRole(Role::Analyst)]
     public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $link = $this->links->find($access->incident, $claim);
 
         $this->links->withdraw($link, $request->integer('version'), $principal);

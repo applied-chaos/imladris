@@ -7,8 +7,8 @@ namespace App\Http\Controllers;
 use App\Data\GraphData;
 use App\Graph\RelationshipGraph;
 use App\Graph\ReviewFilter;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\GraphRequest;
-use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use Carbon\CarbonImmutable;
 use Dedoc\Scramble\Attributes\Response;
@@ -21,10 +21,11 @@ final class GraphController extends Controller
      * The Relationship neighbourhood of an Observation, `depth` hops out (1 to 3), for the explorer. `expand[]` opens one more hop at those nodes, `type[]` keeps only those Relationship types, `since` and `until` bound the Relationship times, and `review_state=accepted` hides proposed records. Rejected Observations and Relationships are never drawn.
      */
     #[Response(200, 'Nodes and edges around the root', type: 'GraphData')]
+    #[RequiresRole(Role::Viewer)]
     public function __invoke(GraphRequest $request, string $code): GraphData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
 
         return $this->graph->build(
             $access->incident,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\ReportExportData;
+use App\Http\Access\RequiresRole;
 use App\Http\ExportDownload;
 use App\Http\Requests\ExportReportRequest;
 use App\Incidents\IncidentAccess;
@@ -41,10 +42,11 @@ final class ReportExportController extends Controller
      */
     #[Response(202, 'The export job', type: 'ReportExportData')]
     #[Response(409, 'The Report is not approved')]
+    #[RequiresRole(Role::Viewer, human: true)]
     public function store(ExportReportRequest $request, string $code, string $report): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $export = $this->exports->request($access->incident, $this->reports->find($access->incident, $report), $request->exportFormat(), $principal);
 
         return response()->json(ReportExportData::of($export), 202);

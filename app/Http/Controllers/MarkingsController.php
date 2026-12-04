@@ -6,9 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Data\MarkingsData;
 use App\Data\StaleMarkings;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\UpdateMarkingsRequest;
 use App\Incidents\Incident;
-use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Records\Markings;
 use App\Records\Pap;
@@ -26,10 +26,11 @@ final class MarkingsController extends Controller
     #[Response(200, 'The record\'s effective markings', type: 'MarkingsData')]
     #[Response(403, 'Loosening a marking needs a Lead')]
     #[Response(409, 'Stale version; the body carries the current markings', type: StaleMarkings::class)]
+    #[RequiresRole(Role::Analyst)]
     public function update(UpdateMarkingsRequest $request, string $code, string $record): MarkingsData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $item = $this->markings->find($access->incident, $record);
 
         $changed = $this->markings->change($access->incident, $item, $request->integer('version'), $request->enum('tlp', Tlp::class), $request->enum('pap', Pap::class), $principal);

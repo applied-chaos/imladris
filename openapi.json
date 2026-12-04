@@ -6274,25 +6274,6 @@
                             }
                         }
                     },
-                    "403": {
-                        "description": "Access denied",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     },
@@ -6302,6 +6283,16 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/StaleSettings"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
                                 }
                             }
                         }

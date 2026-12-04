@@ -11,6 +11,7 @@ use App\Data\ImportRecordData;
 use App\Data\ImportRecordsData;
 use App\Data\ImportResultData;
 use App\Data\RollbackPreviewData;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\ConfirmImportRequest;
 use App\Http\Requests\ImportRecordsRequest;
 use App\Imports\AcceptImport;
@@ -118,9 +119,10 @@ final class ImportController extends Controller
      * The records an Import created or matched, tombstoned ones included, with the filters the review screen needs.
      */
     #[Response(200, 'The records', type: 'ImportRecordsData')]
+    #[RequiresRole(Role::Viewer)]
     public function records(ImportRecordsRequest $request, string $code, string $import): ImportRecordsData
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $access = $this->access($request);
         $batch = $this->imports->find($access->incident, $import);
         $rows = $this->ledger->rows([$batch->id]);
         $states = $this->ledger->states($rows);
@@ -160,10 +162,11 @@ final class ImportController extends Controller
      * Tombstone every record the Import created, in one step; type the Import code in `confirm`. Nothing is deleted and each record can be restored on its own. Evidence is left in place (ADR 0020). A Lead or the person who made the Import may do this.
      */
     #[Response(200, 'The rolled-back Import', type: 'ImportData')]
+    #[RequiresRole(Role::Analyst, human: true)]
     public function rollback(ConfirmImportRequest $request, string $code, string $import): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $batch = $this->imports->find($access->incident, $import);
         if ($access->role !== Role::Lead && $batch->author_id !== $principal->id) {
             throw new AccessDeniedHttpException("Only a Lead or the Import's own Author can roll it back");

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\TimelineExportData;
+use App\Http\Access\RequiresRole;
 use App\Http\ExportDownload;
 use App\Http\Requests\ExportTimelineRequest;
 use App\Http\Requests\TimelineExportListRequest;
@@ -29,9 +30,10 @@ final class TimelineExportController extends Controller
      * @return list<TimelineExportData>
      */
     #[Response(200, 'Exports', type: 'list<TimelineExportData>')]
+    #[RequiresRole(Role::Viewer)]
     public function index(TimelineExportListRequest $request, string $code): array
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $access = $this->access($request);
         $rows = TimelineExport::query()->with('author')->where('incident_id', $access->incident->id)
             ->orderByDesc('created_at')->orderByDesc('id')->limit($request->integer('limit', 20))->get();
 
@@ -42,10 +44,11 @@ final class TimelineExportController extends Controller
      * Ask for an export of the Timeline as csv, json, pdf or stix (a STIX 2.1 bundle of the Events and the Observations they link, through the same mapping as the Incident export) with the given filters and columns. It runs as a job: follow `id` until `status` is `succeeded`, then download it. Excerpts of Restricted Evidence are never included. The finished export is recorded in the audit history with the file's SHA-256.
      */
     #[Response(202, 'The export job', type: 'TimelineExportData')]
+    #[RequiresRole(Role::Viewer)]
     public function store(ExportTimelineRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $export = $this->exports->request($access->incident, $request->exportFormat(), $request->filter(), $request->columns(), $request->options(), $principal);
         $export->load('author');
 

@@ -8,6 +8,7 @@ use App\Data\ObservationData;
 use App\Data\ObservationDetailData;
 use App\Data\ObservationHistoryData;
 use App\Data\StaleObservation;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\ObservationHistoryRequest;
 use App\Http\Requests\ObservationListRequest;
 use App\Http\Requests\StoreObservationRequest;
@@ -33,9 +34,10 @@ final class ObservationController extends Controller
      * @return list<ObservationData>
      */
     #[Response(200, 'Observations, oldest first', type: 'list<ObservationData>')]
+    #[RequiresRole(Role::Viewer)]
     public function index(ObservationListRequest $request, string $code): array
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $access = $this->access($request);
         $search = trim($request->string('q')->toString());
 
         $items = Observation::query()->live()->where('incident_id', $access->incident->id)
@@ -55,10 +57,11 @@ final class ObservationController extends Controller
      * Record something seen in this Incident. Natural keys are unique within the Incident. Agents' Observations start `proposed`.
      */
     #[Response(201, 'The recorded Observation', type: 'ObservationData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(StoreObservationRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $observation = $this->observations->record($access->incident, $request->kind(), $request->observationAttributes(), $principal);
 
         return response()->json($this->presenter->observation($observation), 201);
@@ -81,10 +84,11 @@ final class ObservationController extends Controller
      */
     #[Response(200, 'The updated Observation', type: 'ObservationData')]
     #[Response(409, 'Stale version, a key already recorded or a merged Observation; a stale body carries the current Observation', type: StaleObservation::class)]
+    #[RequiresRole(Role::Analyst)]
     public function update(UpdateObservationRequest $request, string $code, string $observation): ObservationData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $item = $this->observations->find($access->incident, $observation, tombstones: true);
 
         $changed = $this->observations->edit($access->incident, $item, $request->integer('version'), $request->changes(), $principal);
@@ -96,10 +100,11 @@ final class ObservationController extends Controller
      * Audit log rows for this Observation and the Relationships, Citations and Merges that touch it, newest first.
      */
     #[Response(200, 'A page of history', type: 'ObservationHistoryData')]
+    #[RequiresRole(Role::Viewer)]
     public function history(ObservationHistoryRequest $request, string $code, string $observation, History $history): ObservationHistoryData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $item = $this->observations->find($access->incident, $observation, tombstones: true);
 
         return $history->for($item, $principal, $request->integer('limit', 50), $request->has('cursor') ? $request->integer('cursor') : null);

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\IncidentData;
 use App\Data\StaleIncident;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\StoreIncidentRequest;
 use App\Http\Requests\UpdateIncidentRequest;
 use App\Incidents\Incident;
@@ -90,10 +91,11 @@ final class IncidentController extends Controller
      */
     #[Response(200, 'The updated Incident', type: 'IncidentData')]
     #[Response(409, 'Stale version; the body carries the current Incident', type: StaleIncident::class)]
+    #[RequiresRole(Role::Lead)]
     public function update(UpdateIncidentRequest $request, string $code): IncidentData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Lead);
+        $access = $this->access($request);
         $changes = array_filter([
             'title' => $request->input('title'),
             'summary' => $request->input('summary'),

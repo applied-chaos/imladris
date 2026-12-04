@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\ProposalData;
 use App\Data\StaleProposal;
+use App\Http\Access\RequiresReferenceEditor;
 use App\Http\Requests\ProposalListRequest;
 use App\Http\Requests\ProposeReferenceRequest;
 use App\Http\Requests\RejectProposalRequest;
@@ -89,10 +90,10 @@ final class ReferenceProposalController extends Controller
      */
     #[Response(200, 'The rejected proposal', type: 'ProposalData')]
     #[Response(409, 'Already reviewed', type: StaleProposal::class)]
+    #[RequiresReferenceEditor]
     public function reject(RejectProposalRequest $request, string $id): JsonResponse
     {
         $principal = $this->principal($request);
-        ReferenceAccess::requireEditor($principal);
         $reason = $request->string('reason')->toString();
 
         return $this->reviewed(fn (): ReferenceProposal => $this->review->reject($id, $reason, $principal));

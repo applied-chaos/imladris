@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\EventDetailData;
 use App\Data\StaleEvent;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
 use App\Http\Requests\VersionRequest;
@@ -26,10 +27,11 @@ final class EventController extends Controller
      * Record an Event with its time as the source clock recorded it (UTC or with an offset), optionally linked to Observations and citing Evidence. Agents' Events start `proposed`.
      */
     #[Response(201, 'The Event with Clock Skew applied', type: 'EventDetailData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(StoreEventRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $event = $this->events->record($access->incident, $request->event(), $principal);
 
         return response()->json($this->views->detail($access->incident, $event, $principal), 201);
@@ -52,10 +54,11 @@ final class EventController extends Controller
      */
     #[Response(200, 'The updated Event', type: 'EventDetailData')]
     #[Response(409, 'Stale version; the body carries the current Event', type: StaleEvent::class)]
+    #[RequiresRole(Role::Analyst)]
     public function update(UpdateEventRequest $request, string $code, string $event): EventDetailData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $item = $this->events->find($access->incident, $event);
 
         $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $principal);
@@ -68,10 +71,11 @@ final class EventController extends Controller
      */
     #[Response(204, 'Removed')]
     #[Response(409, 'Stale version (body carries the current Event) or cited by a Finding', type: StaleEvent::class)]
+    #[RequiresRole(Role::Analyst)]
     public function destroy(VersionRequest $request, string $code, string $event): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $item = $this->events->find($access->incident, $event);
 
         $this->events->delete($item, $request->integer('version'), $principal);

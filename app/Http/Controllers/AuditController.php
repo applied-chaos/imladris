@@ -7,8 +7,8 @@ namespace App\Http\Controllers;
 use App\Data\AuditEntryData;
 use App\Evidence\EvidenceAccess;
 use App\Evidence\NamedMember;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\AuditQueryRequest;
-use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Records\AuditEntry;
 use Dedoc\Scramble\Attributes\Response;
@@ -21,9 +21,10 @@ final class AuditController extends Controller
      * @return list<AuditEntryData>
      */
     #[Response(200, 'Audit entries in descending sequence, or ascending when `after` is given', type: 'list<AuditEntryData>')]
+    #[RequiresRole(Role::Viewer)]
     public function index(AuditQueryRequest $request, string $code): array
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $access = $this->access($request);
         $limit = $request->integer('limit', 200);
 
         $query = AuditEntry::query()->with('author')->where('incident_id', $access->incident->id);

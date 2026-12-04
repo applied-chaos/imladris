@@ -10,6 +10,7 @@ use App\Citations\ClaimType;
 use App\Data\RelationshipData;
 use App\Data\RelationshipTypeData;
 use App\Data\StaleRelationship;
+use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\RelationshipListRequest;
 use App\Http\Requests\StoreRelationshipRequest;
@@ -61,10 +62,11 @@ final class RelationshipController extends Controller
      * @return list<RelationshipData>
      */
     #[Response(200, 'Relationships', type: 'list<RelationshipData>')]
+    #[RequiresRole(Role::Viewer)]
     public function index(RelationshipListRequest $request, string $code): array
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $touching = $request->has('observation') ? $this->observations->find($access->incident, $request->string('observation')->toString(), tombstones: true) : null;
 
         $items = Relationship::query()->where('incident_id', $access->incident->id)
@@ -78,10 +80,11 @@ final class RelationshipController extends Controller
      * Link two Observations with a typed, directed Relationship, optionally within a time window and citing Evidence. Agents' Relationships start `proposed`. `duplicate-of` is recorded by Merge only.
      */
     #[Response(201, 'The recorded Relationship', type: 'RelationshipData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(StoreRelationshipRequest $request, string $code): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $type = $request->enum('type', RelationshipType::class);
         assert($type instanceof RelationshipType);
 
@@ -118,10 +121,11 @@ final class RelationshipController extends Controller
      */
     #[Response(204, 'Withdrawn')]
     #[Response(409, 'Stale version, or a duplicate-of recorded by a Merge; a stale body carries the current Relationship', type: StaleRelationship::class)]
+    #[RequiresRole(Role::Analyst)]
     public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $relationship = $this->relationships->find($access->incident, $claim);
 
         $this->relationships->withdraw($relationship, $request->integer('version'), $principal);

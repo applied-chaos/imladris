@@ -20,6 +20,7 @@ use App\Evidence\StoredContent;
 use App\Evidence\StoreEvidence;
 use App\Evidence\UploadPath;
 use App\Evidence\VerifyContent;
+use App\Http\Access\RequiresRole;
 use App\Http\Requests\EvidencePreviewRequest;
 use App\Http\Requests\RecordCustodyRequest;
 use App\Http\Requests\RedactEvidenceRequest;
@@ -65,10 +66,11 @@ final class EvidenceController extends Controller
      * Upload a file through the app. It is hashed here and registered at once; larger files use the multipart path.
      */
     #[Response(201, 'The registered Evidence', type: 'EvidenceData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(UploadEvidenceRequest $request, string $code, StoreEvidence $store): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $file = $request->file('file');
         assert($file instanceof UploadedFile);
 
@@ -97,10 +99,11 @@ final class EvidenceController extends Controller
      * named may add themselves; every change is a `restriction_changed` custody entry all members see, without names.
      */
     #[Response(200, 'The Evidence as the caller now sees it', type: 'EvidenceData|RestrictedEvidenceData')]
+    #[RequiresRole(Role::Lead, human: true)]
     public function restrict(RestrictEvidenceRequest $request, string $code, string $evidence, Restriction $restriction): EvidenceData|RestrictedEvidenceData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::requireHuman($principal, $code, Role::Lead);
+        $access = $this->access($request);
         $item = $this->find($access->incident, $evidence);
         $restriction->replace($access->incident, $item, $principal, $request->namedMembers());
 
@@ -126,10 +129,11 @@ final class EvidenceController extends Controller
      * its Chain of Custody gains `redaction_created`. Needs access to the original's content.
      */
     #[Response(201, 'The new Evidence', type: 'EvidenceData')]
+    #[RequiresRole(Role::Analyst)]
     public function redact(RedactEvidenceRequest $request, string $code, string $evidence, StoreEvidence $store): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $original = $this->registered($access->incident, $evidence);
         EvidenceAccess::requireRead($original, $principal);
         $file = $request->file('file');
@@ -172,10 +176,11 @@ final class EvidenceController extends Controller
      * Record that the item was transferred or exported. Returns the Chain of Custody.
      */
     #[Response(201, 'The Chain of Custody including the new entry', type: 'list<CustodyEntryData>')]
+    #[RequiresRole(Role::Analyst)]
     public function recordCustody(RecordCustodyRequest $request, string $code, string $evidence): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $item = $this->registered($access->incident, $evidence);
         EvidenceAccess::requireRead($item, $principal);
         $sha256 = $request->filled('sha256') ? strtolower($request->string('sha256')->toString()) : null;
@@ -220,10 +225,11 @@ final class EvidenceController extends Controller
      * Text lines of the content. Appends an `accessed` entry to the Chain of Custody.
      */
     #[Response(200, 'A window of lines', type: 'PreviewData')]
+    #[RequiresRole(Role::Viewer)]
     public function preview(EvidencePreviewRequest $request, string $code, string $evidence): PreviewData
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $start = $request->integer('start', 1);
         $count = $request->integer('count', 200);
         $item = $this->registered($access->incident, $evidence);

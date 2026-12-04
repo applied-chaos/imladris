@@ -10,6 +10,7 @@ use App\Data\ReferenceItemData;
 use App\Data\ReferenceListData;
 use App\Data\ReferenceSyncData;
 use App\Data\StaleReference;
+use App\Http\Access\RequiresReferenceEditor;
 use App\Http\Requests\ReferenceListRequest;
 use App\Http\Requests\RelateReferenceRequest;
 use App\Http\Requests\StoreReferenceRequest;
@@ -81,10 +82,10 @@ final class ReferenceDataController extends Controller
      * Add an item (Lead or Admin). Analysts propose instead.
      */
     #[Response(201, 'The new item', type: 'ReferenceItemData')]
+    #[RequiresReferenceEditor]
     public function store(StoreReferenceRequest $request): JsonResponse
     {
         $principal = $this->principal($request);
-        ReferenceAccess::requireEditor($principal);
         $item = $this->items->create(NewReference::parse($request->validated()), $principal);
 
         return response()->json($this->presenter->item($item), 201);
@@ -95,10 +96,10 @@ final class ReferenceDataController extends Controller
      */
     #[Response(200, 'The updated item', type: 'ReferenceItemData')]
     #[Response(409, 'Stale version; the body carries the current item', type: StaleReference::class)]
+    #[RequiresReferenceEditor]
     public function update(UpdateReferenceRequest $request, string $ref): ReferenceItemData
     {
         $principal = $this->principal($request);
-        ReferenceAccess::requireEditor($principal);
         $item = $this->items->find($ref);
 
         $changed = $this->items->change($item, $request->integer('version'), ReferencePatch::parse($request->validated()), $principal);
@@ -110,9 +111,9 @@ final class ReferenceDataController extends Controller
      * State that an Intrusion Set or Threat Actor `uses` an Attack Pattern, or a Threat Actor is `attributed-to` an Intrusion Set (Lead or Admin). Repeating a relation changes nothing.
      */
     #[Response(201, 'The source item with its relations', type: 'ReferenceDetailData')]
+    #[RequiresReferenceEditor]
     public function relate(RelateReferenceRequest $request, string $ref): JsonResponse
     {
-        ReferenceAccess::requireEditor($this->principal($request));
         $source = $this->items->find($ref);
         $target = $this->items->find($request->string('target')->toString());
         $type = $request->enum('type', RelationType::class);

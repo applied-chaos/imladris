@@ -9,6 +9,7 @@ use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Data\StaleVerdict;
 use App\Data\VerdictData;
+use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\StoreVerdictRequest;
 use App\Http\Requests\VerdictListRequest;
@@ -42,10 +43,11 @@ final class VerdictController extends Controller
      * Declare an Observation malicious, suspicious, benign or unknown. A Verdict is a claim: it needs a supporting Citation of registered Evidence, and an Agent's starts `proposed` (ADR 0003, 0006).
      */
     #[Response(201, 'The recorded Verdict', type: 'VerdictData')]
+    #[RequiresRole(Role::Analyst)]
     public function store(StoreVerdictRequest $request, string $code, string $observation): JsonResponse
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $target = $this->observations->find($access->incident, $observation);
         $verdict = $this->verdicts->record($access->incident, $target, $request->value(), $request->filled('confidence') ? $request->integer('confidence') : null, $request->citations(), $principal);
 
@@ -58,10 +60,11 @@ final class VerdictController extends Controller
      * @return list<VerdictData>
      */
     #[Response(200, 'Verdicts', type: 'list<VerdictData>')]
+    #[RequiresRole(Role::Viewer)]
     public function index(VerdictListRequest $request, string $code): array
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Viewer);
+        $access = $this->access($request);
         $observation = $request->has('observation') ? $this->observations->find($access->incident, $request->string('observation')->toString(), tombstones: true) : null;
 
         $items = Verdict::query()->where('incident_id', $access->incident->id)
@@ -90,10 +93,11 @@ final class VerdictController extends Controller
      */
     #[Response(204, 'Withdrawn')]
     #[Response(409, 'Stale version; the body carries the current Verdict', type: StaleVerdict::class)]
+    #[RequiresRole(Role::Analyst)]
     public function destroy(VersionRequest $request, string $code, string $claim): \Illuminate\Http\Response
     {
         $principal = $this->principal($request);
-        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $access = $this->access($request);
         $verdict = $this->verdicts->find($access->incident, $claim);
 
         $this->verdicts->withdraw($verdict, $request->integer('version'), $principal);

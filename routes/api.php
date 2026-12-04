@@ -44,7 +44,7 @@ use App\Http\Middleware\RejectWritesToClosedIncident;
 use App\Http\Requests\ReferenceRef;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware('principal')->group(function (): void {
+Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::get('/me', WhoAmIController::class)->name('api.me');
     Route::delete('/token', RevokeTokenController::class)->name('api.token.revoke');
 
