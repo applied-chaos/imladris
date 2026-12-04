@@ -1,6 +1,6 @@
 # Decision: Python and PostgreSQL for the server and CLI
 
-Status: accepted
+Status: superseded by 0012
 Date: 2026-12-03
 
 ## Context

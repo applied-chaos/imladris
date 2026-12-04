@@ -71,6 +71,10 @@ _Avoid_: Upload, ingest, sync
 The single versioned format in which an **Import** is submitted. Source-specific parsers produce Import Bundles; the system accepts nothing else for bulk loading.
 _Avoid_: Payload, dump
 
+**Enrichment**:
+An **Import** made by an **Agent** whose **Evidence** comes from third-party lookups about existing **Observations**; each lookup response is kept as **Evidence** and every claim the Agent proposes cites it.
+_Avoid_: Analyser, lookup results, threat intel
+
 **Verdict**:
 A claim that an **Observation** is `malicious`, `suspicious`, `benign` or `unknown`, with its own **Author**, **Review State** and **Citations**.
 _Avoid_: Indicator, IOC, tag, classification
@@ -108,6 +112,18 @@ _Avoid_: Dedupe, combine, link
 **Restricted Evidence**:
 **Evidence** whose content only named members of the **Incident** may see; other members see only that it exists and its hash.
 _Avoid_: Confidential, private, classified
+
+**TLP**:
+A Traffic Light Protocol 2.0 marking (`CLEAR`, `GREEN`, `AMBER`, `AMBER+STRICT`, `RED`) stating with whom information may be shared outside imladris. It governs export, not access within an **Incident**; that is **Restricted Evidence**.
+_Avoid_: Classification, sensitivity, confidentiality level
+
+**PAP**:
+A Permissible Actions Protocol marking (`CLEAR`, `GREEN`, `AMBER`, `RED`) stating what may be done with information, such as whether an **Observation** may be sent to a third party during **Enrichment**.
+_Avoid_: Handling code, action restriction
+
+**Export Ceiling**:
+The highest **TLP** an export may contain; records marked above it are left out, and the export says how many.
+_Avoid_: Clearance, sharing level, filter
 
 **Redaction**:
 Producing a new item of **Evidence** from an original with sensitive content removed. The original is never altered.

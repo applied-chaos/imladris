@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-React/TypeScript single-page app talking to the FastAPI API (ADR 0007). Server and CLI are Python and PostgreSQL (ADR 0004). All assets self-hosted: no CDNs, external fonts or third-party calls.
+Laravel (PHP 8.5) server on PostgreSQL with an Inertia + Vue web UI (ADR 0012, ADR 0013); a separate JSON API serves the Python CLI and Agents. All assets self-hosted: no CDNs, external fonts or third-party calls.
 
 ## Users
 
@@ -27,6 +27,7 @@ Conclusions are claims, not labels. Findings, Relationships and Verdicts carry a
 ## Operating Context
 
 - Analysts triage, record Observations (Host, IP Address, Domain Name, User Account, File, Service, Network), upload Evidence and draw Relationships while the incident is live.
+- Not a SOC console: no alert queue, no automatic feeds from SIEM or EDR, no automated response. Data enters by hand, by Import Bundle or by Agent.
 - Agents and the CLI load bulk data only as Import Bundles; each Import is reviewable and reversible as a unit.
 - A review queue of `proposed` claims is a core daily workflow.
 - The Timeline (Events with Clock Skew applied) and Incident Report feed post-incident review, legal teams, insurers and regulators.

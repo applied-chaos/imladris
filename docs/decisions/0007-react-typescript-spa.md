@@ -1,6 +1,6 @@
 # Decision: React/TypeScript single-page app for the web UI
 
-Status: accepted
+Status: superseded by 0013
 Date: 2026-12-03
 
 ## Context
