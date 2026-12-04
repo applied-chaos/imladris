@@ -44,7 +44,7 @@ final class OverviewBuilder
         $findings = $this->findings->list($incident, $viewer, SupportFilter::All);
 
         $observations = static fn (Kind $kind): int => Observation::query()->live()->where('incident_id', $id)->where('kind', $kind)->count();
-        $evidenceIds = Evidence::query()->where('incident_id', $id)->pluck('id')->all();
+        $evidenceIds = array_values(Evidence::query()->where('incident_id', $id)->get()->map(static fn (Evidence $e): string => $e->id)->all());
         $stats = new OverviewStatsData(
             $counts->observations,
             $observations(Kind::Host),
@@ -71,7 +71,7 @@ final class OverviewBuilder
             $this->attention($findings->items, $id, $tokens),
             $this->activity($id, $access->role === Role::Lead),
             array_values($members->map(static fn (IncidentMember $m): MemberData => MemberData::fromMember($m))->all()),
-            array_values(array_map(static fn (AgentToken $t): AgentTokenData => AgentTokenData::fromToken($t), $tokens)),
+            array_map(static fn (AgentToken $t): AgentTokenData => AgentTokenData::fromToken($t), $tokens),
         );
     }
 

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Models\Principal;
+use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Date;
-use Tests\TestCase;
 
 use function Pest\Laravel\actingAs;
 

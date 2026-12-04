@@ -36,7 +36,10 @@ final class MembersController extends Controller
         if ($lead) {
             $codes = Evidence::query()->where('incident_id', $id)->pluck('code', 'id');
             foreach (NamedMember::query()->where('incident_id', $id)->get() as $row) {
-                $named[$row->principal_id][] = (string) $codes->get($row->evidence_id);
+                $evidenceCode = $codes->get($row->evidence_id);
+                if (is_string($evidenceCode)) {
+                    $named[$row->principal_id][] = $evidenceCode;
+                }
             }
         }
         $members = IncidentMember::query()->where('incident_id', $id)->with(['principal', 'adder'])->orderBy('created_at')->orderBy('id')->get()

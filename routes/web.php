@@ -15,7 +15,7 @@ Route::post('/logout', [OidcLoginController::class, 'logout'])->name('logout');
 
 // One file per area in routes/web/, signed-in pages only. `authorise` runs each method's #[RequiresRole] / #[RequiresAdmin].
 Route::middleware(['auth:web', 'authorise'])->group(function (): void {
-    $files = glob(__DIR__.'/web/*.php');
+    $files = glob(__DIR__.'/web/*.php') ?: [];
     sort($files);
     foreach ($files as $file) {
         require $file;

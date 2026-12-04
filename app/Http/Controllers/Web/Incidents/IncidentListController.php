@@ -26,16 +26,18 @@ final class IncidentListController extends Controller
         $principal = $this->principal($request);
         $memberships = IncidentMember::query()->where('principal_id', $principal->id)->with('incident')->get();
         $pairs = [];
+        $byCode = [];
         foreach ($memberships as $membership) {
             $pairs[] = [$membership->incident, $membership->role];
+            $byCode[$membership->incident->code] = $membership->incident;
         }
         $views = $this->presenter->present($pairs);
         usort($views, static fn (IncidentData $a, IncidentData $b): int => strcmp($b->code, $a->code));
 
         $leads = IncidentMember::query()->whereIn('incident_id', array_map(static fn (array $p): string => $p[0]->id, $pairs))
             ->where('role', Role::Lead)->with('principal')->get()->keyBy('incident_id');
-        $incidents = array_map(function (IncidentData $view) use ($pairs, $leads): IncidentRowData {
-            $incident = collect($pairs)->first(static fn (array $p): bool => $p[0]->code === $view->code)[0];
+        $incidents = array_map(function (IncidentData $view) use ($byCode, $leads): IncidentRowData {
+            $incident = $byCode[$view->code];
             $closed = $view->status->value === 'closed';
 
             return new IncidentRowData($view, $leads->get($incident->id)?->principal->username, $closed ? 0 : $this->reviews->proposedCount($incident));
