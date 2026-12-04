@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { ref } from 'vue';
+import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -14,6 +15,7 @@ import Panel from '@/components/ui/Panel.vue';
 import { toast } from '@/components/ui/toast';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
+import type { ConflictField, Values } from '@/lib/conflict';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -35,6 +37,13 @@ const paps = [
 const tlp = ref<string>(props.settings.default_tlp);
 const pap = ref<string>(props.settings.default_pap);
 const conflict = ref<App.Data.SettingsData | null>(null);
+const version = ref(props.settings.version);
+const based = ref<App.Data.SettingsData>(props.settings);
+const conflictFields: ConflictField<'default_tlp' | 'default_pap'>[] = [
+    { key: 'default_tlp', label: 'Default TLP', kind: 'scalar' },
+    { key: 'default_pap', label: 'Default PAP', kind: 'scalar' },
+];
+const values = (row: { default_tlp: string; default_pap: string }): Values<'default_tlp' | 'default_pap'> => ({ default_tlp: row.default_tlp, default_pap: row.default_pap });
 const failure = ref('');
 
 function megabytes(bytes: number): string {
@@ -45,7 +54,7 @@ async function save(): Promise<void> {
     conflict.value = null;
     failure.value = '';
     try {
-        await api.patch('/api/settings', { version: props.settings.version, default_tlp: tlp.value, default_pap: pap.value });
+        await api.patch('/api/settings', { version: version.value, default_tlp: tlp.value, default_pap: pap.value });
         toast('Settings saved.');
         router.reload();
     } catch (error) {
@@ -57,13 +66,12 @@ async function save(): Promise<void> {
     }
 }
 
-function takeTheirs(): void {
-    if (conflict.value !== null) {
-        tlp.value = conflict.value.default_tlp;
-        pap.value = conflict.value.default_pap;
-        conflict.value = null;
-        router.reload();
-    }
+function settle(next: Values<'default_tlp' | 'default_pap'>, to: App.Data.SettingsData): void {
+    tlp.value = String(next.default_tlp);
+    pap.value = String(next.default_pap);
+    version.value = to.version;
+    based.value = to;
+    conflict.value = null;
 }
 </script>
 
@@ -78,10 +86,20 @@ function takeTheirs(): void {
             <a href="#evidence-uploads"><Icon name="upload" />Evidence uploads</a>
         </nav>
         <div class="stack">
-            <Alert v-if="conflict" tone="warn" role="alert">
-                <p><b>Someone else saved these settings first.</b> Your changes were not applied because the settings are now at version {{ conflict.version }}.</p>
-                <template #action><Btn size="sm" @click="takeTheirs">Use their values</Btn></template>
-            </Alert>
+            <ConflictDialog
+                v-if="conflict"
+                open
+                noun="Settings"
+                :fields="conflictFields"
+                :base="values(based)"
+                :mine="values({ default_tlp: tlp, default_pap: pap })"
+                :current="values(conflict)"
+                :base-version="version"
+                :current-version="conflict.version"
+                @reapply="(next) => settle(next, conflict as App.Data.SettingsData)"
+                @keep="settle(values(conflict as App.Data.SettingsData), conflict as App.Data.SettingsData)"
+                @close="conflict = null"
+            />
             <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
             <form id="mk-form" class="panel" @submit.prevent="save">
                 <div id="markings" class="panel-head"><h2>Markings</h2><span class="small muted">FIRST TLP 2.0</span></div>

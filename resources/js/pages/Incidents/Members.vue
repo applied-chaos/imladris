@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -15,7 +16,8 @@ import Time from '@/components/ui/Time.vue';
 import TokenStatusBadge from '@/components/ui/TokenStatusBadge.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api } from '@/lib/api';
+import { ApiError, api, isStale } from '@/lib/api';
+import type { ConflictField, Values } from '@/lib/conflict';
 import { expiresIn, formatDate } from '@/lib/format';
 
 defineOptions({ layout: IncidentLayout });
@@ -33,6 +35,8 @@ const label = (role: string): string => role.charAt(0).toUpperCase() + role.slic
 const leads = computed(() => props.members.members.filter((row) => row.member.role === 'lead').length);
 const isLastLead = (row: App.Data.MemberRowData): boolean => row.member.role === 'lead' && leads.value === 1;
 
+const roleField: ConflictField<'role'>[] = [{ key: 'role', label: 'Role', kind: 'scalar', format: (v) => label(String(v)) }];
+const roleConflict = ref<{ row: App.Data.MemberRowData; mine: string; current: App.Data.MemberData } | null>(null);
 const refused = ref<{ username: string; message: string; evidence: string | undefined } | null>(null);
 const addForm = reactive({ username: '', role: 'analyst' as string });
 const addErrors = ref<Record<string, string[]>>({});
@@ -55,8 +59,32 @@ async function setRole(row: App.Data.MemberRowData, event: Event): Promise<void>
         await api.patch(`${base.value}/members/${row.member.username}`, { version: row.member.version, role: select.value });
         toast(`${row.member.username} is now ${label(select.value)}.`);
     } catch (error) {
-        refused.value = { username: row.member.username, message: fail(error), evidence: undefined };
+        if (isStale<App.Data.MemberData>(error)) {
+            roleConflict.value = { row, mine: select.value, current: error.body.current };
+        } else {
+            refused.value = { username: row.member.username, message: fail(error), evidence: undefined };
+        }
         select.value = row.member.role;
+    }
+    reload();
+}
+
+/** Reapply saves your role on the current version in one more call; a third writer gets a fresh dialog. */
+async function reapplyRole(values: Values<'role'>, version: number): Promise<void> {
+    const pending = roleConflict.value;
+    roleConflict.value = null;
+    if (pending === null) {
+        return;
+    }
+    try {
+        await api.patch(`${base.value}/members/${pending.row.member.username}`, { version, role: values.role });
+        toast(`${pending.row.member.username} is now ${label(String(values.role))}.`);
+    } catch (error) {
+        if (isStale<App.Data.MemberData>(error)) {
+            roleConflict.value = { row: pending.row, mine: pending.mine, current: error.body.current };
+        } else {
+            refused.value = { username: pending.row.member.username, message: fail(error), evidence: undefined };
+        }
     }
     reload();
 }
@@ -123,6 +151,21 @@ function tokenSub(token: App.Data.AgentTokenData): string {
 </script>
 
 <template>
+    <ConflictDialog
+        v-if="roleConflict"
+        open
+        noun="Member"
+        :code="roleConflict.row.member.username"
+        :fields="roleField"
+        :base="{ role: roleConflict.row.member.role }"
+        :mine="{ role: roleConflict.mine }"
+        :current="{ role: roleConflict.current.role }"
+        :base-version="roleConflict.row.member.version"
+        :current-version="roleConflict.current.version"
+        @reapply="reapplyRole"
+        @keep="roleConflict = null"
+        @close="roleConflict = null"
+    />
     <PageHeader :crumbs="[{ label: code, href: `/incidents/${code}` }, { label: 'Members' }]" title="Members and Agents">
         <template #meta>
             <StatusBadge :state="incident.status" />

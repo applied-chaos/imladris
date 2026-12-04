@@ -21,6 +21,7 @@ const page = {
 
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => page,
+    router: { on: () => () => undefined },
     Link: defineComponent({
         props: { href: { type: String, default: '' } },
         setup:
@@ -34,6 +35,10 @@ const { default: IncidentLayout } = await import('./IncidentLayout.vue');
 
 describe('IncidentLayout', () => {
     const wrapper = mount(IncidentLayout, { slots: { default: '<p id="body">page</p>' } });
+
+    it('shows the live updates indicator', () => {
+        expect(wrapper.find('.live-status').text()).toContain('Live updates off');
+    });
 
     it('shows the switcher with code, title, status and TLP', () => {
         const switcher = wrapper.find('.inc-switch');

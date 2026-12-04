@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import { useIncidentLive } from '@/components/live/useIncidentLive';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import StatusBadge from '@/components/ui/StatusBadge.vue';
@@ -13,8 +14,14 @@ const context = computed(() => page.props.incident as App.Data.IncidentContextDa
 const incident = computed(() => context.value.incident);
 const groups = computed(() => (['main', 'manage'] as const).map((group) => sections.filter((s) => s.enabled && s.group === group)));
 
+const feed = useIncidentLive(() => incident.value.code);
+const connectionLabel = { live: 'Live updates on', connecting: 'Connecting to live updates', offline: 'Live updates off, reload to see changes' } as const;
+
 function count(section: Section): number | undefined {
-    return section.count === undefined ? undefined : context.value.counts[section.count];
+    if (section.count === undefined) {
+        return undefined;
+    }
+    return section.count === 'review' ? (feed.review.value ?? context.value.counts.review) : context.value.counts[section.count];
 }
 </script>
 
@@ -36,8 +43,18 @@ function count(section: Section): number | undefined {
                         </Link>
                     </nav>
                 </template>
+                <div class="live-status small muted" role="status">
+                    <span class="live-dot" :class="{ 'is-off': feed.connection.value !== 'live' }" aria-hidden="true"></span>
+                    <span>{{ feed.count.value > 0 ? `${feed.count.value} ${feed.count.value === 1 ? 'record' : 'records'} changed` : connectionLabel[feed.connection.value] }}</span>
+                </div>
             </aside>
         </template>
         <slot />
     </AppLayout>
 </template>
+
+<style scoped>
+.live-status { display: flex; align-items: center; gap: 8px; padding: 12px; margin-top: auto; }
+.live-dot.is-off { background: var(--text-3); }
+.live-dot.is-off::after { animation: none; border-color: transparent; }
+</style>
