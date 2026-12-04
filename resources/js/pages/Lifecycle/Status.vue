@@ -122,7 +122,7 @@ function cancel(): void {
     />
     <div class="split">
         <div>
-        <PageHeader :crumbs="[{ label: 'Overview', href: `/incidents/${incident.code}` }, { label: 'Status' }]" :code="incident.code" title="Incident Status">
+        <PageHeader :code="incident.code" title="Incident Status">
             <template #meta>
                 <StateBadge :table="states.incidentStatus" :state="incident.status" />
                 <span>since <Time :at="since" suffix /></span>

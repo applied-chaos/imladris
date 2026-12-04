@@ -95,8 +95,8 @@ async function create(): Promise<void> {
     <DataTable caption="Incidents you are a member of, newest code first">
         <template #head>
             <tr>
-                <th scope="col">Code</th><th scope="col">Title</th><th scope="col">Incident Status</th><th scope="col">Default markings</th><th scope="col">Lead</th>
-                <th scope="col" class="num">Members</th><th scope="col" class="num" title="Proposed claims awaiting a decision">To review</th><th scope="col" class="num">Updated (UTC)</th>
+                <th scope="col">Code</th><th scope="col">Title</th><th scope="col">Incident Status</th><th scope="col" class="hide-narrow">Default markings</th><th scope="col">Lead</th>
+                <th scope="col" class="num hide-narrow">Members</th><th scope="col" class="num" title="Proposed claims awaiting a decision">To review</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
         <tr v-for="row in shown" :key="row.incident.code">
@@ -106,9 +106,9 @@ async function create(): Promise<void> {
                 <span v-if="row.incident.retention" class="sub">Read-only. Retention Period {{ row.incident.retention.years }} years</span>
             </td>
             <td><StateBadge :table="states.incidentStatus" :state="row.incident.status" /></td>
-            <td><MarkingGroup :tlp="row.incident.default_tlp" :pap="row.incident.default_pap" /></td>
+            <td class="hide-narrow"><MarkingGroup :tlp="row.incident.default_tlp" :pap="row.incident.default_pap" /></td>
             <td><Author v-if="row.lead" :username="row.lead" /></td>
-            <td class="num">{{ row.incident.counts.members }}</td>
+            <td class="num hide-narrow">{{ row.incident.counts.members }}</td>
             <td class="num">
                 <span v-if="row.to_review === 0" class="muted">0</span>
                 <Btn v-else size="sm" :href="incidentPath(row.incident.code, 'review')">{{ row.to_review }}</Btn>

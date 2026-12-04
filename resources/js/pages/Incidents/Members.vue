@@ -231,7 +231,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         @keep="roleConflict = null"
         @close="roleConflict = null"
     />
-    <PageHeader :crumbs="[{ label: code, href: `/incidents/${code}` }, { label: 'Members' }]" title="Members and Agents">
+    <PageHeader title="Members and Agents">
         <template #meta>
             <StateBadge :table="states.incidentStatus" :state="incident.status" />
             <span>Only a Lead can change members. Admins see no Incident contents unless added.</span>
@@ -329,7 +329,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
                     <input :id="id" v-model="tokenForm.slug" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]*" :aria-describedby="describedBy" :aria-invalid="invalid" />
                 </Field>
                 <Field v-slot="{ id }" label="Expires in (days)" hint="At most 90 days." :error="tokenErrors.expires_at?.[0]">
-                    <input :id="id" v-model.number="tokenForm.days" class="input" type="number" min="1" max="90" />
+                    <input :id="id" v-model.number="tokenForm.days" class="input input--num" type="number" min="1" max="90" />
                 </Field>
                 <div class="field field--action"><span class="label" aria-hidden="true">&nbsp;</span><Btn type="submit" icon="key">Create token</Btn></div>
             </form>

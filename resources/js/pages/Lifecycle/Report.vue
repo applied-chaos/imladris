@@ -142,7 +142,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
 <template>
     <div v-if="report === null || content === null" class="main--narrow">
         <div>
-            <PageHeader :crumbs="[{ label: incident.code, href: `/incidents/${incident.code}` }, { label: 'Report' }]" title="Incident Report" />
+            <PageHeader title="Incident Report" />
             <Alert v-if="failure || exportPolling.failed.value" tone="bad" role="alert" class="mb-16"><p>{{ failure || exportPolling.failed.value }}</p></Alert>
             <Panel>
                 <EmptyState title="No Report yet" icon="report">
@@ -163,7 +163,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
     </div>
     <div v-else class="split">
         <div>
-            <PageHeader :crumbs="[{ label: incident.code, href: `/incidents/${incident.code}` }, { label: 'Report', href: `/incidents/${incident.code}/reports` }, { label: report.code }]" :code="report.code" title="Incident Report">
+            <PageHeader :crumbs="[{ label: 'Report', href: `/incidents/${incident.code}/reports` }, { label: report.code }]" :code="report.code" title="Incident Report">
                 <template #meta>
                     <Badge :tone="approved ? 'ok' : 'warn'" :icon="approved ? 'check' : 'pencil'">{{ approved ? 'Approved' : 'Draft' }}</Badge>
                     <span>Export Ceiling <Icon name="ceiling" size="sm" /> <span class="markings"><MarkingBadge kind="TLP" :value="content.ceiling" /></span></span>

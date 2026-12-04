@@ -178,7 +178,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
 </script>
 
 <template>
-    <PageHeader title="Imports" :crumbs="[{ label: incident, href: `/incidents/${incident}` }, { label: 'Imports' }]">
+    <PageHeader title="Imports">
         <template #meta>
             <span>The Import Bundle is the only bulk contract</span>
             <span class="sep"></span>

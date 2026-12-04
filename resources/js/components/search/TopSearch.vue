@@ -86,7 +86,7 @@ function indexOf(hit: App.Data.SearchHitData): number {
                 ref="input"
                 v-model="query"
                 type="search"
-                :placeholder="incident === null ? 'Open an Incident to search' : 'Search codes, hashes, addresses'"
+                :placeholder="incident === null ? 'Search (choose an Incident first)' : 'Search codes, hashes, addresses'"
                 :disabled="incident === null"
                 aria-label="Search"
                 role="combobox"
