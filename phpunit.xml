@@ -16,7 +16,7 @@
             <directory>app</directory>
         </include>
     </source>
-    <!-- Non-forced: real environment variables (DB_*, REDIS_*) win, so each worktree and CI can point at its own services. -->
+    <!-- Not forced: real DB_* and REDIS_* environment variables win. -->
     <php>
         <env name="APP_ENV" value="testing"/>
         <env name="APP_KEY" value="base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="/>

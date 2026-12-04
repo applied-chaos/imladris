@@ -16,7 +16,6 @@ return [
             'report' => false,
         ],
 
-        // Evidence store (ADR 0017): S3 in production, MinIO in local compose.
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

@@ -32,8 +32,6 @@ jobs:
           node-version: 22
           cache: npm
       - uses: astral-sh/setup-uv@v6
-      # The same command as local development: Pint, Larastan, Pest, generated-file drift,
-      # Biome, vue-tsc, Vitest, the Vite build and the CLI's own checks.
       - run: make check
 
   image:

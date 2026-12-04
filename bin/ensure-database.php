@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-// Creates DB_DATABASE when it is missing, so a fresh worktree or CI run needs no manual setup. Safe to repeat.
-
 $env = static fn (string $key, string $default): string => ($value = getenv($key)) === false || $value === '' ? $default : $value;
 
 $database = $env('DB_DATABASE', 'imladris_test');

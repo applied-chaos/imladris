@@ -22,7 +22,6 @@ COPY resources ./resources
 RUN composer install --no-dev --classmap-authoritative --no-interaction \
     && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs
 
-# Vue types and routes come from PHP, so they are generated here before Vite runs.
 FROM vendor AS generated
 RUN APP_KEY=base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= \
     php artisan typescript:transform \
@@ -41,7 +40,6 @@ RUN npx vite build
 FROM vendor AS app
 COPY --from=assets /app/public/build ./public/build
 
-# Octane on FrankenPHP serves HTTP.
 FROM ${PHP_BASE}:${PHP_TAG}-frankenphp AS web
 ENV PUID=10001 \
     PGID=10001 \
@@ -58,7 +56,6 @@ EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
     CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
 
-# Horizon, the scheduler, Reverb and migrations.
 FROM ${PHP_BASE}:${PHP_TAG}-cli AS cli
 ENV PUID=10001 \
     PGID=10001 \

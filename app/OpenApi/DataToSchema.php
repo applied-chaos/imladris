@@ -15,10 +15,6 @@ use ReflectionClass;
 use ReflectionNamedType;
 use Spatie\LaravelData\Data;
 
-/**
- * Documents spatie/laravel-data objects, which the free Scramble cannot read.
- * Handles scalar, enum and nested Data constructor properties; extend it when a Data object needs more.
- */
 final class DataToSchema extends TypeToSchemaExtension
 {
     public function shouldHandle(Type $type): bool

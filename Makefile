@@ -1,7 +1,3 @@
-# The one quality gate: `make check`. PHP runs in the PHP 8.5 image; Node and uv run on the host.
-# Every service setting is overridable from the environment, so parallel worktrees and CI can use their own:
-#   DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD REDIS_HOST REDIS_PORT REDIS_DB REDIS_PREFIX
-
 PHP_IMAGE ?= ghcr.io/mintopia/php:8.5-cli
 COMPOSER_BIN ?= $(shell command -v composer)
 
@@ -46,14 +42,13 @@ php-check: vendor/autoload.php database
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 	$(PHP) vendor/bin/pest
 
-# The transformer skips files its manifest calls unchanged, even when the output was edited by hand.
+# The transformer skips output its manifest calls unchanged, even after a hand edit.
 gen: vendor/autoload.php
 	rm -f resources/js/types/typescript-transformer-manifest.json
 	$(PHP) php artisan typescript:transform
 	$(PHP) php artisan wayfinder:generate
 	$(PHP) php artisan scramble:export --path=openapi.json
 
-# Regenerates everything and fails when a committed contract file differs from its generator's output.
 check-generated: vendor/autoload.php
 	@tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; \
 	for f in $(CONTRACTS); do mkdir -p $$tmp/$$(dirname $$f); cp $$f $$tmp/$$f; done; \
