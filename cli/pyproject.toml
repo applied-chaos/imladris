@@ -31,6 +31,8 @@ dev = [
     "moto[s3]>=5",
     "pypdf>=7.2.0",
     "testcontainers[postgres]>=4.15.0",
+    "jsonschema>=4.26.0",
+    "types-jsonschema>=4.26.0.20261006",
 ]
 
 [tool.uv.sources]
