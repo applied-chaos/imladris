@@ -8,10 +8,16 @@ use App\Incidents\Role;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Records\ReviewState;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passport\AccessToken;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Tests\Support\Api;
+use Tests\Support\BrowserSession;
+use Tests\Support\FakeIdentityProvider;
+
+use function Pest\Laravel\travel;
 
 function human(string $username): Principal
 {
@@ -169,4 +175,69 @@ it('starts agent claims proposed, human claims accepted, and keeps Agents from r
 
     $agentPrincipal->withAccessToken(new AccessToken(['oauth_access_token_id' => AgentToken::query()->firstOrFail()->passport_token_id]));
     expect(fn () => IncidentAccess::requireReviewer($agentPrincipal, 'INC-0001'))->toThrow(AccessDeniedHttpException::class);
+});
+
+it('revokes the tokens a person issued once they drop below Analyst in that Incident', function (): void {
+    $scene = agentScene();
+    $analyst = Principal::query()->where('username', 'analyst')->firstOrFail();
+    ['api' => $issued, 'id' => $issuedId] = issueAgent($scene['analyst']);
+    ['api' => $leads, 'id' => $leadsId] = issueAgent($scene['lead']);
+    $member = Api::rows($scene['lead']->get('/api/incidents/INC-0001/members'))[1];
+
+    $scene['lead']->patch('/api/incidents/INC-0001/members/analyst', ['version' => $member['version'], 'role' => 'viewer'])->assertOk();
+
+    $issued->get('/api/incidents/INC-0001')->assertUnauthorized();
+    $leads->get('/api/incidents/INC-0001')->assertOk();
+    expect(AgentToken::query()->findOrFail($issuedId)->revoked_at)->not->toBeNull()
+        ->and(AgentToken::query()->findOrFail($leadsId)->revoked_at)->toBeNull();
+    $audit = DB::table('audit_log')->where('entity_type', 'agent_tokens')->where('entity_id', $issuedId)->where('action', 'updated')->first();
+    expect($audit?->author_id)->toBe(Principal::query()->where('username', 'lead')->firstOrFail()->id)
+        ->and($analyst->id)->not->toBeNull();
+});
+
+it('keeps the tokens of a person who is demoted from Lead but stays an Analyst', function (): void {
+    $scene = agentScene();
+    $scene['lead']->patch('/api/incidents/INC-0001/members/viewer', ['version' => 1, 'role' => 'lead'])->assertOk();
+    ['api' => $agent, 'id' => $id] = issueAgent($scene['lead']);
+    $members = Api::rows($scene['viewer']->get('/api/incidents/INC-0001/members'));
+    $lead = collect($members)->firstWhere('username', 'lead');
+    assert(is_array($lead));
+
+    $scene['viewer']->patch('/api/incidents/INC-0001/members/lead', ['version' => $lead['version'], 'role' => 'analyst'])->assertOk();
+
+    $agent->get('/api/incidents/INC-0001')->assertOk();
+    expect(AgentToken::query()->findOrFail($id)->revoked_at)->toBeNull();
+});
+
+it('revokes the tokens a person issued when they are removed from the Incident', function (): void {
+    $scene = agentScene();
+    ['api' => $agent, 'id' => $id] = issueAgent($scene['analyst']);
+    $member = Api::rows($scene['lead']->get('/api/incidents/INC-0001/members'))[1];
+
+    $scene['lead']->delete("/api/incidents/INC-0001/members/analyst?version={$member['version']}")->assertNoContent();
+
+    $agent->get('/api/incidents/INC-0001')->assertUnauthorized();
+    expect(AgentToken::query()->findOrFail($id)->revoked_at)->not->toBeNull();
+});
+
+it('revokes every token a person issued when the identity provider refuses them', function (): void {
+    $idp = FakeIdentityProvider::install();
+    $browser = BrowserSession::login();
+    $person = Principal::query()->where('username', 'j.okafor')->firstOrFail();
+    $api = Api::as($person);
+    $api->post('/api/incidents', ['title' => 'One'])->assertCreated();
+    $api->post('/api/incidents', ['title' => 'Two'])->assertCreated();
+    ['api' => $first, 'id' => $firstId] = issueAgent($api, 'INC-0001');
+    ['api' => $second] = issueAgent($api, 'INC-0002', 'agent:other');
+    $idp->refreshStatus = 400;
+
+    travel(16)->minutes();
+    $browser->get('/api/me')->assertUnauthorized();
+
+    Auth::forgetGuards();
+    $first->get('/api/incidents/INC-0001')->assertUnauthorized();
+    Auth::forgetGuards();
+    $second->get('/api/incidents/INC-0002')->assertUnauthorized();
+    expect(AgentToken::query()->whereNull('revoked_at')->count())->toBe(0)
+        ->and(AgentToken::query()->findOrFail($firstId)->author_id)->not->toBeNull();
 });

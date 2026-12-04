@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Incidents;
 
+use App\Agents\AgentTokens;
 use App\Evidence\Restriction;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
@@ -18,7 +19,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class Membership
 {
-    public function __construct(private readonly Restriction $restriction) {}
+    public function __construct(private readonly Restriction $restriction, private readonly AgentTokens $tokens) {}
 
     public function humanNamed(string $username): Principal
     {
@@ -59,7 +60,10 @@ final class Membership
                 $this->ensureAnotherLead($incident, $member);
             }
 
-            return $member->change($version, $changes, $author);
+            $changed = $member->change($version, $changes, $author);
+            $this->tokens->revokeIfIssuerLostAccess($incident, $member->principal, $author);
+
+            return $changed;
         });
     }
 
@@ -75,7 +79,10 @@ final class Membership
 
             $this->restriction->dropFor($incident, $member->principal, $author);
 
-            return $member->tombstone($version, $author);
+            $removed = $member->tombstone($version, $author);
+            $this->tokens->revokeIfIssuerLostAccess($incident, $member->principal, $author);
+
+            return $removed;
         });
     }
 
