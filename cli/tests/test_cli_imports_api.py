@@ -146,6 +146,26 @@ def test_show_prints_status_and_problems() -> None:
     assert "problem: record v1" in out
 
 
+def test_show_prints_the_parser_that_produced_the_bundle() -> None:
+    parser = {
+        "name": "linux",
+        "version": "0.1.0",
+        "options": {"year": 2025, "tz": "UTC"},
+        "mapping_sha256": "cd" * 32,
+    }
+    code, out = Server((200, {**BATCH, "parser": parser})).run("show", "INC-0001", "IM-001")
+    assert code == 0, out
+    assert "Parser: linux 0.1.0" in out
+    assert "year=2025" in out
+    assert "tz=UTC" in out
+    assert f"mapping sha256: {'cd' * 32}" in out
+    assert (
+        "Parser:"
+        not in Server((200, {**BATCH, "parser": None})).run("show", "INC-0001", "IM-001")[1]
+    )
+    assert "Parser:" not in Server((200, BATCH)).run("show", "INC-0001", "IM-001")[1]
+
+
 def test_records_passes_its_filters() -> None:
     page = {
         "total": 1,

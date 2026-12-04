@@ -388,7 +388,12 @@ def history(
 
 def _render_preview(p: dict[str, Any]) -> str:
     s, a = p["survivor"], p["absorbed"]
-    head = f"{a['code']} {a['name']} would be absorbed by {s['code']} {s['name']}"
+
+    def label(o: dict[str, Any]) -> str:
+        version = f" (version {o['version']})" if "version" in o else ""
+        return f"{o['code']} {o['name']}{version}"
+
+    head = f"{label(a)} would be absorbed by {label(s)}"
     fields = table(
         [(f["field"], f["survivor"] or "-", f["absorbed"] or "-", f["state"]) for f in p["fields"]],
         ["FIELD", s["code"], a["code"], "STATE"],
@@ -421,6 +426,12 @@ def merge(
     code: str,
     observation: Annotated[str, typer.Argument(help="Code of the duplicate that is absorbed")],
     into: Annotated[str, typer.Option(help="Code of the Observation that survives")],
+    version: Annotated[
+        int | None, typer.Option(help="Version of the duplicate you read (see --preview)")
+    ] = None,
+    into_version: Annotated[
+        int | None, typer.Option(help="Version of the survivor you read (see --preview)")
+    ] = None,
     preview: Annotated[bool, typer.Option(help="Compare only; record nothing")] = False,
     keep: Annotated[
         list[str] | None,
@@ -441,8 +452,12 @@ def merge(
         return
     if not cite:
         fail("A Merge needs at least one --cite Evidence code")
+    if version is None or into_version is None:
+        fail("A Merge needs --version and --into-version, the versions shown by --preview")
     body = {
         "into": into,
+        "absorbed_version": version,
+        "survivor_version": into_version,
         "resolutions": _keep(keep),
         "citations": [
             citation_body("evidence", ev, Stance.SUPPORTS, locator, excerpt) for ev in cite

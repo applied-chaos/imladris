@@ -95,6 +95,19 @@ def test_status_show_prints_the_retention_period_of_a_closed_incident() -> None:
     assert "Retention Period 3 years, expires 2029-12-04" in out
 
 
+def test_admin_changes_the_retention_period_of_one_incident() -> None:
+    changed = {"code": "INC-0001", "years": 5, "expires_at": "2031-12-04T10:00:00Z"}
+    server = Server((200, changed))
+    code, out = server.run("retention", "set", "INC-0001", "5")
+    assert code == 0, out
+    assert (server.requests[0].method, server.requests[0].url.path) == (
+        "PUT",
+        "/api/admin/retention/incidents/INC-0001",
+    )
+    assert server.sent() == {"years": 5}
+    assert "INC-0001 Retention Period is now 5 years, expires 2031-12-04" in out
+
+
 def test_show_default_and_preview() -> None:
     preview = {
         "code": "INC-0001",

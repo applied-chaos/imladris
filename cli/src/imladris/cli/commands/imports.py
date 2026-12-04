@@ -22,6 +22,15 @@ def _counts(batch: dict[str, Any]) -> str:
     return ", ".join(f"{c['records']} {c['type']}" for c in batch["counts"]) or "no records"
 
 
+def _render_parser(parser: dict[str, Any]) -> str:
+    text = f"Parser: {parser['name']} {parser['version']}"
+    if options := parser.get("options"):
+        text += f" ({', '.join(f'{k}={v}' for k, v in options.items())})"
+    if digest := parser.get("mapping_sha256"):
+        text += f", mapping sha256: {digest}"
+    return text
+
+
 def _render_batch(batch: dict[str, Any]) -> str:
     author = batch["author"]
     if batch["author_issuer"]:
@@ -35,6 +44,8 @@ def _render_batch(batch: dict[str, Any]) -> str:
         f"{_counts(batch)}",
         f"Review State: {batch['review_state']}",
     ]
+    if parser := batch.get("parser"):
+        lines.insert(3, _render_parser(parser))
     if status != "succeeded":
         lines.insert(1, f"Status: {status}")
     for problem in batch.get("problems", []):

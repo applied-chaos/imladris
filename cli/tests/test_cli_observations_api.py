@@ -266,6 +266,7 @@ def test_merge_preview_shows_fields_moves_collisions_and_proposed() -> None:
     assert code == 0, out
     assert server.requests[0].url.path == f"{BASE}/HO-002/merge-preview"
     assert server.requests[0].url.params["into"] == "HO-001"
+    assert "HO-002 fs-01.corp (version 3) would be absorbed by HO-001 fs-01 (version 3)" in out
     assert "conflict" in out
     assert "absorbed_only" in out
     assert "2 Relationships" in out
@@ -291,6 +292,10 @@ def test_merge_sends_resolutions_and_citations() -> None:
         "HO-001",
         "--keep",
         "os=absorbed",
+        "--version",
+        "2",
+        "--into-version",
+        "3",
         "--cite",
         "EV-001",
         "--locator",
@@ -300,6 +305,8 @@ def test_merge_sends_resolutions_and_citations() -> None:
     assert server.requests[0].url.path == f"{BASE}/HO-002/merge"
     body = server.sent()
     assert body["into"] == "HO-001"
+    assert body["absorbed_version"] == 2
+    assert body["survivor_version"] == 3
     assert body["resolutions"] == {"os": "absorbed"}
     assert body["citations"][0]["evidence"] == "EV-001"
     assert body["citations"][0]["locator"] == "row 4"
@@ -307,6 +314,12 @@ def test_merge_sends_resolutions_and_citations() -> None:
 
     server = Server()
     assert server.run("observations", "merge", "INC-0001", "HO-002", "--into", "HO-001")[0] == 1
+    assert server.requests == []
+    code, out = server.run(
+        "observations", "merge", "INC-0001", "HO-002", "--into", "HO-001", "--cite", "EV-001"
+    )
+    assert code == 1
+    assert "--version and --into-version" in out
     assert server.requests == []
 
 
@@ -321,8 +334,9 @@ def test_merge_validation_message_is_shown() -> None:
         )
     )
     code, out = server.run(
-        "observations", "merge", "INC-0001", "HO-002", "--into", "HO-001", "--cite", "EV-001"
-    )
+        "observations", "merge", "INC-0001", "HO-002", "--into", "HO-001", "--cite", "EV-001",
+        "--version", "2", "--into-version", "3",
+    )  # fmt: skip
     assert code == 1
     assert "Choose which value to keep for os" in out
 

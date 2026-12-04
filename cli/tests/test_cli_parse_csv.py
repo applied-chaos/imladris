@@ -74,21 +74,22 @@ def test_rows_become_events_with_timestamps_converted_from_the_mapped_zone(tmp_p
     assert first["id"] != second["id"]
 
 
-def test_mapping_hash_is_recorded_in_the_bundle_source(tmp_path: Path) -> None:
+def test_mapping_hash_is_recorded_in_the_parser_header_not_the_source(tmp_path: Path) -> None:
     bundle = bundle_of(tmp_path, EVENT_CSV, EVENT_MAPPING)
 
-    digest = hashlib.sha256(EVENT_MAPPING.encode()).hexdigest()
-    assert bundle["source"] == f"Firewall export (mapping sha256:{digest})"
-    assert len(bundle["source"]) <= 200
+    assert bundle["source"] == "Firewall export"
+    assert bundle["parser"]["name"] == "csv"
+    assert bundle["parser"]["version"]
+    assert bundle["parser"]["mapping_sha256"] == hashlib.sha256(EVENT_MAPPING.encode()).hexdigest()
 
 
-def test_long_source_is_shortened_so_the_hash_always_fits(tmp_path: Path) -> None:
+def test_long_source_is_shortened_to_the_schema_limit(tmp_path: Path) -> None:
     mapping = EVENT_MAPPING.replace("Firewall export", "x" * 300)
 
     bundle = bundle_of(tmp_path, EVENT_CSV, mapping)
 
     assert len(bundle["source"]) == 200
-    assert bundle["source"].endswith(hashlib.sha256(mapping.encode()).hexdigest() + ")")
+    assert bundle["parser"]["mapping_sha256"] == hashlib.sha256(mapping.encode()).hexdigest()
 
 
 def test_rows_become_observations_and_empty_cells_are_left_out(tmp_path: Path) -> None:

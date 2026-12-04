@@ -2,7 +2,7 @@
 
 The server never sees the log. Each recognised line (sshd logins, sudo, useradd) becomes an
 Event citing the source line, with Host, IP Address and User Account Observations. RFC 3164 lines
-carry no year or zone, so the caller must supply both; they are recorded in the bundle `source`.
+carry no year or zone, so the caller must supply both; they are recorded in the bundle `parser`.
 """
 
 import ipaddress
@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from imladris.cli.parsers import parser_header
 
 BUNDLE_VERSION = "2.0"
 _DESCRIPTION_MAX = 2000
@@ -339,11 +341,12 @@ def convert(
             _classify(builder, line)
     if not builder.events:
         raise LinuxError("No sshd logins, sudo commands or useradd events found")
-    source = f"Linux log {name} ({', '.join(formats)})"
-    if "rfc3164" in formats:
-        source += f", year {year}, tz {tz}"
+    tail = f" ({', '.join(formats)})"
+    source = f"Linux log {name[: _SOURCE_MAX - len('Linux log ') - len(tail)]}{tail}"
+    options = {"year": year, "tz": tz} if "rfc3164" in formats else None
     return {
         "bundle_version": BUNDLE_VERSION,
-        "source": source[:_SOURCE_MAX],
+        "source": source,
+        "parser": parser_header("linux", options=options),
         "records": [*builder.observations, *builder.events],
     }

@@ -2,8 +2,9 @@
 
 The mapping names the record type (`event` or `observation`), the column behind each field, the
 timestamp column with its format and timezone, and constants. Its SHA-256 goes into the bundle
-`source`, so the Import says which mapping produced it. Rows are numbered as in a spreadsheet: the
-header is row 1. Every row and column problem is collected before anything is written.
+`parser` header, so the Import says which mapping produced it. Rows are numbered as in a
+spreadsheet: the header is row 1. Every row and column problem is collected before anything is
+written.
 """
 
 import csv
@@ -15,6 +16,8 @@ from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import yaml
+
+from imladris.cli.parsers import parser_header
 
 BUNDLE_VERSION = "2.0"
 _SOURCE_MAX = 200
@@ -240,6 +243,9 @@ def convert(csv_bytes: bytes, mapping: Mapping) -> dict[str, Any]:
             records.append({"type": "observation", "id": record_id, "data": data})
     if problems:
         raise CsvError(problems)
-    suffix = f" (mapping sha256:{mapping.sha256})"
-    source = mapping.source[: _SOURCE_MAX - len(suffix)] + suffix
-    return {"bundle_version": BUNDLE_VERSION, "source": source, "records": records}
+    return {
+        "bundle_version": BUNDLE_VERSION,
+        "source": mapping.source[:_SOURCE_MAX],
+        "parser": parser_header("csv", mapping_sha256=mapping.sha256),
+        "records": records,
+    }

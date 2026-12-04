@@ -62,6 +62,26 @@ def default(
     emit(st, done, lambda d: f"Default Retention Period is now {d['default_years']} years")
 
 
+@app.command("set")
+def set_(
+    ctx: typer.Context,
+    code: str,
+    years: Annotated[int, typer.Argument(help="1, 2, 3 or 5; counted from when it was closed")],
+) -> None:
+    """Change the Retention Period of one closed Incident. A Lead sets it on closing with
+    `incident-status set ... closed --retention-years`."""
+    st = state(ctx)
+    done = st.api.put(f"/admin/retention/incidents/{code}", {"years": years})
+    emit(
+        st,
+        done,
+        lambda d: (
+            f"{d['code']} Retention Period is now {d['years']} years, "
+            f"expires {utc(d['expires_at'])[:10]}"
+        ),
+    )
+
+
 @app.command()
 def preview(ctx: typer.Context, code: str) -> None:
     """Show what a Purge of a closed Incident would remove and keep."""

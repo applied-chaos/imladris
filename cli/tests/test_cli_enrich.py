@@ -25,7 +25,7 @@ SCHEMA = json.loads(
 )
 NOW = datetime(2026, 12, 4, 12, 0, tzinfo=UTC)
 IP = "198.51.100.7"
-EVIL = "evil.example.org"
+EVIL = "evil.attacker.net"
 
 
 def body(name: str) -> bytes:
@@ -393,6 +393,38 @@ def test_private_addresses_other_kinds_and_merged_observations_are_not_looked_up
     assert code == 0, out
     assert world.lookups == []
     assert "IP-001: private address, not looked up" in out
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "fileserver",
+        "printer.local",
+        "app.INTERNAL.",
+        "nas.lan",
+        "x.home.arpa",
+        "foo.test",
+        "a.example",
+        "foo.invalid",
+        "localhost",
+        "www.example.com",
+        "hidden.onion",
+        "4.3.2.10.in-addr.arpa",
+    ],
+)
+def test_internal_and_reserved_domain_names_are_not_looked_up(tmp_path: Path, name: str) -> None:
+    world = World([observation("DN-001", "domain_name", name, "GREEN")], FREE)
+    code, out = world.run(tmp_path, config=KEYED)
+    assert code == 0, out
+    assert world.lookups == []
+    assert "DN-001: internal or reserved domain name, not looked up" in out
+
+
+def test_a_public_domain_is_still_looked_up(tmp_path: Path) -> None:
+    world = World([observation("DN-001", "domain_name", "notlocal.example.org.uk", "GREEN")], FREE)
+    code, out = world.run(tmp_path)
+    assert code == 0, out
+    assert world.lookups
 
 
 def test_named_observations_only(tmp_path: Path) -> None:
