@@ -17,6 +17,7 @@ use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
 use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\putJson;
 
 /** A Principal calling the JSON API with a real Passport bearer token. */
 final class Api
@@ -95,6 +96,15 @@ final class Api
         return $this->send(fn (array $h): TestResponse => call('POST', $uri, $data, [], $files, [
             'HTTP_AUTHORIZATION' => $h['Authorization'], 'HTTP_ACCEPT' => 'application/json',
         ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return TestResponse<Response>
+     */
+    public function put(string $uri, array $data = []): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => putJson($uri, $data, $h));
     }
 
     /** @return TestResponse<Response> */

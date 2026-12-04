@@ -17,7 +17,9 @@ use Illuminate\Validation\ValidationException;
 /** Creates Evidence rows: registered at once for inline uploads, pending for direct-to-S3 ones. */
 final class StoreEvidence
 {
-    public function inline(Incident $incident, Principal $uploader, EvidenceMeta $meta, UploadedFile $file, ?string $declaredSha256): Evidence
+    public function __construct(private readonly Restriction $restriction) {}
+
+    public function inline(Incident $incident, Principal $uploader, EvidenceMeta $meta, UploadedFile $file, ?string $declaredSha256, ?Evidence $redactedFrom = null): Evidence
     {
         $path = $file->getRealPath();
         $sha256 = $path === false ? false : hash_file('sha256', $path);
@@ -32,8 +34,13 @@ final class StoreEvidence
             throw ValidationException::withMessages(['sha256' => 'sha256 does not match the uploaded bytes.']);
         }
 
-        return DB::transaction(function () use ($incident, $uploader, $meta, $file, $path, $sha256, $size): Evidence {
+        if ($redactedFrom !== null && $sha256 === $redactedFrom->sha256) {
+            throw ValidationException::withMessages(['file' => 'The redacted copy is identical to the original.']);
+        }
+
+        return DB::transaction(function () use ($incident, $uploader, $meta, $file, $path, $sha256, $size, $redactedFrom): Evidence {
             $evidence = $this->create($incident, $uploader, $meta, [
+                'redacted_from_id' => $redactedFrom?->id,
                 'filename' => $this->cleanFilename($file->getClientOriginalName()),
                 'sha256' => $sha256,
                 'size_bytes' => $size,
@@ -47,6 +54,9 @@ final class StoreEvidence
                 fclose($stream);
             }
             Custody::record($evidence, $uploader, CustodyAction::Collected, $this->collectedDetail($evidence, $uploader), true);
+            if ($redactedFrom !== null) {
+                Custody::record($redactedFrom, $uploader, CustodyAction::RedactionCreated, "Produced {$evidence->code}.");
+            }
 
             return $evidence;
         });
@@ -85,7 +95,7 @@ final class StoreEvidence
         $last = DB::table('evidence')->where('incident_id', $incident->id)->selectRaw('coalesce(max(substr(code, 4)::int), 0) as n')->value('n');
         $id = (string) Str::uuid();
 
-        return Evidence::query()->create([
+        $evidence = Evidence::query()->create([
             ...$content,
             'id' => $id,
             'incident_id' => $incident->id,
@@ -98,9 +108,15 @@ final class StoreEvidence
             'collection_method' => $meta->collectionMethod,
             'collected_at' => $meta->collectedAt,
             'collected_by' => $this->collector($incident, $uploader, $meta->collectedBy)->id,
-            'supersedes_id' => $this->supersedes($incident, $meta->supersedes)?->id,
+            'supersedes_id' => $this->supersedes($incident, $uploader, $meta->supersedes)?->id,
             'author_id' => $uploader->id,
         ])->refresh();
+
+        if ($meta->restrictedTo !== []) {
+            $this->restriction->nameAtCreation($incident, $evidence, $uploader, $evidence->collector, $meta->restrictedTo);
+        }
+
+        return $evidence;
     }
 
     private function collector(Incident $incident, Principal $uploader, ?string $username): Principal
@@ -117,7 +133,7 @@ final class StoreEvidence
         return $principal;
     }
 
-    private function supersedes(Incident $incident, ?string $code): ?Evidence
+    private function supersedes(Incident $incident, Principal $uploader, ?string $code): ?Evidence
     {
         if ($code === null) {
             return null;
@@ -126,6 +142,7 @@ final class StoreEvidence
         if ($older === null) {
             throw ValidationException::withMessages(['supersedes' => "{$code} is not Evidence in this Incident."]);
         }
+        EvidenceAccess::requireRead($older, $uploader);
 
         return $older;
     }

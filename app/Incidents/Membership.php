@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Incidents;
 
+use App\Evidence\Restriction;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Records\Pap;
@@ -17,6 +18,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class Membership
 {
+    public function __construct(private readonly Restriction $restriction) {}
+
     public function humanNamed(string $username): Principal
     {
         $principal = Principal::query()->where('username', $username)->where('kind', PrincipalKind::Human)->first();
@@ -69,6 +72,8 @@ final class Membership
             if ($member->role === Role::Lead) {
                 $this->ensureAnotherLead($incident, $member);
             }
+
+            $this->restriction->dropFor($incident, $member->principal, $author);
 
             return $member->tombstone($version, $author);
         });

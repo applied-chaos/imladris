@@ -14,4 +14,6 @@ enum CustodyAction: string
     case Transferred = 'transferred';
     case Exported = 'exported';
     case Verified = 'verified';
+    case RestrictionChanged = 'restriction_changed';
+    case RedactionCreated = 'redaction_created';
 }

@@ -7,21 +7,28 @@ namespace App\Http\Controllers;
 use App\Data\CustodyEntryData;
 use App\Data\EvidenceData;
 use App\Data\PreviewData;
+use App\Data\RestrictedEvidenceData;
 use App\Data\VerificationData;
 use App\Evidence\Custody;
 use App\Evidence\CustodyAction;
 use App\Evidence\Evidence;
+use App\Evidence\EvidenceAccess;
 use App\Evidence\EvidenceStatus;
+use App\Evidence\EvidenceViews;
+use App\Evidence\Restriction;
 use App\Evidence\StoredContent;
 use App\Evidence\StoreEvidence;
 use App\Evidence\UploadPath;
 use App\Evidence\VerifyContent;
 use App\Http\Requests\RecordCustodyRequest;
+use App\Http\Requests\RedactEvidenceRequest;
+use App\Http\Requests\RestrictEvidenceRequest;
 use App\Http\Requests\UploadEvidenceRequest;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Jobs\RecheckEvidence;
+use App\Models\Principal;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -35,20 +42,22 @@ final class EvidenceController extends Controller
 {
     private const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
 
+    /** What a member who is not named on a Restricted item still sees in its Chain of Custody; `number` keeps its true position. */
+    private const PUBLIC_CUSTODY = [CustodyAction::Collected, CustodyAction::RedactionCreated, CustodyAction::RestrictionChanged];
+
     /**
      * An Incident's Evidence, newest first.
      *
-     * @return list<EvidenceData>
+     * @return list<EvidenceData|RestrictedEvidenceData>
      */
-    #[Response(200, 'Evidence in descending code order', type: 'list<EvidenceData>')]
+    #[Response(200, 'Evidence in descending code order; items the caller is not named on are hash-only', type: 'list<EvidenceData|RestrictedEvidenceData>')]
     public function index(Request $request, string $code): array
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
 
-        return array_values(Evidence::query()->where('incident_id', $access->incident->id)
-            ->with(['collector', 'supersedes', 'supersededBy'])
-            ->orderByDesc('created_at')->orderByDesc('code')->get()
-            ->map(EvidenceData::fromEvidence(...))->all());
+        return EvidenceViews::for($access->incident, $this->principal($request), $access->role, Evidence::query()
+            ->where('incident_id', $access->incident->id)->with(EvidenceViews::RELATIONS)
+            ->orderByDesc('created_at')->orderByDesc('code')->get());
     }
 
     /**
@@ -70,15 +79,64 @@ final class EvidenceController extends Controller
             $request->filled('sha256') ? $request->string('sha256')->toString() : null,
         );
 
-        return response()->json(EvidenceData::fromEvidence($evidence), 201);
+        return response()->json($this->view($access->incident, $principal, $access->role, $evidence), 201);
     }
 
-    #[Response(200, 'The Evidence', type: 'EvidenceData')]
-    public function show(Request $request, string $code, string $evidence): EvidenceData
+    #[Response(200, 'The Evidence, or its hash-only stub when the caller is not named on a Restricted item', type: 'EvidenceData|RestrictedEvidenceData')]
+    public function show(Request $request, string $code, string $evidence): EvidenceData|RestrictedEvidenceData
     {
-        $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Viewer);
 
-        return EvidenceData::fromEvidence($this->find($access->incident, $evidence));
+        return $this->view($access->incident, $principal, $access->role, $this->find($access->incident, $evidence));
+    }
+
+    /**
+     * Restrict the content to exactly these named members (Lead only), replacing any earlier list. A Lead who is not
+     * named may add themselves; every change is a `restriction_changed` custody entry all members see, without names.
+     */
+    #[Response(200, 'The Evidence as the caller now sees it', type: 'EvidenceData|RestrictedEvidenceData')]
+    public function restrict(RestrictEvidenceRequest $request, string $code, string $evidence, Restriction $restriction): EvidenceData|RestrictedEvidenceData
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::requireHuman($principal, $code, Role::Lead);
+        $item = $this->find($access->incident, $evidence);
+        $restriction->replace($access->incident, $item, $principal, $request->namedMembers());
+
+        return $this->view($access->incident, $principal, $access->role, $item);
+    }
+
+    /**
+     * Make the content visible to every member again (Lead only). Recorded in the Chain of Custody.
+     */
+    #[Response(200, 'The Evidence as the caller now sees it', type: 'EvidenceData|RestrictedEvidenceData')]
+    public function lift(Request $request, string $code, string $evidence, Restriction $restriction): EvidenceData|RestrictedEvidenceData
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::requireHuman($principal, $code, Role::Lead);
+        $item = $this->find($access->incident, $evidence);
+        $restriction->lift($access->incident, $item, $principal);
+
+        return $this->view($access->incident, $principal, $access->role, $item);
+    }
+
+    /**
+     * Upload a copy with sensitive content removed as a new item linked `redacted_from`. The original is not changed;
+     * its Chain of Custody gains `redaction_created`. Needs access to the original's content.
+     */
+    #[Response(201, 'The new Evidence', type: 'EvidenceData')]
+    public function redact(RedactEvidenceRequest $request, string $code, string $evidence, StoreEvidence $store): JsonResponse
+    {
+        $principal = $this->principal($request);
+        $access = IncidentAccess::require($principal, $code, Role::Analyst);
+        $original = $this->registered($access->incident, $evidence);
+        EvidenceAccess::requireRead($original, $principal);
+        $file = $request->file('file');
+        assert($file instanceof UploadedFile);
+
+        $copy = $store->inline($access->incident, $principal, $request->meta(), $file, null, $original);
+
+        return response()->json($this->view($access->incident, $principal, $access->role, $copy), 201);
     }
 
     /**
@@ -90,13 +148,19 @@ final class EvidenceController extends Controller
     public function custody(Request $request, string $code, string $evidence): array
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
+        $principal = $this->principal($request);
         $item = $this->find($access->incident, $evidence);
+        $visible = EvidenceAccess::mayRead($item, $principal);
         $number = 0;
+        $entries = [];
+        foreach ($item->custody()->with('by')->get() as $entry) {
+            $number++;
+            if ($visible || in_array($entry->action, self::PUBLIC_CUSTODY, true)) {
+                $entries[] = CustodyEntryData::fromEntry($entry, $number);
+            }
+        }
 
-        return array_values($item->custody()->with('by')->get()
-            ->map(static function ($entry) use (&$number): CustodyEntryData {
-                return CustodyEntryData::fromEntry($entry, ++$number);
-            })->all());
+        return $entries;
     }
 
     /**
@@ -108,6 +172,7 @@ final class EvidenceController extends Controller
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Analyst);
         $item = $this->registered($access->incident, $evidence);
+        EvidenceAccess::requireRead($item, $principal);
         $sha256 = $request->filled('sha256') ? strtolower($request->string('sha256')->toString()) : null;
         if ($sha256 !== null && $sha256 !== $item->sha256) {
             throw ValidationException::withMessages(['sha256' => 'sha256 does not match this Evidence; nothing recorded.']);
@@ -126,6 +191,7 @@ final class EvidenceController extends Controller
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
         $item = $this->registered($access->incident, $evidence);
+        EvidenceAccess::requireRead($item, $principal);
         $stream = StoredContent::stream($item);
         Custody::record($item, $principal, CustodyAction::Accessed, 'Downloaded the content.');
 
@@ -160,6 +226,7 @@ final class EvidenceController extends Controller
         $start = $request->integer('start', 1);
         $count = $request->integer('count', 200);
         $item = $this->registered($access->incident, $evidence);
+        EvidenceAccess::requireRead($item, $principal);
         if ($item->size_bytes > self::MAX_PREVIEW_BYTES) {
             abort(413, 'Too large to preview; download it instead');
         }
@@ -196,6 +263,7 @@ final class EvidenceController extends Controller
         $principal = $this->principal($request);
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
         $item = $this->registered($access->incident, $evidence);
+        EvidenceAccess::requireRead($item, $principal);
 
         if (UploadPath::forSize($item->size_bytes) === UploadPath::Multipart) {
             RecheckEvidence::dispatch($item->id, $principal->id);
@@ -204,6 +272,11 @@ final class EvidenceController extends Controller
         }
 
         return response()->json(VerificationData::complete($verify->recheck($item, $principal)));
+    }
+
+    private function view(Incident $incident, Principal $principal, Role $role, Evidence $item): EvidenceData|RestrictedEvidenceData
+    {
+        return EvidenceViews::for($incident, $principal, $role, [$item->refresh()->load(EvidenceViews::RELATIONS)])[0];
     }
 
     private function registered(Incident $incident, string $code): Evidence
@@ -219,7 +292,7 @@ final class EvidenceController extends Controller
     private function find(Incident $incident, string $code): Evidence
     {
         return Evidence::query()->where('incident_id', $incident->id)->where('code', $code)
-            ->with(['collector', 'supersedes', 'supersededBy'])->first()
+            ->with(EvidenceViews::RELATIONS)->first()
             ?? throw new NotFoundHttpException('Evidence not found');
     }
 }

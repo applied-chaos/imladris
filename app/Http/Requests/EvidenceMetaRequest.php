@@ -25,6 +25,8 @@ abstract class EvidenceMetaRequest extends FormRequest
             'collected_at' => ['required', 'date', 'regex:/(Z|[+-]\d{2}:?\d{2})$/'],
             'collected_by' => ['nullable', 'string'],
             'supersedes' => ['nullable', 'string', 'regex:/^EV-\d+$/'],
+            'restricted_to' => ['nullable', 'array'],
+            'restricted_to.*' => ['required', 'string'],
         ];
     }
 
@@ -42,6 +44,7 @@ abstract class EvidenceMetaRequest extends FormRequest
             CarbonImmutable::parse($this->string('collected_at')->toString()),
             $this->filled('collected_by') ? $this->string('collected_by')->toString() : null,
             $this->filled('supersedes') ? $this->string('supersedes')->toString() : null,
+            array_values(array_unique(array_filter((array) $this->input('restricted_to', []), is_string(...)))),
         );
     }
 }
