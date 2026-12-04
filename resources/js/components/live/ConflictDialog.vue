@@ -7,6 +7,8 @@ import { toast } from '@/components/ui/toast';
 import {
     type ConflictField,
     type ConflictRow,
+    changedByThem,
+    changedByYou,
     compare,
     differing,
     reapply,
@@ -89,14 +91,14 @@ async function copyMine(): Promise<void> {
                     <tbody>
                         <tr v-for="row in shown" :key="row.field.key">
                             <th scope="row">{{ row.field.label }}<br><span class="xs">{{ label(row) }}</span></th>
-                            <td :class="{ chg: row.mine !== row.base }">
-                                <template v-if="row.mine !== row.base && row.field.kind !== 'long'">
+                            <td :class="{ chg: changedByYou(row) }">
+                                <template v-if="changedByYou(row) && row.field.kind !== 'long'">
                                     <del>{{ show(row, row.base) }}</del> <ins>{{ show(row, row.mine) }}</ins>
                                     <span class="xs muted was">(was {{ show(row, row.base) }} in version {{ baseVersion }})</span>
                                 </template>
                                 <template v-else>{{ show(row, row.mine) }}</template>
                             </td>
-                            <td :class="{ chg: row.current !== row.base }">{{ show(row, row.current) }}</td>
+                            <td :class="{ chg: changedByThem(row) }">{{ show(row, row.current) }}</td>
                         </tr>
                         <tr>
                             <th scope="row">Version</th>

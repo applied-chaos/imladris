@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
+import { parseRole, roleLabel } from '@/lib/roles';
 
 /** Edits the whole named list; the server replaces it on save and needs at least one member. */
 const props = defineProps<{ members: App.Data.EvidenceMemberData[]; named: string[]; saving: boolean; error?: string | undefined; label: string }>();
@@ -10,12 +11,16 @@ const emit = defineEmits<{ save: [names: string[]]; cancel: [] }>();
 
 const draft = ref([...props.named]);
 const adding = ref('');
-watch(() => props.named, (next) => (draft.value = [...next]));
+// Keyed by content: a parent re-render passing an equal list must not wipe the edit in progress.
+watch(
+    () => props.named.join('\n'),
+    () => (draft.value = [...props.named]),
+);
 
 const addable = computed(() => props.members.filter((m) => !draft.value.includes(m.username)));
 const roleOf = (name: string): string => {
-    const role = props.members.find((m) => m.username === name)?.role ?? '';
-    return role.charAt(0).toUpperCase() + role.slice(1);
+    const role = parseRole(props.members.find((m) => m.username === name)?.role ?? '');
+    return role === undefined ? '' : roleLabel[role];
 };
 const changed = computed(() => draft.value.length !== props.named.length || draft.value.some((n) => !props.named.includes(n)));
 
@@ -38,7 +43,7 @@ function add(): void {
                 </tr>
         </DataTable>
         <div class="row row--wrap">
-            <select v-model="adding" class="select" style="width: auto" aria-label="Add a named member">
+            <select v-model="adding" class="select w-auto" aria-label="Add a named member">
                 <option value="">Add a named member</option>
                 <option v-for="m in addable" :key="m.username" :value="m.username">{{ m.username }} ({{ roleOf(m.username) }})</option>
             </select>
@@ -46,7 +51,7 @@ function add(): void {
         </div>
         <p v-if="error" class="error-text" role="alert">{{ error }}</p>
         <p class="hint">Saving replaces the whole list. It must name at least one member, and only members of this Incident can be named. Agents are never named. A <span class="code">restriction_changed</span> entry is added to the Chain of Custody without names.</p>
-        <div class="row" style="justify-content: flex-end">
+        <div class="row justify-end">
             <Btn @click="emit('cancel')">Cancel</Btn>
             <Btn icon="check" :disabled="saving || draft.length === 0 || !changed" @click="emit('save', draft)">Save named members</Btn>
         </div>

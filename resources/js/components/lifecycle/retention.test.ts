@@ -2,10 +2,32 @@ import { describe, expect, it } from 'vitest';
 import { purgeColumn } from './retention';
 
 describe('purgeColumn', () => {
-    const row = (purge: App.Data.ClosedIncidentData['purge']) =>
-        ({ code: 'INC-0001', purge }) as App.Data.ClosedIncidentData;
-    const tomb = (bytes_removed: boolean) => [
-        { code: 'INC-0001', bytes_removed } as App.Data.TombstoneData,
+    const row = (purge: App.Data.ClosedIncidentData['purge']): App.Data.ClosedIncidentData => ({
+        code: 'INC-0001',
+        title: 'Test',
+        closed_at: '2026-01-01T00:00:00Z',
+        set_by: 'lead',
+        years: 2,
+        expires_at: '2028-01-01T00:00:00Z',
+        purge,
+        version: 1,
+        evidence_bytes: 0,
+    });
+    const tomb = (bytes_removed: boolean): App.Data.TombstoneData[] => [
+        {
+            code: 'INC-0001',
+            title: 'Test',
+            opened_at: '2026-01-01T00:00:00Z',
+            closed_at: '2026-01-01T00:00:00Z',
+            purged_at: '2028-01-02T00:00:00Z',
+            purged_by: 'admin',
+            retention_years: 2,
+            retention_set_by: 'lead',
+            expires_at: '2028-01-01T00:00:00Z',
+            manifest: [],
+            manifest_sha256: '',
+            bytes_removed,
+        },
     ];
 
     it('passes live states through', () => {

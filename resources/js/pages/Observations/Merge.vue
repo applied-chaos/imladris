@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, ref, watch } from 'vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
-import { type CitationDraft, emptyCitation } from '@/components/observations/citations';
+import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import { kindFields, kindIcon, kindLabel } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
@@ -17,16 +17,19 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { plural } from '@/lib/format';
+import { errorMessage, plural } from '@/lib/format';
+import { useAuth, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ subject: App.Data.ObservationChoiceData; candidates: App.Data.ObservationChoiceData[]; absorb: string }>();
 
-const shared = usePage();
-const incident = computed(() => (shared.props.incident as App.Data.IncidentContextData).incident);
-const me = computed(() => (shared.props.auth as { user: App.Data.PrincipalData }).user.username);
+const incident = useIncident();
+const auth = useAuth();
+const me = computed(() => auth.value.username);
+/** Merge is for people with Analyst or above; the server refuses anyone else with 403. */
+const mayMerge = computed(() => auth.value.kind === 'human' && incident.value.your_role !== 'viewer');
 const code = computed(() => incident.value.code);
 const base = computed(() => `/api/incidents/${code.value}`);
 const list = computed(() => incidentPath(code.value, 'observations'));
@@ -43,6 +46,7 @@ const problem = ref('');
 const loading = ref(false);
 const merging = ref(false);
 const merges = ref<App.Data.MergeRecordData[]>([]);
+const mergesFailure = ref('');
 
 const conflicts = computed(() => preview.value?.fields.filter((field) => field.state === 'conflict') ?? []);
 const identical = computed(() => preview.value?.fields.filter((field) => field.state === 'identical') ?? []);
@@ -53,10 +57,15 @@ const textual = (field: string): boolean => {
 };
 const label = (field: string): string => kindFields[props.subject.kind].find((item) => item.name === field)?.label ?? field;
 const moved = computed(() => preview.value?.moves.reduce((sum, move) => sum + move.count, 0) ?? 0);
-const ready = computed(() => preview.value !== null && unresolved.value.length === 0 && citations.value.length > 0 && !merging.value && !closed.value);
+const ready = computed(() => preview.value !== null && unresolved.value.length === 0 && citations.value.length > 0 && !merging.value && !closed.value && mayMerge.value);
 
 async function loadMerges(): Promise<void> {
-    merges.value = await api.get<App.Data.MergeRecordData[]>(`${base.value}/observations/${props.subject.code}/merges`);
+    mergesFailure.value = '';
+    try {
+        merges.value = await api.get<App.Data.MergeRecordData[]>(`${base.value}/observations/${props.subject.code}/merges`);
+    } catch (error) {
+        mergesFailure.value = errorMessage(error);
+    }
 }
 
 async function loadPreview(): Promise<void> {
@@ -71,12 +80,11 @@ async function loadPreview(): Promise<void> {
     try {
         preview.value = await api.get<App.Data.MergePreviewData>(`${base.value}/observations/${absorbed.value}/merge-preview?into=${props.subject.code}`);
         if (evidence.value.length === 0) {
-            const rows = await api.get<App.Data.EvidenceData[]>(`${base.value}/evidence`);
-            evidence.value = rows.filter((row) => row.status === 'registered').map((row) => ({ code: row.code, title: row.title, sha256: row.sha256 }));
+            evidence.value = await loadCitableEvidence(code.value);
         }
         citations.value = [emptyCitation(evidence.value[0]?.code)];
     } catch (error) {
-        problem.value = error instanceof Error ? error.message : 'The comparison did not load.';
+        problem.value = errorMessage(error);
     } finally {
         loading.value = false;
     }
@@ -113,7 +121,7 @@ async function merge(): Promise<void> {
             errors.value = error.errors;
             problem.value = error.errors.resolutions?.[0] ?? error.errors.citations?.[0] ?? 'The Merge was refused. Check the fields below.';
         } else {
-            problem.value = error instanceof Error ? error.message : 'The Merge failed.';
+            problem.value = errorMessage(error);
         }
     } finally {
         merging.value = false;
@@ -129,7 +137,7 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
         await loadMerges();
         router.reload({ only: ['candidates', 'incident'] });
     } catch (error) {
-        toast(error instanceof Error ? error.message : 'The Merge was not reversed.', 'bad');
+        toast(errorMessage(error), 'bad');
     } finally {
         reversing.value = '';
     }
@@ -138,7 +146,7 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
 </script>
 
 <template>
-    <div style="max-width: 1000px">
+    <div class="measure-lg">
         <PageHeader :crumbs="[{ label: 'Observations', href: list }, { label: subject.code, href: here }, { label: 'Merge' }]" :code="subject.code" :title="absorbed ? `Merge ${absorbed} into ${subject.code}` : `Merge into ${subject.code}`">
             <template #meta>
                 <Badge tone="plain" :icon="kindIcon[subject.kind]">{{ kindLabel[subject.kind] }}</Badge>
@@ -150,14 +158,16 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
             </template>
         </PageHeader>
 
-        <Alert style="margin-bottom: 20px" icon="user">
+        <Alert icon="user" class="mb-20">
             <p><b>Merging is for people.</b> Agents can record and cite but cannot merge or reverse. You are <Author :username="me" />, so you can do both.</p>
         </Alert>
-        <Alert v-if="closed" tone="warn" style="margin-bottom: 20px"><p>{{ code }} is closed. Merges are read-only until the Incident is reopened.</p></Alert>
-        <Alert v-if="problem" tone="bad" role="alert" style="margin-bottom: 20px" icon="alert-octagon"><p>{{ problem }}</p></Alert>
+        <Alert v-if="!mayMerge" tone="warn" role="alert" class="mb-20"><p>Merging needs an Analyst or Lead who is a person. You can compare, but not merge.</p></Alert>
+        <Alert v-if="mergesFailure" tone="warn" role="alert" class="mb-20"><p>The Merge list did not load: {{ mergesFailure }}</p><template #action><Btn size="sm" @click="loadMerges">Retry</Btn></template></Alert>
+        <Alert v-if="closed" tone="warn" class="mb-20"><p>{{ code }} is closed. Merges are read-only until the Incident is reopened.</p></Alert>
+        <Alert v-if="problem" tone="bad" role="alert" icon="alert-octagon" class="mb-20"><p>{{ problem }}</p></Alert>
 
-        <h2 style="margin-bottom: 12px">1. Compare</h2>
-        <div class="panel" style="margin-bottom: 16px">
+        <h2 class="mb-12">1. Compare</h2>
+        <div class="panel mb-16">
             <div class="panel-body">
                 <Field v-slot="{ id }" label="Observation to absorb" :hint="candidates.length === 0 ? `There is no other ${kindLabel[subject.kind]} in ${code}.` : `Its Relationships, Citations and dependants move to ${subject.code}.`">
                     <select :id="id" v-model="absorbed" class="select">
@@ -170,8 +180,8 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
         <p v-if="loading" class="muted">Loading the comparison.</p>
 
         <template v-if="preview">
-            <div class="vs" style="margin-bottom: 16px">
-                <section v-for="(side, index) in [preview.survivor, preview.absorbed]" :key="side.code" class="panel" :style="index === 0 ? 'border-color: var(--ok-line)' : undefined">
+            <div class="vs mb-16">
+                <section v-for="(side, index) in [preview.survivor, preview.absorbed]" :key="side.code" class="panel" :class="{ 'merge-card--survivor': index === 0 }">
                     <div class="panel-head">
                         <div class="cmp-h"><Link class="code" :href="`${list}/${side.code}`">{{ side.code }}</Link><b>{{ side.name }}</b></div>
                         <Badge v-if="index === 0" tone="ok" icon="s-supported">Survives</Badge>
@@ -189,13 +199,13 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
                 </section>
             </div>
 
-            <h3 style="margin-bottom: 8px">Conflicts <span class="count">{{ conflicts.length }}</span></h3>
-            <p class="small muted" style="margin-bottom: 8px">
+            <h3 class="mb-8">Conflicts <span class="count">{{ conflicts.length }}</span></h3>
+            <p class="small muted mb-8">
                 Every field that differs needs a choice.
                 <template v-if="identical.length > 0">Identical fields ({{ identical.map((f) => label(f.field)).join(', ') }}) merge without one.</template>
                 Plain text can keep both values.
             </p>
-            <DataTable v-if="conflicts.length > 0" :caption="`Conflicting fields between ${subject.code} and ${absorbed}`" style="margin-bottom: 28px">
+            <DataTable v-if="conflicts.length > 0" :caption="`Conflicting fields between ${subject.code} and ${absorbed}`" class="mb-28">
                 <template #head>
                     <tr><th scope="col">Field</th><th scope="col">{{ subject.code }} (survivor)</th><th scope="col">{{ absorbed }} (absorbed)</th><th scope="col">Keep</th></tr>
                 </template>
@@ -205,17 +215,17 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
                     <td class="wrap">{{ field.absorbed }}</td>
                     <td>
                         <div class="res" role="radiogroup" :aria-label="`Keep for ${label(field.field)}`">
-                            <label class="row" style="gap: 6px"><input v-model="choices[field.field]" type="radio" :name="`r-${field.field}`" value="survivor" />Survivor</label>
-                            <label class="row" style="gap: 6px"><input v-model="choices[field.field]" type="radio" :name="`r-${field.field}`" value="absorbed" />Absorbed</label>
-                            <label v-if="textual(field.field)" class="row" style="gap: 6px"><input v-model="choices[field.field]" type="radio" :name="`r-${field.field}`" value="both" />Both</label>
+                            <label class="row gap-6"><input v-model="choices[field.field]" type="radio" :name="`r-${field.field}`" value="survivor" />Survivor</label>
+                            <label class="row gap-6"><input v-model="choices[field.field]" type="radio" :name="`r-${field.field}`" value="absorbed" />Absorbed</label>
+                            <label v-if="textual(field.field)" class="row gap-6"><input v-model="choices[field.field]" type="radio" :name="`r-${field.field}`" value="both" />Both</label>
                         </div>
                     </td>
                 </tr>
             </DataTable>
-            <p v-else class="muted" style="margin-bottom: 28px">No field conflicts. Nothing to choose.</p>
+            <p v-else class="muted mb-28">No field conflicts. Nothing to choose.</p>
 
-            <h2 style="margin-bottom: 12px">2. Cite the duplicate-of Relationship</h2>
-            <section class="panel" style="margin-bottom: 28px">
+            <h2 class="mb-12">2. Cite the duplicate-of Relationship</h2>
+            <section class="panel mb-28">
                 <div class="panel-body stack">
                     <p class="small muted">A Merge records <code>{{ absorbed }} duplicate-of {{ subject.code }}</code>. It needs at least one supporting Citation so the claim traces to Evidence.</p>
                     <Alert v-if="evidence.length === 0" tone="warn"><p>This Incident has no registered Evidence to cite. Upload Evidence first.</p></Alert>
@@ -223,17 +233,17 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
                 </div>
             </section>
 
-            <h2 style="margin-bottom: 12px">3. What will move</h2>
-            <section class="panel" style="margin-bottom: 28px">
+            <h2 class="mb-12">3. What will move</h2>
+            <section class="panel mb-28">
                 <div class="panel-body stack">
-                    <div class="stats moves" style="margin-bottom: 0">
+                    <div class="stats moves mb-0">
                         <div v-for="move in preview.moves" :key="move.name" class="stat">
                             <span class="label">{{ move.label }}</span><span class="value">{{ move.count }}</span>
                             <span v-if="move.collisions.length > 0" class="note">{{ plural(move.collisions.length, 'collision') }} merge too</span>
                         </div>
                         <div v-if="preview.moves.length === 0" class="stat"><span class="label">Records</span><span class="value">{{ moved }}</span></div>
                     </div>
-                    <ul class="small" style="margin: 0; padding-left: 18px">
+                    <ul class="small list-indent">
                         <li>{{ absorbed }} becomes a tombstone: it keeps its code and points to {{ subject.code }}.</li>
                         <li>A duplicate-of Relationship is recorded with {{ plural(citations.length, 'Citation') }}.</li>
                         <li v-if="preview.proposed.length > 0">
@@ -247,7 +257,7 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
         </template>
 
         <section id="merges" aria-labelledby="h-merges">
-            <div class="section-title" style="margin-top: 0"><h2 id="h-merges">Merges of {{ subject.code }}</h2><span class="muted small">{{ merges.length }} recorded</span></div>
+            <div class="section-title mt-0"><h2 id="h-merges">Merges of {{ subject.code }}</h2><span class="muted small">{{ merges.length }} recorded</span></div>
             <DataTable :caption="`Merges of ${subject.code}`">
                 <template #head>
                     <tr><th scope="col">Survivor</th><th scope="col">Absorbed</th><th scope="col">Merged by</th><th scope="col" class="num">Merged (UTC)</th><th scope="col"><span class="sr">Actions</span></th></tr>
@@ -260,11 +270,11 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
                     <td class="num"><Time :at="record.merged_at" /></td>
                     <td class="num">
                         <Badge v-if="record.reversed" tone="plain" icon="undo">Reversed <Time v-if="record.reversed_at" :at="record.reversed_at" /></Badge>
-                        <Btn v-else-if="!closed" size="sm" variant="danger-outline" icon="undo" :disabled="reversing === record.id" @click="reverse(record)">Reverse</Btn>
+                        <Btn v-else-if="!closed && mayMerge" size="sm" variant="danger-outline" icon="undo" :disabled="reversing === record.id" @click="reverse(record)">Reverse</Btn>
                     </td>
                 </tr>
             </DataTable>
-            <p class="hint" style="margin-top: 8px">Reversing is refused while a later Merge of the survivor stands, and a second time. Reversing restores exactly what moved.</p>
+            <p class="hint mt-8">Reversing is refused while a later Merge of the survivor stands, and a second time. Reversing restores exactly what moved.</p>
         </section>
     </div>
 </template>

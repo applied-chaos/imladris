@@ -241,11 +241,14 @@ export function valuesFrom(
 }
 
 /** The request body: empty strings become null (the server treats them as unset), numbers stay numbers. */
+/** The attribute fields of `POST|PATCH /observations`, which Scramble documents from a FormRequest (no generated Data). */
+export type AttributePayload = Record<string, string | number | string[] | null>;
+
 export function payloadFrom(
     kind: Kind,
     values: Record<string, string | string[]>,
-): Record<string, unknown> {
-    const body: Record<string, unknown> = {};
+): AttributePayload {
+    const body: AttributePayload = {};
     for (const field of kindFields[kind]) {
         const value = values[field.name];
         if (value === undefined) {

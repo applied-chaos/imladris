@@ -1,6 +1,14 @@
 /** Pure helpers behind ConflictDialog: which fields collided and what a reapply produces (ADR 0002 versions, 409 `Stale*`). */
 
-export type ConflictValue = string | number | boolean | null;
+export type ConflictValue = string | number | boolean | null | readonly string[];
+
+/** Lists (tags) are equal when they hold the same items in the same order; everything else by `===`. */
+export function sameValue(a: ConflictValue, b: ConflictValue): boolean {
+    if (Array.isArray(a) && Array.isArray(b)) {
+        return a.length === b.length && a.every((item, index) => item === b[index]);
+    }
+    return a === b;
+}
 
 export interface ConflictField<K extends string = string> {
     key: K;
@@ -31,12 +39,13 @@ export function compare<K extends string>(
     current: Values<K>,
 ): ConflictRow<K>[] {
     return fields.map((field) => {
-        const mineChanged = mine[field.key] !== base[field.key];
-        const theirsChanged = current[field.key] !== base[field.key];
+        const mineChanged = !sameValue(mine[field.key], base[field.key]);
+        const theirsChanged = !sameValue(current[field.key], base[field.key]);
+        const agree = sameValue(mine[field.key], current[field.key]);
         const status: FieldStatus =
-            mineChanged && theirsChanged && mine[field.key] !== current[field.key]
+            mineChanged && theirsChanged && !agree
                 ? 'both'
-                : mineChanged && mine[field.key] !== current[field.key]
+                : mineChanged && !agree
                   ? 'mine'
                   : theirsChanged
                     ? 'theirs'
@@ -55,14 +64,25 @@ export function compare<K extends string>(
 export function reapply<K extends string>(rows: ConflictRow<K>[]): Values<K> {
     const out = {} as Values<K>;
     for (const row of rows) {
-        out[row.field.key] = row.mine !== row.base ? row.mine : row.current;
+        out[row.field.key] = changedByYou(row) ? row.mine : row.current;
     }
     return out;
+}
+
+export function changedByYou(row: Pick<ConflictRow, 'base' | 'mine'>): boolean {
+    return !sameValue(row.mine, row.base);
+}
+
+export function changedByThem(row: Pick<ConflictRow, 'base' | 'current'>): boolean {
+    return !sameValue(row.current, row.base);
 }
 
 export function show(row: Pick<ConflictRow, 'field'>, value: ConflictValue): string {
     if (row.field.format !== undefined) {
         return row.field.format(value);
+    }
+    if (Array.isArray(value)) {
+        return value.length === 0 ? '–' : value.join(', ');
     }
     return value === null || value === '' ? '–' : String(value);
 }

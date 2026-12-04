@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loosens, optionsFor, rank } from './markings';
+import { asPap, asTlp, hint, loosens, optionsFor, rank } from './markings';
 
 describe('marking order', () => {
     it('runs loosest to strictest, with AMBER+STRICT between AMBER and RED', () => {
@@ -19,5 +19,15 @@ describe('marking order', () => {
         expect(loosens('TLP', 'AMBER', 'AMBER')).toBe(false);
         expect(loosens('TLP', 'AMBER', 'AMBER+STRICT')).toBe(false);
         expect(loosens('PAP', 'AMBER', 'GREEN')).toBe(true);
+    });
+});
+
+describe('typed lookups', () => {
+    it('gives one hint per value and narrows unknown input to the union', () => {
+        expect(hint('TLP', 'AMBER+STRICT')).toBe('Organisation only, not clients');
+        expect(hint('PAP', 'RED')).toBe('No action against the source');
+        expect(asTlp('RED', 'AMBER')).toBe('RED');
+        expect(asTlp('PURPLE', 'AMBER')).toBe('AMBER');
+        expect(asPap(null, 'GREEN')).toBe('GREEN');
     });
 });

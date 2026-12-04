@@ -1,36 +1,29 @@
 <script setup lang="ts">
 import { useId } from 'vue';
+import Choice from '@/components/ui/Choice.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
-import { CEILING_HINTS, TLP_OPTIONS } from './markings';
+import { CEILING_HINTS, type Tlp, tlpOptions } from './markings';
 
-const model = defineModel<string>({ required: true });
-defineProps<{ incidentDefault: string; columns?: 2 | 5; hint?: string }>();
+const model = defineModel<Tlp>({ required: true });
+defineProps<{ incidentDefault: Tlp; columns?: 2 | 5; hint?: string }>();
 const name = useId();
 const hintId = useId();
 </script>
 
 <template>
-    <fieldset class="field ceiling" :aria-describedby="hintId">
+    <fieldset class="field plain ceiling" :aria-describedby="hintId">
         <legend class="label">Export Ceiling</legend>
         <div class="grid-3" :class="columns === 2 ? 'two' : 'five'">
-            <label v-for="option in TLP_OPTIONS" :key="option.value" class="choice" :class="{ 'is-checked': model === option.value }">
-                <input v-model="model" type="radio" :name="name" :value="option.value" />
-                <span class="grow">
-                    <b><MarkingBadge kind="TLP" :value="option.value" /></b>
-                    <span>{{ option.value === incidentDefault ? 'Incident default' : CEILING_HINTS[option.value] }}</span>
-                </span>
-            </label>
+            <Choice v-for="option in tlpOptions" :key="option.value" v-model="model" :name="name" :value="option.value">
+                <template #title><MarkingBadge kind="TLP" :value="option.value" /></template>
+                {{ option.value === incidentDefault ? 'Incident default' : CEILING_HINTS[option.value] }}
+            </Choice>
         </div>
         <span :id="hintId" class="hint">{{ hint ?? 'Records above the ceiling are left out and counted. Restricted Evidence is never exported.' }}</span>
     </fieldset>
 </template>
 
 <style scoped>
-.ceiling {
-    border: 0;
-    padding: 0;
-    margin: 0;
-}
 .ceiling legend {
     padding: 0;
     margin-bottom: 6px;

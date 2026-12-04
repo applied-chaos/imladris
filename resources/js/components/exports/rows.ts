@@ -1,3 +1,6 @@
+import { api } from '@/lib/api';
+import { plural } from '@/lib/format';
+
 export type ExportType = 'stix' | 'bundle' | 'timeline' | 'report';
 
 type Status = App.Timeline.ExportStatus;
@@ -19,6 +22,8 @@ export interface ExportRow {
     error: string | null;
     /** `GET` returns the job; `<url>/download` the file. */
     url: string;
+    /** Reads the job again and returns the row rebuilt from it, so the poller never sees an untyped body. */
+    refresh: () => Promise<ExportRow>;
 }
 
 export const TYPE_LABELS: Record<ExportType, string> = {
@@ -28,9 +33,8 @@ export const TYPE_LABELS: Record<ExportType, string> = {
     report: 'Report',
 };
 
-const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-
 export function stixRow(incident: string, e: App.Data.StixExportData): ExportRow {
+    const url = `/api/incidents/${incident}/stix-exports/${e.id}`;
     return {
         key: `stix:${e.id}`,
         type: 'stix',
@@ -45,11 +49,13 @@ export function stixRow(incident: string, e: App.Data.StixExportData): ExportRow
         withheld: e.citations_withheld,
         sha256: e.sha256,
         error: e.error,
-        url: `/api/incidents/${incident}/stix-exports/${e.id}`,
+        url,
+        refresh: async () => stixRow(incident, await api.get<App.Data.StixExportData>(url)),
     };
 }
 
 export function bundleRow(incident: string, e: App.Data.BundleExportData): ExportRow {
+    const url = `/api/incidents/${incident}/bundle-exports/${e.id}`;
     return {
         key: `bundle:${e.id}`,
         type: 'bundle',
@@ -66,11 +72,13 @@ export function bundleRow(incident: string, e: App.Data.BundleExportData): Expor
         withheld: e.withheld_citations,
         sha256: e.sha256,
         error: e.error,
-        url: `/api/incidents/${incident}/bundle-exports/${e.id}`,
+        url,
+        refresh: async () => bundleRow(incident, await api.get<App.Data.BundleExportData>(url)),
     };
 }
 
 export function timelineRow(incident: string, e: App.Data.TimelineExportData): ExportRow {
+    const url = `/api/incidents/${incident}/timeline/exports/${e.id}`;
     return {
         key: `timeline:${e.id}`,
         type: 'timeline',
@@ -85,11 +93,13 @@ export function timelineRow(incident: string, e: App.Data.TimelineExportData): E
         withheld: null,
         sha256: e.sha256,
         error: e.error,
-        url: `/api/incidents/${incident}/timeline/exports/${e.id}`,
+        url,
+        refresh: async () => timelineRow(incident, await api.get<App.Data.TimelineExportData>(url)),
     };
 }
 
 export function reportRow(incident: string, e: App.Data.ReportExportData): ExportRow {
+    const url = `/api/incidents/${incident}/reports/${e.report}/exports/${e.id}`;
     return {
         key: `report:${e.id}`,
         type: 'report',
@@ -104,7 +114,8 @@ export function reportRow(incident: string, e: App.Data.ReportExportData): Expor
         withheld: null,
         sha256: e.sha256,
         error: e.error,
-        url: `/api/incidents/${incident}/reports/${e.report}/exports/${e.id}`,
+        url,
+        refresh: async () => reportRow(incident, await api.get<App.Data.ReportExportData>(url)),
     };
 }
 
@@ -128,16 +139,10 @@ export function countsOf(rows: ExportRow[]): Record<ExportType, number> {
     return out;
 }
 
-/** Rebuilds a row from a freshly read job of the same type (the API answers each type's own Data shape). */
-export function rebuild(type: ExportType, incident: string, job: unknown): ExportRow {
-    switch (type) {
-        case 'stix':
-            return stixRow(incident, job as App.Data.StixExportData);
-        case 'bundle':
-            return bundleRow(incident, job as App.Data.BundleExportData);
-        case 'timeline':
-            return timelineRow(incident, job as App.Data.TimelineExportData);
-        case 'report':
-            return reportRow(incident, job as App.Data.ReportExportData);
+/** Swaps a refreshed row in; a row that has gone from the list is left alone. */
+export function replaceRow(rows: ExportRow[], next: ExportRow): void {
+    const index = rows.findIndex((row) => row.key === next.key);
+    if (index !== -1) {
+        rows.splice(index, 1, next);
     }
 }

@@ -9,6 +9,7 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import { ApiError, api } from '@/lib/api';
+import { capitalise, errorMessage } from '@/lib/format';
 import * as states from '@/lib/states';
 import ConfidenceBar from './ConfidenceBar.vue';
 import { kindLabel } from './claims';
@@ -37,7 +38,7 @@ watch(
         try {
             detail.value = await api.get<App.Data.ReviewDetailData>(`${base()}/${claim}`);
         } catch (error) {
-            failure.value = error instanceof Error ? error.message : 'The claim could not be loaded.';
+            failure.value = errorMessage(error);
         }
     },
     { immediate: true },
@@ -80,7 +81,7 @@ async function decide(verb: 'accept' | 'reject'): Promise<void> {
                     <StateBadge :table="states.reviewState" :state="detail.review_state" />
                 </template>
                 <p>{{ detail.claim }}</p>
-                <dl class="dl" style="margin-top: 12px">
+                <dl class="dl mt-12">
                     <dt>Support</dt>
                     <dd><StateBadge :table="states.supportState" v-if="detail.support !== null" :state="detail.support" /><span v-else class="muted">Not needed for Observations</span></dd>
                     <dt>Author</dt>
@@ -101,12 +102,12 @@ async function decide(verb: 'accept' | 'reject'): Promise<void> {
                             <StateBadge :table="states.stance" :state="c.stance" square />
                             <Code :code="c.code" :incident="incident" />
                         </div>
-                        <p class="small muted" style="margin-top: 4px">{{ kindLabel[c.kind] }}: {{ c.label }}<template v-if="c.locator">, {{ c.locator }}</template></p>
+                        <p class="small muted mt-4">{{ kindLabel[c.kind] }}: {{ c.label }}<template v-if="c.locator">, {{ c.locator }}</template></p>
                         <p v-if="c.excerpt" class="small mono muted">{{ c.excerpt }}</p>
                     </div>
                     <p v-if="detail.citations.length === 0" class="small muted">No Citations.</p>
                     <Alert v-if="detail.support_detail && !detail.support_detail.supported" tone="warn" icon="s-unsupported">
-                        <p v-for="(problem, index) in detail.support_detail.problems" :key="index">{{ problem.detail.charAt(0).toUpperCase() + problem.detail.slice(1) }}.</p>
+                        <p v-for="(problem, index) in detail.support_detail.problems" :key="index">{{ capitalise(problem.detail) }}.</p>
                         <p v-if="detail.support_detail.problems.length === 0">Not Supported, so {{ detail.code }} cannot be accepted yet.</p>
                     </Alert>
                     <p v-if="detail.relied_on_by.length > 0" class="small">Relied on by {{ detail.relied_on_by.map((r) => r.code).join(', ') }}.</p>
@@ -119,7 +120,7 @@ async function decide(verb: 'accept' | 'reject'): Promise<void> {
                     <span v-if="reasonError" id="reason-d" class="error-text">{{ reasonError }}</span>
                     <span v-else id="reason-d" class="hint">Recorded with your name in the audit log.</span>
                 </div>
-                <p v-if="failure" class="error-text" role="alert" style="margin-top: 8px">{{ failure }}</p>
+                <p v-if="failure" class="error-text mt-8" role="alert">{{ failure }}</p>
                 <template #foot>
                     <Btn variant="danger-outline" icon="s-rejected" :disabled="busy || detail.review_state === 'rejected'" @click="decide('reject')">Reject claim</Btn>
                     <Btn icon="s-accepted" :disabled="busy || detail.review_state === 'accepted'" @click="decide('accept')">Accept claim</Btn>

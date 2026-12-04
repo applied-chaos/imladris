@@ -2,7 +2,7 @@ import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ClockSkewPanel from './ClockSkewPanel.vue';
 
-const skew = {
+const skew: App.Data.SkewData = {
     code: 'CS-001',
     review_state: 'accepted',
     host: { code: 'HO-003', kind: 'host', name: 'fs-fin-01' },
@@ -15,7 +15,7 @@ const skew = {
     version: 4,
     tlp: 'AMBER',
     pap: 'AMBER',
-} as App.Data.SkewData;
+};
 
 const props = { incident: 'INC-0031', host: 'HO-003', skew, canWrite: true };
 

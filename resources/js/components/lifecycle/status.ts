@@ -5,6 +5,10 @@ type Status = App.Incidents.IncidentStatus;
 
 export const statusOrder: Status[] = ['open', 'contained', 'eradicated', 'recovered', 'closed'];
 
+export function asStatus(value: unknown): Status | null {
+    return statusOrder.find((status) => status === value) ?? null;
+}
+
 export const statusHint: Record<Status, string> = {
     open: 'Active response under way.',
     contained: 'Spread stopped, attacker still present or unproven gone.',

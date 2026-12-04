@@ -33,9 +33,11 @@ async function onKey(event: KeyboardEvent, index: number): Promise<void> {
             type="button"
             role="tab"
             :aria-selected="model === tab.id"
+            :aria-controls="$slots.default ? `${base}-panel` : undefined"
             :tabindex="model === tab.id ? 0 : -1"
             @click="model = tab.id"
             @keydown="onKey($event, index)"
         >{{ tab.label }}</button>
     </div>
+    <div v-if="$slots.default" :id="`${base}-panel`" role="tabpanel" :aria-labelledby="`${base}-${model}`"><slot /></div>
 </template>

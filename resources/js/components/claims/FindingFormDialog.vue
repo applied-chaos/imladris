@@ -7,6 +7,7 @@ import Field from '@/components/ui/Field.vue';
 import { toast } from '@/components/ui/toast';
 import { ApiError, api, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
+import { errorMessage } from '@/lib/format';
 
 /** State a new Finding, or edit one (send its `version`; an emptied Confidence clears it). */
 const props = defineProps<{ open: boolean; incident: string; finding?: App.Data.FindingDetailData | undefined }>();
@@ -76,7 +77,7 @@ async function save(): Promise<void> {
         } else if (error instanceof ApiError && error.status === 422) {
             errors.value = error.errors;
         } else {
-            toast(error instanceof Error ? error.message : 'The Finding was not saved.', 'bad');
+            toast(errorMessage(error), 'bad');
         }
     } finally {
         busy.value = false;
@@ -96,8 +97,8 @@ async function save(): Promise<void> {
         :current="values(conflict)"
         :base-version="version"
         :current-version="conflict.version"
-        @reapply="(next) => settle(next, conflict as App.Data.FindingDetailData)"
-        @keep="settle(values(conflict as App.Data.FindingDetailData), conflict as App.Data.FindingDetailData)"
+        @reapply="(next) => conflict && settle(next, conflict)"
+        @keep="conflict && settle(values(conflict), conflict)"
         @close="conflict = null"
     />
     <Dialog :open="open && conflict === null" :title="finding ? `Edit ${finding.code}` : 'New Finding'" @close="emit('close')">

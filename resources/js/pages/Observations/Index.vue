@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
+import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import { describe, kindLabel, kinds } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Icon from '@/components/ui/Icon.vue';
-import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 import Segmented from '@/components/ui/Segmented.vue';
@@ -17,14 +17,14 @@ import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ list: App.Data.ObservationListPageData }>();
 
-const page = usePage();
-const incident = computed(() => (page.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const code = computed(() => incident.value.code);
 const base = computed(() => incidentPath(code.value, 'observations'));
 const query = ref(props.list.q);
@@ -76,7 +76,7 @@ const other = computed(() =>
         </template>
     </PageHeader>
 
-    <LiveSlot />
+    <LiveBanner />
 
     <form class="toolbar" @submit.prevent="visit({ q: query.trim() })">
         <label class="input-icon search">
@@ -86,22 +86,22 @@ const other = computed(() =>
         <Segmented v-model="kind" label="Filter by Kind" :options="kindOptions" />
     </form>
     <div class="toolbar">
-        <label class="row small" style="gap: 6px">
+        <label class="row small gap-6">
             <span class="muted">Review State</span>
-            <select class="select" style="width: 140px; height: 30px" :value="list.review_state ?? ''" @change="visit({ review_state: ($event.target as HTMLSelectElement).value })">
-                <option value="">Any</option><option value="accepted">Accepted</option><option value="proposed">Proposed</option><option value="rejected">Rejected</option>
+            <select class="select sel-140" :value="list.review_state ?? ''" @change="visit({ review_state: ($event.target as HTMLSelectElement).value })">
+                <option value="">Any</option><option v-for="(spec, value) in states.reviewState" :key="value" :value="value">{{ spec.label }}</option>
             </select>
         </label>
-        <label class="row small" style="gap: 6px">
+        <label class="row small gap-6">
             <span class="muted">Verdict</span>
-            <select class="select" style="width: 140px; height: 30px" :value="list.verdict ?? ''" @change="visit({ verdict: ($event.target as HTMLSelectElement).value })">
-                <option value="">Any</option><option value="malicious">Malicious</option><option value="suspicious">Suspicious</option><option value="benign">Benign</option><option value="unknown">Unknown</option>
+            <select class="select sel-140" :value="list.verdict ?? ''" @change="visit({ verdict: ($event.target as HTMLSelectElement).value })">
+                <option value="">Any</option><option v-for="(spec, value) in states.verdict" :key="value" :value="value">{{ spec.label }}</option>
             </select>
         </label>
-        <span v-if="other" class="muted small" style="margin-left: auto">Other: {{ other }}</span>
+        <span v-if="other" class="muted small ml-auto">Other: {{ other }}</span>
     </div>
 
-    <Alert v-if="list.proposed > 0" style="margin-bottom: 12px" icon="s-proposed">
+    <Alert v-if="list.proposed > 0" class="mb-12" icon="s-proposed">
         <p>
             <b>{{ plural(list.proposed, 'Observation') }} {{ list.proposed === 1 ? 'is' : 'are' }} Proposed.</b>
             <template v-if="list.first_proposed"> <Link class="code" :href="href(list.first_proposed)">{{ list.first_proposed }}</Link> is the first.</template>
@@ -132,10 +132,7 @@ const other = computed(() =>
             <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
             <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
             <td>
-                <span class="markings">
-                    <MarkingBadge kind="TLP" :value="row.observation.tlp" :inherited-from="row.tlp_inherited ? code : undefined" />
-                    <MarkingBadge kind="PAP" :value="row.observation.pap" :inherited-from="row.pap_inherited ? code : undefined" />
-                </span>
+                <RecordMarkings :tlp="row.observation.tlp" :pap="row.observation.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" />
             </td>
             <td class="num">{{ row.events }}</td>
             <td class="num"><Time :at="row.observation.updated_at" /></td>
@@ -149,7 +146,7 @@ const other = computed(() =>
             <button class="link-btn small" type="button" @click="visit({ merged: !list.show_merged })">{{ list.show_merged ? 'Hide merged' : 'Show merged' }}</button>
         </template>
     </DataTable>
-    <div style="margin-top: 12px">
+    <div class="mt-12">
         <Pagination :offset="list.offset" :limit="list.limit" :total="list.total" @page="(offset) => visit({ offset })" />
     </div>
 </template>

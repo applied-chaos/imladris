@@ -6,15 +6,16 @@ import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import { isCurrent, type Section, sectionHref, sections } from '@/lib/nav';
+import { useIncidentContext } from '@/lib/shared';
 import * as states from '@/lib/states';
 import AppLayout from './AppLayout.vue';
 
 /** AppLayout plus the Incident side navigation, driven by the shared `incident` prop and the list in lib/nav.ts. */
 defineProps<{ narrow?: boolean; split?: boolean }>();
 const page = usePage();
-const context = computed(() => page.props.incident as App.Data.IncidentContextData);
+const context = useIncidentContext();
 const incident = computed(() => context.value.incident);
-const groups = computed(() => (['main', 'manage'] as const).map((group) => sections.filter((s) => s.enabled && s.group === group)));
+const groups = computed(() => (['main', 'manage'] as const).map((group) => sections.filter((s) => s.group === group)));
 
 const feed = useIncidentLive(() => incident.value.code);
 const connectionLabel = { live: 'Live updates on', connecting: 'Connecting to live updates', offline: 'Live updates off, reload to see changes' } as const;

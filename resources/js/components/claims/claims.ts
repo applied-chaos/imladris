@@ -14,15 +14,6 @@ export const kindLabel: Record<NodeKind | App.Review.ReviewKind, string> = {
     clock_skew: 'Clock Skew',
 };
 
-/** A branch is sound when it ends in Evidence, or every counted child is sound; this mirrors the server's walk only to pick an icon. */
-export function isSound(node: SupportNode): boolean {
-    if (node.end !== null) {
-        return node.end === 'evidence';
-    }
-    const counted = node.children.filter((child) => child.counted);
-    return counted.length > 0 && counted.every(isSound);
-}
-
 export interface NodeLook {
     icon: IconId;
     tone: 'ok' | 'warn' | 'bad' | 'muted';
@@ -54,33 +45,54 @@ export function nodeLook(node: SupportNode): NodeLook {
         case 'cycle':
             return { icon: 's-cycle', tone: 'warn', text: 'Cycle', proposed: false };
         case null:
-            return isSound(node)
-                ? { icon: 's-supported', tone: 'ok', text: kindLabel[node.kind], proposed: false }
-                : {
-                      icon: 's-unsupported',
-                      tone: 'warn',
-                      text: kindLabel[node.kind],
-                      proposed: false,
-                  };
+            // A claim in the middle of a chain: the server judges the chain, the leaves carry the state.
+            return {
+                icon: 'st-context',
+                tone: 'muted',
+                text: kindLabel[node.kind],
+                proposed: false,
+            };
     }
 }
 
-export const confidenceScore = { none: 0, low: 15, med: 50, high: 85 } as const;
+/** Review Kinds in queue order; keyed by the generated union so a new Kind cannot be missed here. */
+const reviewKindOrder: Record<App.Review.ReviewKind, null> = {
+    finding: null,
+    relationship: null,
+    verdict: null,
+    reference_link: null,
+    observation: null,
+    event: null,
+    clock_skew: null,
+};
+export const reviewKinds = Object.keys(reviewKindOrder) as App.Review.ReviewKind[];
 
 /** Codes (`RL-038`, `EVT-113`) found in a sentence, in order. */
 export function codesIn(text: string): string[] {
     return text.match(/\b[A-Z]{2,3}-\d+\b/g) ?? [];
 }
 
-export const observationKindLabel: Record<App.Observations.Kind, string> = {
-    host: 'Host',
-    ip_address: 'IP Address',
-    domain_name: 'Domain Name',
-    network: 'Network',
-    service: 'Service',
-    file: 'File',
-    user_account: 'User Account',
-    identity: 'Identity',
-    threat_actor: 'Threat Actor',
-    exposure: 'Exposure',
+export type SupportFilter = keyof App.Data.FindingCountsData;
+
+/** Every Support filter with its label; keyed by the generated counts so a new count cannot be missed. */
+export const supportFilterLabel: Record<SupportFilter, string> = {
+    all: 'All',
+    supported: 'Supported',
+    unsupported: 'Unsupported',
+    refuted: 'Refuted',
+    cycle: 'Cycle',
 };
+
+export const supportFilters = Object.keys(supportFilterLabel) as SupportFilter[];
+
+export function isSupportFilter(value: string | null): value is SupportFilter {
+    return value !== null && value in supportFilterLabel;
+}
+
+/** The Support key the list and header use: a Finding whose only break is a cycle shows as Cycle. */
+export function findingSupportKey(
+    f: Pick<App.Data.FindingData, 'state' | 'problems'>,
+): App.Findings.Support.SupportState | 'cycle' {
+    const onlyCycle = f.problems.length > 0 && f.problems.every((p) => p === 'cycle');
+    return f.state === 'unsupported' && onlyCycle ? 'cycle' : f.state;
+}

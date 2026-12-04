@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compare, differing, reapply } from './conflict';
+import { compare, differing, reapply, show } from './conflict';
 
 const fields = [
     { key: 'statement', label: 'Statement' },
@@ -37,5 +37,24 @@ describe('compare and reapply', () => {
         );
         expect(same[1]?.status).toBe('theirs');
         expect(reapply(same).confidence).toBe(80);
+    });
+});
+
+describe('list values', () => {
+    const fields = [{ key: 'tags', label: 'Tags' }];
+    const tagField = { field: { key: 'tags', label: 'Tags' } };
+
+    it('compares lists by content and merges a changed list over an untouched one', () => {
+        const rows = compare(fields, { tags: ['a'] }, { tags: ['a', 'b'] }, { tags: ['a'] });
+        expect(rows[0]?.status).toBe('mine');
+        expect(reapply(rows)).toEqual({ tags: ['a', 'b'] });
+        expect(
+            differing(compare(fields, { tags: ['a'] }, { tags: ['a'] }, { tags: ['a'] })),
+        ).toHaveLength(0);
+    });
+
+    it('prints a list joined', () => {
+        expect(show(tagField, ['x', 'y'])).toBe('x, y');
+        expect(show(tagField, [])).toBe('–');
     });
 });

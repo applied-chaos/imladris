@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
+import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Field from '@/components/ui/Field.vue';
@@ -17,28 +18,28 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
-import { expiresIn, formatDate } from '@/lib/format';
+import { errorMessage, expiresIn, formatDate, plural } from '@/lib/format';
+import { addRoles, parseRole, type Role, roleLabel, roles } from '@/lib/roles';
+import { useAuth, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ members: App.Data.MembersPageData }>();
 
-const page = usePage();
-const incident = computed(() => (page.props.incident as App.Data.IncidentContextData).incident);
-const me = computed(() => (page.props.auth as { user: App.Data.PrincipalData }).user.username);
+const incident = useIncident();
+const auth = useAuth();
+const me = computed(() => auth.value.username);
 const code = computed(() => incident.value.code);
 const base = computed(() => `/api/incidents/${code.value}`);
-const roles = ['lead', 'analyst', 'viewer'] as const;
-const label = (role: string): string => role.charAt(0).toUpperCase() + role.slice(1);
 
 const leads = computed(() => props.members.members.filter((row) => row.member.role === 'lead').length);
 const isLastLead = (row: App.Data.MemberRowData): boolean => row.member.role === 'lead' && leads.value === 1;
 
-const roleField: ConflictField<'role'>[] = [{ key: 'role', label: 'Role', kind: 'scalar', format: (v) => label(String(v)) }];
-const roleConflict = ref<{ row: App.Data.MemberRowData; mine: string; current: App.Data.MemberData } | null>(null);
+const roleField: ConflictField<'role'>[] = [{ key: 'role', label: 'Role', kind: 'scalar', format: (v) => roleLabel[parseRole(String(v)) ?? 'viewer'] }];
+const roleConflict = ref<{ row: App.Data.MemberRowData; mine: Role; current: App.Data.MemberData } | null>(null);
 const refused = ref<{ username: string; message: string; evidence: string | undefined } | null>(null);
-const addForm = reactive({ username: '', role: 'analyst' as string });
+const addForm = reactive({ username: '', role: 'analyst' as Role });
 const addErrors = ref<Record<string, string[]>>({});
 const tokenForm = reactive({ slug: '', days: 30 });
 const tokenErrors = ref<Record<string, string[]>>({});
@@ -48,19 +49,40 @@ function reload(): void {
     router.reload({ only: ['members', 'incident'] });
 }
 
-function fail(error: unknown): string {
-    return error instanceof Error ? error.message : 'The change was not applied.';
+const fail = errorMessage;
+
+/** Remove and Revoke ask first; this holds what the open confirmation is for. */
+type Confirming = { kind: 'remove'; row: App.Data.MemberRowData } | { kind: 'revoke'; token: App.Data.AgentTokenData };
+const confirming = ref<Confirming | null>(null);
+const acting = ref(false);
+
+async function confirmed(): Promise<void> {
+    const step = confirming.value;
+    if (step === null) {
+        return;
+    }
+    acting.value = true;
+    try {
+        await (step.kind === 'remove' ? remove(step.row) : revoke(step.token));
+    } finally {
+        acting.value = false;
+        confirming.value = null;
+    }
 }
 
 async function setRole(row: App.Data.MemberRowData, event: Event): Promise<void> {
-    const select = event.target as HTMLSelectElement;
+    const select = event.currentTarget;
+    const role = select instanceof HTMLSelectElement ? parseRole(select.value) : undefined;
+    if (!(select instanceof HTMLSelectElement) || role === undefined) {
+        return;
+    }
     refused.value = null;
     try {
-        await api.patch(`${base.value}/members/${row.member.username}`, { version: row.member.version, role: select.value });
-        toast(`${row.member.username} is now ${label(select.value)}.`);
+        await api.patch(`${base.value}/members/${row.member.username}`, { version: row.member.version, role });
+        toast(`${row.member.username} is now ${roleLabel[role]}.`);
     } catch (error) {
         if (isStale<App.Data.MemberData>(error)) {
-            roleConflict.value = { row, mine: select.value, current: error.body.current };
+            roleConflict.value = { row, mine: role, current: error.body.current };
         } else {
             refused.value = { username: row.member.username, message: fail(error), evidence: undefined };
         }
@@ -76,9 +98,10 @@ async function reapplyRole(values: Values<'role'>, version: number): Promise<voi
     if (pending === null) {
         return;
     }
+    const role = parseRole(String(values.role)) ?? pending.mine;
     try {
-        await api.patch(`${base.value}/members/${pending.row.member.username}`, { version, role: values.role });
-        toast(`${pending.row.member.username} is now ${label(String(values.role))}.`);
+        await api.patch(`${base.value}/members/${pending.row.member.username}`, { version, role });
+        toast(`${pending.row.member.username} is now ${roleLabel[role]}.`);
     } catch (error) {
         if (isStale<App.Data.MemberData>(error)) {
             roleConflict.value = { row: pending.row, mine: pending.mine, current: error.body.current };
@@ -146,7 +169,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         return `Expires ${expiresIn(token.expires_at)}`;
     }
     const days = Math.round((new Date(token.expires_at).getTime() - new Date(token.issued_at).getTime()) / 86_400_000);
-    return `Created ${formatDate(token.issued_at)}, ${days} ${days === 1 ? 'day' : 'days'}`;
+    return `Created ${formatDate(token.issued_at)}, ${plural(days, 'day')}`;
 }
 </script>
 
@@ -174,7 +197,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         <template v-if="members.can_manage" #actions><Btn variant="primary" icon="plus" href="#add-member">Add member</Btn></template>
     </PageHeader>
 
-    <Alert style="margin-bottom: 16px"><p>Only one Lead. The last Lead cannot be removed or demoted until another member is made Lead. Restricted Evidence is visible only to the members named on it; change the names from the Evidence item.</p></Alert>
+    <Alert class="mb-16"><p>Only one Lead. The last Lead cannot be removed or demoted until another member is made Lead. Restricted Evidence is visible only to the members named on it; change the names from the Evidence item.</p></Alert>
 
     <DataTable :caption="`Members of ${code}`">
         <template #head>
@@ -183,29 +206,29 @@ function tokenSub(token: App.Data.AgentTokenData): string {
                 <th v-if="members.can_manage" scope="col">Restricted Evidence</th><th v-if="members.can_manage" scope="col" class="num">Actions</th>
             </tr>
         </template>
-        <template v-for="(row, index) in members.members" :key="row.member.username">
+        <template v-for="row in members.members" :key="row.member.username">
             <tr>
                 <td><Author :username="row.member.username" /><span v-if="row.member.username === me" class="sub">you</span></td>
                 <td>
-                    <select v-if="members.can_manage" class="select" style="width: 112px; height: 30px" aria-label="Role of member" :disabled="isLastLead(row)" :value="row.member.role" @change="setRole(row, $event)">
-                        <option v-for="role in roles" :key="role" :value="role">{{ label(role) }}</option>
+                    <select v-if="members.can_manage" class="select select--inline" :aria-label="`Role of ${row.member.username}`" :disabled="isLastLead(row)" :value="row.member.role" @change="setRole(row, $event)">
+                        <option v-for="role in roles" :key="role" :value="role">{{ roleLabel[role] }}</option>
                     </select>
-                    <Badge v-else :tone="row.member.role === 'lead' ? 'accent' : 'plain'">{{ label(row.member.role) }}</Badge>
+                    <Badge v-else :tone="row.member.role === 'lead' ? 'accent' : 'plain'">{{ roleLabel[row.member.role] }}</Badge>
                 </td>
-                <td><span v-if="index === 0 && row.member.added_by === row.member.username" class="muted">system (opened Incident)</span><Author v-else :username="row.member.added_by" /></td>
+                <td><span v-if="row.member.added_by === row.member.username" class="muted">system (opened Incident)</span><Author v-else :username="row.member.added_by" /></td>
                 <td><Time :at="row.member.added_at" /></td>
                 <td v-if="members.can_manage">
                     <Badge v-for="evidence in row.restricted" :key="evidence" tone="info" icon="lock">{{ evidence }} named</Badge>
                     <span v-if="row.restricted.length === 0" class="muted">none</span>
                 </td>
                 <td v-if="members.can_manage" class="num">
-                    <Btn size="sm" variant="danger-outline" icon="trash" :disabled="isLastLead(row)" @click="remove(row)">Remove</Btn>
+                    <Btn size="sm" variant="danger-outline" icon="trash" :disabled="isLastLead(row)" @click="confirming = { kind: 'remove', row }">Remove<span class="sr"> {{ row.member.username }}</span></Btn>
                     <span v-if="isLastLead(row)" class="sub">Last Lead. Make another member Lead first.</span>
                 </td>
             </tr>
             <tr v-if="refused?.username === row.member.username">
-                <td :colspan="members.can_manage ? 6 : 4" style="padding: 0">
-                    <Alert tone="bad" role="alert" style="border-radius: 0; border-width: 1px 0">
+                <td :colspan="members.can_manage ? 6 : 4" class="no-pad">
+                    <Alert tone="bad" role="alert" class="alert--flush">
                         <p><b>{{ row.member.username }} was not changed.</b> {{ refused.message }}</p>
                         <template v-if="refused.evidence" #action><Btn size="sm" :href="`/incidents/${code}/evidence/${refused.evidence}`">Open {{ refused.evidence }}</Btn></template>
                     </Alert>
@@ -214,15 +237,15 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         </template>
     </DataTable>
 
-    <Panel v-if="members.can_manage" id="add-member" title="Add member" style="margin-top: 20px">
-        <form class="form-grid" style="grid-template-columns: 2fr 1fr auto; align-items: start" @submit.prevent="add">
+    <Panel v-if="members.can_manage" id="add-member" title="Add member" class="mt-20">
+        <form class="form-grid grid-form" @submit.prevent="add">
             <Field v-slot="{ id, describedBy, invalid }" label="Person" hint="Their username, once they have signed in. Admins have no Incident access until added here." :error="addErrors.username?.[0]">
                 <input :id="id" v-model="addForm.username" class="input" type="text" required autocomplete="off" :aria-describedby="describedBy" :aria-invalid="invalid" />
             </Field>
             <Field v-slot="{ id }" label="Role" :error="addErrors.role?.[0]">
-                <select :id="id" v-model="addForm.role" class="select"><option v-for="role in ['analyst', 'viewer', 'lead']" :key="role" :value="role">{{ label(role) }}</option></select>
+                <select :id="id" v-model="addForm.role" class="select"><option v-for="role in addRoles" :key="role" :value="role">{{ roleLabel[role] }}</option></select>
             </Field>
-            <div class="field" style="justify-content: flex-end"><Btn type="submit">Add member</Btn></div>
+            <div class="field justify-end"><Btn type="submit">Add member</Btn></div>
         </form>
     </Panel>
 
@@ -232,10 +255,10 @@ function tokenSub(token: App.Data.AgentTokenData): string {
             <span class="small muted">Agents act as Analysts in this Incident only. Their claims start Proposed and they cannot review.</span>
         </div>
 
-        <Alert v-if="issued" tone="accent" role="status" style="margin-bottom: 16px">
+        <Alert v-if="issued" tone="accent" role="status" class="mb-16">
             <p><b>Token created for {{ issued.agent }}.</b> You will not see this token again. Copy it now and store it in the Agent's configuration. Expires {{ formatDate(issued.expires_at) }}.</p>
-            <div class="copy" style="margin-top: 8px; width: 100%">
-                <input class="input mono" type="text" readonly :value="issued.token" aria-label="Agent token" style="flex: 1" />
+            <div class="copy mt-8 w-full">
+                <input class="input mono" type="text" readonly :value="issued.token" aria-label="Agent token" />
                 <CopyButton :text="issued.token" />
             </div>
         </Alert>
@@ -254,20 +277,32 @@ function tokenSub(token: App.Data.AgentTokenData): string {
                 <td><Time v-if="token.last_used_at" :at="token.last_used_at" /><span v-else class="muted">never</span></td>
                 <td class="num">{{ token.use_count }}</td>
                 <td><StateBadge :table="states.tokenStatus" :state="token.status" /></td>
-                <td class="num"><Btn v-if="token.status === 'active'" size="sm" variant="danger-outline" icon="trash" @click="revoke(token)">Revoke token</Btn></td>
+                <td class="num"><Btn v-if="token.status === 'active'" size="sm" variant="danger-outline" icon="trash" @click="confirming = { kind: 'revoke', token }">Revoke token<span class="sr"> for {{ token.agent }}</span></Btn></td>
             </tr>
         </DataTable>
 
-        <Panel title="Mint Agent token" style="margin-top: 20px">
-            <form class="form-grid" style="grid-template-columns: 2fr 1fr auto; align-items: start" @submit.prevent="mint">
+        <Panel title="Mint Agent token" class="mt-20">
+            <form class="form-grid grid-form" @submit.prevent="mint">
                 <Field v-slot="{ id, describedBy, invalid }" label="Agent slug" :hint="`Becomes agent:${tokenForm.slug || 'name'}, created on first token.`" :error="tokenErrors.agent?.[0]">
                     <input :id="id" v-model="tokenForm.slug" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]*" :aria-describedby="describedBy" :aria-invalid="invalid" />
                 </Field>
                 <Field v-slot="{ id }" label="Expires in (days)" hint="At most 90 days." :error="tokenErrors.expires_at?.[0]">
                     <input :id="id" v-model.number="tokenForm.days" class="input" type="number" min="1" max="90" />
                 </Field>
-                <div class="field" style="justify-content: flex-end"><Btn type="submit" icon="key">Create token</Btn></div>
+                <div class="field justify-end"><Btn type="submit" icon="key">Create token</Btn></div>
             </form>
         </Panel>
     </template>
+
+    <ConfirmDialog
+        :open="confirming !== null"
+        :title="confirming?.kind === 'remove' ? `Remove ${confirming.row.member.username}` : confirming?.kind === 'revoke' ? `Revoke token for ${confirming.token.agent}` : ''"
+        :confirm="confirming?.kind === 'remove' ? 'Remove member' : 'Revoke token'"
+        :busy="acting"
+        @confirm="confirmed"
+        @close="confirming = null"
+    >
+        <p v-if="confirming?.kind === 'remove'">{{ confirming.row.member.username }} loses access to {{ code }} at once. Restricted Evidence they are named on may block this; you will be told which.</p>
+        <p v-else-if="confirming?.kind === 'revoke'">The Agent {{ confirming.token.agent }} can no longer use this token. This cannot be undone; mint a new token to restore access.</p>
+    </ConfirmDialog>
 </template>

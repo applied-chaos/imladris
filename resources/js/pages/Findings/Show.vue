@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import AddCitationDialog from '@/components/claims/AddCitationDialog.vue';
 import BrokenChains from '@/components/claims/BrokenChains.vue';
 import CitationList from '@/components/claims/CitationList.vue';
 import ConfidenceBar from '@/components/claims/ConfidenceBar.vue';
+import { findingSupportKey } from '@/components/claims/claims';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
 import SupportTree from '@/components/claims/SupportTree.vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -23,15 +24,15 @@ import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
-import { plural } from '@/lib/format';
+import { errorMessage, plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ page: App.Data.FindingPageData }>();
 
-const shell = usePage();
-const incident = computed(() => (shell.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const code = computed(() => incident.value.code);
 const canWrite = computed(() => incident.value.your_role !== 'viewer');
 const f = computed(() => props.page.finding);
@@ -50,8 +51,7 @@ const tabs = computed(() => [
 
 const ends = computed(() => Object.fromEntries(f.value.support.tree.children.map((child) => [child.code, child.end])));
 const directTargets = computed(() => f.value.citations.map((c) => c.target));
-/** The Support filter key the list and header use: a Finding whose only break is a cycle shows as Cycle. */
-const supportKey = computed(() => (f.value.state === 'unsupported' && f.value.problems.every((p) => p === 'cycle') && f.value.problems.length > 0 ? 'cycle' : f.value.state));
+const supportKey = computed(() => findingSupportKey(f.value));
 const refuting = computed(() => f.value.support.refuted_by);
 const broken = computed(() => f.value.support.problems);
 
@@ -71,7 +71,7 @@ async function withdraw(citation: App.Data.FindingCitationData): Promise<void> {
         await api.delete(`${base.value}/citations/${citation.id}?version=${citation.version}`);
         toast(`Citation of ${citation.target} was withdrawn.`);
     } catch (error) {
-        toast(error instanceof Error ? error.message : 'The Citation was not withdrawn.', 'bad');
+        toast(errorMessage(error), 'bad');
     }
     reload();
 }
@@ -118,9 +118,9 @@ function cited(): void {
             </template>
         </PageHeader>
 
-        <LiveSlot />
+        <LiveBanner />
 
-        <Alert v-if="refuting.length > 0" tone="bad" icon="s-refuted" style="margin-bottom: 20px">
+        <Alert v-if="refuting.length > 0" tone="bad" icon="s-refuted" class="mb-20">
             <p>
                 <b>{{ plural(refuting.length, 'Citation') }} refute{{ refuting.length === 1 ? 's' : '' }} this Finding.</b>
                 {{ refuting.map((r) => r.code).join(', ') }} {{ refuting.length === 1 ? 'is' : 'are' }} accepted and refute{{ refuting.length === 1 ? 's' : '' }} it.
@@ -129,16 +129,16 @@ function cited(): void {
             </p>
             <template #action><Btn size="sm" :href="`#c-${refuting[0]?.code}`">View Citation</Btn></template>
         </Alert>
-        <Alert v-if="f.state === 'unsupported' && broken.length > 0" tone="warn" icon="s-unsupported" style="margin-bottom: 20px">
+        <Alert v-if="f.state === 'unsupported' && broken.length > 0" tone="warn" icon="s-unsupported" class="mb-20">
             <p><b>{{ plural(broken.length, 'chain') }} {{ broken.length === 1 ? 'does' : 'do' }} not end in Evidence.</b> A Finding is Supported only when every chain ends in Evidence, with no proposed or rejected link and no cycle. The Report leaves {{ f.code }} out until {{ broken.length === 1 ? 'it is' : 'all are' }} fixed.</p>
             <template #action><Btn size="sm" href="#broken">See broken chains</Btn></template>
         </Alert>
 
-        <div v-if="f.state !== 'supported' && f.state !== 'refuted' && broken.length > 0" style="margin-bottom: 20px">
+        <div v-if="f.state !== 'supported' && f.state !== 'refuted' && broken.length > 0" class="mb-20">
             <BrokenChains :incident="code" :problems="broken" :can-write="canWrite" :withdrawable="directTargets" @withdraw="withdrawTarget" />
         </div>
 
-        <Panel title="Narrative" style="margin-bottom: 20px">
+        <Panel title="Narrative" class="mb-20">
             <div class="prose"><p v-for="(paragraph, index) in f.narrative.split(/\n{2,}/).filter((p) => p.trim() !== '')" :key="index">{{ paragraph }}</p><p v-if="f.narrative.trim() === ''" class="muted">No narrative yet.</p></div>
         </Panel>
 
@@ -169,9 +169,9 @@ function cited(): void {
             </DataTable>
         </div>
 
-        <Panel v-if="f.cited_by.length > 0 && f.state === 'refuted'" title="If you reject this Finding" style="margin-top: 20px">
+        <Panel v-if="f.cited_by.length > 0 && f.state === 'refuted'" title="If you reject this Finding" class="mt-20">
             <p class="small">Rejecting a Finding flags every Finding that relies on it for review. Nothing is deleted; {{ f.code }} stays in History as Rejected.</p>
-            <div v-for="c in f.cited_by" :key="c.code" class="row" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line)">
+            <div v-for="c in f.cited_by" :key="c.code" class="row row--rule">
                 <Link class="code" :href="`/incidents/${code}/findings/${c.code}`">{{ c.code }}</Link><span class="grow small">{{ c.statement }}</span>
             </div>
         </Panel>
@@ -192,7 +192,7 @@ function cited(): void {
             <Panel title="Support chain">
                 <template #head><StateBadge :table="states.supportState" :state="supportKey" /></template>
                 <SupportTree :node="f.support.tree" :refuted-by="refuting" :label="`Support chain of ${f.code}`" />
-                <p v-if="f.state === 'refuted'" class="small muted" style="margin-top: 12px">A refuting Citation counts only when accepted. This one is, so the Finding is Refuted although its supporting chain may be complete.</p>
+                <p v-if="f.state === 'refuted'" class="small muted mt-12">A refuting Citation counts only when accepted. This one is, so the Finding is Refuted although its supporting chain may be complete.</p>
             </Panel>
             <Panel v-if="f.state === 'unsupported'" title="How Support works">
                 <p class="small">Every supporting chain must end in Evidence. A proposed link is not counted, a rejected link or a cycle breaks the chain, and a missing Evidence citation leaves it open. Refuting Citations are listed apart.</p>

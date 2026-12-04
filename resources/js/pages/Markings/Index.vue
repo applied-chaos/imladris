@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
 import MarkingsDialog from '@/components/markings/MarkingsDialog.vue';
 import { rank } from '@/components/markings/markings';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
@@ -17,13 +17,13 @@ import Panel from '@/components/ui/Panel.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ markings: App.Data.MarkingsPageData }>();
 
-const page = usePage();
-const incident = computed(() => (page.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const code = computed(() => incident.value.code);
 const editing = ref<App.Data.MarkingRowData | null>(null);
 
@@ -44,7 +44,7 @@ function saved(): void {
         </template>
     </PageHeader>
 
-    <LiveSlot />
+    <LiveBanner />
 
     <div class="grid-2 top">
         <Panel title="How markings are decided">

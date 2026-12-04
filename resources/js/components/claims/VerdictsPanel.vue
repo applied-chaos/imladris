@@ -8,6 +8,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { api } from '@/lib/api';
+import { errorMessage } from '@/lib/format';
 import * as states from '@/lib/states';
 import ConfidenceBar from './ConfidenceBar.vue';
 
@@ -21,14 +22,14 @@ onMounted(async () => {
     try {
         verdicts.value = await api.get<App.Data.VerdictData[]>(`/api/incidents/${props.incident}/verdicts?observation=${props.observation}`);
     } catch (error) {
-        failure.value = error instanceof Error ? error.message : 'Verdicts could not be loaded.';
+        failure.value = errorMessage(error);
     }
 });
 </script>
 
 <template>
-    <section aria-labelledby="h-vd" style="margin-bottom: 28px">
-        <div class="section-title" style="margin-top: 0">
+    <section aria-labelledby="h-vd" class="mb-28">
+        <div class="section-title mt-0">
             <h2 id="h-vd">Verdicts</h2>
             <Btn v-if="canWrite" size="sm" icon="plus" :href="`/incidents/${incident}/observations/${observation}/verdicts/new`">Add Verdict</Btn>
         </div>

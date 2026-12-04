@@ -65,3 +65,55 @@ export const tokenStatus: Record<App.Agents.AgentTokenStatus, BadgeSpec> = {
     revoked: { tone: 'plain', icon: 'x', label: 'Revoked' },
     expired: { tone: 'warn', icon: 'clock', label: 'Expired' },
 };
+
+/** Keys of a state table in declaration order, typed as the table's own union. */
+export function statesOf<T extends Record<string, BadgeSpec>>(table: T): (keyof T & string)[] {
+    return Object.keys(table).filter((key): key is keyof T & string => key in table);
+}
+
+export type AttentionKind =
+    | 'finding_unsupported'
+    | 'finding_refuted'
+    | 'evidence_pending'
+    | 'token_expiring';
+
+/** The Overview's "Needs attention" kinds; `AttentionItemData.kind` is a plain string, so `attentionLook` parses it. */
+export const attentionKind: Record<AttentionKind, BadgeSpec & { action: string }> = {
+    finding_unsupported: {
+        tone: 'warn',
+        icon: 's-unsupported',
+        label: 'Unsupported Finding',
+        action: 'Open',
+    },
+    finding_refuted: { tone: 'bad', icon: 's-refuted', label: 'Refuted Finding', action: 'Open' },
+    evidence_pending: {
+        tone: 'info',
+        icon: 'clock',
+        label: 'Pending Evidence',
+        action: 'View Evidence',
+    },
+    token_expiring: { tone: 'warn', icon: 'key', label: 'Token expiring', action: 'Manage tokens' },
+};
+
+export function attentionLook(kind: string): (BadgeSpec & { action: string }) | null {
+    const known = statesOf(attentionKind).find((key) => key === kind);
+    return known === undefined ? null : attentionKind[known];
+}
+
+export const purgeState: Record<'not_yet' | 'eligible' | 'removing' | 'purged', BadgeSpec> = {
+    not_yet: { tone: 'plain', icon: 'clock', label: 'Not yet' },
+    eligible: { tone: 'warn', icon: 'alert', label: 'Eligible' },
+    removing: { tone: 'info', icon: 'loader', label: 'Removing stored objects' },
+    purged: { tone: 'ok', icon: 'check', label: 'Purged' },
+};
+
+export const hashCheck: Record<'verifying' | 'awaiting', BadgeSpec> = {
+    verifying: { tone: 'info', icon: 'clock', label: 'Verifying hash' },
+    awaiting: { tone: 'info', icon: 'clock', label: 'Awaiting verification' },
+};
+
+export const importOutcome: Record<'created' | 'matched' | 'rolled_back', BadgeSpec> = {
+    created: { tone: 'ok', icon: 'plus', label: 'Created' },
+    matched: { tone: 'plain', icon: 'link', label: 'Matched' },
+    rolled_back: { tone: 'plain', icon: 'undo', label: 'Rolled back' },
+};

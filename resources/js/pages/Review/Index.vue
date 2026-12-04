@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
-import { codesIn, kindLabel } from '@/components/claims/claims';
+import { codesIn, kindLabel, reviewKinds } from '@/components/claims/claims';
 import ReviewDecision from '@/components/claims/ReviewDecision.vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -16,15 +16,15 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
-import { plural } from '@/lib/format';
+import { errorMessage, plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ queue: App.Data.ReviewQueueData }>();
 
-const shell = usePage();
-const incident = computed(() => (shell.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const code = computed(() => incident.value.code);
 const canDecide = computed(() => incident.value.your_role !== 'viewer');
 const base = computed(() => `/api/incidents/${code.value}/review`);
@@ -38,16 +38,7 @@ const picked = ref<string[]>([]);
 const refusal = ref<{ message: string; fix: string | null } | null>(null);
 const busy = ref(false);
 
-const kinds: { value: App.Review.ReviewKind; label: string; key: keyof App.Data.ReviewCountsData }[] = [
-    { value: 'finding', label: 'Finding', key: 'finding' },
-    { value: 'relationship', label: 'Relationship', key: 'relationship' },
-    { value: 'verdict', label: 'Verdict', key: 'verdict' },
-    { value: 'reference_link', label: 'Reference Link', key: 'reference_link' },
-    { value: 'observation', label: 'Observation', key: 'observation' },
-    { value: 'event', label: 'Event', key: 'event' },
-    { value: 'clock_skew', label: 'Clock Skew', key: 'clock_skew' },
-];
-const kindOptions = computed(() => kinds.map((k) => ({ value: k.value, label: `${k.label} ${props.queue.counts[k.key]}` })));
+const kindOptions = computed(() => reviewKinds.map((k) => ({ value: k, label: `${kindLabel[k]} ${props.queue.counts[k]}` })));
 const agentOptions = computed(() => props.queue.agents.map((a) => ({ value: a.name, label: `${a.name} ${a.count}` })));
 const importOptions = computed(() => props.queue.imports.map((i) => ({ value: i.import_code, label: `${i.import_code} (${i.count})` })));
 
@@ -85,7 +76,7 @@ async function acceptSelected(): Promise<void> {
         if (error instanceof ApiError && error.status === 409) {
             refusal.value = { message: error.message, fix: await blocker(error.message) };
         } else {
-            toast(error instanceof Error ? error.message : 'Nothing was accepted.', 'bad');
+            toast(errorMessage(error), 'bad');
         }
     } finally {
         busy.value = false;
@@ -136,9 +127,9 @@ function decided(claim: string): void {
                 </template>
             </PageHeader>
 
-        <LiveSlot />
+        <LiveBanner />
 
-            <Alert v-if="refusal" tone="bad" icon="s-refuted" role="alert" style="margin-bottom: 16px">
+            <Alert v-if="refusal" tone="bad" icon="s-refuted" role="alert" class="mb-16">
                 <p><b>Nothing was accepted.</b> {{ refusal.message }} Accepting is all or none, so the rest are still proposed.</p>
                 <template v-if="refusal.fix" #action><Btn size="sm" @click="selectFix(refusal.fix)">Select {{ refusal.fix }}</Btn></template>
             </Alert>
@@ -151,7 +142,7 @@ function decided(claim: string): void {
             </div>
 
             <div class="table-wrap">
-                <div v-if="selected.length > 0" class="row" style="padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--accent-soft)">
+                <div v-if="selected.length > 0" class="row review-selected">
                     <span class="grow small"><b>{{ selected.length }} selected</b> · <button class="link-btn" type="button" @click="picked = []">Clear selection</button></span>
                     <Btn variant="primary" icon="check" :disabled="busy" @click="acceptSelected">Accept {{ plural(selected.length, 'claim') }}</Btn>
                 </div>
@@ -164,7 +155,7 @@ function decided(claim: string): void {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="c in rows" :key="c.code" :class="{ 'is-selected': active === c.code }">
+                        <tr v-for="c in rows" :key="c.code" :class="{ 'is-selected': active === c.code }" :aria-current="active === c.code ? 'true' : undefined">
                             <td v-if="canDecide" class="check"><input type="checkbox" :aria-label="`Select ${c.code}`" :checked="picked.includes(c.code)" @change="toggle(c.code)" /></td>
                             <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
                             <td class="wrap">{{ c.claim }}<span v-if="c.import_code" class="sub">Import {{ c.import_code }}</span></td>
@@ -178,7 +169,7 @@ function decided(claim: string): void {
                     </tbody>
                 </table>
             </div>
-            <p class="small muted" style="margin-top: 12px">Agents' claims start Proposed. Accepting needs the claim Supported (Observations excepted); Reviewers are Analysts and Leads who are people.</p>
+            <p class="small muted mt-12">Agents' claims start Proposed. Accepting needs the claim Supported (Observations excepted); Reviewers are Analysts and Leads who are people.</p>
         </div>
 
         <ReviewDecision :incident="code" :claim="active" :can-decide="canDecide" @decided="decided" />

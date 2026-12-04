@@ -1,36 +1,37 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ExportHistory from '@/components/exports/ExportHistory.vue';
-import { type ExportRow, rebuild, timelineRow } from '@/components/exports/rows';
+import { type ExportRow, timelineRow } from '@/components/exports/rows';
 import { useJobPolling } from '@/components/exports/useJobs';
 import CeilingPicker from '@/components/markings/CeilingPicker.vue';
+import type { Tlp } from '@/components/markings/markings';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
-import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api } from '@/lib/api';
+import { api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { plural } from '@/lib/format';
+import { errorMessage, plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ timeline: App.Data.TimelineExportPageData }>();
 
-const page = usePage();
-const code = computed(() => (page.props.incident as App.Data.IncidentContextData).incident.code);
+const incident = useIncident();
+const code = computed(() => incident.value.code);
 
-const formats = [
+type Format = App.Timeline.ExportFormat;
+const formats: { value: Format; title: string; hint: string }[] = [
     { value: 'pdf', title: 'PDF', hint: 'Printable Timeline with Citation footnotes' },
     { value: 'csv', title: 'CSV', hint: 'One row per Event, formulas defused' },
     { value: 'json', title: 'JSON', hint: 'Events with links and Citations' },
     { value: 'stix', title: 'STIX 2.1 bundle', hint: 'Accepted, Supported records only, application/stix+json' },
 ];
-const format = ref('pdf');
-const ceiling = ref<string>(props.timeline.default_ceiling);
+const format = ref<Format>('pdf');
+const ceiling = ref<Tlp>(props.timeline.default_ceiling);
 const rows = ref<ExportRow[]>(props.timeline.exports.map((e) => timelineRow(code.value, e)));
 const failure = ref('');
 const busy = ref(false);
@@ -40,14 +41,11 @@ const chips = computed(() =>
     Object.entries(props.timeline.filters).flatMap(([key, value]) => (Array.isArray(value) ? value : [value]).map((item) => `${key.replaceAll('_', ' ')}: ${String(item)}`)),
 );
 
-function merge(row: ExportRow, job: unknown): void {
-    const next = rebuild('timeline', code.value, job);
-    rows.value.splice(rows.value.findIndex((r) => r.key === row.key), 1, next);
-    if (next.status === 'succeeded' && ready.value?.key === next.key) {
+const polling = useJobPolling(rows, (next) => {
+    if (ready.value?.key === next.key) {
         ready.value = next;
     }
-}
-useJobPolling(rows, merge);
+});
 
 async function start(): Promise<void> {
     failure.value = '';
@@ -57,8 +55,9 @@ async function start(): Promise<void> {
         const row = timelineRow(code.value, job);
         rows.value.unshift(row);
         ready.value = row;
+        polling.start();
     } catch (error) {
-        failure.value = error instanceof ApiError || error instanceof Error ? error.message : 'The export was not started.';
+        failure.value = errorMessage(error);
     } finally {
         busy.value = false;
     }
@@ -74,7 +73,7 @@ async function start(): Promise<void> {
         </template>
     </PageHeader>
 
-    <Panel title="New export" class="gap">
+    <Panel title="New export" class="mb-20">
         <div class="stack lg">
             <fieldset class="field plain">
                 <legend class="label">Format</legend>
@@ -103,13 +102,13 @@ async function start(): Promise<void> {
         </template>
     </Panel>
 
-    <Alert v-if="failure" tone="bad" role="alert" class="gap"><p>{{ failure }}</p></Alert>
-    <Alert v-if="ready && ready.status === 'succeeded'" tone="ok" role="status" class="gap">
+    <Alert v-if="failure || polling.failed.value" tone="bad" role="alert" class="mb-20"><p>{{ failure || polling.failed.value }}</p></Alert>
+    <Alert v-if="ready && ready.status === 'succeeded'" tone="ok" role="status" class="mb-20">
         <p>
             <b>Export ready: {{ ready.objects }}, {{ plural(ready.leftOut ?? 0, 'record') }} left out above TLP:{{ ready.ceiling }}</b>
             (Restricted Evidence is never exported). The file SHA-256 is recorded in the audit log.
         </p>
-        <template #action><a class="btn btn--sm" :href="`${ready.url}/download`" download><Icon name="download" />Download</a></template>
+        <template #action><Btn size="sm" icon="download" download :href="`${ready.url}/download`">Download</Btn></template>
     </Alert>
 
     <div class="section-title"><h2>Export jobs</h2></div>
@@ -118,14 +117,6 @@ async function start(): Promise<void> {
 </template>
 
 <style scoped>
-.gap {
-    margin-bottom: 20px;
-}
-.plain {
-    border: 0;
-    padding: 0;
-    margin: 0;
-}
 .plain legend {
     padding: 0;
     margin-bottom: 6px;

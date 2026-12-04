@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import Btn from '@/components/ui/Btn.vue';
 import Icon from '@/components/ui/Icon.vue';
+import { useDismiss } from '@/lib/dismiss';
 
 /** A filter chip that opens a small form. `summary` is null while the filter is unset. */
 defineProps<{ label: string; summary: string | null }>();
@@ -20,33 +21,12 @@ async function toggle(): Promise<void> {
     }
 }
 
-function close(): void {
-    open.value = false;
-    trigger.value?.focus();
-}
-
 function submit(): void {
     emit('apply');
     open.value = false;
 }
 
-function away(event: MouseEvent): void {
-    if (open.value && root.value !== null && event.target instanceof Node && !root.value.contains(event.target)) {
-        open.value = false;
-    }
-}
-function onEscape(event: KeyboardEvent): void {
-    if (open.value && event.key === 'Escape') {
-        event.stopPropagation();
-        close();
-    }
-}
-document.addEventListener('mousedown', away);
-document.addEventListener('keydown', onEscape);
-onBeforeUnmount(() => {
-    document.removeEventListener('mousedown', away);
-    document.removeEventListener('keydown', onEscape);
-});
+useDismiss(root, open, () => trigger.value);
 </script>
 
 <template>

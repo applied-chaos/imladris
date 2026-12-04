@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { computed, onMounted, ref, useId, watch } from 'vue';
 import ImportRollbackDialog from '@/components/imports/ImportRollbackDialog.vue';
 import PushBundleDialog from '@/components/imports/PushBundleDialog.vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
-import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -20,8 +19,10 @@ import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api } from '@/lib/api';
-import { formatUtc, plural } from '@/lib/format';
+import { api } from '@/lib/api';
+import { errorMessage, formatUtc, humanise, plural } from '@/lib/format';
+import { usePolling } from '@/lib/polling';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -29,18 +30,16 @@ defineOptions({ layout: IncidentLayout });
 const props = defineProps<{ imports: App.Data.ImportsPageData }>();
 
 const LIMIT = 50;
-const incident = computed(
-    () => (usePage().props.incident as App.Data.IncidentContextData).incident.code,
-);
+const incidentData = useIncident();
+const incident = computed(() => incidentData.value.code);
 const base = computed(() => `/api/incidents/${incident.value}/imports`);
 const selected = computed(() => props.imports.selected);
 const jobState = (batch: App.Data.ImportData) =>
     batch.rolled_back_at === null ? batch.status : ('rolled_back' as const);
-const typeLabel = (name: string): string =>
-    name
-        .split('_')
-        .map((w, i) => (i === 0 ? w.charAt(0).toUpperCase() + w.slice(1) : w))
-        .join(' ');
+const typeLabel = humanise;
+const outcomeKey = (row: App.Data.ImportRecordData): keyof typeof states.importOutcome =>
+    row.tombstoned ? 'rolled_back' : row.outcome === 'created' ? 'created' : 'matched';
+const reviewStateId = useId();
 
 const type = ref('all');
 const reviewState = ref('');
@@ -85,10 +84,10 @@ async function loadRecords(): Promise<void> {
     if (warningsOnly.value) query.set('warnings_only', '1');
     loading.value = true;
     try {
-        records.value = await api.get(`${base.value}/${batch.code}/records?${query}`);
+        records.value = await api.get<App.Data.ImportRecordsData>(`${base.value}/${batch.code}/records?${query}`);
         recordsError.value = null;
     } catch (error) {
-        recordsError.value = error instanceof Error ? error.message : 'The records did not load.';
+        recordsError.value = `The records did not load: ${errorMessage(error)}`;
     } finally {
         loading.value = false;
     }
@@ -110,17 +109,21 @@ watch(
         void loadRecords();
     },
 );
+// What accept left Proposed belongs to the Import it was run on, not the next one selected.
+watch(
+    () => selected.value?.code,
+    () => (skipped.value = []),
+);
 
-let timer: ReturnType<typeof setInterval> | undefined;
-onMounted(() => {
-    void loadRecords();
-    timer = setInterval(() => {
-        if (anyLive.value) {
-            router.reload({ only: ['imports', 'incident'] });
-        }
-    }, 3000);
-});
-onBeforeUnmount(() => clearInterval(timer));
+const poll = usePolling(
+    async () => {
+        await new Promise<void>((resolve) => router.reload({ only: ['imports', 'incident'], onFinish: () => resolve() }));
+        return !anyLive.value;
+    },
+    { intervalMs: 3000, maxTries: 200 },
+);
+watch(anyLive, (live) => (live ? poll.start() : poll.stop()), { immediate: true });
+onMounted(() => void loadRecords());
 
 async function accept(): Promise<void> {
     const batch = selected.value;
@@ -134,7 +137,7 @@ async function accept(): Promise<void> {
         skipped.value = result.skipped;
         toast(`${plural(result.accepted.length, 'claim')} accepted.`);
     } catch (error) {
-        toast(error instanceof Error ? error.message : 'Nothing was accepted.', 'bad');
+        toast(errorMessage(error), 'bad');
     } finally {
         accepting.value = false;
     }
@@ -148,7 +151,7 @@ async function restore(row: App.Data.ImportRecordData): Promise<void> {
         await api.post(`${base.value}/${batch.code}/records/${row.code}/restore`);
         toast(`${row.code} was restored.`);
     } catch (error) {
-        toast(error instanceof ApiError ? error.message : 'The record was not restored.', 'bad');
+        toast(errorMessage(error), 'bad');
     }
     void loadRecords();
 }
@@ -175,27 +178,24 @@ function sourceNote(batch: App.Data.ImportData): string | null {
 </script>
 
 <template>
-    <PageHeader :crumbs="[{ label: incident, href: `/incidents/${incident}` }, { label: 'Imports' }]">
-        <template #title>
-            <h1>Imports</h1>
-            <div class="page-meta">
-                <span>The Import Bundle is the only bulk contract</span>
-                <span class="sep"></span>
-                <span>Schema v2.0</span>
-                <a href="/api/import-bundle/schema">View schema</a>
-            </div>
+    <PageHeader title="Imports" :crumbs="[{ label: incident, href: `/incidents/${incident}` }, { label: 'Imports' }]">
+        <template #meta>
+            <span>The Import Bundle is the only bulk contract</span>
+            <span class="sep"></span>
+            <span>Schema v2.0</span>
+            <a href="/api/import-bundle/schema">View schema</a>
         </template>
         <template #actions>
             <Btn v-if="imports.can_push" icon="upload" @click="pushing = true">Push bundle</Btn>
         </template>
     </PageHeader>
 
-    <LiveSlot />
+    <LiveBanner />
 
     <EmptyState v-if="imports.imports.length === 0" title="No Imports yet" icon="import">
         Push an Import Bundle, or run a parser from the CLI, to load records in bulk.
     </EmptyState>
-    <div v-else style="margin-bottom: 24px">
+    <div v-else class="mb-20">
         <DataTable :caption="`Imports of ${incident}`">
             <template #head>
                 <tr>
@@ -218,21 +218,18 @@ function sourceNote(batch: App.Data.ImportData): string | null {
     </div>
 
     <template v-if="selected">
-        <div class="page-head">
-            <div class="title">
-                <h1><span class="code">{{ selected.code }}</span>{{ selected.source ?? 'No source' }}</h1>
-                <div class="page-meta">
-                    <StateBadge :table="states.job" :state="jobState(selected)" />
-                    <span>Author <Author :username="selected.author" /></span>
-                    <StateBadge :table="states.reviewState" :state="selected.review_state" />
-                    <span>Received <Time :at="selected.received_at" suffix /></span>
-                </div>
-            </div>
-            <div class="actions">
+        <PageHeader heading="h2" :code="selected.code" :title="selected.source ?? 'No source'">
+            <template #meta>
+                <StateBadge :table="states.job" :state="jobState(selected)" />
+                <span>Author <Author :username="selected.author" /></span>
+                <StateBadge :table="states.reviewState" :state="selected.review_state" />
+                <span>Received <Time :at="selected.received_at" suffix /></span>
+            </template>
+            <template #actions>
                 <Btn v-if="imports.can_rollback && finished && selected.rolled_back_at === null" variant="danger-outline" icon="undo" @click="rolling = true">Roll back</Btn>
                 <Btn v-if="imports.can_accept && finished && selected.rolled_back_at === null && proposed > 0" variant="primary" icon="s-accepted" :disabled="accepting" @click="accept">Accept proposed claims</Btn>
-            </div>
-        </div>
+            </template>
+        </PageHeader>
 
         <Alert v-if="selected.status === 'failed'" tone="bad" role="alert">
             <p><b>The bundle was refused and nothing was stored.</b></p>
@@ -264,8 +261,8 @@ function sourceNote(batch: App.Data.ImportData): string | null {
 
             <div class="toolbar">
                 <Segmented v-model="type" :options="typeOptions" label="Record type" />
-                <label class="sr" for="rs">Review State</label>
-                <select id="rs" v-model="reviewState" class="select" style="width: auto">
+                <label class="sr" :for="reviewStateId">Review State</label>
+                <select :id="reviewStateId" v-model="reviewState" class="select w-auto">
                     <option value="">Any Review State</option>
                     <option value="proposed">Proposed</option>
                     <option value="accepted">Accepted</option>
@@ -277,7 +274,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
             <DataTable :caption="`Records of ${selected.code}`">
                 <template #head>
                     <tr>
-                        <th scope="col">Type</th><th scope="col">Record</th><th scope="col">Code</th>
+                        <th scope="col">Type</th><th scope="col">Bundle id</th><th scope="col">Code</th>
                         <th scope="col">Outcome</th><th scope="col">Review State</th><th scope="col">Warnings</th>
                         <th v-if="imports.can_restore" scope="col"><span class="sr">Actions</span></th>
                     </tr>
@@ -287,9 +284,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                     <td class="wrap">{{ row.record }}</td>
                     <td><Code :code="row.code" :incident="incident" /></td>
                     <td>
-                        <Badge v-if="row.tombstoned" icon="undo">Rolled back</Badge>
-                        <Badge v-else-if="row.outcome === 'created'" tone="ok" icon="plus">Created</Badge>
-                        <Badge v-else icon="link">Matched</Badge>
+                        <StateBadge :table="states.importOutcome" :state="outcomeKey(row)" />
                     </td>
                     <td><StateBadge :table="states.reviewState" :state="row.review_state" /></td>
                     <td class="wrap"><span v-if="row.warnings.length === 0" class="muted">none</span><template v-else>{{ row.warnings.join('; ') }}</template></td>

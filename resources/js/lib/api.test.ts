@@ -14,6 +14,14 @@ function respond(status: number, body: unknown): void {
 
 afterEach(() => vi.unstubAllGlobals());
 
+function lastInit(): RequestInit {
+    const init = vi.mocked(fetch).mock.calls[0]?.[1];
+    if (init === undefined) {
+        throw new Error('fetch was not called with options');
+    }
+    return init;
+}
+
 describe('api', () => {
     it('reads the decoded XSRF cookie', () => {
         expect(xsrfToken('a=1; XSRF-TOKEN=ab%3D%3D; b=2')).toBe('ab==');
@@ -24,7 +32,7 @@ describe('api', () => {
         document.cookie = 'XSRF-TOKEN=tok%3D';
         respond(200, { ok: true });
         await api.patch('/api/x', { version: 1 });
-        const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+        const init = lastInit();
         expect(init.headers).toMatchObject({
             'X-XSRF-TOKEN': 'tok=',
             'Content-Type': 'application/json',
@@ -34,7 +42,7 @@ describe('api', () => {
 
         respond(200, []);
         await api.get('/api/x');
-        const [, get] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+        const get = lastInit();
         expect(get.headers).not.toHaveProperty('X-XSRF-TOKEN');
     });
 

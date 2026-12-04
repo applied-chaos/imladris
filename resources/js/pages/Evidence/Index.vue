@@ -1,10 +1,9 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { type EvidenceView, isFull, typeLabel } from '@/components/evidence/evidence';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import { type EvidenceView, isFull, isRestricted, typeLabel } from '@/components/evidence/evidence';
+import LiveBanner from '@/components/live/LiveBanner.vue';
 import Author from '@/components/ui/Author.vue';
-import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -21,16 +20,17 @@ import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
-import { formatBytes, formatUtc } from '@/lib/format';
+import { formatBytes, formatUtc, plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ page: App.Data.EvidenceListPageData }>();
 
-const incident = computed(() => (usePage().props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const code = computed(() => incident.value.code);
-const items = computed(() => props.page.items as EvidenceView[]);
+const items = computed<EvidenceView[]>(() => props.page.items);
 const full = computed(() => items.value.filter(isFull));
 
 const status = ref('all');
@@ -43,7 +43,7 @@ const counts = computed(() => ({
     registered: full.value.filter((e) => e.status === 'registered').length,
     pending: pending.value.length,
     failed: full.value.filter((e) => e.status === 'failed').length,
-    restricted: items.value.filter((e) => !isFull(e) || e.restricted).length,
+    restricted: items.value.filter(isRestricted).length,
 }));
 const options = computed(() => [
     { value: 'all', label: 'All', count: items.value.length },
@@ -53,11 +53,10 @@ const options = computed(() => [
 ]);
 const types = computed(() => [...new Set(full.value.map((e) => e.type))].sort());
 
-const restricted = (e: EvidenceView): boolean => !isFull(e) || e.restricted;
 const shown = computed(() => {
     const needle = query.value.trim().toLowerCase();
     return items.value.filter((e) => {
-        if (restrictedOnly.value && !restricted(e)) {
+        if (restrictedOnly.value && !isRestricted(e)) {
             return false;
         }
         if (status.value !== 'all' && (!isFull(e) || e.status !== status.value)) {
@@ -82,7 +81,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
         <template v-if="page.can_add" #actions><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>
     </PageHeader>
 
-    <LiveSlot />
+    <LiveBanner />
 
     <StatsStrip label="Evidence by status">
         <Stat label="Registered" :value="counts.registered" note="citable" />
@@ -91,8 +90,8 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
         <Stat label="Restricted" :value="counts.restricted" note="named members only" />
     </StatsStrip>
 
-    <Panel v-if="pending.length > 0" title="Uploads in progress" style="margin-bottom: 20px">
-        <template #head><span class="small muted">{{ pending.length }} {{ pending.length === 1 ? 'item' : 'items' }}</span></template>
+    <Panel v-if="pending.length > 0" title="Uploads in progress" class="mb-20">
+        <template #head><span class="small muted">{{ plural(pending.length, 'item') }}</span></template>
         <div class="stack">
             <template v-for="(item, index) in pending" :key="item.code">
                 <hr v-if="index > 0" class="divider" />
@@ -102,7 +101,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                         <span class="nowrap">{{ item.filename ?? item.title }}</span>
                         <span class="muted small">{{ formatBytes(item.size_bytes) }}, started by {{ item.collected_by }} {{ formatUtc(item.saved_at) }} UTC</span>
                         <span class="grow"></span>
-                        <Badge tone="info" icon="clock">Awaiting verification</Badge>
+                        <StateBadge :table="states.hashCheck" state="awaiting" />
                     </div>
                     <div class="small muted">Not citable until registered. The server re-hashes the stored object, then registers it with a <span class="code">collected</span> custody entry, or fails it if the hash differs.</div>
                 </div>
@@ -116,7 +115,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
             <input v-model="query" class="input" type="search" placeholder="Search code, title, filename, hash" aria-label="Search Evidence" />
         </label>
         <Segmented v-model="status" label="Filter by status" :options="options" />
-        <select v-model="type" class="select" style="width: auto" aria-label="Filter by type">
+        <select v-model="type" class="select w-auto" aria-label="Filter by type">
             <option value="all">All types</option>
             <option v-for="t in types" :key="t" :value="t">{{ typeLabel(t) }}</option>
         </select>
@@ -145,10 +144,10 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                 <td>{{ typeLabel(item.type) }}</td>
                 <td class="num">{{ formatBytes(item.size_bytes) }}</td>
                 <td><Hash :value="item.sha256" :length="6" /></td>
-                <td><Author :username="item.collected_by" /><span class="sub time"><Time :at="item.collected_at" /></span></td>
+                <td><Author :username="item.collected_by" /><span class="sub"><Time :at="item.collected_at" /></span></td>
                 <td>
-                    <Badge v-if="item.status === 'pending'" tone="info" icon="clock">Verifying hash</Badge>
-                    <StateBadge :table="states.evidenceStatus" v-else :state="item.status" />
+                    <StateBadge v-if="item.status === 'pending'" :table="states.hashCheck" state="verifying" />
+                    <StateBadge v-else :table="states.evidenceStatus" :state="item.status" />
                     <template v-if="item.restricted"> <StateBadge :table="states.evidenceStatus" state="restricted" /></template>
                 </td>
                 <td><MarkingGroup :tlp="item.tlp" :pap="item.pap" /></td>

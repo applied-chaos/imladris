@@ -8,7 +8,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Field from '@/components/ui/Field.vue';
 import { ApiError, api } from '@/lib/api';
-import { plural } from '@/lib/format';
+import { humanise, plural } from '@/lib/format';
 
 const props = defineProps<{ open: boolean; base: string; code: string; incident: string }>();
 const emit = defineEmits<{ close: []; done: [] }>();
@@ -19,7 +19,6 @@ const error = ref<string | null>(null);
 const busy = ref(false);
 const input = useTemplateRef<HTMLInputElement>('input');
 const matches = computed(() => confirm.value === props.code);
-const label = (kind: string): string => kind.charAt(0).toUpperCase() + kind.slice(1).replaceAll('_', ' ');
 
 watch(
     () => props.open,
@@ -29,7 +28,7 @@ watch(
         error.value = null;
         preview.value = null;
         try {
-            preview.value = await api.get(`${props.base}/${props.code}/rollback-preview`);
+            preview.value = await api.get<App.Data.RollbackPreviewData>(`${props.base}/${props.code}/rollback-preview`);
         } catch (e) {
             error.value = e instanceof Error ? e.message : 'The preview did not load.';
         }
@@ -58,10 +57,10 @@ async function submit(): Promise<void> {
             <div class="dialog-body">
                 <Alert v-if="error" tone="bad" role="alert"><p>{{ error }}</p></Alert>
                 <template v-if="preview">
-                    <p class="small">{{ plural(preview.total, 'created record') }} are tombstoned with their Citations at one time. Nothing is deleted: they stay viewable with their history. Evidence is untouched, and you can restore a single record later.</p>
-                    <dl class="dl" style="grid-template-columns: 140px 1fr">
+                    <p class="small">{{ plural(preview.total, 'created record') }} {{ preview.total === 1 ? 'is' : 'are' }} tombstoned with their Citations at one time. Nothing is deleted: they stay viewable with their history. Evidence is untouched, and you can restore a single record later.</p>
+                    <dl class="dl dl--narrow">
                         <template v-for="(count, kind) in preview.counts" :key="kind">
-                            <dt>{{ label(String(kind)) }}</dt><dd>{{ count }} {{ kind === 'citations' ? 'withdrawn with them' : 'tombstoned' }}</dd>
+                            <dt>{{ humanise(String(kind)) }}</dt><dd>{{ count }} {{ kind === 'citations' ? 'withdrawn with them' : 'tombstoned' }}</dd>
                         </template>
                     </dl>
                     <template v-if="preview.dependents.length > 0">

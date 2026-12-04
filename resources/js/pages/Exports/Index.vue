@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ExportHistory from '@/components/exports/ExportHistory.vue';
-import { bundleRow, countsOf, type ExportRow, type ExportType, historyOf, rebuild, stixRow, TYPE_LABELS } from '@/components/exports/rows';
+import { bundleRow, countsOf, type ExportRow, type ExportType, historyOf, stixRow, TYPE_LABELS } from '@/components/exports/rows';
 import { useJobPolling } from '@/components/exports/useJobs';
 import CeilingPicker from '@/components/markings/CeilingPicker.vue';
+import type { Tlp } from '@/components/markings/markings';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -13,18 +13,19 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api } from '@/lib/api';
-import { plural } from '@/lib/format';
+import { api } from '@/lib/api';
+import { errorMessage, plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ exports: App.Data.ExportsPageData }>();
 
-const page = usePage();
-const code = computed(() => (page.props.incident as App.Data.IncidentContextData).incident.code);
+const incident = useIncident();
+const code = computed(() => incident.value.code);
 
 const rows = ref<ExportRow[]>(historyOf(code.value, props.exports));
-const ceiling = ref<string>(props.exports.default_ceiling);
+const ceiling = ref<Tlp>(props.exports.default_ceiling);
 const nameIndividuals = ref(false);
 const filter = ref<'all' | ExportType>('all');
 const failure = ref('');
@@ -38,15 +39,11 @@ const options = computed(() => [
 ]);
 const shown = computed(() => (filter.value === 'all' ? rows.value : rows.value.filter((row) => row.type === filter.value)));
 
-function merge(row: ExportRow, job: unknown): void {
-    const next = rebuild(row.type, code.value, job);
-    const index = rows.value.findIndex((r) => r.key === row.key);
-    rows.value.splice(index, 1, next);
+const polling = useJobPolling(rows, (next) => {
     if (next.type === 'stix' && next.status === 'succeeded') {
         ready.value = next;
     }
-}
-useJobPolling(rows, merge);
+});
 
 async function start(type: 'stix' | 'bundle'): Promise<void> {
     failure.value = '';
@@ -55,12 +52,14 @@ async function start(type: 'stix' | 'bundle'): Promise<void> {
         if (type === 'stix') {
             const job = await api.post<App.Data.StixExportData>(`/api/incidents/${code.value}/stix-exports`, { ceiling: ceiling.value, name_individuals: nameIndividuals.value });
             rows.value.unshift(stixRow(code.value, job));
+            polling.start();
         } else {
             const job = await api.post<App.Data.BundleExportData>(`/api/incidents/${code.value}/bundle-exports`);
             rows.value.unshift(bundleRow(code.value, job));
+            polling.start();
         }
     } catch (error) {
-        failure.value = error instanceof ApiError || error instanceof Error ? error.message : 'The export was not started.';
+        failure.value = errorMessage(error);
     } finally {
         busy.value = null;
     }
@@ -76,7 +75,7 @@ async function start(type: 'stix' | 'bundle'): Promise<void> {
         </template>
     </PageHeader>
 
-    <div class="grid-2 top">
+    <div class="grid-2 top mb-0">
         <Panel title="STIX 2.1 export">
             <template #head><span class="small muted">All people, Viewer and above</span></template>
             <div class="stack">
@@ -110,13 +109,13 @@ async function start(type: 'stix' | 'bundle'): Promise<void> {
         </Panel>
     </div>
 
-    <Alert v-if="failure" tone="bad" role="alert" class="gap"><p>{{ failure }}</p></Alert>
-    <Alert v-if="ready" tone="ok" role="status" class="gap">
+    <Alert v-if="failure || polling.failed.value" tone="bad" role="alert" class="mb-20"><p>{{ failure || polling.failed.value }}</p></Alert>
+    <Alert v-if="ready" tone="ok" role="status" class="mb-20">
         <p>
             <b>STIX export ready: {{ plural(ready.leftOut ?? 0, 'record') }} left out, {{ plural(ready.withheld ?? 0, 'Citation') }} withheld.</b>
             Records above TLP:{{ ready.ceiling }} were counted, not written. Citations of Restricted Evidence were dropped.
         </p>
-        <template #action><a class="btn btn--sm" :href="`${ready.url}/download`" download><Icon name="download" />Download</a></template>
+        <template #action><Btn size="sm" icon="download" download :href="`${ready.url}/download`">Download</Btn></template>
     </Alert>
 
     <div class="section-title"><h2>Export history</h2></div>

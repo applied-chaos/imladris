@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { anchor, bounds, force, type LayoutName, layered, NODE_H, NODE_W, type Placed } from '@/components/observations/graphLayout';
+import { anchor, bounds, force as forceLayout, type LayoutName, layered, NODE_H, NODE_W, type Placed } from '@/components/observations/graphLayout';
 import { kindIcon, kindLabel, kinds } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -12,15 +12,15 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { plural } from '@/lib/format';
+import { errorMessage, plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ observations: App.Data.ObservationChoiceData[]; root: string }>();
 
-const shared = usePage();
-const incident = computed(() => (shared.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const code = computed(() => incident.value.code);
 const list = computed(() => incidentPath(code.value, 'observations'));
 
@@ -43,10 +43,14 @@ const rootQuery = ref('');
 
 const verdictRank = { malicious: 3, suspicious: 2, benign: 1, unknown: 0 } as const;
 
+/** Only the newest request may set the graph; a slow earlier one is dropped. */
+let ticket = 0;
+
 async function load(): Promise<void> {
     if (root.value === '') {
         return;
     }
+    const mine = ++ticket;
     loading.value = true;
     failure.value = '';
     const query = new URLSearchParams({ root: root.value, depth: String(depth.value), review_state: includeProposed.value ? 'include_proposed' : 'accepted' });
@@ -57,32 +61,45 @@ async function load(): Promise<void> {
         query.append('expand[]', node);
     }
     try {
-        graph.value = await api.get<App.Data.GraphData>(`/api/incidents/${code.value}/graph?${query.toString()}`);
+        const fetched = await api.get<App.Data.GraphData>(`/api/incidents/${code.value}/graph?${query.toString()}`);
+        if (mine !== ticket) {
+            return;
+        }
+        graph.value = fetched;
         if (!graph.value.nodes.some((node) => node.code === selected.value)) {
             selected.value = root.value;
         }
         await nextTick();
         fit();
     } catch (error) {
-        failure.value = error instanceof Error ? error.message : 'The graph did not load.';
+        if (mine === ticket) {
+            failure.value = errorMessage(error);
+        }
     } finally {
-        loading.value = false;
+        if (mine === ticket) {
+            loading.value = false;
+        }
     }
 }
 
+// Sync, so clearing `expanded` lands in the same flush as the root change and the graph loads once.
+watch(
+    root,
+    () => {
+        expanded.value = new Set();
+        selected.value = root.value;
+        router.get(`${incidentPath(code.value, 'graph')}`, { root: root.value }, { preserveState: true, replace: true, only: [] });
+    },
+    { flush: 'sync' },
+);
 watch([root, depth, includeProposed, types, expanded], () => void load(), { deep: true });
-watch(root, () => {
-    expanded.value = new Set();
-    selected.value = root.value;
-    router.get(`${incidentPath(code.value, 'graph')}`, { root: root.value }, { preserveState: true, replace: true, only: [] });
-});
 onMounted(load);
 
 const visibleNodes = computed(() => graph.value?.nodes.filter((node) => !hiddenKinds.value.has(node.kind)) ?? []);
 const visibleCodes = computed(() => new Set(visibleNodes.value.map((node) => node.code)));
 const visibleEdges = computed(() => graph.value?.edges.filter((edge) => visibleCodes.value.has(edge.source) && visibleCodes.value.has(edge.target)) ?? []);
 const placed = computed<Placed[]>(() =>
-    layoutName.value === 'layered' ? layered(visibleNodes.value) : force(visibleNodes.value, visibleEdges.value),
+    layoutName.value === 'layered' ? layered(visibleNodes.value) : forceLayout(visibleNodes.value, visibleEdges.value),
 );
 const at = computed(() => new Map(placed.value.map((point) => [point.code, point])));
 const box = computed(() => bounds(placed.value));
@@ -143,8 +160,8 @@ const nodeLabel = (node: App.Data.GraphNodeData): string => {
     const verdict = showVerdicts.value ? worst(node) : null;
     return `${node.code} ${node.name}${verdict ? `, verdict ${verdict}` : ''}${node.review_state === 'proposed' ? ', Proposed' : ''}${node.code === selected.value ? ', selected' : ''}`;
 };
-const trim = (text: string, max = 17): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
-const ordered = (index: number): string => `${index + 1} of ${visibleNodes.value.length}`;
+const truncate = (text: string, max = 17): string => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+const positionLabel = (index: number): string => `${index + 1} of ${visibleNodes.value.length}`;
 
 function setZoom(next: number): void {
     scale.value = Math.max(0.4, Math.min(2.5, Math.round(next * 100) / 100));
@@ -178,12 +195,28 @@ function onNodeKey(event: KeyboardEvent, node: string): void {
     }
 }
 
+const EXPORTED_STYLES = ['color', 'fill', 'stroke', 'stroke-width', 'stroke-dasharray', 'font-family', 'font-size', 'font-weight', 'opacity'] as const;
+
+/** The page's scoped CSS is not in the exported file, so each element carries the styles it resolved to. */
+function inlineStyles(from: Element, to: Element): void {
+    const sources = [from, ...from.querySelectorAll('*')];
+    const targets = [to, ...to.querySelectorAll('*')];
+    sources.forEach((source, index) => {
+        const computed = getComputedStyle(source);
+        const target = targets[index];
+        for (const property of EXPORTED_STYLES) {
+            target?.setAttribute('style', `${target.getAttribute('style') ?? ''}${property}:${computed.getPropertyValue(property)};`);
+        }
+    });
+}
+
 function exportView(): void {
     if (svg.value === null) {
         return;
     }
     const copy = svg.value.cloneNode(true) as SVGSVGElement;
     copy.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    inlineStyles(svg.value, copy);
     const blob = new Blob([copy.outerHTML], { type: 'image/svg+xml' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -194,12 +227,14 @@ function exportView(): void {
 
 const filteredRoots = computed(() => {
     const needle = rootQuery.value.trim().toLowerCase();
-    return props.observations.filter((item) => needle === '' || item.code.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle)).slice(0, 200);
+    const matches = props.observations.filter((item) => needle === '' || item.code.toLowerCase().includes(needle) || item.name.toLowerCase().includes(needle)).slice(0, 200);
+    const selectedRoot = props.observations.find((item) => item.code === root.value);
+    return selectedRoot === undefined || matches.includes(selectedRoot) ? matches : [selectedRoot, ...matches];
 });
 </script>
 
 <template>
-    <div class="split">
+    <div class="main--split">
         <div>
             <PageHeader title="Graph">
                 <template #meta>
@@ -216,26 +251,26 @@ const filteredRoots = computed(() => {
             </EmptyState>
             <template v-else>
                 <div class="toolbar">
-                    <label class="row small" style="gap: 6px">
+                    <label class="row small gap-6">
                         <span class="muted">Root</span>
-                        <input v-model="rootQuery" class="input" type="search" placeholder="Find" aria-label="Find a root Observation" style="width: 90px; height: 30px" />
-                        <select v-model="root" class="select" aria-label="Root Observation" style="width: 200px; height: 30px">
+                        <input v-model="rootQuery" class="input sel-90" type="search" placeholder="Find" aria-label="Find a root Observation" />
+                        <select v-model="root" class="select sel-200" aria-label="Root Observation">
                             <option v-for="item in filteredRoots" :key="item.code" :value="item.code">{{ item.code }} {{ item.name }}</option>
                         </select>
                     </label>
-                    <label class="row small" style="gap: 6px">
+                    <label class="row small gap-6">
                         <span class="muted">Layout</span>
-                        <select v-model="layoutName" class="select" aria-label="Layout" style="width: 150px; height: 30px"><option value="layered">Layered</option><option value="force">Force-directed</option></select>
+                        <select v-model="layoutName" class="select sel-150" aria-label="Layout"><option value="layered">Layered</option><option value="force">Force-directed</option></select>
                     </label>
                     <fieldset class="seg">
                         <legend class="sr">Depth</legend>
                         <button v-for="hops in [1, 2, 3]" :key="hops" type="button" :aria-pressed="depth === hops" @click="depth = hops">{{ hops }} {{ hops === 1 ? 'hop' : 'hops' }}</button>
                     </fieldset>
-                    <label class="row small" style="gap: 6px; margin-left: 8px"><input v-model="includeProposed" type="checkbox" /> Include proposed</label>
-                    <label class="row small" style="gap: 6px"><input v-model="showVerdicts" type="checkbox" /> Show Verdicts</label>
-                    <span class="row" style="margin-left: auto; gap: 4px">
+                    <label class="row small gap-6 ml-8"><input v-model="includeProposed" type="checkbox" /> Include proposed</label>
+                    <label class="row small gap-6"><input v-model="showVerdicts" type="checkbox" /> Show Verdicts</label>
+                    <span class="row ml-auto gap-4">
                         <Btn size="sm" icon="zoom-out" icon-only aria-label="Zoom out" @click="setZoom(scale - 0.1)" />
-                        <span class="small muted" style="min-width: 40px; text-align: center" aria-live="polite">{{ Math.round(scale * 100) }}%</span>
+                        <span class="small muted min-40 text-center" aria-live="polite">{{ Math.round(scale * 100) }}%</span>
                         <Btn size="sm" icon="zoom-in" icon-only aria-label="Zoom in" @click="setZoom(scale + 0.1)" />
                         <Btn size="sm" icon="maximize" icon-only aria-label="Fit to view" @click="fit" />
                     </span>
@@ -246,14 +281,14 @@ const filteredRoots = computed(() => {
                         <Icon :name="kindIcon[kind]" size="sm" />{{ kindLabel[kind] }}
                     </button>
                     <template v-if="(graph?.available_types.length ?? 0) > 0">
-                        <span class="small muted" style="margin-left: 8px">Type</span>
+                        <span class="small muted ml-8">Type</span>
                         <button v-for="type in graph?.available_types ?? []" :key="type" type="button" class="filter-chip" :class="{ 'is-set': types.has(type) }" :aria-pressed="types.has(type)" @click="toggleType(type)">{{ type }}</button>
                     </template>
                 </div>
 
-                <Alert v-if="failure" tone="bad" role="alert" style="margin-bottom: 12px"><p>{{ failure }}</p><template #action><Btn size="sm" @click="load">Retry</Btn></template></Alert>
+                <Alert v-if="failure" tone="bad" role="alert" class="mb-12"><p>{{ failure }}</p><template #action><Btn size="sm" @click="load">Retry</Btn></template></Alert>
 
-                <section class="panel" style="overflow: hidden" aria-label="Relationship graph">
+                <section class="panel overflow-hidden" aria-label="Relationship graph">
                     <div ref="view" class="viewport">
                         <svg
                             v-if="graph"
@@ -266,8 +301,8 @@ const filteredRoots = computed(() => {
                             <title id="gt">Relationship graph for {{ code }}</title>
                             <desc id="gd">{{ plural(visibleNodes.length, 'Observation') }} and {{ plural(visibleEdges.length, 'Relationship') }} around {{ root }}. {{ selected }} is selected. Proposed Relationships are drawn dashed.</desc>
                             <defs>
-                                <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" style="fill: var(--text-3)" /></marker>
-                                <marker id="ars" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" style="fill: var(--accent)" /></marker>
+                                <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" class="fill-muted" /></marker>
+                                <marker id="ars" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 1L9 5L0 9z" class="fill-accent" /></marker>
                             </defs>
                             <g v-for="item in drawn" :key="item.edge.code">
                                 <path class="e" :class="{ p: item.tag, sel: item.edge.source === selected || item.edge.target === selected }" :d="item.d" :marker-end="item.edge.source === selected || item.edge.target === selected ? 'url(#ars)' : 'url(#ar)'" />
@@ -288,7 +323,7 @@ const filteredRoots = computed(() => {
                                 role="button"
                                 :aria-pressed="node.code === selected"
                                 :aria-label="nodeLabel(node)"
-                                :aria-description="ordered(index)"
+                                :aria-description="positionLabel(index)"
                                 @click="selected = node.code"
                                 @keydown="onNodeKey($event, node.code)"
                             >
@@ -296,23 +331,23 @@ const filteredRoots = computed(() => {
                                     <rect :x="at.get(node.code)?.x" :y="at.get(node.code)?.y" :width="NODE_W" :height="NODE_H" rx="10" :class="{ prop: node.review_state === 'proposed' }" />
                                     <svg class="icon" aria-hidden="true" :x="(at.get(node.code)?.x ?? 0) + 10" :y="(at.get(node.code)?.y ?? 0) + 10" width="16" height="16"><use :href="`/icons.svg#${kindIcon[node.kind]}`" /></svg>
                                     <text class="c" :x="(at.get(node.code)?.x ?? 0) + 32" :y="(at.get(node.code)?.y ?? 0) + 22">{{ node.code }}</text>
-                                    <text class="nm" :x="(at.get(node.code)?.x ?? 0) + 10" :y="(at.get(node.code)?.y ?? 0) + 40">{{ trim(node.name) }}</text>
+                                    <text class="nm" :x="(at.get(node.code)?.x ?? 0) + 10" :y="(at.get(node.code)?.y ?? 0) + 40">{{ truncate(node.name) }}</text>
                                     <template v-if="showVerdicts && worst(node)">
                                         <svg class="icon vbad" aria-hidden="true" :class="{ vwarn: worst(node) === 'suspicious', vok: worst(node) === 'benign' || worst(node) === 'unknown' }" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 72" :y="(at.get(node.code)?.y ?? 0) + 8" width="13" height="13"><use :href="`/icons.svg#v-${worst(node)}`" /></svg>
-                                        <text class="v" :class="{ vwarn: worst(node) === 'suspicious', vok: worst(node) === 'benign' || worst(node) === 'unknown' }" text-anchor="end" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 8" :y="(at.get(node.code)?.y ?? 0) + 19">{{ worst(node) === 'malicious' ? 'Malicious' : worst(node) === 'suspicious' ? 'Suspicious' : worst(node) === 'benign' ? 'Benign' : 'Unknown' }}</text>
+                                        <text class="v" :class="{ vwarn: worst(node) === 'suspicious', vok: worst(node) === 'benign' || worst(node) === 'unknown' }" text-anchor="end" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 8" :y="(at.get(node.code)?.y ?? 0) + 19">{{ states.verdict[worst(node) ?? 'unknown'].label }}</text>
                                     </template>
                                     <text v-if="node.hidden_neighbours > 0" class="more" :x="(at.get(node.code)?.x ?? 0) + NODE_W - 8" :y="(at.get(node.code)?.y ?? 0) + 50" text-anchor="end">+{{ node.hidden_neighbours }} more</text>
                                 </template>
                             </g>
                         </svg>
-                        <p v-else class="muted" style="padding: 24px">{{ loading ? 'Loading the graph.' : 'No graph loaded.' }}</p>
+                        <p v-else class="muted pad-24">{{ loading ? 'Loading the graph.' : 'No graph loaded.' }}</p>
                     </div>
-                    <div class="panel-foot" style="justify-content: flex-start; border-radius: 0">
+                    <div class="panel-foot btn--flat">
                         <div class="legend">
                             <span><i class="swatch"></i>Solid line: accepted Relationship, with its type on the line</span>
                             <span><i class="swatch swatch--p"></i>Dashed line with a Proposed label: not counted until a person accepts it</span>
                             <span><i class="swatch swatch--s"></i>Heavy purple line and node outline: selected</span>
-                            <span><Icon name="v-malicious" size="sm" style="color: var(--bad-text)" />Malicious: the Observation has a Verdict</span>
+                            <span><Icon name="v-malicious" size="sm" class="text-bad" />Malicious: the Observation has a Verdict</span>
                         </div>
                     </div>
                 </section>
@@ -324,8 +359,8 @@ const filteredRoots = computed(() => {
                 <div class="panel-head"><h2>Selected Observation</h2><span class="muted small">{{ visibleNodes.findIndex((node) => node.code === selected) + 1 }} of {{ visibleNodes.length }}</span></div>
                 <div class="panel-body stack">
                     <div>
-                        <Link class="code" style="font-size: var(--t-lg)" :href="`${list}/${current.code}`">{{ current.code }}</Link>
-                        <b style="font-size: var(--t-lg); margin-left: 8px">{{ current.name }}</b>
+                        <Link class="code text-lg" :href="`${list}/${current.code}`">{{ current.code }}</Link>
+                        <b class="text-lg ml-8">{{ current.name }}</b>
                         <div class="small muted">{{ kindLabel[current.kind] }}<template v-if="current.depth > 0">, {{ plural(current.depth, 'hop') }} from the root</template></div>
                     </div>
                     <dl class="dl">
@@ -333,7 +368,7 @@ const filteredRoots = computed(() => {
                         <dt>Verdict</dt>
                         <dd>
                             <span v-if="current.verdicts.length === 0" class="muted">None</span>
-                            <span v-for="item in current.verdicts" :key="item.code" class="row" style="gap: 6px; margin-bottom: 4px"><StateBadge :table="states.verdict" :state="item.verdict" /><StateBadge :table="states.reviewState" v-if="item.review_state !== 'accepted'" :state="item.review_state" /></span>
+                            <span v-for="item in current.verdicts" :key="item.code" class="row gap-6 mb-4"><StateBadge :table="states.verdict" :state="item.verdict" /><StateBadge :table="states.reviewState" v-if="item.review_state !== 'accepted'" :state="item.review_state" /></span>
                         </dd>
                         <dt>Events</dt><dd>{{ current.events.length === 0 ? 'None linked' : `${current.events.length} linked` }}</dd>
                     </dl>
@@ -366,8 +401,6 @@ const filteredRoots = computed(() => {
 </template>
 
 <style scoped>
-.split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
-.split > * { min-width: 0; }
 .viewport { overflow: auto; max-height: 640px; background: var(--panel); }
 .gc { display: block; background: var(--panel); }
 .gc .n { cursor: pointer; }
@@ -398,5 +431,4 @@ const filteredRoots = computed(() => {
 .swatch { width: 28px; height: 0; border-top: 2px solid var(--text-3); }
 .swatch--p { border-top-style: dashed; }
 .swatch--s { border-top: 3px solid var(--accent); }
-@media (max-width: 1100px) { .split { grid-template-columns: minmax(0, 1fr); } .split .aside { position: static; } }
 </style>

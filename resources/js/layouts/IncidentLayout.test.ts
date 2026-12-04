@@ -51,9 +51,7 @@ describe('IncidentLayout', () => {
 
     it('lists only enabled sections and marks the current one', () => {
         const links = wrapper.findAll('.sidenav nav a').map((a) => a.text());
-        const enabled = sections
-            .filter((section) => section.enabled)
-            .map((section) => section.label);
+        const enabled = sections.filter((section) => section).map((section) => section.label);
         expect(links.map((text) => enabled.find((label) => text.startsWith(label)))).toEqual(
             enabled,
         );

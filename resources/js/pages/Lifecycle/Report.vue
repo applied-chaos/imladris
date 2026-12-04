@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { Link, router } from '@inertiajs/vue3';
+import { computed, ref } from 'vue';
+import { isSettled } from '@/components/exports/rows';
 import { omittedLines, splitTimeline } from '@/components/lifecycle/report';
+import ConflictDialog from '@/components/live/ConflictDialog.vue';
+import type { Tlp } from '@/components/markings/markings';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -17,8 +20,12 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
-import { ApiError, api, isStale } from '@/lib/api';
+import { api, isStale } from '@/lib/api';
 import { pathFor } from '@/lib/codes';
+import type { ConflictField } from '@/lib/conflict';
+import { capitalise, errorMessage, formatBytes } from '@/lib/format';
+import { usePolling } from '@/lib/polling';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 import { incidentStatus } from '@/lib/states';
 
@@ -26,8 +33,7 @@ defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ reports: App.Data.ReportsPageData }>();
 
-const page = usePage();
-const incident = computed(() => (page.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const base = computed(() => `/api/incidents/${incident.value.code}/reports`);
 const report = computed(() => props.reports.report);
 const content = computed(() => report.value?.content ?? null);
@@ -37,30 +43,35 @@ const left = computed(() => (content.value === null ? [] : omittedLines(content.
 const refutes = computed(() => (content.value?.footnotes ?? []).filter((note) => note.stance === 'refutes').length);
 const evidenceNotes = computed(() => (content.value?.footnotes ?? []).filter((note) => note.kind === 'evidence').length);
 
-const ceiling = ref<string>(props.reports.default_ceiling);
+const ceiling = ref<Tlp>(props.reports.default_ceiling);
 const busy = ref(false);
 const failure = ref('');
 const exports = ref<App.Data.ReportExportData[]>(props.reports.exports);
-const timers = new Set<number>();
-onBeforeUnmount(() => {
-    for (const timer of timers) {
-        window.clearTimeout(timer);
-    }
-});
+const exportPolling = usePolling(
+    async () => {
+        const pending = exports.value.filter((row) => !isSettled(row.status));
+        const fresh = await Promise.all(pending.map((row) => api.get<App.Data.ReportExportData>(`${base.value}/${row.report}/exports/${row.id}`)));
+        exports.value = exports.value.map((row) => fresh.find((next) => next.id === row.id) ?? row);
+        return exports.value.every((row) => isSettled(row.status));
+    },
+    { intervalMs: 1000, maxTries: 300 },
+);
+if (exports.value.some((row) => !isSettled(row.status))) {
+    exportPolling.start();
+}
 
 function reportUrl(code: string): string {
     return `/incidents/${incident.value.code}/reports/${code}`;
 }
 
-function fail(error: unknown, fallback: string): void {
-    failure.value = isStale<App.Data.ReportData>(error)
-        ? 'Someone changed this Report first. The page has been refreshed.'
-        : error instanceof ApiError
-          ? error.message
-          : fallback;
-    if (isStale<App.Data.ReportData>(error)) {
-        router.reload();
-    }
+const approveFields: ConflictField<'status' | 'approved_by'>[] = [
+    { key: 'status', label: 'Status', format: (v) => (typeof v === 'string' ? capitalise(v) : '') },
+    { key: 'approved_by', label: 'Approved by' },
+];
+const approveConflict = ref<App.Data.ReportData | null>(null);
+
+function fail(error: unknown): void {
+    failure.value = errorMessage(error);
 }
 
 async function generate(): Promise<void> {
@@ -71,55 +82,41 @@ async function generate(): Promise<void> {
         toast(`${created.code} generated as a draft.`);
         router.visit(reportUrl(created.code));
     } catch (error) {
-        fail(error, 'The Report was not generated.');
+        fail(error);
     } finally {
         busy.value = false;
     }
 }
 
-async function approve(): Promise<void> {
+async function approve(version?: number): Promise<void> {
     if (report.value === null) {
         return;
     }
     busy.value = true;
     failure.value = '';
     try {
-        await api.post(`${base.value}/${report.value.code}/approve`, { version: report.value.version });
+        await api.post(`${base.value}/${report.value.code}/approve`, { version: version ?? report.value.version });
         toast(`${report.value.code} approved.`);
         router.reload();
     } catch (error) {
-        fail(error, 'The Report was not approved.');
+        if (isStale<App.Data.ReportData>(error)) {
+            approveConflict.value = error.body.current;
+        } else {
+            fail(error);
+        }
     } finally {
         busy.value = false;
     }
 }
 
 function follow(row: App.Data.ReportExportData): void {
-    const index = exports.value.findIndex((item) => item.id === row.id);
-    if (index === -1) {
-        exports.value = [row, ...exports.value];
-    } else {
-        exports.value = exports.value.map((item) => (item.id === row.id ? row : item));
-    }
-    if (row.status === 'queued' || row.status === 'running') {
-        const timer = window.setTimeout(async () => {
-            timers.delete(timer);
-            try {
-                follow(await api.get<App.Data.ReportExportData>(`${base.value}/${row.report}/exports/${row.id}`));
-            } catch (error) {
-                fail(error, 'The export could not be followed.');
-            }
-        }, 1000);
-        timers.add(timer);
-    }
-}
-for (const row of props.reports.exports) {
-    if (row.status === 'queued' || row.status === 'running') {
-        follow(row);
+    exports.value = [row, ...exports.value.filter((item) => item.id !== row.id)];
+    if (!isSettled(row.status)) {
+        exportPolling.start();
     }
 }
 
-async function exportAs(format: 'markdown' | 'pdf'): Promise<void> {
+async function exportAs(format: App.Reports.ReportFormat): Promise<void> {
     if (report.value === null) {
         return;
     }
@@ -128,18 +125,16 @@ async function exportAs(format: 'markdown' | 'pdf'): Promise<void> {
     try {
         follow(await api.post<App.Data.ReportExportData>(`${base.value}/${report.value.code}/exports`, { format }));
     } catch (error) {
-        fail(error, 'The export was not started.');
+        fail(error);
     } finally {
         busy.value = false;
     }
 }
 
 const downloadUrl = (row: App.Data.ReportExportData): string => `${base.value}/${row.report}/exports/${row.id}/download`;
-const sizeLabel = (bytes: number | null): string => (bytes === null ? '' : bytes >= 1024 ** 2 ? `${(bytes / 1024 ** 2).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 function print(): void {
     window.print();
 }
-const label = (value: string): string => value.charAt(0).toUpperCase() + value.slice(1);
 const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code, status: row.status })));
 </script>
 
@@ -147,14 +142,14 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
     <div v-if="report === null || content === null" class="split">
         <div>
             <PageHeader :crumbs="[{ label: 'Report' }]" title="Incident Report" />
-            <Alert v-if="failure" tone="bad" role="alert" class="gap"><p>{{ failure }}</p></Alert>
+            <Alert v-if="failure || exportPolling.failed.value" tone="bad" role="alert" class="mb-16"><p>{{ failure || exportPolling.failed.value }}</p></Alert>
             <Panel>
                 <EmptyState title="No Report yet" icon="report">
                     A Report is built from the accepted, Supported Findings and Events. Generate a draft, then a Lead approves it so it can be exported.
                     <template v-if="reports.can_generate" #action>
                         <div class="row gen">
                         <label class="sr" for="first-ceiling">Export Ceiling</label>
-                        <select id="first-ceiling" v-model="ceiling" class="select auto">
+                        <select id="first-ceiling" v-model="ceiling" class="select w-auto">
                             <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">Ceiling TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
                         </select>
                         <Btn variant="primary" icon="refresh" :disabled="busy" @click="generate">Generate draft</Btn>
@@ -176,23 +171,23 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                 </template>
                 <template #actions>
                     <Btn icon="printer" @click="print">Print</Btn>
-                    <Btn v-if="reports.can_approve && !approved" variant="primary" icon="check" :disabled="busy" @click="approve">Approve {{ report.code }}</Btn>
+                    <Btn v-if="reports.can_approve && !approved" variant="primary" icon="check" :disabled="busy" @click="approve()">Approve {{ report.code }}</Btn>
                 </template>
             </PageHeader>
-            <div v-if="tabs.length > 1" class="tabs no-print" role="tablist" aria-label="Reports">
-                <button v-for="tab in tabs" :key="tab.code" type="button" role="tab" :aria-selected="tab.code === report.code" :tabindex="tab.code === report.code ? 0 : -1" @click="router.visit(reportUrl(tab.code))">
-                    {{ tab.code }} <span class="count">{{ label(tab.status) }}</span>
-                </button>
-            </div>
-            <Alert v-if="failure" tone="bad" role="alert" class="gap"><p>{{ failure }}</p></Alert>
-            <Alert tone="warn" icon="lock" role="note" class="gap">
+            <nav v-if="tabs.length > 1" class="tabs no-print" aria-label="Reports">
+                <Link v-for="tab in tabs" :key="tab.code" :href="reportUrl(tab.code)" :aria-current="tab.code === report.code ? 'page' : undefined">
+                    {{ tab.code }} <span class="count">{{ capitalise(tab.status) }}</span>
+                </Link>
+            </nav>
+            <Alert v-if="failure || exportPolling.failed.value" tone="bad" role="alert" class="mb-16"><p>{{ failure || exportPolling.failed.value }}</p></Alert>
+            <Alert tone="warn" icon="lock" role="note" class="mb-16">
                 <p><b>Highest TLP included: TLP:{{ content.banner }}.</b> Handle the exported file as TLP:{{ content.banner }}. The banner follows the most restricted record in the Report.</p>
             </Alert>
-            <Panel v-if="left.length > 0" title="Left out of this draft" class="gap no-print">
+            <Panel v-if="left.length > 0" title="Left out of this draft" class="mb-16 no-print">
                 <template #head><span class="small muted">Counts only, never content</span></template>
                 <div class="small"><p v-for="line in left" :key="line">{{ line }}</p></div>
             </Panel>
-            <Panel title="Actions" class="gap no-print">
+            <Panel title="Actions" class="mb-16 no-print">
                 <div class="row row--wrap">
                     <Btn icon="download" :disabled="!approved || !reports.can_export || busy" @click="exportAs('markdown')">Export Markdown</Btn>
                     <Btn icon="download" :disabled="!approved || !reports.can_export || busy" @click="exportAs('pdf')">Export PDF</Btn>
@@ -204,8 +199,8 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                         <StateBadge :table="states.job" :state="row.status" />
                         <template v-if="row.status === 'succeeded' && row.sha256 !== null">
                             <Hash :value="row.sha256" />
-                            <span class="small muted">{{ sizeLabel(row.size_bytes) }}</span>
-                            <a class="btn btn--sm" :href="downloadUrl(row)" download><Icon name="download" />Download</a>
+                            <span class="small muted">{{ row.size_bytes === null ? '' : formatBytes(row.size_bytes) }}</span>
+                            <Btn size="sm" icon="download" download :href="downloadUrl(row)">Download</Btn>
                         </template>
                         <span v-if="row.status === 'failed'" class="small error-text">{{ row.error ?? 'The export failed.' }}</span>
                         <span class="small muted grow"><Time :at="row.requested_at" suffix /> · <Author :username="row.exported_by" /></span>
@@ -215,7 +210,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                     <hr class="divider" />
                     <div class="row row--wrap">
                         <label class="sr" for="new-ceiling">Export Ceiling for a new draft</label>
-                        <select id="new-ceiling" v-model="ceiling" class="select auto">
+                        <select id="new-ceiling" v-model="ceiling" class="select w-auto">
                             <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">Ceiling TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
                         </select>
                         <Btn icon="refresh" :disabled="busy" @click="generate">Generate new draft</Btn>
@@ -275,7 +270,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                     <tr v-for="row in reports.reports" :key="row.code" :class="{ 'is-selected': row.code === report.code }">
                         <td><a class="code" :href="reportUrl(row.code)" @click.prevent="router.visit(reportUrl(row.code))">{{ row.code }}</a><span class="sub"><Time :at="row.generated_at" /></span></td>
                         <td>
-                            <Badge :tone="row.status === 'approved' ? 'ok' : 'warn'" :icon="row.status === 'approved' ? 'check' : 'pencil'">{{ label(row.status) }}</Badge>
+                            <Badge :tone="row.status === 'approved' ? 'ok' : 'warn'" :icon="row.status === 'approved' ? 'check' : 'pencil'">{{ capitalise(row.status) }}</Badge>
                             <span v-if="row.approved_by" class="sub">{{ row.approved_by }}</span>
                         </td>
                     </tr>
@@ -294,13 +289,28 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
             </Panel>
         </aside>
     </div>
+    <ConflictDialog
+        v-if="approveConflict && report"
+        open
+        noun="Report"
+        :code="report.code"
+        :fields="approveFields"
+        :base="{ status: report.status, approved_by: report.approved_by }"
+        :mine="{ status: 'approved', approved_by: null }"
+        :current="{ status: approveConflict.status, approved_by: approveConflict.approved_by }"
+        :base-version="report.version"
+        :current-version="approveConflict.version"
+        :current-by="approveConflict.approved_by ?? undefined"
+        :current-at="approveConflict.approved_at ?? undefined"
+        @reapply="(_, version) => { approveConflict = null; void approve(version); }"
+        @keep="approveConflict = null; router.reload()"
+        @close="approveConflict = null"
+    />
 </template>
 
 <style scoped>
-.split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-.gap { margin-bottom: 16px; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
 .aside { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 16px; }
-.auto { width: auto; }
 .gen { justify-content: center; margin-top: 12px; }
 .exports { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sub { display: block; }

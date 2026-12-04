@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import CitationList from './CitationList.vue';
-import { codesIn, isSound, nodeLook, type SupportNode } from './claims';
+import { codesIn, findingSupportKey, nodeLook, type SupportNode } from './claims';
 import SupportTree from './SupportTree.vue';
 
 const node = (
@@ -20,14 +20,18 @@ const node = (
 });
 
 describe('support chain looks', () => {
-    it('ends a sound chain in Evidence and marks a missing one', () => {
-        const sound = node('RL-1', null, [node('EV-1', 'evidence', [], true, 'evidence')]);
-        const open = node('RL-2', null, [node('FD-9', 'no_evidence', [], true, 'finding')]);
+    it('leaves the verdict to the server for a claim mid-chain', () => {
+        const look = nodeLook(node('RL-1', null, [node('EV-1', 'evidence', [], true, 'evidence')]));
+        expect(look).toMatchObject({ icon: 'st-context', text: 'Relationship' });
+        expect(nodeLook(node('EV-1', 'evidence', [], true, 'evidence')).icon).toBe('s-supported');
+    });
 
-        expect(isSound(sound)).toBe(true);
-        expect(isSound(open)).toBe(false);
-        expect(nodeLook(sound).icon).toBe('s-supported');
-        expect(nodeLook(open).icon).toBe('s-unsupported');
+    it('shows a Finding broken only by a cycle as Cycle', () => {
+        expect(findingSupportKey({ state: 'unsupported', problems: ['cycle'] })).toBe('cycle');
+        expect(
+            findingSupportKey({ state: 'unsupported', problems: ['cycle', 'no_evidence'] }),
+        ).toBe('unsupported');
+        expect(findingSupportKey({ state: 'supported', problems: [] })).toBe('supported');
     });
 
     it('words each way a branch can end', () => {

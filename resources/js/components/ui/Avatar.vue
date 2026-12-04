@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { initials } from '@/lib/format';
 import Icon from './Icon.vue';
 
 /** A person's initials, or the agent glyph for `agent:*` usernames. */
 const props = defineProps<{ username: string; large?: boolean }>();
-const agent = props.username.startsWith('agent:');
+const agent = computed(() => props.username.startsWith('agent:'));
 </script>
 
 <template>

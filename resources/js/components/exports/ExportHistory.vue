@@ -4,7 +4,6 @@ import Btn from '@/components/ui/Btn.vue';
 import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Hash from '@/components/ui/Hash.vue';
-import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
@@ -38,15 +37,15 @@ defineProps<{ rows: ExportRow[]; caption: string; compact?: boolean }>();
                 <StateBadge :table="states.job" :state="row.status" />
                 <span v-if="row.error" class="sub">{{ row.error }}</span>
             </td>
-            <td class="num">{{ row.objects }}</td>
-            <td class="num">{{ row.leftOut }}</td>
-            <td v-if="!compact" class="num">{{ row.withheld }}</td>
+            <td class="num">{{ row.objects ?? '–' }}</td>
+            <td class="num">{{ row.leftOut ?? '–' }}</td>
+            <td v-if="!compact" class="num">{{ row.withheld ?? '–' }}</td>
             <td>
                 <span v-if="row.sha256" class="copy"><Hash :value="row.sha256" :length="8" /><CopyButton :text="row.sha256" /></span>
                 <span v-else class="muted">{{ row.status === 'failed' ? 'none' : 'pending' }}</span>
             </td>
             <td class="num">
-                <a v-if="row.status === 'succeeded'" class="btn btn--sm" :href="`${row.url}/download`" download><Icon name="download" />Download<span class="sr"> {{ row.label }}</span></a>
+                <Btn v-if="row.status === 'succeeded'" size="sm" icon="download" download :href="`${row.url}/download`">Download<span class="sr"> {{ row.label }}</span></Btn>
                 <Btn v-else size="sm" disabled>Download</Btn>
             </td>
         </tr>

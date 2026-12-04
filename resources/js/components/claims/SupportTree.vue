@@ -2,6 +2,8 @@
 import Icon from '@/components/ui/Icon.vue';
 import { kindLabel, nodeLook } from './claims';
 
+const toneClass = { ok: 'tone-ok', warn: 'tone-warn', bad: 'tone-bad', muted: '' } as const;
+
 /** The server-computed support chain of a claim; never recomputed here. Refuting Citations are listed apart, as in the Support rules. */
 defineProps<{
     node: App.Data.SupportNodeData;
@@ -21,7 +23,7 @@ defineProps<{
                 </li>
                 <li v-for="refutation in refutedBy ?? []" :key="`r-${refutation.code}`">
                     <div class="node">
-                        <Icon name="st-refutes" size="sm" style="color: var(--bad-text)" />
+                        <Icon name="st-refutes" size="sm" class="text-bad" />
                         <span class="code">{{ refutation.code }}</span>
                         <span class="small">Refutes: {{ refutation.label }}</span>
                     </div>
@@ -34,8 +36,7 @@ defineProps<{
             <Icon
                 :name="nodeLook(node).icon"
                 size="sm"
-                :class="{ muted: nodeLook(node).tone === 'muted' }"
-                :style="nodeLook(node).tone === 'muted' ? undefined : { color: `var(--${nodeLook(node).tone}-text)` }"
+                :class="[{ muted: nodeLook(node).tone === 'muted' }, toneClass[nodeLook(node).tone]]"
             />
             <span class="code">{{ node.code }}</span>
             <span class="small">{{ nodeLook(node).text }}</span>

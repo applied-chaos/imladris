@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
+import { type Pap, papOptions, type Tlp, tlpOptions } from '@/components/markings/markings';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -16,23 +17,20 @@ import Time from '@/components/ui/Time.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { sections } from '@/lib/nav';
+import { capitalise, errorMessage } from '@/lib/format';
 import * as states from '@/lib/states';
+import { statesOf } from '@/lib/states';
 
 defineOptions({ layout: GlobalLayout });
 
 const props = defineProps<{ incidents: App.Data.IncidentRowData[]; defaults: App.Data.SettingsData }>();
 
-const TLPS = ['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED'] as const;
-const PAPS = ['CLEAR', 'GREEN', 'AMBER', 'RED'] as const;
-const STATUSES = ['open', 'contained', 'eradicated', 'recovered', 'closed'] as const;
-
-const reviewEnabled = sections.some((section) => section.id === 'review' && section.enabled);
+const STATUSES = statesOf(states.incidentStatus);
 const query = ref('');
 const status = ref('all');
 const options = computed(() => [
     { value: 'all', label: 'All', count: props.incidents.length },
-    ...STATUSES.map((value) => ({ value, label: value.charAt(0).toUpperCase() + value.slice(1), count: props.incidents.filter((row) => row.incident.status === value).length })),
+    ...STATUSES.map((value) => ({ value, label: capitalise(value), count: props.incidents.filter((row) => row.incident.status === value).length })),
 ]);
 const shown = computed(() => {
     const needle = query.value.trim().toLowerCase();
@@ -44,7 +42,12 @@ const shown = computed(() => {
 });
 
 const dialog = ref(false);
-const form = reactive({ title: '', summary: '', default_tlp: props.defaults.default_tlp as string, default_pap: props.defaults.default_pap as string });
+const form = reactive<{ title: string; summary: string; default_tlp: Tlp; default_pap: Pap }>({
+    title: '',
+    summary: '',
+    default_tlp: props.defaults.default_tlp,
+    default_pap: props.defaults.default_pap,
+});
 const errors = ref<Record<string, string[]>>({});
 const failure = ref('');
 const saving = ref(false);
@@ -67,7 +70,7 @@ async function create(): Promise<void> {
         if (error instanceof ApiError && error.status === 422) {
             errors.value = error.errors;
         } else {
-            failure.value = error instanceof Error ? error.message : 'The Incident was not created.';
+            failure.value = `The Incident was not created: ${errorMessage(error)}`;
         }
     } finally {
         saving.value = false;
@@ -108,8 +111,7 @@ async function create(): Promise<void> {
             <td class="num">{{ row.incident.counts.members }}</td>
             <td class="num">
                 <span v-if="row.to_review === 0" class="muted">0</span>
-                <Btn v-else-if="reviewEnabled" size="sm" :href="incidentPath(row.incident.code, 'review')">{{ row.to_review }}</Btn>
-                <span v-else>{{ row.to_review }}</span>
+                <Btn v-else size="sm" :href="incidentPath(row.incident.code, 'review')">{{ row.to_review }}</Btn>
             </td>
             <td class="num"><Time :at="row.incident.last_activity_at" /></td>
         </tr>
@@ -128,10 +130,10 @@ async function create(): Promise<void> {
                 </Field>
                 <div class="form-grid">
                     <Field v-slot="{ id }" label="Default TLP" :error="errors.default_tlp?.[0]">
-                        <select :id="id" v-model="form.default_tlp" class="select"><option v-for="tlp in TLPS" :key="tlp" :value="tlp">TLP:{{ tlp }}</option></select>
+                        <select :id="id" v-model="form.default_tlp" class="select"><option v-for="tlp in tlpOptions" :key="tlp.value" :value="tlp.value">TLP:{{ tlp.value }}</option></select>
                     </Field>
                     <Field v-slot="{ id }" label="Default PAP" :error="errors.default_pap?.[0]">
-                        <select :id="id" v-model="form.default_pap" class="select"><option v-for="pap in PAPS" :key="pap" :value="pap">PAP:{{ pap }}</option></select>
+                        <select :id="id" v-model="form.default_pap" class="select"><option v-for="pap in papOptions" :key="pap.value" :value="pap.value">PAP:{{ pap.value }}</option></select>
                     </Field>
                     <p class="hint full">Preset from the system setting ({{ defaults.default_tlp }}/{{ defaults.default_pap }}). Records inherit these markings unless they carry their own; only a Lead can loosen a record later.</p>
                 </div>

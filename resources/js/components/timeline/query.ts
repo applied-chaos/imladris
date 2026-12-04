@@ -3,19 +3,42 @@
 export type Filter = App.Data.TimelineFilterData;
 export type Query = Record<string, string | string[]>;
 
-export const reviewStates = ['accepted', 'proposed', 'rejected'] as const;
+type ReviewState = App.Records.ReviewState;
+type EventKind = App.Timeline.EventKind;
 
-export const kinds: { value: App.Timeline.EventKind; label: string }[] = [
-    { value: 'authentication', label: 'Authentication' },
-    { value: 'execution', label: 'Execution' },
-    { value: 'network', label: 'Network' },
-    { value: 'file', label: 'File' },
-    { value: 'other', label: 'Other' },
-    { value: 'incident_status', label: 'Incident status' },
+export const reviewStates: readonly ReviewState[] = ['accepted', 'proposed', 'rejected'];
+
+const KIND_LABELS: Record<EventKind, string> = {
+    authentication: 'Authentication',
+    execution: 'Execution',
+    network: 'Network',
+    file: 'File',
+    other: 'Other',
+    incident_status: 'Incident status',
+};
+const KIND_ORDER: readonly EventKind[] = [
+    'authentication',
+    'execution',
+    'network',
+    'file',
+    'other',
+    'incident_status',
 ];
 
-export function kindLabel(kind: string): string {
-    return kinds.find((k) => k.value === kind)?.label ?? kind;
+export const kinds: { value: EventKind; label: string }[] = KIND_ORDER.map((value) => ({
+    value,
+    label: KIND_LABELS[value],
+}));
+
+/** Kinds a person may record; the server writes `incident_status` Events itself. */
+export const recordableKinds = kinds.filter((k) => k.value !== 'incident_status');
+
+export function reviewStateFrom(values: readonly string[]): ReviewState[] {
+    return reviewStates.filter((state) => values.includes(state));
+}
+
+export function kindLabel(kind: EventKind): string {
+    return KIND_LABELS[kind];
 }
 
 export function emptyFilter(): Filter {

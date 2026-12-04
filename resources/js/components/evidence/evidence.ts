@@ -8,13 +8,18 @@ export function isFull(item: EvidenceView): item is App.Data.EvidenceData {
 
 export const typeLabel = (type: App.Evidence.EvidenceType): string => type.replaceAll('_', ' ');
 
-export const typeOptions: { value: App.Evidence.EvidenceType; label: string }[] = [
-    { value: 'file', label: 'file' },
-    { value: 'log_extract', label: 'log extract' },
-    { value: 'command_output', label: 'command output' },
-    { value: 'screenshot', label: 'screenshot' },
-    { value: 'written_observation', label: 'written observation' },
-];
+const EVIDENCE_TYPES = [
+    'file',
+    'log_extract',
+    'command_output',
+    'screenshot',
+    'written_observation',
+] as const satisfies readonly App.Evidence.EvidenceType[];
+
+export const typeOptions: { value: App.Evidence.EvidenceType; label: string }[] =
+    EVIDENCE_TYPES.map((value) => ({ value, label: typeLabel(value) }));
+
+export const isRestricted = (item: EvidenceView): boolean => !isFull(item) || item.restricted;
 
 export const collectionMethods = [
     'Disk or memory image',

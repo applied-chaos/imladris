@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
 import ConfidenceBar from '@/components/claims/ConfidenceBar.vue';
+import { findingSupportKey, isSupportFilter, type SupportFilter, supportFilterLabel, supportFilters } from '@/components/claims/claims';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -16,20 +17,19 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ findings: App.Data.FindingListData }>();
 
-const page = usePage();
-const incident = computed(() => (page.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const canWrite = computed(() => incident.value.your_role !== 'viewer');
 
 const initial = new URLSearchParams(window.location.search).get('support');
-const supportFilters = ['all', 'supported', 'unsupported', 'refuted', 'cycle'];
-const filter = reactive({
-    support: supportFilters.includes(initial ?? '') ? (initial as string) : 'all',
+const filter = reactive<{ support: SupportFilter; review: string; author: string; query: string }>({
+    support: isSupportFilter(initial) ? initial : 'all',
     review: '',
     author: '',
     query: '',
@@ -39,8 +39,8 @@ const creating = ref(false);
 const options = computed(() =>
     supportFilters.map((value) => ({
         value,
-        label: value.charAt(0).toUpperCase() + value.slice(1),
-        count: props.findings.counts[value as keyof App.Data.FindingCountsData],
+        label: supportFilterLabel[value],
+        count: props.findings.counts[value],
     })),
 );
 const authors = computed(() => [...new Set(props.findings.items.map((f) => f.created_by))].sort().map((v) => ({ value: v, label: v })));
@@ -73,10 +73,6 @@ const rows = computed(() => {
     );
 });
 
-function supportKey(f: App.Data.FindingData): 'supported' | 'unsupported' | 'refuted' | 'cycle' {
-    return f.state === 'unsupported' && f.problems.includes('cycle') && !f.problems.some((p) => p !== 'cycle') ? 'cycle' : f.state;
-}
-
 function created(code: string): void {
     creating.value = false;
     router.visit(`/incidents/${incident.value.code}/findings/${code}`);
@@ -94,7 +90,7 @@ function created(code: string): void {
         </template>
     </PageHeader>
 
-        <LiveSlot />
+    <LiveBanner />
 
     <div class="toolbar" role="toolbar" aria-label="Filter Findings">
         <div class="input-icon search">
@@ -115,7 +111,7 @@ function created(code: string): void {
         <tr v-for="f in rows" :key="f.code">
             <td><Link class="code" :href="`/incidents/${incident.code}/findings/${f.code}`">{{ f.code }}</Link></td>
             <td class="wrap">{{ f.statement }}<span v-if="f.why" class="sub">{{ f.why }}</span></td>
-            <td><StateBadge :table="states.supportState" :state="supportKey(f)" /></td>
+            <td><StateBadge :table="states.supportState" :state="findingSupportKey(f)" /></td>
             <td><ConfidenceBar :value="f.confidence" /></td>
             <td><StateBadge :table="states.reviewState" :state="f.review_state" /></td>
             <td><Author :username="f.created_by" /></td>

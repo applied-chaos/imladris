@@ -1,8 +1,9 @@
+import type { Pap, Tlp } from '@/components/markings/markings';
 import { ApiError, api } from '@/lib/api';
 
 export interface UploadFields {
     title: string;
-    type: string;
+    type: App.Evidence.EvidenceType;
     description?: string;
     source_system: string;
     collection_method: string;
@@ -13,8 +14,8 @@ export interface UploadFields {
 }
 
 export interface Markings {
-    tlp: string | undefined;
-    pap: string | undefined;
+    tlp: Tlp | undefined;
+    pap: Pap | undefined;
 }
 
 /** Part `number` (1-based) covers these byte offsets of the file. */
@@ -40,9 +41,18 @@ export function inlineForm(fields: UploadFields, file: File, sha256?: string): F
     return form;
 }
 
-async function putPart(url: string, body: Blob): Promise<string> {
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+export async function putPart(
+    url: string,
+    body: Blob,
+    wait: (ms: number) => Promise<void> = sleep,
+): Promise<string> {
     let last: unknown;
     for (let attempt = 0; attempt < 3; attempt += 1) {
+        if (attempt > 0) {
+            await wait(500 * 2 ** (attempt - 1));
+        }
         try {
             const response = await fetch(url, { method: 'PUT', body });
             const etag = response.headers.get('ETag');
@@ -61,6 +71,20 @@ async function putPart(url: string, body: Blob): Promise<string> {
     throw last instanceof Error ? last : new Error('A part could not be sent.');
 }
 
+/**
+ * What a multipart upload has done so far. Keep one per chosen file and pass it again on retry: a failed attempt
+ * then carries on with the same pending Evidence and the parts already stored instead of creating another item.
+ */
+export interface UploadSession {
+    begun?: App.Data.MultipartUploadData;
+    etags: Map<number, string>;
+    completed: boolean;
+}
+
+export function newSession(): UploadSession {
+    return { etags: new Map(), completed: false };
+}
+
 /** Sends the file by the path the policy named and applies any markings; returns the Evidence as saved (pending for multipart). */
 export async function uploadEvidence(
     base: string,
@@ -70,6 +94,7 @@ export async function uploadEvidence(
     path: App.Evidence.UploadPath,
     markings: Markings,
     onProgress: (sent: number) => void,
+    session: UploadSession = newSession(),
 ): Promise<App.Data.EvidenceData> {
     let evidence: App.Data.EvidenceData;
     if (path === 'inline') {
@@ -80,25 +105,31 @@ export async function uploadEvidence(
         onProgress(file.size);
     } else {
         const { restricted_to, ...rest } = fields;
-        const begun = await api.post<App.Data.MultipartUploadData>(`${base}/evidence/uploads`, {
+        session.begun ??= await api.post<App.Data.MultipartUploadData>(`${base}/evidence/uploads`, {
             ...rest,
             ...(restricted_to === undefined ? {} : { restricted_to }),
             size_bytes: file.size,
             sha256,
             filename: file.name,
         });
-        const parts: { number: number; etag: string }[] = [];
+        const begun = session.begun;
         let sent = 0;
         for (const part of begun.parts) {
             const [from, to] = partRange(part.number, begun.part_bytes, file.size);
-            parts.push({
-                number: part.number,
-                etag: await putPart(part.url, file.slice(from, to)),
-            });
+            if (!session.etags.has(part.number)) {
+                session.etags.set(part.number, await putPart(part.url, file.slice(from, to)));
+            }
             sent += to - from;
             onProgress(sent);
         }
-        await api.post(`${base}/evidence/${begun.evidence.code}/complete`, { parts });
+        if (!session.completed) {
+            const parts = begun.parts.map((part) => ({
+                number: part.number,
+                etag: session.etags.get(part.number) ?? '',
+            }));
+            await api.post(`${base}/evidence/${begun.evidence.code}/complete`, { parts });
+            session.completed = true;
+        }
         evidence = begun.evidence;
     }
     if (markings.tlp !== undefined || markings.pap !== undefined) {

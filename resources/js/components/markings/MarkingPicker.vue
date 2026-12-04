@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { useId } from 'vue';
+import Choice from '@/components/ui/Choice.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
-import { loosens, type MarkingKind, optionsFor } from './markings';
+import { loosens, type MarkingKind, optionsFor, type Pap, type Tlp } from './markings';
 
-const model = defineModel<string>({ required: true });
+const model = defineModel<Tlp | Pap>({ required: true });
 const props = defineProps<{
     kind: MarkingKind;
     /** The marking now; options looser than it are locked unless `mayLoosen`. */
@@ -31,26 +32,18 @@ function note(value: string, hint: string): string {
 </script>
 
 <template>
-    <fieldset class="marking-picker stack stack--sm">
+    <fieldset class="marking-picker plain stack stack--sm">
         <legend class="label">{{ kind }}</legend>
-        <label v-for="option in optionsFor(kind)" :key="option.value" class="choice" :class="{ 'is-checked': model === option.value, 'is-disabled': locked(option.value) }">
-            <input v-model="model" type="radio" :name="name" :value="option.value" :disabled="locked(option.value)" />
-            <div>
-                <b><MarkingBadge :kind="kind" :value="option.value" /></b>
-                <span v-if="locked(option.value)"><Icon name="lock" size="sm" /> Only a Lead can loosen a marking</span>
-                <span v-else>{{ note(option.value, option.hint) }}</span>
-            </div>
-        </label>
+        <Choice v-for="option in optionsFor(kind)" :key="option.value" v-model="model" :name="name" :value="option.value" :disabled="locked(option.value)">
+            <template #title><MarkingBadge :kind="kind" :value="option.value" /></template>
+            <template v-if="locked(option.value)"><Icon name="lock" size="sm" /> Only a Lead can loosen a marking</template>
+            <template v-else>{{ note(option.value, option.hint) }}</template>
+        </Choice>
     </fieldset>
 </template>
 
 <style scoped>
-.marking-picker {
-    border: 0;
-    padding: 0;
-    margin: 0;
-}
-.marking-picker legend {
+.plain legend {
     padding: 0;
     margin-bottom: 8px;
 }

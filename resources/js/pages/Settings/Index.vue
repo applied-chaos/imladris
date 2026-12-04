@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
+import { type Pap, papOptions, type Tlp, tlpOptions } from '@/components/markings/markings';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -16,39 +17,36 @@ import { toast } from '@/components/ui/toast';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
+import { errorMessage, formatBytes } from '@/lib/format';
 
 defineOptions({ layout: GlobalLayout });
 
 const props = defineProps<{ settings: App.Data.SettingsData; inline_threshold_bytes: number }>();
 
-const tlps = [
-    { value: 'RED', hint: 'Named recipients only.' },
-    { value: 'AMBER', hint: 'Organisation and clients.' },
-    { value: 'AMBER+STRICT', hint: 'Organisation only.' },
-    { value: 'GREEN', hint: 'Community.' },
-];
-const paps = [
-    { value: 'RED', hint: 'No active use.' },
-    { value: 'AMBER', hint: 'Passive lookups only.' },
-    { value: 'GREEN', hint: 'Active use allowed.' },
-    { value: 'CLEAR', hint: 'No restriction.' },
-];
-
-const tlp = ref<string>(props.settings.default_tlp);
-const pap = ref<string>(props.settings.default_pap);
+const tlp = ref<Tlp>(props.settings.default_tlp);
+const pap = ref<Pap>(props.settings.default_pap);
 const conflict = ref<App.Data.SettingsData | null>(null);
 const version = ref(props.settings.version);
 const based = ref<App.Data.SettingsData>(props.settings);
-const conflictFields: ConflictField<'default_tlp' | 'default_pap'>[] = [
+type SettingKey = 'default_tlp' | 'default_pap';
+const conflictFields: ConflictField<SettingKey>[] = [
     { key: 'default_tlp', label: 'Default TLP', kind: 'scalar' },
     { key: 'default_pap', label: 'Default PAP', kind: 'scalar' },
 ];
-const values = (row: { default_tlp: string; default_pap: string }): Values<'default_tlp' | 'default_pap'> => ({ default_tlp: row.default_tlp, default_pap: row.default_pap });
-const failure = ref('');
+const values = (row: Pick<App.Data.SettingsData, SettingKey>): Values<SettingKey> => ({ default_tlp: row.default_tlp, default_pap: row.default_pap });
+const mine = (): Values<SettingKey> => ({ default_tlp: tlp.value, default_pap: pap.value });
 
-function megabytes(bytes: number): string {
-    return bytes >= 1024 ** 3 ? `${bytes / 1024 ** 3} GB` : `${Math.round(bytes / 1024 ** 2)} MB`;
-}
+// A reload after a save brings the new version; without this the second save would send the old one and 409.
+watch(
+    () => props.settings,
+    (next) => {
+        version.value = next.version;
+        based.value = next;
+        tlp.value = next.default_tlp;
+        pap.value = next.default_pap;
+    },
+);
+const failure = ref('');
 
 async function save(): Promise<void> {
     conflict.value = null;
@@ -61,14 +59,26 @@ async function save(): Promise<void> {
         if (isStale<App.Data.SettingsData>(error)) {
             conflict.value = error.body.current;
         } else {
-            failure.value = error instanceof ApiError ? error.message : 'The settings were not saved.';
+            failure.value = error instanceof ApiError ? error.message : `The settings were not saved: ${errorMessage(error)}`;
         }
     }
 }
 
-function settle(next: Values<'default_tlp' | 'default_pap'>, to: App.Data.SettingsData): void {
-    tlp.value = String(next.default_tlp);
-    pap.value = String(next.default_pap);
+function reapply(next: Values<SettingKey>): void {
+    if (conflict.value !== null) {
+        settle(next, conflict.value);
+    }
+}
+
+function keepCurrent(): void {
+    if (conflict.value !== null) {
+        settle(values(conflict.value), conflict.value);
+    }
+}
+
+function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
+    tlp.value = tlpOptions.find((o) => o.value === next.default_tlp)?.value ?? to.default_tlp;
+    pap.value = papOptions.find((o) => o.value === next.default_pap)?.value ?? to.default_pap;
     version.value = to.version;
     based.value = to;
     conflict.value = null;
@@ -93,30 +103,30 @@ function settle(next: Values<'default_tlp' | 'default_pap'>, to: App.Data.Settin
                 noun="Settings"
                 :fields="conflictFields"
                 :base="values(based)"
-                :mine="values({ default_tlp: tlp, default_pap: pap })"
+                :mine="mine()"
                 :current="values(conflict)"
                 :base-version="version"
                 :current-version="conflict.version"
-                @reapply="(next) => settle(next, conflict as App.Data.SettingsData)"
-                @keep="settle(values(conflict as App.Data.SettingsData), conflict as App.Data.SettingsData)"
+                @reapply="reapply"
+                @keep="keepCurrent"
                 @close="conflict = null"
             />
             <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
             <form id="mk-form" class="panel" @submit.prevent="save">
                 <div id="markings" class="panel-head"><h2>Markings</h2><span class="small muted">FIRST TLP 2.0</span></div>
                 <div class="panel-body stack">
-                    <fieldset style="border: 0; padding: 0; margin: 0">
+                    <fieldset class="plain">
                         <legend class="label">Default TLP for new Incidents</legend>
-                        <div class="grid-3" style="grid-template-columns: repeat(4, 1fr)">
-                            <Choice v-for="item in tlps" :key="item.value" v-model="tlp" name="default_tlp" :value="item.value">
+                        <div class="grid-5">
+                            <Choice v-for="item in tlpOptions" :key="item.value" v-model="tlp" name="default_tlp" :value="item.value">
                                 <template #title><MarkingBadge kind="TLP" :value="item.value" /></template>{{ item.hint }}
                             </Choice>
                         </div>
                     </fieldset>
-                    <fieldset style="border: 0; padding: 0; margin: 0">
+                    <fieldset class="plain">
                         <legend class="label">Default PAP for new Incidents</legend>
-                        <div class="grid-3" style="grid-template-columns: repeat(4, 1fr)">
-                            <Choice v-for="item in paps" :key="item.value" v-model="pap" name="default_pap" :value="item.value">
+                        <div class="grid-5">
+                            <Choice v-for="item in papOptions" :key="item.value" v-model="pap" name="default_pap" :value="item.value">
                                 <template #title><MarkingBadge kind="PAP" :value="item.value" /></template>{{ item.hint }}
                             </Choice>
                         </div>
@@ -127,7 +137,7 @@ function settle(next: Values<'default_tlp' | 'default_pap'>, to: App.Data.Settin
             <Panel id="evidence-uploads" title="Evidence uploads">
                 <template #head><Badge tone="plain" icon="lock">Set by environment</Badge></template>
                 <Field v-slot="{ id }" label="Inline upload threshold" hint="Files up to this size upload in one request; larger files use multipart. Set with EVIDENCE_INLINE_THRESHOLD_BYTES, not editable here.">
-                    <input :id="id" class="input" :value="megabytes(inline_threshold_bytes)" readonly style="max-width: 280px" />
+                    <input :id="id" class="input measure-sm" :value="formatBytes(inline_threshold_bytes)" readonly />
                 </Field>
             </Panel>
         </div>

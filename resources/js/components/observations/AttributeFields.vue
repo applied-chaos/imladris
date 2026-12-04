@@ -36,16 +36,16 @@ const has = (name: string, option: string): boolean => {
 <template>
     <div class="form-grid">
         <template v-for="spec in fields()" :key="spec.name">
-            <fieldset v-if="spec.type === 'tags'" class="field full" style="border: 0; padding: 0; margin: 0">
+            <fieldset v-if="spec.type === 'tags'" class="field full plain">
                 <legend class="label">{{ spec.label }} <span class="opt">optional</span></legend>
                 <div class="row row--wrap">
-                    <label v-for="option in spec.options" :key="option" class="row small" style="gap: 6px">
+                    <label v-for="option in spec.options" :key="option" class="row small gap-6">
                         <input type="checkbox" :checked="has(spec.name, option)" @change="toggle(spec.name, option)" />{{ option }}
                     </label>
                 </div>
                 <span v-if="error(spec.name)" class="error-text">{{ error(spec.name) }}</span>
             </fieldset>
-            <div v-else :class="{ full: spec.full }" style="display: contents">
+            <div v-else :class="[{ full: spec.full }, 'contents']">
                 <Field v-slot="{ id, describedBy, invalid }" :label="spec.label" :hint="spec.hint ?? ''" :error="error(spec.name)" :optional="!spec.required" :class="{ full: spec.full }">
                     <select v-if="spec.type === 'select'" :id="id" class="select" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @change="set(spec.name, ($event.target as HTMLSelectElement).value)">
                         <option value="">{{ spec.required ? 'Choose' : 'None' }}</option>

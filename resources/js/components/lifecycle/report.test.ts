@@ -56,10 +56,19 @@ describe('splitTimeline', () => {
             excerpt: '',
             via: '',
         });
-        const content = {
+        const content: App.Data.ReportContentData = {
+            incident_code: 'INC-0001',
+            incident_title: 'Test',
+            incident_status: 'open',
+            summary: '',
+            banner: 'AMBER',
+            ceiling: 'AMBER',
+            findings: [],
             timeline: [statement('EVT-001', [1]), statement('EVT-002', [2])],
+            omitted: omitted(),
             footnotes: [note(1, 'evidence'), note(2, 'audit')],
-        } as App.Data.ReportContentData;
+            summary_footnotes: [],
+        };
 
         const split = splitTimeline(content);
 

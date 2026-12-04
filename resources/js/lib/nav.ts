@@ -1,20 +1,18 @@
 import type { IconId } from '@/components/ui/icons';
 import { incidentPath } from './codes';
 
-/** Top bar links. A ticket that builds its area sets `enabled: true`; nothing links to a page that does not exist yet. */
+/** Top bar links. Every entry links to a built page. */
 export interface TopNavItem {
     id: string;
     label: string;
     href: string;
-    enabled: boolean;
     adminOnly?: boolean;
 }
 
 export const topNav: TopNavItem[] = [
-    { id: 'incidents', label: 'Incidents', href: '/incidents', enabled: true },
-    { id: 'review', label: 'Review queue', href: '/review', enabled: false },
-    { id: 'reference', label: 'Reference Data', href: '/reference-data', enabled: true },
-    { id: 'admin', label: 'Admin', href: '/settings', enabled: true, adminOnly: true },
+    { id: 'incidents', label: 'Incidents', href: '/incidents' },
+    { id: 'reference', label: 'Reference Data', href: '/reference-data' },
+    { id: 'admin', label: 'Admin', href: '/settings', adminOnly: true },
 ];
 
 /** One entry of the Incident side navigation; `count` names a field of `App.Data.SectionCountsData`. */
@@ -25,21 +23,19 @@ export interface Section {
     group: 'main' | 'manage';
     /** Path under `/incidents/{code}`; empty for the Overview. */
     path: string;
-    enabled: boolean;
     count?: keyof App.Data.SectionCountsData;
     accent?: boolean;
 }
 
-/** Add your section by flipping `enabled`; the layout never changes. Order and groups follow the mockups. */
+/** Add a section here; the layout never changes. Order and groups follow the mockups. */
 export const sections: Section[] = [
-    { id: 'overview', label: 'Overview', icon: 'overview', group: 'main', path: '', enabled: true },
+    { id: 'overview', label: 'Overview', icon: 'overview', group: 'main', path: '' },
     {
         id: 'observations',
         label: 'Observations',
         icon: 'observations',
         group: 'main',
         path: 'observations',
-        enabled: true,
         count: 'observations',
     },
     {
@@ -48,7 +44,6 @@ export const sections: Section[] = [
         icon: 'evidence',
         group: 'main',
         path: 'evidence',
-        enabled: true,
         count: 'evidence',
     },
     {
@@ -57,7 +52,6 @@ export const sections: Section[] = [
         icon: 'findings',
         group: 'main',
         path: 'findings',
-        enabled: true,
         count: 'findings',
     },
     {
@@ -66,17 +60,15 @@ export const sections: Section[] = [
         icon: 'timeline',
         group: 'main',
         path: 'timeline',
-        enabled: true,
         count: 'events',
     },
-    { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph', enabled: true },
+    { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph' },
     {
         id: 'review',
         label: 'Review',
         icon: 'review',
         group: 'main',
         path: 'review',
-        enabled: true,
         count: 'review',
         accent: true,
     },
@@ -86,7 +78,6 @@ export const sections: Section[] = [
         icon: 'import',
         group: 'manage',
         path: 'imports',
-        enabled: true,
     },
     {
         id: 'exports',
@@ -94,7 +85,6 @@ export const sections: Section[] = [
         icon: 'export',
         group: 'manage',
         path: 'exports',
-        enabled: true,
     },
     {
         id: 'markings',
@@ -102,7 +92,6 @@ export const sections: Section[] = [
         icon: 'tag',
         group: 'manage',
         path: 'markings',
-        enabled: true,
     },
     {
         id: 'report',
@@ -110,7 +99,6 @@ export const sections: Section[] = [
         icon: 'report',
         group: 'manage',
         path: 'reports',
-        enabled: true,
     },
     {
         id: 'members',
@@ -118,7 +106,6 @@ export const sections: Section[] = [
         icon: 'members',
         group: 'manage',
         path: 'members',
-        enabled: true,
     },
     {
         id: 'status',
@@ -126,7 +113,6 @@ export const sections: Section[] = [
         icon: 'status',
         group: 'manage',
         path: 'status',
-        enabled: true,
     },
 ];
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import StanceChoice from '@/components/claims/StanceChoice.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Field from '@/components/ui/Field.vue';
 
@@ -29,7 +30,7 @@ function remove(index: number): void {
 
 <template>
     <div class="stack">
-        <div v-for="(draft, index) in drafts" :key="index" class="panel" style="background: var(--panel-2)">
+        <div v-for="(draft, index) in drafts" :key="index" class="panel panel-2">
             <div class="panel-body stack--sm stack">
                 <div class="row">
                     <b class="small grow">Citation {{ number(index) }}</b>
@@ -41,16 +42,7 @@ function remove(index: number): void {
                             <option v-for="item in evidence" :key="item.code" :value="item.code">{{ item.code }} {{ item.title }}</option>
                         </select>
                     </Field>
-                    <div class="field">
-                        <span :id="`stance-${prefix}-${index}`" class="label">Stance</span>
-                        <span v-if="supportsOnly" class="badge badge--ok badge--square" style="align-self: flex-start">Supports</span>
-                        <div v-else class="row" role="radiogroup" :aria-labelledby="`stance-${prefix}-${index}`">
-                            <label v-for="stance in ['supports', 'refutes'] as const" :key="stance" class="choice" :class="{ 'is-checked': draft.stance === stance }" style="padding: 7px 12px">
-                                <input v-model="draft.stance" type="radio" :name="`stance-${prefix}-${index}`" :value="stance" />
-                                <b>{{ stance === 'supports' ? 'Supports' : 'Refutes' }}</b>
-                            </label>
-                        </div>
-                    </div>
+                    <StanceChoice v-model="draft.stance" :supports-only="supportsOnly" />
                     <Field v-slot="{ id, describedBy, invalid }" label="Locator" hint="Record id, line range or offset." :error="error(index, 'locator')">
                         <input :id="id" v-model="draft.locator" class="input" :class="{ 'is-invalid': invalid }" :aria-describedby="describedBy" :aria-invalid="invalid" />
                     </Field>

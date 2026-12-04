@@ -17,8 +17,8 @@ const rows = computed(() =>
 </script>
 
 <template>
-    <section aria-labelledby="h-rel" style="margin-bottom: 28px">
-        <div class="section-title" style="margin-top: 0">
+    <section aria-labelledby="h-rel" class="mb-28">
+        <div class="section-title mt-0">
             <h2 id="h-rel">Relationships</h2>
             <slot name="actions" />
         </div>

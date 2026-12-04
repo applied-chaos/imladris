@@ -9,6 +9,7 @@ import Panel from '@/components/ui/Panel.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import { toast } from '@/components/ui/toast';
 import { ApiError, api, isStale } from '@/lib/api';
+import { errorMessage } from '@/lib/format';
 import * as states from '@/lib/states';
 import { skewText } from './query';
 
@@ -25,6 +26,13 @@ const emit = defineEmits<{ changed: [] }>();
 const url = computed(() => `/api/incidents/${props.incident}/hosts/${props.host}/clock-skew`);
 const open = ref(false);
 const errors = ref<Record<string, string[]>>({});
+const saving = ref(false);
+
+interface SkewBody {
+    offset_seconds: number;
+    note: string | null;
+    citations: { evidence: string; stance: 'supports'; locator?: string }[];
+}
 const form = reactive({ seconds: '', note: '', evidence: '', locator: '' });
 
 function show(): void {
@@ -38,12 +46,14 @@ function show(): void {
 
 async function save(): Promise<void> {
     errors.value = {};
-    try {
-        await api.put(url.value, {
+    saving.value = true;
+    const body: SkewBody = {
             offset_seconds: Number(form.seconds),
             note: form.note === '' ? null : form.note,
             citations: [{ evidence: form.evidence.trim().toUpperCase(), stance: 'supports', ...(form.locator === '' ? {} : { locator: form.locator }) }],
-        });
+    };
+    try {
+        await api.put(url.value, body);
         toast('Clock Skew saved.');
         open.value = false;
         emit('changed');
@@ -51,8 +61,10 @@ async function save(): Promise<void> {
         if (error instanceof ApiError && (error.status === 422 || error.status === 409)) {
             errors.value = error.status === 422 ? error.errors : { offset_seconds: [error.message] };
         } else {
-            toast(error instanceof Error ? error.message : 'The Clock Skew was not saved.', 'bad');
+            toast(errorMessage(error), 'bad');
         }
+    } finally {
+        saving.value = false;
     }
 }
 
@@ -64,15 +76,15 @@ async function clear(): Promise<void> {
         await api.delete(`${url.value}?version=${props.skew.version}`);
         toast('Clock Skew cleared.');
     } catch (error) {
-        toast(isStale<App.Data.SkewData>(error) ? 'The Clock Skew changed since you opened this page. Reloaded.' : 'The Clock Skew was not cleared.', 'bad');
+        toast(isStale<App.Data.SkewData>(error) ? 'The Clock Skew changed since you opened this page. Reloaded.' : errorMessage(error), 'bad');
     }
     emit('changed');
 }
 </script>
 
 <template>
-    <section :aria-labelledby="`cs-${host}`" style="margin-bottom: 28px">
-        <div class="section-title" style="margin-top: 0">
+    <section :aria-labelledby="`cs-${host}`" class="mb-28">
+        <div class="section-title mt-0">
             <h2 :id="`cs-${host}`">Clock Skew</h2>
             <template v-if="canWrite">
                 <Btn size="sm" icon="refresh" @click="show">{{ skew ? 'Replace Clock Skew' : 'Set Clock Skew' }}</Btn>
@@ -80,8 +92,8 @@ async function clear(): Promise<void> {
             </template>
         </div>
         <Panel v-if="skew">
-            <div class="row row--wrap" style="gap: 12px 16px">
-                <span class="mono" style="font-size: var(--t-xl); font-weight: 600">{{ skew.code }} {{ skewText(skew.label) }}</span>
+            <div class="row row--wrap skew-line">
+                <span class="mono skew-value">{{ skew.code }} {{ skewText(skew.label) }}</span>
                 <StateBadge :table="states.reviewState" :state="skew.review_state" />
                 <Author :username="skew.recorded_by" />
                 <span class="muted small">Corrects times this Host recorded.<template v-if="linkedEvents !== undefined"> {{ linkedEvents }} linked Events are shifted on read;</template> The recorded time stays as logged.<template v-if="skew.review_state !== 'accepted'"> Only an accepted Clock Skew shifts times.</template></span>
@@ -100,8 +112,13 @@ async function clear(): Promise<void> {
                     <Field label="Locator" optional v-slot="{ id }"><input :id="id" v-model="form.locator" class="input" /></Field>
                     <Field label="Note" optional :error="errors.note?.[0]" v-slot="{ id }"><textarea :id="id" v-model="form.note" class="textarea" maxlength="1000"></textarea></Field>
                 </div>
-                <div class="dialog-foot"><Btn @click="open = false">Cancel</Btn><Btn variant="primary" type="submit">Save Clock Skew</Btn></div>
+                <div class="dialog-foot"><Btn @click="open = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="saving">Save Clock Skew</Btn></div>
             </form>
         </Dialog>
     </section>
 </template>
+
+<style scoped>
+.skew-line { gap: 12px 16px; }
+.skew-value { font-size: var(--t-xl); font-weight: 600; }
+</style>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, reactive, ref } from 'vue';
 import { collectionMethods, toUtcIso, typeOptions } from '@/components/evidence/evidence';
 import { hashFile } from '@/components/evidence/hash';
-import { describeError, uploadEvidence } from '@/components/evidence/upload';
+import { describeError, newSession, uploadEvidence } from '@/components/evidence/upload';
 import MarkingPicker from '@/components/markings/MarkingPicker.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -17,17 +17,16 @@ import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
 import { formatBytes } from '@/lib/format';
+import { parseRole, roleLabel } from '@/lib/roles';
+import { useAuth, useIncident } from '@/lib/shared';
 
 defineOptions({ layout: [IncidentLayout, { narrow: true }] });
 
 const props = defineProps<{ page: App.Data.EvidenceNewPageData }>();
 
-const shared = {
-    incident: usePage().props.incident as App.Data.IncidentContextData,
-    auth: usePage().props.auth as { user: App.Data.PrincipalData },
-};
-const incident = shared.incident.incident;
-const me = shared.auth.user.username;
+const incidentRef = useIncident();
+const incident = incidentRef.value;
+const me = useAuth().value.username;
 const code = incident.code;
 const base = `/api/incidents/${code}`;
 
@@ -41,16 +40,18 @@ const uploading = ref(false);
 const failure = ref('');
 const errors = ref<Record<string, string[]>>({});
 let abort: AbortController | null = null;
+let session = newSession();
 
+const methods: readonly string[] = collectionMethods;
 const form = reactive({
     title: '',
-    type: 'file' as string,
-    method: collectionMethods[0] as string,
+    type: 'file' as App.Evidence.EvidenceType,
+    method: methods[0] ?? '',
     collected_by: me,
     collected_at: new Date().toISOString().slice(0, 16).replace('T', ' '),
     source_system: '',
-    tlp: incident.default_tlp as string,
-    pap: incident.default_pap as string,
+    tlp: incident.default_tlp,
+    pap: incident.default_pap,
     restrict: false,
     named: [] as string[],
     supersedes: '',
@@ -62,8 +63,10 @@ const locked = computed(() => [...new Set([me, form.collected_by])]);
 const extra = computed(() => form.named.filter((name) => !locked.value.includes(name)));
 const addable = computed(() => people.value.filter((name) => !locked.value.includes(name) && !form.named.includes(name)));
 const adding = ref('');
-const roleOf = (username: string): string => props.page.members.find((m) => m.username === username)?.role ?? '';
-const role = (username: string): string => `${roleOf(username).charAt(0).toUpperCase()}${roleOf(username).slice(1)}`;
+const role = (username: string): string => {
+    const parsed = parseRole(props.page.members.find((m) => m.username === username)?.role ?? '');
+    return parsed === undefined ? '' : roleLabel[parsed];
+};
 const ownMarkings = computed(() => ({
     tlp: form.tlp === incident.default_tlp ? undefined : form.tlp,
     pap: form.pap === incident.default_pap ? undefined : form.pap,
@@ -86,6 +89,7 @@ async function choose(next: File | undefined): Promise<void> {
     hashed.value = 0;
     hashError.value = '';
     path.value = null;
+    session = newSession();
     if (form.title === '') {
         form.title = next.name;
     }
@@ -101,11 +105,14 @@ async function choose(next: File | undefined): Promise<void> {
 }
 
 function onPick(event: Event): void {
-    void choose((event.target as HTMLInputElement).files?.[0]);
+    const input = event.target;
+    void choose(input instanceof HTMLInputElement ? input.files?.[0] : undefined);
 }
 
 function onDrop(event: DragEvent): void {
-    void choose(event.dataTransfer?.files[0]);
+    if (!uploading.value) {
+        void choose(event.dataTransfer?.files[0]);
+    }
 }
 
 function addNamed(): void {
@@ -142,6 +149,7 @@ async function submit(): Promise<void> {
             path.value,
             ownMarkings.value,
             (done) => (sent.value = done),
+            session,
         );
         router.visit(incidentPath(code, `evidence/${evidence.code}`));
     } catch (error) {
@@ -253,7 +261,7 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
                             <button type="button" class="chip-x" :aria-label="`Remove ${name}`" @click="form.named = form.named.filter((n) => n !== name)"><Icon name="x" size="sm" /></button>
                         </span>
                     </div>
-                    <div class="row" style="margin-top: 8px">
+                    <div class="row mt-8">
                         <select v-model="adding" class="select" aria-label="Add a named member">
                             <option value="">Add a named member</option>
                             <option v-for="name in addable" :key="name" :value="name">{{ name }} ({{ role(name) }})</option>
@@ -269,11 +277,11 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
             </div>
         </Panel>
 
-        <div class="row" style="justify-content: flex-end">
+        <div class="row justify-end">
             <Btn :href="incidentPath(code, 'evidence')">Cancel</Btn>
             <Btn variant="primary" type="submit" :disabled="!ready">{{ uploading ? 'Uploading' : 'Start upload' }}</Btn>
         </div>
-        <p class="small muted" style="text-align: right">
+        <p class="small muted text-right">
             {{ file === null ? 'Choose a file to begin.' : hash === null ? 'Start upload unlocks when the SHA-256 is complete.' : 'Ready to upload.' }}
         </p>
     </form>

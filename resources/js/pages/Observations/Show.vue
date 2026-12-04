@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { Link, router, usePage } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
 import RelationshipsPanel from '@/components/claims/RelationshipsPanel.vue';
 import VerdictsPanel from '@/components/claims/VerdictsPanel.vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
+import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
-import { type CitationDraft, emptyCitation } from '@/components/observations/citations';
+import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import { kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -18,7 +19,6 @@ import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
-import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
@@ -27,15 +27,15 @@ import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { incidentPath, pathFor } from '@/lib/codes';
 import type { ConflictField, ConflictValue, Values as ConflictValues } from '@/lib/conflict';
-import { formatUtc, plural } from '@/lib/format';
+import { errorMessage, formatUtc, plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ page: App.Data.ObservationPageData }>();
 
-const shared = usePage();
-const incident = computed(() => (shared.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const code = computed(() => incident.value.code);
 const o = computed(() => props.page.observation);
 const base = computed(() => `/api/incidents/${code.value}`);
@@ -56,10 +56,6 @@ const attributeRows = computed(() =>
 function reload(): void {
     router.reload({ only: ['page', 'incident'] });
     void loadLazy();
-}
-
-function failure(error: unknown, fallback: string): string {
-    return error instanceof Error ? error.message : fallback;
 }
 
 /* Lazy panels: Events, Clock Skew, Merges and History come from the API. */
@@ -95,7 +91,7 @@ async function loadLazy(): Promise<void> {
             }
         }
     } catch (error) {
-        lazyError.value = failure(error, 'Part of this page did not load.');
+        lazyError.value = errorMessage(error);
     }
 }
 
@@ -103,9 +99,13 @@ async function moreHistory(): Promise<void> {
     if (historyNext.value === null) {
         return;
     }
-    const page = await api.get<App.Data.ObservationHistoryData>(`${base.value}/observations/${o.value.code}/history?limit=10&cursor=${historyNext.value}`);
-    history.value = [...history.value, ...page.entries];
-    historyNext.value = page.next_cursor;
+    try {
+        const page = await api.get<App.Data.ObservationHistoryData>(`${base.value}/observations/${o.value.code}/history?limit=10&cursor=${historyNext.value}`);
+        history.value = [...history.value, ...page.entries];
+        historyNext.value = page.next_cursor;
+    } catch (error) {
+        toast(errorMessage(error), 'bad');
+    }
 }
 
 onMounted(loadLazy);
@@ -115,6 +115,7 @@ const editing = ref(false);
 const editValues = ref<Values>({});
 const editErrors = ref<Record<string, string[]>>({});
 const editFailure = ref('');
+const editBusy = ref(false);
 
 const editVersion = ref(0);
 const editBase = ref<Values>({});
@@ -122,15 +123,14 @@ const editConflict = ref<App.Data.ObservationData | null>(null);
 const conflictFields = computed<ConflictField[]>(() =>
     kindFields[o.value.kind].map((f) => ({ key: f.name, label: f.label, kind: f.type === 'textarea' ? 'long' : 'scalar' })),
 );
-const flat = (values: Values): ConflictValues<string> =>
-    Object.fromEntries(Object.entries(values).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : v])) as ConflictValues<string>;
+const flat = (values: Values): ConflictValues<string> => values;
 
 function reapplyEdit(merged: ConflictValues<string>, version: number): void {
     const next = editConflict.value;
     const values: Values = {};
     for (const f of kindFields[o.value.kind]) {
         const v: ConflictValue | undefined = merged[f.name];
-        values[f.name] = f.type === 'tags' ? String(v ?? '').split(',').map((t) => t.trim()).filter((t) => t !== '') : String(v ?? '');
+        values[f.name] = Array.isArray(v) ? [...v] : String(v ?? '');
     }
     editValues.value = values;
     editVersion.value = version;
@@ -147,7 +147,7 @@ function keepCurrent(): void {
     reload();
 }
 
-function openEdit(): void {
+async function openEdit(): Promise<void> {
     editValues.value = valuesFrom(o.value.kind, o.value.attributes);
     editBase.value = valuesFrom(o.value.kind, o.value.attributes);
     editVersion.value = o.value.version;
@@ -155,9 +155,18 @@ function openEdit(): void {
     editErrors.value = {};
     editFailure.value = '';
     editing.value = true;
+    try {
+        await loadChoices();
+    } catch (error) {
+        editFailure.value = errorMessage(error);
+    }
 }
 
 async function saveEdit(): Promise<void> {
+    if (editBusy.value) {
+        return;
+    }
+    editBusy.value = true;
     editErrors.value = {};
     editFailure.value = '';
     try {
@@ -171,8 +180,10 @@ async function saveEdit(): Promise<void> {
         } else if (error instanceof ApiError && error.status === 422) {
             editErrors.value = error.errors;
         } else {
-            editFailure.value = failure(error, 'The change was not applied.');
+            editFailure.value = errorMessage(error);
         }
+    } finally {
+        editBusy.value = false;
     }
 }
 
@@ -181,6 +192,7 @@ const relating = ref(false);
 const relation = reactive({ type: 'related-to', other: '', direction: 'out' as 'out' | 'in', description: '' });
 const relationErrors = ref<Record<string, string[]>>({});
 const relationFailure = ref('');
+const relationBusy = ref(false);
 const types = ref<App.Data.RelationshipTypeData[]>([]);
 const choices = ref<App.Data.ObservationData[]>([]);
 
@@ -189,11 +201,19 @@ async function openRelation(): Promise<void> {
     relationFailure.value = '';
     Object.assign(relation, { type: 'related-to', other: '', direction: 'out', description: '' });
     relating.value = true;
-    if (types.value.length === 0) {
-        [types.value, choices.value] = await Promise.all([
-            api.get<App.Data.RelationshipTypeData[]>(`${base.value}/relationship-types`),
-            api.get<App.Data.ObservationData[]>(`${base.value}/observations`),
-        ]);
+    try {
+        await loadChoices();
+        if (types.value.length === 0) {
+            types.value = await api.get<App.Data.RelationshipTypeData[]>(`${base.value}/relationship-types`);
+        }
+    } catch (error) {
+        relationFailure.value = errorMessage(error);
+    }
+}
+
+async function loadChoices(): Promise<void> {
+    if (choices.value.length === 0) {
+        choices.value = await api.get<App.Data.ObservationData[]>(`${base.value}/observations`);
     }
 }
 
@@ -201,6 +221,10 @@ const typeOptions = computed(() => types.value.filter((type) => type.name !== 'd
 const otherOptions = computed(() => choices.value.filter((item) => item.code !== o.value.code));
 
 async function saveRelation(): Promise<void> {
+    if (relationBusy.value) {
+        return;
+    }
+    relationBusy.value = true;
     relationErrors.value = {};
     relationFailure.value = '';
     const outgoing = relation.direction === 'out';
@@ -218,8 +242,10 @@ async function saveRelation(): Promise<void> {
         if (error instanceof ApiError && error.status === 422) {
             relationErrors.value = error.errors;
         } else {
-            relationFailure.value = failure(error, 'The Relationship was not recorded.');
+            relationFailure.value = errorMessage(error);
         }
+    } finally {
+        relationBusy.value = false;
     }
 }
 
@@ -228,15 +254,19 @@ const citing = ref(false);
 const citation = ref<CitationDraft[]>([emptyCitation()]);
 const citationErrors = ref<Record<string, string[]>>({});
 const citationFailure = ref('');
+const citationBusy = ref(false);
 const evidence = ref<App.Data.EvidenceChoiceData[]>([]);
 
 async function openCite(): Promise<void> {
     citationErrors.value = {};
     citationFailure.value = '';
     citing.value = true;
-    if (evidence.value.length === 0) {
-        const rows = await api.get<App.Data.EvidenceData[]>(`${base.value}/evidence`);
-        evidence.value = rows.filter((row) => row.status === 'registered').map((row) => ({ code: row.code, title: row.title, sha256: row.sha256 }));
+    try {
+        if (evidence.value.length === 0) {
+            evidence.value = await loadCitableEvidence(code.value);
+        }
+    } catch (error) {
+        citationFailure.value = errorMessage(error);
     }
     citation.value = [emptyCitation(evidence.value[0]?.code)];
 }
@@ -245,9 +275,10 @@ async function saveCitation(): Promise<void> {
     citationErrors.value = {};
     citationFailure.value = '';
     const draft = citation.value[0];
-    if (draft === undefined) {
+    if (draft === undefined || citationBusy.value) {
         return;
     }
+    citationBusy.value = true;
     try {
         await api.post(`${base.value}/observations/${o.value.code}/citations`, { ...draft });
         citing.value = false;
@@ -257,8 +288,10 @@ async function saveCitation(): Promise<void> {
         if (error instanceof ApiError && error.status === 422) {
             citationErrors.value = Object.fromEntries(Object.entries(error.errors).map(([key, messages]) => [`citations.0.${key}`, messages]));
         } else {
-            citationFailure.value = failure(error, 'The Citation was not added.');
+            citationFailure.value = errorMessage(error);
         }
+    } finally {
+        citationBusy.value = false;
     }
 }
 
@@ -268,25 +301,26 @@ async function withdraw(item: App.Data.CitationData): Promise<void> {
         toast(`Citation of ${item.evidence} withdrawn.`);
         reload();
     } catch (error) {
-        toast(failure(error, 'The Citation was not withdrawn.'), 'bad');
+        toast(errorMessage(error), 'bad');
     }
 }
 
-const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'trash' =>
-    (({ created: 'plus', updated: 'pencil', deleted: 'trash' }) as Record<string, 'plus' | 'pencil' | 'trash'>)[action] ?? 'link';
+const historyIcons = new Map<string, 'plus' | 'pencil' | 'trash'>([
+    ['created', 'plus'],
+    ['updated', 'pencil'],
+    ['deleted', 'trash'],
+]);
+const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => historyIcons.get(action) ?? 'link';
 </script>
 
 <template>
-    <div class="split">
+    <div class="main--split">
     <div>
         <PageHeader :crumbs="[{ label: 'Observations', href: list }, { label: o.code }]" :code="o.code" :title="o.name">
             <template #meta>
                 <Badge tone="plain" :icon="kindIcon[o.kind]">{{ kindLabel[o.kind] }}</Badge>
                 <StateBadge :table="states.reviewState" :state="o.review_state" />
-                <span class="markings">
-                    <MarkingBadge kind="TLP" :value="page.tlp" :inherited-from="page.tlp_inherited ? code : undefined" />
-                    <MarkingBadge kind="PAP" :value="page.pap" :inherited-from="page.pap_inherited ? code : undefined" />
-                </span>
+                <RecordMarkings :tlp="page.tlp" :pap="page.pap" :tlp-inherited="page.tlp_inherited" :pap-inherited="page.pap_inherited" :incident="code" />
                 <Author :username="o.created_by" />
                 <span>Updated <Time :at="o.updated_at" suffix /></span>
             </template>
@@ -296,24 +330,24 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
             </template>
         </PageHeader>
 
-        <LiveSlot />
+        <LiveBanner />
 
-        <Alert v-if="o.merged_into" tone="warn" style="margin-bottom: 20px" icon="merge">
+        <Alert v-if="o.merged_into" tone="warn" icon="merge" class="mb-20">
             <p><b>Merged.</b> {{ o.code }} was absorbed by <Link class="code" :href="`${list}/${o.merged_into}`">{{ o.merged_into }}</Link> and keeps its code as a tombstone. It cannot be edited.</p>
         </Alert>
-        <Alert v-if="closed" tone="info" style="margin-bottom: 20px"><p>{{ code }} is closed. This record is read-only until the Incident is reopened.</p></Alert>
-        <Alert v-if="lazyError" tone="warn" role="alert" style="margin-bottom: 20px"><p>{{ lazyError }}</p><template #action><Btn size="sm" @click="loadLazy">Retry</Btn></template></Alert>
-        <Alert v-if="proposedLinks.length > 0" style="margin-bottom: 20px" icon="s-proposed">
+        <Alert v-if="closed" tone="info" class="mb-20"><p>{{ code }} is closed. This record is read-only until the Incident is reopened.</p></Alert>
+        <Alert v-if="lazyError" tone="warn" role="alert" class="mb-20"><p>{{ lazyError }}</p><template #action><Btn size="sm" @click="loadLazy">Retry</Btn></template></Alert>
+        <Alert v-if="proposedLinks.length > 0" class="mb-20" icon="s-proposed">
             <p>
                 <b>{{ plural(proposedLinks.length, 'Relationship') }} {{ proposedLinks.length === 1 ? 'is' : 'are' }} Proposed.</b>
                 {{ proposedLinks.map((link) => link.code).join(', ') }} {{ proposedLinks.length === 1 ? 'does' : 'do' }} not count toward any Finding until a person accepts {{ proposedLinks.length === 1 ? 'it' : 'them' }}.
             </p>
         </Alert>
 
-        <section class="panel" style="margin-bottom: 20px" aria-labelledby="h-attr">
+        <section class="panel mb-20" aria-labelledby="h-attr">
             <div class="panel-head"><h2 id="h-attr">Attributes</h2></div>
             <div class="panel-body">
-                <dl v-if="attributeRows.length > 0" class="dl" style="grid-template-columns: 140px minmax(0, 1fr) 140px minmax(0, 1fr)">
+                <dl v-if="attributeRows.length > 0" class="dl compare-grid">
                     <template v-for="row in attributeRows" :key="row.key">
                         <dt>{{ row.label }}</dt>
                         <dd>
@@ -328,7 +362,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
         </section>
 
         <nav class="tabs" :aria-label="`Sections of ${o.code}`">
-            <a href="#relationships" aria-current="page">Relationships <span class="count">{{ links.length }}</span></a>
+            <a href="#relationships">Relationships <span class="count">{{ links.length }}</span></a>
             <a href="#events">Events <span class="count">{{ events?.length ?? 0 }}</span></a>
             <a href="#citations">Citations <span class="count">{{ o.citations.length }}</span></a>
             <a href="#history">History <span class="count">{{ historyTotal }}</span></a>
@@ -344,8 +378,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
 
         <VerdictsPanel :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" />
 
-        <section v-if="isHost" aria-labelledby="h-svc" style="margin-bottom: 28px">
-            <div class="section-title" style="margin-top: 0"><h2 id="h-svc">Services and Files on this Host</h2></div>
+        <section v-if="isHost" aria-labelledby="h-svc" class="mb-28">
+            <div class="section-title mt-0"><h2 id="h-svc">Services and Files on this Host</h2></div>
             <DataTable :caption="`Services and Files on ${o.code}`">
                 <template #head>
                     <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
@@ -361,12 +395,12 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
             </DataTable>
         </section>
 
-        <section v-if="isHost" id="clock-skew" style="margin-bottom: 28px">
+        <section v-if="isHost" id="clock-skew" class="mb-28">
             <ClockSkewPanel :incident="code" :host="o.code" :skew="skew" :can-write="canWrite" :linked-events="events?.length ?? 0" @changed="loadLazy" />
         </section>
 
-        <section id="events" aria-labelledby="h-ev" style="margin-bottom: 28px">
-            <div class="section-title" style="margin-top: 0">
+        <section id="events" aria-labelledby="h-ev" class="mb-28">
+            <div class="section-title mt-0">
                 <h2 id="h-ev">Events linked</h2>
             </div>
             <DataTable :caption="`Events linked to ${o.code}`">
@@ -384,8 +418,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
             </DataTable>
         </section>
 
-        <section id="citations" aria-labelledby="h-ci" style="margin-bottom: 28px">
-            <div class="section-title" style="margin-top: 0">
+        <section id="citations" aria-labelledby="h-ci" class="mb-28">
+            <div class="section-title mt-0">
                 <h2 id="h-ci">Citations</h2>
                 <Btn v-if="canWrite && o.merged_into === null" size="sm" icon="plus" @click="openCite">Add Citation</Btn>
             </div>
@@ -408,7 +442,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
         </section>
 
         <section id="history" aria-labelledby="h-hi">
-            <div class="section-title" style="margin-top: 0"><h2 id="h-hi">History</h2><span class="muted small">Newest first, from the audit log</span></div>
+            <div class="section-title mt-0"><h2 id="h-hi">History</h2><span class="muted small">Newest first, from the audit log</span></div>
             <div class="panel">
                 <div class="panel-body">
                     <p v-if="history.length === 0" class="muted small">No history loaded.</p>
@@ -448,11 +482,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
         <section class="panel">
             <div class="panel-head"><h2>Markings</h2></div>
             <div class="panel-body">
-                <div class="markings">
-                    <MarkingBadge kind="TLP" :value="page.tlp" :inherited-from="page.tlp_inherited ? code : undefined" />
-                    <MarkingBadge kind="PAP" :value="page.pap" :inherited-from="page.pap_inherited ? code : undefined" />
-                </div>
-                <p class="hint" style="margin-top: 8px">{{ page.tlp_inherited && page.pap_inherited ? `Inherited from ${code}.` : 'At least one marking is set on this record.' }} Only a Lead can loosen a marking.</p>
+                <RecordMarkings :tlp="page.tlp" :pap="page.pap" :tlp-inherited="page.tlp_inherited" :pap-inherited="page.pap_inherited" :incident="code" />
+                <p class="hint mt-8">{{ page.tlp_inherited && page.pap_inherited ? `Inherited from ${code}.` : 'At least one marking is set on this record.' }} Only a Lead can loosen a marking.</p>
             </div>
         </section>
         <section v-if="o.merged_into === null" class="panel">
@@ -486,10 +517,10 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
         <form @submit.prevent="saveEdit">
             <div class="dialog-body">
                 <Alert v-if="editFailure" tone="bad" role="alert"><p>{{ editFailure }}</p></Alert>
-                <AttributeFields v-model="editValues" :kind="o.kind" :choices="[]" :errors="editErrors" />
+                <AttributeFields v-model="editValues" :kind="o.kind" :choices="choices" :errors="editErrors" />
                 <p class="hint">Earlier values stay in the History. Editing needs version {{ o.version }}.</p>
             </div>
-            <div class="dialog-foot"><Btn @click="editing = false">Cancel</Btn><Btn variant="primary" type="submit">Save changes</Btn></div>
+            <div class="dialog-foot"><Btn @click="editing = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="editBusy">Save changes</Btn></div>
         </form>
     </Dialog>
 
@@ -516,7 +547,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
                 </div>
                 <p class="hint">A Relationship is a claim. Cite Evidence for it afterwards; your Review State is {{ page.can_write ? 'set by your role' : 'Proposed' }}.</p>
             </div>
-            <div class="dialog-foot"><Btn @click="relating = false">Cancel</Btn><Btn variant="primary" type="submit">Record Relationship</Btn></div>
+            <div class="dialog-foot"><Btn @click="relating = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="relationBusy">Record Relationship</Btn></div>
         </form>
     </Dialog>
 
@@ -527,16 +558,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'merge' | 'link' | 'tr
                 <Alert v-if="evidence.length === 0" tone="warn"><p>This Incident has no registered Evidence to cite yet.</p></Alert>
                 <CitationFields v-model="citation" :evidence="evidence" :errors="citationErrors" prefix="cite" :min="1" />
             </div>
-            <div class="dialog-foot"><Btn @click="citing = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="evidence.length === 0">Add Citation</Btn></div>
+            <div class="dialog-foot"><Btn @click="citing = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="evidence.length === 0 || citationBusy">Add Citation</Btn></div>
         </form>
     </Dialog>
 </template>
-
-<style scoped>
-.split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
-.split > * { min-width: 0; }
-@media (max-width: 1100px) {
-    .split { grid-template-columns: minmax(0, 1fr); }
-    .split .aside { position: static; }
-}
-</style>

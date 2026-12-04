@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import CustodyFeed from '@/components/evidence/CustodyFeed.vue';
 import { custodyIcons, type EvidenceView, hiddenNumbers, isFull, typeLabel } from '@/components/evidence/evidence';
@@ -24,32 +24,33 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { formatBytes, formatUtc } from '@/lib/format';
+import { capitalise, errorMessage, formatBytes, formatUtc } from '@/lib/format';
+import { useAuth, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: [IncidentLayout, { split: true }] });
 
 const props = defineProps<{ page: App.Data.EvidenceDetailPageData }>();
 
-const shared = {
-    incident: usePage().props.incident as App.Data.IncidentContextData,
-    auth: usePage().props.auth as { user: App.Data.PrincipalData },
-};
-const code = shared.incident.incident.code;
-const role = shared.incident.incident.your_role;
-const me = shared.auth.user.username;
-const item = computed(() => props.page.evidence as EvidenceView);
+const incident = useIncident();
+const auth = useAuth();
+const code = incident.value.code;
+const role = incident.value.your_role;
+const me = auth.value.username;
+// A stable list: NamedMembersEditor resets its draft when this prop changes, so a fresh array per render would wipe edits.
+const initiallyNamed = [me];
+const item = computed<EvidenceView>(() => props.page.evidence);
 const full = computed(() => (isFull(item.value) ? item.value : null));
 const evidenceCode = computed(() => item.value.code);
 const base = computed(() => `/api/incidents/${code}/evidence/${evidenceCode.value}`);
 const registered = computed(() => full.value?.status === 'registered');
-const named = computed(() => (isFull(item.value) ? item.value.named_members : item.value.named_members));
+const named = computed(() => item.value.named_members);
 const isRestricted = computed(() => !isFull(item.value) || item.value.restricted);
 const hidden = computed(() => hiddenNumbers(props.page.custody));
-const cap = (text: string): string => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 
 const verification = ref<App.Data.VerificationData | null>(null);
-const busy = ref('');
+type Busy = 'verify' | 'named' | 'lift' | 'redact' | 'custody';
+const busy = ref<Busy | null>(null);
 const failure = ref('');
 const nameError = ref<string | undefined>(undefined);
 
@@ -57,9 +58,7 @@ function reload(): void {
     router.reload({ only: ['page', 'incident'] });
 }
 
-function message(error: unknown): string {
-    return error instanceof Error ? error.message : 'The change was not applied.';
-}
+const message = errorMessage;
 
 async function verify(): Promise<void> {
     busy.value = 'verify';
@@ -70,7 +69,7 @@ async function verify(): Promise<void> {
     } catch (error) {
         failure.value = message(error);
     } finally {
-        busy.value = '';
+        busy.value = null;
     }
 }
 
@@ -85,7 +84,7 @@ async function loadPreview(start: number): Promise<void> {
         preview.open = true;
         reload();
     } catch (error) {
-        preview.error = error instanceof ApiError && [413, 415].includes(error.status) ? error.message : message(error);
+        preview.error = message(error);
         preview.open = true;
     } finally {
         preview.loading = false;
@@ -108,7 +107,7 @@ async function saveNamed(names: string[]): Promise<void> {
     } catch (error) {
         nameError.value = error instanceof ApiError ? (error.firstError('named_members') ?? error.message) : message(error);
     } finally {
-        busy.value = '';
+        busy.value = null;
     }
 }
 
@@ -123,11 +122,16 @@ async function lift(): Promise<void> {
         failure.value = message(error);
         liftDialog.value = false;
     } finally {
-        busy.value = '';
+        busy.value = null;
     }
 }
 
 const redact = reactive({ open: false, file: null as File | null, title: '', error: '', errors: {} as Record<string, string[]> });
+
+function pickFile(event: Event): void {
+    const input = event.target;
+    redact.file = input instanceof HTMLInputElement ? (input.files?.[0] ?? null) : null;
+}
 
 function openRedact(): void {
     Object.assign(redact, { open: true, file: null, title: full.value === null ? '' : `${full.value.title}, redacted`, error: '', errors: {} });
@@ -156,11 +160,11 @@ async function createRedaction(): Promise<void> {
         redact.errors = error instanceof ApiError ? error.errors : {};
         redact.error = message(error);
     } finally {
-        busy.value = '';
+        busy.value = null;
     }
 }
 
-const custody = reactive({ open: false, action: 'transferred', detail: '', error: '' });
+const custody = reactive<{ open: boolean; action: 'transferred' | 'exported'; detail: string; error: string }>({ open: false, action: 'transferred', detail: '', error: '' });
 
 async function recordCustody(): Promise<void> {
     busy.value = 'custody';
@@ -173,11 +177,11 @@ async function recordCustody(): Promise<void> {
     } catch (error) {
         custody.error = message(error);
     } finally {
-        busy.value = '';
+        busy.value = null;
     }
 }
 
-const download = computed(() => `${base.value}/content`);
+const contentUrl = computed(() => `${base.value}/content`);
 const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.start + i} ${line}`).join('\n') ?? '');
 </script>
 
@@ -187,16 +191,16 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             <template #meta>
                 <template v-if="full">
                     <StateBadge :table="states.evidenceStatus" :state="full.status" />
-                    <StateBadge :table="states.evidenceStatus" v-if="full.restricted" state="restricted" />
+                    <StateBadge v-if="full.restricted" :table="states.evidenceStatus" state="restricted" />
                     <Badge>{{ typeLabel(full.type) }}</Badge>
                     <span v-if="full.filename" class="nowrap mono">{{ full.filename }}</span>
                     <span>from {{ full.source_system }}</span>
                 </template>
                 <template v-else>
                     <StateBadge :table="states.evidenceStatus" state="restricted" />
-                    <span>Viewing as {{ me }}, {{ cap(role) }}</span>
+                    <span>Viewing as {{ me }}, {{ capitalise(role) }}</span>
                 </template>
-                <span v-if="full?.restricted">Viewing as {{ me }}, {{ cap(role) }}</span>
+                <span v-if="full?.restricted">Viewing as {{ me }}, {{ capitalise(role) }}</span>
             </template>
             <template #actions>
                 <template v-if="full">
@@ -204,7 +208,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                     <Btn v-if="registered && page.can_write" icon="scissors" @click="openRedact">Create redaction</Btn>
                     <Btn v-if="registered && page.can_manage && !full.restricted" icon="lock" @click="restrictDialog = true">Restrict</Btn>
                     <Btn v-if="page.can_manage && full.restricted" variant="danger-outline" icon="unlock" @click="liftDialog = true">Lift restriction</Btn>
-                    <Btn v-if="registered" variant="primary" icon="download" :href="download">Download</Btn>
+                    <Btn v-if="registered" variant="primary" icon="download" :href="contentUrl" download>Download</Btn>
                 </template>
                 <template v-else>
                     <Btn icon="download" disabled aria-disabled="true">Download</Btn>
@@ -213,45 +217,45 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             </template>
         </PageHeader>
 
-        <Alert v-if="failure" tone="bad" role="alert" style="margin-bottom: 20px"><p>{{ failure }}</p></Alert>
-        <Alert v-if="verification?.status === 'complete' && verification.matches" tone="ok" role="status" style="margin-bottom: 20px">
+        <Alert v-if="failure" tone="bad" role="alert" class="mb-20"><p>{{ failure }}</p></Alert>
+        <Alert v-if="verification?.status === 'complete' && verification.matches" tone="ok" role="status" class="mb-20">
             <p><b>Hash matches, verified {{ formatUtc(verification.checked_at ?? '') }} UTC.</b> The stored object re-hashes to the SHA-256 recorded when it was collected. A verified entry was added to the Chain of Custody.</p>
         </Alert>
-        <Alert v-else-if="verification?.status === 'complete'" tone="bad" role="alert" style="margin-bottom: 20px">
+        <Alert v-else-if="verification?.status === 'complete'" tone="bad" role="alert" class="mb-20">
             <p><b>Hash does not match.</b> The stored object re-hashed to <span class="hash mono">{{ verification.sha256 }}</span>, not the recorded SHA-256. A verified entry was added to the Chain of Custody.</p>
         </Alert>
-        <Alert v-else-if="verification?.status === 'queued'" role="status" style="margin-bottom: 20px">
+        <Alert v-else-if="verification?.status === 'queued'" role="status" class="mb-20">
             <p><b>Verification queued.</b> This item is large, so it is re-hashed in the background. The result appears in the Chain of Custody.</p>
         </Alert>
 
         <template v-if="full === null">
-            <Alert role="note" icon="lock" style="margin-bottom: 20px">
+            <Alert role="note" icon="lock" class="mb-20">
                 <p><b>You are not a named member of this Evidence.</b> You can see that it exists and its hash, and a reduced Chain of Custody. Title, type, description, source, content and preview are hidden, and downloading or verifying it needs access.<template v-if="!page.can_manage"> Named members are not shown to you.</template></p>
-                <p v-if="item.view === 'restricted' && item.leads.length > 0" style="margin-top: 6px">To get access, ask a Lead of {{ code }}: <template v-for="lead in item.leads" :key="lead"><Author :username="lead" /> </template></p>
+                <p v-if="item.view === 'restricted' && item.leads.length > 0" class="mt-8">To get access, ask a Lead of {{ code }}: <template v-for="lead in item.leads" :key="lead"><Author :username="lead" /> </template></p>
             </Alert>
-            <Panel title="Content" bare style="margin-bottom: 20px">
+            <Panel title="Content" bare class="mb-20">
                 <EmptyState title="Content hidden" icon="lock">No preview or download is offered for Restricted Evidence you are not named on. Findings that cite it show its code and hash only.</EmptyState>
             </Panel>
         </template>
         <template v-else>
-            <Alert v-if="full.status === 'pending'" tone="info" icon="clock" role="status" style="margin-bottom: 20px"><p><b>Pending.</b> Not citable until the server has re-hashed the stored object and the hash is verified. Content, preview and verify open once it is registered.</p></Alert>
-            <Alert v-else-if="full.status === 'failed'" tone="bad" role="alert" style="margin-bottom: 20px"><p><b>Failed.</b> The stored object did not match the declared SHA-256 and is never citable. Add the Evidence again.</p></Alert>
+            <Alert v-if="full.status === 'pending'" tone="info" icon="clock" role="status" class="mb-20"><p><b>Pending.</b> Not citable until the server has re-hashed the stored object and the hash is verified. Content, preview and verify open once it is registered.</p></Alert>
+            <Alert v-else-if="full.status === 'failed'" tone="bad" role="alert" class="mb-20"><p><b>Failed.</b> The stored object did not match the declared SHA-256 and is never citable. Add the Evidence again.</p></Alert>
         </template>
 
-        <Panel v-if="page.can_manage && isRestricted && registered || (page.can_manage && !full)" title="Named members" style="margin-bottom: 20px">
+        <Panel v-if="page.can_manage && ((isRestricted && registered) || full === null)" title="Named members" class="mb-20">
             <template #head><span class="small muted">{{ named.length }} named</span></template>
             <NamedMembersEditor :members="page.members" :named="named" :saving="busy === 'named'" :error="nameError" :label="`Named members of ${evidenceCode}`" @save="saveNamed" @cancel="nameError = undefined" />
         </Panel>
-        <Alert v-if="full?.restricted && page.can_manage" tone="warn" icon="alert" style="margin-bottom: 20px">
+        <Alert v-if="full?.restricted && page.can_manage" tone="warn" icon="alert" class="mb-20">
             <p><b>Lifting the restriction opens this item to every member of {{ code }}.</b> Use Create redaction instead to share a version with the sensitive content removed.</p>
         </Alert>
 
-        <Alert v-if="full && full.redacted_copies.length > 0" tone="accent" icon="scissors" style="margin-bottom: 20px">
+        <Alert v-if="full && full.redacted_copies.length > 0" tone="accent" icon="scissors" class="mb-20">
             <p><b>{{ full.redacted_copies.join(', ') }} {{ full.redacted_copies.length === 1 ? 'is the redacted copy' : 'are redacted copies' }} of this item.</b></p>
             <template #action><Btn v-for="copy in full.redacted_copies" :key="copy" size="sm" :href="incidentPath(code, `evidence/${copy}`)">Open {{ copy }}</Btn></template>
         </Alert>
 
-        <Panel v-if="full && registered" title="Content preview" style="margin-bottom: 20px">
+        <Panel v-if="full && registered" title="Content preview" class="mb-20">
             <template #head><span v-if="preview.data" class="small muted">{{ preview.data.filename }}, lines {{ preview.start }} to {{ lastLine }} of {{ preview.data.total_lines.toLocaleString('en-GB') }}</span></template>
             <div class="stack">
                 <p class="small muted">Viewing a preview is recorded as an accessed entry in the Chain of Custody.</p>
@@ -288,11 +292,11 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             <dl class="dl">
                 <dt>Status</dt>
                 <dd>
-                    <template v-if="full"><StateBadge :table="states.evidenceStatus" :state="full.status" /> <StateBadge :table="states.evidenceStatus" v-if="full.restricted" state="restricted" /></template>
-                    <StateBadge :table="states.evidenceStatus" v-else state="restricted" />
+                    <template v-if="full"><StateBadge :table="states.evidenceStatus" :state="full.status" /> <StateBadge v-if="full.restricted" :table="states.evidenceStatus" state="restricted" /></template>
+                    <StateBadge v-else :table="states.evidenceStatus" state="restricted" />
                 </dd>
                 <dt>SHA-256</dt>
-                <dd class="block"><span class="copy"><span class="hash mono" style="word-break: break-all">{{ item.sha256 }}</span><CopyButton :text="item.sha256" /></span></dd>
+                <dd class="block"><span class="copy"><span class="hash mono break-all">{{ item.sha256 }}</span><CopyButton :text="item.sha256" /></span></dd>
                 <template v-if="full">
                     <dt>Size</dt><dd>{{ formatBytes(full.size_bytes) }} ({{ full.size_bytes.toLocaleString('en-GB') }} bytes)</dd>
                     <dt>Collected by</dt><dd><Author :username="full.collected_by" /></dd>
@@ -327,7 +331,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
     <Dialog :open="restrictDialog" :title="`Restrict ${evidenceCode}`" @close="restrictDialog = false">
         <div class="dialog-body">
             <p>Other members will see only that the item exists, its hash and a reduced Chain of Custody. Choose who can open it.</p>
-            <NamedMembersEditor :members="page.members" :named="[me]" :saving="busy === 'named'" :error="nameError" :label="`Named members of ${evidenceCode}`" @save="saveNamed" @cancel="restrictDialog = false" />
+            <NamedMembersEditor :members="page.members" :named="initiallyNamed" :saving="busy === 'named'" :error="nameError" :label="`Named members of ${evidenceCode}`" @save="saveNamed" @cancel="restrictDialog = false" />
         </div>
     </Dialog>
 
@@ -343,7 +347,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                 <div class="dropzone">
                     <Icon name="upload" size="lg" />
                     <div v-if="redact.file"><b>{{ redact.file.name }}</b> <span class="muted">{{ formatBytes(redact.file.size) }}</span></div>
-                    <label class="small"><input class="sr" type="file" required @change="redact.file = ($event.target as HTMLInputElement).files?.[0] ?? null" /><span class="link-btn">Choose the redacted file</span>. Redactions use the inline path, so the file must be under {{ formatBytes(page.threshold_bytes) }}.</label>
+                    <label class="small"><input class="sr" type="file" required @change="pickFile" /><span class="link-btn">Choose the redacted file</span>. Redactions use the inline path, so the file must be under {{ formatBytes(page.threshold_bytes) }}.</label>
                 </div>
                 <Field v-slot="{ id, describedBy, invalid }" label="Title" :error="redact.errors.title?.[0]">
                     <input :id="id" v-model="redact.title" class="input" required maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />

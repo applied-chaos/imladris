@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Dialog from '@/components/ui/Dialog.vue';
-import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import { toast } from '@/components/ui/toast';
-import { ApiError, api, isStale } from '@/lib/api';
+import { api, isStale } from '@/lib/api';
+import type { ConflictField } from '@/lib/conflict';
+import { errorMessage } from '@/lib/format';
 import MarkingPicker from './MarkingPicker.vue';
-import { loosens } from './markings';
+import { asPap, asTlp, loosens, type Pap, type Tlp } from './markings';
 import RecordMarkings from './RecordMarkings.vue';
 
 const props = defineProps<{
@@ -20,13 +22,36 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; saved: [markings: App.Data.MarkingsData]; stale: [current: App.Data.MarkingsData] }>();
 
-const tlp = ref<string>(props.record.tlp);
-const pap = ref<string>(props.record.pap);
+const tlp = ref<Tlp>(props.record.tlp);
+const pap = ref<Pap>(props.record.pap);
 const base = ref<App.Data.MarkingsData>(props.record);
 const confirmed = ref(false);
 const failure = ref('');
 const conflict = ref<App.Data.MarkingsData | null>(null);
 const saving = ref(false);
+
+interface MarkingsBody {
+    version: number;
+    tlp?: Tlp;
+    pap?: Pap;
+}
+type MarkingKey = 'tlp' | 'pap';
+const conflictFields: ConflictField<MarkingKey>[] = [
+    { key: 'tlp', label: 'TLP' },
+    { key: 'pap', label: 'PAP' },
+];
+const values = (m: Pick<App.Data.MarkingsData, MarkingKey>) => ({ tlp: m.tlp, pap: m.pap });
+
+function reapplyMine(next: Record<MarkingKey, unknown>, version: number): void {
+    const current = conflict.value;
+    if (current === null) {
+        return;
+    }
+    reset({ ...current, version });
+    tlp.value = asTlp(next.tlp, current.tlp);
+    pap.value = asPap(next.pap, current.pap);
+    conflict.value = null;
+}
 
 function reset(markings: App.Data.MarkingsData): void {
     base.value = markings;
@@ -72,7 +97,7 @@ async function save(): Promise<void> {
     saving.value = true;
     failure.value = '';
     try {
-        const body: Record<string, unknown> = { version: base.value.version };
+        const body: MarkingsBody = { version: base.value.version };
         if (tlpChanged.value) {
             body.tlp = tlp.value;
         }
@@ -88,7 +113,7 @@ async function save(): Promise<void> {
             conflict.value = error.body.current;
             emit('stale', error.body.current);
         } else {
-            failure.value = error instanceof ApiError || error instanceof Error ? error.message : 'The markings were not saved.';
+            failure.value = errorMessage(error);
         }
     } finally {
         saving.value = false;
@@ -122,10 +147,6 @@ function useCurrent(): void {
                 <input v-model="confirmed" type="checkbox" />
                 <span class="small">I confirm that loosening {{ changes.join(' and ') }} on {{ record.code }} is authorised.</span>
             </label>
-            <Alert v-if="conflict" tone="warn" role="alert">
-                <p><b>Someone changed these markings first.</b> They are now <MarkingGroup :tlp="conflict.tlp" :pap="conflict.pap" /> at version {{ conflict.version }}.</p>
-                <template #action><Btn size="sm" @click="useCurrent">Start from current</Btn></template>
-            </Alert>
             <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
         </div>
         <div class="dialog-foot">
@@ -134,6 +155,21 @@ function useCurrent(): void {
             <Btn v-else variant="primary" :disabled="!canSave" @click="save">{{ saveLabel }}</Btn>
         </div>
     </Dialog>
+    <ConflictDialog
+        v-if="conflict"
+        open
+        noun="markings"
+        :code="record.code"
+        :fields="conflictFields"
+        :base="values(base)"
+        :mine="{ tlp, pap }"
+        :current="values(conflict)"
+        :base-version="base.version"
+        :current-version="conflict.version"
+        @reapply="reapplyMine"
+        @keep="useCurrent"
+        @close="conflict = null"
+    />
 </template>
 
 <style scoped>

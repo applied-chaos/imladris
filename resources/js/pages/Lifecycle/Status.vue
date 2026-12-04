@@ -1,13 +1,14 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import LiveSlot from '@/components/incidents/LiveSlot.vue';
-import { retentionEnds, statusHint, statusIcon, statusOrder, yearsLabel } from '@/components/lifecycle/status';
+import { asStatus, retentionEnds, statusHint, statusIcon, statusOrder, yearsLabel } from '@/components/lifecycle/status';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
+import Choice from '@/components/ui/Choice.vue';
 import Code from '@/components/ui/Code.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
@@ -20,7 +21,8 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
-import { formatDate } from '@/lib/format';
+import { errorMessage, formatDate } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 import { incidentStatus } from '@/lib/states';
 
@@ -28,8 +30,7 @@ defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ status: App.Data.StatusPageData }>();
 
-const page = usePage();
-const incident = computed(() => (page.props.incident as App.Data.IncidentContextData).incident);
+const incident = useIncident();
 const closed = computed(() => incident.value.status === 'closed');
 const last = computed(() => props.status.history[0]);
 const since = computed(() => last.value?.at ?? incident.value.created_at);
@@ -39,12 +40,13 @@ const reason = ref('');
 const years = ref(props.status.default_years);
 const busy = ref(false);
 const failure = ref('');
-const statusField: ConflictField<'status'>[] = [{ key: 'status', label: 'Status', kind: 'scalar', format: (v) => (v === null ? '' : (incidentStatus[v as keyof typeof incidentStatus]?.label ?? String(v))) }];
-const statusConflict = ref<{ mine: string; reason: string; base: string; baseVersion: number; current: App.Data.IncidentData } | null>(null);
+const statusField: ConflictField<'status'>[] = [{ key: 'status', label: 'Status', kind: 'scalar', format: (v) => { const status = asStatus(v); return status === null ? '' : incidentStatus[status].label; } }];
+const statusConflict = ref<{ mine: App.Incidents.IncidentStatus; reason: string; base: App.Incidents.IncidentStatus; baseVersion: number; current: App.Data.IncidentData } | null>(null);
 const reasonError = ref<string | undefined>(undefined);
 
 const closing = computed(() => target.value === 'closed');
 const endsIfToday = computed(() => retentionEnds(new Date(), years.value));
+// The server accepts any other status; going back to where the Incident was before closing is only the default offered.
 const reopenTo = computed<App.Incidents.IncidentStatus>(() => {
     const before = props.status.history.find((change) => change.to === 'closed')?.from;
     return before ?? 'open';
@@ -73,7 +75,7 @@ async function change(status: App.Incidents.IncidentStatus, why: string): Promis
             reasonError.value = error.firstError('reason');
             failure.value = reasonError.value === undefined ? error.message : '';
         } else {
-            failure.value = 'The status was not changed.';
+            failure.value = errorMessage(error);
         }
     } finally {
         busy.value = false;
@@ -83,8 +85,9 @@ async function change(status: App.Incidents.IncidentStatus, why: string): Promis
 async function reapplyStatus(values: Values<'status'>): Promise<void> {
     const pending = statusConflict.value;
     statusConflict.value = null;
-    if (pending !== null) {
-        await change(values.status as Parameters<typeof change>[0], pending.reason);
+    const status = asStatus(values.status);
+    if (pending !== null && status !== null) {
+        await change(status, pending.reason);
     }
 }
 
@@ -128,28 +131,25 @@ function cancel(): void {
             </template>
         </PageHeader>
 
-    <LiveSlot />
-            <Alert v-if="closed" tone="info" role="status" class="gap">
-                <p><b>{{ incident.code }} is closed.</b> Records are read-only; exports and the Report still work. Writes answer 423 Locked.</p>
+    <LiveBanner />
+            <Alert v-if="closed" tone="info" role="status" class="mb-20">
+                <p><b>{{ incident.code }} is closed.</b> Records are read-only; exports and the Report still work. Changes to its records are refused until a Lead reopens it.</p>
                 <template v-if="status.can_change" #action>
                     <Btn size="sm" icon="undo" :disabled="busy" @click="change(reopenTo, '')">Reopen</Btn>
                 </template>
             </Alert>
-            <Alert v-if="failure" tone="bad" role="alert" class="gap"><p>{{ failure }}</p></Alert>
+            <Alert v-if="failure" tone="bad" role="alert" class="mb-20"><p>{{ failure }}</p></Alert>
 
-            <Panel v-if="status.can_change" title="Change Incident Status" class="gap">
+            <Panel v-if="status.can_change" title="Change Incident Status" class="mb-20">
                 <template #head><Badge tone="plain" icon="key">Lead only</Badge></template>
                 <form class="stack" aria-label="Change Incident Status" @submit.prevent="submit">
-                    <fieldset class="bare">
+                    <fieldset class="plain">
                         <legend class="label">New status</legend>
                         <div class="choices">
-                            <label v-for="item in statusOrder" :key="item" class="choice" :class="{ 'is-checked': target === item, 'is-disabled': item === incident.status }">
-                                <input v-model="target" type="radio" name="status" :value="item" :disabled="item === incident.status" />
-                                <div>
-                                    <b><Icon :name="statusIcon(item)" /> {{ incidentStatus[item].label }}</b>
-                                    <span>{{ item === incident.status ? 'Current status. Choose another to change it.' : statusHint[item] }}</span>
-                                </div>
-                            </label>
+                            <Choice v-for="item in statusOrder" :key="item" v-model="target" name="status" :value="item" :disabled="item === incident.status">
+                                <template #title><Icon :name="statusIcon(item)" /> {{ incidentStatus[item].label }}</template>
+                                {{ item === incident.status ? 'Current status. Choose another to change it.' : statusHint[item] }}
+                            </Choice>
                         </div>
                     </fieldset>
                     <div class="form-grid">
@@ -176,12 +176,11 @@ function cancel(): void {
                     </div>
                 </form>
             </Panel>
-            <Alert v-else tone="info" class="gap"><p>Only a Lead who is a person can change the Incident Status.</p></Alert>
+            <Alert v-else tone="info" class="mb-20"><p>Only a Lead who is a person can change the Incident Status.</p></Alert>
 
-            <Panel title="Status history" class="gap">
+            <Panel title="Status history" class="mb-20">
                 <template #head><span class="small muted">From status Events on the Timeline</span></template>
-                <p v-if="status.history.length === 0" class="small muted">No status change yet. {{ incident.code }} has been {{ incidentStatus[incident.status].label }} since it was opened.</p>
-                <ul v-else class="feed">
+                <ul class="feed">
                     <li v-for="change in status.history" :key="change.code">
                         <span class="feed-icon"><Icon :name="change.to === null ? 'status' : statusIcon(change.to)" /></span>
                         <div class="feed-body">
@@ -191,6 +190,13 @@ function cancel(): void {
                             </template>
                             <span v-if="change.reason !== ''" class="sub muted small">{{ change.reason }}</span>
                             <span class="meta"><Time :at="change.at" suffix /> <span aria-hidden="true">·</span> <Author :username="change.by" /></span>
+                        </div>
+                    </li>
+                    <li>
+                        <span class="feed-icon"><Icon :name="statusIcon('open')" /></span>
+                        <div class="feed-body">
+                            Incident opened as <StateBadge :table="states.incidentStatus" state="open" />
+                            <span class="meta"><Time :at="incident.created_at" suffix /></span>
                         </div>
                     </li>
                 </ul>
@@ -218,9 +224,7 @@ function cancel(): void {
 </template>
 
 <style scoped>
-.split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
-.gap { margin-bottom: 20px; }
-.bare { border: 0; padding: 0; margin: 0; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
 .ends { display: flex; align-items: center; }
 .sub { display: block; }

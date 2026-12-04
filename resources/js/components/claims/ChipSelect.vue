@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { ref } from 'vue';
 import Icon from '@/components/ui/Icon.vue';
+import { useDismiss } from '@/lib/dismiss';
 
 export interface ChipOption {
     value: string;
@@ -12,14 +13,9 @@ const model = defineModel<string>({ required: true });
 const props = defineProps<{ label: string; options: ChipOption[]; anyLabel?: string }>();
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
+const trigger = ref<HTMLButtonElement | null>(null);
 
-function away(event: MouseEvent): void {
-    if (root.value !== null && event.target instanceof Node && !root.value.contains(event.target)) {
-        open.value = false;
-    }
-}
-document.addEventListener('mousedown', away);
-onBeforeUnmount(() => document.removeEventListener('mousedown', away));
+useDismiss(root, open, () => trigger.value);
 
 function choose(value: string): void {
     model.value = value;
@@ -32,11 +28,11 @@ function current(): string {
 </script>
 
 <template>
-    <div ref="root" style="position: relative; display: inline-block">
-        <button class="filter-chip" :class="{ 'is-set': model !== '' }" type="button" aria-haspopup="menu" :aria-expanded="open" @click="open = !open" @keydown.esc="open = false">
+    <div ref="root" class="menu-wrap">
+        <button ref="trigger" class="filter-chip" :class="{ 'is-set': model !== '' }" type="button" aria-haspopup="menu" :aria-expanded="open" @click="open = !open">
             {{ label }}: {{ current() }} <Icon name="chevron-down" size="sm" />
         </button>
-        <div v-if="open" class="menu" role="menu" tabindex="-1" :aria-label="label" @keydown.esc="open = false">
+        <div v-if="open" class="menu" role="menu" tabindex="-1" :aria-label="label">
             <button type="button" role="menuitemradio" :aria-checked="model === ''" @click="choose('')">{{ anyLabel ?? 'any' }}</button>
             <button v-for="option in options" :key="option.value" type="button" role="menuitemradio" :aria-checked="model === option.value" @click="choose(option.value)">{{ option.label }}</button>
         </div>
