@@ -53,7 +53,7 @@ final class StoreEvidence
             } finally {
                 fclose($stream);
             }
-            Custody::record($evidence, $uploader, CustodyAction::Collected, $this->collectedDetail($evidence, $uploader), true);
+            Custody::record($evidence, $uploader, CustodyAction::Collected, $this->collectedDetail($evidence, $uploader, $meta->custodyNote), true);
             if ($redactedFrom !== null) {
                 Custody::record($redactedFrom, $uploader, CustodyAction::RedactionCreated, "Produced {$evidence->code}.");
             }
@@ -80,11 +80,11 @@ final class StoreEvidence
         return $disk;
     }
 
-    public function collectedDetail(Evidence $evidence, Principal $uploader): string
+    public function collectedDetail(Evidence $evidence, Principal $uploader, ?string $note = null): string
     {
         $by = $evidence->collected_by === $uploader->id ? '' : " by {$evidence->collector->username}";
 
-        return "Collected{$by} from {$evidence->source_system}.";
+        return "Collected{$by} from {$evidence->source_system}.".($note === null ? '' : " {$note}");
     }
 
     /** @param array<string, mixed> $content */

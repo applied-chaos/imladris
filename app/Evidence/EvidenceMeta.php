@@ -20,5 +20,6 @@ final readonly class EvidenceMeta
         public ?string $collectedBy,
         public ?string $supersedes,
         public array $restrictedTo = [],
+        public ?string $custodyNote = null,
     ) {}
 }
