@@ -1,12 +1,14 @@
 import json
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+import httpx
 import typer
 
-from imladris.cli.client import Api, default_api, resolve_token, resolve_url
+from imladris.cli.client import Api, default_api, default_http, resolve_token, resolve_url
 
 
 @dataclass
@@ -14,13 +16,15 @@ class State:
     """Per-invocation CLI state, passed to commands as the Typer context object."""
 
     api_factory: Callable[[str, str | None], Api] = default_api
+    http_factory: Callable[[str], httpx.Client] = default_http
+    sleep: Callable[[float], None] = time.sleep
     as_json: bool = False
     _api: Api | None = field(default=None, init=False)
 
     @property
     def api(self) -> Api:
         if self._api is None:
-            self._api = self.api_factory(resolve_url(), resolve_token())
+            self._api = self.api_factory(resolve_url(), resolve_token(self.http_factory))
         return self._api
 
 

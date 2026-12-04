@@ -1,11 +1,15 @@
 import json
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import IO, Any, NoReturn, Protocol
 
 import httpx
 import typer
+
+from imladris.cli.oauth import refresh_tokens
 
 DEFAULT_URL = "http://127.0.0.1:8000"
 
@@ -15,15 +19,26 @@ def credentials_path() -> Path:
     return Path(base) / "imladris" / "credentials.json"
 
 
-def save_credentials(url: str, token: str) -> None:
+def save_credentials(
+    url: str, token: str, *, refresh_token: str | None = None, expires_at: datetime | None = None
+) -> None:
     path = credentials_path()
     path.parent.mkdir(parents=True, exist_ok=True)
+    data = {"url": url, "token": token}
+    if refresh_token is not None:
+        data["refresh_token"] = refresh_token
+    if expires_at is not None:
+        data["expires_at"] = expires_at.isoformat()
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
-        json.dump({"url": url, "token": token}, f)
+        json.dump(data, f)
 
 
-def _stored() -> dict[str, str]:
+def clear_credentials() -> None:
+    credentials_path().unlink(missing_ok=True)
+
+
+def stored_credentials() -> dict[str, str]:
     try:
         data: dict[str, str] = json.loads(credentials_path().read_text())
     except FileNotFoundError:
@@ -32,11 +47,35 @@ def _stored() -> dict[str, str]:
 
 
 def resolve_url() -> str:
-    return os.environ.get("IMLADRIS_URL") or _stored().get("url") or DEFAULT_URL
+    return os.environ.get("IMLADRIS_URL") or stored_credentials().get("url") or DEFAULT_URL
 
 
-def resolve_token() -> str | None:
-    return os.environ.get("IMLADRIS_TOKEN") or _stored().get("token")
+REFRESH_MARGIN = timedelta(seconds=60)
+
+
+def resolve_token(http_factory: Callable[[str], httpx.Client] | None = None) -> str | None:
+    """The token to send. A stored token that is about to expire is refreshed first."""
+    if env := os.environ.get("IMLADRIS_TOKEN"):
+        return env
+    stored = stored_credentials()
+    token = stored.get("token")
+    refresh, expires = stored.get("refresh_token"), stored.get("expires_at")
+    if token is None or refresh is None or expires is None:
+        return token
+    if datetime.now(UTC) < datetime.fromisoformat(expires) - REFRESH_MARGIN:
+        return token
+    url = stored["url"]
+    with (http_factory or default_http)(url) as http:
+        fresh = refresh_tokens(http, refresh)
+    if fresh is None:
+        return token
+    save_credentials(
+        url,
+        fresh.access_token,
+        refresh_token=fresh.refresh_token or refresh,
+        expires_at=fresh.expires_at,
+    )
+    return fresh.access_token
 
 
 def fail(message: str) -> NoReturn:
@@ -78,7 +117,7 @@ class Api:
     def request(self, method: str, path: str, *, raw: bool = False, **kwargs: Any) -> Any:
         response = self.http.request(method, f"/api{path}", **kwargs)
         if response.status_code == 401:
-            fail("Not signed in, or your token has expired. Run `imladris auth login`.")
+            fail("Not signed in, or your token has expired. Run `imladris login`.")
         if response.is_error:
             try:
                 detail = response.json().get("detail", response.text)
@@ -124,3 +163,7 @@ class Api:
 def default_api(url: str, token: str | None) -> Api:
     headers = {"Authorization": f"Bearer {token}"} if token else {}
     return Api(httpx.Client(base_url=url, headers=headers, timeout=30))
+
+
+def default_http(url: str) -> httpx.Client:
+    return httpx.Client(base_url=url, timeout=30)
