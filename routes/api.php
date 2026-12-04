@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\UploadPolicyController;
 use App\Http\Controllers\WhoAmIController;
 use Illuminate\Support\Facades\Route;
 
@@ -16,6 +18,8 @@ Route::middleware('principal')->group(function (): void {
 
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('api.settings.update');
+
+    Route::get('/evidence/upload-policy', UploadPolicyController::class)->name('api.evidence.upload-policy');
 
     Route::get('/incidents', [IncidentController::class, 'index'])->name('api.incidents.index');
     Route::post('/incidents', [IncidentController::class, 'store'])->name('api.incidents.store');
@@ -28,5 +32,16 @@ Route::middleware('principal')->group(function (): void {
         Route::post('/members', [MemberController::class, 'store'])->name('api.members.store');
         Route::patch('/members/{username}', [MemberController::class, 'update'])->name('api.members.update');
         Route::delete('/members/{username}', [MemberController::class, 'destroy'])->name('api.members.destroy');
+
+        Route::prefix('/evidence')->where(['evidence' => 'EV-\d+'])->group(function (): void {
+            Route::get('/', [EvidenceController::class, 'index'])->name('api.evidence.index');
+            Route::post('/', [EvidenceController::class, 'store'])->name('api.evidence.store');
+            Route::get('/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
+            Route::get('/{evidence}/custody', [EvidenceController::class, 'custody'])->name('api.evidence.custody');
+            Route::post('/{evidence}/custody', [EvidenceController::class, 'recordCustody'])->name('api.evidence.custody.record');
+            Route::get('/{evidence}/content', [EvidenceController::class, 'content'])->name('api.evidence.content');
+            Route::get('/{evidence}/preview', [EvidenceController::class, 'preview'])->name('api.evidence.preview');
+            Route::post('/{evidence}/verify', [EvidenceController::class, 'verify'])->name('api.evidence.verify');
+        });
     });
 });

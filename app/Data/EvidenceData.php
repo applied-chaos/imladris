@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Data;
+
+use App\Evidence\Evidence;
+use App\Evidence\EvidenceStatus;
+use App\Evidence\EvidenceType;
+use App\OpenApi\StringList;
+use Spatie\LaravelData\Data;
+use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+#[TypeScript]
+final class EvidenceData extends Data
+{
+    /** @param list<string> $superseded_by */
+    public function __construct(
+        public string $code,
+        public string $title,
+        public EvidenceType $type,
+        public string $description,
+        public ?string $filename,
+        public string $sha256,
+        public int $size_bytes,
+        public EvidenceStatus $status,
+        public string $source_system,
+        public string $collection_method,
+        public string $collected_at,
+        public string $collected_by,
+        public string $saved_at,
+        public ?string $supersedes,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $superseded_by,
+        public int $custody_entries,
+        public int $version,
+    ) {}
+
+    public static function fromEvidence(Evidence $evidence): self
+    {
+        return new self(
+            $evidence->code,
+            $evidence->title,
+            $evidence->type,
+            $evidence->description,
+            $evidence->filename,
+            $evidence->sha256,
+            $evidence->size_bytes,
+            $evidence->status,
+            $evidence->source_system,
+            $evidence->collection_method,
+            $evidence->collected_at->toIso8601String(),
+            $evidence->collector->username,
+            (string) $evidence->created_at?->toIso8601String(),
+            $evidence->supersedes?->code,
+            array_values($evidence->supersededBy->pluck('code')->sort()->all()),
+            $evidence->custody()->count(),
+            $evidence->version,
+        );
+    }
+}

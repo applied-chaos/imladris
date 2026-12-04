@@ -66,9 +66,16 @@ final class DataToSchema extends TypeToSchemaExtension
         return ClassBasedReference::create('schemas', $type->name, $this->components);
     }
 
-    /** An array is a list of the Data class named by #[DataCollectionOf], else a free-form object. */
+    /** An array is a list of strings (#[StringList]), a list of the Data class named by #[DataCollectionOf], else a free-form object. */
     private function array(ReflectionParameter $parameter): OpenApi\Type
     {
+        if ($parameter->getAttributes(StringList::class) !== []) {
+            $strings = new OpenApi\ArrayType;
+            $strings->setItems(new OpenApi\StringType);
+
+            return $strings;
+        }
+
         $of = $parameter->getAttributes(DataCollectionOf::class)[0] ?? null;
         if ($of === null) {
             return new OpenApi\ObjectType;

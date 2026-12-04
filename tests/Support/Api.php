@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patchJson;
+use function Pest\Laravel\post;
 use function Pest\Laravel\postJson;
 
 /** A Principal calling the JSON API with a real Passport bearer token. */
@@ -56,6 +57,17 @@ final class Api
     public function post(string $uri, array $data = []): TestResponse
     {
         return $this->send(fn (array $h): TestResponse => postJson($uri, $data, $h));
+    }
+
+    /**
+     * Multipart form post; files in `$data` are sent as uploads.
+     *
+     * @param  array<string, mixed>  $data
+     * @return TestResponse<Response>
+     */
+    public function postFile(string $uri, array $data): TestResponse
+    {
+        return $this->send(fn (array $h): TestResponse => post($uri, $data, [...$h, 'Accept' => 'application/json']));
     }
 
     /**
