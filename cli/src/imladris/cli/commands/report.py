@@ -1,77 +1,137 @@
-import hashlib
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
-from imladris.cli.output import emit, state
+from imladris.cli import exports
+from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
     name="report",
-    help="Incident Report: accepted, supported Findings and the Timeline, footnoted to Evidence",
+    help="Incident Report: accepted, Supported Findings and the Timeline, footnoted to Evidence",
     no_args_is_help=True,
 )
 
-_EXTENSIONS = {"markdown": "md", "pdf": "pdf", "json": "json"}
+_EXTENSIONS = {"markdown": "md", "pdf": "pdf"}
+Version = Annotated[int, typer.Option(help="The version you read (see `report show`)")]
+
+
+def _base(code: str, report: str) -> str:
+    return f"/incidents/{code}/reports/{report}"
+
+
+def _summary(r: dict[str, Any]) -> str:
+    approval = f", approved by {r['approved_by']}" if r["approved_by"] else ""
+    banner = r["content"]["banner"]
+    return f"{r['code']} {r['status']}{approval} (version {r['version']}), TLP:{banner}"
 
 
 def _render(r: dict[str, Any]) -> str:
+    c = r["content"]
+    o = c["omitted"]
     lines = [
-        f"{r['incident_code']} Incident Report, {r['version']['label']}"
-        + (f", approved by {r['version']['approved_by']}" if r["version"]["approved"] else ""),
-        "",
-        f"{r['counts']['findings']} Findings included, {r['counts']['excluded']} excluded, "
-        f"{r['counts']['events']} Events, {r['counts']['citations']} footnotes",
+        _summary(r),
+        f"{len(c['findings'])} Findings, {len(c['timeline'])} Events, "
+        f"{len(c['footnotes'])} footnotes",
+        f"Left out: {o['findings_not_supported']} Findings not Supported, "
+        f"{o['findings_refuted']} refuted, {o['findings_unreviewed']} awaiting review; "
+        f"{o['events_not_supported']} Events not Supported, "
+        f"{o['events_unreviewed']} awaiting review",
         "",
     ]
-    lines += [f"{f['code']}  {f['statement']}" for f in r["findings"]]
-    for x in r["excluded"]:
-        lines.append(f"excluded {x['code']}: {x['reason']}. {x['detail']}")
-    for x in r["refuting"]:
-        lines.append(f"{x['code']} has {x['count']} refuting Citation(s)")
-    if r["uncited_events"]:
-        lines.append(f"Events without Evidence: {', '.join(r['uncited_events'])}")
+    for f in c["findings"]:
+        notes = ",".join(str(n) for n in f["footnotes"])
+        lines.append(f"{f['code']}  {f['text']} [{notes}]")
+    for e in c["timeline"]:
+        notes = ",".join(str(n) for n in e["footnotes"])
+        lines.append(f"{e['code']}  {e['time']}  {e['text']} [{notes}]")
     return "\n".join(lines)
 
 
 @app.command()
-def show(ctx: typer.Context, code: str) -> None:
-    """Show what the Report includes and what it leaves out."""
+def generate(ctx: typer.Context, code: str) -> None:
+    """Generate a draft Report from the Incident as it stands (Analyst or Lead)."""
     st = state(ctx)
-    emit(st, st.api.get(f"/incidents/{code}/report"), _render)
+    emit(st, st.api.post(f"/incidents/{code}/reports", {}), _render)
+
+
+@app.command("list")
+def list_(ctx: typer.Context, code: str) -> None:
+    """List the Incident's Reports, newest first."""
+    st = state(ctx)
+
+    def render(items: list[dict[str, Any]]) -> str:
+        rows = [
+            (
+                r["code"],
+                r["status"],
+                r["banner"],
+                r["finding_count"],
+                r["event_count"],
+                r["generated_by"],
+                utc(r["generated_at"]),
+                r["approved_by"] or "-",
+            )
+            for r in items
+        ]
+        return table(
+            rows, ["CODE", "STATUS", "TLP", "FINDINGS", "EVENTS", "BY", "GENERATED", "APPROVED BY"]
+        )
+
+    emit(st, st.api.get(f"/incidents/{code}/reports"), render)
+
+
+@app.command()
+def show(ctx: typer.Context, code: str, report: str) -> None:
+    """Show what a Report includes and what it leaves out."""
+    st = state(ctx)
+    emit(st, st.api.get(_base(code, report)), _render)
+
+
+@app.command()
+def approve(ctx: typer.Context, code: str, report: str, version: Version) -> None:
+    """Approve a Report as generated (Lead only). Only an approved Report can be exported."""
+    st = state(ctx)
+    emit(st, st.api.post(f"{_base(code, report)}/approve", {"version": version}), _summary)
 
 
 @app.command()
 def export(
     ctx: typer.Context,
     code: str,
-    format_: Annotated[str, typer.Option("--format", help="markdown, pdf or json")],
+    report: str,
+    format_: Annotated[str, typer.Option("--format", help="markdown or pdf")],
     output: Annotated[
-        Path | None, typer.Option(help="File to write (default: ./<code>-report.<ext>)")
+        Path | None, typer.Option(help="File to write (default: ./<code>-<report>.<ext>)")
     ] = None,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait for the export job")] = 600,
 ) -> None:
-    """Write the Report. `json` is the whole Incident as an Import Bundle."""
+    """Export an approved Report: the server renders it in the background and the file is
+    downloaded when it is ready, checked against the SHA-256 it recorded."""
     st = state(ctx)
     if format_ not in _EXTENSIONS:
-        raise typer.BadParameter("use markdown, pdf or json", param_hint="--format")
-    content: bytes = st.api.request(
-        "POST", f"/incidents/{code}/report/export", raw=True, json={"format": format_}
-    )
-    target = output or Path(f"{code}-report.{_EXTENSIONS[format_]}")
-    target.write_bytes(content)
-    digest = hashlib.sha256(content).hexdigest()
-    if st.as_json:
-        typer.echo(f'{{"path": "{target}", "sha256": "{digest}", "size_bytes": {len(content)}}}')
-    else:
-        typer.echo(f"Wrote {target} (sha256 {digest})")
+        raise typer.BadParameter("use markdown or pdf", param_hint="--format")
+    base = f"{_base(code, report)}/exports"
+    job = exports.await_job(st, base, st.api.post(base, {"format": format_}), timeout)
+    exports.save(st, base, job, output or Path(f"{code}-{report}.{_EXTENSIONS[format_]}"))
 
 
 @app.command()
-def approve(ctx: typer.Context, code: str) -> None:
-    """Approve the Report as it stands (Lead only)."""
+def exports_(ctx: typer.Context, code: str, report: str) -> None:
+    """List past exports of a Report, newest first."""
     st = state(ctx)
-    emit(
-        st,
-        st.api.post(f"/incidents/{code}/report/approve", {}),
-        lambda v: f"{v['label']}, approved by {v['approved_by']}",
-    )
+
+    def render(items: list[dict[str, Any]]) -> str:
+        rows = [
+            (
+                x["format"],
+                x["status"],
+                utc(x["requested_at"]),
+                x["exported_by"],
+                x["sha256"] or "-",
+            )
+            for x in items
+        ]
+        return table(rows, ["FORMAT", "STATUS", "WHEN", "BY", "SHA256"])
+
+    emit(st, st.api.get(f"{_base(code, report)}/exports"), render)

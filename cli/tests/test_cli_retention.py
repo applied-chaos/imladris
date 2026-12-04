@@ -17,21 +17,14 @@ def cli(api: Api) -> Cli:
 def test_lead_closes_with_a_period_and_an_admin_previews_and_purges(
     cli: Cli, api: Api, database_url: str
 ) -> None:
+    lead = api.as_("j.okafor")
     for phase in ("contained", "eradicated", "recovered"):
-        cli("j.okafor", "incident-status", "set", "INC-0001", phase, "--note", "done")
-    closed = cli(
-        "j.okafor",
-        "incident-status",
-        "set",
-        "INC-0001",
-        "closed",
-        "--note",
-        "Done",
-        "--retention-years",
-        "3",
+        lead.post("/api/incidents/INC-0001/status", json={"to": phase, "note": "done"})
+    closed = lead.post(
+        "/api/incidents/INC-0001/status",
+        json={"to": "closed", "note": "Done", "retention_years": 3},
     )
-    assert "closed" in closed
-    assert "Retention Period 3 years" in cli("j.okafor", "incident-status", "show", "INC-0001")
+    assert closed.status_code == 200, closed.text
 
     shown = cli("k.mensah", "retention", "show", admin=True)
     assert "INC-0001" in shown

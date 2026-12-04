@@ -1,7 +1,9 @@
+from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
+from imladris.cli import exports
 from imladris.cli.client import fail
 from imladris.cli.output import emit, state, table, utc
 
@@ -112,3 +114,20 @@ def audit(
     entries = st.api.get(f"/incidents/{code}/audit", params={"limit": limit})
     rows = [(utc(e["occurred_at"]), e["author"], e["entity_type"], e["action"]) for e in entries]
     emit(st, entries, lambda _: table(rows, ["TIME", "AUTHOR", "RECORD", "ACTION"]))
+
+
+@app.command()
+def export(
+    ctx: typer.Context,
+    code: str,
+    output: Annotated[
+        Path | None, typer.Option(help="File to write (default: ./<code>-bundle.json)")
+    ] = None,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait for the export job")] = 600,
+) -> None:
+    """Export the whole Incident as an Import Bundle (Lead only, no Export Ceiling). Evidence
+    bytes are not in it: upload the same Evidence to the new Incident, then `imports push`."""
+    st = state(ctx)
+    base = f"/incidents/{code}/bundle-exports"
+    job = exports.await_job(st, base, st.api.post(base, {}), timeout)
+    exports.save(st, base, job, output or Path(f"{code}-bundle.json"))
