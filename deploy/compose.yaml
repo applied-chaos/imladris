@@ -1,0 +1,115 @@
+# Production-style stack from the published images. Copy .env.example to .env, fill it in, then:
+#   docker compose up -d
+# Add `--profile s3` to run the bundled SeaweedFS object store instead of an external S3 service.
+# Ports bind to 127.0.0.1: put a TLS reverse proxy in front (see the README).
+name: imladris
+
+x-app: &app
+  image: ghcr.io/applied-chaos/imladris-cli:${IMLADRIS_VERSION:?set IMLADRIS_VERSION in .env}
+  env_file: .env
+  restart: unless-stopped
+  depends_on: &app-depends
+    postgres: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+    migrate: { condition: service_completed_successfully }
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_DATABASE}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes:
+      - valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["php", "artisan", "migrate", "--force"]
+    restart: "no"
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  web:
+    <<: *app
+    image: ghcr.io/applied-chaos/imladris:${IMLADRIS_VERSION:?set IMLADRIS_VERSION in .env}
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${WEB_PORT:-8080}:8080"
+
+  horizon:
+    <<: *app
+    command: ["php", "artisan", "horizon"]
+
+  scheduler:
+    <<: *app
+    command: ["php", "artisan", "schedule:work"]
+
+  reverb:
+    <<: *app
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${REVERB_PUBLISH_PORT:-8081}:8080"
+
+  s3:
+    profiles: [s3]
+    image: chrislusf/seaweedfs:4.31
+    restart: unless-stopped
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+    configs:
+      - source: s3-identities
+        target: /etc/seaweedfs/s3.json
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${S3_PORT:-8333}:8333"
+    volumes:
+      - s3:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  s3-setup:
+    profiles: [s3]
+    image: chrislusf/seaweedfs:4.31
+    restart: "no"
+    depends_on:
+      s3: { condition: service_healthy }
+    entrypoint:
+      - sh
+      - -c
+      - >-
+        echo 's3.bucket.list' | weed shell -master=s3:9333 | grep -qw "$$AWS_BUCKET"
+        || echo "s3.bucket.create -name $$AWS_BUCKET" | weed shell -master=s3:9333
+    environment:
+      AWS_BUCKET: ${AWS_BUCKET}
+
+configs:
+  s3-identities:
+    content: |
+      {"identities": [{"name": "imladris", "credentials": [{"accessKey": "${AWS_ACCESS_KEY_ID}", "secretKey": "${AWS_SECRET_ACCESS_KEY}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+
+volumes:
+  postgres:
+  valkey:
+  s3:
