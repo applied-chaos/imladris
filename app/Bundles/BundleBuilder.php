@@ -36,6 +36,8 @@ final class BundleBuilder
 {
     public const string VERSION = '2.0';
 
+    private const string LOCAL_PREFIX = 'x:';
+
     /** @var array<string, Evidence> */
     private array $evidence = [];
 
@@ -64,7 +66,7 @@ final class BundleBuilder
 
         foreach ([$observations, $skews, $events, $relationships, $verdicts, $links, $findings] as $group) {
             foreach ($group as $record) {
-                $this->ids[$record->id] = self::local($record);
+                $this->ids[$record->id] = self::bundleId($record);
             }
         }
         $live = array_flip(array_map(static fn (Observation $o): string => $o->id, $observations->all()));
@@ -196,12 +198,11 @@ final class BundleBuilder
         return $out;
     }
 
-    /** A bundle id that is never shaped like a record code. */
-    private static function local(Record $record): string
+    private static function bundleId(Record $record): string
     {
         $code = $record->getAttribute('code');
         assert(is_string($code));
 
-        return "x:{$code}";
+        return self::LOCAL_PREFIX.$code;
     }
 }

@@ -77,7 +77,7 @@ final class ReportBuilder
 
                 continue;
             }
-            $findings[] = new ReportStatementData($finding->code, $finding->statement, $finding->narrative, null, $finding->confidence, $this->notes($graph, $node, []));
+            $findings[] = new ReportStatementData($finding->code, $finding->statement, $finding->narrative, null, $finding->confidence, $this->footnoteNumbersIncludingSupport($graph, $node, []));
             $strictest = self::stricter($strictest, $finding, $incident);
         }
 
@@ -96,7 +96,7 @@ final class ReportBuilder
                 continue;
             }
             $hosts = implode(', ', array_map(static fn (ObservationRefData $h): string => $h->name, $view->hosts));
-            $notes = $event->isStatusChange() ? [$this->auditNote($event, $view)] : $this->notes($graph, $node, []);
+            $notes = $event->isStatusChange() ? [$this->auditNote($event, $view)] : $this->footnoteNumbersIncludingSupport($graph, $node, []);
             $events[] = new ReportStatementData($event->code, $event->description, $hosts === '' ? '' : "Hosts: {$hosts}", $view->time, null, $notes);
             $strictest = self::stricter($strictest, $event, $incident);
         }
@@ -115,12 +115,10 @@ final class ReportBuilder
     }
 
     /**
-     * Footnote numbers for every Citation behind `$claim`: its own, then those of the claims it supports itself with.
-     *
      * @param  list<string>  $seen
      * @return list<int>
      */
-    private function notes(SupportGraph $graph, Node $claim, array $seen): array
+    private function footnoteNumbersIncludingSupport(SupportGraph $graph, Node $claim, array $seen): array
     {
         $numbers = [];
         $via = $graph->code($claim);
@@ -134,7 +132,7 @@ final class ReportBuilder
             $code = $graph->code($target);
             $numbers[] = $this->note('claim', $code, $graph->labels[$target->key()] ?? '', '', $link->stance->value, $link->locator, $link->excerpt, $via, false);
             if ($link->stance === Stance::Supports && ! in_array($target->id, $seen, true)) {
-                array_push($numbers, ...$this->notes($graph, $target, [...$seen, $claim->id]));
+                array_push($numbers, ...$this->footnoteNumbersIncludingSupport($graph, $target, [...$seen, $claim->id]));
             }
         }
 
