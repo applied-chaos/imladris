@@ -1,0 +1,6 @@
+/* App-only additions to imladris.css: things the static mockups do not need. Tokens only, no new colours. */
+.skip-link { position: absolute; left: 8px; top: -48px; z-index: 50; padding: 8px 12px; border-radius: var(--r-sm); background: var(--accent); color: #fff; font-size: var(--t-sm); }
+.skip-link:focus { top: 8px; text-decoration: none; }
+.main:focus { outline: none; }
+.top-user { text-decoration: none; }
+fieldset.seg { margin: 0; min-width: 0; }
