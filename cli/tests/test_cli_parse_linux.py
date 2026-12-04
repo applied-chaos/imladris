@@ -64,7 +64,10 @@ def test_auth_log_becomes_cited_events_with_year_and_zone_recorded() -> None:
         AUTH_LOG.encode(), name="auth.log", year=2025, tz="Europe/London", evidence=evidence
     )
     assert_valid(bundle)
-    assert bundle["source"] == "Linux log auth.log (rfc3164), year 2025, tz Europe/London"
+    assert bundle["source"] == "Linux log auth.log (rfc3164)"
+    assert bundle["parser"]["name"] == "linux"
+    assert bundle["parser"]["version"]
+    assert bundle["parser"]["options"] == {"year": 2025, "tz": "Europe/London"}
     failed, accepted, sudo, useradd = events(bundle)
     assert failed["time"] == "2025-11-29T01:12:03Z"
     assert failed["original_timestamp"] == "Nov 29 01:12:03"
@@ -91,6 +94,13 @@ def test_auth_log_becomes_cited_events_with_year_and_zone_recorded() -> None:
         "deploy",
         "svc_backup",
     }
+
+
+def test_long_file_name_is_truncated_to_the_schema_limit() -> None:
+    bundle = linux.convert(AUTH_LOG.encode(), name="x" * 300, year=2025, tz="UTC")
+    assert_valid(bundle)
+    assert len(bundle["source"]) == 200
+    assert bundle["parser"]["options"]["year"] == 2025
 
 
 def test_summer_time_zone_shifts_to_utc() -> None:
@@ -221,3 +231,40 @@ def test_pending_upload_stops_before_writing_a_bundle(tmp_path: Path) -> None:
     )
     assert code == 1
     assert "EV-009 is pending" in output
+
+
+def test_without_incident_or_evidence_the_user_is_warned(tmp_path: Path) -> None:
+    log = tmp_path / "auth.log"
+    log.write_text(AUTH_LOG)
+    result = CliRunner().invoke(
+        app,
+        ["parse", "linux", str(log), "--year", "2025", "--tz", "UTC", "-o", str(tmp_path / "b")],
+    )
+    assert result.exit_code == 0
+    assert "the Events will cite no Evidence" in result.output
+
+
+def test_evidence_code_is_cited_with_the_file_hash_offline(tmp_path: Path) -> None:
+    log = tmp_path / "auth.log"
+    log.write_text(AUTH_LOG)
+    out = tmp_path / "b.json"
+    result = CliRunner().invoke(
+        app,
+        ["parse", "linux", str(log), "--year", "2025", "--tz", "UTC", "--evidence", "EV-0003",
+         "-o", str(out)],
+    )  # fmt: skip
+    assert result.exit_code == 0, result.output
+    assert "warning" not in result.output
+    citation = events(json.loads(out.read_text()))[0]["citations"][0]
+    assert citation["evidence"] == "EV-0003"
+    assert citation["sha256"] == hashlib.sha256(AUTH_LOG.encode()).hexdigest()
+
+
+def test_evidence_with_incident_must_exist_and_be_registered(tmp_path: Path) -> None:
+    log = tmp_path / "auth.log"
+    log.write_text(AUTH_LOG)
+    code, output = Server([]).run(
+        str(log), "--year", "2025", "--tz", "UTC", "--incident", "INC-0001", "--evidence", "EV-0003"
+    )
+    assert code == 1
+    assert "INC-0001 has no Evidence EV-0003" in output

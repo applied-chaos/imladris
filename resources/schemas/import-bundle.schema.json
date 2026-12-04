@@ -886,6 +886,35 @@
       "title": "Bundle Version",
       "type": "string"
     },
+    "parser": {
+      "additionalProperties": false,
+      "description": "The tool that produced the bundle",
+      "properties": {
+        "mapping_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "name": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        },
+        "options": {
+          "type": "object"
+        },
+        "version": {
+          "maxLength": 100,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version"
+      ],
+      "title": "Parser",
+      "type": "object"
+    },
     "records": {
       "items": {
         "oneOf": [
