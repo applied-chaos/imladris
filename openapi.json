@@ -911,6 +911,421 @@
                 }
             }
         },
+        "/incidents/{code}/findings": {
+            "get": {
+                "operationId": "findings.index",
+                "summary": "An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence",
+                "tags": [
+                    "Finding"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "support",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/SupportFilter"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Findings and counts per support filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FindingListData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "findings.store",
+                "summary": "State a Finding, optionally citing Evidence (EV-), Relationships (RL-), Verdicts (VD-), Reference Links (LK-) and other Findings (FD-). Pending or failed Evidence is refused. Agents' Findings start `proposed`",
+                "tags": [
+                    "Finding"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreFindingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Finding with its support",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FindingDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/findings/{finding}": {
+            "get": {
+                "operationId": "findings.show",
+                "summary": "A Finding with its Citations, support chain and the Findings that cite it",
+                "tags": [
+                    "Finding"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "finding",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Finding with its support",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FindingDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "findings.update",
+                "summary": "Change the statement, narrative or Confidence; send the `version` you read. `confidence: null` clears it",
+                "tags": [
+                    "Finding"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "finding",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateFindingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Finding with its support",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FindingDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Finding",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleFinding"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "findings.destroy",
+                "summary": "Remove a Finding recorded in error; it and its Citations stay in the history. Send `?version=`. Refused while another Finding cites it",
+                "tags": [
+                    "Finding"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "finding",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version (body carries the current Finding) or cited by another Finding",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleFinding"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/findings/{finding}/citations": {
+            "post": {
+                "operationId": "findings.citations.store",
+                "summary": "Cite Evidence (EV-), a Relationship (RL-), Verdict (VD-), Reference Link (LK-) or another Finding (FD-) with a Stance, locator and excerpt. Pending or failed Evidence and citing the Finding itself are refused; citing the same record twice is a conflict",
+                "tags": [
+                    "FindingCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "finding",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteFindingRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/findings/{finding}/citations/{citation}": {
+            "delete": {
+                "operationId": "findings.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "FindingCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "finding",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleFindingCitation"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/healthz": {
             "get": {
                 "operationId": "health",
@@ -3896,6 +4311,18 @@
                 ],
                 "title": "BeginUploadRequest"
             },
+            "BranchEnd": {
+                "type": "string",
+                "description": "How a branch of the support chain stops: in Evidence, or in a Problem.\n",
+                "enum": [
+                    "evidence",
+                    "no_evidence",
+                    "cycle",
+                    "rejected",
+                    "proposed"
+                ],
+                "title": "BranchEnd"
+            },
             "CheckStatus": {
                 "type": "string",
                 "enum": [
@@ -3952,6 +4379,47 @@
                 ],
                 "title": "CitationData"
             },
+            "CiteFindingRequest": {
+                "type": "object",
+                "properties": {
+                    "target": {
+                        "type": "string",
+                        "pattern": "^(EV|RL|FD|VD|LK)-\\d+$"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "pattern": "^[0-9a-fA-F]{64}$"
+                    },
+                    "stance": {
+                        "type": "string",
+                        "enum": [
+                            "supports",
+                            "refutes"
+                        ]
+                    },
+                    "locator": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 500
+                    },
+                    "excerpt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    }
+                },
+                "required": [
+                    "target"
+                ],
+                "title": "CiteFindingRequest"
+            },
             "CiteRequest": {
                 "type": "object",
                 "properties": {
@@ -3992,6 +4460,26 @@
                     "evidence"
                 ],
                 "title": "CiteRequest"
+            },
+            "CitedByData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "statement": {
+                        "type": "string"
+                    },
+                    "stance": {
+                        "$ref": "#/components/schemas/Stance"
+                    }
+                },
+                "required": [
+                    "code",
+                    "statement",
+                    "stance"
+                ],
+                "title": "CitedByData"
             },
             "CompleteUploadRequest": {
                 "type": "object",
@@ -4224,6 +4712,302 @@
                     "conflict"
                 ],
                 "title": "FieldState"
+            },
+            "FindingCitationData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "target": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/NodeKind"
+                    },
+                    "stance": {
+                        "$ref": "#/components/schemas/Stance"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "note": {
+                        "type": "string"
+                    },
+                    "locator": {
+                        "type": "string"
+                    },
+                    "excerpt": {
+                        "type": "string"
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "restricted": {
+                        "type": "boolean"
+                    },
+                    "cited_by": {
+                        "type": "string"
+                    },
+                    "cited_at": {
+                        "type": "string"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "target",
+                    "kind",
+                    "stance",
+                    "label",
+                    "note",
+                    "locator",
+                    "excerpt",
+                    "sha256",
+                    "restricted",
+                    "cited_by",
+                    "cited_at",
+                    "review_state",
+                    "author",
+                    "author_kind",
+                    "version"
+                ],
+                "title": "FindingCitationData"
+            },
+            "FindingCountsData": {
+                "type": "object",
+                "properties": {
+                    "all": {
+                        "type": "integer"
+                    },
+                    "supported": {
+                        "type": "integer"
+                    },
+                    "unsupported": {
+                        "type": "integer"
+                    },
+                    "refuted": {
+                        "type": "integer"
+                    },
+                    "cycle": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "all",
+                    "supported",
+                    "unsupported",
+                    "refuted",
+                    "cycle"
+                ],
+                "title": "FindingCountsData"
+            },
+            "FindingData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "statement": {
+                        "type": "string"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/SupportState"
+                    },
+                    "supported": {
+                        "type": "boolean"
+                    },
+                    "problems": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "why": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "statement",
+                    "confidence",
+                    "confidence_label",
+                    "state",
+                    "supported",
+                    "problems",
+                    "why",
+                    "created_by",
+                    "author_kind",
+                    "review_state",
+                    "updated_at",
+                    "version"
+                ],
+                "title": "FindingData"
+            },
+            "FindingDetailData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "statement": {
+                        "type": "string"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "confidence_label": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Confidence"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/SupportState"
+                    },
+                    "supported": {
+                        "type": "boolean"
+                    },
+                    "problems": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "why": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_by": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "narrative": {
+                        "type": "string"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FindingCitationData"
+                        }
+                    },
+                    "cited_by": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitedByData"
+                        }
+                    },
+                    "support": {
+                        "$ref": "#/components/schemas/SupportData"
+                    }
+                },
+                "required": [
+                    "code",
+                    "statement",
+                    "confidence",
+                    "confidence_label",
+                    "state",
+                    "supported",
+                    "problems",
+                    "why",
+                    "created_by",
+                    "author_kind",
+                    "review_state",
+                    "updated_at",
+                    "version",
+                    "narrative",
+                    "citations",
+                    "cited_by",
+                    "support"
+                ],
+                "title": "FindingDetailData"
+            },
+            "FindingListData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FindingData"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/FindingCountsData"
+                    }
+                },
+                "required": [
+                    "items",
+                    "counts"
+                ],
+                "title": "FindingListData"
             },
             "HealthChecks": {
                 "type": "object",
@@ -4790,6 +5574,19 @@
                 ],
                 "title": "MultipartUploadData"
             },
+            "NodeKind": {
+                "type": "string",
+                "description": "What a node of the support graph is. A ticket adding a citing or cited record adds its case.\n",
+                "enum": [
+                    "evidence",
+                    "relationship",
+                    "finding",
+                    "observation",
+                    "verdict",
+                    "reference_link"
+                ],
+                "title": "NodeKind"
+            },
             "ObservationData": {
                 "type": "object",
                 "properties": {
@@ -5031,6 +5828,17 @@
                     "agent"
                 ],
                 "title": "PrincipalKind"
+            },
+            "Problem": {
+                "type": "string",
+                "description": "Why a chain does not end in Evidence.\n",
+                "enum": [
+                    "no_evidence",
+                    "cycle",
+                    "rejected",
+                    "proposed"
+                ],
+                "title": "Problem"
             },
             "ProposalAction": {
                 "type": "string",
@@ -5919,6 +6727,26 @@
                 ],
                 "title": "ReferenceSyncData"
             },
+            "RefutationData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/NodeKind"
+                    },
+                    "label": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "label"
+                ],
+                "title": "RefutationData"
+            },
             "RelateReferenceRequest": {
                 "type": "object",
                 "properties": {
@@ -6251,6 +7079,38 @@
                 ],
                 "title": "StaleCitation"
             },
+            "StaleFinding": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/FindingData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleFinding"
+            },
+            "StaleFindingCitation": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/FindingCitationData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleFindingCitation"
+            },
             "StaleIncident": {
                 "type": "object",
                 "properties": {
@@ -6403,6 +7263,78 @@
                     "refutes"
                 ],
                 "title": "Stance"
+            },
+            "StoreFindingRequest": {
+                "type": "object",
+                "properties": {
+                    "statement": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "narrative": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "target": {
+                                    "type": "string",
+                                    "pattern": "^(EV|RL|FD|VD|LK)-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "target"
+                            ]
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "statement"
+                ],
+                "title": "StoreFindingRequest"
             },
             "StoreIncidentRequest": {
                 "type": "object",
@@ -7068,6 +8000,134 @@
                 ],
                 "title": "StoreVerdictRequest"
             },
+            "SupportData": {
+                "type": "object",
+                "properties": {
+                    "state": {
+                        "$ref": "#/components/schemas/SupportState"
+                    },
+                    "supported": {
+                        "type": "boolean"
+                    },
+                    "refuted": {
+                        "type": "boolean"
+                    },
+                    "counted_links": {
+                        "type": "integer"
+                    },
+                    "problems": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SupportProblemData"
+                        }
+                    },
+                    "refuted_by": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RefutationData"
+                        }
+                    },
+                    "tree": {
+                        "$ref": "#/components/schemas/SupportNodeData"
+                    }
+                },
+                "required": [
+                    "state",
+                    "supported",
+                    "refuted",
+                    "counted_links",
+                    "problems",
+                    "refuted_by",
+                    "tree"
+                ],
+                "title": "SupportData"
+            },
+            "SupportFilter": {
+                "type": "string",
+                "description": "The `support` filter of the Findings list.\n",
+                "enum": [
+                    "all",
+                    "supported",
+                    "unsupported",
+                    "refuted",
+                    "cycle"
+                ],
+                "title": "SupportFilter"
+            },
+            "SupportNodeData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/NodeKind"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "counted": {
+                        "type": "boolean"
+                    },
+                    "end": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/BranchEnd"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "children": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/SupportNodeData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "label",
+                    "counted",
+                    "end",
+                    "children"
+                ],
+                "title": "SupportNodeData"
+            },
+            "SupportProblemData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/Problem"
+                    },
+                    "path": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "detail": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "path",
+                    "detail"
+                ],
+                "title": "SupportProblemData"
+            },
+            "SupportState": {
+                "type": "string",
+                "enum": [
+                    "supported",
+                    "unsupported",
+                    "refuted"
+                ],
+                "title": "SupportState"
+            },
             "Tlp": {
                 "type": "string",
                 "description": "Traffic Light Protocol 2.0, loosest to strictest (ADR 0019).\n",
@@ -7079,6 +8139,38 @@
                     "RED"
                 ],
                 "title": "Tlp"
+            },
+            "UpdateFindingRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "statement": {
+                        "type": "string",
+                        "maxLength": 300
+                    },
+                    "narrative": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateFindingRequest"
             },
             "UpdateIncidentRequest": {
                 "type": "object",

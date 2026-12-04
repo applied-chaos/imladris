@@ -64,11 +64,21 @@ def test_add_cite_show_list_and_unsupported(cli: Cli) -> None:
 
 def test_edit_uncite_and_delete(cli: Cli) -> None:
     cli("m.arden", "findings", "add", "INC-0001", "Claim", "--cite", "EV-001")
-    cli("m.arden", "findings", "edit", "INC-0001", "FD-001", "--statement", "Better claim")
+    cli(
+        "m.arden",
+        "findings",
+        "edit",
+        "INC-0001",
+        "FD-001",
+        "--version",
+        "1",
+        "--statement",
+        "Better claim",
+    )
     shown = json.loads(cli("m.arden", "--json", "findings", "show", "INC-0001", "FD-001"))
     assert shown["statement"] == "Better claim"
     cite_id = shown["citations"][0]["id"]
-    cli("m.arden", "findings", "uncite", "INC-0001", "FD-001", cite_id)
+    cli("m.arden", "findings", "uncite", "INC-0001", "FD-001", cite_id, "--version", "1")
     assert "cites nothing" in cli("m.arden", "findings", "show", "INC-0001", "FD-001")
-    cli("m.arden", "findings", "delete", "INC-0001", "FD-001")
+    cli("m.arden", "findings", "delete", "INC-0001", "FD-001", "--version", "2")
     assert "FD-001" not in cli("m.arden", "findings", "list", "INC-0001")

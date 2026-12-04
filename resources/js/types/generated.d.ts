@@ -3,7 +3,7 @@ namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
 namespace Citations {
-export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link';
+export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding';
 export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
@@ -53,6 +53,11 @@ cited_at: string,
 restricted: boolean,
 version: number,
 };
+export type CitedByData = {
+code: string,
+statement: string,
+stance: App.Citations.Stance,
+};
 export type CustodyEntryData = {
 number: number,
 occurred_at: string,
@@ -84,6 +89,69 @@ redacted_from: string | null,
 redacted_copies: string[],
 restricted: boolean,
 named_members: string[],
+};
+export type FindingCitationData = {
+id: string,
+target: string,
+kind: App.Findings.Support.NodeKind,
+stance: App.Citations.Stance,
+label: string,
+note: string,
+locator: string,
+excerpt: string,
+sha256: string | null,
+restricted: boolean,
+cited_by: string,
+cited_at: string,
+review_state: App.Records.ReviewState,
+author: string,
+author_kind: App.Models.PrincipalKind,
+version: number,
+};
+export type FindingCountsData = {
+all: number,
+supported: number,
+unsupported: number,
+refuted: number,
+cycle: number,
+};
+export type FindingData = {
+code: string,
+statement: string,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+state: App.Findings.Support.SupportState,
+supported: boolean,
+problems: ("no_evidence" | "cycle" | "rejected" | "proposed")[],
+why: string | null,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+updated_at: string,
+version: number,
+};
+export type FindingDetailData = {
+code: string,
+statement: string,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+state: App.Findings.Support.SupportState,
+supported: boolean,
+problems: ("no_evidence" | "cycle" | "rejected" | "proposed")[],
+why: string | null,
+created_by: string,
+author_kind: App.Models.PrincipalKind,
+review_state: App.Records.ReviewState,
+updated_at: string,
+version: number,
+narrative: string,
+citations: App.Data.FindingCitationData[],
+cited_by: App.Data.CitedByData[],
+support: App.Data.SupportData,
+};
+export type FindingListData = {
+items: App.Data.FindingData[],
+counts: App.Data.FindingCountsData,
 };
 export type HealthChecks = {
 database: App.Health.CheckStatus,
@@ -330,6 +398,11 @@ source: string,
 at: string,
 counts: Record<string, number>,
 };
+export type RefutationData = {
+code: string,
+kind: App.Findings.Support.NodeKind,
+label: string,
+};
 export type RelationshipData = {
 code: string,
 type: string,
@@ -385,6 +458,14 @@ export type StaleCitation = {
 message: string,
 current: App.Data.CitationData,
 };
+export type StaleFinding = {
+message: string,
+current: App.Data.FindingData,
+};
+export type StaleFindingCitation = {
+message: string,
+current: App.Data.FindingCitationData,
+};
 export type StaleIncident = {
 message: string,
 current: App.Data.IncidentData,
@@ -421,6 +502,28 @@ export type StaleVerdict = {
 message: string,
 current: App.Data.VerdictData,
 };
+export type SupportData = {
+state: App.Findings.Support.SupportState,
+supported: boolean,
+refuted: boolean,
+counted_links: number,
+problems: App.Data.SupportProblemData[],
+refuted_by: App.Data.RefutationData[],
+tree: App.Data.SupportNodeData,
+};
+export type SupportNodeData = {
+code: string,
+kind: App.Findings.Support.NodeKind,
+label: string,
+counted: boolean,
+end: App.Findings.Support.BranchEnd | null,
+children: App.Data.SupportNodeData[],
+};
+export type SupportProblemData = {
+kind: App.Findings.Support.Problem,
+path: string[],
+detail: string,
+};
 export type UploadPolicyData = {
 path: App.Evidence.UploadPath,
 threshold_bytes: number,
@@ -456,6 +559,16 @@ url: string,
 };
 export type UploadPath = 'inline' | 'multipart';
 export type VerificationStatus = 'complete' | 'queued';
+}
+namespace Findings {
+export type LinkTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link';
+export type SupportFilter = 'all' | 'supported' | 'unsupported' | 'refuted' | 'cycle';
+namespace Support {
+export type BranchEnd = 'evidence' | 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
+export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link';
+export type Problem = 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
+export type SupportState = 'supported' | 'unsupported' | 'refuted';
+}
 }
 namespace Health {
 export type CheckStatus = 'ok' | 'failing';
