@@ -20,14 +20,14 @@ final class IncidentTables
     public function ordered(): array
     {
         $owned = ['incidents' => 'id = ?'];
-        foreach (DB::select("select table_name from information_schema.columns where table_schema = 'public' and column_name = 'incident_id'") as $row) {
-            $table = (string) $row->table_name;
+        foreach (self::rows("select table_name from information_schema.columns where table_schema = 'public' and column_name = 'incident_id'") as $row) {
+            $table = $row['table_name'];
             if (! in_array($table, self::KEEP, true)) {
                 $owned[$table] = 'incident_id = ?';
             }
         }
 
-        $foreignKeys = DB::select(<<<'SQL'
+        $foreignKeys = self::rows(<<<'SQL'
             select c.conrelid::regclass::text as child, a.attname as child_column,
                    c.confrelid::regclass::text as parent, pa.attname as parent_column
             from pg_constraint c
@@ -39,17 +39,19 @@ final class IncidentTables
         do {
             $grew = false;
             foreach ($foreignKeys as $fk) {
-                if (isset($owned[$fk->parent]) && ! isset($owned[$fk->child]) && ! in_array($fk->child, self::KEEP, true)) {
-                    $owned[$fk->child] = "\"{$fk->child_column}\" in (select \"{$fk->parent_column}\" from \"{$fk->parent}\" where {$owned[$fk->parent]})";
+                if (isset($owned[$fk['parent']]) && ! isset($owned[$fk['child']]) && ! in_array($fk['child'], self::KEEP, true)) {
+                    [$child, $column, $parent, $parentColumn] = [$fk['child'], $fk['child_column'], $fk['parent'], $fk['parent_column']];
+                    $owned[$child] = "\"{$column}\" in (select \"{$parentColumn}\" from \"{$parent}\" where {$owned[$parent]})";
                     $grew = true;
                 }
             }
         } while ($grew);
 
+        /** @var array<string, array<string, true>> $blockedBy */
         $blockedBy = array_fill_keys(array_keys($owned), []);
         foreach ($foreignKeys as $fk) {
-            if (isset($owned[$fk->child], $owned[$fk->parent]) && $fk->child !== $fk->parent) {
-                $blockedBy[$fk->parent][$fk->child] = true;
+            if (isset($owned[$fk['child']], $owned[$fk['parent']]) && $fk['child'] !== $fk['parent']) {
+                $blockedBy[$fk['parent']][$fk['child']] = true;
             }
         }
 
@@ -69,5 +71,24 @@ final class IncidentTables
         }
 
         return $ordered;
+    }
+
+    /**
+     * @param  literal-string  $sql
+     * @return list<array<string, string>>
+     */
+    private static function rows(string $sql): array
+    {
+        $rows = [];
+        foreach (DB::select($sql) as $row) {
+            $out = [];
+            foreach ((array) $row as $key => $value) {
+                assert(is_string($value), "{$key} is not a string");
+                $out[(string) $key] = $value;
+            }
+            $rows[] = $out;
+        }
+
+        return $rows;
     }
 }

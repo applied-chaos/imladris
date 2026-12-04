@@ -6,6 +6,7 @@ namespace App\Retention;
 
 use App\Data\CountData;
 use App\Data\PurgePreviewData;
+use App\Evidence\Evidence;
 use App\Evidence\StoreEvidence;
 use App\Incidents\Incident;
 use App\Incidents\IncidentStatus;
@@ -154,14 +155,12 @@ final class Purges
     /** @return list<array{code: string, sha256: string, size_bytes: int, status: string, storage_key: string}> */
     private function manifest(Incident $incident): array
     {
-        $rows = DB::table('evidence')->where('incident_id', $incident->id)->orderBy('code')->get(['code', 'sha256', 'size_bytes', 'status', 'storage_key']);
-
-        return array_values($rows->map(static fn (object $r): array => [
-            'code' => (string) $r->code,
-            'sha256' => (string) $r->sha256,
-            'size_bytes' => (int) $r->size_bytes,
-            'status' => (string) $r->status,
-            'storage_key' => (string) $r->storage_key,
+        return array_values(Evidence::withTrashed()->where('incident_id', $incident->id)->orderBy('code')->get()->map(static fn (Evidence $e): array => [
+            'code' => $e->code,
+            'sha256' => $e->sha256,
+            'size_bytes' => $e->size_bytes,
+            'status' => $e->status->value,
+            'storage_key' => $e->storage_key,
         ])->all());
     }
 

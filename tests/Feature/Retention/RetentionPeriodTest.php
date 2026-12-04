@@ -6,16 +6,21 @@ use App\Models\Principal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Tests\Support\Api;
+use Tests\Support\Json;
 use Tests\Support\ObservationScene;
+use Tests\Support\Parsed;
 
 const INCIDENT = '/api/incidents/INC-0001';
 
-/** @return array<string, mixed> */
+/**
+ * @param  array<string, mixed>  $extra
+ * @return array<string, mixed>
+ */
 function closeIncident(ObservationScene $s, array $extra = []): array
 {
     $version = $s->lead->get(INCIDENT)->json('version');
 
-    return $s->lead->post(INCIDENT.'/status', ['status' => 'closed', 'version' => $version, ...$extra])->assertOk()->json();
+    return Parsed::decode((string) $s->lead->post(INCIDENT.'/status', ['status' => 'closed', 'version' => $version, ...$extra])->assertOk()->getContent());
 }
 
 function admin(): Api
@@ -27,23 +32,22 @@ it('sets the Retention Period from the system default when a Lead closes, or fro
     Date::setTestNow('2026-12-04T10:00:00Z');
     $s = ObservationScene::make();
 
-    $closed = closeIncident($s);
-    expect($closed['retention'])->toMatchArray(['years' => 2, 'set_by' => 'lead'])
-        ->and(CarbonImmutable::parse((string) $closed['retention']['expires_at'])->toDateString())->toBe('2028-12-04');
+    $closed = Parsed::map(closeIncident($s), 'retention');
+    expect($closed)->toMatchArray(['years' => 2, 'set_by' => 'lead'])
+        ->and(CarbonImmutable::parse(Parsed::str($closed, 'expires_at'))->toDateString())->toBe('2028-12-04');
 
-    $reopened = $s->lead->post(INCIDENT.'/status', ['status' => 'open', 'version' => $closed['version']])->assertOk()->json();
-    expect($reopened['retention'])->toBeNull();
+    $s->lead->post(INCIDENT.'/status', ['status' => 'open', 'version' => $s->lead->get(INCIDENT)->json('version')])->assertOk()->assertJsonPath('retention', null);
 
-    $again = closeIncident($s, ['retention_years' => 5]);
-    expect($again['retention']['years'])->toBe(5)
-        ->and(CarbonImmutable::parse((string) $again['retention']['expires_at'])->toDateString())->toBe('2031-12-04');
+    $again = Parsed::map(closeIncident($s, ['retention_years' => 5]), 'retention');
+    expect(Parsed::int($again, 'years'))->toBe(5)
+        ->and(CarbonImmutable::parse(Parsed::str($again, 'expires_at'))->toDateString())->toBe('2031-12-04');
 });
 
 it('uses the Admin default for Incidents closed afterwards', function (): void {
     $s = ObservationScene::make();
     admin()->put('/api/admin/retention/default', ['years' => 3])->assertOk()->assertJsonPath('default_years', 3);
 
-    expect(closeIncident($s)['retention']['years'])->toBe(3);
+    expect(Parsed::int(Parsed::map(closeIncident($s), 'retention'), 'years'))->toBe(3);
 });
 
 it('refuses a Retention Period that is not offered, or one sent when not closing', function (): void {
@@ -68,7 +72,7 @@ it('lists closed Incidents with their period and purge state for an Admin, metad
     $s = ObservationScene::make();
     closeIncident($s, ['retention_years' => 1]);
 
-    $row = admin()->get('/api/admin/retention')->assertOk()->json('closed.0');
+    $row = Json::row(admin()->get('/api/admin/retention')->assertOk(), 'closed.0');
     expect($row)->toMatchArray(['code' => 'INC-0001', 'years' => 1, 'set_by' => 'lead', 'purge' => 'not_yet'])
         ->and(array_keys($row))->not->toContain('summary');
 });

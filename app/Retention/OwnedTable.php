@@ -16,11 +16,6 @@ final readonly class OwnedTable
         return DB::delete("delete from \"{$this->table}\" where {$this->where}", $this->bindings($incidentId));
     }
 
-    public function count(string $incidentId): int
-    {
-        return (int) DB::scalar("select count(*) from \"{$this->table}\" where {$this->where}", $this->bindings($incidentId));
-    }
-
     /** @return list<string> */
     private function bindings(string $incidentId): array
     {

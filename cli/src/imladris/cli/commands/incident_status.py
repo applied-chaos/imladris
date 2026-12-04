@@ -27,7 +27,8 @@ def _render(view: dict[str, Any]) -> str:
         head += ", read-only until a Lead reopens it"
         period = i.get("retention")
         if period:
-            head += f"\nRetention Period {period['years']} years, expires {utc(period['expires_at'])[:10]}"
+            expires = utc(period["expires_at"])[:10]
+            head += f"\nRetention Period {period['years']} years, expires {expires}"
     if not view["changes"]:
         return head
     rows = [

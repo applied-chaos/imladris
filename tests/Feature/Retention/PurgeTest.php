@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Evidence\Custody;
 use App\Evidence\CustodyAction;
 use App\Evidence\Evidence;
+use App\Incidents\Incident;
 use App\Jobs\PurgeIncident;
 use App\Models\Principal;
 use App\Retention\IncidentTombstone;
@@ -13,8 +14,10 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\Api;
 use Tests\Support\ObservationScene;
+use Tests\Support\Parsed;
 use Tests\Support\TimelineScene;
 
 const ADMIN_PURGE = '/api/admin/retention/incidents/INC-0001/purge';
@@ -65,6 +68,12 @@ function runPurge(string $code = 'INC-0001'): void
     app()->call([new PurgeIncident($code, $admin->id), 'handle']);
 }
 
+/** @return list<string> */
+function storageKeys(): array
+{
+    return array_values(Evidence::query()->orderBy('code')->get()->map(static fn (Evidence $e): string => $e->storage_key)->all());
+}
+
 function rowsFor(string $table, string $incidentId): int
 {
     return DB::table($table)->where('incident_id', $incidentId)->count();
@@ -72,10 +81,10 @@ function rowsFor(string $table, string $incidentId): int
 
 it('purges an expired closed Incident: rows, audit, custody and stored bytes go; a tombstone with the hash manifest stays', function (): void {
     $s = purgeScene();
-    $incidentId = (string) DB::table('incidents')->where('code', 'INC-0001')->value('id');
-    $otherId = (string) DB::table('incidents')->where('code', 'INC-0002')->value('id');
+    $incidentId = Incident::query()->where('code', 'INC-0001')->firstOrFail()->id;
+    $otherId = Incident::query()->where('code', 'INC-0002')->firstOrFail()->id;
     $otherAudit = rowsFor('audit_log', $otherId);
-    $keys = Evidence::query()->orderBy('code')->pluck('storage_key')->all();
+    $keys = storageKeys();
     Storage::disk('evidence')->assertExists($keys[0]);
 
     adminApi()->get(ADMIN_PURGE)->assertOk()->assertJsonPath('eligible', true)->assertJsonPath('evidence_items', 2)->assertJsonPath('manifest_hashes', 2);
@@ -96,10 +105,10 @@ it('purges an expired closed Incident: rows, audit, custody and stored bytes go;
         Storage::disk('evidence')->assertMissing($key);
     }
 
-    $tombstone = adminApi()->get('/api/admin/retention/tombstones/INC-0001')->assertOk()->json();
+    $tombstone = Parsed::decode((string) adminApi()->get('/api/admin/retention/tombstones/INC-0001')->assertOk()->getContent());
     expect($tombstone)->toMatchArray(['code' => 'INC-0001', 'title' => 'Finance intrusion', 'purged_by' => 'root', 'retention_set_by' => 'lead', 'bytes_removed' => true])
-        ->and(array_column($tombstone['manifest'], 'sha256'))->toBe([hash('sha256', 'EV-001'), hash('sha256', 'EV-002')])
-        ->and($tombstone['manifest_sha256'])->toMatch('/^[0-9a-f]{64}$/');
+        ->and(array_column(Parsed::rows($tombstone, 'manifest'), 'sha256'))->toBe([hash('sha256', 'EV-001'), hash('sha256', 'EV-002')])
+        ->and(Parsed::str($tombstone, 'manifest_sha256'))->toMatch('/^[0-9a-f]{64}$/');
     adminApi()->get('/api/admin/retention')->assertJsonPath('closed.0.purge', 'purged')->assertJsonPath('tombstones.0.code', 'INC-0001');
     expect(DB::table('audit_log')->where('entity_type', 'incident_tombstones')->whereNull('incident_id')->count())->toBe(1);
     $s->lead->get(TimelineScene::BASE)->assertNotFound();
@@ -129,7 +138,7 @@ it('does nothing when the job runs for an Incident that is no longer eligible', 
     adminApi();
     RetentionPeriod::query()->update(['expires_at' => Date::now()->addDay()]);
 
-    expect(fn () => runPurge())->toThrow(Symfony\Component\HttpKernel\Exception\HttpException::class);
+    expect(fn () => runPurge())->toThrow(HttpException::class);
     expect(DB::table('incidents')->where('code', 'INC-0001')->exists())->toBeTrue()
         ->and(IncidentTombstone::query()->count())->toBe(0);
 });
@@ -137,7 +146,7 @@ it('does nothing when the job runs for an Incident that is no longer eligible', 
 it('finishes after a crash while removing bytes and is harmless to repeat', function (): void {
     purgeScene();
     adminApi();
-    $keys = Evidence::query()->orderBy('code')->pluck('storage_key')->all();
+    $keys = storageKeys();
     $stuck = Storage::disk('evidence')->path($keys[1]);
     unlink($stuck);
     mkdir($stuck);

@@ -123,7 +123,7 @@ return new class extends Migration
                 raise exception 'custody_entries is append-only' using errcode = 'restrict_violation';
             end $$;
             SQL);
-        DB::statement("drop function if exists purge_allowed(uuid)");
+        DB::statement('drop function if exists purge_allowed(uuid)');
         Schema::dropIfExists('incident_tombstones');
         DB::statement('drop function if exists incident_tombstone_permanent()');
         Schema::dropIfExists('retention_periods');
