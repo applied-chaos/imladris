@@ -1,6 +1,6 @@
 # Decision: OIDC browser sessions; Passport tokens for the CLI and Agents
 
-Status: accepted
+Status: accepted (sign-in partly superseded by 0025)
 Date: 2026-12-04
 
 ## Context

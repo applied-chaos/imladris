@@ -1,6 +1,6 @@
 # Decision: Several sign-in providers, linked by verified email, behind an allowlist
 
-Status: proposed
+Status: accepted
 Date: 2026-12-04
 
 ## Context
