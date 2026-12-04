@@ -51,6 +51,86 @@ username: string,
 display_name: string,
 is_admin: boolean,
 };
+export type ProposalData = {
+id: string,
+action: App.ReferenceData.ProposalAction,
+state: App.ReferenceData.ProposalState,
+kind: App.ReferenceData.RefKind,
+name: string,
+reference: string | null,
+change: Record<string, unknown>,
+proposed_by: string,
+proposed_at: string,
+reviewed_by: string | null,
+reason: string,
+version: number,
+};
+export type ReferenceCountsData = {
+threat_actor: number,
+intrusion_set: number,
+attack_pattern: number,
+vulnerability: number,
+};
+export type ReferenceDetailData = {
+code: string,
+kind: App.ReferenceData.RefKind,
+name: string,
+external_id: string | null,
+description: string,
+attributes: Record<string, unknown>,
+version: number,
+updated_at: string,
+attack_patterns: number,
+uses: App.Data.ReferenceRelatedData[],
+used_by: App.Data.ReferenceRelatedData[],
+attributed_to: App.Data.ReferenceRelatedData[],
+history: App.Data.ReferenceHistoryData[],
+};
+export type ReferenceHistoryData = {
+at: string,
+by: string,
+text: string,
+};
+export type ReferenceImportData = {
+id: string,
+status: App.ReferenceData.ImportStatus,
+source: string,
+counts: Record<string, number> | null,
+skipped: number,
+error: string | null,
+created_at: string,
+finished_at: string | null,
+};
+export type ReferenceItemData = {
+code: string,
+kind: App.ReferenceData.RefKind,
+name: string,
+external_id: string | null,
+description: string,
+attributes: Record<string, unknown>,
+version: number,
+updated_at: string,
+attack_patterns: number,
+};
+export type ReferenceListData = {
+can_edit: boolean,
+can_propose: boolean,
+items: App.Data.ReferenceItemData[],
+total: number,
+counts: App.Data.ReferenceCountsData,
+last_sync: App.Data.ReferenceSyncData | null,
+};
+export type ReferenceRelatedData = {
+code: string,
+kind: App.ReferenceData.RefKind,
+name: string,
+external_id: string | null,
+};
+export type ReferenceSyncData = {
+source: string,
+at: string,
+counts: Record<string, number>,
+};
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
 default_pap: App.Records.Pap,
@@ -63,6 +143,14 @@ current: App.Data.IncidentData,
 export type StaleMember = {
 message: string,
 current: App.Data.MemberData,
+};
+export type StaleProposal = {
+message: string,
+current: App.Data.ProposalData,
+};
+export type StaleReference = {
+message: string,
+current: App.Data.ReferenceItemData,
 };
 export type StaleSettings = {
 message: string,
@@ -82,5 +170,12 @@ export type PrincipalKind = 'human' | 'agent';
 namespace Records {
 export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
 export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
+}
+namespace ReferenceData {
+export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type ProposalAction = 'create' | 'edit';
+export type ProposalState = 'proposed' | 'accepted' | 'rejected';
+export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
+export type RelationType = 'uses' | 'attributed-to';
 }
 }

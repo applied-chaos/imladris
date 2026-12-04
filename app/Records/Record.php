@@ -9,6 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -59,7 +60,7 @@ abstract class Record extends Model
 
         static::updated(static function (self $record): void {
             $tombstoned = $record->wasChanged('deleted_at') && $record->deleted_at !== null;
-            $record->audit($tombstoned ? 'deleted' : 'updated', $record->getOriginal(), $record->getAttributes());
+            $record->audit($tombstoned ? 'deleted' : 'updated', $record->getRawOriginal(), $record->getAttributes());
         });
     }
 
@@ -81,6 +82,7 @@ abstract class Record extends Model
      * @param  array<string, mixed>  $changes
      *
      * @throws StaleRecord
+     * @throws UniqueConstraintViolationException
      */
     public function change(int $expectedVersion, array $changes, Principal $author): static
     {

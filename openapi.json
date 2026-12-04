@@ -447,6 +447,532 @@
                 }
             }
         },
+        "/reference-data": {
+            "get": {
+                "operationId": "reference.index",
+                "summary": "Shared Reference Data of one kind, with the size of every kind for the tabs",
+                "tags": [
+                    "ReferenceData"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/RefKind"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "One page of items",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceListData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "reference.store",
+                "summary": "Add an item (Lead or Admin). Analysts propose instead",
+                "tags": [
+                    "ReferenceData"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreReferenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceItemData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/reference-data/{ref}": {
+            "get": {
+                "operationId": "reference.show",
+                "tags": [
+                    "ReferenceData"
+                ],
+                "parameters": [
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The item with what it relates to and its history",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceDetailData"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "reference.update",
+                "summary": "Change an item's name, description or attributes (Lead or Admin). Attributes given replace the stored keys; send the `version` you read",
+                "tags": [
+                    "ReferenceData"
+                ],
+                "parameters": [
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateReferenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceItemData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current item",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleReference"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/reference-data/{ref}/relations": {
+            "post": {
+                "operationId": "reference.relate",
+                "summary": "State that an Intrusion Set or Threat Actor `uses` an Attack Pattern, or a Threat Actor is `attributed-to` an Intrusion Set (Lead or Admin). Repeating a relation changes nothing",
+                "tags": [
+                    "ReferenceData"
+                ],
+                "parameters": [
+                    {
+                        "name": "ref",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RelateReferenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The source item with its relations",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/reference-data/imports": {
+            "post": {
+                "operationId": "reference.imports.store",
+                "summary": "Queue a STIX 2.1 bundle (MITRE ATT&CK, NVD and similar) for loading into Reference Data (Lead or Admin). Loading is idempotent; each object keeps its source `stix_id`",
+                "tags": [
+                    "ReferenceImport"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "file": {
+                                        "type": "string",
+                                        "format": "binary",
+                                        "contentMediaType": "application/octet-stream",
+                                        "description": "Maximum file size: 204800 kilobytes."
+                                    }
+                                },
+                                "required": [
+                                    "file"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "The queued import; poll it until its status is succeeded or failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceImportData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/reference-data/imports/{id}": {
+            "get": {
+                "operationId": "reference.imports.show",
+                "tags": [
+                    "ReferenceImport"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The import",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ReferenceImportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    }
+                }
+            }
+        },
+        "/reference-data/proposals": {
+            "get": {
+                "operationId": "reference.proposals.index",
+                "summary": "Proposals, newest first. Leads and Admins see all; everyone else their own",
+                "tags": [
+                    "ReferenceProposal"
+                ],
+                "parameters": [
+                    {
+                        "name": "state",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ProposalState"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Proposals",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ProposalData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "reference.proposals.store",
+                "summary": "An Analyst proposes adding or changing an item for a Lead or Admin to review. Leads and Admins change Reference Data directly",
+                "tags": [
+                    "ReferenceProposal"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ProposeReferenceRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The proposal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProposalData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Access denied",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/reference-data/proposals/{id}/accept": {
+            "post": {
+                "operationId": "reference.proposals.accept",
+                "summary": "Apply the proposed change to Reference Data (Lead or Admin)",
+                "tags": [
+                    "ReferenceProposal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The accepted proposal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProposalData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Already reviewed, or the change clashes with the current data",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleProposal"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/reference-data/proposals/{id}/reject": {
+            "post": {
+                "operationId": "reference.proposals.reject",
+                "summary": "Reject the proposed change with a reason (Lead or Admin)",
+                "tags": [
+                    "ReferenceProposal"
+                ],
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "reason": {
+                                        "type": "string",
+                                        "maxLength": 2000
+                                    }
+                                },
+                                "required": [
+                                    "reason"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The rejected proposal",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ProposalData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Already reviewed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleProposal"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/token": {
             "delete": {
                 "operationId": "token.revoke",
@@ -676,6 +1202,16 @@
                 ],
                 "title": "HealthReport"
             },
+            "ImportStatus": {
+                "type": "string",
+                "enum": [
+                    "queued",
+                    "running",
+                    "succeeded",
+                    "failed"
+                ],
+                "title": "ImportStatus"
+            },
             "IncidentCounts": {
                 "type": "object",
                 "properties": {
@@ -852,6 +1388,724 @@
                 ],
                 "title": "PrincipalKind"
             },
+            "ProposalAction": {
+                "type": "string",
+                "enum": [
+                    "create",
+                    "edit"
+                ],
+                "title": "ProposalAction"
+            },
+            "ProposalData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "action": {
+                        "$ref": "#/components/schemas/ProposalAction"
+                    },
+                    "state": {
+                        "$ref": "#/components/schemas/ProposalState"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/RefKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "change": {
+                        "type": "object"
+                    },
+                    "proposed_by": {
+                        "type": "string"
+                    },
+                    "proposed_at": {
+                        "type": "string"
+                    },
+                    "reviewed_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "action",
+                    "state",
+                    "kind",
+                    "name",
+                    "reference",
+                    "change",
+                    "proposed_by",
+                    "proposed_at",
+                    "reviewed_by",
+                    "reason",
+                    "version"
+                ],
+                "title": "ProposalData"
+            },
+            "ProposalState": {
+                "type": "string",
+                "enum": [
+                    "proposed",
+                    "accepted",
+                    "rejected"
+                ],
+                "title": "ProposalState"
+            },
+            "ProposeReferenceRequest": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "$ref": "#/components/schemas/ProposalAction"
+                    },
+                    "reference": {
+                        "type": "string",
+                        "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$"
+                    },
+                    "create": {
+                        "type": "object",
+                        "properties": {
+                            "kind": {
+                                "$ref": "#/components/schemas/RefKind"
+                            },
+                            "name": {
+                                "type": "string",
+                                "maxLength": 255
+                            },
+                            "external_id": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 255
+                            },
+                            "description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 20000
+                            },
+                            "attributes": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "aliases": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "motivation": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "threat_actor_types": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "tactics": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "platforms": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "products": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "cvss_score": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 10
+                                    },
+                                    "published": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 64
+                                    },
+                                    "external_references": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "source": {
+                                                    "type": "string",
+                                                    "maxLength": 255
+                                                },
+                                                "external_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 255
+                                                },
+                                                "url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 2000
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 2000
+                                                }
+                                            },
+                                            "required": [
+                                                "source"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "edit": {
+                        "type": "object",
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "maxLength": 255
+                            },
+                            "description": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 20000
+                            },
+                            "attributes": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "aliases": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "motivation": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 255
+                                    },
+                                    "threat_actor_types": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "tactics": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "platforms": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "products": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "cvss_score": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ],
+                                        "minimum": 0,
+                                        "maximum": 10
+                                    },
+                                    "published": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "maxLength": 64
+                                    },
+                                    "external_references": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "source": {
+                                                    "type": "string",
+                                                    "maxLength": 255
+                                                },
+                                                "external_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 255
+                                                },
+                                                "url": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 2000
+                                                },
+                                                "description": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "maxLength": 2000
+                                                }
+                                            },
+                                            "required": [
+                                                "source"
+                                            ]
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "action",
+                    "create",
+                    "edit"
+                ],
+                "title": "ProposeReferenceRequest"
+            },
+            "RefKind": {
+                "type": "string",
+                "description": "The STIX 2.1 object types held as Reference Data (ADR 0008).\n",
+                "enum": [
+                    "threat_actor",
+                    "intrusion_set",
+                    "attack_pattern",
+                    "vulnerability"
+                ],
+                "title": "RefKind"
+            },
+            "ReferenceCountsData": {
+                "type": "object",
+                "properties": {
+                    "threat_actor": {
+                        "type": "integer"
+                    },
+                    "intrusion_set": {
+                        "type": "integer"
+                    },
+                    "attack_pattern": {
+                        "type": "integer"
+                    },
+                    "vulnerability": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "threat_actor",
+                    "intrusion_set",
+                    "attack_pattern",
+                    "vulnerability"
+                ],
+                "title": "ReferenceCountsData"
+            },
+            "ReferenceDetailData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/RefKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "external_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "attributes": {
+                        "type": "object"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "attack_patterns": {
+                        "type": "integer"
+                    },
+                    "uses": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReferenceRelatedData"
+                        }
+                    },
+                    "used_by": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReferenceRelatedData"
+                        }
+                    },
+                    "attributed_to": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReferenceRelatedData"
+                        }
+                    },
+                    "history": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReferenceHistoryData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name",
+                    "external_id",
+                    "description",
+                    "attributes",
+                    "version",
+                    "updated_at",
+                    "attack_patterns",
+                    "uses",
+                    "used_by",
+                    "attributed_to",
+                    "history"
+                ],
+                "title": "ReferenceDetailData"
+            },
+            "ReferenceHistoryData": {
+                "type": "object",
+                "properties": {
+                    "at": {
+                        "type": "string"
+                    },
+                    "by": {
+                        "type": "string"
+                    },
+                    "text": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "at",
+                    "by",
+                    "text"
+                ],
+                "title": "ReferenceHistoryData"
+            },
+            "ReferenceImportData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ImportStatus"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "counts": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "skipped": {
+                        "type": "integer"
+                    },
+                    "error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "source",
+                    "counts",
+                    "skipped",
+                    "error",
+                    "created_at",
+                    "finished_at"
+                ],
+                "title": "ReferenceImportData"
+            },
+            "ReferenceItemData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/RefKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "external_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "attributes": {
+                        "type": "object"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "attack_patterns": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name",
+                    "external_id",
+                    "description",
+                    "attributes",
+                    "version",
+                    "updated_at",
+                    "attack_patterns"
+                ],
+                "title": "ReferenceItemData"
+            },
+            "ReferenceListData": {
+                "type": "object",
+                "properties": {
+                    "can_edit": {
+                        "type": "boolean"
+                    },
+                    "can_propose": {
+                        "type": "boolean"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReferenceItemData"
+                        }
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/ReferenceCountsData"
+                    },
+                    "last_sync": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReferenceSyncData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "can_edit",
+                    "can_propose",
+                    "items",
+                    "total",
+                    "counts",
+                    "last_sync"
+                ],
+                "title": "ReferenceListData"
+            },
+            "ReferenceRelatedData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/RefKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "external_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "code",
+                    "kind",
+                    "name",
+                    "external_id"
+                ],
+                "title": "ReferenceRelatedData"
+            },
+            "ReferenceSyncData": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string"
+                    },
+                    "at": {
+                        "type": "string"
+                    },
+                    "counts": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "source",
+                    "at",
+                    "counts"
+                ],
+                "title": "ReferenceSyncData"
+            },
+            "RelateReferenceRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/RelationType"
+                    },
+                    "target": {
+                        "type": "string",
+                        "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$"
+                    }
+                },
+                "required": [
+                    "type",
+                    "target"
+                ],
+                "title": "RelateReferenceRequest"
+            },
+            "RelationType": {
+                "type": "string",
+                "description": "STIX relationship types allowed between Reference Data items.\n",
+                "enum": [
+                    "uses",
+                    "attributed-to"
+                ],
+                "title": "RelationType"
+            },
             "Role": {
                 "type": "string",
                 "description": "A member's role in one Incident. Admin is a system role (`Principal::is_admin`) that grants no Incident access.\n",
@@ -913,6 +2167,38 @@
                     "current"
                 ],
                 "title": "StaleMember"
+            },
+            "StaleProposal": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ProposalData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleProposal"
+            },
+            "StaleReference": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ReferenceItemData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleReference"
             },
             "StaleSettings": {
                 "type": "object",
@@ -991,6 +2277,157 @@
                 ],
                 "title": "StoreIncidentRequest"
             },
+            "StoreReferenceRequest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/RefKind"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "external_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
+                    },
+                    "attributes": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "aliases": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "motivation": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 255
+                            },
+                            "threat_actor_types": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "tactics": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "platforms": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "products": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "cvss_score": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 10
+                            },
+                            "published": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 64
+                            },
+                            "external_references": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "source": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        },
+                                        "external_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 255
+                                        },
+                                        "url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 2000
+                                        },
+                                        "description": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 2000
+                                        }
+                                    },
+                                    "required": [
+                                        "source"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "attributes"
+                ],
+                "title": "StoreReferenceRequest"
+            },
             "Tlp": {
                 "type": "string",
                 "description": "Traffic Light Protocol 2.0, loosest to strictest (ADR 0019).\n",
@@ -1066,6 +2503,150 @@
                 ],
                 "title": "UpdateMemberRequest"
             },
+            "UpdateReferenceRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 255
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
+                    },
+                    "attributes": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "properties": {
+                            "aliases": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "motivation": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 255
+                            },
+                            "threat_actor_types": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "tactics": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "platforms": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "products": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "cvss_score": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ],
+                                "minimum": 0,
+                                "maximum": 10
+                            },
+                            "published": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 64
+                            },
+                            "external_references": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "source": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        },
+                                        "external_id": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 255
+                                        },
+                                        "url": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 2000
+                                        },
+                                        "description": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ],
+                                            "maxLength": 2000
+                                        }
+                                    },
+                                    "required": [
+                                        "source"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "required": [
+                    "version",
+                    "attributes"
+                ],
+                "title": "UpdateReferenceRequest"
+            },
             "UpdateSettingsRequest": {
                 "type": "object",
                 "properties": {
@@ -1112,6 +2693,25 @@
                             "required": [
                                 "message",
                                 "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ModelNotFoundException": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
                             ]
                         }
                     }

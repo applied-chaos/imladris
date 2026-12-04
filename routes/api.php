@@ -5,9 +5,13 @@ declare(strict_types=1);
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\ReferenceDataController;
+use App\Http\Controllers\ReferenceImportController;
+use App\Http\Controllers\ReferenceProposalController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\WhoAmIController;
+use App\Http\Requests\ReferenceRef;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('principal')->group(function (): void {
@@ -19,6 +23,20 @@ Route::middleware('principal')->group(function (): void {
 
     Route::get('/incidents', [IncidentController::class, 'index'])->name('api.incidents.index');
     Route::post('/incidents', [IncidentController::class, 'store'])->name('api.incidents.store');
+
+    $ref = ['ref' => ReferenceRef::ROUTE];
+    Route::get('/reference-data', [ReferenceDataController::class, 'index'])->name('api.reference.index');
+    Route::post('/reference-data', [ReferenceDataController::class, 'store'])->name('api.reference.store');
+    Route::get('/reference-data/{ref}', [ReferenceDataController::class, 'show'])->where($ref)->name('api.reference.show');
+    Route::patch('/reference-data/{ref}', [ReferenceDataController::class, 'update'])->where($ref)->name('api.reference.update');
+
+    Route::post('/reference-data/{ref}/relations', [ReferenceDataController::class, 'relate'])->where($ref)->name('api.reference.relate');
+    Route::post('/reference-data/imports', [ReferenceImportController::class, 'store'])->name('api.reference.imports.store');
+    Route::get('/reference-data/imports/{id}', [ReferenceImportController::class, 'show'])->whereUuid('id')->name('api.reference.imports.show');
+    Route::get('/reference-data/proposals', [ReferenceProposalController::class, 'index'])->name('api.reference.proposals.index');
+    Route::post('/reference-data/proposals', [ReferenceProposalController::class, 'store'])->name('api.reference.proposals.store');
+    Route::post('/reference-data/proposals/{id}/accept', [ReferenceProposalController::class, 'accept'])->whereUuid('id')->name('api.reference.proposals.accept');
+    Route::post('/reference-data/proposals/{id}/reject', [ReferenceProposalController::class, 'reject'])->whereUuid('id')->name('api.reference.proposals.reject');
 
     Route::prefix('/incidents/{code}')->where(['code' => 'INC-\d+'])->group(function (): void {
         Route::get('/', [IncidentController::class, 'show'])->name('api.incidents.show');
