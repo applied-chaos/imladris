@@ -10405,7 +10405,7 @@
             },
             "NodeKind": {
                 "type": "string",
-                "description": "What a node of the support graph is. A ticket adding a citing or cited record adds its case.\n",
+                "description": "What a node of the support graph is.\n",
                 "enum": [
                     "evidence",
                     "relationship",
@@ -12721,7 +12721,7 @@
             },
             "ReviewKind": {
                 "type": "string",
-                "description": "The records a person reviews. A ticket adding a claim record adds its case here, with a prefix.\n",
+                "description": "The records a person reviews, each with its code prefix.\n",
                 "enum": [
                     "finding",
                     "relationship",
