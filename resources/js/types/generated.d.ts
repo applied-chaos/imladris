@@ -290,14 +290,27 @@ author_kind: App.Models.PrincipalKind,
 review_state: App.Records.ReviewState,
 updated_at: string,
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+created_at: string,
 narrative: string,
 citations: App.Data.FindingCitationData[],
 cited_by: App.Data.CitedByData[],
 support: App.Data.SupportData,
 };
+export type FindingHistoryEntryData = {
+sequence: number,
+occurred_at: string,
+author: string,
+summary: string,
+};
 export type FindingListData = {
 items: App.Data.FindingData[],
 counts: App.Data.FindingCountsData,
+};
+export type FindingPageData = {
+finding: App.Data.FindingDetailData,
+history: App.Data.FindingHistoryEntryData[],
 };
 export type GraphData = {
 root: string,
@@ -1302,6 +1315,11 @@ citations: App.Data.CitationData[],
 version: number,
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
+};
+export type VerdictTargetData = {
+code: string,
+name: string,
+kind: App.Observations.Kind,
 };
 export type VerificationData = {
 status: App.Evidence.VerificationStatus,
