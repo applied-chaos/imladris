@@ -413,6 +413,14 @@ message: string,
 count: number,
 type: App.Imports.RecordType,
 };
+export type ImportsPageData = {
+imports: App.Data.ImportData[],
+selected: App.Data.ImportData | null,
+can_push: boolean,
+can_accept: boolean,
+can_rollback: boolean,
+can_restore: boolean,
+};
 export type IncidentContextData = {
 incident: App.Data.IncidentData,
 counts: App.Data.SectionCountsData,

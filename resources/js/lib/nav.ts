@@ -86,7 +86,7 @@ export const sections: Section[] = [
         icon: 'import',
         group: 'manage',
         path: 'imports',
-        enabled: false,
+        enabled: true,
     },
     {
         id: 'exports',
