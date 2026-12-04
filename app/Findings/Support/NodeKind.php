@@ -6,7 +6,7 @@ namespace App\Findings\Support;
 
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** What a node of the support graph is. A ticket adding a citing or cited record adds its case. */
+/** What a node of the support graph is. */
 #[TypeScript]
 enum NodeKind: string
 {

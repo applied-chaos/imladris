@@ -6,6 +6,7 @@ namespace App\Imports\Types;
 
 use App\Citations\Citation;
 use App\Citations\ClaimType;
+use App\Findings\Finding;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
 use App\Imports\BundleRecord;
@@ -23,7 +24,7 @@ use App\ReferenceData\ReferenceLinks;
 use App\Timeline\Events;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/** Links from a Threat Actor Observation to Reference Data; Findings and Events become sources with their tickets (`LinkSource`). */
+/** Links to Reference Data from a Threat Actor Observation, an Event or a Finding (`LinkSource`). */
 final class ReferenceLinkHandler extends RecordHandler
 {
     public function __construct(
@@ -51,10 +52,13 @@ final class ReferenceLinkHandler extends RecordHandler
     public function apply(BundleRecord $record, ApplyContext $ctx): Applied
     {
         $type = LinkType::from($record->string('link_type'));
-        $source = $ctx->ref($record->string('source'), RecordType::Observation, RecordType::Event);
-        $isEvent = str_starts_with($source, 'EVT-');
+        $source = $ctx->ref($record->string('source'), RecordType::Observation, RecordType::Event, RecordType::Finding);
         $reference = $record->string('reference');
-        $sourceId = $isEvent ? $this->events->find($ctx->incident, $source)->id : $this->observations->find($ctx->incident, $source)->id;
+        [$sourceType, $sourceId] = match (true) {
+            str_starts_with($source, 'EVT-') => [LinkSource::Event, $this->events->find($ctx->incident, $source)->id],
+            str_starts_with($source, 'FD-') => [LinkSource::Finding, $this->finding($ctx, $source)->id],
+            default => [LinkSource::Observation, $this->observations->find($ctx->incident, $source)->id],
+        };
         try {
             $item = $this->items->find($reference);
         } catch (NotFoundHttpException) {
@@ -62,7 +66,7 @@ final class ReferenceLinkHandler extends RecordHandler
         }
 
         $existing = ReferenceLink::query()->where('incident_id', $ctx->incident->id)->where('type', $type)
-            ->where('source_type', $isEvent ? LinkSource::Event : LinkSource::Observation)->where('source_id', $sourceId)->where('reference_id', $item->id)->first();
+            ->where('source_type', $sourceType)->where('source_id', $sourceId)->where('reference_id', $item->id)->first();
         if ($existing !== null) {
             return $this->matched($existing, $existing->code, $record, $ctx);
         }
@@ -81,6 +85,13 @@ final class ReferenceLinkHandler extends RecordHandler
         assert($settled instanceof ReferenceLink);
 
         return new Applied($settled, $settled->code, Outcome::Created);
+    }
+
+    private function finding(ApplyContext $ctx, string $code): Finding
+    {
+        $finding = Finding::query()->where('incident_id', $ctx->incident->id)->where('code', $code)->first();
+
+        return $finding ?? throw new RecordError("{$code} is not a Finding in this Incident");
     }
 
     public function describe(array $ids): array

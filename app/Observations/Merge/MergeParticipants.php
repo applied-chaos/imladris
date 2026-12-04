@@ -6,7 +6,7 @@ namespace App\Observations\Merge;
 
 use App\Observations\Kind;
 
-/** The record types that follow an Observation through a Merge. A ticket adding one (Verdicts, Reference Links) lists it here. */
+/** The record types that follow an Observation through a Merge, listed once here. */
 final class MergeParticipants
 {
     /** @return list<MergeParticipant> in the order they move */

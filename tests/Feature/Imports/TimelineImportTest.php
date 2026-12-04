@@ -128,3 +128,23 @@ it('lets a Finding cite an imported Event and a Reference Link start from one', 
 
     $s->get('findings/FD-001')->assertOk()->assertJsonPath('support.supported', true);
 });
+
+it('loads a Finding that uses an Attack Pattern, rolls it back with the link and restores both', function (): void {
+    $s = timelineScene();
+    $sha = ObservationScene::evidence()->sha256;
+    $bundle = Bundles::make([
+        ['type' => 'reference_link', 'id' => 'l1', 'link_type' => 'uses', 'source' => 'f1', 'reference' => 'T1566', 'citations' => [['evidence' => 'EV-001', 'sha256' => $sha]]],
+        ['type' => 'finding', 'id' => 'f1', 'statement' => 'Phishing led in', 'citations' => [['target' => 'l1']]],
+    ]);
+
+    Bundles::push($s->analyst, $bundle)->assertCreated()->assertJsonPath('batch.created', 2);
+    expect(DB::table('reference_links')->where('source_type', 'finding')->count())->toBe(1);
+
+    $im = '/api/incidents/INC-0001/imports/IM-001';
+    $s->analyst->post("{$im}/rollback", ['confirm' => 'IM-001'])->assertOk();
+    expect(DB::table('reference_links')->whereNull('deleted_at')->count())->toBe(0)->and(DB::table('citations')->whereNull('deleted_at')->count())->toBe(0);
+
+    $s->analyst->post("{$im}/records/LK-001/restore")->assertConflict();
+    $s->analyst->post("{$im}/records/FD-001/restore")->assertOk();
+    expect(DB::table('reference_links')->whereNull('deleted_at')->count())->toBe(1)->and(DB::table('citations')->whereNull('deleted_at')->count())->toBe(1);
+});
