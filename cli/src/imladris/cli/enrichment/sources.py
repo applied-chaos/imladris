@@ -51,6 +51,8 @@ class Source:
     default_enabled: bool = True
     # A 404 that carries a body is an answer ("not observed"), not a failure.
     answers_404: bool = False
+    # Whether a response can meet a threshold; others are kept as Evidence only.
+    proposes: bool = False
 
 
 def _rdap(kind: str, value: str, _key: str | None) -> Lookup:
@@ -164,10 +166,18 @@ SOURCES: dict[str, Source] = {
             _internetdb,
             _judge_internetdb,
             answers_404=True,
+            proposes=True,
         ),
         Source("mnemonic", "Mnemonic passive DNS", True, BOTH, _mnemonic, _judge_mnemonic),
         Source(
-            "abuseipdb", "AbuseIPDB", False, ONLY_IP, _abuseipdb, _judge_abuseipdb, needs_key=True
+            "abuseipdb",
+            "AbuseIPDB",
+            False,
+            ONLY_IP,
+            _abuseipdb,
+            _judge_abuseipdb,
+            needs_key=True,
+            proposes=True,
         ),
         Source(
             "greynoise",
@@ -177,6 +187,7 @@ SOURCES: dict[str, Source] = {
             _greynoise,
             _judge_greynoise,
             answers_404=True,
+            proposes=True,
         ),
         Source(
             "virustotal",
@@ -187,6 +198,7 @@ SOURCES: dict[str, Source] = {
             _judge_virustotal,
             needs_key=True,
             default_enabled=False,
+            proposes=True,
         ),
     )
 }

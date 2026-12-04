@@ -2,7 +2,10 @@
 
 import hashlib
 import json
+import re
 from datetime import UTC, datetime, timedelta
+from email.parser import BytesParser
+from email.policy import default as email_policy
 from pathlib import Path
 from typing import Any
 
@@ -49,6 +52,20 @@ def evidence_item(
     }
 
 
+def _form(request: httpx.Request) -> tuple[dict[str, str], bytes]:
+    header = b"Content-Type: " + request.headers["content-type"].encode() + b"\r\n\r\n"
+    fields: dict[str, str] = {}
+    content = b""
+    for part in BytesParser(policy=email_policy).parsebytes(header + request.content).iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        payload = part.get_content()
+        if name == "file":
+            content = payload if isinstance(payload, bytes) else str(payload).encode()
+        else:
+            fields[str(name)] = str(payload)
+    return fields, content
+
+
 class World:
     """The imladris API and the lookup services, both answered in memory."""
 
@@ -65,6 +82,11 @@ class World:
         self.uploads: list[httpx.Request] = []
         self.bundles: list[dict[str, Any]] = []
         self.api_requests: list[httpx.Request] = []
+        self.contents: dict[str, bytes] = {}
+        self.verdict_rows: list[dict[str, Any]] = []
+        self.fail_imports = False
+        self.multipart = False
+        self.begun: list[dict[str, Any]] = []
 
     def lookup(self, request: httpx.Request) -> httpx.Response:
         self.lookups.append(request)
@@ -78,14 +100,58 @@ class World:
             return httpx.Response(200, json=self.observations)
         if method == "GET" and path.endswith("/evidence"):
             return httpx.Response(200, json=self.evidence)
+        if path == "/api/evidence/upload-policy":
+            kind = "multipart" if self.multipart else "inline"
+            return httpx.Response(200, json={"path": kind, "threshold_bytes": 1})
+        if path.endswith("/evidence/uploads"):
+            fields = json.loads(request.content)
+            self.begun.append(fields)
+            code = f"EV-{len(self.evidence) + 1:03d}"
+            self.evidence.append(
+                {
+                    **evidence_item(code, fields["source_system"], fields["title"], timedelta(0)),
+                    "sha256": fields["sha256"],
+                    "status": "pending",
+                }
+            )
+            part = {"number": 1, "url": f"https://store.example/{code}"}
+            return httpx.Response(
+                201, json={"evidence": {"code": code}, "parts": [part], "part_bytes": 10**6}
+            )
+        if request.url.host == "store.example":
+            self.contents[path.lstrip("/")] = request.content
+            return httpx.Response(200, headers={"ETag": '"e1"'})
+        if path.endswith("/complete"):
+            return httpx.Response(202, json={"code": path.split("/")[-2], "status": "pending"})
+        if method == "GET" and re.search(r"/evidence/EV-\d+$", path):
+            item = next(e for e in self.evidence if e["code"] == path.split("/")[-1])
+            item["status"] = "registered"
+            return httpx.Response(200, json=item)
+        if method == "GET" and path.endswith("/verdicts"):
+            return httpx.Response(200, json=self.verdict_rows)
+        if method == "GET" and path.endswith("/content"):
+            return httpx.Response(200, content=self.contents[path.split("/")[-2]])
         if method == "POST" and path.endswith("/evidence"):
             self.uploads.append(request)
+            fields, content = _form(request)
             code = f"EV-{len(self.evidence) + 1:03d}"
-            sha = hashlib.sha256(request.content).hexdigest()
-            self.evidence.append(evidence_item(code, "x", "x", timedelta(0)))
+            sha = hashlib.sha256(content).hexdigest()
+            self.contents[code] = content
+            self.evidence.append(
+                {
+                    **evidence_item(code, fields["source_system"], fields["title"], timedelta(0)),
+                    "sha256": sha,
+                }
+            )
             return httpx.Response(201, json={"code": code, "status": "registered", "sha256": sha})
+        if method == "POST" and path.endswith("/imports") and self.fail_imports:
+            return httpx.Response(500, json={"message": "boom"})
         if method == "POST" and path.endswith("/imports"):
             self.bundles.append(json.loads(request.content))
+            self.verdict_rows += [
+                {"code": f"VD-{len(self.verdict_rows) + 1:03d}", "citations": r["citations"]}
+                for r in self.bundles[-1]["records"]
+            ]
             return httpx.Response(
                 201,
                 json={
@@ -100,10 +166,12 @@ class World:
         cfg.write_text(config)
         state = State(
             api_factory=lambda *_: CliApi(
-                httpx.Client(transport=httpx.MockTransport(self.imladris), base_url="http://t")
+                httpx.Client(transport=httpx.MockTransport(self.imladris), base_url="http://t"),
+                storage=httpx.Client(transport=httpx.MockTransport(self.imladris)),
             ),
             lookup_factory=lambda: httpx.Client(transport=httpx.MockTransport(self.lookup)),
             now=lambda: NOW,
+            sleep=lambda _: None,
         )
         result = CliRunner().invoke(
             app, ["enrich", "run", "INC-0001", "--config", str(cfg), *args], obj=state
@@ -274,7 +342,11 @@ def test_a_lookup_older_than_seven_days_or_failed_does_not_count(tmp_path: Path)
 def test_domains_use_the_sources_that_take_them_and_virustotal_is_off_unless_enabled(
     tmp_path: Path,
 ) -> None:
-    services = {**FREE, "www.virustotal.com": (200, body("virustotal_domain.json"))}
+    services = {
+        **FREE,
+        "rdap.org": (200, body("rdap_domain.json")),
+        "www.virustotal.com": (200, body("virustotal_domain.json")),
+    }
     world = World([observation("DN-001", "domain_name", EVIL, "GREEN")], services)
     code, out = world.run(tmp_path)
     assert code == 0, out
@@ -349,6 +421,57 @@ def test_rerunning_proposes_the_same_records(tmp_path: Path) -> None:
     second = World([observation("IP-001", "ip_address", IP, "GREEN")], FREE)
     second.run(tmp_path, config=KEYED)
     assert first.bundles == second.bundles
+
+
+def test_a_rerun_after_a_failed_push_proposes_the_same_verdicts_without_new_lookups(
+    tmp_path: Path,
+) -> None:
+    observations = [observation("IP-001", "ip_address", IP, "GREEN")]
+    world = World(observations, FREE)
+    world.fail_imports = True
+    code, _ = world.run(tmp_path, config=KEYED)
+    assert code == 1
+    assert world.bundles == []
+    assert len(world.lookups) == len(world.uploads) == 5
+
+    world.fail_imports = False
+    code, out = world.run(tmp_path, config=KEYED)
+    assert code == 0, out
+    assert len(world.lookups) == len(world.uploads) == 5
+
+    reference = World(observations, FREE)
+    reference.run(tmp_path, config=KEYED)
+    assert world.bundles == reference.bundles
+    [verdict] = world.verdicts()
+    abuse = next(e for e in world.evidence if e["source_system"] == "AbuseIPDB")
+    assert verdict["citations"][0]["evidence"] == abuse["code"]
+
+    world.run(tmp_path, config=KEYED)
+    assert len(world.bundles) == 1
+
+
+def test_evidence_a_verdict_already_cites_is_not_proposed_again(tmp_path: Path) -> None:
+    title = f"AbuseIPDB lookup of {IP} (IP-001)"
+    kept = evidence_item("EV-001", "AbuseIPDB", title, timedelta(days=1))
+    world = World([observation("IP-001", "ip_address", IP, "GREEN")], FREE, [kept])
+    world.verdict_rows = [{"code": "VD-001", "citations": [{"evidence": "EV-001"}]}]
+    world.contents["EV-001"] = body("abuseipdb_malicious.json")
+    code, out = world.run(tmp_path, config=KEYED)
+    assert code == 0, out
+    assert world.bundles == []
+    assert "api.abuseipdb.com" not in {r.url.host for r in world.lookups}
+
+
+def test_a_multipart_upload_carries_the_custody_note_and_is_awaited(tmp_path: Path) -> None:
+    world = World([observation("IP-001", "ip_address", IP, "AMBER")], FREE)
+    world.multipart = True
+    code, out = world.run(tmp_path, "--source", "rdap")
+    assert code == 0, out
+    [begun] = world.begun
+    assert begun["custody_note"] == "Looked up for IP-001 under PAP AMBER (passive source)."
+    assert begun["sha256"] == hashlib.sha256(body("rdap_ip.json")).hexdigest()
+    assert world.contents[["store.example", "EV-001"][1]] == body("rdap_ip.json")
+    assert world.evidence[0]["status"] == "registered"
 
 
 def test_bad_config_is_refused(tmp_path: Path) -> None:

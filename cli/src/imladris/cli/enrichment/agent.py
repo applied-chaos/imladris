@@ -1,17 +1,21 @@
 """The Enrichment Agent (ADR 0018): look up, keep each response as Evidence, propose."""
 
 import hashlib
-import io
 import ipaddress
 import json
 import re
+import tempfile
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any
+from pathlib import Path
+from typing import Any, NamedTuple
 
 import httpx
 
+from imladris.cli.client import fail
+from imladris.cli.commands.evidence import _upload
 from imladris.cli.enrichment.config import Config
 from imladris.cli.enrichment.sources import DOMAIN, IP, SOURCES, Source
 from imladris.cli.output import State
@@ -26,7 +30,6 @@ _INTERNAL = [
         "fe80::/10", "ff00::/8",
     )
 ]  # fmt: skip
-_EVIDENCE_PATH = "/incidents/{incident}/evidence"
 
 
 @dataclass
@@ -58,16 +61,23 @@ def _age(delta: timedelta) -> str:
     return f"{days} day{'s' if days != 1 else ''} ago" if days else "today"
 
 
-def _recent(evidence: Sequence[dict[str, Any]], now: datetime) -> dict[str, tuple[str, timedelta]]:
-    """Title to (code, age) of the Incident's lookups still inside the reuse window."""
-    found: dict[str, tuple[str, timedelta]] = {}
+class Prior(NamedTuple):
+    code: str
+    age: timedelta
+    sha256: str
+    status: str
+
+
+def _recent(evidence: Sequence[dict[str, Any]], now: datetime) -> dict[str, Prior]:
+    """Title to the newest lookup Evidence still inside the reuse window."""
+    found: dict[str, Prior] = {}
     for item in evidence:
         title, collected = item.get("title"), item.get("collected_at")
         if title is None or collected is None or item.get("status") == "failed":
             continue
         age = now - datetime.fromisoformat(collected)
-        if age <= REUSE_WINDOW and (title not in found or age < found[title][1]):
-            found[title] = (item["code"], age)
+        if age <= REUSE_WINDOW and (title not in found or age < found[title].age):
+            found[title] = Prior(item["code"], age, item["sha256"], item["status"])
     return found
 
 
@@ -89,6 +99,7 @@ def run(
     observations: Sequence[str],
     sources: Sequence[str],
     refresh: bool,
+    timeout: int,
     on_import: Callable[[dict[str, Any]], dict[str, Any]],
 ) -> Report:
     report = Report()
@@ -99,6 +110,7 @@ def run(
         s for n, s in SOURCES.items() if (n in sources if sources else config.sources[n].enabled)
     ]
     records: list[dict[str, Any]] = []
+    job = _Job(st, incident, config, lookup, recent, report, records, timeout)
     try:
         for obs in wanted:
             if obs["kind"] not in (IP, DOMAIN) or obs.get("merged_into"):
@@ -110,7 +122,7 @@ def run(
                 report.note(f"{obs['code']}: PAP RED, not looked up")
                 continue
             for source in (s for s in chosen if obs["kind"] in s.kinds):
-                _one(st, incident, config, lookup, source, obs, recent, report, records)
+                job.one(source, obs)
     finally:
         if records:
             result = on_import(
@@ -120,87 +132,124 @@ def run(
     return report
 
 
-def _one(
-    st: State,
-    incident: str,
-    config: Config,
-    lookup: httpx.Client,
-    source: Source,
-    obs: dict[str, Any],
-    recent: dict[str, tuple[str, timedelta]],
-    report: Report,
-    records: list[dict[str, Any]],
-) -> None:
-    code = obs["code"]
-    why = _decision(source, obs, config)
-    if why is not None:
-        report.note(f"{code}, {source.label}: {why}")
-        return
-    title = title_of(source, obs)
-    if title in recent:
-        evidence_code, age = recent[title]
-        report.note(f"{code}, {source.label}: looked up {_age(age)} ({evidence_code})")
-        return
-    spec = source.request(obs["kind"], obs["name"], config.sources[source.name].key)
-    try:
-        response = lookup.get(spec.url, headers=spec.headers, params=spec.params)
-    except httpx.HTTPError as exc:
-        report.failed = True
-        report.note(f"{code}, {source.label}: lookup failed ({type(exc).__name__})")
-        return
-    answered = response.status_code == 200 or (source.answers_404 and response.status_code == 404)
-    if not answered:
-        report.failed = True
-        report.note(f"{code}, {source.label}: lookup failed ({response.status_code})")
-        return
-    content = response.content
-    sha = hashlib.sha256(content).hexdigest()
-    pap = obs["pap"]
-    created = st.api.upload(
-        _EVIDENCE_PATH.format(incident=incident),
-        {
-            "title": title,
+@dataclass
+class _Job:
+    st: State
+    incident: str
+    config: Config
+    lookup: httpx.Client
+    recent: dict[str, Prior]
+    report: Report
+    records: list[dict[str, Any]]
+    timeout: int
+    _cited: set[str] | None = None
+
+    def cited(self) -> set[str]:
+        """Evidence a Verdict already cites, whoever proposed it and whatever came of it."""
+        if self._cited is None:
+            verdicts = self.st.api.get(f"/incidents/{self.incident}/verdicts")
+            self._cited = {c["evidence"] for v in verdicts for c in v["citations"]}
+        return self._cited
+
+    def one(self, source: Source, obs: dict[str, Any]) -> None:
+        code = obs["code"]
+        why = _decision(source, obs, self.config)
+        if why is not None:
+            self.report.note(f"{code}, {source.label}: {why}")
+            return
+        prior = self.recent.get(title_of(source, obs))
+        if prior is not None:
+            self._reuse(source, obs, prior)
+        else:
+            self._look_up(source, obs)
+
+    def _reuse(self, source: Source, obs: dict[str, Any], prior: Prior) -> None:
+        note = f"{obs['code']}, {source.label}: looked up {_age(prior.age)} ({prior.code})"
+        if not source.proposes or prior.status != "registered" or prior.code in self.cited():
+            self.report.note(note)
+            return
+        content = self.st.api.download(f"/incidents/{self.incident}/evidence/{prior.code}/content")
+        if hashlib.sha256(content).hexdigest() != prior.sha256:
+            self.report.failed = True
+            self.report.note(f"{note}; content does not match its hash, not proposed")
+            return
+        self.report.note(f"{note}; not yet cited by a Verdict")
+        self._propose(source, obs, prior.code, content)
+
+    def _look_up(self, source: Source, obs: dict[str, Any]) -> None:
+        code = obs["code"]
+        spec = source.request(obs["kind"], obs["name"], self.config.sources[source.name].key)
+        try:
+            response = self.lookup.get(spec.url, headers=spec.headers, params=spec.params)
+        except httpx.HTTPError as exc:
+            self.report.failed = True
+            self.report.note(f"{code}, {source.label}: lookup failed ({type(exc).__name__})")
+            return
+        ok = response.status_code == 200 or (source.answers_404 and response.status_code == 404)
+        if not ok:
+            self.report.failed = True
+            self.report.note(f"{code}, {source.label}: lookup failed ({response.status_code})")
+            return
+        evidence = self._keep(source, obs, spec.url, response.content)
+        self.report.evidence.append(evidence)
+        self._propose(source, obs, evidence, response.content)
+
+    def _keep(self, source: Source, obs: dict[str, Any], url: str, content: bytes) -> str:
+        """Upload the response as Evidence by whichever path the server names, and wait for it."""
+        pap = obs["pap"]
+        fields = {
+            "title": title_of(source, obs),
             "type": "command_output",
-            "description": f"Response of {spec.url} to the Enrichment Agent",
+            "description": f"Response of {url} to the Enrichment Agent",
             "source_system": source.label,
             "collection_method": f"HTTP lookup by imladris enrich under PAP {pap}",
-            "collected_at": st.now().isoformat(),
-            "sha256": sha,
+            "collected_at": self.st.now().isoformat(),
             "custody_note": (
-                f"Looked up for {code} under PAP {pap} "
+                f"Looked up for {obs['code']} under PAP {pap} "
                 f"({'passive' if source.passive else 'active'} source)."
             ),
-        },
-        f"{source.name}-{code}.json",
-        io.BytesIO(content),
-    )
-    report.evidence.append(created["code"])
-    assessment = source.judge(_json(content), config.thresholds.get(source.name, {}))
-    if assessment.verdict is None:
-        report.note(
-            f"{code}, {source.label}: {assessment.summary}; nothing to propose ({created['code']})"
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / f"{source.name}-{obs['code']}.json"
+            path.write_bytes(content)
+            item = _upload(self.st, self.incident, path, fields)
+        deadline = time.monotonic() + self.timeout
+        while item["status"] != "registered":
+            if item["status"] == "failed" or time.monotonic() >= deadline:
+                fail(f"{item['code']} is {item['status']} and cannot be cited")
+            self.st.sleep(1)
+            item = self.st.api.get(f"/incidents/{self.incident}/evidence/{item['code']}")
+        return str(item["code"])
+
+    def _propose(self, source: Source, obs: dict[str, Any], evidence: str, content: bytes) -> None:
+        code = obs["code"]
+        assessment = source.judge(_json(content), self.config.thresholds.get(source.name, {}))
+        if assessment.verdict is None:
+            self.report.note(
+                f"{code}, {source.label}: {assessment.summary}; nothing to propose ({evidence})"
+            )
+            return
+        self.report.note(
+            f"{code}, {source.label}: {assessment.summary}; "
+            f"proposing {assessment.verdict} ({evidence})"
         )
-        return
-    report.note(
-        f"{code}, {source.label}: {assessment.summary}; "
-        f"proposing {assessment.verdict} ({created['code']})"
-    )
-    record = {
-        "type": "verdict",
-        "id": re.sub(r"\W", "_", f"enr_{source.name}_{code}_{sha[:8]}").lower(),
-        "observation": code,
-        "verdict": assessment.verdict,
-        "citations": [
-            {
-                "evidence": created["code"],
-                "sha256": sha,
-                "stance": "supports",
-                "excerpt": assessment.summary,
-            }
-        ],
-    }
-    records.append(record)
-    report.verdicts.append(record)
+        sha = hashlib.sha256(content).hexdigest()
+        record = {
+            "type": "verdict",
+            "id": re.sub(r"\W", "_", f"enr_{source.name}_{code}_{sha[:8]}").lower(),
+            "observation": code,
+            "verdict": assessment.verdict,
+            "citations": [
+                {
+                    "evidence": evidence,
+                    "sha256": sha,
+                    "stance": "supports",
+                    "excerpt": assessment.summary,
+                }
+            ],
+        }
+        self.records.append(record)
+        self.report.verdicts.append(record)
 
 
 def _json(content: bytes) -> dict[str, Any]:

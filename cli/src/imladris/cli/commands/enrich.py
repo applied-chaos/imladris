@@ -72,6 +72,7 @@ def run(
             observations=observation or [],
             sources=names,
             refresh=refresh,
+            timeout=timeout,
             on_import=push,
         )
     summary = {

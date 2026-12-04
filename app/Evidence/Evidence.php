@@ -28,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $multipart_upload_id
  * @property string $source_system
  * @property string $collection_method
+ * @property string|null $custody_note
  * @property CarbonImmutable $collected_at
  * @property string $collected_by
  * @property string|null $supersedes_id

@@ -53,7 +53,7 @@ final class StoreEvidence
             } finally {
                 fclose($stream);
             }
-            Custody::record($evidence, $uploader, CustodyAction::Collected, $this->collectedDetail($evidence, $uploader, $meta->custodyNote), true);
+            Custody::record($evidence, $uploader, CustodyAction::Collected, $this->collectedDetail($evidence, $uploader), true);
             if ($redactedFrom !== null) {
                 Custody::record($redactedFrom, $uploader, CustodyAction::RedactionCreated, "Produced {$evidence->code}.");
             }
@@ -80,11 +80,11 @@ final class StoreEvidence
         return $disk;
     }
 
-    public function collectedDetail(Evidence $evidence, Principal $uploader, ?string $note = null): string
+    public function collectedDetail(Evidence $evidence, Principal $uploader): string
     {
         $by = $evidence->collected_by === $uploader->id ? '' : " by {$evidence->collector->username}";
 
-        return "Collected{$by} from {$evidence->source_system}.".($note === null ? '' : " {$note}");
+        return "Collected{$by} from {$evidence->source_system}.".($evidence->custody_note === null ? '' : " {$evidence->custody_note}");
     }
 
     /** @param array<string, mixed> $content */
@@ -107,6 +107,7 @@ final class StoreEvidence
             'source_system' => $meta->sourceSystem,
             'collection_method' => $meta->collectionMethod,
             'collected_at' => $meta->collectedAt,
+            'custody_note' => $meta->custodyNote,
             'collected_by' => $this->collector($incident, $uploader, $meta->collectedBy)->id,
             'supersedes_id' => $this->supersedes($incident, $uploader, $meta->supersedes)?->id,
             'author_id' => $uploader->id,

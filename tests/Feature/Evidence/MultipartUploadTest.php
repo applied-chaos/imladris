@@ -103,6 +103,15 @@ it('registers the Evidence and records custody once the job verifies the hash', 
     expect($scene['viewer']->get('/api/incidents/INC-0001/evidence/EV-001/content')->assertOk()->streamedContent())->toBe(BIG);
 });
 
+it('records the uploader\'s custody note when the job registers a multipart upload', function (): void {
+    $scene = multipartScene(extra: ['custody_note' => 'Looked up under PAP GREEN.']);
+
+    $scene['analyst']->post('/api/incidents/INC-0001/evidence/EV-001/complete', putAllParts($scene))->assertAccepted();
+
+    $custody = Api::rows($scene['viewer']->get('/api/incidents/INC-0001/evidence/EV-001/custody'));
+    expect($custody[0]['detail'])->toBe('Collected from fw-edge-02. Looked up under PAP GREEN. Uploaded directly to storage.');
+});
+
 it('leaves the item pending until the queue runs the verification job', function (): void {
     $scene = multipartScene();
     config(['queue.default' => 'redis']);
