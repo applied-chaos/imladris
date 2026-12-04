@@ -60,7 +60,7 @@ final class EventHandler extends RecordHandler
             ->where('starts_at', $new->time)->where('kind', $new->kind)->where('precision', $new->precision)
             ->when($new->endTime === null, static fn ($q) => $q->whereNull('ends_at'), static fn ($q) => $q->where('ends_at', $new->endTime))->first();
         if ($existing !== null) {
-            return new Applied($existing, $existing->code, Outcome::Matched);
+            return $this->matched($existing, $existing->code, $record, $ctx);
         }
 
         $created = $this->events->record($ctx->incident, $new, $ctx->author);

@@ -45,5 +45,6 @@ final class ImportData extends Data
         #[DataCollectionOf(ImportDuplicateData::class)]
         public array $duplicates,
         public int $version,
+        public ?ImportParserData $parser,
     ) {}
 }

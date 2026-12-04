@@ -9588,6 +9588,16 @@
                     },
                     "version": {
                         "type": "integer"
+                    },
+                    "parser": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ImportParserData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -9612,7 +9622,8 @@
                     "counts",
                     "validation_warnings",
                     "duplicates",
-                    "version"
+                    "version",
+                    "parser"
                 ],
                 "title": "ImportData"
             },
@@ -9667,6 +9678,36 @@
                     "value"
                 ],
                 "title": "ImportDuplicateData"
+            },
+            "ImportParserData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "string"
+                    },
+                    "options": {
+                        "type": [
+                            "object",
+                            "null"
+                        ]
+                    },
+                    "mapping_sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "name",
+                    "version",
+                    "options",
+                    "mapping_sha256"
+                ],
+                "title": "ImportParserData"
             },
             "ImportRecordData": {
                 "type": "object",

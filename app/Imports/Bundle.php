@@ -14,6 +14,7 @@ final readonly class Bundle
     public function __construct(
         public string $version,
         public string $source,
+        public ?Parser $parser,
         public array $records,
         public array $lines = [],
     ) {}

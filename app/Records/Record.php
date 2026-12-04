@@ -17,12 +17,7 @@ use Illuminate\Support\Facades\DB;
 use LogicException;
 
 /**
- * The base of every mutable record (ADR 0002, 0016, 0019):
- * - `version` rises on every update; `change()` rejects a save made against a stale one.
- * - Every create, update and tombstone writes an audit_log row in the same transaction, authored by
- *   `author_id`, so callers always set the Author before saving.
- * - Deletes are tombstones (`deleted_at`); `delete()` is refused.
- * - Tables created with `RecordColumns::add()` carry optional `tlp`/`pap` overrides.
+ * The base of every mutable record (ADR 0002, 0016, 0019); callers set `author_id` before saving, as every write is audited.
  *
  * @property string $id
  * @property int $version

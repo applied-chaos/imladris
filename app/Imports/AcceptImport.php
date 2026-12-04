@@ -11,11 +11,7 @@ use App\Review\Reviews;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
-/**
- * Accepts the proposed claims an Import created through the review queue's own rules (`Reviews`), so each decision is audited
- * with the reviewer and a claim that is not Supported stays proposed. Accepting one claim can support another, so it repeats
- * until nothing more moves.
- */
+/** Accepts an Import's proposed claims through `Reviews`; repeats because accepting one claim can give another its Support. */
 final class AcceptImport
 {
     public function __construct(private readonly ImportLedger $ledger, private readonly Reviews $reviews) {}

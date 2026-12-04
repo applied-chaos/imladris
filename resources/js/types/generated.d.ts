@@ -343,6 +343,7 @@ counts: App.Data.ImportTypeCountData[],
 validation_warnings: App.Data.ImportWarningData[],
 duplicates: App.Data.ImportDuplicateData[],
 version: number,
+parser: App.Data.ImportParserData | null,
 };
 export type ImportDependentData = {
 claim: string,
@@ -356,6 +357,12 @@ export type ImportDuplicateData = {
 code: string,
 of: string,
 value: string,
+};
+export type ImportParserData = {
+name: string,
+version: string,
+options: Record<string, any> | null,
+mapping_sha256: string | null,
 };
 export type ImportRecordData = {
 code: string,

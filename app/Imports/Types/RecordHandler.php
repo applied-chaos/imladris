@@ -9,14 +9,13 @@ use App\Citations\NewCitation;
 use App\Imports\Applied;
 use App\Imports\ApplyContext;
 use App\Imports\BundleRecord;
+use App\Imports\MatchedCitations;
+use App\Imports\Outcome;
 use App\Imports\RecordType;
 use App\Records\Record;
+use LogicException;
 
-/**
- * How one bundle record type is applied, read back and rolled back. A parser never sees this: it writes a bundle. A ticket
- * that adds a record type (Events) implements this class and replaces its entry in `RecordHandlers`; nothing else in the
- * Import pipeline changes.
- */
+/** How one bundle record type is applied, read back and rolled back; a parser never sees it, it writes a bundle. */
 abstract class RecordHandler
 {
     abstract public function type(): RecordType;
@@ -76,6 +75,15 @@ abstract class RecordHandler
     public function needs(Record $record): array
     {
         return [];
+    }
+
+    /** The outcome for a record that already exists: it keeps its own fields and gains the bundle's new Citations. */
+    protected function matched(Record $existing, string $code, BundleRecord $record, ApplyContext $ctx): Applied
+    {
+        $type = $this->claimType() ?? throw new LogicException("{$this->type()->value} has no Citations");
+        $added = app(MatchedCitations::class)->add($ctx, $type, $existing, $this->citations($record));
+
+        return new Applied($existing, $code, Outcome::Matched, [], $added);
     }
 
     /** @return list<NewCitation> */
