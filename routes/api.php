@@ -13,10 +13,13 @@ use App\Http\Controllers\ObservationCitationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ReferenceImportController;
+use App\Http\Controllers\ReferenceLinkController;
 use App\Http\Controllers\ReferenceProposalController;
+use App\Http\Controllers\RelationshipController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UploadPolicyController;
+use App\Http\Controllers\VerdictController;
 use App\Http\Controllers\WhoAmIController;
 use App\Http\Requests\ReferenceRef;
 use Illuminate\Support\Facades\Route;
@@ -83,6 +86,30 @@ Route::middleware('principal')->group(function (): void {
             Route::get('/{observation}/merge-preview', [MergeController::class, 'preview'])->name('api.observations.merge.preview');
             Route::post('/{observation}/merge', [MergeController::class, 'store'])->name('api.observations.merge.store');
             Route::get('/{observation}/merges', [MergeController::class, 'index'])->name('api.observations.merges');
+        });
+        Route::post('/observations/{observation}/verdicts', [VerdictController::class, 'store'])->where('observation', '[A-Z]{2}-\d+')->name('api.verdicts.store');
+        Route::prefix('/verdicts')->where(['claim' => 'VD-\d+'])->group(function (): void {
+            Route::get('/', [VerdictController::class, 'index'])->name('api.verdicts.index');
+            Route::get('/{claim}', [VerdictController::class, 'show'])->name('api.verdicts.show');
+            Route::delete('/{claim}', [VerdictController::class, 'destroy'])->name('api.verdicts.destroy');
+            Route::post('/{claim}/citations', [VerdictController::class, 'cite'])->name('api.verdicts.citations.store');
+            Route::delete('/{claim}/citations/{citation}', [VerdictController::class, 'uncite'])->whereUuid('citation')->name('api.verdicts.citations.destroy');
+        });
+        Route::prefix('/reference-links')->where(['claim' => 'LK-\d+'])->group(function (): void {
+            Route::get('/', [ReferenceLinkController::class, 'index'])->name('api.reference-links.index');
+            Route::post('/', [ReferenceLinkController::class, 'store'])->name('api.reference-links.store');
+            Route::delete('/{claim}', [ReferenceLinkController::class, 'destroy'])->name('api.reference-links.destroy');
+            Route::post('/{claim}/citations', [ReferenceLinkController::class, 'cite'])->name('api.reference-links.citations.store');
+            Route::delete('/{claim}/citations/{citation}', [ReferenceLinkController::class, 'uncite'])->whereUuid('citation')->name('api.reference-links.citations.destroy');
+        });
+        Route::get('/relationship-types', [RelationshipController::class, 'types'])->name('api.relationships.types');
+        Route::prefix('/relationships')->where(['claim' => 'RL-\d+'])->group(function (): void {
+            Route::get('/', [RelationshipController::class, 'index'])->name('api.relationships.index');
+            Route::post('/', [RelationshipController::class, 'store'])->name('api.relationships.store');
+            Route::get('/{claim}', [RelationshipController::class, 'show'])->name('api.relationships.show');
+            Route::delete('/{claim}', [RelationshipController::class, 'destroy'])->name('api.relationships.destroy');
+            Route::post('/{claim}/citations', [RelationshipController::class, 'cite'])->name('api.relationships.citations.store');
+            Route::delete('/{claim}/citations/{citation}', [RelationshipController::class, 'uncite'])->whereUuid('citation')->name('api.relationships.citations.destroy');
         });
         Route::post('/merges/{merge}/reverse', [MergeController::class, 'reverse'])->whereUuid('merge')->name('api.merges.reverse');
 

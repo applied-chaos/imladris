@@ -3,7 +3,7 @@ namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
 namespace Citations {
-export type ClaimType = 'observation' | 'relationship';
+export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link';
 export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
@@ -295,6 +295,22 @@ version: number,
 updated_at: string,
 attack_patterns: number,
 };
+export type ReferenceLinkData = {
+code: string,
+type: App.ReferenceData.LinkType,
+source_type: App.ReferenceData.LinkSource,
+source: string,
+source_name: string,
+reference: App.Data.ReferenceRelatedData,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+description: string,
+review_state: App.Records.ReviewState,
+created_by: string,
+created_at: string,
+citations: App.Data.CitationData[],
+version: number,
+};
 export type ReferenceListData = {
 can_edit: boolean,
 can_propose: boolean,
@@ -335,6 +351,11 @@ export type RelationshipRefData = {
 code: string,
 kind: App.Observations.Kind,
 name: string,
+};
+export type RelationshipTypeData = {
+name: string,
+description: string,
+pairs: App.Observations.Kind[][] | null,
 };
 export type RestrictedEvidenceData = {
 view: 'restricted',
@@ -384,13 +405,39 @@ export type StaleReference = {
 message: string,
 current: App.Data.ReferenceItemData,
 };
+export type StaleReferenceLink = {
+message: string,
+current: App.Data.ReferenceLinkData,
+};
+export type StaleRelationship = {
+message: string,
+current: App.Data.RelationshipData,
+};
 export type StaleSettings = {
 message: string,
 current: App.Data.SettingsData,
 };
+export type StaleVerdict = {
+message: string,
+current: App.Data.VerdictData,
+};
 export type UploadPolicyData = {
 path: App.Evidence.UploadPath,
 threshold_bytes: number,
+};
+export type VerdictData = {
+code: string,
+observation: string,
+observation_name: string,
+verdict: App.Observations.VerdictValue,
+confidence: number | null,
+confidence_label: App.Records.Confidence | null,
+review_state: App.Records.ReviewState,
+created_by: string,
+created_by_agent: boolean,
+created_at: string,
+citations: App.Data.CitationData[],
+version: number,
 };
 export type VerificationData = {
 status: App.Evidence.VerificationStatus,
@@ -422,7 +469,8 @@ export type PrincipalKind = 'human' | 'agent';
 }
 namespace Observations {
 export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure';
-export type RelationshipType = 'duplicate-of';
+export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to';
+export type VerdictValue = 'malicious' | 'suspicious' | 'benign' | 'unknown';
 namespace Merge {
 export type FieldState = 'identical' | 'survivor_only' | 'absorbed_only' | 'conflict';
 export type Resolution = 'survivor' | 'absorbed' | 'both';
@@ -436,6 +484,8 @@ export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 }
 namespace ReferenceData {
 export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
+export type LinkSource = 'observation';
+export type LinkType = 'attributed-to' | 'uses';
 export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
 export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
