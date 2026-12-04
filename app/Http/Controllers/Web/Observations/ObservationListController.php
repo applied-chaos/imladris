@@ -24,6 +24,7 @@ final class ObservationListController extends Controller
     {
         return Inertia::render('Observations/Index', ['list' => $pages->list(
             $this->access($request),
+            $this->principal($request),
             $request->enum('kind', Kind::class),
             trim($request->string('q')->toString()),
             max(0, $request->integer('offset')),

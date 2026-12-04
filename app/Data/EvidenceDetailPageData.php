@@ -30,5 +30,6 @@ final class EvidenceDetailPageData extends Data
         public bool $can_write,
         public bool $can_manage,
         public int $threshold_bytes,
+        public EvidenceCitedByData $cited_by,
     ) {}
 }

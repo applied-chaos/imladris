@@ -10,6 +10,7 @@ use App\Data\SettingsData;
 use App\Http\Controllers\Controller;
 use App\Incidents\IncidentMember;
 use App\Incidents\IncidentPresenter;
+use App\Incidents\IncidentStatus;
 use App\Incidents\Role;
 use App\Review\Reviews;
 use App\Settings\SystemSettings;
@@ -36,11 +37,12 @@ final class IncidentListController extends Controller
 
         $leads = IncidentMember::query()->whereIn('incident_id', array_map(static fn (array $p): string => $p[0]->id, $pairs))
             ->where('role', Role::Lead)->with('principal')->get()->keyBy('incident_id');
-        $incidents = array_map(function (IncidentData $view) use ($byCode, $leads): IncidentRowData {
+        $proposed = $this->reviews->proposedCounts(array_map(static fn (array $p): string => $p[0]->id, $pairs));
+        $incidents = array_map(static function (IncidentData $view) use ($byCode, $leads, $proposed): IncidentRowData {
             $incident = $byCode[$view->code];
-            $closed = $view->status->value === 'closed';
+            $closed = $view->status === IncidentStatus::Closed;
 
-            return new IncidentRowData($view, $leads->get($incident->id)?->principal->username, $closed ? 0 : $this->reviews->proposedCount($incident));
+            return new IncidentRowData($view, $leads->get($incident->id)?->principal->username, $closed ? 0 : $proposed[$incident->id] ?? 0);
         }, $views);
 
         return Inertia::render('Incidents/Index', [

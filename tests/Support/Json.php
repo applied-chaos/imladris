@@ -19,6 +19,15 @@ final class Json
         return $value;
     }
 
+    /** @param TestResponse<Response> $response */
+    public static function int(TestResponse $response, string $path): int
+    {
+        $value = $response->json($path);
+        assert(is_int($value), "{$path} is not an int");
+
+        return $value;
+    }
+
     /**
      * @param  TestResponse<Response>  $response
      * @return list<array<string, mixed>>

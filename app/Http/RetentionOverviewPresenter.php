@@ -15,6 +15,7 @@ use App\Retention\PurgeState;
 use App\Retention\RetentionPeriod;
 use App\Retention\RetentionPeriods;
 use App\Retention\RetentionYears;
+use App\Support\Scalar;
 
 final class RetentionOverviewPresenter
 {
@@ -30,7 +31,7 @@ final class RetentionOverviewPresenter
         foreach ($live as $period) {
             $incident = $incidents->get($period->incident_id);
             if ($incident !== null) {
-                $closed[] = new ClosedIncidentData($incident->code, $incident->title, $period->closed_at->toIso8601ZuluString(), $period->author->username, $period->years, $period->expires_at->toIso8601ZuluString(), $period->expires_at <= $now ? PurgeState::Eligible : PurgeState::NotYet, $period->version, $this->bytes($bytes->get($period->incident_id)));
+                $closed[] = new ClosedIncidentData($incident->code, $incident->title, $period->closed_at->toIso8601ZuluString(), $period->author->username, $period->years, $period->expires_at->toIso8601ZuluString(), $period->expires_at <= $now ? PurgeState::Eligible : PurgeState::NotYet, $period->version, Scalar::int($bytes->get($period->incident_id, 0)));
             }
         }
         $tombstones = IncidentTombstone::query()->with(['purger', 'retentionSetter'])->orderByDesc('purged_at')->get();
@@ -45,11 +46,6 @@ final class RetentionOverviewPresenter
             $closed,
             array_values($tombstones->map(TombstoneData::of(...))->all()),
         );
-    }
-
-    private function bytes(mixed $total): int
-    {
-        return is_numeric($total) ? (int) $total : 0;
     }
 
     public function row(string $code): ClosedIncidentData

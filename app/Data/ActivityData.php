@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Models\PrincipalKind;
+use App\Records\AuditAction;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -18,7 +19,7 @@ final class ActivityData extends Data
         public string $author,
         public PrincipalKind $author_kind,
         public string $entity_type,
-        public string $action,
+        public AuditAction $action,
         public ?string $code,
     ) {}
 }

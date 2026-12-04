@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Evidence;
 
+use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Incidents\IncidentMember;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
-use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 
 /** Changes who is named on an item (ADR 0009). Custody entries never carry the names. */
 final class Restriction
@@ -115,7 +115,7 @@ final class Restriction
         }
         if ($stranded !== []) {
             sort($stranded);
-            throw new ConflictHttpException("{$leaving->username} is the only member named on ".implode(', ', $stranded).'. Restrict it to someone else first.');
+            throw new CodedConflict("{$leaving->username} is the only member named on ".implode(', ', $stranded).'. Restrict it to someone else first.', $stranded);
         }
         foreach ($rows as $row) {
             $row->tombstone($row->version, $author);

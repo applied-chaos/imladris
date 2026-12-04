@@ -9,6 +9,7 @@ use App\Data\ImportDependentData;
 use App\Findings\CitationTarget;
 use App\Findings\Finding;
 use App\Findings\FindingCitation;
+use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Observation;
@@ -109,12 +110,12 @@ final class RollbackImport
             }
             $gone = Observation::onlyTrashed()->whereIn('id', $handler->needs($record))->orderBy('code')->get()->map(static fn (Observation $o): string => $o->code)->all();
             if ($gone !== []) {
-                throw new ConflictHttpException('Restore '.implode(', ', $gone).' first');
+                throw new CodedConflict('Restore '.implode(', ', $gone).' first', array_values($gone));
             }
             if ($record instanceof ReferenceLink && $record->source_type !== LinkSource::Observation) {
                 $source = $record->source_type === LinkSource::Event ? Event::onlyTrashed()->find($record->source_id) : Finding::onlyTrashed()->find($record->source_id);
                 if ($source !== null) {
-                    throw new ConflictHttpException("Restore {$source->code} first");
+                    throw new CodedConflict("Restore {$source->code} first", [$source->code]);
                 }
             }
             $this->revive($record, $by);

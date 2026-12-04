@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\CustodyEntryData;
+use App\Data\EvidenceCitedByData;
 use App\Data\EvidenceData;
 use App\Data\PreviewData;
 use App\Data\RestrictedEvidenceData;
 use App\Data\VerificationData;
+use App\Evidence\CitedBy;
 use App\Evidence\Custody;
 use App\Evidence\CustodyAction;
 use App\Evidence\Evidence;
@@ -153,6 +155,19 @@ final class EvidenceController extends Controller
         $access = IncidentAccess::require($principal, $code, Role::Viewer);
 
         return EvidenceViews::custody($this->find($access->incident, $evidence), $principal);
+    }
+
+    /**
+     * The live claims that cite this item (code, kind, stance, Review State). Same access as reading the content: Restricted Evidence answers 403 to members who are not named.
+     */
+    #[Response(200, 'Claims citing the item', type: 'EvidenceCitedByData')]
+    #[RequiresRole(Role::Viewer)]
+    public function citedBy(Request $request, string $code, string $evidence, CitedBy $citedBy): EvidenceCitedByData
+    {
+        $item = $this->find($this->access($request)->incident, $evidence);
+        EvidenceAccess::requireRead($item, $this->principal($request));
+
+        return $citedBy->for($item);
     }
 
     /**

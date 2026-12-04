@@ -40,5 +40,7 @@ final class FindingData extends Data
         public int $version,
         public Tlp $tlp,
         public Pap $pap,
+        public bool $tlp_inherited,
+        public bool $pap_inherited,
     ) {}
 }

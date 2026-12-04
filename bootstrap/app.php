@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Data\ConflictData;
+use App\Http\CodedConflict;
 use App\Http\Middleware\AuthenticatePrincipal;
 use App\Http\Middleware\AuthoriseRoute;
 use App\Http\Middleware\EnforceSessionPolicy;
@@ -33,5 +35,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        $exceptions->render(static fn (CodedConflict $e) => response()->json(new ConflictData($e->getMessage(), $e->codes), 409));
         $exceptions->render(fn (StaleRecord $stale, Request $request) => app(StaleResponse::class)($stale, $request));
     })->create();

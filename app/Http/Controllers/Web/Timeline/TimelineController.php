@@ -13,6 +13,7 @@ use App\Http\Requests\TimelineQueryRequest;
 use App\Incidents\Role;
 use App\Timeline\SavedFilters;
 use App\Timeline\Timeline;
+use App\Web\Capabilities;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -30,7 +31,7 @@ final class TimelineController extends Controller
             $this->timeline->build($access->incident, $filter, $request->columns()),
             TimelineFilterData::fromFilter($filter),
             array_map(fn ($row): SavedFilterData => $this->saved->view($row), $this->saved->all($access->incident)),
-            $access->role->atLeast(Role::Analyst),
+            Capabilities::of($access, $this->principal($request))->write(),
         )]);
     }
 }

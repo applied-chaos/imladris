@@ -8,6 +8,7 @@ use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Citations\NewCitation;
 use App\Findings\Finding;
+use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Kind;
@@ -64,7 +65,7 @@ final class ReferenceLinks
                 $clash = ReferenceLink::query()->where('incident_id', $incident->id)->where('type', $type)
                     ->where('source_type', $sourceType)->where('source_id', $sourceId)->where('reference_id', $item->id)->value('code');
                 if (is_string($clash)) {
-                    throw new ConflictHttpException("Already recorded in this Incident as {$clash}.");
+                    throw new CodedConflict("Already recorded in this Incident as {$clash}.", [$clash]);
                 }
                 $link = ReferenceLink::query()->create([
                     'incident_id' => $incident->id,

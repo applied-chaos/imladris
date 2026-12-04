@@ -22,7 +22,7 @@ final class GraphPageController extends Controller
         $live = Observation::query()->live()->where('incident_id', $this->access($request)->incident->id)->orderBy('position')->get();
 
         return Inertia::render('Observations/Graph', [
-            'observations' => array_values($live->map(static fn (Observation $o): ObservationChoiceData => new ObservationChoiceData($o->code, $o->kind, $o->name))->all()),
+            'observations' => ObservationChoiceData::many($live),
             'root' => $request->string('root')->toString(),
         ]);
     }

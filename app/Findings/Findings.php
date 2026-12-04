@@ -7,6 +7,7 @@ namespace App\Findings;
 use App\Citations\Citation;
 use App\Citations\Citations;
 use App\Citations\ClaimType;
+use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Relationship;
@@ -94,7 +95,7 @@ final class Findings
             throw ValidationException::withMessages([$field => ["{$finding->code} cannot cite itself."]]);
         }
         if (FindingCitation::query()->where('finding_id', $finding->id)->where('target_type', $type)->where('target_id', $target)->exists()) {
-            throw new ConflictHttpException("{$finding->code} already cites {$cite->target}.");
+            throw new CodedConflict("{$finding->code} already cites {$cite->target}.", [$finding->code, $cite->target]);
         }
 
         return FindingCitation::query()->create([
@@ -142,7 +143,7 @@ final class Findings
             $citing = FindingCitation::query()->where('target_type', CitationTarget::Finding)->where('target_id', $finding->id)->pluck('finding_id');
             $codes = Finding::query()->whereIn('id', $citing)->orderBy('code')->get(['code'])->map(static fn (Finding $f): string => $f->code)->all();
             if ($codes !== []) {
-                throw new ConflictHttpException('Cited by '.implode(', ', $codes).'; remove those Citations first.');
+                throw new CodedConflict('Cited by '.implode(', ', $codes).'; remove those Citations first.', array_values($codes));
             }
 
             ReferenceLink::query()->where('source_type', LinkSource::Finding)->where('source_id', $finding->id)->get()

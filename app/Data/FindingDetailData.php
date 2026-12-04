@@ -43,6 +43,8 @@ final class FindingDetailData extends Data
         public int $version,
         public Tlp $tlp,
         public Pap $pap,
+        public bool $tlp_inherited,
+        public bool $pap_inherited,
         public string $created_at,
         public string $narrative,
         #[DataCollectionOf(FindingCitationData::class)]
@@ -60,7 +62,7 @@ final class FindingDetailData extends Data
     {
         return new self(
             $f->code, $f->statement, $f->confidence, $f->confidence_label, $f->state, $f->supported, $f->problems, $f->why,
-            $f->created_by, $f->author_kind, $f->review_state, $f->updated_at, $f->version, $f->tlp, $f->pap, $createdAt,
+            $f->created_by, $f->author_kind, $f->review_state, $f->updated_at, $f->version, $f->tlp, $f->pap, $f->tlp_inherited, $f->pap_inherited, $createdAt,
             $narrative, $citations, $citedBy, $support,
         );
     }

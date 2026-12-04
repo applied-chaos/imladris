@@ -8,6 +8,7 @@ use App\Incidents\AuditEntryRecorded;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -40,6 +41,12 @@ abstract class Record extends Model
     abstract protected function auditIncidentId(): ?string;
 
     /** The record's public code (INC-0001), or null for records that have none. */
+    /** @param Builder<static> $query */
+    public function scopeNewestFirst(Builder $query): void
+    {
+        $query->orderByDesc('created_at')->orderByDesc('id');
+    }
+
     protected function auditCode(): ?string
     {
         return null;

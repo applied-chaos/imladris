@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Observations\RelationshipType;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -15,7 +16,7 @@ final class ObservationFormData extends Data
     /**
      * @param  list<ObservationChoiceData>  $observations
      * @param  list<EvidenceChoiceData>  $evidence
-     * @param  list<string>  $relationship_types
+     * @param  list<RelationshipType>  $relationship_types
      */
     public function __construct(
         #[DataCollectionOf(ObservationChoiceData::class)]

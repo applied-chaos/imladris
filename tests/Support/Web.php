@@ -19,4 +19,15 @@ final class Web
 
         return actingAs($principal, 'web')->withSession(['oidc.started_at' => Date::now()->getTimestamp()]);
     }
+
+    public static function named(string $username): Principal
+    {
+        return Principal::query()->where('username', $username)->firstOrFail();
+    }
+
+    /** A browser session for the existing Principal with this username. */
+    public static function asNamed(string $username): TestCase
+    {
+        return self::as(self::named($username));
+    }
 }
