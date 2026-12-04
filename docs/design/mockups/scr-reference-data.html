@@ -1,181 +1,80 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Intrusion Sets · Reference Data · imladris</title>
+<title>Reference Data · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .scope-note { display: flex; align-items: center; gap: calc(var(--u) * 3); }
-  .scope-note svg { width: 16px; height: 16px; flex-shrink: 0; }
-  .nw { white-space: nowrap; }
-  .aside { padding-bottom: calc(var(--u) * 12); }
-  .model-note { margin: 0; font-size: var(--t-sm); color: var(--muted); }
-  .refs { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(var(--u) * 2); font-size: var(--t-sm); }
-  .refs li { display: flex; gap: calc(var(--u) * 3); align-items: baseline; }
-  .tlist { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(var(--u) * 2); font-size: var(--t-sm); }
-  .tlist li { display: flex; gap: calc(var(--u) * 3); align-items: baseline; }
-  .detail-sec { display: flex; flex-direction: column; gap: calc(var(--u) * 3); }
-  .detail-sec h3 { font-size: var(--t-sm); }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-supported.html">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html" aria-current="page">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app app--global">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Reference Data</a><span aria-hidden="true">/</span><span aria-current="page">Intrusion Sets</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search Reference Data" aria-label="Search Reference Data"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" >Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html" aria-current="page">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1>Intrusion Sets</h1>
-        </div>
-        <div class="head-actions">
-          <button class="btn btn--primary" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Intrusion Set</button>
-        </div>
-      </div>
-
-      <div class="callout">
-        <svg aria-hidden="true"><use href="assets/symbols.svg#i-link"/></svg>
-        <div><strong>Shared across all Incidents, not scoped to INC-0031.</strong> <span class="muted">Leads and Admins add and edit Reference Data. Analysts propose changes; a Lead or Admin reviews them. You are a Lead, so your edits apply directly.</span></div>
-      </div>
-
-      <section class="section" aria-labelledby="ta">
-        <nav class="tabs" aria-label="Reference Data sections">
-            <a href="#" id="tha">Threat Actors<span class="n">2</span></a>
-            <a href="#" aria-current="page" id="ta">Intrusion Sets<span class="n">4</span></a>
-            <a href="#">Attack Patterns<span class="n">691</span></a>
-            <a href="#">Vulnerabilities<span class="n">1,284</span></a>
-        </nav>
-        <table class="table">
-          <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">Aliases</th><th scope="col">Motivation</th><th scope="col" class="num">Attack Patterns</th><th scope="col" class="num">Incidents</th><th scope="col" class="num">Updated</th></tr></thead>
-          <tbody>
-            <tr aria-selected="true">
-              <td class="code">REF-IS-03</td>
-              <td class="nw"><a href="#">Grey Heron</a></td>
-              <td class="muted">HERON-7, Spray Kitten</td>
-              <td>Financial</td>
-              <td class="num">3</td>
-              <td class="num">1</td>
-              <td class="mono num nw" style="font-size:var(--t-xs)">2026-12-02 23:10 UTC</td>
-            </tr>
-            <tr>
-              <td class="code">REF-IS-01</td>
-              <td class="nw"><a href="#">Lantern Moth</a></td>
-              <td class="muted">LM-2</td>
-              <td>Espionage</td>
-              <td class="num">9</td>
-              <td class="num">1</td>
-              <td class="mono num nw" style="font-size:var(--t-xs)">2026-11-24 10:02 UTC</td>
-            </tr>
-            <tr>
-              <td class="code">REF-IS-02</td>
-              <td class="nw"><a href="#">Quiet Ferry</a></td>
-              <td class="muted">none recorded</td>
-              <td>Disruption</td>
-              <td class="num">5</td>
-              <td class="num muted">none</td>
-              <td class="mono num nw" style="font-size:var(--t-xs)">2026-10-19 15:47 UTC</td>
-            </tr>
-            <tr>
-              <td class="code">REF-IS-04</td>
-              <td class="nw"><a href="#">Salt Orchard</a></td>
-              <td class="muted">ORCHARD-4, Brine Fox</td>
-              <td>Financial</td>
-              <td class="num">6</td>
-              <td class="num">1</td>
-              <td class="mono num nw" style="font-size:var(--t-xs)">2026-09-30 08:31 UTC</td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="muted" style="font-size:var(--t-xs)">Incidents counts only Incidents you can open. Attack Patterns counts Attack Patterns the Intrusion Set <code>uses</code>. Attack Patterns load from MITRE's ATT&amp;CK STIX bundle (offline).</p>
-        <div class="scope-note muted" style="font-size:var(--t-xs)"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg><span>Vulnerabilities tab: last synced from offline NVD bundle 2026-11-30. This deployment is air-gapped; there is no live feed.</span></div>
-      </section>
-    </main>
-
-    <aside class="aside" aria-labelledby="det-h">
-      <div class="section-head"><h2 id="det-h">Grey Heron</h2><span class="code muted" style="margin-left:auto">REF-IS-03</span></div>
-
-      <p class="model-note">In an Incident, the Threat Actor is recorded as an Observation (TA-001 Unidentified Threat Actor) <code>attributed-to</code> a known Intrusion Set here, with Citations. This page holds the shared facts that hold in every Incident.</p>
-
-      <div class="detail-sec">
-        <h3>Description</h3>
-        <p style="font-size:var(--t-sm)">Financially motivated group that sprays common passwords against VPN and remote-access gateways, then moves to file servers and stages archives for exfiltration to consumer cloud storage.</p>
-        <dl class="legend" style="grid-template-columns:auto 1fr">
-          <dt>Aliases</dt><dd>HERON-7, Spray Kitten</dd>
-          <dt>Motivation</dt><dd>Financial</dd>
-        </dl>
-      </div>
-
-      <div class="detail-sec">
-        <h3>Known Attack Patterns</h3>
-        <ul class="tlist">
-          <li><span class="code">T1110.003</span><span>Password Spraying</span></li>
-          <li><span class="code">T1021.001</span><span>Remote Desktop Protocol</span></li>
-          <li><span class="code">T1567.002</span><span>Exfiltration to Cloud Storage</span></li>
-        </ul>
-      </div>
-
-      <div class="detail-sec">
-        <h3>Linked in your Incidents</h3>
-        <div class="callout callout--proposed" style="flex-direction:column">
-          <div style="display:flex;gap:calc(var(--u)*3);align-items:center;flex-wrap:wrap"><span class="code">INC-0031</span><span>via <span class="code">TA-001</span> Unidentified Threat Actor</span></div>
-          <div style="display:flex;gap:calc(var(--u)*3);align-items:center;flex-wrap:wrap"><span class="code">RL-045</span><code>attributed-to</code><span class="review review--proposed">proposed</span></div>
-          <div class="muted" style="font-size:var(--t-xs);display:flex;gap:calc(var(--u)*3);align-items:center;flex-wrap:wrap">m.arden <span class="confidence" data-level="low"><i aria-hidden="true"><b></b></i>low</span> Confidence</div>
-        </div>
-        <div class="scope-note muted" style="font-size:var(--t-xs)">
-          <svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>
-          <span>1 more Incident you can't open links this Intrusion Set. Counts only; no titles are shown.</span>
-        </div>
-      </div>
-
-      <div class="detail-sec">
-        <h3>External references</h3>
-        <ul class="refs">
-          <li><span class="code">XR-0112</span><a href="#">Spray Kitten: credential spraying against remote access, 2025</a></li>
-          <li><span class="code">XR-0147</span><a href="#">HERON-7 staging and cloud exfiltration patterns</a></li>
-        </ul>
-      </div>
-
-      <div class="detail-sec">
-        <h3>History</h3>
-        <ul class="refs">
-          <li><span class="mono muted">2026-12-02 23:10 UTC</span><span>j.okafor added T1567.002</span></li>
-          <li><span class="mono muted">2026-11-14 09:45 UTC</span><span>j.okafor added alias Spray Kitten</span></li>
-          <li><span class="mono muted">2026-10-03 13:20 UTC</span><span>k.mensah created REF-IS-03</span></li>
-        </ul>
-      </div>
-    </aside>
+<main class="main">
+  <div class="page-head">
+    <div class="title"><h1>Reference Data</h1>
+      <div class="page-meta"><span>Shared across all Incidents, not scoped to INC-0031</span><span class="sep"></span><span>Attack Patterns: MITRE ATT&amp;CK STIX bundle, offline</span><span class="sep"></span><span>Vulnerabilities: offline NVD bundle</span></div></div>
+    <div class="actions"><button class="btn" type="button"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add Attack Pattern</button><button class="btn btn--primary" type="button"><svg class="icon"><use href="assets/icons.svg#upload"/></svg>Import STIX bundle</button></div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>Reference Data</b><span>not scoped to an Incident</span><span>Vulnerabilities: offline NVD bundle 2026-11-30, no live feed</span><span>Attack Patterns: MITRE ATT&amp;CK STIX bundle, offline</span><span class="end">4 Intrusion Sets</span></footer>
+  <div class="panel" style="margin-bottom:16px"><div class="panel-body row row--wrap" style="gap:12px 20px">
+    <b class="small">Last sync</b>
+    <span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Succeeded</span>
+    <span class="small"><span class="code">IR-0004</span> mitre-attack-enterprise.json, 691 Attack Patterns, 4 Intrusion Sets read</span>
+    <span class="small muted">Rerun changed 0 items. Matched by stix_id, then natural key.</span>
+    <span class="small muted" style="margin-left:auto">By j.okafor <span class="time">2026-11-30 08:14 UTC</span></span>
+  </div></div>
+
+  <div class="alert alert--info" role="note" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#info"/></svg>
+    <div class="grow"><p>Everyone signed in can read. Analysts of any Incident propose changes; Leads and Admins change items directly and accept or reject proposals. You are a Lead, so your edits apply at once. Agents only read.</p></div>
+  </div>
+
+  <nav class="tabs" role="tablist" aria-label="Reference Data kinds">
+    <button role="tab" aria-selected="false">Threat Actors <span class="count">2</span></button>
+    <button role="tab" aria-selected="false">Intrusion Sets <span class="count">4</span></button>
+    <button role="tab" aria-selected="true">Attack Patterns <span class="count">691</span></button>
+    <button role="tab" aria-selected="false">Vulnerabilities <span class="count">1,284</span></button>
+  </nav>
+
+  <div class="toolbar">
+    <label class="input-icon search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input class="input" type="search" placeholder="Search code, name or ATT&amp;CK id" aria-label="Search Attack Patterns"></label>
+    <button class="filter-chip" type="button"><svg class="icon icon--sm"><use href="assets/icons.svg#link"/></svg>Linked in an Incident</button>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Attack Patterns</caption>
+      <thead><tr><th scope="col">Code</th><th scope="col">Name</th><th scope="col">ATT&amp;CK id</th><th scope="col">stix_id</th><th scope="col" class="num">Linked Incidents</th><th scope="col" class="num">Updated (UTC)</th></tr></thead>
+      <tbody><tr><td><a class="code" href="#">REF-AP-0001</a></td><td class="wrap"><b>Password Spraying</b></td><td><span class="code">T1110.003</span></td><td><span class="hash">attack-pattern--a62a…8d1c</span></td><td class="num">1 Incident</td><td class="num"><span class="time">2026-11-30 08:14</span></td></tr><tr><td><a class="code" href="#">REF-AP-0002</a></td><td class="wrap"><b>Remote Desktop Protocol</b></td><td><span class="code">T1021.001</span></td><td><span class="hash">attack-pattern--eb06…44f2</span></td><td class="num">1 Incident</td><td class="num"><span class="time">2026-11-30 08:14</span></td></tr><tr><td><a class="code" href="#">REF-AP-0003</a></td><td class="wrap"><b>Exfiltration to Cloud Storage</b></td><td><span class="code">T1567.002</span></td><td><span class="hash">attack-pattern--92c0…7a35</span></td><td class="num">1 Incident</td><td class="num"><span class="time">2026-12-02 23:10</span></td></tr><tr><td><a class="code" href="#">REF-AP-0004</a></td><td class="wrap"><b>Valid Accounts</b></td><td><span class="code">T1078</span></td><td><span class="hash">attack-pattern--b17c…e093</span></td><td class="num">1 Incident</td><td class="num"><span class="time">2026-11-30 08:14</span></td></tr><tr><td><a class="code" href="#">REF-AP-0005</a></td><td class="wrap"><b>SMB/Windows Admin Shares</b></td><td><span class="code">T1021.002</span></td><td><span class="hash">attack-pattern--7e15…1b6d</span></td><td class="num">none</td><td class="num"><span class="time">2026-11-30 08:14</span></td></tr><tr><td><a class="code" href="#">REF-AP-0006</a></td><td class="wrap"><b>Archive Collected Data</b></td><td><span class="code">T1560</span></td><td><span class="hash">attack-pattern--53f1…c8a0</span></td><td class="num">none</td><td class="num"><span class="time">2026-11-30 08:14</span></td></tr><tr><td><a class="code" href="#">REF-AP-0007</a></td><td class="wrap"><b>Exfiltration Over Web Service</b></td><td><span class="code">T1567</span></td><td><span class="hash">attack-pattern--1d6e…02b9</span></td><td class="num">none</td><td class="num"><span class="time">2026-11-30 08:14</span></td></tr></tbody>
+    </table>
+    <div class="table-foot"><span class="grow">Showing 7 of 691. Linked Incidents counts only Incidents you can open.</span><button class="btn btn--sm" type="button" disabled>Previous</button><button class="btn btn--sm" type="button">Next</button></div>
+  </div>
+
+  <section aria-labelledby="h-prop">
+    <div class="section-title"><h2 id="h-prop">Pending proposals</h2><span class="count count--accent" aria-label="3 pending">3</span></div>
+    <div class="table-wrap">
+      <table class="table">
+        <caption class="sr">Pending Reference Data proposals</caption>
+        <thead><tr><th scope="col">Proposal</th><th scope="col">Item</th><th scope="col">Proposed by</th><th scope="col">Reason</th><th scope="col" class="num">Proposed (UTC)</th><th scope="col"><span class="sr">Decision</span></th></tr></thead>
+        <tbody><tr><td><span class="badge badge--proposed" style="margin-bottom:4px"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span><span class="sub" style="margin-top:4px">Edit to Intrusion Set Grey Heron</span><b>Add known Attack Pattern T1567.002</b></td><td><a class="code" href="#">REF-IS-03</a></td><td><span class="author"><span class="avatar">MA</span>m.arden</span><span class="sub">Analyst</span></td><td class="wrap">Seen in INC-0031: rclone upload to consumer cloud storage (EVT-112)</td><td class="num"><span class="time">2026-12-03 07:20</span></td><td class="num"><span class="row" style="justify-content:flex-end"><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Accept</button><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#x"/></svg>Reject</button></span></td></tr><tr><td><span class="badge badge--proposed" style="margin-bottom:4px"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span><span class="sub" style="margin-top:4px">New Attack Pattern</span><b>New Attack Pattern T1048.003 Exfiltration Over Unencrypted Non-C2 Protocol</b></td><td><a class="code" href="#">REF-AP-0008</a></td><td><span class="author"><span class="avatar">SP</span>s.patel</span><span class="sub">Analyst</span></td><td class="wrap">Not in the offline ATT&CK bundle of 2026-11-30</td><td class="num"><span class="time">2026-12-03 05:48</span></td><td class="num"><span class="row" style="justify-content:flex-end"><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Accept</button><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#x"/></svg>Reject</button></span></td></tr><tr><td><span class="badge badge--proposed" style="margin-bottom:4px"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span><span class="sub" style="margin-top:4px">Edit to Vulnerability</span><b>Correct description of CVE-2020-0796</b></td><td><a class="code" href="#">REF-VU-0796</a></td><td><span class="author"><span class="avatar">MA</span>m.arden</span><span class="sub">Analyst</span></td><td class="wrap">Matches vendor advisory wording; used by EX-002 in INC-0031</td><td class="num"><span class="time">2026-12-02 19:05</span></td><td class="num"><span class="row" style="justify-content:flex-end"><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Accept</button><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#x"/></svg>Reject</button></span></td></tr></tbody>
+      </table>
+    </div>
+    <p class="hint" style="margin-top:8px">Accepting applies the change and records you as the reviewer. Rejecting needs a reason, which the proposer sees.</p>
+  </section>
+</main>
 </div>
 <span class="mock-id">SCR-REFDATA</span>
 </body>

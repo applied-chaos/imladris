@@ -1,139 +1,129 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>EV-027 · Restricted Evidence · imladris</title>
+<title>EV-027 · Evidence · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-  .locked { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 4); padding: calc(var(--u) * 8); border: 1px dashed var(--warn); border-radius: var(--radius); background: var(--panel); }
-  .locked > svg { width: 32px; height: 32px; color: var(--warn); }
-  .locked ul { margin: 0; padding-left: calc(var(--u) * 5); color: var(--text); display: flex; flex-direction: column; gap: var(--u); }
-  .locked .visible { color: var(--muted); font-size: var(--t-sm); }
-  .meta { display: grid; grid-template-columns: auto 1fr; gap: calc(var(--u) * 2) calc(var(--u) * 4); font-size: var(--t-sm); margin: 0; }
-  .meta dt { color: var(--muted); }
-  .meta dd { margin: 0; color: var(--text-strong); min-width: 0; }
-  .meta .hash { white-space: normal; word-break: break-all; color: var(--text-strong); }
-  .table th.num { text-align: right; }
-  .copy { display: flex; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 3) calc(var(--u) * 4); border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--panel); }
-  .copy .text { display: flex; flex-direction: column; gap: var(--u); }
-  .copy .btn { margin-left: auto; }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html">Observations</a>
-      <a href="scr-evidence-list.html" aria-current="page">Evidence</a>
-      <a href="scr-finding-supported.html">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="scr-evidence-list.html">Evidence</a><span aria-hidden="true">/</span><span aria-current="page">EV-027</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">s.patel <span class="muted">Analyst</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1><span class="code">EV-027</span> Restricted Evidence</h1>
-        </div>
-        <div class="head-actions">
-          <button class="btn" type="button" disabled aria-disabled="true" title="Only named members can download Restricted Evidence"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>Download</button>
-        </div>
-      </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
 
-      <dl class="facts">
-        <div><dt>Access</dt><dd><span class="mark mark--restricted"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>Restricted</span></dd></div>
-        <div><dt>Size</dt><dd class="mono">1.1 MB</dd></div>
-        <div><dt>Cited by</dt><dd class="mono">2</dd></div>
-        <div><dt>Collected by</dt><dd>j.okafor</dd></div>
-        <div class="end"><dt>Collected</dt><dd class="mono">2026-11-30 14:30 UTC</dd></div>
-      </dl>
-
-      <section class="locked" aria-labelledby="lock-h">
-        <svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>
-        <h2 id="lock-h">Content hidden: you are not a named member</h2>
-        <p class="muted">A Lead restricted this Evidence to named members of INC-0031. You are a member of the Incident, so you can see that it exists and verify its hash, but not what it is.</p>
-        <ul>
-          <li>Hidden from you: title, filename, type, description, source, content and preview.</li>
-          <li>Hidden from you: which Findings and Relationships cite it. You see only the count.</li>
-        </ul>
-        <p class="visible">Visible to you: code, sha256, size, collected at and by, cited-by count, and the Chain of Custody entries listed below.</p>
-        <div class="chips">
-          <span class="mark"><svg aria-hidden="true" style="color:var(--muted)"><use href="assets/symbols.svg#i-user"/></svg>To request access, ask a Lead: <strong class="mono" style="color:var(--text-strong)">j.okafor</strong></span>
-        </div>
-      </section>
-
-      <div class="copy">
-        <svg aria-hidden="true" width="16" height="16" style="color:var(--supports)"><use href="assets/symbols.svg#i-link"/></svg>
-        <div class="text"><span><span class="code">EV-028</span> is the redacted copy of this item (<code>redacted-from EV-027</code>).</span><span class="muted">Sensitive content removed. You can open it.</span></div>
-        <a class="btn" href="#">Open EV-028</a>
-      </div>
-
-      <section class="section" aria-labelledby="coc-h">
-        <div class="section-head"><h2 id="coc-h">Chain of Custody</h2><span class="muted" style="font-size:var(--t-sm)">Append-only. Entries by or about named members are hidden.</span></div>
-        <table class="table">
-          <thead><tr><th scope="col" class="num">No.</th><th scope="col" class="num">When</th><th scope="col">Action</th><th scope="col">By</th><th scope="col">Detail</th></tr></thead>
-          <tbody>
-            <tr>
-              <td class="num muted">1</td><td class="num">2026-11-30 14:30 UTC</td>
-              <td><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>collected</span></td>
-              <td>j.okafor</td>
-              <td><span class="mark mark--supports"><svg aria-hidden="true"><use href="assets/symbols.svg#i-check"/></svg>hash verified on upload</span></td>
-            </tr>
-            <tr>
-              <td class="num muted">2</td><td class="num">2026-11-30 15:48 UTC</td>
-              <td><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-eye-off"/></svg>redaction created</span></td>
-              <td>j.okafor</td>
-              <td>Produced <span class="code">EV-028</span>.</td>
-            </tr>
-            <tr>
-              <td class="num muted">3 to 4</td><td class="num muted">hidden</td>
-              <td colspan="3" class="muted"><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>2 entries visible to named members only</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-    </main>
-
-    <aside class="aside" aria-labelledby="meta-h">
-      <div class="section-head"><h2 id="meta-h">Metadata</h2><span class="code muted" style="margin-left:auto">EV-027</span></div>
-      <dl class="meta">
-        <dt>sha256</dt><dd class="hash">5b8e21f4c07a93d61e4b7a02d88f3c15a6290e7b43d1c5f892ab06e37fc90d4e</dd>
-        <dt>Size</dt><dd class="mono">1,153,024 bytes (1.1 MB)</dd>
-        <dt>Collected at</dt><dd class="mono">2026-11-30 14:30 UTC</dd>
-        <dt>Collected by</dt><dd>j.okafor</dd>
-        <dt>Cited by</dt><dd class="mono">2 records</dd>
-        <dt>Who can grant access</dt><dd>Ask a Lead: j.okafor</dd>
-      </dl>
-      <div class="callout callout--warn">
-        <svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#i-lock"/></svg>
-        <div><strong>Hash is public to members.</strong> <span class="muted">You can compare it against an external copy without opening the content.</span></div>
-      </div>
-    </aside>
+<main class="main main--split">
+<div>
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-incident-overview.html">INC-0031</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><a href="scr-evidence-list.html">Evidence</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">EV-027</span></nav>
+  <div class="page-head">
+    <div class="title">
+      <h1><span class="code">EV-027</span>Restricted Evidence</h1>
+      <div class="page-meta"><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#fingerprint"/></svg>Registered</span><span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Restricted</span><span>Viewing as s.patel, Analyst</span></div>
+    </div>
+    <div class="actions">
+      <button class="btn" type="button" disabled aria-disabled="true"><svg class="icon"><use href="assets/icons.svg#download"/></svg>Download</button>
+      <button class="btn" type="button" disabled aria-disabled="true"><svg class="icon"><use href="assets/icons.svg#fingerprint"/></svg>Verify hash</button>
+    </div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>EV-027</b><span>sha256 5b8e21f4c07a93d6…7fc90d4e</span><span>collected 2026-11-30 14:30 UTC by j.okafor</span><span class="end">Restricted · content hidden</span></footer>
+  <div class="alert alert--info" role="note" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#lock"/></svg>
+    <div class="grow"><p><b>You are not a named member of this Evidence.</b> You can see that it exists, its hash and size, who collected it and a reduced Chain of Custody. Title, type, description, source, content and preview are hidden, and downloading or verifying it needs access. Named members are not shown to you.</p>
+    <p style="margin-top:6px">To get access, ask a Lead of INC-0031: <span class="author"><span class="avatar">JO</span>j.okafor</span></p></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head"><h2>Content</h2></div>
+    <div class="empty">
+      <svg class="icon icon--lg"><use href="assets/icons.svg#lock"/></svg>
+      <h3>Content hidden</h3>
+      <p>No preview or download is offered for Restricted Evidence you are not named on. Findings that cite it show its code and hash only.</p>
+    </div>
+  </div>
+
+  <div class="alert alert--accent" role="note" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#scissors"/></svg>
+    <div class="grow"><p><b>EV-028 is the redacted copy of this item.</b> Sensitive content was removed, and you can open it.</p></div>
+    <a class="btn btn--sm" href="scr-evidence-detail.html">Open EV-028</a>
+  </div>
+
+  <div class="section-title"><h2>Chain of Custody</h2><span class="small muted">Reduced view</span></div>
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Chain of Custody of EV-027 visible to members who are not named</caption>
+      <thead><tr><th scope="col" class="num">No.</th><th scope="col">When (UTC)</th><th scope="col">Action</th><th scope="col">By</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+<tr><td class="num">1</td><td class="time nowrap">2026-11-30 14:30</td><td><span class="row"><svg class="icon"><use href="assets/icons.svg#fingerprint"/></svg><span class="code">collected</span></span></td><td><span class="author"><span class="avatar">JO</span>j.okafor</span></td><td class="wrap">Hash verified on upload.</td></tr>
+<tr><td class="num">2</td><td class="time nowrap">2026-11-30 15:48</td><td><span class="row"><svg class="icon"><use href="assets/icons.svg#scissors"/></svg><span class="code">redaction_created</span></span></td><td><span class="sr">Not shown</span></td><td class="wrap"><span class="muted small">Hash differs from the original</span></td></tr>
+<tr><td class="num">5</td><td class="time nowrap">2026-12-01 09:14</td><td><span class="row"><svg class="icon"><use href="assets/icons.svg#lock"/></svg><span class="code">restriction_changed</span></span></td><td><span class="sr">Not shown</span></td><td class="wrap">Restriction changed</td></tr>
+      </tbody>
+    </table>
+    <div class="table-foot">Entries 3 and 4 are not shown to you. Numbers keep their true position, so the gap is the only trace of them.</div>
+  </div>
+</div>
+
+<aside class="aside" aria-label="Evidence details">
+  <div class="panel">
+    <div class="panel-head"><h2>Details</h2></div>
+    <div class="panel-body">
+      <dl class="dl">
+        <dt>Status</dt><dd><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#fingerprint"/></svg>Registered</span> <span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Restricted</span></dd>
+        <dt>SHA-256</dt><dd class="block"><span class="copy"><span class="hash" style="word-break:break-all">5b8e21c07f94a3d6e1b82c5a09d74f3e6a1c80b5d29e47f3a61c0d8b95e20d4e</span><button type="button" aria-label="Copy SHA-256"><svg class="icon"><use href="assets/icons.svg#copy"/></svg></button></span></dd>
+        <dt>Size</dt><dd>1.1 MB</dd>
+        <dt>Collected by</dt><dd><span class="author"><span class="avatar">JO</span>j.okafor</span></dd>
+        <dt>Collected at</dt><dd class="time">2026-11-30 14:30 UTC</dd>
+        <dt>Markings</dt><dd><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></dd>
+        <dt>Cited by</dt><dd>2 records</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="panel">
+    <div class="panel-head"><h2>Who can open it</h2></div>
+    <div class="panel-body stack stack--sm">
+      <div class="small muted">Leads of INC-0031</div>
+      <div><span class="author"><span class="avatar">JO</span>j.okafor</span></div>
+      <p class="small muted">Named members are listed to Leads only.</p>
+    </div>
+  </div>
+</aside>
+</main>
 </div>
 <span class="mock-id">SCR-EV-RESTRICTED</span>
 </body>

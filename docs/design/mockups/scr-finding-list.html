@@ -1,125 +1,167 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Findings · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.filters { display: flex; align-items: flex-end; gap: calc(var(--u) * 4); flex-wrap: wrap; }
-.filters .count-line { margin-left: auto; font-size: var(--t-sm); color: var(--muted); align-self: center; }
-.table .stmt { max-width: 40ch; color: var(--text-strong); }
-.table .why { display: block; font-size: var(--t-xs); color: var(--muted); margin-top: 2px; }
-.table td.nowrap { white-space: nowrap; }
-.ovl { font-size: var(--t-xs); color: var(--muted); margin: 0; }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
 <div class="app">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-list.html" aria-current="page">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><span aria-current="page">Findings</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1>Findings</h1>
-        </div>
-        <div class="head-actions">
-          <button class="btn btn--primary" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>New Finding</button>
-        </div>
-      </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
 
-      <div class="filters" role="group" aria-label="Filter Findings">
-        <div class="field">
-          <span class="label" id="sup-l">Support</span>
-          <div class="chips" role="group" aria-labelledby="sup-l">
-            <button class="chip" type="button" aria-pressed="false">All <span class="mono">9</span></button>
-            <button class="chip" type="button" aria-pressed="false">Supported <span class="mono">4</span></button>
-            <button class="chip" type="button" aria-pressed="true">Unsupported <span class="mono">4</span></button>
-            <button class="chip" type="button" aria-pressed="false">Refuted <span class="mono">1</span></button>
-            <button class="chip" type="button" aria-pressed="false">Cycle <span class="mono">2</span></button>
-          </div>
-        </div>
-        <span class="count-line">4 unsupported Findings in INC-0031 · showing 4 of 9</span>
-      </div>
-
-      <table class="table" aria-label="Unsupported Findings in INC-0031">
-        <caption class="sr">Unsupported Findings in INC-0031, newest first</caption>
-        <thead><tr>
-          <th scope="col">Code</th><th scope="col">Statement</th><th scope="col">Support</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num" aria-sort="descending">Updated</th>
-        </tr></thead>
-        <tbody>
-          <tr>
-            <td class="code"><a href="scr-finding-unsupported.html">FD-013</a></td>
-            <td class="stmt">Archive staging on fs-fin-01 preceded the transfer</td>
-            <td><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg>Unsupported</span><span class="why">cycle: FD-013 → FD-012 → FD-013</span></td>
-            <td><span class="confidence" data-level="low"><i aria-hidden="true"><b></b></i>low</span></td>
-            <td><span class="review">accepted</span></td>
-            <td>s.patel</td>
-            <td class="num nowrap">2026-12-02 21:40 UTC</td>
-          </tr>
-          <tr>
-            <td class="code"><a href="scr-finding-unsupported.html">FD-012</a></td>
-            <td class="stmt">The transfer used credentials taken during the staging step</td>
-            <td><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg>Unsupported</span><span class="why">cycle: FD-012 → FD-013 → FD-012</span></td>
-            <td><span class="confidence" data-level="low"><i aria-hidden="true"><b></b></i>low</span></td>
-            <td><span class="review">accepted</span></td>
-            <td>s.patel</td>
-            <td class="num nowrap">2026-12-02 21:38 UTC</td>
-          </tr>
-          <tr>
-            <td class="code"><a href="scr-finding-unsupported.html">FD-010</a></td>
-            <td class="stmt">svc_backup was already compromised before 27 Nov</td>
-            <td><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg>Unsupported</span><span class="why">rejected link: RL-040 rejected by j.okafor</span></td>
-            <td><span class="confidence" data-level="low"><i aria-hidden="true"><b></b></i>low</span></td>
-            <td><span class="review">accepted</span></td>
-            <td>m.arden</td>
-            <td class="num nowrap">2026-12-02 11:05 UTC</td>
-          </tr>
-          <tr>
-            <td class="code"><a href="scr-finding-unsupported.html">FD-009</a></td>
-            <td class="stmt">Data was exfiltrated with rclone to 185.220.101.47</td>
-            <td><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg>Unsupported</span><span class="why">no Evidence: EVT-113 cites none; proposed link: RL-038</span></td>
-            <td><span class="confidence" data-level="med"><i aria-hidden="true"><b></b></i>med</span></td>
-            <td><span class="review">accepted</span></td>
-            <td>m.arden</td>
-            <td class="num nowrap">2026-12-02 19:26 UTC</td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="ovl">Unsupported includes the 2 Findings in a cycle. A Finding that depends on itself through other Findings never ends in Evidence.</p>
-    </main>
+<main class="main">
+  <div class="page-head">
+    <div class="title">
+      <h1>Findings</h1>
+      <div class="page-meta"><span>INC-0031 Finance file-server intrusion</span><span>9 Findings, newest first</span></div>
+    </div>
+    <div class="actions"><button class="btn btn--primary" type="button"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>New Finding</button></div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>INC-0031</b><span>9 Findings</span><span>4 unsupported</span><span class="end">Unsupported filter · newest first</span></footer>
+  <div class="toolbar" role="toolbar" aria-label="Filter Findings">
+    <div class="input-icon search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input class="input" type="search" placeholder="Search statements and codes" aria-label="Search Findings"></div>
+    <div class="seg" role="group" aria-label="Support">
+      <button type="button" aria-pressed="true">All <span class="n">9</span></button>
+      <button type="button" aria-pressed="false">Supported <span class="n">4</span></button>
+      <button type="button" aria-pressed="false">Unsupported <span class="n">4</span></button>
+      <button type="button" aria-pressed="false">Refuted <span class="n">1</span></button>
+      <button type="button" aria-pressed="false">Cycle <span class="n">2</span></button>
+    </div>
+    <button class="filter-chip" type="button">Review State <svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button>
+    <button class="filter-chip" type="button">Author <svg class="icon icon--sm"><use href="assets/icons.svg#chevron-down"/></svg></button>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Findings in INC-0031, newest first</caption>
+      <thead><tr><th scope="col">Code</th><th scope="col">Statement</th><th scope="col">Support</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num">Updated (UTC)</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><a class="code" href="scr-finding-unsupported.html">FD-014</a></td>
+          <td class="wrap">Staging archive was created under the svc_backup session<span class="sub">proposed link: RL-038 is not counted until accepted</span></td>
+          <td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#s-unsupported"/></svg>Unsupported</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:55%"></i></span>55</span></td>
+          <td><span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span></td>
+          <td><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:triage-bot</span></td>
+          <td class="num"><span class="time">2026-12-03 08:12</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-supported.html">FD-007</a></td>
+          <td class="wrap">Initial access was via the VPN account svc_backup after a password spray</td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Supported</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:85%"></i></span>85</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="author"><span class="avatar">JO</span>j.okafor</span></td>
+          <td class="num"><span class="time">2026-12-02 23:41</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-unsupported.html">FD-013</a></td>
+          <td class="wrap">Archive staging on fs-fin-01 preceded the transfer<span class="sub">cycle: FD-013 → FD-012 → FD-013</span></td>
+          <td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#s-cycle"/></svg>Cycle</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:30%"></i></span>30</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="author"><span class="avatar">SP</span>s.patel</span></td>
+          <td class="num"><span class="time">2026-12-02 21:40</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-unsupported.html">FD-012</a></td>
+          <td class="wrap">The transfer used credentials taken during the staging step<span class="sub">cycle: FD-012 → FD-013 → FD-012</span></td>
+          <td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#s-cycle"/></svg>Cycle</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:30%"></i></span>30</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="author"><span class="avatar">SP</span>s.patel</span></td>
+          <td class="num"><span class="time">2026-12-02 21:38</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-refuted.html">FD-011</a></td>
+          <td class="wrap">Initial access exploited CVE-2024-3400 on vpn-gw-01<span class="sub">refuted by EV-033, an accepted Citation</span></td>
+          <td><span class="badge badge--bad"><svg class="icon"><use href="assets/icons.svg#s-refuted"/></svg>Refuted</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:25%"></i></span>25</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="author"><span class="avatar">SP</span>s.patel</span></td>
+          <td class="num"><span class="time">2026-12-02 21:03</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-unsupported.html">FD-009</a></td>
+          <td class="wrap">Data was exfiltrated with rclone to 185.220.101.47<span class="sub">no Evidence: EVT-113 cites none; proposed link: RL-038; rejected link: RL-040</span></td>
+          <td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#s-unsupported"/></svg>Unsupported</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:60%"></i></span>60</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="author"><span class="avatar">MA</span>m.arden</span></td>
+          <td class="num"><span class="time">2026-12-02 19:26</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-supported.html">FD-010</a></td>
+          <td class="wrap">svc_backup logged on to dc-02 after the first transfer</td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Supported</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:70%"></i></span>70</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="author"><span class="avatar">MA</span>m.arden</span></td>
+          <td class="num"><span class="time">2026-12-02 11:05</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-supported.html">FD-005</a></td>
+          <td class="wrap">The gateway vpn-gw-01 was a possible foothold for lateral movement</td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Supported</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:50%"></i></span>50</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="author"><span class="avatar">SP</span>s.patel</span></td>
+          <td class="num"><span class="time">2026-12-02 09:30</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-finding-supported.html">FD-004</a></td>
+          <td class="wrap">Password spray against VPN, 27–28 Nov</td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Supported</span></td>
+          <td><span class="conf"><span class="conf-bar"><i style="width:80%"></i></span>80</span></td>
+          <td><span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span></td>
+          <td><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:triage-bot</span></td>
+          <td class="num"><span class="time">2026-12-01 16:50</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot"><svg class="icon icon--sm"><use href="assets/icons.svg#info"/></svg><span>Support is computed on every read, never stored. Cycle is a kind of Unsupported: the 2 Findings in a cycle are counted under both Unsupported and Cycle, so 4 Unsupported includes them. A Finding that depends on itself through other Findings never ends in Evidence.</span></div>
+  </div>
+</main>
 </div>
 <span class="mock-id">SCR-FD-LIST</span>
 </body>

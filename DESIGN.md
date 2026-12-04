@@ -1,413 +1,388 @@
 ---
 name: imladris
-description: A night-adapted incident record where every conclusion is traced to the Evidence that supports it.
+description: An incident console where every conclusion shows its Support and the Evidence behind it.
 colors:
-  ground: "#0c1622"
-  panel: "#142131"
-  panel-2: "#1a2a3d"
-  inset: "#09111a"
-  rule: "rgba(220, 213, 198, 0.12)"
-  rule-strong: "rgba(220, 213, 198, 0.24)"
-  text: "#dcd5c6"
-  text-strong: "#f1ebdf"
-  muted: "#9aa3ad"
-  action: "#e9a944"
-  action-ink: "#1b1204"
-  action-hover: "#f3bd62"
-  supports: "#5fa3a8"
-  supports-wash: "rgba(95, 163, 168, 0.14)"
-  refutes: "#ea7a6d"
-  refutes-wash: "rgba(212, 87, 74, 0.14)"
-  proposed: "#b8a7d9"
-  proposed-wash: "rgba(184, 167, 217, 0.12)"
-  warn: "#7fa8e8"
-  plot: "rgba(220, 213, 198, 0.16)"
-  ground-day: "#f4f1ea"
-  panel-day: "#fbf9f4"
-  panel-2-day: "#ece7dc"
-  inset-day: "#ffffff"
-  rule-day: "rgba(20, 33, 49, 0.14)"
-  rule-strong-day: "rgba(20, 33, 49, 0.28)"
-  text-day: "#1f2a36"
-  text-strong-day: "#0c1622"
-  muted-day: "#56616d"
-  action-day: "#9a5d00"
-  action-ink-day: "#ffffff"
-  action-hover-day: "#7d4b00"
-  supports-day: "#1f6f75"
-  supports-wash-day: "rgba(31, 111, 117, 0.10)"
-  refutes-day: "#b0392c"
-  refutes-wash-day: "rgba(176, 57, 44, 0.09)"
-  proposed-day: "#5d4a8c"
-  proposed-wash-day: "rgba(93, 74, 140, 0.09)"
-  warn-day: "#2a5aa0"
-  plot-day: "rgba(20, 33, 49, 0.14)"
+  accent: "#6d28d9"
+  accent-hover: "#5b21b6"
+  accent-text: "#5b21b6"
+  accent-soft: "#f1ebfb"
+  accent-line: "#d8c8f5"
+  focus: "#7c3aed"
+  accent-on-top: "#a78bfa"
+  top: "#2b1d38"
+  top-hover: "#3b2a4b"
+  top-text: "#f3eef8"
+  top-muted: "#c9bdd6"
+  bg: "#faf9fc"
+  panel: "#ffffff"
+  panel-2: "#f6f4f9"
+  hover: "#f3f0f8"
+  line: "#e4e2ea"
+  line-strong: "#cfcad8"
+  text: "#1d1726"
+  text-2: "#4f475e"
+  text-3: "#6a6379"
+  ok-bg: "#ecfdf3"
+  ok-text: "#067647"
+  ok-line: "#abefc6"
+  warn-bg: "#fffaeb"
+  warn-text: "#93370d"
+  warn-line: "#fedf89"
+  bad-bg: "#fef3f2"
+  bad-text: "#b42318"
+  bad-line: "#fecdca"
+  info-bg: "#eff8ff"
+  info-text: "#175cd3"
+  info-line: "#b2ddff"
+  neu-bg: "#f2f4f7"
+  neu-text: "#344054"
+  neu-line: "#d0d5dd"
+  danger: "#c4320a"
+  danger-hover: "#a3290a"
+  tlp-ground: "#000000"
+  tlp-red: "#ff2b2b"
+  tlp-amber: "#ffc000"
+  tlp-green: "#33ff00"
+  tlp-clear: "#ffffff"
+  dark-bg: "#16111d"
+  dark-panel: "#1f1828"
+  dark-panel-2: "#251d2f"
+  dark-line: "#352c40"
+  dark-text: "#efeaf5"
+  dark-text-3: "#a59bb3"
+  dark-accent: "#7c3aed"
+  dark-accent-text: "#c4b5fd"
+  dark-top: "#0f0b14"
 typography:
-  wordmark:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 700
-    letterSpacing: "-0.01em"
   headline:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 700
-    lineHeight: 1.33
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+    lineHeight: "32px"
     letterSpacing: "-0.01em"
   title:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "1rem"
-    fontWeight: 700
-    lineHeight: 1.5
-  title-sm:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 700
-    lineHeight: 1.43
-  body:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 400
-    lineHeight: 1.4286
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: "24px"
+    letterSpacing: "-0.01em"
+  subtitle:
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "14px"
+    fontWeight: 600
+    lineHeight: "20px"
+  stat:
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
     fontFeature: "tnum"
+  body:
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "14px"
+    fontWeight: 400
+    lineHeight: 1.5
+    fontFeature: "cv11, ss01"
   body-sm:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.8125rem"
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "13px"
     fontWeight: 400
-    lineHeight: 1.4286
+    lineHeight: 1.5
   label:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 700
-  code:
-    fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace"
-    fontSize: "0.92em"
-    fontWeight: 700
-    letterSpacing: "-0.04em"
-  mono-xs:
-    fontFamily: "Atkinson Hyperlegible Mono, ui-monospace, monospace"
-    fontSize: "0.75rem"
+    fontFamily: "Inter, system-ui, -apple-system, Segoe UI, sans-serif"
+    fontSize: "12px"
+    fontWeight: 500
+    lineHeight: 1
+  mono:
+    fontFamily: "JetBrains Mono, ui-monospace, Menlo, Consolas, monospace"
+    fontSize: "0.93em"
     fontWeight: 400
-    letterSpacing: "-0.04em"
+    fontFeature: "tnum"
 rounded:
-  hair: "1px"
-  paper: "2px"
-  sm: "3px"
-  count: "10px"
-  badge: "11px"
-  chip: "13px"
+  xs: "4px"
+  sm: "6px"
+  md: "8px"
+  lg: "12px"
+  pill: "999px"
 spacing:
-  u: "4px"
-  "2": "8px"
-  "3": "12px"
-  "4": "16px"
-  "5": "20px"
-  "6": "24px"
-  "8": "32px"
-  "10": "40px"
-  rail: "232px"
-  aside: "380px"
+  1: "4px"
+  2: "8px"
+  3: "12px"
+  4: "16px"
+  5: "20px"
+  6: "24px"
+  8: "32px"
 components:
   button-primary:
-    backgroundColor: "{colors.action}"
-    textColor: "{colors.action-ink}"
-    typography: "{typography.label}"
+    backgroundColor: "{colors.accent}"
+    textColor: "#ffffff"
+    typography: "{typography.body-sm}"
     rounded: "{rounded.sm}"
-    padding: "0 12px"
-    height: "32px"
+    padding: "0 14px"
+    height: "34px"
   button-primary-hover:
-    backgroundColor: "{colors.action-hover}"
-    textColor: "{colors.action-ink}"
-  button-default:
-    backgroundColor: "transparent"
-    textColor: "{colors.text-strong}"
-    rounded: "{rounded.sm}"
-    padding: "0 12px"
-    height: "32px"
-  button-default-hover:
-    backgroundColor: "{colors.panel-2}"
-  button-danger:
-    backgroundColor: "transparent"
-    textColor: "{colors.refutes}"
-    rounded: "{rounded.sm}"
-    height: "32px"
-  button-danger-hover:
-    backgroundColor: "{colors.refutes-wash}"
-  button-purge:
-    backgroundColor: "{colors.refutes}"
-    textColor: "{colors.ground}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sm}"
-    padding: "0 12px"
-    height: "32px"
-  button-purge-hover:
-    backgroundColor: "{colors.refutes-wash}"
-    textColor: "{colors.refutes}"
-  button-quiet:
-    backgroundColor: "transparent"
-    textColor: "{colors.action}"
-    rounded: "{rounded.sm}"
-    height: "32px"
-  button-sm:
-    height: "26px"
-    padding: "0 8px"
-  input:
-    backgroundColor: "{colors.inset}"
-    textColor: "{colors.text-strong}"
-    rounded: "{rounded.sm}"
-    padding: "0 12px"
-    height: "32px"
-  chip:
-    backgroundColor: "transparent"
+    backgroundColor: "{colors.accent-hover}"
+  button-secondary:
+    backgroundColor: "{colors.panel}"
     textColor: "{colors.text}"
-    rounded: "{rounded.chip}"
-    padding: "0 10px"
-    height: "26px"
-  chip-pressed:
-    backgroundColor: "{colors.panel-2}"
-    textColor: "{colors.text-strong}"
-  review-proposed:
-    backgroundColor: "{colors.proposed-wash}"
-    textColor: "{colors.proposed}"
-    rounded: "{rounded.badge}"
-    padding: "0 8px"
-    height: "22px"
-  status:
+    rounded: "{rounded.sm}"
+    padding: "0 14px"
+    height: "34px"
+  button-ghost:
     backgroundColor: "transparent"
+    textColor: "{colors.text-2}"
     rounded: "{rounded.sm}"
-    padding: "0 8px"
+    height: "34px"
+  button-danger-outline:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.bad-text}"
+    rounded: "{rounded.sm}"
+    height: "34px"
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "#ffffff"
+    rounded: "{rounded.sm}"
+    height: "34px"
+  badge-neutral:
+    backgroundColor: "{colors.neu-bg}"
+    textColor: "{colors.neu-text}"
+    typography: "{typography.label}"
+    rounded: "{rounded.pill}"
+    padding: "0 8px 0 6px"
     height: "22px"
-  nav-item-active:
-    backgroundColor: "{colors.panel-2}"
-    textColor: "{colors.text-strong}"
+  badge-success:
+    backgroundColor: "{colors.ok-bg}"
+    textColor: "{colors.ok-text}"
+    rounded: "{rounded.pill}"
+    height: "22px"
+  badge-warning:
+    backgroundColor: "{colors.warn-bg}"
+    textColor: "{colors.warn-text}"
+    rounded: "{rounded.pill}"
+    height: "22px"
+  badge-danger:
+    backgroundColor: "{colors.bad-bg}"
+    textColor: "{colors.bad-text}"
+    rounded: "{rounded.pill}"
+    height: "22px"
+  badge-info:
+    backgroundColor: "{colors.info-bg}"
+    textColor: "{colors.info-text}"
+    rounded: "{rounded.pill}"
+    height: "22px"
+  badge-proposed:
+    backgroundColor: "transparent"
+    textColor: "{colors.text-2}"
+    rounded: "{rounded.pill}"
+    height: "22px"
+  marking:
+    backgroundColor: "{colors.tlp-ground}"
+    textColor: "{colors.tlp-amber}"
+    rounded: "{rounded.xs}"
+    padding: "0 6px"
+    height: "20px"
+  input:
+    backgroundColor: "{colors.panel}"
+    textColor: "{colors.text}"
+    typography: "{typography.body}"
     rounded: "{rounded.sm}"
-    padding: "8px"
+    padding: "0 10px"
+    height: "36px"
+  topbar:
+    backgroundColor: "{colors.top}"
+    textColor: "{colors.top-text}"
+    height: "52px"
+    padding: "0 16px"
+  sidenav-item-active:
+    backgroundColor: "{colors.accent-soft}"
+    textColor: "{colors.accent-text}"
+    rounded: "{rounded.sm}"
+    padding: "7px 10px"
   panel:
     backgroundColor: "{colors.panel}"
-    rounded: "{rounded.sm}"
+    rounded: "{rounded.md}"
     padding: "16px"
-  status-line:
-    backgroundColor: "{colors.inset}"
-    textColor: "{colors.muted}"
-    typography: "{typography.mono-xs}"
-    height: "28px"
+  stat:
+    backgroundColor: "{colors.panel}"
+    typography: "{typography.stat}"
+    rounded: "{rounded.md}"
+    padding: "12px 16px"
+  dialog:
+    backgroundColor: "{colors.panel}"
+    rounded: "{rounded.lg}"
+    width: "560px"
 ---
 
 # Design System: imladris
 
+Source of truth: `docs/design/mockups/` (shared stylesheet `assets/imladris.css`, icon sprite `assets/icons.svg`, theme toggle `assets/theme.js`, self-hosted fonts in `assets/fonts/`). `scr-finding-supported.html` is the reference shell. Token names below match the CSS custom properties (`--accent`, `--line`, `--ok-bg` and so on).
+
 ## Overview
 
-**Creative North Star: "Night Watch"**
+**Creative North Star: "The Incident Console"**
 
-imladris is a navigator's chart table at night. The ground is dark chart blue, text is warm chart paper, and every claim is traced like a position: a Finding's Citations are followed down a plain support tree until each branch ends in Evidence, marked with a fix (circle and dot), or does not, marked with an open dead-reckoning half-circle. Refutation is a cocked-hat triangle; a `proposed` claim is a dashed ring. These plotting marks are the system's signature and always travel with a word.
+imladris looks like the incident-management SaaS analysts already use (Sentry, PagerDuty, TheHive, Linear): a dark aubergine top bar for global areas, a per-Incident section nav on the left, a page header, a strip of key numbers, then the work in plain bordered tables and panels. Trust comes from explicit Support badges and Citation lists, not from a visual metaphor. The interface is quiet, dense and familiar so the claims, codes and hashes carry the attention.
 
-Screens are dense, calm and keyboard-first, built for hours in a dim incident room. One shell holds everything: left rail, top bar, main work area, an optional 380px right panel for the support tree or Export panel, and a live monospace status line along the bottom. Amber is reserved for what can be acted on; teal, red, lavender and chart blue carry Stance, Review State and support state. Depth is tonal (ground, panel, inset), separated by pencil-weight hairlines, not shadows.
-
-Night is the default theme. A light "day" theme exists for daytime work and is what the Incident Report and Timeline export render in, because they print.
+Light is the default; a full dark theme is switched with `data-theme="dark"` on the root element (persisted in `localStorage` as `imladris-theme`, overridable with `?theme=`). Every token has a dark value; the dark theme is a peer, not an afterthought, because analysts work at night.
 
 **Key Characteristics:**
-- Night-adapted dark default, warm paper text, light theme for day and print.
-- Amber on actionable elements only; state colour always paired with a glyph and a word.
-- Plotting-symbol state glyphs (fix, dead reckoning, cocked hat, dashed ring) drawn in SVG.
-- Stable record codes (EV-014, HO-003, FD-007) in bold mono wherever a record is named.
-- Times, hashes and counts in tabular mono, right-aligned, including time columns.
-- 4px grid; 32px controls; 40px table rows; hairline rules for structure.
+- Aubergine top bar, white panels on a faintly violet ground, 1px hairline borders, 8px radius.
+- One violet accent, reserved for primary actions, links, focus, selection and the current nav item.
+- Every state badge carries an icon and a word; colour is never the only signal.
+- TLP and PAP markings use the FIRST TLP 2.0 colours on black.
+- Inter for UI, JetBrains Mono for codes, hashes and times.
 
 ## Colors
 
-A low-chroma blue-black chart ground with warm paper text, one amber action voice, and four semantic state hues that never appear without a glyph and a word. Both themes are defined token-for-token; `-day` tokens are the `[data-theme="light"]` values of the same roles.
+A neutral violet-tinted grey scale, one saturated violet accent, and five semantic tones that only appear inside badges and alerts.
 
 ### Primary
-- **Lantern Amber** (`action`): buttons, links, focus ring, selection, checkbox and radio accent, the selected support-tree node. Nothing decorative is amber. Hover lifts to **Bright Lantern** (`action-hover`); text on amber uses **Amber Ink** (`action-ink`). Day theme darkens to a burnt amber (`action-day`) so it holds contrast on paper.
+- **Console Violet** (`accent`): the primary button fill, the active count badge, progress bars and the live dot. In dark it lifts one step (`dark-accent`).
+- **Violet Ink** (`accent-text`): links, the current sidenav item's text, the selected tab. In dark it becomes the pale `dark-accent-text` for contrast.
+- **Violet Wash** (`accent-soft`, edged by `accent-line`): the current sidenav item, selected table rows, checked choices, set filter chips, the live-update banner and text selection.
+- **Focus Violet** (`focus`): the 2px focus outline (offset 2px) and focused input borders, with a 3px `accent-soft` ring.
+- **Top-bar Lilac** (`accent-on-top`): the accent as it appears on the aubergine bar only (current-section underline, counts on the bar, search and button focus).
 
-### Secondary (semantic state)
-- **Chart Teal** (`supports`, wash `supports-wash`): the `supports` Stance and the Supported state; done steps in a stepper; the hash-verified line on upload; highlighted cited lines in the Evidence preview.
-- **Chart Red** (`refutes`, wash `refutes-wash`): the `refutes` Stance, refuted Findings, `open` Incident Status, destructive buttons (outlined; filled only for Purge), field errors and inline errors, the rollback panel.
-- **Pencil Lavender** (`proposed`, wash `proposed-wash`): `proposed` Review State everywhere; always paired with a dashed border or dashed line.
-- **Chart Blue** (`warn`): the caution hue, deliberately not amber so amber stays on actions. Unsupported (open chain end), Restricted Evidence, `contained` Incident Status, warning callouts and inline warnings, the reason beside a disabled action or unavailable option, Clock Skew notes, the current step of a stepper, gaps in a citation path, and the pending and no-Evidence text in the Incident Report. Day theme deepens it (`warn-day`) to hold contrast on paper.
+### Secondary
+- **Aubergine** (`top`, hover `top-hover`): the top bar and the mockup id tag. Text on it is `top-text`; inactive links are `top-muted`. In dark it deepens to `dark-top`.
+
+### Tertiary (semantic tones)
+Each tone is a triple of background, text and border, used together: success (`ok-*`), warning (`warn-*`), danger (`bad-*`), info (`info-*`), neutral (`neu-*`). `danger` and `danger-hover` are the only solid destructive fill.
 
 ### Neutral
-- **Night Chart** (`ground`): the page and top bar.
-- **Raised Panel** (`panel`): rail, right panel, panels, filter bars, callouts, popovers.
-- **Panel Lift** (`panel-2`): hover, pressed chip, current nav item, selected row, Timeline span rows.
-- **Well** (`inset`): inputs, the status line, support-tree nodes, Evidence preview, graph canvas, report paper.
-- **Chart Paper** (`text`) and **Bright Paper** (`text-strong`): body text and headings, record codes, values.
-- **Faded Pencil** (`muted`): labels, hints, column headers, secondary metadata.
-- **Hairline** (`rule`) and **Hard Hairline** (`rule-strong`): every divider and border; `rule-strong` for control borders and table header rules.
-- **Graph Ring** (`plot`): concentric distance rings behind the relationship graph.
+- **Lavender Paper** (`bg`): the page ground. Dark: `dark-bg`.
+- **Panel White** (`panel`): panels, tables, the sidenav, dialogs, inputs. Dark: `dark-panel`.
+- **Panel Tint** (`panel-2`): table headers, panel and dialog footers, read-only inputs, code blocks, dropzones. `hover` is the row and menu hover.
+- **Hairline** (`line`) and **Firm Line** (`line-strong`): panel and row dividers; button, input and proposed-badge strokes.
+- **Ink** (`text`), **Secondary Ink** (`text-2`), **Muted Ink** (`text-3`): headings and body, secondary copy, labels, table headers, meta and codes in titles.
+
+### Marking colours
+`tlp-red`, `tlp-amber` (also AMBER+STRICT), `tlp-green` and `tlp-clear` on `tlp-ground`, exactly as FIRST TLP 2.0 specifies. They appear nowhere else.
 
 ### Named Rules
-**The Lantern Rule.** Amber marks only what the user can act on: primary buttons, links, focus, selection, form-control accents. A static label, decoration or warning is never amber; caution is chart blue.
+**The Violet Means Act Rule.** The accent marks what you can do or where you are: primary actions, links, focus, selection, the current nav item. It never marks a state, a severity or a decoration.
 
-**The Red Hand Rule.** A destructive action is chart red, never amber: amber invites action, red warns about it. Reversible or recoverable destruction (Reject, Roll back Import, revoke) is the outlined Danger button. The filled red Purge button is reserved for the one irreversible hard delete, sits apart from the main work column, and stays disabled until the user types the record code exactly, with the reason stated beside it.
+**The Icon And Word Rule.** Support, Review State, Stance, Verdict, Incident Status, Evidence and job status are always a badge with an icon and a word. Colour reinforces; it never carries the meaning alone.
 
-**The Glyph-and-Word Rule.** Stance, Review State, Verdict and support state each render as glyph + word in their hue. Colour is the third signal, never the only one.
-
-**The Dashed Means Unchecked Rule.** A dashed border, dashed edge or dashed ring means `proposed`. Solid lines mean accepted or system-owned. A dashed outline in chart blue (Restricted Evidence) or `rule-strong` (empty state, drop zone, time gap) marks absence, never acceptance.
+**The Tone Triple Rule.** A semantic tone is always used as its background, text and border together, inside a badge or alert. Semantic colours never colour body text, icons in the nav, or panels.
 
 ## Typography
 
-**Display Font:** none; the system has no display role.
-**Body Font:** Atkinson Hyperlegible Next (with system-ui, sans-serif), self-hosted woff2, variable 200-800.
-**Label/Mono Font:** Atkinson Hyperlegible Mono (with ui-monospace, monospace), self-hosted.
+**Body Font:** Inter (self-hosted variable, 100 to 900), fallback `system-ui, -apple-system, "Segoe UI", sans-serif`, with `cv11` and `ss01` on.
+**Mono Font:** JetBrains Mono (self-hosted variable), fallback `ui-monospace, Menlo, Consolas, monospace`, tabular figures.
 
-**Character:** One legibility-first family in two cuts. The sans carries interface and prose; the mono carries anything an analyst copies or compares (codes, hashes, times, counts), pulled in to -0.04em so codes read as words.
+**Character:** a single workhorse sans at product sizes, with a mono for anything an analyst might copy, compare or sort.
 
 ### Hierarchy
-- **Headline** (700, 1.5rem, 1.33, -0.01em): the page title, once per screen.
-- **Title** (700, 1rem, 1.5): section headings and fieldset legends.
-- **Title small** (700, 0.875rem, 1.43): panel and subsection heads.
-- **Body** (400, 0.875rem, 1.4286, tabular figures): all running UI text; paragraphs capped at 72ch.
-- **Body small** (400, 0.8125rem): breadcrumbs, the user line, secondary rows.
-- **Label** (700, 0.75rem, muted): field labels, table column headers, fact labels. Sentence case.
-- **Code** (mono 700, text-strong, -0.04em): stable record codes, never wrapped.
-- **Mono small** (mono 400, 0.75rem, -0.04em): hashes, excerpts, the status line, counts.
-- **Wordmark** (700, 1.25rem, -0.01em): `imladris`, lower case, rail top.
+- **Headline** (`headline`): the page title `h1`. Record codes sit inside it as a muted mono prefix at 0.8em.
+- **Title** (`title`): section titles and dialog titles.
+- **Subtitle** (`subtitle`): panel heads and `h3`.
+- **Stat** (`stat`): the value in a key-numbers tile.
+- **Body** (`body`, 14px): default text; long prose caps at 72ch.
+- **Body small** (`body-sm`, 13px): tables, nav, buttons, definition lists, alerts.
+- **Label** (`label`, 12px, 500): table headers, stat labels, badges, hints. Sentence case.
+- **Mono** (`mono`, 0.93em): codes (`FD-007`, `EV-012`), SHA-256 hashes (break anywhere), times, markings, `kbd`.
 
 ### Named Rules
-**The Copyable-Is-Mono Rule.** If an analyst might copy, compare or sort it (record code, hash, timestamp, count, account, path), it is mono with tabular figures; numbers and time columns in tables are right-aligned, header included.
+**The Copyable Is Mono Rule.** Codes, hashes, times and markings are always JetBrains Mono with tabular figures; nothing else is.
 
-**The Code-On-The-Title Rule.** A record screen's h1 leads with the record's code in bold mono (`FD-007 Initial access was via…`). There is no separate id line or kicker above or below the title.
-
-**The Sentence Case Rule.** Labels and headers are sentence case. The only text transform in the system is the lowercase Incident Status token, which matches the stored value.
+**The Sentence Case Rule.** Labels, headers, buttons and nav are sentence case at normal tracking. No uppercase labels.
 
 ## Layout
 
-A fixed application shell on a 4px grid (`u`). Grid columns: rail (232px) and work area; rows: top bar (48px), work, status line (28px). The rail holds wordmark, Incident switcher, Incident nav, then a separated global nav (Reference Data) pinned to the bottom. The work area is one scrolling main column (24px padding, 24px gap between blocks), optionally split with a 380px right panel (20px padding, panel background, left hairline) for the support tree, review detail or Export panel. The graph explorer drops main padding to give the canvas full bleed.
+The shell is a CSS grid: a sticky 52px top bar across the top; a sticky 232px Incident sidenav on the left (Incident switcher with code, title and status, then sections with icons and count badges); main content padded 24px by 32px. Global screens (Incidents, Reference Data, Admin) drop the sidenav.
 
-Controls are 32px (small 26px); chips 26px; badges 22px; table rows are about 40px (10px vertical cell padding). Spacing steps used: 4, 8, 12, 16, 20, 24, 32, 40. Page heads put the title left (record screens lead it with the mono code) and actions right; a fact strip (hairline above and below, 32px gaps) follows. Two-column forms use a 1fr 1fr grid with 16px row and 24px column gaps, capped near 880px.
+Every screen opens the same way: breadcrumbs, then a page header with the title (code inside the `h1`), a meta row (separated by small dots) with markings and Author, and one primary button top right beside secondary ones. List screens follow with a key-numbers strip (tiles of at least 150px, auto-fit, 12px gap), a toolbar (search, segmented filter with counts, dashed filter chips) and a bordered table. Record screens split main into content plus a 340px sticky Details aside (definition lists, markings, Author, history).
 
-`main` and the right panel are positioning contexts (`position: relative`), so popovers and overlays anchor to the scrolling region they belong to, not the page.
+Tables: 12px header labels on `panel-2`, 13px cells, hairline row dividers, hover row tint, numbers and times right-aligned with tabular figures, a footer with counts and paging.
 
-The shell is a desktop layout with one breakpoint: below 1360px (`max-width: 1359px`) claim tables drop secondary columns rather than wrap or scroll. Finding screens drop the sha256 column of the Citations table; SCR-REVIEW drops Kind and Import from the proposed-claims table. Drop only columns whose value is reachable elsewhere (the support tree, the status line, the record itself).
+Spacing steps are 4, 8, 12, 16, 20, 24, 32px; 16px is the default gap between blocks, 20px under the page header and stats strip, 28px above section titles.
 
-### Named Rules
-**The One Shell Rule.** Every Incident screen uses the same rail, top bar and status line. The status line always reads out the record under the pointer or in focus, in mono.
+Responsive: below 1100px the Details aside stacks under the content; below 860px the sidenav becomes a wrapped row of bordered pills above main, top-bar nav hides, the search grows, forms and grids go single column. Print hides the top bar, sidenav and actions.
 
 ## Elevation & Depth
 
-Flat and tonal. Depth comes from three surface steps (ground, panel, inset) and hairline borders. Resting surfaces carry no shadow. Shadow is reserved for things that float above the page.
+Flat by default: depth comes from the ground, panel and hairline borders. Shadows are limited to two tokens.
 
 ### Shadow Vocabulary
-- **Float** (`box-shadow: 0 8px 24px rgba(0,0,0,.45)`): popovers that overlay content, such as the Columns popover.
-- **Sheet** (`box-shadow: 0 8px 24px rgba(0,0,0,.35)`): the on-screen report paper; removed in print.
-- **Selection ring** (`box-shadow: 0 0 0 1px` action, or `inset 0 0 0 1px` rule-strong): doubles a border to mark the selected tree node or current nav item. A ring, not a lift.
+- **Rest** (`--shadow-sm`: `0 1px 2px rgba(29, 23, 38, .06)`): buttons, inputs and the pressed segment of a segmented control.
+- **Pop** (`--shadow-pop`: `0 4px 6px -2px rgba(29, 23, 38, .06), 0 12px 24px -4px rgba(29, 23, 38, .14)`): dialogs, menus and toasts only. Dark uses stronger black values.
+
+Dialogs sit on a scrim (`rgba(29, 23, 38, .45)`, dark `rgba(0, 0, 0, .6)`).
 
 ### Named Rules
-**The Flat Until It Floats Rule.** Panels, cards, tables and callouts never take a drop shadow. Only an element that overlays other content gets Float.
+**The Only Floating Things Rule.** Pop shadow belongs to what floats over the page (dialog, menu, toast). Panels, tables and tiles never cast one.
 
 ## Shapes
 
-Near-square. Controls, panels, inputs, callouts, nodes and the status badge share a 3px radius (`sm`); paper and previews use 2px. Pills exist only for filter chips (13px), Review State badges (11px) and the rail's Review queue count (10px). Status dots and stepper dots are 6-8px circles. Borders are 1px hairlines; 2px appears only as the tab underline, the stepper's top rule and the Timeline time-gap rail. Icons are 1.75-stroke line drawings on a 24px grid; state glyphs are 1.5-stroke on 16px.
+Gently rounded and consistent: 8px for panels, tables, tiles, alerts, choices and the Incident switcher; 6px for buttons, inputs, nav items and search; 4px for markings, `kbd` and square stance badges; 12px for dialogs and mockup state frames; full pills for badges, counts and avatars (Agents get a 6px rounded square avatar with the agent icon, people a circle with initials). Borders are 1px solid; dashed means provisional (Proposed badges, unset filter chips, dropzones, proposed links in a Support tree).
+
+Icons come from one sprite, `assets/icons.svg`: 24px grid, 1.75 stroke, round caps and joins, `currentColor`, drawn at 16px (14px small, 20px large, 13px inside badges).
 
 ## Components
 
 ### Buttons
-Compact, bordered, quiet until they matter.
-- **Shape:** 3px radius, 32px tall, 12px horizontal padding, bold 0.8125rem label, optional 14px icon at 8px gap.
-- **Primary:** amber fill, amber-ink text. One per view, at the top of the main area (or full-width at the foot of the Export panel).
-- **Default:** transparent with `rule-strong` border and text-strong label; hover fills `panel-2` and borders with `muted`.
-- **Danger:** red border and text; hover adds `refutes-wash`. For any destructive action that can be undone or superseded.
-- **Purge:** red fill with `ground` ink (6.5:1 night, 5.4:1 day), bold label with the record code (`Purge INC-0019`), 14px `i-x`; hover drops to `refutes-wash` with red text. One per system, Admin only, behind typed confirmation (The Red Hand Rule).
-- **Quiet:** borderless amber text for inline secondary actions.
-- **Disabled:** full opacity, `rule` border, muted text, not-allowed cursor; a disabled action states why nearby in chart blue.
-- **Focus:** 2px amber outline, 2px offset, everywhere.
-- Transitions: background and border at 160ms ease-out; all motion off under `prefers-reduced-motion`.
+- **Shape:** 34px tall, 6px radius, 13px medium label, optional 16px leading icon (28px tall small variant; square icon-only variants).
+- **Primary:** Console Violet fill, white text; one per page header.
+- **Secondary:** panel fill, firm-line border, rest shadow; hover to `hover`.
+- **Ghost:** no border or shadow, `text-2`; for toolbars and row actions.
+- **Danger outline:** danger-tone text and border; for Reject, Roll back, Lift restriction, Loosen markings.
+- **Danger solid:** `danger` fill; only for Purge.
+- **Loading:** label hidden, white spinner. **Disabled:** 50% opacity, no shadow.
 
-### Chips
-- **Style:** 26px pill, `rule-strong` border, 0.75rem text.
-- **State:** pressed fills `panel-2` with a `text` border. Active filter chips show `Facet: **value**` with an `i-x` icon and an aria-label naming what removal does.
+### Badges
+- **Shape:** 22px pill, 12px medium, 13px icon then word.
+- **Mappings:**
+  - Support: Supported (success, `s-supported`), Unsupported (warning, `s-unsupported`), Refuted (danger, `s-refuted`), Cycle (warning, `s-cycle`).
+  - Review State: Accepted (success, `s-accepted`), Proposed (dashed, `s-proposed`), Rejected (danger, `s-rejected`).
+  - Stance, as square badges: Supports (success, `st-supports`), Refutes (danger, `st-refutes`).
+  - Verdict: Malicious (danger, `v-malicious`), Suspicious (warning, `v-suspicious`).
+  - Incident Status: Open (danger, `alert-octagon`), Contained (warning, `shield`), Closed (neutral, `archive`).
+  - Evidence: Registered (success, `fingerprint`), Restricted (info, `lock`), Failed (danger).
+  - Jobs: Queued (neutral, `clock`), Running (info, `loader`), Succeeded (success, `check`), Rolled back (neutral, `undo`).
+- **Plain** (transparent, firm border) for kinds and flags such as "Lead only"; **accent** for roles and the current user.
 
-### Cards / Containers
-- **Panel:** `panel` fill, hairline border, 3px radius, head row 12px/16px over a hairline, body 16px. Never nested inside another panel.
-- **Callout:** panel fill, 16px icon, border tinted by state (warn in chart blue, refutes with wash, proposed dashed with wash).
-- **Empty state:** dashed `rule-strong` border, centred muted text, 40px padding.
-
-### Inputs / Fields
-- **Style:** `inset` well, `rule-strong` border, 3px radius, 32px; textarea min 88px. Label above in Label style, hint below in muted 0.75rem.
-- **Hover:** border to `muted`. **Focus:** amber outline. **Error:** red border with red hint text.
-- Checkboxes, radios and range inputs use native controls with `accent-color` amber.
-
-### Tables
-- **Rows:** about 40px (10px/8px cell padding), hairline row rules, `rule-strong` under the header; header in Label style; hover a 3% paper tint, selected `panel-2`.
-- **Numeric and time columns:** mono, tabular, right-aligned, header and cells alike.
-- **Sort:** the sorted header turns `text` and carries a 12px arrow (`i-sort-asc` / `i-sort-desc`, 1.75 stroke) drawn as a `currentColor` CSS mask, so it follows the header colour in both themes. `aria-sort` drives it; no text arrows.
-- **Row states:** see Domain marks.
+### Markings
+Mono 11px semibold, 20px tall, 4px radius, always the full word (`TLP:AMBER`, `PAP:GREEN`). An override set on the record is solid: black ground, FIRST colour text. An inherited marking is outlined: transparent, muted text, firm-line inset ring, with a title naming its source ("Inherited from INC-0031"). TLP and PAP sit together in a 4px-gap group in page meta, Details asides and table cells.
 
 ### Navigation
-- **Rail nav:** 8px padded rows, 3px radius; hover `panel-2`; current page `panel-2`, bold, with an inset `rule-strong` ring. The Review queue count is a dashed lavender mono pill, 10px radius, min 22px wide (it counts `proposed` claims).
-- **Tabs:** bold muted labels, 24px apart, 2px `text-strong` underline on the current tab, mono count after the label.
-- **Breadcrumbs:** muted 0.8125rem links; the current record in mono text-strong.
+- **Top bar:** wordmark (violet rounded-square mark plus "imladris"), Incidents, Review queue with count, Reference Data, Admin; current section underlined in lilac; search with `kbd` hint; theme toggle; user with role.
+- **Sidenav:** Incident switcher card, then 13px items with muted icons and right-aligned counts; current item in Violet Wash with violet icon and text.
+- **Tabs:** 13px, current tab violet with a 2px violet underline.
 
-### Domain marks
-- **Mark:** glyph (14px) + word in the state hue: supports (tick), refutes (cross), Supported (fix), unsupported (dead reckoning), refuted (cocked hat), `proposed` (dashed ring), Restricted (lock).
-- **Review State badge:** 22px pill; `proposed` is dashed lavender on wash; `rejected` is muted and struck through.
-- **Incident Status:** 22px square-cornered badge, lowercase word after a 6px dot in the status hue (open red, contained chart blue, eradicated and recovered teal, closed muted).
-- **Confidence:** three 4x12px bars, filled `text-strong` for low, med, high, with the word beside them.
-- **Table row states:** `proposed` rows on lavender wash; tombstoned rows muted and struck through; selected rows on `panel-2`.
+### Panels, tiles and tables
+- **Panel:** white, hairline border, 8px radius; head (12px by 16px, bottom rule), body 16px, optional tinted footer with right-aligned buttons.
+- **Stat tile:** muted 12px label with icon, 20px semibold value, optional note; linked tiles take an accent-line border on hover.
+- **Definition list:** 104px muted term column, 10px by 12px gaps, 13px.
 
-### Support tree (signature)
-The answer to "why do we believe this?". A plain indented tree in the right panel: 1px `muted` elbow connectors, the Finding as the bold root node, each node a well-coloured 3px box with kind label, record code and one-line label. A `proposed` node and its connector are dashed lavender; the selected node takes the amber ring. Each branch closes with an end marker in bold 0.75rem: fix + "ends in Evidence" in teal, dead reckoning in chart blue for an open end, dashed ring in lavender for an unreviewed link, cross or cocked hat in red for a refutation.
+### Inputs / Fields
+36px, 6px radius, firm-line border, rest shadow; focus swaps the border to Focus Violet with a 3px Violet Wash ring; invalid uses the danger text colour for border and message. Labels 13px medium above, hints and errors 12px below; "(optional)" in muted weight. Selects use a drawn chevron. Choice cards (radio or checkbox) are bordered tiles that turn Violet Wash when checked.
 
-### Status line
-28px mono strip on `inset` across the full width, muted with bold `text-strong` record codes, live region, right-aligned summary. It always reports the record in focus.
+### Feedback
+- **Alerts:** a tone triple box with icon, bold lead sentence, 13px text.
+- **Live-update banner:** Violet Wash with a pulsing violet dot (static under reduced motion), names what changed and offers to refresh.
+- **Toasts:** bottom right, 380px, pop shadow.
+- **Feeds** (custody, activity): 23px round icon nodes on a hairline spine, mono times.
+- **Support tree:** nested list with hairline guides; proposed nodes get a dashed underline on the code.
+- **Compare grid** (409 conflicts, merges): field, theirs, yours; changed rows in the warning wash, `del` in danger and `ins` in success text.
+- **Empty states:** centred 28px muted icon, title, 48ch explanation.
 
-### To promote from page-local to shared
-These patterns are proven in the mockups but still defined per page (several duplicated verbatim). Implementation must build each once as a shared component with these behaviours:
-- **Stepper** (`.steps`, SCR-MERGE, SCR-INCIDENT-STATUS): equal columns with a 2px top rule; done steps teal with a filled dot, current step chart-blue rule with text-strong name (`aria-current="step"`), later steps muted with an open ring; optional mono time.
-- **Definition list** (`dl.meta`, SCR-EVIDENCE-DETAIL, SCR-EVIDENCE-RESTRICTED, report): auto/1fr grid, muted terms, text-strong values, hashes allowed to break.
-- **Restricted notice** (`.locked`, SCR-EVIDENCE-RESTRICTED): dashed chart-blue border on panel, 32px lock, list of what remains visible (existence and hash).
-- **Evidence preview** (`.preview`, SCR-EVIDENCE-DETAIL): scrollable well, mono 0.75rem lines with right-aligned muted line numbers, cited lines on `supports-wash` with a teal cite tag.
-- **Timeline** (`.tl`, SCR-TIMELINE, SCR-TIMELINE-EXPORT): table with a 32px left rail (1px line, 9px tick per Event, 3px bar for spans, 2px dashed for time gaps with a dashed note), mono day rows on panel, right-aligned mono time with original time and a chart-blue Clock Skew note, span rows on `panel-2` with a mini duration bar.
-- **Report paper** (`.paper` and its `@media print` block, SCR-REPORT): A4 sheet on `inset`, Sheet shadow on screen, 2px radius; meta grid, mono footnote superscripts (red for refuting), footnote list with hash and Stance; pending meta and no-Evidence notes in chart blue; the sheet uses its own px print scale (12.5px body, 24px title, 15px heads, 11px meta and footnotes, 10px superscripts) that has not been reconciled with the rem ramp; print hides the shell and toolbar, sets `@page` A4 with zero margin and 18mm sheet padding, drops border and shadow. Uses the day theme.
-- **Relationship graph** (`.g`, `.g-node`, `.g-edge`, `.g-el`, SCR-GRAPH, SCR-OBSERVATION): SVG on the `inset` canvas, graph rings in `plot`, nodes panel-filled with 1.5 `text` stroke (selected 2.25 text-strong plus dotted selection ring), edges 1.25 muted, the selected edge 2.5 `text-strong` (keeping its dash when `proposed`), `proposed` edges dashed lavender, edge labels mono with a ground-coloured halo. Layout algorithm and scale limits are still open (#9).
-- **Graph expand handle** (`.g-exp`, SCR-GRAPH): 9px-radius `panel-2` circle with a 1.25 `text` stroke and a 1.5 `text-strong` plus, a sans 0.75rem `+N` count beside it; an SVG `role="button"` whose label names the node and how many nodes it adds.
-- **Depth control** (`.depth`, SCR-GRAPH): Label-style "Depth" then a non-wrapping chip row (`aria-pressed`, `1 hop`, `2 hops`) and a muted mono 0.75rem count line; a `role="group"` named Neighbourhood depth.
-- **Record form** (`.form`, `.fieldset`, `.grid2`, `.actions`, SCR-RECORD-FORM, SCR-EVIDENCE-UPLOAD): a 24px-gap column capped at 880px (`.form--aside` 16px in the right panel); borderless fieldsets with a Title-style legend (optional muted count) and 12-16px field gaps; `.grid2` is 1fr 1fr at 16px row and 24px column gaps; `.actions` is a button row with 8px gaps above a hairline with 16px top padding. The two pages differ only in fieldset gap (12px vs 16px); settle one.
-- **Footer action pair** (`.actions` in SCR-REVIEW-QUEUE): a different pattern under the same name: two equal-width buttons, centred labels, 8px gap, no hairline. Name it apart from the form `.actions` when promoting.
-- **Mode choice cards** (`.mode`, SCR-RECORD-FORM, SCR-EVIDENCE-UPLOAD): two-column 12px-gap grid of bordered `panel` cards (12px/16px padding), native amber radio, bold text-strong title over a muted description; checked card takes a `text-strong` border on `panel-2`. Used for Upload vs Register by hash. Defined verbatim twice.
-- **Record type picker** (`.types`, SCR-RECORD-FORM): five equal columns of 40px `panel` tiles (`rule-strong` border, 3px) with visually hidden radios; checked tile `text-strong` border on `panel-2`, bold; amber focus outline on the tile. Wraps to 132px-min auto-fill below 1360px.
-- **Segmented control** (`.seg`, SCR-RECORD-FORM): joined 32px `inset` segments with collapsed borders, outer corners 3px, 0.8125rem label with an optional 14px glyph (Stance); checked segment `panel-2`, `text-strong` border, bold.
-- **Verdict choice** (`.verd`, SCR-RECORD-FORM): two-column 8px-gap grid of separate 32px `inset` options, 14px glyph in refutes red plus word; checked as `.seg`. Separate tiles, not joined.
-- **Inline error** (`.inline-err`, SCR-RECORD-FORM): 8px/12px box on `refutes-wash` with a red hairline and 3px radius, 14px red glyph top-aligned, 0.8125rem text. A block-level error inside a form, distinct from the field hint error and the panel-level callout.
-- **Citation row editor** (`.cite`, SCR-RECORD-FORM): one Citation as a 1.4fr/auto/1fr grid of fields (target, Stance, locator) aligned to the bottom, 12px padding on `inset` with a hairline, 3px; `.cite--aside` stacks to one column; two columns below 1360px. Distinct from SCR-MERGE's `.cite-grid` (two-column comparison) and SCR-EVIDENCE-DETAIL's `.cite-tag`.
-- **Reliance line** (`.reliance`, SCR-REVIEW-QUEUE): a field hint in chart blue led by the 14px dead-reckoning glyph, naming what a decision would leave unsupported and linking the dependent Finding by code (`Rejecting VD-006 flags 1 Finding that relies on it: FD-008`).
-- **Key-value list** (`.kv`, SCR-RETENTION): compact 0.8125rem auto/1fr grid with 4px/12px gaps, muted terms, `text` values allowed to break anywhere. Lighter than `dl.meta` (text, not text-strong, values; smaller type); reconcile or keep as the compact variant.
-- **Removal manifest** (`.rm`, SCR-RETENTION): unstyled 0.8125rem list, 8px gaps, each line a 14px glyph plus bold lead and detail, grouped under "Removed for good" (red cross) and "Kept as a tombstone" (teal tick).
-- **Purge button** (`.btn--purge`, SCR-RETENTION): see Buttons. Currently page-local, with an undefined `--bg` ink; build it on the shared button with `ground` ink.
-- **Numeric and time columns** (`.table th.num, .table td.num` override, SCR-INCIDENT-LIST, SCR-EVIDENCE-LIST, SCR-EVIDENCE-DETAIL, SCR-EVIDENCE-RESTRICTED, SCR-INCIDENT-MEMBERS, SCR-REFERENCE-DATA; plus `.tl .tm` on Timeline screens): headers right-align with their cells and figures are tabular. The shared `.num` covers cells only; fold the header into it.
-- **Support tree** (`.tree`, `.node`, `.end--*`, the three Finding screens and SCR-REVIEW): as described above, plus the flat variant without connectors. Defined verbatim four times.
-- **Support rule** (`.rule`, the three Finding screens and SCR-REVIEW): the one-sentence definition of Supported above the tree, text-strong 0.875rem paragraph ending in a "How support works" link that opens the `.how` disclosure.
-- **How support works** (`.how`, `.grp`, the three Finding screens): a `details` disclosure explaining the end markers with inline 14px glyphs, and bold group heads (`.grp`) with a muted qualifier for tree groups such as Refutes.
-- **Citations table** (`.cit`, the three Finding screens): Code, Stance, Target and locator, Review State, Author, sha256; target column capped at 26ch with the excerpt ellipsed on one line; sha256 drops below 1360px.
-- **Proposed-claims table** (SCR-REVIEW): checkbox column with amber `accent-color`, claim text capped at 34ch, tighter 6px cell inset, bulk bar with a chart-blue reason; Kind and Import drop below 1360px.
-- **Columns popover** (`.pop`, `.grip`, SCR-TIMELINE, SCR-TIMELINE-EXPORT): 336px panel with Float shadow, head and foot hairlines, 32px rows with checkbox, label and drag grip (6px dotted texture, faded when locked), muted note for locked columns.
-- **Active filter chips** (`.active`, SCR-TIMELINE, SCR-TIMELINE-EXPORT): wrapped chip row under the filter bar, bold value, `i-x` remove, Clear all as a small quiet button pushed right.
-- **Export panel options and preview** (`.opt`, `.pv`, SCR-TIMELINE-EXPORT): 16px control + label grid with muted description, unavailable options muted with a chart-blue reason and warn icon; a 176px live preview of the export paper scaled to 0.42; sticky action bar with a full-width primary.
+### Mockup conventions
+Static mockups only: a dialog or menu that would open on interaction is drawn open inside a `.state` frame (dashed firm border, 12px radius, tinted ground, a "State:" label) below the page. Each page carries a `.mock-id` tag (aubergine, mono 11px) naming its screen id. Neither ships in the app.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** pair every state colour with its SVG glyph and a word (The Glyph-and-Word Rule).
-- **Do** keep amber for actionable elements only, one primary button per view (The Lantern Rule).
-- **Do** render record codes in bold mono text-strong, and times, hashes and counts in tabular mono, right-aligned in tables.
-- **Do** use dashed lines to mean `proposed` and nothing else in lavender.
-- **Do** build depth from ground, panel and inset with 1px hairlines; reserve Float for overlays.
-- **Do** draw icons and state glyphs from `assets/symbols.svg`: 1.75-stroke UI icons on 24px, 1.5-stroke plotting marks on 16px.
-- **Do** show support as the plain tree; follow Citations until they end in Evidence.
-- **Do** use chart blue (`warn`) for caution and incompleteness; keep amber for actions.
-- **Do** put a record's mono code on its h1 line.
-- **Do** render printable surfaces (report, Timeline export) in the day theme.
-- **Do** make destructive actions red: outlined Danger for recoverable ones, filled Purge only for the irreversible hard delete behind typed confirmation (The Red Hand Rule).
+- **Do** put the record code inside the page `h1` and give each page header exactly one primary violet button.
+- **Do** pair every state with its icon and word from the mappings above; use the dashed badge for Proposed.
+- **Do** show markings as FIRST TLP 2.0 badges, outlined when inherited and solid when overridden.
+- **Do** right-align numbers and times in tables with tabular figures, and set codes, hashes and times in JetBrains Mono.
+- **Do** define every new colour as a light token with a `[data-theme="dark"]` value.
+- **Do** load only the self-hosted Inter and JetBrains Mono files and the `assets/icons.svg` sprite.
 
 ### Don't:
-- **Don't** show Stance, Review State, Verdict or support state by colour alone.
-- **Don't** use amber for decoration, headings or static labels.
-- **Don't** draw the support chain as a bearing plot or radial diagram; it was rejected as hard to read and removed from every screen.
-- **Don't** put a drop shadow on a resting panel, card, table or callout, and don't nest panels.
-- **Don't** put a kicker, eyebrow or id line above or below a page title; the code goes on the h1 line and labels are sentence case.
-- **Don't** use Unicode characters as icons; use the SVG symbols.
-- **Don't** set `action-day` text on `panel-2-day`; it falls below 4.5:1 (4.32).
-- **Don't** use amber for warnings, Restricted Evidence or unsupported state.
-- **Don't** colour a destructive action amber, and don't fill a red button for anything short of Purge.
-- **Don't** load fonts, icons or scripts from external hosts; everything is self-hosted.
+- **Don't** use the violet accent for a state, severity, chart series or decoration.
+- **Don't** fill a button red except Purge; every other destructive action is the red outline.
+- **Don't** convey Support, Review State, Stance, Verdict or markings by colour alone.
+- **Don't** put shadows on panels, tables or tiles; pop shadow is for dialogs, menus and toasts.
+- **Don't** add uppercase eyebrow labels or kickers above titles.
+- **Don't** load fonts, icons or scripts from a CDN.

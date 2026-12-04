@@ -11,6 +11,12 @@
         ],
         "createdAt": "2026-12-03T04:06:28.619Z",
         "reason": "agent judgement: log preview rows highlight full width by design; cell padding insets the text"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-04T12:35:07.105Z",
+        "reason": "user asked for a generic SaaS look alongside TheHive, Linear, Sentry; Inter is that category's UI face on an Operate surface"
       }
     ]
   }

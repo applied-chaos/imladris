@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>System settings · Admin · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<script src="assets/theme.js"></script>
+<style>
+.subnav { display: flex; flex-direction: column; gap: 2px; }
+.subnav a { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: var(--r-sm); color: var(--text-2); font-size: var(--t-sm); }
+.subnav a:hover { background: var(--panel-2); text-decoration: none; }
+.subnav a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+.settings { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+</style>
+</head>
+<body>
+<div class="app app--global">
+
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html" aria-current="page">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">KM</span><span>k.mensah<small>Admin</small></span></div>
+</header>
+
+
+
+<main class="main">
+  <div class="page-head">
+    <div class="title"><h1>System settings</h1><div class="page-meta"><span>Version <span class="mono">7</span></span><span>Updated <span class="time">2026-10-14 09:30 UTC</span> by k.mensah</span></div></div>
+    <div class="actions"><button class="btn btn--primary" type="submit" form="mk-form">Save settings</button></div>
+  </div>
+  <div class="settings">
+    <nav class="subnav" aria-label="Settings sections">
+      <a href="#"><svg class="icon"><use href="assets/icons.svg#settings"/></svg>General</a>
+      <a href="#" aria-current="page"><svg class="icon"><use href="assets/icons.svg#tag"/></svg>Markings</a>
+      <a href="scr-retention-purge.html"><svg class="icon"><use href="assets/icons.svg#archive"/></svg>Retention</a>
+      <a href="#"><svg class="icon"><use href="assets/icons.svg#upload"/></svg>Evidence uploads</a>
+    </nav>
+    <div class="stack">
+      <div class="alert alert--warn" role="alert">
+        <svg class="icon"><use href="assets/icons.svg#alert"/></svg>
+        <div class="grow"><p><b>Someone else saved these settings first.</b> Your changes were not applied because the settings are now at version 8.</p></div>
+        <a class="btn btn--sm" href="scr-conflict.html">Compare changes</a>
+      </div>
+      <form id="mk-form" class="panel">
+        <div class="panel-head"><h2>Markings</h2><span class="small muted">FIRST TLP 2.0</span></div>
+        <div class="panel-body stack">
+          <fieldset style="border:0;padding:0;margin:0"><legend class="label">Default TLP for new Incidents</legend>
+            <div class="grid-3" style="grid-template-columns:repeat(4,1fr)">
+              <label class="choice"><input type="radio" name="x"><div><b><span class="mk mk--red">TLP:RED</span></b><span>Named recipients only.</span></div></label><label class="choice is-checked"><input type="radio" name="x" checked><div><b><span class="mk mk--amber">TLP:AMBER</span></b><span>Organisation and clients.</span></div></label><label class="choice"><input type="radio" name="x"><div><b><span class="mk mk--amber-strict">TLP:AMBER+STRICT</span></b><span>Organisation only.</span></div></label><label class="choice"><input type="radio" name="x"><div><b><span class="mk mk--green">TLP:GREEN</span></b><span>Community.</span></div></label>
+            </div></fieldset>
+          <fieldset style="border:0;padding:0;margin:0"><legend class="label">Default PAP for new Incidents</legend>
+            <div class="grid-3" style="grid-template-columns:repeat(4,1fr)">
+              <label class="choice"><input type="radio" name="x"><div><b><span class="mk mk--red">PAP:RED</span></b><span>No active use.</span></div></label><label class="choice is-checked"><input type="radio" name="x" checked><div><b><span class="mk mk--amber">PAP:AMBER</span></b><span>Passive lookups only.</span></div></label><label class="choice"><input type="radio" name="x"><div><b><span class="mk mk--green">PAP:GREEN</span></b><span>Active use allowed.</span></div></label><label class="choice"><input type="radio" name="x"><div><b><span class="mk mk--clear">PAP:CLEAR</span></b><span>No restriction.</span></div></label>
+            </div></fieldset>
+          <div class="alert alert--info"><svg class="icon"><use href="assets/icons.svg#info"/></svg><div class="grow"><p>New Incidents start at <span class="markings"><span class="mk mk--amber">TLP:AMBER</span><span class="mk mk--amber">PAP:AMBER</span></span>. A Lead can set a different default on any Incident, and a human Lead can loosen or tighten the marking of a single record. Records without an override inherit the Incident default. Existing Incidents are not changed.</p></div></div>
+        </div>
+      </form>
+      <div class="panel">
+        <div class="panel-head"><h2>Evidence uploads</h2><span class="badge badge--plain"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>Set by environment</span></div>
+        <div class="panel-body">
+          <div class="field" style="max-width:280px"><label class="label" for="thr">Inline upload threshold</label><input class="input" id="thr" value="64 MB" readonly><span class="hint">Files up to this size upload in one request; larger files use multipart. Set with <code>EVIDENCE_INLINE_THRESHOLD_BYTES</code>, not editable here.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<span class="mock-id">SCR-SETTINGS</span>
+</body>
+</html>

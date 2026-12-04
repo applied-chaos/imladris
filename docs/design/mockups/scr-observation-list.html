@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observations · INC-0031 · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="app">
+
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
+
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
+
+<main class="main">
+  <div class="page-head">
+    <div class="title">
+      <h1>Observations</h1>
+      <div class="page-meta"><span>48 live Observations in INC-0031</span><span class="sep"></span><span>Ordered by creation</span></div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Import bundle</a>
+      <a class="btn btn--primary" href="scr-record-form.html"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>New Observation</a>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <label class="input-icon search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input class="input" type="search" placeholder="Search code, name or address" aria-label="Search Observations"></label>
+    <div class="seg" role="group" aria-label="Filter by Kind">
+      <button type="button" aria-pressed="true">All <span class="n">48</span></button>
+      <button type="button" aria-pressed="false">Host <span class="n">6</span></button>
+      <button type="button" aria-pressed="false">IP Address <span class="n">10</span></button>
+      <button type="button" aria-pressed="false">Domain Name <span class="n">6</span></button>
+      <button type="button" aria-pressed="false">File <span class="n">7</span></button>
+      <button type="button" aria-pressed="false">User Account <span class="n">5</span></button>
+      <button type="button" aria-pressed="false">Service <span class="n">6</span></button>
+      <button type="button" aria-pressed="false">Other <span class="n">8</span></button>
+    </div>
+  </div>
+  <div class="toolbar">
+    <button class="filter-chip" type="button"><svg class="icon icon--sm"><use href="assets/icons.svg#s-proposed"/></svg>Review State</button>
+    <button class="filter-chip" type="button"><svg class="icon icon--sm"><use href="assets/icons.svg#v-unknown"/></svg>Verdict</button>
+    <button class="filter-chip" type="button"><svg class="icon icon--sm"><use href="assets/icons.svg#tag"/></svg>Markings</button>
+    <span class="muted small" style="margin-left:auto">Other: Network 3, Exposure 3, Identity 1, Threat Actor 1</span>
+  </div>
+
+  <div class="alert alert--info" role="note" style="margin-bottom:12px">
+    <svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>
+    <div class="grow"><p><b>1 Observation is Proposed.</b> IP-021 was recorded by agent:enrich and is not counted by Findings until a Lead or Analyst accepts it.</p></div>
+    <a class="btn btn--sm" href="scr-review-queue.html">Open review queue</a>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Observations in INC-0031</caption>
+      <thead><tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th><th scope="col">Markings</th><th scope="col" class="num">Events</th><th scope="col" class="num">Updated (UTC)</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><a class="code" href="scr-observation.html">HO-001</a></td>
+          <td class="nowrap">Host</td>
+          <td class="wrap"><b>dc-02</b><span class="sub">Domain controller</span></td>
+          <td><span class="muted">None</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">7</td>
+          <td class="num"><span class="time">2026-12-02 22:14</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">HO-003</a></td>
+          <td class="nowrap">Host</td>
+          <td class="wrap"><b>fs-fin-01</b><span class="sub">Windows Server 2019</span></td>
+          <td><span class="muted">None</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">11</td>
+          <td class="num"><span class="time">2026-12-02 17:08</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">HO-005</a></td>
+          <td class="nowrap">Host</td>
+          <td class="wrap"><b>vpn-gw-01</b><span class="sub">VPN gateway</span></td>
+          <td><span class="muted">None</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">9</td>
+          <td class="num"><span class="time">2026-12-01 09:30</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">IP-012</a></td>
+          <td class="nowrap">IP Address</td>
+          <td class="wrap"><b>185.220.101.47</b><span class="sub">Tor exit relay</span></td>
+          <td><span class="badge badge--bad"><svg class="icon"><use href="assets/icons.svg#v-malicious"/></svg>Malicious</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--red">TLP:RED</span><span class="mk mk--amber">PAP:AMBER</span></span></td>
+          <td class="num">14</td>
+          <td class="num"><span class="time">2026-12-02 21:40</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">IP-014</a></td>
+          <td class="nowrap">IP Address</td>
+          <td class="wrap"><b>10.20.4.11</b><span class="sub">fs-fin-01 address</span></td>
+          <td><span class="muted">None</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">6</td>
+          <td class="num"><span class="time">2026-12-01 18:02</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">IP-021</a></td>
+          <td class="nowrap">IP Address</td>
+          <td class="wrap"><b>203.0.113.88</b><span class="sub">Seen by agent:enrich lookup</span></td>
+          <td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#v-suspicious"/></svg>Suspicious</span></td>
+          <td><span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">1</td>
+          <td class="num"><span class="time">2026-12-03 06:12</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">DN-004</a></td>
+          <td class="nowrap">Domain Name</td>
+          <td class="wrap"><b>fs-fin-01.corp.example</b></td>
+          <td><span class="muted">None</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">2</td>
+          <td class="num"><span class="time">2026-11-30 14:20</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">FI-021</a></td>
+          <td class="nowrap">File</td>
+          <td class="wrap"><b>C:\ProgramData\rclone.exe</b><span class="sub">sha256 5d1e07…9a3c</span></td>
+          <td><span class="badge badge--bad"><svg class="icon"><use href="assets/icons.svg#v-malicious"/></svg>Malicious</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">5</td>
+          <td class="num"><span class="time">2026-12-02 23:02</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">SV-006</a></td>
+          <td class="nowrap">Service</td>
+          <td class="wrap"><b>smb 445/tcp</b><span class="sub">on fs-fin-01</span></td>
+          <td><span class="muted">None</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">3</td>
+          <td class="num"><span class="time">2026-11-29 11:45</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">UA-002</a></td>
+          <td class="nowrap">User Account</td>
+          <td class="wrap"><b>CORP\svc_backup</b><span class="sub">windows-domain</span></td>
+          <td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#v-suspicious"/></svg>Suspicious</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">TLP:AMBER</span><span class="mk mk--amber is-inherited" title="Inherited from INC-0031">PAP:AMBER</span></span></td>
+          <td class="num">12</td>
+          <td class="num"><span class="time">2026-12-02 16:20</span></td>
+        </tr>
+        <tr>
+          <td><a class="code" href="scr-observation.html">EX-002</a></td>
+          <td class="nowrap">Exposure</td>
+          <td class="wrap"><b>SV-006 to CVE-2020-0796</b><span class="sub">suspected</span></td>
+          <td><span class="muted">None</span></td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#s-accepted"/></svg>Accepted</span></td>
+          <td><span class="markings"><span class="mk mk--green">TLP:GREEN</span><span class="mk mk--green">PAP:GREEN</span></span></td>
+          <td class="num">2</td>
+          <td class="num"><span class="time">2026-12-01 10:15</span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="table-foot">
+      <svg class="icon icon--sm"><use href="assets/icons.svg#merge"/></svg>
+      <span class="grow">2 merged Observations hidden. Each keeps its code and points to the Observation that absorbed it.</span>
+      <button class="link-btn small" type="button">Show merged</button>
+    </div>
+  </div>
+  <div class="table-foot" style="padding-left:0">
+    <span class="grow">Showing 11 of 48</span>
+    <button class="btn btn--sm" type="button" disabled>Previous</button>
+    <button class="btn btn--sm" type="button">Next</button>
+  </div>
+</main>
+</div>
+<span class="mock-id">SCR-OBS-LIST</span>
+</body>
+</html>

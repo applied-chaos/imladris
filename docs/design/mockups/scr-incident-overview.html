@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Overview · INC-0031 · imladris</title>
+<link rel="stylesheet" href="assets/imladris.css">
+<script src="assets/theme.js"></script>
+</head>
+<body>
+<div class="app">
+
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
+
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
+
+<main class="main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-incident-list.html">Incidents</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">INC-0031</span></nav>
+  <div class="page-head">
+    <div class="title">
+      <h1><span class="code">INC-0031</span>Finance file-server intrusion</h1>
+      <div class="page-meta">
+        <span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span>
+        <span class="markings"><span class="mk mk--amber">TLP:AMBER</span><span class="mk mk--amber">PAP:AMBER</span></span>
+        <span>Lead <span class="author"><span class="avatar">JO</span>j.okafor</span></span>
+        <span>Opened <span class="time">2026-11-28 09:20 UTC</span></span>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn" href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Change status</a>
+      <a class="btn btn--primary" href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Generate Report</a>
+    </div>
+  </div>
+
+  <div class="live-banner" role="status"><span class="live-dot"></span><span class="grow">5 changes since you opened this page: FD-014 created, EV-023 updated, HO-016 created, RL-041 created, EVT-044 updated</span><button class="btn btn--sm" type="button">Show changes</button></div>
+
+  <div class="stats" aria-label="Incident key numbers"><a class="stat" href="scr-observation-list.html"><span class="label"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations</span><span class="value">48</span><span class="note">12 Hosts, 9 IP Addresses</span></a><a class="stat" href="scr-evidence-list.html"><span class="label"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence</span><span class="value">22</span><span class="note">1 pending, 2 Restricted</span></a><a class="stat" href="scr-finding-list.html"><span class="label"><svg class="icon"><use href="assets/icons.svg#s-supported"/></svg>Findings supported</span><span class="value">6</span><span class="note">of 9 Findings</span></a><a class="stat" href="scr-finding-list.html"><span class="label"><svg class="icon"><use href="assets/icons.svg#s-unsupported"/></svg>Findings unsupported</span><span class="value">3</span><span class="note">1 refuted Citation</span></a><a class="stat" href="scr-timeline.html"><span class="label"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Events</span><span class="value">113</span><span class="note">3 Clock Skews applied</span></a><a class="stat" href="scr-review-queue.html"><span class="label"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Awaiting review</span><span class="value">9</span><span class="note">Proposed claims</span></a></div>
+
+  <div class="grid-2" style="grid-template-columns:3fr 2fr;align-items:start">
+    <div class="stack">
+      <div class="panel">
+        <div class="panel-head"><h2>Needs attention</h2><span class="count">5</span></div>
+        <ul class="stack--sm" style="list-style:none;margin:0;padding:0"><li class="row" style="padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start"><span class="badge badge--warn badge--square" style="margin-top:2px"><svg class="icon"><use href="assets/icons.svg#s-unsupported"/></svg></span><div class="grow"><b><a class="code" href="scr-finding-supported.html">FD-008</a> is Unsupported</b><span class="sub small muted" style="display:block">Its only Citation is a proposed Relationship. Accept it or cite Evidence.</span></div><a class="btn btn--sm" href="scr-finding-supported.html">Open</a></li><li class="row" style="padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start"><span class="badge badge--warn badge--square" style="margin-top:2px"><svg class="icon"><use href="assets/icons.svg#s-unsupported"/></svg></span><div class="grow"><b><a class="code" href="scr-finding-supported.html">FD-009</a> is Unsupported</b><span class="small muted" style="display:block">No Citations yet.</span></div><a class="btn btn--sm" href="scr-finding-supported.html">Open</a></li><li class="row" style="padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start"><span class="badge badge--bad badge--square" style="margin-top:2px"><svg class="icon"><use href="assets/icons.svg#s-refuted"/></svg></span><div class="grow"><b>EV-022 refutes <a class="code" href="scr-finding-supported.html">FD-007</a></b><span class="small muted" style="display:block">Password rotation on 26 November predates the spray. Answer it before the Report is approved.</span></div><a class="btn btn--sm" href="scr-finding-supported.html#c-ev022">View Citation</a></li><li class="row" style="padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start"><span class="badge badge--info badge--square" style="margin-top:2px"><svg class="icon"><use href="assets/icons.svg#clock"/></svg></span><div class="grow"><b><a class="code" href="scr-evidence-list.html">EV-023</a> upload is pending</b><span class="small muted" style="display:block">Multipart upload of mem-fs-fin-01.raw (4.1 GB) has not been completed. It cannot be cited yet.</span></div><a class="btn btn--sm" href="scr-evidence-list.html">View Evidence</a></li><li class="row" style="padding:12px 16px;border-bottom:1px solid var(--line);align-items:flex-start"><span class="badge badge--warn badge--square" style="margin-top:2px"><svg class="icon"><use href="assets/icons.svg#key"/></svg></span><div class="grow"><b>Agent token for agent:triage-bot expires in 2 days</b><span class="small muted" style="display:block">Expires 2026-12-05. Mint a new token before then, or the Agent loses access.</span></div><a class="btn btn--sm" href="scr-incident-members.html#agent-tokens">Manage tokens</a></li></ul>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Summary</h2></div>
+        <div class="panel-body prose"><p>An external actor reached the finance file server through the VPN account <code>svc_backup</code> after a password spray, moved to <code>dc-02</code>, and exfiltrated archives with rclone between 28 November and 1 December. Contained on 1 December; eradication is under way.</p></div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="panel">
+        <div class="panel-head"><h2>Recent activity</h2><a class="small" href="#activity">Audit log</a></div>
+        <div class="panel-body"><ol class="feed" aria-label="Recent audit log entries"><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#pencil"/></svg></span><div class="feed-body"><a class="code" href="scr-finding-supported.html">FD-007</a> updated by <span class="author"><span class="avatar">JO</span>j.okafor</span><span class="time">2026-12-03 08:12 UTC</span></div></li><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span><div class="feed-body"><a class="code" href="scr-observation.html">VD-014</a> created by <span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:enrich</span> <span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span><span class="time">2026-12-03 07:55 UTC</span></div></li><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#fingerprint"/></svg></span><div class="feed-body"><a class="code" href="scr-evidence-list.html">EV-022</a> registered by <span class="author"><span class="avatar">MA</span>m.arden</span><span class="time">2026-12-02 22:30 UTC</span></div></li><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span><div class="feed-body"><a class="code" href="scr-observation-list.html">HO-014</a> created by <span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:triage-bot</span> <span class="badge badge--proposed"><svg class="icon"><use href="assets/icons.svg#s-proposed"/></svg>Proposed</span><span class="time">2026-12-02 21:40 UTC</span></div></li><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#check"/></svg></span><div class="feed-body"><a class="code" href="scr-review-queue.html">RL-033</a> accepted by <span class="author"><span class="avatar">JO</span>j.okafor</span><span class="time">2026-12-02 19:05 UTC</span></div></li><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#plus"/></svg></span><div class="feed-body"><a class="code" href="scr-timeline.html">EVT-041</a> created by <span class="author"><span class="avatar">SP</span>s.patel</span><span class="time">2026-12-02 16:48 UTC</span></div></li><li><span class="feed-icon"><svg class="icon"><use href="assets/icons.svg#status"/></svg></span><div class="feed-body">Incident status changed to Contained by <span class="author"><span class="avatar">JO</span>j.okafor</span><span class="time">2026-12-01 18:20 UTC</span></div></li></ol></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>Members</h2><span class="count">4</span><a class="small" href="scr-incident-members.html">Manage</a></div>
+        <div class="panel-body stack--sm">
+          <div class="row"><span class="author"><span class="avatar">JO</span>j.okafor</span><span class="grow"></span><span class="badge badge--accent">Lead</span></div>
+          <div class="row"><span class="author"><span class="avatar">MA</span>m.arden</span><span class="grow"></span><span class="badge">Analyst</span></div>
+          <div class="row"><span class="author"><span class="avatar">SP</span>s.patel</span><span class="grow"></span><span class="badge">Analyst</span></div>
+          <div class="row"><span class="author"><span class="avatar">RC</span>r.chen</span><span class="grow"></span><span class="badge">Viewer</span></div>
+          <div class="divider"></div>
+          <div class="row"><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:triage-bot</span><span class="grow"></span><span class="small muted">token expires in 2 days</span></div>
+          <div class="row"><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:enrich</span><span class="grow"></span><span class="small muted">token expires 2027-02-28</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+<span class="mock-id">SCR-INC-OVERVIEW</span>
+</body>
+</html>

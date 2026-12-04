@@ -1,157 +1,96 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Retention and Purge · imladris</title>
+<title>Retention and Purge · Admin · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-.ret th.num, .ret td.num { text-align: right; font-variant-numeric: tabular-nums; }
-.ret td.title { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ret tr.is-tomb td { color: var(--muted); }
-@media (max-width: 1359px) { .ret th, .ret td { padding-left: calc(var(--u) * 2); padding-right: calc(var(--u) * 2); } .ret td.title { max-width: 11ch; } .ret th:nth-child(3), .ret td:nth-child(3) { display: none; } }
-.rm { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: calc(var(--u) * 2); font-size: var(--t-sm); }
-.rm li { display: flex; gap: calc(var(--u) * 2); align-items: baseline; }
-.rm svg { width: 14px; height: 14px; flex-shrink: 0; align-self: center; }
-.grp { margin: 0; font-size: var(--t-sm); color: var(--text-strong); }
-.kv { display: grid; grid-template-columns: auto 1fr; gap: var(--u) calc(var(--u) * 3); margin: 0; font-size: var(--t-sm); }
-.kv dt { color: var(--muted); } .kv dd { margin: 0; color: var(--text); min-width: 0; overflow-wrap: anywhere; }
-.btn--purge { border-color: var(--refutes); background: var(--refutes); color: var(--ground); font-weight: 700; }
-.btn--purge:hover { background: var(--refutes-wash); color: var(--refutes); border-color: var(--refutes); }
-.btn--purge[disabled] { background: transparent; color: var(--muted); border-color: var(--rule-strong); cursor: not-allowed; }
-.why { display: block; font-size: var(--t-xs); color: var(--muted); margin-top: var(--u); }
-.tomb summary { cursor: pointer; color: var(--text-strong); font-size: var(--t-sm); padding: calc(var(--u) * 2) 0; }
-.set { display: flex; gap: calc(var(--u) * 2); align-items: flex-end; }
-.set .field { width: 220px; }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Administration navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <nav class="nav" aria-label="Administration">
-      <a href="scr-retention-purge.html" aria-current="page">Retention and Purge</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app app--global">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">Administration</a><span aria-hidden="true">/</span><span aria-current="page">Retention and Purge</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search Incident codes" aria-label="Search closed Incidents"></div>
-    <span class="who">k.mensah <span class="muted">Admin</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html" aria-current="page">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">KM</span><span>k.mensah<small>Admin</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1>Retention and Purge</h1>
-        </div>
-      </div>
 
-      <div class="callout">
-        <svg aria-hidden="true"><use href="assets/symbols.svg#i-eye-off"/></svg>
-        <div><strong>Metadata only.</strong> <span class="muted">Admins have no automatic access to any Incident. This page shows each Incident's code, title, Incident Status and retention dates, never its contents.</span></div>
-      </div>
 
-      <section class="section" aria-labelledby="cl-h">
-        <div class="section-head"><h2 id="cl-h">Closed Incidents</h2><span class="muted">3 closed</span></div>
-        <table class="table ret">
-          <thead><tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Incident Status</th><th scope="col" class="num">Closed</th><th scope="col">Set by</th><th scope="col">Retention Period</th><th scope="col" class="num">Expires</th><th scope="col">Purge</th></tr></thead>
-          <tbody>
-            <tr>
-              <td class="code">INC-0030</td><td class="title">Payroll phishing wave</td>
-              <td><span class="status status--closed">closed</span></td>
-              <td class="num mono">2026-11-20</td><td>j.okafor</td><td>2 years</td><td class="num mono">2028-11-20</td>
-              <td><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>not yet</span></td>
-            </tr>
-            <tr aria-selected="true">
-              <td class="code">INC-0019</td><td class="title">Compromised build runner</td>
-              <td><span class="status status--closed">closed</span></td>
-              <td class="num mono">2023-06-02</td><td>a.vance</td><td>3 years</td><td class="num mono">2026-06-02</td>
-              <td><span class="mark mark--refutes"><svg aria-hidden="true"><use href="assets/symbols.svg#i-warn"/></svg>eligible</span></td>
-            </tr>
-            <tr class="is-tomb">
-              <td class="code">INC-0012</td><td class="title">Contractor VPN credential theft</td>
-              <td><span class="status status--closed">closed</span></td>
-              <td class="num mono">2023-03-01</td><td>a.vance</td><td>3 years</td><td class="num mono">2026-03-01</td>
-              <td><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>purged</span></td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-
-      <section class="section" aria-labelledby="tb-h">
-        <div class="section-head"><h2 id="tb-h">Tombstones</h2><span class="muted">What remains after a Purge</span></div>
-        <details class="tomb panel" open>
-          <summary class="panel-head"><span class="code">INC-0012</span><strong>Contractor VPN credential theft</strong><span class="muted" style="margin-left:auto">purged 2026-09-14 14:02 UTC</span></summary>
-          <div class="panel-body">
-            <dl class="kv">
-              <dt>Id</dt><dd class="code">INC-0012</dd>
-              <dt>Title</dt><dd>Contractor VPN credential theft</dd>
-              <dt>Opened</dt><dd class="mono">2023-02-06 10:41 UTC</dd>
-              <dt>Closed</dt><dd class="mono">2023-03-01 16:30 UTC</dd>
-              <dt>Purged</dt><dd class="mono">2026-09-14 14:02 UTC</dd>
-              <dt>Purging Author</dt><dd>k.mensah, Admin</dd>
-              <dt>Hash manifest</dt><dd>12 Evidence hashes · <span class="hash">sha256 7d41c0e9…b3a8f215</span></dd>
-            </dl>
-          </div>
-        </details>
-      </section>
-
-      <section class="section" aria-labelledby="def-h">
-        <div class="section-head"><h2 id="def-h">Default Retention Period</h2><span class="muted">System setting</span></div>
-        <form class="set">
-          <div class="field"><label for="def">Default for new Incidents</label>
-            <select class="select" id="def"><option>2 years</option><option>1 year</option><option>3 years</option><option>5 years</option></select></div>
-          <button class="btn" type="submit">Save default</button>
-        </form>
-        <p class="muted" style="margin:0;font-size:var(--t-sm)">Leads set each Incident's Retention Period on Incident Status (<a href="scr-incident-status.html">SCR-INC-STATUS</a>). A change here applies only to Incidents closed afterwards, and is recorded in the system audit history.</p>
-      </section>
-    </main>
-
-    <aside class="aside" aria-labelledby="pg-h">
-      <div class="section-head"><h2 id="pg-h">Purge <span class="code">INC-0019</span></h2></div>
-      <p class="grp">Compromised build runner <span class="muted">· closed 2023-06-02 · expired 2026-06-02</span></p>
-
-      <div class="section">
-        <h3 class="grp">Removed for good</h3>
-        <ul class="rm">
-          <li><svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#i-x"/></svg><span><strong>Evidence bytes:</strong> 18 items, 1.3 GB</span></li>
-          <li><svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#i-x"/></svg><span><strong>Case data:</strong> 54 Observations, 26 Relationships, 41 Events, 7 Findings, 3 Imports, Chain of Custody and audit entries</span></li>
-        </ul>
-      </div>
-
-      <div class="section">
-        <h3 class="grp">Kept as a tombstone</h3>
-        <ul class="rm">
-          <li><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#i-check"/></svg><span>Id, title and dates (opened, closed, purged)</span></li>
-          <li><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#i-check"/></svg><span>Purging Author: k.mensah</span></li>
-          <li><svg aria-hidden="true" style="color:var(--supports)"><use href="assets/symbols.svg#i-check"/></svg><span>Hash manifest: 18 Evidence hashes, manifest <span class="hash">sha256 e5b20a7c…19d4c680</span></span></li>
-        </ul>
-      </div>
-
-      <form class="section">
-        <div class="field">
-          <label for="conf">Type INC-0019 to confirm</label>
-          <input class="input mono" id="conf" autocomplete="off" aria-describedby="conf-h" value="INC-0019">
-          <span class="hint" id="conf-h">Matches INC-0019.</span>
-        </div>
-        <div>
-          <button class="btn btn--purge" type="submit"><svg aria-hidden="true"><use href="assets/symbols.svg#i-x"/></svg>Purge INC-0019</button>
-          <span class="why">Stays disabled until the typed code matches exactly.</span>
-        </div>
-      </form>
-
-      <div class="callout callout--refutes">
-        <svg aria-hidden="true" style="color:var(--refutes)"><use href="assets/symbols.svg#cocked"/></svg>
-        <div><strong>Purge is the only hard delete in the system.</strong> <span class="muted">It cannot be undone and is recorded in the system audit history.</span></div>
-      </div>
-    </aside>
+<main class="main">
+  <div class="page-head">
+    <div class="title">
+      <h1>Retention and Purge</h1>
+      <div class="page-meta"><span>2 closed in retention, 1 eligible, 1 purge running, 1 purged</span></div>
+    </div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>INC-0019</b><span>eligible for Purge</span><span>18 Evidence, 1.3 GB</span><span class="end">1 eligible · 1 not yet · 1 purged</span></footer>
+  <div class="alert alert--info" role="note" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#eye-off"/></svg>
+    <div class="grow"><p><b>Metadata only.</b> Admins see no Incident contents: only code, title, status, dates and sizes appear here.</p></div>
+  </div>
+
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head"><h2>Default Retention Period</h2><span class="small muted">System setting</span></div>
+    <div class="panel-body">
+      <div class="row row--wrap" style="align-items:flex-end">
+        <div class="field" style="width:220px"><label class="label" for="def">Default for new closures</label><select class="select" id="def"><option>1 year</option><option selected>2 years</option><option>3 years</option><option>5 years</option></select></div>
+        <button class="btn" type="button">Save default</button>
+        <span class="small muted grow">Leads set each Incident's Retention Period when closing. A change applies only to Incidents closed afterwards. Also under <a href="scr-settings.html">System settings</a>.</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Closed Incidents and their Purge state</caption>
+      <thead><tr><th scope="col">Incident</th><th scope="col">Closed</th><th scope="col">Retention</th><th scope="col">Purge</th><th scope="col" class="num">Evidence bytes</th><th scope="col" class="num"><span class="sr">Action</span></th></tr></thead>
+      <tbody><tr><td><a class="code" href="#">INC-0030</a><span class="sub">Payroll phishing wave</span></td><td class="nowrap"><span class="time">2026-11-20</span></td><td class="nowrap">2 years, ends 2028-11-20</td><td><span class="badge"><svg class="icon"><use href="assets/icons.svg#clock"/></svg>Not yet</span></td><td class="num">4.2 GB</td><td class="num"></td></tr><tr><td><a class="code" href="#">INC-0028</a><span class="sub">Vendor portal credential stuffing</span></td><td class="nowrap"><span class="time">2026-11-26</span></td><td class="nowrap">2 years, ends 2028-11-26</td><td><span class="badge"><svg class="icon"><use href="assets/icons.svg#clock"/></svg>Not yet</span></td><td class="num">1.1 GB</td><td class="num"></td></tr><tr><td><a class="code" href="#">INC-0024</a><span class="sub">Compromised build runner</span></td><td class="nowrap"><span class="time">2024-11-18</span></td><td class="nowrap">2 years, ended 2026-11-18</td><td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#alert"/></svg>Eligible</span></td><td class="num">1.3 GB</td><td class="num"><button class="btn btn--sm btn--danger-outline" type="button">Review Purge</button></td></tr><tr><td><a class="code" href="#">INC-0019</a><span class="sub">Contractor VPN credential theft</span></td><td class="nowrap"><span class="time">2023-06-02</span></td><td class="nowrap">3 years, ended 2026-06-02</td><td><span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#loader"/></svg>Purge running</span></td><td class="num">1.3 GB</td><td class="num"><span class="small muted">Removing objects</span></td></tr><tr><td><a class="code" href="#">INC-0012</a><span class="sub">Mailbox rule abuse</span></td><td class="nowrap"><span class="time">2023-03-01</span></td><td class="nowrap">3 years, ended 2026-03-01</td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Purged</span></td><td class="num">0</td><td class="num"><span class="small muted">Tombstone</span></td></tr></tbody>
+    </table>
+  </div>
+
+  <div class="section-title"><h2>Tombstones</h2><span class="small muted">What remains after a Purge</span></div>
+  <div class="panel">
+    <div class="panel-body stack">
+      <div class="row row--wrap"><a class="code" href="#">INC-0019</a><span>Contractor VPN credential theft</span><span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#loader"/></svg>Removing stored objects</span><span class="small muted grow">Records deleted <span class="time">2026-12-03 09:41 UTC</span>; Evidence objects 14 of 18 removed</span></div>
+      <div class="progress" role="progressbar" aria-label="Evidence objects removed" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100"><i style="width:78%"></i></div>
+      <p class="small muted">Poll finishes when <code>bytes_removed</code> is stamped. Repeating the Purge for a purged Incident finishes byte removal.</p>
+      <hr class="divider">
+      <dl class="dl">
+        <dt>INC-0012</dt><dd>Mailbox rule abuse · <span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Purged</span> <span class="time">2026-09-14 14:02 UTC</span></dd>
+        <dt>Kept</dt><dd>Id, title, opened, closed and purged dates, purging Admin k.mensah, hash manifest of 12 Evidence items (<span class="hash">7d41c0…f215</span>)</dd>
+        <dt>Objects</dt><dd><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg>All removed</span> <span class="time">2026-09-14 14:09 UTC</span></dd>
+      </dl>
+    </div>
+  </div>
+<section class="state" aria-label="Purge dialog, drawn open">
+  <p class="state-label">Purge dialog, drawn open</p>
+  <div class="dialog" role="dialog" aria-labelledby="purge-h">
+    <div class="dialog-head"><h2 id="purge-h">Purge INC-0024</h2><button class="btn btn--icon btn--ghost" type="button" aria-label="Close"><svg class="icon"><use href="assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <p class="small muted">Compromised build runner · closed 2024-11-18 · Retention ended 2026-11-18</p>
+      <div class="alert alert--bad" role="alert"><svg class="icon"><use href="assets/icons.svg#alert"/></svg><div class="grow"><p><b>This cannot be undone.</b> Purge is the only hard delete. Records, Evidence objects and audit entries of this Incident are removed for good.</p></div></div>
+      <dl class="dl">
+        <dt>Records removed</dt><dd>54 Observations, 26 Relationships, 41 Events, 7 Findings, 3 Imports, custody and audit entries (1,208 rows)</dd>
+        <dt>Evidence objects</dt><dd>18 items, 1.3 GB</dd>
+        <dt>Kept as tombstone</dt><dd>Id, title, dates, purging Admin, hash manifest of 18 Evidence items</dd>
+      </dl>
+      <div class="field"><label class="label" for="confirm">Type INC-0024 to confirm</label><input class="input" id="confirm" value="INC-0024"><span class="hint">Matches INC-0024.</span></div>
+    </div>
+    <div class="dialog-foot"><button class="btn" type="button">Cancel</button><button class="btn btn--danger" type="button"><svg class="icon"><use href="assets/icons.svg#trash"/></svg>Purge INC-0024</button></div>
+  </div>
+</section>
+</main>
+
+
 </div>
 <span class="mock-id">SCR-RETENTION</span>
 </body>

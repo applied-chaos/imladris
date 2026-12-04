@@ -1,265 +1,125 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Export Timeline · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-  .saved { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 2); }
-  .saved .btn { margin-left: auto; }
-  .fbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--u) * 4); padding: calc(var(--u) * 4); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); }
-  .fbar .select, .fbar .input { width: 152px; }
-  .fbar .grow { flex: 1; min-width: 160px; }
-  .fbar .grow .input { width: 100%; }
-  .toggle { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); height: 32px; font-size: var(--t-sm); color: var(--text-strong); font-weight: 700; }
-  .toggle input { accent-color: var(--action); width: 16px; height: 16px; margin: 0; }
-  .hosts { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); min-height: 32px; padding: 3px calc(var(--u) * 2); background: var(--inset); border: 1px solid var(--rule-strong); border-radius: var(--radius); }
-  .hosts .chip { height: 24px; }
-  .hosts .chip svg { width: 10px; height: 10px; }
-  .tl { width: 100%; border-collapse: collapse; }
-  .tl th, .tl td { padding: calc(var(--u) * 2) calc(var(--u) * 2); border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
-  .tl thead th { font-size: var(--t-xs); color: var(--muted); border-bottom-color: var(--rule-strong); white-space: nowrap; }
-  .tl .rl { width: 32px; padding: 0; position: relative; border-bottom-color: transparent; }
-  .tl .rl i { position: absolute; left: 15px; top: 0; bottom: 0; width: 1px; background: var(--rule-strong); }
-  .tl tr:not(.gap):not(.day) .rl i::after { content: ""; position: absolute; left: -4px; top: 50%; width: 9px; height: 1px; background: var(--text); }
-  .tl .is-span .rl i { width: 3px; left: 14px; background: var(--text-strong); }
-  .tl .is-span .rl i::after { display: none; }
-  .tl .gap .rl i { background: none; border-left: 2px dashed var(--rule-strong); }
-  .tl .gap td:last-child { color: var(--muted); font-size: var(--t-xs); padding-block: var(--u); }
-  .tl .gap td:last-child span { display: inline-flex; align-items: center; gap: calc(var(--u) * 2); border: 1px dashed var(--rule-strong); border-radius: var(--radius); padding: 2px calc(var(--u) * 2); }
-  .tl .gap svg { width: 12px; height: 12px; }
-  .tl .day th { font-family: var(--mono); font-size: var(--t-xs); color: var(--text-strong); background: var(--panel); padding-block: var(--u); }
-  .tl .tm { text-align: right; white-space: nowrap; font-family: var(--mono); letter-spacing: -0.04em; width: 248px; }
-  .tl .tm .t { color: var(--text-strong); font-weight: 700; }
-  .tl .tm .orig { color: var(--muted); font-size: var(--t-xs); margin-left: calc(var(--u) * 2); }
-  .skew { display: inline-flex; align-items: center; gap: var(--u); font-size: var(--t-xs); color: var(--warn); margin-right: calc(var(--u) * 3); }
-  .skew svg { width: 12px; height: 12px; }
-  .tl .host { font-family: var(--mono); font-size: var(--t-sm); white-space: nowrap; }
-  .tl .is-span td:not(.rl) { background: var(--panel-2); }
-  .spanline { display: flex; white-space: nowrap; align-items: center; gap: calc(var(--u) * 2); margin-top: var(--u); font-family: var(--mono); font-size: var(--t-xs); color: var(--muted); }
-  .spanline i { display: block; width: 96px; flex: none; height: 6px; border: 1px solid var(--text); border-radius: 3px; background: var(--text); opacity: .85; }
-  .tl tr:not(.gap):not(.day):hover td:not(.rl) { background: rgba(220, 213, 198, 0.03); }
-  .tl tr.is-span:hover td:not(.rl) { background: var(--panel-2); }
-  .tl .auth { white-space: nowrap; font-size: var(--t-sm); }
-  .tl .auth .mark { font-size: var(--t-sm); }
-  .tl .acct { font-family: var(--mono); font-size: var(--t-sm); white-space: nowrap; }
-  .fbar { align-items: flex-end; }
-  .fbar .more { margin-left: auto; }
-  .fmore { display: flex; flex-wrap: wrap; align-items: flex-end; gap: calc(var(--u) * 4); padding: calc(var(--u) * 4); border: 1px solid var(--rule); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); background: var(--inset); margin-top: calc(var(--u) * -4); }
-  .fmore .select, .fmore .input { width: 224px; }
-  .active { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--u) * 2); }
-  .active .chip { height: 26px; }
-  .active .chip b { color: var(--text-strong); font-weight: 700; }
-  .active .chip svg { width: 10px; height: 10px; }
-  .active .btn { margin-left: auto; }
-  .tltools { display: flex; align-items: center; gap: calc(var(--u) * 3); justify-content: flex-start; font-size: var(--t-xs); color: var(--muted); }
-  .tlwrap { position: relative; }
-  .pop { position: absolute; z-index: 5; top: 40px; left: 0; width: 336px; background: var(--panel); border: 1px solid var(--rule-strong); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
-  .pop-head { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--u) * 3) calc(var(--u) * 4); border-bottom: 1px solid var(--rule); font-size: var(--t-sm); color: var(--text-strong); font-weight: 700; }
-  .pop-head span { font-weight: 400; font-size: var(--t-xs); color: var(--muted); }
-  .pop ul { list-style: none; margin: 0; padding: var(--u) 0; }
-  .pop li { display: flex; align-items: center; gap: calc(var(--u) * 3); height: 32px; padding: 0 calc(var(--u) * 4); font-size: var(--t-sm); color: var(--text-strong); }
-  .pop li:hover { background: rgba(220, 213, 198, 0.04); }
-  .pop li input { accent-color: var(--action); width: 16px; height: 16px; margin: 0; }
-  .pop li label { flex: 1; }
-  .pop li.off label { color: var(--muted); }
-  .pop li .note { font-size: var(--t-xs); color: var(--muted); display: inline-flex; align-items: center; gap: var(--u); }
-  .pop li .note svg { width: 12px; height: 12px; }
-  .grip { width: 12px; height: 16px; padding: 0; border: 0; cursor: grab; background: radial-gradient(circle, var(--muted) 1.2px, transparent 1.6px) 0 0 / 6px 6px; }
-  .grip[disabled] { opacity: .25; cursor: not-allowed; }
-  .pop-foot { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); padding: calc(var(--u) * 3) calc(var(--u) * 4); border-top: 1px solid var(--rule); font-size: var(--t-xs); color: var(--muted); }
-  .ex { gap: calc(var(--u) * 3); }
-  .ex h3 { font-size: var(--t-sm); color: var(--text-strong); margin: 0; }
-  .ex fieldset { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 2); min-width: 0; }
-  .ex legend { padding: 0; margin-bottom: calc(var(--u) * 2); font-size: var(--t-sm); font-weight: 700; color: var(--text-strong); }
-  .opt { display: grid; grid-template-columns: 16px 1fr; gap: 0 calc(var(--u) * 2); align-items: start; font-size: var(--t-sm); color: var(--text-strong); }
-  .opt input { accent-color: var(--action); width: 16px; height: 16px; margin: 1px 0 0; }
-  .opt small { grid-column: 2; font-size: var(--t-xs); color: var(--muted); font-weight: 400; }
-  .opt.is-off { color: var(--muted); }
-  .opt.is-off small { display: inline-flex; align-items: center; gap: var(--u); color: var(--warn); }
-  .opt.is-off small svg { width: 12px; height: 12px; flex: none; }
-  .ex .chips .chip { cursor: default; height: auto; min-height: 24px; padding-block: 2px; }
-  .ex .chips .chip b { color: var(--text-strong); }
-  .ex p, .ex .callout { font-size: var(--t-xs); }
-  .ex .callout { padding: calc(var(--u) * 2) calc(var(--u) * 3); }
-  .ex .callout .mark { margin-right: 4px; }
-  .last { display: flex; flex-direction: column; gap: 2px; padding: calc(var(--u) * 2) calc(var(--u) * 3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--inset); font-size: var(--t-xs); }
-  .last b { color: var(--text-strong); }
-  .pv { position: relative; height: 176px; flex: none; overflow: hidden; border: 1px solid var(--rule-strong); border-radius: 2px; }
-  .pv .paper { position: absolute; top: 0; left: 0; width: 794px; transform: scale(.42); transform-origin: top left; padding: 40px 48px; background: var(--inset); color: var(--text); font-size: 14px; line-height: 1.45; }
-  .pv .paper h1 { font-size: 30px; }
-  .pv .paper .m { display: flex; gap: 24px; flex-wrap: wrap; margin: 8px 0 16px; color: var(--muted); font-size: 14px; }
-  .pv .paper table { width: 100%; border-collapse: collapse; }
-  .pv .paper th, .pv .paper td { padding: 6px 8px; border-bottom: 1px solid var(--rule); text-align: left; font-size: 14px; }
-  .pv .paper th { color: var(--muted); }
-  .pv .paper .ft { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--text); display: flex; justify-content: space-between; font-family: var(--mono); font-size: 13px; color: var(--muted); }
-  .pvrow { display: flex; align-items: center; gap: calc(var(--u) * 4); padding: calc(var(--u) * 3); border: 1px solid var(--rule); border-radius: var(--radius); background: var(--panel); }
-  .pvrow .pv { width: 334px; }
-  .pvrow h2 { font-size: var(--t-sm); color: var(--text-strong); margin: 0 0 4px; }
-  .pvrow p { margin: 0; font-size: var(--t-xs); color: var(--muted); }
-  .acts { display: flex; gap: calc(var(--u) * 2); position: sticky; bottom: calc(var(--u) * -5); margin: auto calc(var(--u) * -5) calc(var(--u) * -5); padding: calc(var(--u) * 3) calc(var(--u) * 5) 36px; background: var(--panel); border-top: 1px solid var(--rule); }
-  .acts .btn--primary { flex: 1; }
-  .tl-wrap { overflow-x: auto; }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-supported.html">Findings</a>
-      <a href="scr-timeline.html" aria-current="page">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="#">INC-0031</a><span aria-hidden="true">/</span><a href="scr-timeline.html">Timeline</a><span aria-hidden="true">/</span><span aria-current="page">Export</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main" style="gap:calc(var(--u)*4)">
-      <div class="head">
-        <div class="head-text">
-          <h1>14 of 140 Events</h1>
-        </div>
-        <div class="head-actions"><a class="btn" href="scr-timeline.html"><svg aria-hidden="true"><use href="assets/symbols.svg#i-down"/></svg>Export</a><button class="btn" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add Event</button></div>
-      </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
 
-      <div class="saved" role="group" aria-label="Saved filters">
-        <span class="label">Saved filters</span>
-        <button class="chip" type="button" aria-pressed="true">Accepted, fs-fin-01 only</button>
-        <button class="chip" type="button" aria-pressed="false">Exfiltration window</button>
-        <button class="chip" type="button" aria-pressed="false">Skewed Hosts</button>
-        <button class="btn btn--sm" type="button" title="Saves the filters and the column set (visible columns and their order) under a name"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Save filter and columns</button>
-      </div>
-
-      <form class="fbar" aria-label="Timeline filters" onsubmit="return false">
-        <label class="toggle"><input type="checkbox" checked>Accepted only <span class="muted" style="font-weight:400">Review State</span></label>
-        <div class="field">
-          <span class="label" id="h-l">Host</span>
-          <div class="hosts" role="group" aria-labelledby="h-l"><span class="chip" aria-pressed="true"><span class="code" style="font-weight:400">HO-003</span> fs-fin-01 <span class="x"><svg aria-hidden="true"><use href="assets/symbols.svg#i-x"/></svg></span></span><button class="btn btn--quiet btn--sm" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Host</button></div>
-        </div>
-        <div class="field">
-          <span class="label" id="a-l">User Account <span class="muted" style="font-weight:400">performed the Event</span></span>
-          <div class="hosts" role="group" aria-labelledby="a-l"><button class="btn btn--quiet btn--sm" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>User Account</button></div>
-        </div>
-        <div class="field"><label for="from">From (UTC)</label><input class="input mono" id="from" value="2026-11-27 22:00"></div>
-        <div class="field"><label for="to">To (UTC)</label><input class="input mono" id="to" value="2026-11-30 23:59"></div>
-        <div class="field"><label for="ek">Event kind</label><select class="select" id="ek"><option>All kinds</option><option>Authentication</option><option>Execution</option><option>Network</option></select></div>
-        <div class="field grow"><label for="tx">Text</label><input class="input" id="tx" type="search" placeholder="Description or code"></div>
-        <button class="btn btn--sm more" type="button" aria-expanded="false" aria-controls="more"><svg aria-hidden="true"><use href="assets/symbols.svg#i-filter"/></svg>More filters</button>
-      </form>
-      <div class="active" role="group" aria-label="Active filters">
-        <span class="label">Active filters (3)</span>
-        <button class="chip" type="button" aria-pressed="true" aria-label="Remove filter Review State: accepted">Review State: <b>accepted</b> <span class="x"><svg aria-hidden="true"><use href="assets/symbols.svg#i-x"/></svg></span></button>
-        <button class="chip" type="button" aria-pressed="true" aria-label="Remove filter Host: HO-003 fs-fin-01">Host: <b>HO-003 fs-fin-01</b> <span class="x"><svg aria-hidden="true"><use href="assets/symbols.svg#i-x"/></svg></span></button>
-        <button class="chip" type="button" aria-pressed="true" aria-label="Remove filter Time: 2026-11-27 22:00 to 2026-11-30 23:59 UTC">Time: <b>2026-11-27 22:00 to 2026-11-30 23:59 UTC</b> <span class="x"><svg aria-hidden="true"><use href="assets/symbols.svg#i-x"/></svg></span></button>
-        <button class="btn btn--quiet btn--sm" type="button">Clear all</button>
-      </div>
-      <p class="muted" style="font-size:var(--t-xs)">Saved filter applied: <b style="color:var(--text-strong)">Accepted, fs-fin-01 only</b>, filters unchanged. Columns differ from the saved set: User Account and Author shown, Precision hidden; not yet saved. Clock Skew applied; recorded time muted. Ruler gaps compressed.</p>
-
-      <section aria-labelledby="pv-h" class="pvrow">
-        <div><h2 id="pv-h">Report preview, page 1</h2><p>Timeline report (PDF), light paper. Shows the first 4 of 14 Events; page 2 holds the rest and the Citation footnotes.</p></div>
-        <div class="pv" role="img" aria-label="Preview of page 1 of the Timeline report: INC-0031 Timeline, first four Events">
-          <div class="paper" data-theme="light">
-            <h1>INC-0031 Timeline</h1>
-            <div class="m"><span>Generated 2026-12-03 10:12 UTC by j.okafor</span><span>Filter: Review State accepted, Host fs-fin-01, 2026-11-27 22:00 to 2026-11-30 23:59 UTC</span></div>
-            <table><thead><tr><th>Time (UTC)</th><th>Event</th><th>Description</th><th>Host</th><th>Citations</th></tr></thead><tbody><tr><td class="mono">2026-11-28 02:29</td><td class="code">EVT-106</td><td>svc_backup authenticates to fs-fin-01 over SMB</td><td class="mono">fs-fin-01</td><td>1</td></tr><tr><td class="mono">2026-11-28 02:31</td><td class="code">EVT-107</td><td>RDP session opened as svc_backup from vpn-gw-01 tunnel</td><td class="mono">fs-fin-01</td><td>2</td></tr><tr><td class="mono">2026-11-28 02:33</td><td class="code">EVT-108</td><td>whoami /all and net group commands run in the session</td><td class="mono">fs-fin-01</td><td>1</td></tr><tr><td class="mono">2026-11-28 02:36</td><td class="code">EVT-109</td><td>Finance share enumerated over SMB 445/tcp</td><td class="mono">fs-fin-01</td><td>1</td></tr></tbody></table>
-            <div class="ft"><span>INC-0031 Timeline</span><span>Page 1 of 2 · sha256 7ac41e…b3d8</span></div>
-          </div>
-        </div>
-      </section>
-      <div class="tlwrap">
-      <div class="tltools"><button class="btn btn--sm" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="cols"><svg aria-hidden="true"><use href="assets/symbols.svg#i-filter"/></svg>Columns</button><span>8 of 13 columns shown</span></div>
-      <div class="tl-wrap"><table class="tl" aria-label="Timeline of INC-0031, 14 of 140 Events">
-        <thead><tr><th class="rl"><span class="sr">Time ruler</span></th><th scope="col" class="num">Time (UTC, skew applied)</th><th scope="col">Event</th><th scope="col">Description</th><th scope="col">Host</th><th scope="col">User Account</th><th scope="col">Author</th><th scope="col">Citations</th><th scope="col">Review State</th></tr></thead>
-        <tbody>
-<tr class="day"><td class="rl" aria-hidden="true"><i></i></td><th colspan="8" scope="colgroup">2026-11-28 UTC</th></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">02:29</span><span class="orig">was 02:25:48</span></td><td class="code">EVT-106</td><td>svc_backup authenticates to fs-fin-01 over SMB (logon type 3)</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth">j.okafor</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">02:31</span><span class="orig">was 02:27:48</span></td><td class="code">EVT-107</td><td>RDP session opened as svc_backup from vpn-gw-01 tunnel</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth">j.okafor</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>2 Citations</span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">02:33</span><span class="orig">was 02:29:48</span></td><td class="code">EVT-108</td><td>whoami /all and net group commands run in the session</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth">m.arden</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">02:36</span><span class="orig">was 02:32:48</span></td><td class="code">EVT-109</td><td>Finance share enumerated over SMB 445/tcp</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth">m.arden</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">02:48</span><span class="orig">was 02:44:48</span></td><td class="code">EVT-110</td><td>rclone.exe created in C:\ProgramData</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth"><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:edr-import</span></td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>2 Citations</span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">02:52</span><span class="orig">was 02:48:48</span></td><td class="code">EVT-111</td><td>rclone.conf written beside the binary</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth">s.patel</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">02:58</span><span class="orig">was 02:54:48</span></td><td class="code">EVT-112</td><td>Defender real-time protection disabled</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth"><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:edr-import</span></td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr class="is-span"><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">03:05–03:52</span><span class="orig">was 03:01:48</span></td><td class="code">EVT-113</td><td>4.2 GB outbound to 185.220.101.47<span class="spanline" role="img" aria-label="Span of 47 minutes"><i></i><span>47 min</span></span></td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth">s.patel</td><td><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg><b>no Evidence</b></span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">03:53</span><span class="orig">was 03:49:48</span></td><td class="code">EVT-114</td><td>rclone.exe process exits</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth"><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:edr-import</span></td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">04:10</span><span class="orig">was 04:06:48</span></td><td class="code">EVT-115</td><td>Volume shadow copies deleted</td><td class="host">fs-fin-01</td><td class="acct" title="UA-002 CORP\svc_backup">svc_backup</td><td class="auth">m.arden</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr class="gap"><td class="rl" aria-hidden="true"><i></i></td><td colspan="8"><span><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>4h 52m compressed</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">09:02</span><span class="orig">was 08:58:48</span></td><td class="code">EVT-118</td><td>Nightly backup job fails on fs-fin-01</td><td class="host">fs-fin-01</td><td class="muted" title="No User Account recorded">—</td><td class="auth">s.patel</td><td><span class="mark mark--unsupported"><svg aria-hidden="true"><use href="assets/symbols.svg#dr"/></svg><b>no Evidence</b></span></td><td><span class="review">accepted</span></td></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">09:31</span><span class="orig">was 09:27:48</span></td><td class="code">EVT-119</td><td>fs-fin-01 isolated from the network</td><td class="host">fs-fin-01</td><td class="muted" title="No User Account recorded">—</td><td class="auth">j.okafor</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr class="gap"><td class="rl" aria-hidden="true"><i></i></td><td colspan="8"><span><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>15h 41m compressed</span></td></tr>
-<tr class="day"><td class="rl" aria-hidden="true"><i></i></td><th colspan="8" scope="colgroup">2026-11-29 UTC</th></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">01:12</span><span class="orig">was 01:08:48</span></td><td class="code">EVT-125</td><td>Memory image of fs-fin-01 captured</td><td class="host">fs-fin-01</td><td class="muted" title="No User Account recorded">—</td><td class="auth">j.okafor</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-<tr class="gap"><td class="rl" aria-hidden="true"><i></i></td><td colspan="8"><span><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>1d 13h 08m compressed</span></td></tr>
-<tr class="day"><td class="rl" aria-hidden="true"><i></i></td><th colspan="8" scope="colgroup">2026-11-30 UTC</th></tr>
-<tr><td class="rl" aria-hidden="true"><i></i></td><td class="tm"><span class="skew" title="Clock Skew +3m12s on HO-003, backed by EV-031"><svg aria-hidden="true"><use href="assets/symbols.svg#i-clock"/></svg>+3m12s</span><span class="t">14:20</span><span class="orig">was 14:16:48</span></td><td class="code">EVT-130</td><td>fs-fin-01 reimaged from clean backup</td><td class="host">fs-fin-01</td><td class="muted" title="No User Account recorded">—</td><td class="auth">j.okafor</td><td><span class="mark mark--supported"><svg aria-hidden="true"><use href="assets/symbols.svg#fix"/></svg>1 Citation</span></td><td><span class="review">accepted</span></td></tr>
-        </tbody>
-      </table></div>
-      </div>
-    </main>
-
-    <aside class="aside ex" aria-labelledby="ex-h">
-      <div class="section-head"><h2 id="ex-h">Export Timeline</h2></div>
-
-      <fieldset>
-        <legend>Format</legend>
-        <label class="opt"><input type="radio" name="fmt" checked><span>Timeline report (PDF)</span><small>Printable, light paper, footnoted to Citations.</small></label>
-        <label class="opt"><input type="radio" name="fmt"><span>CSV</span><small>One row per Event, one column per shown column.</small></label>
-        <label class="opt"><input type="radio" name="fmt"><span>JSON</span><small>Full Event records for scripts and other tools.</small></label>
-        <label class="opt"><input type="radio" name="fmt"><span>STIX 2.1 bundle</span><small>Events carried as an imladris extension (ADR 0008).</small></label>
-      </fieldset>
-
-      <section aria-labelledby="sc-h" style="display:flex;flex-direction:column;gap:8px">
-        <div style="display:flex;justify-content:space-between;align-items:baseline"><h3 id="sc-h">Scope</h3><a href="scr-timeline.html" style="font-size:var(--t-xs)">Change filter</a></div>
-        <p style="margin:0"><b style="color:var(--text-strong)">Uses the current filter and columns: 14 of 140 Events, 8 columns</b></p>
-        <div class="chips" role="list" aria-label="Active filters, read only">
-          <span class="chip" role="listitem">Review State: <b>accepted</b></span>
-          <span class="chip" role="listitem">Host: <b>HO-003 fs-fin-01</b></span>
-          <span class="chip" role="listitem">Time: <b>2026-11-27 22:00 to 2026-11-30 23:59 UTC</b></span>
-        </div>
-      </section>
-
-      <fieldset>
-        <legend>Options</legend>
-        <p class="muted" style="margin:0">Times are in UTC with Clock Skew applied. Always.</p>
-        <label class="opt"><input type="checkbox"><span>Include original timestamps</span></label>
-        <label class="opt"><input type="checkbox" checked><span>Include Citations <span class="muted">(Evidence codes and hashes)</span></span></label>
-        <label class="opt is-off"><input type="checkbox" disabled><span>Include proposed claims</span><small><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg>Current filter shows accepted only.</small></label>
-      </fieldset>
-
-      <div class="callout callout--warn">
-        <svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#i-lock"/></svg>
-        <div><span class="mark mark--restricted">Restricted</span> <span class="muted">Restricted Evidence is withheld entirely: no excerpt, code or hash is exported.</span></div>
-      </div>
-      <p class="muted" style="margin:0">The export is recorded in the Incident's audit history with your name, the filter and a hash of the file.</p>
-
-      <div class="last" aria-label="Last export"><span><b>Last export</b> CSV by m.arden</span><span><span class="mono">2026-12-02 16:48 UTC</span> &nbsp; <span class="hash">sha256 d41f7a…90bc</span></span></div>
-
-
-      <div class="acts"><button class="btn btn--primary" type="button"><svg aria-hidden="true"><use href="assets/symbols.svg#i-down"/></svg>Export PDF</button><a class="btn" href="scr-timeline.html">Cancel</a></div>
-    </aside>
+<main class="main main--narrow" style="max-width:none">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-timeline.html">Timeline</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">Export</span></nav>
+  <div class="page-head">
+    <div class="title">
+      <h1>Export Timeline</h1>
+      <div class="page-meta"><span>INC-0031</span><span class="sep"></span><span>Exports the Events matched by the current filter</span></div>
+    </div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>Export</b><span>Timeline report (PDF), 14 Events</span><span>EVT-113 span 2026-11-28 03:05–03:52 UTC · 47 min</span><span class="end">14 of 140 Events · 2 without Evidence</span></footer>
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head"><h2>New export</h2></div>
+    <div class="panel-body stack lg">
+      <fieldset class="field" style="border:0;padding:0;margin:0">
+        <legend class="label" style="margin-bottom:6px">Format</legend>
+        <div class="grid-3" style="grid-template-columns:repeat(4,1fr)">
+          <label class="choice is-checked"><input type="radio" name="fmt" checked><span class="grow"><b>PDF</b><span>Printable Timeline with Citation footnotes</span></span></label>
+          <label class="choice"><input type="radio" name="fmt"><span class="grow"><b>CSV</b><span>One row per Event, formulas defused</span></span></label>
+          <label class="choice"><input type="radio" name="fmt"><span class="grow"><b>JSON</b><span>Events with links and Citations</span></span></label>
+          <label class="choice"><input type="radio" name="fmt"><span class="grow"><b>STIX 2.1 bundle</b><span>Accepted, Supported records only, application/stix+json</span></span></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="field" style="border:0;padding:0;margin:0">
+        <legend class="label" style="margin-bottom:6px">Export Ceiling</legend>
+        <div class="grid-3" style="grid-template-columns:repeat(5,1fr)">
+          <label class="choice"><input type="radio" name="ceil"><span class="grow"><b><span class="mk mk--clear">TLP:CLEAR</span></b><span>Disclosure is not limited</span></span></label>
+          <label class="choice"><input type="radio" name="ceil"><span class="grow"><b><span class="mk mk--green">TLP:GREEN</span></b><span>Community</span></span></label>
+          <label class="choice is-checked"><input type="radio" name="ceil" checked><span class="grow"><b><span class="mk mk--amber">TLP:AMBER</span></b><span>Incident default</span></span></label>
+          <label class="choice"><input type="radio" name="ceil"><span class="grow"><b><span class="mk mk--amber-strict">TLP:AMBER+STRICT</span></b><span>Organisation only</span></span></label>
+          <label class="choice"><input type="radio" name="ceil"><span class="grow"><b><span class="mk mk--red">TLP:RED</span></b><span>Named recipients</span></span></label>
+        </div>
+        <span class="hint">Records above the ceiling are left out and counted. Restricted Evidence is never exported, not even its code or hash. Defaults to the Incident default, TLP:AMBER.</span>
+      </fieldset>
+
+      <div>
+        <div class="label" style="margin-bottom:6px">Current filter</div>
+        <div class="row row--wrap">
+          <span class="filter-chip is-set">Host: fs-fin-01</span>
+          <span class="filter-chip is-set">Review State: Accepted</span>
+          <span class="filter-chip is-set">2026-11-27 to 2026-11-30 UTC</span>
+          <span class="small muted">14 of 113 Events match</span>
+          <a class="small" href="scr-timeline.html">Change filter</a>
+        </div>
+      </div>
+    </div>
+    <div class="panel-foot">
+      <span class="small muted grow">Clock Skew is applied to times; recorded times stay in the file.</span>
+      <button class="btn btn--primary" type="button"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Export 14 Events</button>
+    </div>
+  </div>
+
+  <div class="alert alert--ok" role="status" style="margin-bottom:20px">
+    <svg class="icon"><use href="assets/icons.svg#check"/></svg>
+    <div class="grow"><p><b>Export ready: 104 Events, 9 records left out above TLP:AMBER</b> (Restricted Evidence is never exported). The file SHA-256 is recorded in the audit log.</p></div>
+    <a class="btn btn--sm" href="#"><svg class="icon icon--sm"><use href="assets/icons.svg#download"/></svg>Download</a>
+  </div>
+
+  <div class="section-title" style="margin-top:0"><h2>Export jobs</h2></div>
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Timeline export jobs for INC-0031</caption>
+      <thead><tr><th scope="col">Format</th><th scope="col">Ceiling</th><th scope="col">Status</th><th scope="col" class="num">Events</th><th scope="col" class="num">Left out</th><th scope="col">SHA-256</th><th scope="col" class="num">File</th></tr></thead>
+      <tbody>
+        <tr><td>STIX 2.1 bundle<span class="sub">Requested 2026-12-03 10:14 UTC by j.okafor</span></td><td><span class="mk mk--amber">TLP:AMBER</span></td><td><span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#loader"/></svg> Running</span></td><td class="num"></td><td class="num"></td><td><span class="muted">pending</span></td><td class="num"><button class="btn btn--sm" type="button" disabled>Download</button></td></tr>
+        <tr><td>PDF<span class="sub">2026-12-03 10:12 UTC by j.okafor</span></td><td><span class="mk mk--amber">TLP:AMBER</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg> Succeeded</span></td><td class="num">104</td><td class="num">9</td><td><span class="copy"><span class="hash">7ac41e…b3d8</span><button type="button" aria-label="Copy SHA-256"><svg class="icon icon--sm"><use href="assets/icons.svg#copy"/></svg></button></span></td><td class="num"><a class="btn btn--sm" href="#"><svg class="icon icon--sm"><use href="assets/icons.svg#download"/></svg>Download</a></td></tr>
+        <tr><td>CSV<span class="sub">2026-12-02 17:40 UTC by m.arden</span></td><td><span class="mk mk--green">TLP:GREEN</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg> Succeeded</span></td><td class="num">61</td><td class="num">52</td><td><span class="copy"><span class="hash">e03b91…4c17</span><button type="button" aria-label="Copy SHA-256"><svg class="icon icon--sm"><use href="assets/icons.svg#copy"/></svg></button></span></td><td class="num"><a class="btn btn--sm" href="#"><svg class="icon icon--sm"><use href="assets/icons.svg#download"/></svg>Download</a></td></tr>
+        <tr><td>JSON<span class="sub">2026-12-01 09:05 UTC by j.okafor</span></td><td><span class="mk mk--amber">TLP:AMBER</span></td><td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg> Succeeded</span></td><td class="num">113</td><td class="num">0</td><td><span class="copy"><span class="hash">5d18a2…90fe</span><button type="button" aria-label="Copy SHA-256"><svg class="icon icon--sm"><use href="assets/icons.svg#copy"/></svg></button></span></td><td class="num"><a class="btn btn--sm" href="#"><svg class="icon icon--sm"><use href="assets/icons.svg#download"/></svg>Download</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
 </div>
 <span class="mock-id">SCR-TIMELINE-EXPORT</span>
 </body>

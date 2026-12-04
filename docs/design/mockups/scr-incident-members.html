@@ -1,182 +1,185 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>INC-0031 · Members · imladris</title>
+<title>Members · INC-0031 · imladris</title>
 <link rel="stylesheet" href="assets/imladris.css">
-<style>
-.table th.num, .table td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .select--sm { height: 26px; width: 104px; font-size: var(--t-xs); }
-  .select[disabled] { color: var(--muted); border-style: dashed; cursor: not-allowed; }
-  .why { display: block; font: 400 var(--t-xs)/1.4 var(--sans); letter-spacing: 0; color: var(--muted); margin-top: 2px; max-width: 24ch; white-space: normal; text-align: right; }
-  .scope { display: inline-flex; font-family: var(--mono); font-size: var(--t-xs); letter-spacing: -0.04em; padding: 0 6px; border: 1px solid var(--rule-strong); border-radius: var(--radius); margin-right: 4px; }
-  .row-actions { display: flex; flex-direction: column; align-items: flex-end; }
-  .add-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: calc(var(--u) * 3); align-items: end; }
-  .table th, .table td { padding-inline: var(--u); }
-  .table td.num { white-space: normal; min-width: 11ch; }
-  .table td.num .why { margin-left: auto; }
-</style>
+<script src="assets/theme.js"></script>
 </head>
 <body>
-<div class="app app--aside">
-  <aside class="rail" aria-label="Incident navigation">
-    <a class="wordmark" href="scr-incident-list.html">imladris</a>
-    <button class="switcher" type="button" aria-haspopup="listbox">
-      <span class="code">INC-0031</span>
-      <strong>Finance file-server intrusion</strong>
-      <span class="status status--contained">contained</span>
-    </button>
-    <nav class="nav">
-      <a href="#">Overview</a>
-      <a href="scr-observation.html">Observations</a>
-      <a href="scr-evidence-list.html">Evidence</a>
-      <a href="scr-finding-supported.html">Findings</a>
-      <a href="scr-timeline.html">Timeline</a>
-      <a href="scr-review-queue.html">Review queue <span class="count" aria-label="9 proposed">9</span></a>
-      <a href="scr-import.html">Imports</a>
-      <a href="scr-report.html">Report</a>
-      <a href="scr-incident-members.html" aria-current="page">Members</a>
-      <a href="scr-incident-status.html">Incident Status</a>
-    </nav>
-    <nav class="nav nav--global" aria-label="Shared across Incidents"><a href="scr-reference-data.html">Reference Data</a></nav>
-    <p class="rail-foot">Synthetic sample data</p>
-  </aside>
+<div class="app">
 
-  <header class="top">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-incident-list.html">Incidents</a><span aria-hidden="true">/</span><a href="#">INC-0031</a><span aria-hidden="true">/</span><span aria-current="page">Members</span></nav>
-    <div class="search"><input class="input" type="search" placeholder="Search codes, hashes, addresses" aria-label="Search this Incident"></div>
-    <span class="who">j.okafor <span class="muted">Lead</span></span>
-  </header>
+<header class="topbar">
+  <a class="brand" href="scr-incident-list.html"><span class="brand-mark"><svg><use href="assets/icons.svg#brand"/></svg></span>imladris</a>
+  <nav class="topnav" aria-label="Main">
+    <a href="scr-incident-list.html" class="is-section">Incidents</a>
+    <a href="scr-review-queue.html">Review queue <span class="count" aria-label="14 proposed claims">14</span></a>
+    <a href="scr-reference-data.html">Reference Data</a>
+    <a href="scr-retention-purge.html">Admin</a>
+  </nav>
+  <label class="top-search"><svg class="icon"><use href="assets/icons.svg#search"/></svg><input type="search" placeholder="Search codes, hashes, addresses" aria-label="Search"><kbd>/</kbd></label>
+  <button class="top-btn" type="button" data-theme-toggle aria-label="Switch theme"><svg class="icon theme-light-only"><use href="assets/icons.svg#moon"/></svg><svg class="icon theme-dark-only"><use href="assets/icons.svg#sun"/></svg></button>
+  <div class="top-user"><span class="avatar">JO</span><span>j.okafor<small>Lead</small></span></div>
+</header>
 
-  <div class="work">
-    <main class="main">
-      <div class="head">
-        <div class="head-text">
-          <h1>Members and Agents</h1>
-        </div>
-        <div class="head-actions">
-          <a class="btn" href="scr-incident-status.html">Incident Status</a>
-        </div>
-      </div>
+<aside class="sidenav" aria-label="Incident">
+  <button class="inc-switch" type="button" aria-haspopup="listbox">
+    <span class="row"><span class="code">INC-0031</span><svg class="icon icon--sm muted"><use href="assets/icons.svg#chevrons-up-down"/></svg></span>
+    <strong>Finance file-server intrusion</strong>
+    <span class="row"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span class="markings"><span class="mk mk--amber">TLP:AMBER</span></span></span>
+  </button>
+  <nav>
+    <a href="scr-incident-overview.html"><svg class="icon"><use href="assets/icons.svg#overview"/></svg>Overview</a>
+    <a href="scr-observation-list.html"><svg class="icon"><use href="assets/icons.svg#observations"/></svg>Observations <span class="count">48</span></a>
+    <a href="scr-evidence-list.html"><svg class="icon"><use href="assets/icons.svg#evidence"/></svg>Evidence <span class="count">22</span></a>
+    <a href="scr-finding-list.html"><svg class="icon"><use href="assets/icons.svg#findings"/></svg>Findings <span class="count">9</span></a>
+    <a href="scr-timeline.html"><svg class="icon"><use href="assets/icons.svg#timeline"/></svg>Timeline <span class="count">113</span></a>
+    <a href="scr-graph.html"><svg class="icon"><use href="assets/icons.svg#graph"/></svg>Graph</a>
+    <a href="scr-review-queue.html"><svg class="icon"><use href="assets/icons.svg#review"/></svg>Review <span class="count count--accent" aria-label="9 proposed">9</span></a>
+  </nav>
+  <div class="side-label">Manage</div>
+  <nav>
+    <a href="scr-import.html"><svg class="icon"><use href="assets/icons.svg#import"/></svg>Imports</a>
+    <a href="scr-exports.html"><svg class="icon"><use href="assets/icons.svg#export"/></svg>Exports</a>
+    <a href="scr-report.html"><svg class="icon"><use href="assets/icons.svg#report"/></svg>Report</a>
+    <a href="scr-incident-members.html" aria-current="page"><svg class="icon"><use href="assets/icons.svg#members"/></svg>Members</a>
+    <a href="scr-incident-status.html"><svg class="icon"><use href="assets/icons.svg#status"/></svg>Status</a>
+  </nav>
+  <p class="side-foot">Synthetic sample data</p>
+</aside>
 
-      <div class="callout callout--warn">
-        <svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#i-warn"/></svg>
-        <div><strong>Only one Lead.</strong> <span class="muted">j.okafor cannot be removed or demoted until another member is made Lead.</span></div>
-      </div>
-
-      <section class="section" aria-labelledby="mem-h">
-        <div class="section-head"><h2 id="mem-h">Members</h2><span class="muted">4 Members</span></div>
-        <table class="table">
-          <thead><tr>
-            <th scope="col">Member</th><th scope="col">Role</th><th scope="col">Added by</th><th scope="col" class="num">Added at</th><th scope="col">Restricted Evidence access</th><th scope="col"><span class="sr">Actions</span></th>
-          </tr></thead>
-          <tbody>
-            <tr>
-              <td>j.okafor <span class="muted">(you)</span></td>
-              <td><select class="select select--sm" aria-label="Role of j.okafor" disabled aria-describedby="why-lead"><option>Lead</option><option>Analyst</option><option>Viewer</option></select></td>
-              <td>system <span class="muted">(opened Incident)</span></td>
-              <td class="num">2026-11-28 09:20 UTC</td>
-              <td><span class="mark mark--restricted"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg><span class="code">EV-027</span> named</span></td>
-              <td class="num"><div class="row-actions"><button class="btn btn--sm" type="button" disabled aria-describedby="why-lead">Remove</button><span class="why" id="why-lead">Last Lead. Make another member Lead first.</span></div></td>
-            </tr>
-            <tr>
-              <td>m.arden</td>
-              <td><select class="select select--sm" aria-label="Role of m.arden"><option>Analyst</option><option>Lead</option><option>Viewer</option></select></td>
-              <td>j.okafor</td>
-              <td class="num">2026-11-28 09:24 UTC</td>
-              <td><span class="muted">none</span></td>
-              <td class="num"><button class="btn btn--sm btn--danger" type="button">Remove</button></td>
-            </tr>
-            <tr>
-              <td>s.patel</td>
-              <td><select class="select select--sm" aria-label="Role of s.patel"><option>Analyst</option><option>Lead</option><option>Viewer</option></select></td>
-              <td>j.okafor</td>
-              <td class="num">2026-11-28 09:24 UTC</td>
-              <td><span class="muted">none</span></td>
-              <td class="num"><button class="btn btn--sm btn--danger" type="button">Remove</button></td>
-            </tr>
-            <tr>
-              <td>r.lindqvist <span class="muted">Legal</span></td>
-              <td><select class="select select--sm" aria-label="Role of r.lindqvist"><option>Viewer</option><option>Analyst</option><option>Lead</option></select></td>
-              <td>j.okafor</td>
-              <td class="num">2026-11-29 14:02 UTC</td>
-              <td><span class="mark mark--restricted"><svg aria-hidden="true"><use href="assets/symbols.svg#i-lock"/></svg><span class="code">EV-027</span> named</span></td>
-              <td class="num"><button class="btn btn--sm btn--danger" type="button">Remove</button></td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="muted" style="font-size:var(--t-sm)">Restricted Evidence is visible only to the members named on it. Change the names from the Evidence item, not here.</p>
-      </section>
-
-      <section class="section" aria-labelledby="ag-h">
-        <div class="section-head"><h2 id="ag-h">Agents</h2><span class="muted">2 tokens, 1 near expiry. Tokens expire and can be revoked. Agent claims start <span class="review review--proposed">proposed</span> and Agents cannot review.</span></div>
-        <table class="table">
-          <thead><tr>
-            <th scope="col">Agent</th><th scope="col">Token issuer</th><th scope="col">Scopes</th><th scope="col" class="num">Last used</th><th scope="col" class="num">Expires</th><th scope="col"><span class="sr">Actions</span></th>
-          </tr></thead>
-          <tbody>
-            <tr>
-              <td><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:triage-bot</span></td>
-              <td>m.arden <span class="muted">2026-11-28</span></td>
-              <td><span class="scope">read</span><span class="scope">propose</span></td>
-              <td class="num">2026-12-02 22:58 UTC</td>
-              <td class="num"><span class="mark" style="white-space:normal"><svg aria-hidden="true" style="color:var(--warn)"><use href="assets/symbols.svg#i-warn"/></svg>2026-12-05 00:00 UTC</span><span class="why">Expires in 2 days</span></td>
-              <td class="num"><button class="btn btn--sm btn--danger" type="button" aria-label="Revoke token">Revoke</button></td>
-            </tr>
-            <tr>
-              <td><span class="mark"><svg aria-hidden="true"><use href="assets/symbols.svg#i-agent"/></svg>agent:edr-import</span></td>
-              <td>s.patel <span class="muted">2026-11-30</span></td>
-              <td><span class="scope">read</span><span class="scope">import</span></td>
-              <td class="num">2026-12-01 14:22 UTC</td>
-              <td class="num">2027-03-01 00:00 UTC</td>
-              <td class="num"><button class="btn btn--sm btn--danger" type="button" aria-label="Revoke token">Revoke</button></td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
-    </main>
-
-    <aside class="aside" aria-labelledby="add-h">
-      <div class="section-head"><h2 id="add-h">Add member</h2></div>
-      <form class="section">
-        <div class="field">
-          <label for="a-member">Member</label>
-          <input class="input" id="a-member" type="text" placeholder="Search Members by name">
-          <span class="hint">Admins such as k.mensah have no Incident access until added here.</span>
-        </div>
-        <div class="field">
-          <label for="a-role">Role</label>
-          <select class="select" id="a-role"><option>Analyst</option><option>Viewer</option><option>Lead</option></select>
-        </div>
-        <div><button class="btn btn--primary" type="submit"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Add member</button></div>
-      </form>
-      <div class="section-head"><h2 id="tok-h">Issue Agent token</h2></div>
-      <form class="section" aria-labelledby="tok-h">
-        <div class="field">
-          <label for="t-agent">Agent</label>
-          <input class="input" id="t-agent" type="text" value="agent:triage-bot">
-        </div>
-        <div class="field">
-          <label for="t-exp">Expires (UTC)</label>
-          <input class="input mono" id="t-exp" type="text" value="2027-03-03 00:00 UTC">
-          <span class="hint">Required. Maximum 90 days. Revoke any time.</span>
-        </div>
-        <div><button class="btn" type="submit"><svg aria-hidden="true"><use href="assets/symbols.svg#i-plus"/></svg>Issue token</button></div>
-      </form>
-      <div class="panel">
-        <div class="panel-head"><h3>Roles</h3></div>
-        <dl class="legend panel-body" style="grid-template-columns:auto 1fr">
-          <dt>Viewer</dt><dd>Reads, changes nothing</dd>
-          <dt>Analyst</dt><dd>Adds and changes records, reviews proposed claims</dd>
-          <dt>Lead</dt><dd>Also manages membership, Incident Status and the Report</dd>
-        </dl>
-      </div>
-      <p class="muted" style="font-size:var(--t-xs)">Every membership change is recorded with its Author.</p>
-    </aside>
+<main class="main">
+  <nav class="crumbs" aria-label="Breadcrumb"><a href="scr-incident-overview.html">INC-0031</a><svg class="icon icon--sm"><use href="assets/icons.svg#chevron-right"/></svg><span aria-current="page">Members</span></nav>
+  <div class="page-head">
+    <div class="title">
+      <h1>Members and Agents</h1>
+      <div class="page-meta"><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#shield"/></svg>Contained</span><span>Only a Lead can change members. Admins see no Incident contents unless added.</span></div>
+    </div>
+    <div class="actions"><a class="btn btn--primary" href="#add-member"><svg class="icon"><use href="assets/icons.svg#plus"/></svg>Add member</a></div>
   </div>
 
-  <footer class="status-line" aria-live="polite"><b>INC-0031</b><span>4 members · 2 Agents</span><span>1 Lead</span><span class="end">last change 2026-11-30 09:12 UTC by j.okafor</span></footer>
+  <div class="alert alert--info" role="note" style="margin-bottom:16px"><svg class="icon"><use href="assets/icons.svg#info"/></svg><div class="grow"><p>Only one Lead. j.okafor cannot be removed or demoted until another member is made Lead. Restricted Evidence is visible only to the members named on it; change the names from the Evidence item.</p></div></div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Members of INC-0031</caption>
+      <thead><tr><th scope="col">Member</th><th scope="col">Role</th><th scope="col">Added by</th><th scope="col">Added (UTC)</th><th scope="col">Restricted Evidence</th><th scope="col" class="num">Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="author"><span class="avatar">JO</span>j.okafor</span><span class="sub">you</span></td>
+          <td><select class="select" style="width:112px;height:30px" aria-label="Role of member" disabled><option selected>Lead</option><option>Analyst</option><option>Viewer</option></select></td>
+          <td><span class="muted">system (opened Incident)</span></td>
+          <td><span class="time">2026-11-28 09:20</span></td>
+          <td><span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>EV-027 named</span></td>
+          <td class="num"><button class="btn btn--sm btn--danger-outline" type="button" disabled><svg class="icon"><use href="assets/icons.svg#trash"/></svg>Remove</button><span class="sub">Last Lead. Make another member Lead first.</span></td>
+        </tr>
+        <tr>
+          <td><span class="author"><span class="avatar">MA</span>m.arden</span></td>
+          <td><select class="select" style="width:112px;height:30px" aria-label="Role of member"><option>Lead</option><option selected>Analyst</option><option>Viewer</option></select></td>
+          <td><span class="author"><span class="avatar">JO</span>j.okafor</span></td>
+          <td><span class="time">2026-11-28 09:24</span></td>
+          <td><span class="muted">none</span></td>
+          <td class="num"><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#trash"/></svg>Remove</button></td>
+        </tr>
+        <tr>
+          <td><span class="author"><span class="avatar">SP</span>s.patel</span></td>
+          <td><select class="select" style="width:112px;height:30px" aria-label="Role of member"><option>Lead</option><option selected>Analyst</option><option>Viewer</option></select></td>
+          <td><span class="author"><span class="avatar">JO</span>j.okafor</span></td>
+          <td><span class="time">2026-11-28 09:24</span></td>
+          <td><span class="muted">none</span></td>
+          <td class="num"><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#trash"/></svg>Remove</button></td>
+        </tr>
+        <tr>
+          <td><span class="author"><span class="avatar">RC</span>r.chen</span></td>
+          <td><select class="select" style="width:112px;height:30px" aria-label="Role of member"><option>Lead</option><option>Analyst</option><option selected>Viewer</option></select></td>
+          <td><span class="author"><span class="avatar">JO</span>j.okafor</span></td>
+          <td><span class="time">2026-11-29 14:02</span></td>
+          <td><span class="badge badge--info"><svg class="icon"><use href="assets/icons.svg#lock"/></svg>EV-027 named</span></td>
+          <td class="num"><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#trash"/></svg>Remove</button></td>
+        </tr>
+        <tr><td colspan="6" style="padding:0"><div class="alert alert--bad" role="alert" style="border-radius:0;border-width:1px 0"><svg class="icon"><use href="assets/icons.svg#s-refuted"/></svg><div class="grow"><p><b>r.chen was not removed (409).</b> r.chen is the only member named on Restricted Evidence EV-027. Name another member on EV-027 or lift its restriction, then remove r.chen.</p></div><a class="btn btn--sm" href="scr-evidence-detail.html">Open EV-027</a></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel" id="add-member" style="margin-top:20px">
+    <div class="panel-head"><h2>Add member</h2></div>
+    <div class="panel-body">
+      <div class="form-grid" style="grid-template-columns:2fr 1fr auto;align-items:start">
+        <div class="field"><label class="label" for="am-who">Person</label><select class="select" id="am-who"><option>l.ferreira</option><option>Choose a person</option></select><span class="hint">Admins such as k.mensah have no Incident access until added here.</span></div>
+        <div class="field"><label class="label" for="am-role">Role</label><select class="select" id="am-role"><option>Analyst</option><option>Viewer</option><option>Lead</option></select></div>
+        <div class="field" style="justify-content:flex-end"><button class="btn" type="button">Add member</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-title" id="agent-tokens"><h2>Agent tokens</h2><span class="small muted">Agents act as Analysts in this Incident only. Their claims start Proposed and they cannot review.</span></div>
+
+  <div class="alert alert--accent" role="status" style="margin-bottom:16px">
+    <svg class="icon"><use href="assets/icons.svg#key"/></svg>
+    <div class="grow">
+      <p><b>Token created for agent:enrich.</b> You will not see this token again. Copy it now and store it in the Agent's configuration. Expires 2027-02-28.</p>
+      <div class="copy" style="margin-top:8px;width:100%"><input class="input mono" type="text" readonly value="imt_pat_9Qx2vK7mTb4LdW8sYcR1nHfE6aZpU3jG" aria-label="Agent token" style="flex:1"><button class="btn btn--sm" type="button"><svg class="icon"><use href="assets/icons.svg#copy"/></svg>Copy</button></div>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <caption class="sr">Agent tokens bound to INC-0031</caption>
+      <thead><tr><th scope="col">Agent</th><th scope="col">Created by</th><th scope="col">Expires (UTC)</th><th scope="col">Last used</th><th scope="col" class="num">Uses</th><th scope="col">Status</th><th scope="col" class="num">Actions</th></tr></thead>
+      <tbody>
+        <tr>
+          <td><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:triage-bot</span></td>
+          <td><span class="author"><span class="avatar">MA</span>m.arden</span></td>
+          <td><span class="time">2026-12-05 00:00</span><span class="sub">Expires in 2 days</span></td>
+          <td><span class="time">2026-12-03 07:58</span><span class="sub mono">10.20.4.18</span></td>
+          <td class="num">412</td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Active</span></td>
+          <td class="num"><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#trash"/></svg>Revoke token</button></td>
+        </tr>
+        <tr>
+          <td><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:enrich</span></td>
+          <td><span class="author"><span class="avatar">SP</span>s.patel</span></td>
+          <td><span class="time">2027-02-28 00:00</span><span class="sub">Created 2026-11-30, 90 days</span></td>
+          <td><span class="time">2026-12-03 07:55</span><span class="sub mono">10.20.4.19</span></td>
+          <td class="num">97</td>
+          <td><span class="badge badge--ok"><svg class="icon"><use href="assets/icons.svg#check"/></svg>Active</span></td>
+          <td class="num"><button class="btn btn--sm btn--danger-outline" type="button"><svg class="icon"><use href="assets/icons.svg#trash"/></svg>Revoke token</button></td>
+        </tr>
+        <tr>
+          <td><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:triage-bot</span></td>
+          <td><span class="author"><span class="avatar">JO</span>j.okafor</span></td>
+          <td><span class="time">2026-12-01 00:00</span><span class="sub">Revoked 2026-11-30 by j.okafor</span></td>
+          <td><span class="time">2026-11-30 21:14</span><span class="sub mono">10.20.4.18</span></td>
+          <td class="num">58</td>
+          <td><span class="badge"><svg class="icon"><use href="assets/icons.svg#x"/></svg>Revoked</span></td>
+          <td class="num"></td>
+        </tr>
+        <tr>
+          <td><span class="author"><span class="avatar avatar--agent"><svg class="icon"><use href="assets/icons.svg#agent"/></svg></span>agent:enrich</span></td>
+          <td><span class="author"><span class="avatar">SP</span>s.patel</span></td>
+          <td><span class="time">2026-11-29 00:00</span><span class="sub">Created 2026-11-28, 1 day</span></td>
+          <td><span class="time">2026-11-29 08:00</span><span class="sub mono">10.20.4.19</span></td>
+          <td class="num">6</td>
+          <td><span class="badge badge--warn"><svg class="icon"><use href="assets/icons.svg#clock"/></svg>Expired</span></td>
+          <td class="num"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel" style="margin-top:20px">
+    <div class="panel-head"><h2>Mint Agent token</h2></div>
+    <div class="panel-body">
+      <div class="form-grid" style="grid-template-columns:2fr 1fr auto;align-items:start">
+        <div class="field"><label class="label" for="ag-slug">Agent slug</label><input class="input mono" id="ag-slug" type="text" value="edr-import"><span class="hint">Becomes agent:edr-import, created on first token.</span></div>
+        <div class="field"><label class="label" for="ag-days">Expires in (days)</label><input class="input" id="ag-days" type="number" min="1" max="90" value="30"><span class="hint">At most 90 days.</span></div>
+        <div class="field" style="justify-content:flex-end"><button class="btn" type="button"><svg class="icon"><use href="assets/icons.svg#key"/></svg>Create token</button></div>
+      </div>
+    </div>
+  </div>
+</main>
 </div>
 <span class="mock-id">SCR-INC-MEMBERS</span>
 </body>
