@@ -15,6 +15,15 @@ export type AcceptSkippedData = {
 code: string,
 reason: string,
 };
+export type ActivityData = {
+sequence: number,
+occurred_at: string,
+author: string,
+author_kind: App.Models.PrincipalKind,
+entity_type: string,
+action: string,
+code: string | null,
+};
 export type AgentTokenData = {
 id: string,
 agent: string,
@@ -39,6 +48,12 @@ use_count: number,
 status: App.Agents.AgentTokenStatus,
 version: number,
 token: string,
+};
+export type AttentionItemData = {
+kind: string,
+code: string,
+title: string,
+detail: string,
 };
 export type AuditEntryData = {
 sequence: number,
@@ -398,6 +413,10 @@ message: string,
 count: number,
 type: App.Imports.RecordType,
 };
+export type IncidentContextData = {
+incident: App.Data.IncidentData,
+counts: App.Data.SectionCountsData,
+};
 export type IncidentCounts = {
 members: number,
 };
@@ -414,6 +433,11 @@ created_at: string,
 last_activity_at: string,
 counts: App.Data.IncidentCounts,
 retention: App.Data.RetentionData | null,
+};
+export type IncidentRowData = {
+incident: App.Data.IncidentData,
+lead: string | null,
+to_review: number,
 };
 export type ManifestEntryData = {
 code: string,
@@ -436,6 +460,16 @@ added_at: string,
 version: number,
 tlp: App.Records.Tlp | null,
 pap: App.Records.Pap | null,
+};
+export type MemberRowData = {
+member: App.Data.MemberData,
+restricted: string[],
+};
+export type MembersPageData = {
+members: App.Data.MemberRowData[],
+tokens: App.Data.AgentTokenData[],
+can_manage: boolean,
+can_tokens: boolean,
 };
 export type MergeCollisionData = {
 absorbed: string,
@@ -526,6 +560,29 @@ export type ObservationRefData = {
 code: string,
 kind: App.Observations.Kind,
 name: string,
+};
+export type OverviewData = {
+lead: string | null,
+stats: App.Data.OverviewStatsData,
+attention: App.Data.AttentionItemData[],
+activity: App.Data.ActivityData[],
+members: App.Data.MemberData[],
+agents: App.Data.AgentTokenData[],
+};
+export type OverviewStatsData = {
+observations: number,
+hosts: number,
+ip_addresses: number,
+evidence: number,
+evidence_pending: number,
+evidence_restricted: number,
+findings: number,
+findings_supported: number,
+findings_unsupported: number,
+findings_refuted: number,
+events: number,
+clock_skews: number,
+review: number,
 };
 export type PreviewData = {
 filename: string | null,
@@ -882,6 +939,13 @@ path: string,
 };
 export type SearchResultsData = {
 hits: App.Data.SearchHitData[],
+};
+export type SectionCountsData = {
+observations: number,
+evidence: number,
+findings: number,
+events: number,
+review: number,
 };
 export type SettingsData = {
 default_tlp: App.Records.Tlp,

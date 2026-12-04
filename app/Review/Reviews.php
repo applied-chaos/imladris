@@ -51,6 +51,12 @@ final class Reviews
         return $claims;
     }
 
+    /** Claims in Review State `proposed`, as the queue counts them. */
+    public function proposedCount(Incident $incident): int
+    {
+        return count(array_filter($this->claims($incident), static fn (Claim $claim): bool => $claim->state === ReviewState::Proposed));
+    }
+
     public function find(Incident $incident, string $code): Claim
     {
         $kind = ReviewKind::forCode($code);

@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Web\Incidents\IncidentListController;
+use App\Http\Controllers\Web\Incidents\MembersController;
+use App\Http\Controllers\Web\Incidents\OverviewController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/incidents', IncidentListController::class)->name('incidents.index');
+
+Route::prefix('/incidents/{code}')->where(['code' => 'INC-\d+'])->group(function (): void {
+    Route::get('/', OverviewController::class)->name('incidents.show');
+    Route::get('/members', MembersController::class)->name('incidents.members');
+});
