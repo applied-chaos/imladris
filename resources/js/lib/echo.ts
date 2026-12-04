@@ -3,13 +3,7 @@ import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { api } from './api';
 import type { Backfill, Connection, LiveEntry, Transport } from './live';
-
-interface ReverbEnv {
-    VITE_REVERB_APP_KEY?: string;
-    VITE_REVERB_HOST?: string;
-    VITE_REVERB_PORT?: string;
-    VITE_REVERB_SCHEME?: string;
-}
+import { useShared } from './shared';
 
 interface Connectable {
     connector: {
@@ -25,22 +19,23 @@ interface Connectable {
 
 let instance: Echo<'reverb'> | null = null;
 
-/** Null when `VITE_REVERB_APP_KEY` is not set (live updates off, pages still work). */
-export function echo(env: ReverbEnv = import.meta.env as ReverbEnv): Echo<'reverb'> | null {
+/** Null when the server shares no Reverb settings (live updates off, pages still work). */
+export function echo(
+    settings: App.Data.ReverbClientData | null = useShared().props.reverb,
+): Echo<'reverb'> | null {
     if (instance !== null) {
         return instance;
     }
-    const key = env.VITE_REVERB_APP_KEY;
-    if (key === undefined || key === '') {
+    if (settings === null) {
         return null;
     }
-    const tls = (env.VITE_REVERB_SCHEME ?? 'https') === 'https';
-    const port = Number(env.VITE_REVERB_PORT ?? (tls ? 443 : 80));
+    const tls = settings.scheme === 'https';
+    const port = settings.port;
     (window as unknown as { Pusher: typeof Pusher }).Pusher = Pusher;
     instance = new Echo({
         broadcaster: 'reverb',
-        key,
-        wsHost: env.VITE_REVERB_HOST ?? window.location.hostname,
+        key: settings.key,
+        wsHost: settings.host,
         wsPort: port,
         wssPort: port,
         forceTLS: tls,
@@ -75,6 +70,11 @@ function toState(state: string): Connection {
         : state === 'connecting' || state === 'initialized'
           ? 'connecting'
           : 'offline';
+}
+
+/** Forget the cached client (tests only). */
+export function resetEcho(): void {
+    instance = null;
 }
 
 export const echoTransport: Transport = {
