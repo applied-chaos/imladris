@@ -163,3 +163,13 @@ it('lets Viewers and members read Imports, hides them from outsiders, and refuse
     $s->outsider->get(Bundles::IMPORTS)->assertNotFound();
     $s->viewer->get(Bundles::IMPORTS.'/IM-009')->assertNotFound();
 });
+
+it('finds Imports in Incident search by code or source', function (): void {
+    $s = ObservationScene::make();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01')], 'Defender export'))->assertCreated();
+
+    $hits = Json::rows($s->viewer->get('/api/incidents/INC-0001/search?q=defender'), 'hits');
+    expect($hits)->toHaveCount(1)->and($hits[0])->toMatchArray(['kind' => 'import', 'code' => 'IM-001', 'title' => 'Defender export']);
+    Json::rows($s->viewer->get('/api/incidents/INC-0001/search?q=IM-001'), 'hits');
+    $s->outsider->get('/api/incidents/INC-0001/search?q=defender')->assertNotFound();
+});

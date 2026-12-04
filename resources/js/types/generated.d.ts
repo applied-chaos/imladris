@@ -626,10 +626,15 @@ citations: App.Data.ReviewCitationData[],
 support_detail: App.Data.SupportData | null,
 relied_on_by: App.Data.ReliantFindingData[],
 };
+export type ReviewImportCountData = {
+import_code: string,
+count: number,
+};
 export type ReviewQueueData = {
 items: App.Data.ReviewClaimData[],
 counts: App.Data.ReviewCountsData,
 agents: App.Data.ReviewAgentCountData[],
+imports: App.Data.ReviewImportCountData[],
 };
 export type RollbackPreviewData = {
 code: string,
@@ -817,6 +822,6 @@ namespace Review {
 export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation';
 }
 namespace Search {
-export type HitKind = 'observation' | 'relationship' | 'finding' | 'verdict' | 'evidence';
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'verdict' | 'evidence' | 'import';
 }
 }

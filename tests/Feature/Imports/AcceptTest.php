@@ -59,5 +59,6 @@ it('marks claims in the review queue with their Import and filters the queue by 
 
     expect($mine)->toContain('HO-001')->and($mine)->not->toContain('FD-003')->and($all)->toHaveCount(5);
     $s->analyst->get('/api/incidents/INC-0001/review/HO-001')->assertOk()->assertJsonPath('import_code', 'IM-001');
+    $s->analyst->get('/api/incidents/INC-0001/review')->assertJsonPath('imports.0.import_code', 'IM-001')->assertJsonPath('imports.0.count', 4);
     $s->analyst->get('/api/incidents/INC-0001/review?import=bogus')->assertUnprocessable();
 });

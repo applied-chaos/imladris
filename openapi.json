@@ -6319,7 +6319,8 @@
                     "relationship",
                     "finding",
                     "verdict",
-                    "evidence"
+                    "evidence",
+                    "import"
                 ],
                 "title": "HitKind"
             },
@@ -8883,6 +8884,22 @@
                 ],
                 "title": "ReviewFilter"
             },
+            "ReviewImportCountData": {
+                "type": "object",
+                "properties": {
+                    "import_code": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "import_code",
+                    "count"
+                ],
+                "title": "ReviewImportCountData"
+            },
             "ReviewKind": {
                 "type": "string",
                 "description": "The records a person reviews. A ticket adding a claim record adds its case here, with a prefix.\n",
@@ -8911,6 +8928,12 @@
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ReviewAgentCountData"
+                        }
+                    },
+                    "imports": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReviewImportCountData"
                         }
                     }
                 },

@@ -14,4 +14,5 @@ enum HitKind: string
     case Finding = 'finding';
     case Verdict = 'verdict';
     case Evidence = 'evidence';
+    case Import = 'import';
 }

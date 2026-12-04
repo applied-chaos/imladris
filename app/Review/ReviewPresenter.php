@@ -12,6 +12,7 @@ use App\Data\ReviewCitationData;
 use App\Data\ReviewClaimData;
 use App\Data\ReviewCountsData;
 use App\Data\ReviewDetailData;
+use App\Data\ReviewImportCountData;
 use App\Data\ReviewQueueData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
@@ -47,11 +48,19 @@ final class ReviewPresenter
             $perAgent[$claim->author->username] = ($perAgent[$claim->author->username] ?? 0) + 1;
         }
         ksort($perAgent);
+        $perImport = [];
+        foreach ($proposed as $claim) {
+            if (isset($imports[$claim->record->id])) {
+                $perImport[$imports[$claim->record->id]] = ($perImport[$imports[$claim->record->id]] ?? 0) + 1;
+            }
+        }
+        ksort($perImport);
 
         return new ReviewQueueData(
             array_map(fn (Claim $c): ReviewClaimData => $this->summary($c, $graph, $imports), $shown),
             new ReviewCountsData(count($proposed), $perKind(ReviewKind::Finding), $perKind(ReviewKind::Relationship), $perKind(ReviewKind::Verdict), $perKind(ReviewKind::ReferenceLink), $perKind(ReviewKind::Observation)),
             array_map(static fn (string $name, int $count): ReviewAgentCountData => new ReviewAgentCountData($name, $count), array_keys($perAgent), array_values($perAgent)),
+            array_map(static fn (string $code, int $count): ReviewImportCountData => new ReviewImportCountData($code, $count), array_keys($perImport), array_values($perImport)),
         );
     }
 
