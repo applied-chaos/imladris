@@ -197,6 +197,27 @@ named_members: string[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 };
+export type EvidenceDetailPageData = {
+evidence: App.Data.EvidenceData | App.Data.RestrictedEvidenceData,
+custody: App.Data.CustodyEntryData[],
+members: App.Data.EvidenceMemberData[],
+can_write: boolean,
+can_manage: boolean,
+threshold_bytes: number,
+};
+export type EvidenceListPageData = {
+items: (App.Data.EvidenceData | App.Data.RestrictedEvidenceData)[],
+can_add: boolean,
+};
+export type EvidenceMemberData = {
+username: string,
+role: App.Incidents.Role,
+};
+export type EvidenceNewPageData = {
+members: App.Data.EvidenceMemberData[],
+threshold_bytes: number,
+may_loosen: boolean,
+};
 export type FindingCitationData = {
 id: string,
 target: string,
