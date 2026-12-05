@@ -6,11 +6,11 @@ namespace App\Observations\Kinds;
 
 final class EmailAddressKind extends KindDefinition
 {
-    /** 254 is the RFC 5321 limit for a forward path, and the address is the display name (a 255-character column). */
+    /** Lenient on purpose: one `@`, no whitespace (IDN and unusual local parts occur in mail). 254 is the RFC 5321 limit for a forward path, and the address is the display name (a 255-character column). */
     public function rules(): array
     {
         return [
-            'value' => ['required', 'string', 'email:rfc', 'max:254'],
+            'value' => ['required', 'string', 'regex:/^[^@\s]+@[^@\s]+$/u', 'max:254'],
             'display_name' => ['nullable', 'string', 'max:255'],
         ];
     }

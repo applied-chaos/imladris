@@ -98,14 +98,13 @@ def test_multipart_attachments_urls_and_dedupe() -> None:
         "mime_type": "application/pdf",
     }
     assert {c["locator"] for c in file["citations"]} == {
-        "attachment:invoice.pdf",
-        "attachment:copy.pdf",
+        "attachment:5:invoice.pdf",
+        "attachment:6:copy.pdf",
     }
     assert message["data"]["attachments"] == [file["id"]]
     urls = {r["data"]["value"]: r for r in of_kind(parsed.bundle, "url")}
     assert set(urls) == {
         "https://pay.example.com/login",
-        "http://track.example.com/p.gif",
         "http://visible.example.com/z",
     }
     login = urls["https://pay.example.com/login"]
@@ -115,6 +114,27 @@ def test_multipart_attachments_urls_and_dedupe() -> None:
         ("contains", message["id"])
     }
     assert {r["target"] for r in contains} == {r["id"] for r in urls.values()}
+
+
+def test_nested_message_is_one_attachment_not_descended() -> None:
+    parsed = convert("nested.eml")
+    valid(parsed.bundle)
+    (message,) = of_kind(parsed.bundle, "email_message")
+    assert message["data"]["message_id"] == "outer@example.com"
+    (file,) = of_kind(parsed.bundle, "file")
+    assert file["data"]["mime_type"] == "message/rfc822"
+    assert message["data"]["attachments"] == [file["id"]]
+    values = {r["data"]["value"] for r in of_kind(parsed.bundle, "email_address")}
+    assert values == {"a@example.com", "b@example.org"}
+    assert of_kind(parsed.bundle, "url") == []
+
+
+def test_unusual_addresses_kept_and_unusable_skipped() -> None:
+    parsed = convert("odd-address.eml")
+    valid(parsed.bundle)
+    values = {r["data"]["value"] for r in of_kind(parsed.bundle, "email_address")}
+    assert values == {"from@example.com", "jörg@bücher.example"}
+    assert any("skipped invalid address" in w for w in parsed.warnings)
 
 
 def test_rerun_is_identical() -> None:

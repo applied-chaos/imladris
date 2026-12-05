@@ -2,6 +2,7 @@
 
 import hashlib
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC
 from email import message_from_bytes, policy
@@ -20,6 +21,8 @@ _NAME_MAX = 255
 _ADDRESS_HEADERS = ("From", "Sender", "To", "Cc", "Bcc")
 _URL = re.compile(r"""https?://[^\s<>"'`\\^{}|\[\]]+""", re.IGNORECASE)
 _URL_TRAILING = ".,;:!?)>'\""
+_ADDRESS = re.compile(r"^[^@\s]+@[^@\s]+$")
+_ADDRESS_MAX = 254
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 
 
@@ -43,6 +46,11 @@ def _sha8(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
+def _unescape(text: str) -> str:
+    """Raw UTF-8 in headers arrives as surrogate escapes."""
+    return text.encode("utf-8", "surrogateescape").decode("utf-8", "replace")
+
+
 def _collapse(text: str) -> str:
     return " ".join(text.split())
 
@@ -54,7 +62,7 @@ class _Links(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         for name, value in attrs:
-            if name in ("href", "src") and value:
+            if name == "href" and value:
                 self.found.append(value.strip())
 
     def handle_data(self, data: str) -> None:
@@ -102,6 +110,21 @@ def _body_text(part: EmailMessage) -> str:
     except (LookupError, ValueError, AssertionError):
         payload = part.get_payload(decode=True)
         return payload.decode("utf-8", "replace") if isinstance(payload, bytes) else ""
+
+
+def _parts(msg: EmailMessage) -> Iterator[tuple[int, EmailMessage]]:
+    """Numbered MIME parts, not entering an attached message/rfc822."""
+    number = 0
+    stack: list[Message] = [msg]
+    while stack:
+        part = stack.pop()
+        number += 1
+        if isinstance(part, EmailMessage):
+            yield number, part
+        if part is msg or part.get_content_type() != "message/rfc822":
+            payload = part.get_payload()
+            if isinstance(payload, list):
+                stack.extend(p for p in reversed(payload) if isinstance(p, Message))
 
 
 def _attachment_bytes(part: EmailMessage) -> bytes | None:
@@ -200,10 +223,11 @@ def _header_addresses(
             builder.warnings.append(f"header {header}: could not read addresses from {raw!r}")
             continue
         for mailbox in mailboxes:
-            if not mailbox.addr_spec or "@" not in mailbox.addr_spec:
+            spec = _unescape(mailbox.addr_spec)
+            if not _ADDRESS.match(spec) or len(spec) > _ADDRESS_MAX:
                 builder.warnings.append(f"header {header}: skipped invalid address {raw!r}")
                 continue
-            found.append((mailbox.addr_spec, mailbox.display_name, raw))
+            found.append((spec, _unescape(mailbox.display_name), raw))
     return found
 
 
@@ -263,9 +287,7 @@ def parse(data: bytes, evidence: Evidence, *, name: str = "message.eml") -> Pars
 
     attachments: list[str] = []
     bodies: list[tuple[str, list[str]]] = []
-    for number, part in enumerate(msg.walk(), 1):
-        if not isinstance(part, EmailMessage):
-            continue
+    for number, part in _parts(msg):
         if part.is_multipart() and part.get_content_type() != "message/rfc822":
             continue
         filename = part.get_filename()
@@ -276,7 +298,7 @@ def parse(data: bytes, evidence: Evidence, *, name: str = "message.eml") -> Pars
             if content is None:
                 warnings.append(f"attachment {label}: no readable content; skipped")
                 continue
-            local = builder.file(label, content, kind, f"attachment:{label}")
+            local = builder.file(label, content, kind, f"attachment:{number}:{label}")
             if local not in attachments:
                 attachments.append(local)
         elif kind in ("text/plain", "text/html"):

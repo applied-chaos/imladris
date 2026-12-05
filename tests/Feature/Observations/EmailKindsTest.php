@@ -20,7 +20,13 @@ it('refuses a bad or missing Email Address and an over-long one', function (stri
     $s = ObservationScene::make();
 
     $s->analyst->post(EMAIL_OBS, ['kind' => 'email_address', 'value' => $value])->assertUnprocessable()->assertJsonValidationErrors('value');
-})->with(['not an address' => ['alice'], 'no domain' => ['alice@'], 'empty' => [''], 'long' => [str_repeat('a', 250).'@example.com']]);
+})->with(['not an address' => ['alice'], 'no domain' => ['alice@'], 'two ats' => ['a@b@c'], 'space' => ['a b@example.com'], 'empty' => [''], 'long' => [str_repeat('a', 250).'@example.com']]);
+
+it('accepts an internationalised or unusual Email Address', function (string $value): void {
+    $s = ObservationScene::make();
+
+    $s->analyst->post(EMAIL_OBS, ['kind' => 'email_address', 'value' => $value])->assertCreated();
+})->with(['idn' => ['jörg@bücher.example'], 'unusual local part' => ['a+b!c@example.com']]);
 
 it('edits an Email Address and re-keys it', function (): void {
     $s = ObservationScene::make();
