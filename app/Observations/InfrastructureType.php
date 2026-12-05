@@ -26,11 +26,7 @@ enum InfrastructureType: string
         return array_map(static fn (self $t): string => $t->value, self::cases());
     }
 
-    /**
-     * Rules for the `infrastructure_types` field.
-     *
-     * @return array<string, array<int, string>>
-     */
+    /** @return array<string, array<int, string>> */
     public static function rules(): array
     {
         return [

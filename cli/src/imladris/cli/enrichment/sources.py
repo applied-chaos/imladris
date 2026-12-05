@@ -60,7 +60,6 @@ class Source:
     answers_404: bool = False
     # Whether a response can meet a threshold; others are kept as Evidence only.
     proposes: bool = False
-    # The Autonomous System an IP Address response names, when it genuinely does.
     autonomous_system: Callable[[dict[str, Any]], AutonomousSystem | None] | None = None
 
 
