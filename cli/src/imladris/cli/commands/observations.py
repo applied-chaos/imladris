@@ -255,8 +255,8 @@ def add(
         typer.Argument(
             help=(
                 "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
-                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path, a URL or a "
-                "Network Traffic destination code"
+                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path, a URL "
+                "or a Network Traffic destination code"
             )
         ),
     ],
