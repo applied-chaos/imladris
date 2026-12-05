@@ -6,6 +6,8 @@ namespace App\Observations;
 
 use App\Observations\Kinds\AutonomousSystemKind;
 use App\Observations\Kinds\DomainNameKind;
+use App\Observations\Kinds\EmailAddressKind;
+use App\Observations\Kinds\EmailMessageKind;
 use App\Observations\Kinds\ExposureKind;
 use App\Observations\Kinds\FileKind;
 use App\Observations\Kinds\HostKind;
@@ -41,6 +43,8 @@ final class KindDefinitions
             Kind::Mutex => new MutexKind,
             Kind::X509Certificate => new X509CertificateKind,
             Kind::RegistryKey => new RegistryKeyKind,
+            Kind::EmailAddress => new EmailAddressKind,
+            Kind::EmailMessage => new EmailMessageKind,
             Kind::AutonomousSystem => new AutonomousSystemKind,
         };
     }

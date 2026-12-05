@@ -38,6 +38,8 @@ class Kind(StrEnum):
     MUTEX = "mutex"
     X509_CERTIFICATE = "x509-certificate"
     REGISTRY_KEY = "registry-key"
+    EMAIL_ADDRESS = "email-address"
+    EMAIL_MESSAGE = "email-message"
 
 
 class ApiKind(StrEnum):
@@ -54,6 +56,8 @@ class ApiKind(StrEnum):
     MUTEX = "mutex"
     X509_CERTIFICATE = "x509_certificate"
     REGISTRY_KEY = "registry_key"
+    EMAIL_ADDRESS = "email_address"
+    EMAIL_MESSAGE = "email_message"
 
 
 _API_KIND = {
@@ -70,6 +74,8 @@ _API_KIND = {
     Kind.MUTEX: "mutex",
     Kind.X509_CERTIFICATE: "x509_certificate",
     Kind.REGISTRY_KEY: "registry_key",
+    Kind.EMAIL_ADDRESS: "email_address",
+    Kind.EMAIL_MESSAGE: "email_message",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -84,6 +90,8 @@ _VALUE_FIELD = {
     Kind.MUTEX: "name",
     Kind.X509_CERTIFICATE: "sha256",
     Kind.REGISTRY_KEY: "key",
+    Kind.EMAIL_ADDRESS: "value",
+    Kind.EMAIL_MESSAGE: "message_id",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
@@ -116,6 +124,25 @@ ValueName = Annotated[
 ]
 ValueData = Annotated[str | None, typer.Option(help="Registry Key: value data")]
 DataType = Annotated[str | None, typer.Option(help="Registry Key: REG_SZ, REG_DWORD, ...")]
+DisplayName = Annotated[str | None, typer.Option(help="Email Address: display name")]
+Subject = Annotated[str | None, typer.Option(help="Email Message: subject")]
+MessageDate = Annotated[
+    str | None, typer.Option("--date", help="Email Message: Date header as ISO 8601 with offset")
+]
+Sender = Annotated[str | None, typer.Option("--from", help="Email Message: From Email Address")]
+SenderHeader = Annotated[
+    str | None, typer.Option("--sender", help="Email Message: Sender Email Address")
+]
+To = Annotated[list[str] | None, typer.Option("--to", help="Email Message: To; repeatable")]
+Cc = Annotated[list[str] | None, typer.Option("--cc", help="Email Message: Cc; repeatable")]
+Bcc = Annotated[list[str] | None, typer.Option("--bcc", help="Email Message: Bcc; repeatable")]
+Attachment = Annotated[
+    list[str] | None, typer.Option("--attachment", help="Email Message: attached File; repeatable")
+]
+ReceivedLine = Annotated[
+    list[str] | None,
+    typer.Option("--received-line", help="Email Message: a Received header value; repeatable"),
+]
 Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
 Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
 ExposureStatus = Annotated[
@@ -231,7 +258,8 @@ def add(
         typer.Argument(
             help=(
                 "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
-                "a Mutex name, a certificate's SHA-256 fingerprint or a registry key path"
+                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path, an email "
+                "address or a message's Message-ID"
             )
         ),
     ],
@@ -252,6 +280,16 @@ def add(
     value_name: ValueName = None,
     value_data: ValueData = None,
     data_type: DataType = None,
+    display_name: DisplayName = None,
+    subject: Subject = None,
+    message_date: MessageDate = None,
+    from_: Sender = None,
+    sender: SenderHeader = None,
+    to: To = None,
+    cc: Cc = None,
+    bcc: Bcc = None,
+    attachments: Attachment = None,
+    received_lines: ReceivedLine = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
@@ -287,6 +325,16 @@ def add(
         value_name=value_name,
         value_data=value_data,
         data_type=data_type,
+        display_name=display_name,
+        subject=subject,
+        date=message_date,
+        **{"from": from_},
+        sender=sender,
+        to=to,
+        cc=cc,
+        bcc=bcc,
+        attachments=attachments,
+        received_lines=received_lines,
         confidence=confidence,
     )
     created = st.api.post(_base(code), body)
@@ -319,6 +367,16 @@ def edit(
     value_name: ValueName = None,
     value_data: ValueData = None,
     data_type: DataType = None,
+    display_name: DisplayName = None,
+    subject: Subject = None,
+    message_date: MessageDate = None,
+    from_: Sender = None,
+    sender: SenderHeader = None,
+    to: To = None,
+    cc: Cc = None,
+    bcc: Bcc = None,
+    attachments: Attachment = None,
+    received_lines: ReceivedLine = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
@@ -344,6 +402,16 @@ def edit(
         value_name=value_name,
         value_data=value_data,
         data_type=data_type,
+        display_name=display_name,
+        subject=subject,
+        date=message_date,
+        **{"from": from_},
+        sender=sender,
+        to=to,
+        cc=cc,
+        bcc=bcc,
+        attachments=attachments,
+        received_lines=received_lines,
         confidence=confidence,
     )
     if not body:

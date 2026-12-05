@@ -328,3 +328,18 @@ it('moves a Registry Key on the absorbed Host to the survivor, merges a twin, an
     $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
     $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
 });
+
+it('repoints Email Message references when two Email Addresses merge, and restores them on reverse', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $keep = $s->record('email_address', ['value' => 'a@evil.example', 'display_name' => 'Alice']);
+    $dupe = $s->record('email_address', ['value' => 'a@evil.net', 'display_name' => 'A']);
+    $other = $s->record('email_address', ['value' => 'x@corp.example']);
+    $msg = $s->record('email_message', ['from' => $dupe, 'to' => [$other, $dupe], 'message_id' => 'm1@x']);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$dupe}/merge", mergeBody($dupe, $keep, ['value' => 'survivor', 'display_name' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$msg}")->assertJsonPath('attributes.from', $keep)->assertJsonPath('attributes.to', [$other, $keep]);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$msg}")->assertJsonPath('attributes.from', $dupe)->assertJsonPath('attributes.to', [$other, $dupe]);
+});

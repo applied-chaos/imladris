@@ -242,3 +242,19 @@ it('imports a Registry Key on a Host named by bundle id, and a rerun matches it'
     $again = Bundles::make([...$records, Bundles::ip('ip1', '203.0.113.9')]);
     pushBundle($s, $again)->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 2);
 });
+
+it('imports Email Addresses, Files and a Message that refers to them by bundle id in lists, and a rerun matches all', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'm1', 'data' => ['kind' => 'email_message', 'from' => 'a1', 'to' => ['a2', 'a3'], 'attachments' => ['f1'], 'message_id' => '<m1@evil.example>', 'subject' => 'Invoice']],
+        ['type' => 'observation', 'id' => 'a1', 'data' => ['kind' => 'email_address', 'value' => 'a@evil.example']],
+        ['type' => 'observation', 'id' => 'a2', 'data' => ['kind' => 'email_address', 'value' => 'x@corp.example']],
+        ['type' => 'observation', 'id' => 'a3', 'data' => ['kind' => 'email_address', 'value' => 'y@corp.example']],
+        ['type' => 'observation', 'id' => 'f1', 'data' => ['kind' => 'file', 'name' => 'inv.exe', 'sha256' => hash('sha256', 'inv')]],
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 5);
+    $s->get('observations?kind=email_message')->assertOk()->assertJsonPath('0.attributes.from', 'EA-001')->assertJsonPath('0.attributes.to', ['EA-002', 'EA-003'])->assertJsonPath('0.attributes.attachments', ['FI-001']);
+
+    pushBundle($s, Bundles::make([...$records, Bundles::host('h1', 'ws-07')]))->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 5);
+});

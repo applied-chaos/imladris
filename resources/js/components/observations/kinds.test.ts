@@ -40,6 +40,8 @@ suite('kinds', () => {
         expect(shown('x509_certificate')).toEqual(['sha256']);
         expect(shown('registry_key')).toEqual(['host', 'key', 'value_name']);
         expect(kindFields.registry_key.find((f) => f.name === 'host')?.required).toBe(true);
+        expect(shown('email_address')).toEqual(['value']);
+        expect(shown('email_message')).toEqual(['message_id', 'from', 'date', 'subject']);
         expect(shown('user_account')).toEqual(['account_type', 'login']);
         expect(kindFields.x509_certificate.find((f) => f.name === 'sha256')?.required).toBe(true);
     });
@@ -65,6 +67,18 @@ suite('kinds', () => {
         ).toMatchObject({ mac_addresses: ['aa:bb:cc:dd:ee:ff'] });
         expect(payloadFrom('host', { ...host, mac_addresses: '' })).toMatchObject({
             mac_addresses: null,
+        });
+    });
+
+    it('round-trips Email Message recipient lists as code arrays', () => {
+        const values = valuesFrom('email_message', { from: 'EA-001', to: ['EA-002', 'EA-003'] });
+        expect(values.to).toEqual(['EA-002', 'EA-003']);
+        expect(values.cc).toEqual([]);
+        expect(payloadFrom('email_message', values)).toMatchObject({
+            from: 'EA-001',
+            to: ['EA-002', 'EA-003'],
+            cc: [],
+            message_id: null,
         });
     });
 

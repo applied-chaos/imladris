@@ -11,9 +11,10 @@ Parsers run on your machine and send nothing; each writes a bundle you then push
 | nmap XML (`-oX`) | `imladris parse nmap scan.xml -o bundle.json` |
 | Windows EVTX, Sysmon | `imladris parse evtx Security.evtx --incident INC-0001 -o bundle.json` |
 | Linux auth.log, secure, journald JSON, syslog | `imladris parse linux auth.log --incident INC-0001 -o bundle.json` |
+| Email message (`.eml`) | `imladris parse eml mail.eml --incident INC-0001 -o bundle.json` |
 | Any CSV | `imladris parse csv export.csv --mapping map.yaml -o bundle.json` |
 
-Each record cites the log as Evidence by line or record id. Upload it yourself first with `evidence add` and its real provenance, then pass `--evidence EV-001`; `--incident` uploads it for you with generic provenance (and reuses an item with the same hash). A parser records only the lines it recognises and skips the rest silently: compare its record count with the source before relying on it. RFC 3164 syslog has no year or zone: give `--year` and `--tz`. A CSV mapping names the columns; see `parse csv --help`.
+Each record cites the log as Evidence by line or record id. Upload it yourself first with `evidence add` and its real provenance, then pass `--evidence EV-001`; `--incident` uploads it for you with generic provenance (and reuses an item with the same hash). A parser records only the lines it recognises and skips the rest silently: compare its record count with the source before relying on it. RFC 3164 syslog has no year or zone: give `--year` and `--tz`. `parse eml` records the message, its addresses, attachments (as Files) and body URLs with a `contains` Relationship, citing headers and parts (`header:From`, `attachment:name`, `body:text/html`); it refuses a file with neither Message-ID nor From. A CSV mapping names the columns; see `parse csv --help`.
 
 ## Push and check
 

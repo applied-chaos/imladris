@@ -24,6 +24,8 @@ enum Kind: string
     case Mutex = 'mutex';
     case X509Certificate = 'x509_certificate';
     case RegistryKey = 'registry_key';
+    case EmailAddress = 'email_address';
+    case EmailMessage = 'email_message';
     case AutonomousSystem = 'autonomous_system';
 
     /** The two-letter code prefix: HO-001. */
@@ -43,6 +45,8 @@ enum Kind: string
             self::Mutex => 'MX',
             self::X509Certificate => 'XC',
             self::RegistryKey => 'RK',
+            self::EmailAddress => 'EA',
+            self::EmailMessage => 'EM',
             self::AutonomousSystem => 'AS',
         };
     }

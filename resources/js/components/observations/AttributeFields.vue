@@ -46,6 +46,21 @@ function set(name: string, value: string): void {
     delete blurred[name];
     values.value = { ...values.value, [name]: value };
 }
+const list = (name: string): string[] => {
+    const value = values.value[name];
+    return Array.isArray(value) ? value : [];
+};
+const available = (spec: FieldSpec): App.Data.ObservationChoiceData[] => refs(spec).filter((choice) => !list(spec.name).includes(choice.code));
+function addRef(name: string, code: string): void {
+    if (code !== '') {
+        values.value = { ...values.value, [name]: [...list(name), code] };
+    }
+}
+// The chip's clear button sends '' so it removes the entry.
+function removeRef(name: string, code: string, next: string): void {
+    values.value = { ...values.value, [name]: list(name).filter((item) => item !== code) };
+    addRef(name, next);
+}
 function toggle(name: string, option: string): void {
     const current = values.value[name];
     const list = Array.isArray(current) ? current : [];
@@ -70,6 +85,16 @@ const has = (name: string, option: string): boolean => {
                         <input type="checkbox" :checked="has(spec.name, option)" @change="toggle(spec.name, option)" />{{ option }}
                     </label>
                 </div>
+                <span v-if="error(spec.name)" class="error-text">{{ error(spec.name) }}</span>
+            </fieldset>
+            <fieldset v-else-if="spec.type === 'refs'" class="field full plain">
+                <legend class="label">{{ spec.label }} <span class="opt">optional</span></legend>
+                <ul v-if="list(spec.name).length > 0" class="ref-list">
+                    <li v-for="(code, index) in list(spec.name)" :key="code">
+                        <RecordPicker :id="`${spec.name}-${index}`" :model-value="code" :choices="refs(spec)" :label="spec.label" :optional="true" @update:model-value="removeRef(spec.name, code, $event)" />
+                    </li>
+                </ul>
+                <RecordPicker :id="`${spec.name}-add`" :key="list(spec.name).length" model-value="" :choices="available(spec)" :label="`Add to ${spec.label}`" :optional="true" :invalid="error(spec.name) !== undefined" @update:model-value="addRef(spec.name, $event)" />
                 <span v-if="error(spec.name)" class="error-text">{{ error(spec.name) }}</span>
             </fieldset>
             <div v-else :class="[{ full: spec.full }, 'contents']">
@@ -99,5 +124,6 @@ const has = (name: string, option: string): boolean => {
 .more { border-top: 1px solid var(--line); padding-top: 12px; }
 .more-toggle { cursor: pointer; font-weight: 500; padding: 6px 0; }
 .more-body { margin-top: 12px; }
+.ref-list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .more-toggle .muted { margin-left: 8px; font-weight: 400; }
 </style>
