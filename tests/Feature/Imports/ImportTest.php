@@ -196,3 +196,21 @@ it('refuses a malformed parser header', function (): void {
     }
     expect(DB::table('imports')->count())->toBe(0);
 });
+
+it('imports a targets Reference Link and matches it on a rerun', function (): void {
+    $s = ObservationScene::make();
+    $evidence = ObservationScene::evidence();
+    $s->lead->post('/api/reference-data', ['kind' => 'vulnerability', 'name' => 'SMBGhost', 'external_id' => 'CVE-2020-0796'])->assertCreated();
+    $bundle = Bundles::make([
+        ['type' => 'reference_link', 'id' => 'l1', 'link_type' => 'targets', 'source' => 'ta', 'reference' => 'CVE-2020-0796', 'citations' => [['evidence' => 'EV-001', 'sha256' => $evidence->sha256]]],
+        ['type' => 'observation', 'id' => 'ta', 'data' => ['kind' => 'threat_actor', 'name' => 'HERON-7']],
+    ]);
+
+    pushBundle($s, $bundle)->assertCreated();
+    expect(DB::table('reference_links')->where('type', 'targets')->count())->toBe(1);
+    pushBundle($s, Bundles::make([
+        ['type' => 'reference_link', 'id' => 'l1', 'link_type' => 'targets', 'source' => 'ta', 'reference' => 'CVE-2020-0796'],
+        ['type' => 'observation', 'id' => 'ta', 'data' => ['kind' => 'threat_actor', 'name' => 'HERON-7']],
+    ]));
+    expect(DB::table('reference_links')->count())->toBe(1);
+});

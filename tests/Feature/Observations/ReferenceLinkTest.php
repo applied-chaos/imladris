@@ -92,3 +92,18 @@ it('filters links by an Event or Finding source as well as an Observation', func
     expect(Json::column($s->get('reference-links?source=FD-001'), 'code'))->toBe(['LK-001']);
     $s->get('reference-links?source=FD-009')->assertUnprocessable()->assertJsonValidationErrors('source');
 });
+
+it('links a Threat Actor, Event or Finding to a Vulnerability with targets', function (): void {
+    [$s, $ta] = actorScene();
+    $s->lead->post('/api/reference-data', ['kind' => 'vulnerability', 'name' => 'SMBGhost', 'external_id' => 'CVE-2020-0796'])->assertCreated();
+    $s->analyst->post('/api/incidents/INC-0001/findings', ['statement' => 'SMB exploited', 'citations' => [['target' => 'EV-001']]])->assertCreated();
+
+    $s->analyst->post(LINKS, ['type' => 'targets', 'source' => $ta, 'reference' => 'CVE-2020-0796', 'citations' => [['evidence' => 'EV-001']]])
+        ->assertCreated()->assertJsonPath('type', 'targets')->assertJsonPath('reference.external_id', 'CVE-2020-0796');
+    $s->analyst->post(LINKS, ['type' => 'targets', 'source' => 'FD-001', 'reference' => 'CVE-2020-0796'])
+        ->assertCreated()->assertJsonPath('source_type', 'finding');
+    $s->analyst->post(LINKS, ['type' => 'targets', 'source' => $ta, 'reference' => 'CVE-2020-0796'])->assertConflict();
+    $s->analyst->post(LINKS, ['type' => 'targets', 'source' => $ta, 'reference' => 'T1566'])->assertUnprocessable()->assertJsonValidationErrors('reference');
+    $s->analyst->post(LINKS, ['type' => 'uses', 'source' => $ta, 'reference' => 'CVE-2020-0796'])->assertUnprocessable()->assertJsonValidationErrors('reference');
+    $s->analyst->post(LINKS, ['type' => 'targets', 'source' => $s->record('host', ['name' => 'fs-01']), 'reference' => 'CVE-2020-0796'])->assertUnprocessable()->assertJsonValidationErrors('source');
+});

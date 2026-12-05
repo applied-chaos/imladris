@@ -29,7 +29,7 @@ A way adversaries attempt to compromise targets, such as a MITRE ATT&CK techniqu
 _Avoid_: ATT&CK Technique, TTP, tag
 
 **Reference Link**:
-An **Incident**'s claim that a **Threat Actor** is `attributed-to` an **Intrusion Set**, or that a Threat Actor, **Event** or **Finding** `uses` an **Attack Pattern**. A claim with its own **Confidence**, **Citations** and **Review State**, so it needs **Support** to be accepted.
+An **Incident**'s claim that a **Threat Actor** is `attributed-to` an **Intrusion Set**, or that a Threat Actor, **Event** or **Finding** `uses` an **Attack Pattern** or `targets` a **Vulnerability**. A claim with its own **Confidence**, **Citations** and **Review State**, so it needs **Support** to be accepted.
 _Avoid_: Link, tag, attribution
 
 **Retention Period**:

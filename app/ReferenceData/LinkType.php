@@ -11,6 +11,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 enum LinkType: string
 {
     case AttributedTo = 'attributed-to';
+    case Targets = 'targets';
     case Uses = 'uses';
 
     /** The Reference Data kind this type points at. */
@@ -18,6 +19,7 @@ enum LinkType: string
     {
         return match ($this) {
             self::AttributedTo => RefKind::IntrusionSet,
+            self::Targets => RefKind::Vulnerability,
             self::Uses => RefKind::AttackPattern,
         };
     }
