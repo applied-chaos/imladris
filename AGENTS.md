@@ -66,7 +66,9 @@ Run a single PHP tool the same way the gate does, for example `make php-check`, 
 ## Runtime
 
 - `docker build --target web .` is Octane on FrankenPHP (explicit `LARAVEL_OCTANE_WORKERS`, `PUID`/`PGID` 10001, healthcheck on `/healthz`). `--target cli` is the 8.5-cli image for Horizon, the scheduler, Reverb and migrations.
-- `docker compose up` is the local stack: PostgreSQL, Valkey, MinIO, migrate, web, Horizon, scheduler, Reverb. Ports: `WEB_PORT` (8080), `REVERB_PORT` (8081), `MINIO_PORT` (9000), `MINIO_CONSOLE_PORT` (9001).
+- `compose.yaml` is the development stack (develop image from `docker/develop/Dockerfile`, checkout bind-mounted, classic FrankenPHP so PHP edits need no restart, Vite on `VITE_PORT`, tool profiles `composer`, `npm`, `artisan`, `shell`); `compose.production.yaml` builds the real `web` and `cli` images from source. Setup, ports, day-to-day commands and troubleshooting are in the README Develop section; keep them there, not here.
+- Websockets use the app hostname (ADR 0026): `docker/hooks/05-reverb-proxy` (in the `web` target) sends upgrade requests to `reverb:8080`, and the browser's Reverb address comes from `APP_URL` (`ReverbClientData`); there are no `REVERB_PUBLIC_*` settings and no published Reverb port.
+- Worktree stacks (agent notes): use a unique `docker compose -p imladris-<name>` on every command plus unique `WEB_PORT`, `S3_PORT`, `VITE_PORT` (the host ports 8080 and others may be taken), run commands in a running container with `exec --user "$(id -u):$(id -g)"`, and finish with `docker compose -p <name> --profile vite down -v` and `docker rmi imladris-develop` if you built it. Keep at most one stack up; the test services in Service settings are shared and need no stack.
 - `/healthz` is outside the `web` middleware group on purpose: it must answer 503 JSON when Valkey (sessions) is down. Octane keeps the app booted, so never keep request-scoped state in singletons (ADR 0012).
 
 ## Web layer (Inertia pages, ADR 0012)
@@ -145,6 +147,7 @@ Every later record type (Observation, Event, Finding and so on) reuses this; do 
 - `Record::audit()` dispatches `App\Incidents\AuditEntryRecorded` after commit for every audit row with an Incident. It broadcasts on private channel `incident.{code}` (event `audit.recorded`) `{record_type, code, action, sequence}` and never content. `code` is the record's `auditCode()` (Incident code; null for records without one, override it on new record types that have one).
 - Broadcasts queue on `broadcasts`, which the Horizon supervisor watches. Delivery order is not guaranteed; clients order by `sequence` and catch up with `GET /api/incidents/{code}/audit?after=N` (ascending).
 - Channels are authorised in `routes/channels.php` for browser sessions only (`/broadcasting/auth`, `web` + `auth:web`): Incident members, no Admins or Agents without membership.
+- The browser connects to `APP_URL` (ADR 0026, which changes where ADR 0016's clients connect, not the broadcasts).
 - Tests run with `BROADCAST_CONNECTION=reverb` (fake keys, signing only) so channel auth works; fake `Illuminate\Broadcasting\BroadcastEvent` with `Queue::fake()` to assert broadcasts.
 
 ## Observations (ADR 0001, 0003, 0006)

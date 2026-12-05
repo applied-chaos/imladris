@@ -1,26 +1,34 @@
 import vue from '@vitejs/plugin-vue';
 import laravel from 'laravel-vite-plugin';
+import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
-export default defineConfig(({ mode }) => ({
-    plugins: [
-        // laravel-vite-plugin refuses to start a dev server when CI is set, and Vitest runs one.
-        ...(mode === 'test'
-            ? []
-            : [
-                  laravel({
-                      input: ['resources/js/app.ts', 'resources/css/standalone.css'],
-                      refresh: true,
-                  }),
-              ]),
-        vue({
-            template: { transformAssetUrls: { base: null, includeAbsolute: false } },
-        }),
-    ],
-    resolve: { alias: { '@': '/resources/js' } },
-    server: { watch: { ignored: ['**/storage/framework/**'] } },
-    test: {
-        environment: 'jsdom',
-        include: ['resources/js/**/*.test.ts'],
-    },
-}));
+export default defineConfig(({ mode }) => {
+    const devOrigin = loadEnv(mode, '.', '').VITE_DEV_ORIGIN;
+    return {
+        plugins: [
+            // laravel-vite-plugin refuses to start a dev server when CI is set, and Vitest runs one.
+            ...(mode === 'test'
+                ? []
+                : [
+                      laravel({
+                          input: ['resources/js/app.ts', 'resources/css/standalone.css'],
+                          refresh: true,
+                      }),
+                  ]),
+            vue({
+                template: { transformAssetUrls: { base: null, includeAbsolute: false } },
+            }),
+        ],
+        resolve: { alias: { '@': '/resources/js' } },
+        server: {
+            watch: { ignored: ['**/storage/framework/**'] },
+            // In the dev stack Vite runs in a container: listen on every interface and tell browsers the published address.
+            ...(devOrigin ? { host: true, strictPort: true, origin: devOrigin } : {}),
+        },
+        test: {
+            environment: 'jsdom',
+            include: ['resources/js/**/*.test.ts'],
+        },
+    };
+});

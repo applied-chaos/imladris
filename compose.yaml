@@ -1,0 +1,219 @@
+# Development stack: the checkout is bind-mounted at /app, so edits show without a rebuild.
+# First run: mkdir -p node_modules   (so Docker does not create the mount point as root)
+#            docker compose run --rm composer install && docker compose run --rm npm ci
+#            docker compose run --rm artisan typescript:transform && docker compose run --rm artisan wayfinder:generate --skip-database
+#            docker compose run --rm artisan passport:keys
+# Then:      docker compose up -d && docker compose up -d vite
+# Production images built from source: compose.production.yaml.
+name: imladris
+
+x-user-env: &user-env
+  # Empty means "run as the owner of the checkout" (docker/hooks/01-app-owner), so files stay editable on the host.
+  PUID: "${PUID:-}"
+  PGID: "${PGID:-}"
+
+x-app-env: &app-env
+  <<: *user-env
+  APP_ENV: local
+  APP_DEBUG: "true"
+  # Local only; never reuse this key.
+  APP_KEY: base64:bG9jYWwtZGV2ZWxvcG1lbnQta2V5LTAxMjM0NTY3ODk=
+  APP_URL: http://localhost:${WEB_PORT:-8080}
+  LOG_CHANNEL: stderr
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_DATABASE: imladris
+  DB_USERNAME: imladris
+  DB_PASSWORD: imladris
+  REDIS_HOST: valkey
+  REDIS_PORT: "6379"
+  REDIS_DB: "0"
+  SESSION_SECURE_COOKIE: "false"
+  BROADCAST_CONNECTION: reverb
+  REVERB_APP_ID: imladris
+  REVERB_APP_KEY: imladris-local-key
+  REVERB_APP_SECRET: imladris-local-secret
+  REVERB_HOST: reverb
+  REVERB_PORT: "8080"
+  REVERB_SCHEME: http
+  FILESYSTEM_DISK: s3
+  TRUSTED_PROXIES: 0.0.0.0/0
+  EVIDENCE_DISK: s3
+  AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-imladris}
+  AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-imladris-local-secret}
+  AWS_DEFAULT_REGION: us-east-1
+  AWS_BUCKET: imladris-evidence
+  AWS_ENDPOINT: http://s3:8333
+  AWS_USE_PATH_STYLE_ENDPOINT: "true"
+  EVIDENCE_S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
+  # Sign-in (ADR 0025): set these in your shell or a .env beside this file. Nobody can sign in until AUTH_ALLOWLIST or AUTH_ADMINS names someone.
+  AUTH_PROVIDERS: ${AUTH_PROVIDERS:-oidc}
+  AUTH_ALLOWLIST: ${AUTH_ALLOWLIST:-}
+  AUTH_ADMINS: ${AUTH_ADMINS:-}
+  OIDC_ISSUER: ${OIDC_ISSUER:-}
+  OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+  OIDC_REDIRECT_URI: http://localhost:${WEB_PORT:-8080}/auth/oidc/callback
+  GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+  GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+
+x-dev: &dev
+  build:
+    context: .
+    dockerfile: docker/develop/Dockerfile
+  image: imladris-develop
+  volumes:
+    - ./:/app
+    # The image is musl; a host node_modules would hold glibc binaries. Installed by `docker compose run --rm npm ci`.
+    - node_modules:/app/node_modules
+
+x-needs-services: &needs-services
+  depends_on:
+    postgres: { condition: service_healthy }
+    valkey: { condition: service_healthy }
+    s3-setup: { condition: service_completed_successfully }
+    migrate: { condition: service_completed_successfully }
+
+x-no-healthcheck: &no-healthcheck
+  healthcheck:
+    disable: true
+
+services:
+  web:
+    <<: [*dev, *needs-services]
+    restart: unless-stopped
+    environment: *app-env
+    ports:
+      - "${WEB_PORT:-8080}:8080"
+
+  horizon:
+    <<: [*dev, *needs-services, *no-healthcheck]
+    restart: unless-stopped
+    command: ["php", "artisan", "horizon"]
+    stop_grace_period: 60s
+    environment: *app-env
+
+  scheduler:
+    <<: [*dev, *needs-services, *no-healthcheck]
+    restart: unless-stopped
+    command: ["php", "artisan", "schedule:work"]
+    environment: *app-env
+
+  reverb:
+    <<: [*dev, *needs-services, *no-healthcheck]
+    restart: unless-stopped
+    command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080", "--debug"]
+    environment: *app-env
+
+  migrate:
+    <<: [*dev, *no-healthcheck]
+    restart: "no"
+    command: ["php", "artisan", "migrate", "--force"]
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: imladris
+      POSTGRES_PASSWORD: imladris
+      POSTGRES_DB: imladris
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imladris -d imladris"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  valkey:
+    image: valkey/valkey:8-alpine
+    command: ["valkey-server", "--appendonly", "yes"]
+    volumes:
+      - valkey:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  s3:
+    image: chrislusf/seaweedfs:4.31
+    command: ["server", "-dir=/data", "-s3", "-s3.config=/etc/seaweedfs/s3.json"]
+    configs:
+      - source: s3-identities
+        target: /etc/seaweedfs/s3.json
+    ports:
+      - "${S3_PORT:-8333}:8333"
+    volumes:
+      - s3:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9333/cluster/healthz && wget -q -O /dev/null --server-response http://127.0.0.1:8333/ 2>&1 | grep -q 'HTTP/'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  s3-setup:
+    image: chrislusf/seaweedfs:4.31
+    depends_on:
+      s3: { condition: service_healthy }
+    entrypoint: ["sh", "-c", "echo 's3.bucket.create -name imladris-evidence' | weed shell -master=s3:9333"]
+    restart: "no"
+
+  # Vite with HMR: `docker compose up -d vite`. Browsers reach it on VITE_PORT, which is the same inside and out.
+  vite:
+    <<: [*dev, *no-healthcheck]
+    profiles: ["vite"]
+    entrypoint: ["docker-entrypoint.sh", "npm"]
+    command: ["run", "dev", "--", "--port=${VITE_PORT:-5173}"]
+    environment:
+      <<: *user-env
+      RUN_AS_APP_OWNER: "1"
+      VITE_DEV_ORIGIN: http://localhost:${VITE_PORT:-5173}
+    ports:
+      - "${VITE_PORT:-5173}:${VITE_PORT:-5173}"
+
+  # One-off tool containers: `docker compose run --rm <name> ...`.
+  composer:
+    <<: [*dev, *no-healthcheck]
+    profiles: ["composer"]
+    entrypoint: ["docker-entrypoint.sh", "composer"]
+    command: ["--version"]
+    environment: *user-env
+
+  npm:
+    <<: [*dev, *no-healthcheck]
+    profiles: ["npm"]
+    entrypoint: ["docker-entrypoint.sh", "npm"]
+    command: ["--version"]
+    environment:
+      <<: *user-env
+      RUN_AS_APP_OWNER: "1"
+
+  artisan:
+    <<: [*dev, *no-healthcheck]
+    profiles: ["artisan"]
+    entrypoint: ["docker-entrypoint.sh", "php", "/app/artisan"]
+    environment: *app-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_healthy }
+
+  shell:
+    <<: [*dev, *no-healthcheck]
+    profiles: ["shell"]
+    entrypoint: ["docker-entrypoint.sh", "/bin/sh"]
+    environment: *app-env
+
+configs:
+  s3-identities:
+    content: |
+      {"identities": [{"name": "imladris", "credentials": [{"accessKey": "${S3_ACCESS_KEY:-imladris}", "secretKey": "${S3_SECRET_KEY:-imladris-local-secret}"}], "actions": ["Admin", "Read", "Write", "List", "Tagging"]}]}
+
+volumes:
+  postgres:
+  valkey:
+  s3:
+  node_modules:

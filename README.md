@@ -27,7 +27,7 @@ You need:
 
 - Docker with Compose v2;
 - an OpenID Connect identity provider (Keycloak, Authentik, Entra ID and so on);
-- three public HTTPS names behind a reverse proxy: the app, Reverb for live updates and, when you use the bundled object store, S3 for large Evidence uploads.
+- two public HTTPS names behind a reverse proxy: the app (which also carries the websockets for live updates) and, when you use the bundled object store, S3 for large Evidence uploads.
 
 [deploy/compose.yaml](deploy/compose.yaml) runs the whole stack: PostgreSQL 17, Valkey 8, migrations, web, Horizon, the scheduler, Reverb, and optionally SeaweedFS as the S3 store.
 
@@ -78,9 +78,6 @@ GITHUB_CLIENT_ID=...
 GITHUB_CLIENT_SECRET=...
 
 EVIDENCE_S3_PUBLIC_ENDPOINT=https://s3.imladris.example.org
-REVERB_PUBLIC_HOST=ws.imladris.example.org
-REVERB_PUBLIC_PORT=443
-REVERB_PUBLIC_SCHEME=https
 ```
 
 People sign in through the providers in `AUTH_PROVIDERS` (the first is the primary): your OpenID Connect provider, GitHub, or any other [Socialite](https://laravel.com/docs/socialite) driver. Use only the ones you need. In your identity provider, register `OIDC_REDIRECT_URI` as the client's redirect URI and put a `groups` claim in the ID token. For GitHub, create an OAuth app whose callback URL is `${APP_URL}/auth/github/callback`.
@@ -97,19 +94,15 @@ curl -s http://127.0.0.1:8080/healthz
 # {"status":"ok","checks":{"database":"ok","valkey":"ok","queue":"ok"}}
 ```
 
-`migrate` runs first and exits; web, Horizon, the scheduler and Reverb start once it succeeds. Ports bind to `127.0.0.1` (change `BIND_ADDRESS` to expose them elsewhere).
+`migrate` runs first and exits; web, Horizon, the scheduler and Reverb start once it succeeds. Web (and S3 when bundled) bind to `127.0.0.1` (change `BIND_ADDRESS` to expose them elsewhere); Reverb publishes no port.
 
 ### 4. Put TLS in front
 
-Any reverse proxy works. With [Caddy](https://caddyserver.com) on the same host, which obtains certificates itself:
+Any reverse proxy works; it must pass websocket upgrades on the app hostname (Caddy does by default, nginx needs the `Upgrade` and `Connection` headers and a long `proxy_read_timeout`). With [Caddy](https://caddyserver.com) on the same host, which obtains certificates itself:
 
 ```caddyfile
 imladris.example.org {
     reverse_proxy 127.0.0.1:8080
-}
-
-ws.imladris.example.org {
-    reverse_proxy 127.0.0.1:8081
 }
 
 s3.imladris.example.org {
@@ -150,7 +143,7 @@ Run the same images on any container platform. Use the web image for the app, an
 | Migrations | `php artisan migrate --force` | Once before each start or upgrade |
 | Horizon | `php artisan horizon` | At least one |
 | Scheduler | `php artisan schedule:work` | Exactly one |
-| Reverb | `php artisan reverb:start --host=0.0.0.0 --port=8080` | One, behind TLS |
+| Reverb | `php artisan reverb:start --host=0.0.0.0 --port=8080` | One; the web container proxies websocket upgrades to `reverb:8080` (set `REVERB_UPSTREAM_HOST` and `REVERB_UPSTREAM_PORT` if it lives elsewhere) |
 
 [docs/deployment.md](docs/deployment.md) lists every environment variable, the health check and the image tags.
 
@@ -171,17 +164,112 @@ For AI agents driving the CLI, [`skills/imladris`](skills/imladris/SKILL.md) is 
 
 ## Develop
 
-[compose.yaml](compose.yaml) at the repository root is a local stack that builds from source and uses throwaway credentials:
+### Prerequisites
+
+- Docker with Compose v2 (the dev stack, and PHP tooling for `make check`);
+- Node 22 and npm (Biome, `vue-tsc`, Vitest and `vite build` run on the host in `make check`);
+- [uv](https://docs.astral.sh/uv/) and Python 3.13 for the CLI in `cli/`;
+- `composer` on the host `PATH` (the PHP tooling containers mount it).
+
+### Two compose files
+
+[compose.yaml](compose.yaml) is the development stack. It follows the model of the musicparty project: one develop image (`docker/develop/Dockerfile`, FrankenPHP in classic non-worker mode plus Node and Composer) with the checkout bind-mounted at `/app`, so PHP edits show on the next request and Vite gives HMR, with no rebuild. Files the containers write belong to you (`docker/hooks/01-app-owner` runs them as the owner of the checkout). It replaces the old root stack, because `docker compose up` is what you run all day.
+
+[compose.production.yaml](compose.production.yaml) is the previous root stack: it builds the real `web` and `cli` images from the checkout (Octane workers, no bind mount) with throwaway credentials. Use it to check a change to the `Dockerfile` or the images: `docker compose -f compose.production.yaml up -d --build --wait`. Dev uses classic mode, so request-scoped state leaking between requests (ADR 0012) only shows up under the production stack or in Pest.
+
+### First-time setup
 
 ```sh
-docker compose up --build
+git clone https://github.com/applied-chaos/imladris && cd imladris
+mkdir -p node_modules            # so Docker does not create the mount point as root
+docker compose run --rm composer install
+docker compose run --rm npm ci
+docker compose run --rm artisan typescript:transform
+docker compose run --rm artisan wayfinder:generate --skip-database
+docker compose run --rm artisan passport:keys
+docker compose up -d --wait      # PostgreSQL, Valkey, S3, migrate, web, Horizon, scheduler, Reverb
+docker compose run --rm artisan dev:seed
+docker compose up -d vite
 ```
 
-The quality gate is one command, which needs Docker, Node 22 and [uv](https://docs.astral.sh/uv/):
+No `.env` file is needed: the stack carries throwaway credentials and a local `APP_KEY`. Compose reads a `.env` beside `compose.yaml` only for the settings it interpolates (`WEB_PORT`, `VITE_PORT`, `S3_PORT`, `AUTH_*`, `OIDC_*`, `GITHUB_*`); copy `.env.example` there to change them. `npm ci` installs into a Docker volume (the image is Alpine, so a host `node_modules` would hold the wrong binaries); the host's own `node_modules`, created by `make check`, is separate.
+
+Sign in without an identity provider: with `APP_ENV=local`, `dev:seed` creates people, Incidents and an Agent token, and `/dev/login/<username>` signs you in as one of them: `j.okafor` (Lead), `m.arden`, `s.patel`, `r.chen`, `k.mensah`; add `?admin=1` for Admin. To use a real provider, set `AUTH_PROVIDERS`, `AUTH_ADMINS` and the `OIDC_*` or `GITHUB_*` values in that `.env` (ADR 0025).
+
+### Where things are
+
+| What | Address |
+| --- | --- |
+| App | http://localhost:8080 (`WEB_PORT`) |
+| Vite dev server and HMR | http://localhost:5173 (`VITE_PORT`) |
+| Reverb websockets | on the app: `ws://localhost:8080/app/imladris-local-key` (the web container proxies upgrades, ADR 0026) |
+| Horizon dashboard | http://localhost:8080/horizon (local environment only) |
+| S3 (SeaweedFS) | http://localhost:8333 (`S3_PORT`), key `imladris`, secret `imladris-local-secret`, bucket `imladris-evidence` |
+
+### Start and stop
+
+```sh
+docker compose up -d --wait         # start (add `vite` for the front end: docker compose up -d vite)
+docker compose logs -f web horizon  # watch
+docker compose down                 # stop, keep data
+docker compose down -v              # stop and delete the database, Valkey, S3 and node_modules volumes
+```
+
+### Day to day
+
+Tool containers run one-off commands as you, with the same environment as the app:
+
+```sh
+docker compose run --rm artisan migrate            # any artisan command
+docker compose run --rm artisan reference-data:import kev --as=j.okafor
+docker compose run --rm composer require some/package
+docker compose run --rm npm run lint               # also: npm test, npm run typecheck
+docker compose run --rm shell                      # a shell in the develop image
+docker compose exec --user "$(id -u):$(id -g)" web php artisan about
+```
+
+Use `exec --user` for anything in a running container: `exec` skips the entrypoint and would otherwise run as root and leave root-owned files in the checkout. The CLI is a separate Python package: `cd cli && uv run imladris --help`, with `imladris login --url http://localhost:8080` to point it at the dev stack.
+
+After changing a Data class, a route or an API response shape, run `make gen`; it regenerates `openapi.json`, `resources/js/types/generated.d.ts` and the Wayfinder output (commit the first two). `make fmt` runs Pint, Biome and Ruff over everything.
+
+Reference Data (ATT&CK, KEV) is empty on a new stack. Load it once as a Lead or Admin:
+
+```sh
+docker compose run --rm artisan reference-data:import attack --as=j.okafor
+docker compose run --rm artisan reference-data:import kev --as=j.okafor
+```
+
+### Quality gate
 
 ```sh
 make check
 ```
+
+It runs Pint, Larastan and Pest in a PHP container against real PostgreSQL and Valkey, `check-generated`, the JavaScript checks on the host and the CLI checks, in that order. The parts: `make php-check`, `make js-check`, `make cli-check`, `make release-check`, `make check-generated`. The tests use a separate database and Valkey index from the dev stack, set only by environment variables (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`, `REDIS_PREFIX`; defaults in the `Makefile` and [AGENTS.md](AGENTS.md)). They need a PostgreSQL and a Valkey you can reach (defaults `127.0.0.1:5432` and `6379`); `make check` never touches the dev stack.
+
+### Parallel worktrees
+
+Give each worktree its own compose project, ports, database and Valkey index so stacks and tests do not collide:
+
+```sh
+git worktree add ../imladris-t2 -b feat/thing
+cd ../imladris-t2
+export WEB_PORT=18080 S3_PORT=18333 VITE_PORT=18173      # unique per worktree
+docker compose -p imladris-t2 run --rm composer install  # the same -p on every command
+docker compose -p imladris-t2 up -d --wait
+docker compose -p imladris-t2 down -v                    # when finished
+export DB_PORT=55432 DB_DATABASE=imladris_t2 REDIS_PORT=56379 REDIS_DB=2   # before make check
+```
+
+### Troubleshooting
+
+- `Invalid key supplied` from Passport: run `docker compose run --rm artisan passport:keys` (first-time setup).
+- Wayfinder or `@/types/generated` imports missing, or `vue-tsc` fails after a pull: run the `typescript:transform` and `wayfinder:generate` commands from setup, or `make gen`.
+- `docker compose run --rm npm ci` fails with permission errors, or `node_modules` is owned by root: remove it, `mkdir -p node_modules`, and run it again (the mount point must exist before the first `up`).
+- Root-owned files in the checkout: something ran with `exec` without `--user`, or a tool container without its profile service; `sudo chown -R "$(id -u):$(id -g)" .`.
+- The browser cannot load Vite assets: `docker compose up -d vite`, and check `public/hot` names the same `VITE_PORT` that is published.
+- Host port in use: set `WEB_PORT`, `VITE_PORT` and `S3_PORT` (shell or `.env`).
+- A PHP edit does not show: Octane workers are not used in dev; check you are on `compose.yaml`, not `compose.production.yaml`.
 
 [AGENTS.md](AGENTS.md) describes the code layout, conventions and the record model.
 

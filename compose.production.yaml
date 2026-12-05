@@ -1,3 +1,6 @@
+# The production images built from this checkout, with throwaway credentials: use it to try a change to the
+# Dockerfile or the images. Day-to-day development uses compose.yaml (source bind-mounted).
+#   docker compose -f compose.production.yaml up --build
 name: imladris
 
 x-app: &app
@@ -24,9 +27,6 @@ x-app: &app
     REVERB_HOST: reverb
     REVERB_PORT: "8080"
     REVERB_SCHEME: http
-    REVERB_PUBLIC_HOST: ${REVERB_PUBLIC_HOST:-localhost}
-    REVERB_PUBLIC_PORT: ${REVERB_PUBLIC_PORT:-8081}
-    REVERB_PUBLIC_SCHEME: ${REVERB_PUBLIC_SCHEME:-http}
     FILESYSTEM_DISK: s3
     TRUSTED_PROXIES: 0.0.0.0/0
     EVIDENCE_DISK: s3
@@ -121,6 +121,7 @@ services:
     <<: *app
     build: { context: ., target: cli }
     command: ["php", "artisan", "horizon"]
+    stop_grace_period: 60s
     depends_on:
       postgres: { condition: service_healthy }
       valkey: { condition: service_healthy }
@@ -140,8 +141,6 @@ services:
     <<: *app
     build: { context: ., target: cli }
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
-    ports:
-      - "${REVERB_PUBLIC_PORT:-8081}:8080"
 
 configs:
   s3-identities:

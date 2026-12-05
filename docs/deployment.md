@@ -14,9 +14,9 @@ The same `cli` image runs every other process by overriding the command:
 | Migrations | `php artisan migrate --force` | Idempotent; run before starting or upgrading `web` and `horizon` |
 | Horizon | `php artisan horizon` | Queue workers (evidence settle and verify, imports, purge, exports, broadcasts); run at least one |
 | Scheduler | `php artisan schedule:work` | Run exactly one |
-| Reverb | `php artisan reverb:start --host=0.0.0.0 --port=8080` | WebSocket server for live updates; expose it on `REVERB_PORT` and terminate TLS in front of it |
+| Reverb | `php artisan reverb:start --host=0.0.0.0 --port=8080` | WebSocket server for live updates; not published: the web container proxies websocket upgrades on the app hostname to `reverb:8080` (`REVERB_UPSTREAM_HOST`, `REVERB_UPSTREAM_PORT`, ADR 0026) |
 
-`compose.yaml` is a complete local stack (PostgreSQL 17, Valkey 8, SeaweedFS as S3, migrate, web, horizon, scheduler, reverb) for development, with pinned images and throwaway credentials. Do not use it as a production template; `deploy/compose.yaml` with `deploy/.env.example` is the deployment example from the published images (walked through in the README).
+`compose.production.yaml` builds these images from the checkout with throwaway credentials; `compose.yaml` is the development stack (README, Develop). Do not use either as a production template; `deploy/compose.yaml` with `deploy/.env.example` is the deployment example from the published images (walked through in the README).
 
 ## Health
 
@@ -59,7 +59,7 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `BROADCAST_CONNECTION` | no | `reverb` (default) |
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | yes with `reverb` | Reverb credentials; only the key reaches the browser |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | yes with `reverb` | The address the app (web, Horizon) publishes broadcasts to, as seen from those containers (compose: `reverb`, `8080`, `http`) |
-| `REVERB_PUBLIC_HOST`, `REVERB_PUBLIC_PORT`, `REVERB_PUBLIC_SCHEME` | no | The address browsers connect to, read at runtime and sent to the page (no build-time variables). Each defaults to its `REVERB_` counterpart; compose sets `localhost`, `8081`, `http` |
+| (browser address) | no | Browsers connect to `APP_URL` (scheme, host, port) at runtime; there is no separate public Reverb setting |
 | `STIX_ORGANISATION` | no | Author name in STIX exports, default `APP_NAME` |
 | `LARAVEL_OCTANE_WORKERS` | no | Worker count of the `web` image, default 4 |
 | `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | no | Default 72M in the image; keep above the inline threshold |
