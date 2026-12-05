@@ -4,21 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
-use App\Observations\Kinds\AutonomousSystemKind;
-use App\Observations\Kinds\DomainNameKind;
-use App\Observations\Kinds\ExposureKind;
-use App\Observations\Kinds\FileKind;
-use App\Observations\Kinds\HostKind;
-use App\Observations\Kinds\IdentityKind;
-use App\Observations\Kinds\IpAddressKind;
 use App\Observations\Kinds\KindDefinition;
-use App\Observations\Kinds\MutexKind;
-use App\Observations\Kinds\NetworkKind;
-use App\Observations\Kinds\RegistryKeyKind;
-use App\Observations\Kinds\ServiceKind;
-use App\Observations\Kinds\ThreatActorKind;
-use App\Observations\Kinds\UserAccountKind;
-use App\Observations\Kinds\X509CertificateKind;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /** What an Observation describes. Each kind's fields and rules live in its `KindDefinition`. */
@@ -63,21 +49,6 @@ enum Kind: string
 
     public function definition(): KindDefinition
     {
-        return match ($this) {
-            self::Host => new HostKind,
-            self::IpAddress => new IpAddressKind,
-            self::DomainName => new DomainNameKind,
-            self::Network => new NetworkKind,
-            self::Service => new ServiceKind,
-            self::File => new FileKind,
-            self::UserAccount => new UserAccountKind,
-            self::Identity => new IdentityKind,
-            self::ThreatActor => new ThreatActorKind,
-            self::Exposure => new ExposureKind,
-            self::Mutex => new MutexKind,
-            self::X509Certificate => new X509CertificateKind,
-            self::RegistryKey => new RegistryKeyKind,
-            self::AutonomousSystem => new AutonomousSystemKind,
-        };
+        return app(KindDefinitions::class)->for($this);
     }
 }

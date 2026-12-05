@@ -35,7 +35,7 @@ final class History
     private const PLUMBING = [
         'id', 'incident_id', 'version', 'created_at', 'updated_at', 'deleted_at', 'author_id', 'natural_key', 'name',
         'claim_id', 'claim_type', 'observation_id', 'source_type', 'duplicate_of_id', 'survivor_id', 'absorbed_id', 'reversed_by',
-        'moved', 'merged_into_id',
+        'moved', 'merged_into_id', 'reference_revision',
     ];
 
     public function for(Observation $observation, Principal $viewer, int $limit, ?int $cursor): ObservationHistoryData
@@ -231,6 +231,10 @@ final class History
             if ($key === 'details' && is_array($value)) {
                 foreach ($value as $field => $detail) {
                     $out[(string) $field] = self::show($detail);
+                }
+            } elseif ($key === 'references' && is_array($value)) {
+                foreach ($value as $field => $codes) {
+                    $out[(string) $field] = self::show($codes);
                 }
             } elseif (in_array($key, self::REFERENCES, true)) {
                 $out[substr($key, 0, -3)] = is_string($value) ? ($names[$value] ?? $value) : '';

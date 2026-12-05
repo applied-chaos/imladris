@@ -9,12 +9,14 @@ use App\Data\GraphData;
 use App\Data\GraphEdgeData;
 use App\Data\GraphEventData;
 use App\Data\GraphNodeData;
+use App\Data\GraphReferenceData;
 use App\Data\GraphVerdictData;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Observations\Observation;
 use App\Observations\ObservationPresenter;
+use App\Observations\ObservationReference;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\Confidence;
@@ -25,7 +27,7 @@ use App\Timeline\EventViews;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
-/** The Relationship neighbourhood of one Observation, for the explorer. Rejected records are never drawn. */
+/** The Relationship and typed-reference neighbourhood of one Observation, for the explorer. Rejected records are never drawn. */
 final class RelationshipGraph
 {
     public const MAX_DEPTH = 3;
@@ -66,7 +68,13 @@ final class RelationshipGraph
             && self::overlaps($r, $since, $until)
             && isset($observations[$r->source_id], $observations[$r->target_id]))->values();
 
-        $adjacent = Neighbourhood::adjacency($wanted->map(static fn (Relationship $r): array => [$r->source_id, $r->target_id])->all());
+        $references = ObservationReference::query()->whereIn('observation_id', array_keys($observations))->whereIn('referenced_id', array_keys($observations))
+            ->orderBy('field')->orderBy('position')->get();
+
+        $adjacent = Neighbourhood::adjacency([
+            ...$wanted->map(static fn (Relationship $r): array => [$r->source_id, $r->target_id])->all(),
+            ...$references->map(static fn (ObservationReference $r): array => [$r->observation_id, $r->referenced_id])->all(),
+        ]);
         $expandIds = array_values(array_filter(array_map(static fn (string $c): ?string => $byCode->get($c)?->id, $expand)));
         $hood = Neighbourhood::reach($adjacent, $rootObservation->id, $depth, $expandIds);
 
@@ -74,6 +82,11 @@ final class RelationshipGraph
         $citations = $this->presenter->citations(ClaimType::Relationship, array_values($edges->map(static fn (Relationship $r): string => $r->id)->all()), $viewer);
         $verdicts = $this->verdicts(array_keys($hood->depths));
         $events = $this->events($incident, array_keys($hood->depths), $allowed);
+
+        $drawn = array_values($references
+            ->filter(static fn (ObservationReference $r): bool => isset($hood->depths[$r->observation_id], $hood->depths[$r->referenced_id]))
+            ->map(static fn (ObservationReference $r): GraphReferenceData => new GraphReferenceData($observations[$r->observation_id]->code, $r->field, $observations[$r->referenced_id]->code))
+            ->sortBy(static fn (GraphReferenceData $r): string => "{$r->source}|{$r->field}|{$r->target}")->all());
 
         $ids = array_keys($hood->depths);
         usort($ids, static fn (string $a, string $b): int => [$hood->depths[$a], $observations[$a]->code] <=> [$hood->depths[$b], $observations[$b]->code]);
@@ -110,6 +123,7 @@ final class RelationshipGraph
             $everything->count(),
             $hood->nextHopAdds,
             $available,
+            $drawn,
         );
     }
 
