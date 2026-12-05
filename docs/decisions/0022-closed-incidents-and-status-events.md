@@ -1,6 +1,6 @@
 # Decision: Closed Incidents are read-only at the API edge, and status Events sit outside Support
 
-Status: proposed
+Status: accepted
 Date: 2026-12-04
 
 ## Context

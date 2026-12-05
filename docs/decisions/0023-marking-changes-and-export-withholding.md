@@ -1,6 +1,6 @@
 # Decision: Marking changes, the default ceiling and what an export withholds
 
-Status: proposed
+Status: accepted
 Date: 2026-12-04
 
 ## Context
