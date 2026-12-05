@@ -28,11 +28,14 @@ final class Observables
     {
         $services = [];
         $flows = [];
+        $messages = [];
         foreach ($observations as $o) {
             if ($o->kind === Kind::Service) {
                 $services[] = $o;
             } elseif ($o->kind === Kind::NetworkTraffic) {
                 $flows[] = $o;
+            } elseif ($o->kind === Kind::EmailMessage) {
+                $messages[] = $o;
             } elseif ($o->kind !== Kind::Exposure) {
                 $this->one($o);
             }
@@ -57,6 +60,9 @@ final class Observables
             $this->refs[$service->id] = $host;
             $this->mapped[$service->id] = $service;
         }
+        foreach ($messages as $message) {
+            $this->emailMessage($message);
+        }
     }
 
     public function pattern(Observation $o): ?string
@@ -79,6 +85,7 @@ final class Observables
             Kind::Host => '['.Extensions::HOST.':name = '.$quote($text('name')).']',
             Kind::Url => '[url:value = '.$quote($text('value')).']',
             Kind::Mutex => '[mutex:name = '.$quote($text('name')).']',
+            Kind::EmailAddress => '[email-addr:value = '.$quote($text('value')).']',
             Kind::RegistryKey => '[windows-registry-key:key = '.$quote($text('key')).']',
             Kind::X509Certificate => "[x509-certificate:hashes.'SHA-256' = ".$quote($text('sha256')).']',
             default => null,
@@ -98,13 +105,14 @@ final class Observables
             Kind::Url => $this->sco('url', ['value' => $text('value')]),
             Kind::Mutex => $this->sco('mutex', ['name' => $text('name')]),
             Kind::X509Certificate => $this->certificate($d),
+            Kind::EmailAddress => $this->sco('email-addr', ['value' => $text('value')], self::present(['display_name' => $d['display_name'] ?? null])),
             Kind::RegistryKey => $this->registryKey($d),
             Kind::File => $this->file($d),
             Kind::AutonomousSystem => $this->autonomousSystem($d),
             Kind::Host => $this->host($o),
             Kind::Identity => $this->identity($o),
             Kind::ThreatActor => $this->threatActor($o),
-            Kind::Service, Kind::Exposure, Kind::NetworkTraffic => null,
+            Kind::Service, Kind::Exposure, Kind::NetworkTraffic, Kind::EmailMessage => null,
         };
         if ($object === null) {
             return;
@@ -242,6 +250,64 @@ final class Observables
             'validity_not_after' => $d['not_after'] ?? null,
             'x509_v3_extensions' => $names === [] ? null : ['subject_alternative_name' => implode(', ', $names)],
         ]));
+    }
+
+    /** Written after addresses and Files so references resolve; a message with no from address or message id is omitted and counted. */
+    private function emailMessage(Observation $o): void
+    {
+        $d = $o->details;
+        $references = $o->referenceIds();
+        $one = fn (string $field): ?string => is_string($references[$field] ?? null) ? ($this->refs[$references[$field]] ?? null) : null;
+        $many = function (string $field) use ($references): array {
+            $out = [];
+            foreach (is_array($references[$field] ?? null) ? $references[$field] : [] as $id) {
+                if (isset($this->refs[$id])) {
+                    $out[] = $this->refs[$id];
+                }
+            }
+
+            return $out;
+        };
+        $messageId = is_string($d['message_id'] ?? null) ? $d['message_id'] : null;
+        $from = $one('from');
+        if ($from === null && $messageId === null) {
+            $this->run->omittedAboveCeiling++;
+
+            return;
+        }
+
+        $parts = [];
+        foreach (is_array($references['attachments'] ?? null) ? $references['attachments'] : [] as $attachment) {
+            $ref = $this->refs[$attachment] ?? null;
+            if ($ref === null) {
+                continue;
+            }
+            $mime = $this->mapped[$attachment]->details['mime_type'] ?? null;
+            $parts[] = self::present(['content_type' => $mime, 'content_disposition' => 'attachment', 'body_raw_ref' => $ref]);
+        }
+        $lines = is_array($d['received_lines'] ?? null) ? array_values($d['received_lines']) : [];
+        $object = [
+            'type' => 'email-message',
+            'spec_version' => '2.1',
+            'id' => Ids::own('email-message', $o->id),
+            'is_multipart' => $parts !== [],
+            ...self::present([
+                'from_ref' => $from,
+                'sender_ref' => $one('sender'),
+                'to_refs' => $many('to'),
+                'cc_refs' => $many('cc'),
+                'bcc_refs' => $many('bcc'),
+                'message_id' => $messageId,
+                'subject' => $d['subject'] ?? null,
+                'date' => $d['date'] ?? null,
+                'received_lines' => $lines,
+                'body_multipart' => $parts,
+            ]),
+        ];
+        $id = $this->run->add($object);
+        $this->run->extend($id, Extensions::CLAIM, $this->citer->claim($o, ClaimType::Observation)['body']);
+        $this->refs[$o->id] = $id;
+        $this->mapped[$o->id] = $o;
     }
 
     /**

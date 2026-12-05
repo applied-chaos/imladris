@@ -18,6 +18,8 @@ export const kindLabel: Record<Kind, string> = {
     registry_key: 'Registry Key',
     url: 'URL',
     network_traffic: 'Network Traffic',
+    email_address: 'Email Address',
+    email_message: 'Email Message',
     autonomous_system: 'Autonomous System',
 };
 
@@ -37,6 +39,8 @@ export const kindPrefix: Record<Kind, string> = {
     registry_key: 'RK',
     url: 'UR',
     network_traffic: 'NT',
+    email_address: 'EA',
+    email_message: 'EM',
     autonomous_system: 'AS',
 };
 
@@ -56,6 +60,8 @@ export const kindIcon: Record<Kind, IconId> = {
     registry_key: 'file',
     url: 'link',
     network_traffic: 'globe',
+    email_address: 'tag',
+    email_message: 'file',
     autonomous_system: 'globe',
 };
 
@@ -63,7 +69,6 @@ export const kinds = Object.keys(kindLabel) as Kind[];
 
 export type AttributeValue = string | number | boolean | string[] | null;
 
-/** A form control for one attribute; `ref` offers Observations of those Kinds by code. */
 export interface FieldSpec {
     name: string;
     label: string;
@@ -77,6 +82,7 @@ export interface FieldSpec {
         | 'instant'
         | 'textarea'
         | 'tags'
+        | 'refs'
         | 'bool'
         | 'lines';
     options?: readonly string[];
@@ -378,6 +384,68 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             advanced: true,
         },
     ],
+    email_address: [
+        {
+            name: 'value',
+            label: 'Address',
+            required: true,
+            full: true,
+            hint: 'For example alice@example.com',
+        },
+        { name: 'display_name', label: 'Display name', advanced: true },
+    ],
+    email_message: [
+        {
+            name: 'message_id',
+            label: 'Message-ID',
+            full: true,
+            hint: 'Needed unless you give a From address. Angle brackets are ignored',
+        },
+        { name: 'from', label: 'From', type: 'ref', ref: ['email_address'] },
+        { name: 'date', label: 'Date', type: 'instant', hint: 'With an offset' },
+        { name: 'subject', label: 'Subject', full: true },
+        {
+            name: 'to',
+            label: 'To',
+            type: 'refs',
+            ref: ['email_address'],
+            full: true,
+            advanced: true,
+        },
+        {
+            name: 'cc',
+            label: 'Cc',
+            type: 'refs',
+            ref: ['email_address'],
+            full: true,
+            advanced: true,
+        },
+        {
+            name: 'bcc',
+            label: 'Bcc',
+            type: 'refs',
+            ref: ['email_address'],
+            full: true,
+            advanced: true,
+        },
+        { name: 'sender', label: 'Sender', type: 'ref', ref: ['email_address'], advanced: true },
+        {
+            name: 'attachments',
+            label: 'Attachments',
+            type: 'refs',
+            ref: ['file'],
+            full: true,
+            advanced: true,
+        },
+        {
+            name: 'received_lines',
+            label: 'Received headers',
+            type: 'lines',
+            full: true,
+            hint: 'One Received header per line, newest first',
+            advanced: true,
+        },
+    ],
     registry_key: [
         {
             name: 'host',
@@ -499,6 +567,10 @@ export function describe(observation: {
             return text('host') === '' ? '' : `on ${text('host')}`;
         case 'registry_key':
             return text('host') === '' ? '' : `on ${text('host')}`;
+        case 'email_address':
+            return text('display_name');
+        case 'email_message':
+            return text('from') === '' ? '' : `from ${text('from')}`;
         case 'x509_certificate':
             return text('sha256') === ''
                 ? ''
@@ -518,7 +590,7 @@ export function valuesFrom(
     const values: Record<string, string | string[]> = {};
     for (const field of kindFields[kind]) {
         const value = attributes[field.name];
-        if (field.type === 'tags') {
+        if (field.type === 'tags' || field.type === 'refs') {
             values[field.name] = Array.isArray(value) ? value : [];
         } else if (field.type === 'lines') {
             values[field.name] = Array.isArray(value) ? value.join('\n') : '';

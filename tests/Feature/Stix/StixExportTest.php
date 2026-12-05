@@ -10,6 +10,7 @@ use App\Jobs\GenerateStixExport;
 use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
 use App\Observations\Observation;
+use App\Records\ReviewState;
 use App\ReferenceData\ReferenceItem;
 use App\Stix\Extensions;
 use App\Stix\Ids;
@@ -826,4 +827,51 @@ it('drops a flow end above the ceiling and leaves out a flow with neither end, c
     expect(StixSchema::violations($closedRaw))->toBe([])
         ->and(stixObjects($closed, 'network-traffic'))->toBe([])
         ->and($closedExport['omitted_above_ceiling'])->toBe(5);
+});
+
+it('exports an Email Message as a valid email-message with addresses and a multipart attachment, and an email-addr pattern', function (): void {
+    $s = stixScene();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 4']];
+    $from = $s->record('email_address', ['value' => 'a@evil.example', 'display_name' => 'Mallory']);
+    $to = $s->record('email_address', ['value' => 'x@corp.example']);
+    $file = $s->record('file', ['name' => 'inv.exe', 'sha256' => hash('sha256', 'inv'), 'mime_type' => 'application/x-dosexec']);
+    $s->record('email_message', ['from' => $from, 'sender' => $from, 'to' => [$to], 'cc' => [$to], 'attachments' => [$file], 'message_id' => '<m1@evil.example>', 'subject' => 'Invoice', 'date' => '2026-11-28T02:00:00Z', 'received_lines' => ['from a by b']]);
+    $s->analyst->post(TimelineScene::BASE."/observations/{$from}/verdicts", ['verdict' => 'malicious', 'confidence' => 80, 'citations' => $cite])->assertCreated();
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $addresses = array_column(stixObjects($bundle, 'email-addr'), null, 'value');
+    $messages = stixObjects($bundle, 'email-message');
+    $fileId = stixObjects($bundle, 'file')[0]['id'];
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($addresses)->toHaveCount(2)
+        ->and($addresses['a@evil.example']['display_name'])->toBe('Mallory')
+        ->and($messages)->toHaveCount(1)
+        ->and($messages[0]['is_multipart'])->toBeTrue()
+        ->and($messages[0]['from_ref'])->toBe($addresses['a@evil.example']['id'])
+        ->and($messages[0]['sender_ref'])->toBe($addresses['a@evil.example']['id'])
+        ->and($messages[0]['to_refs'])->toBe([$addresses['x@corp.example']['id']])
+        ->and($messages[0]['message_id'])->toBe('m1@evil.example')
+        ->and($messages[0]['received_lines'])->toBe(['from a by b'])
+        ->and($messages[0]['body_multipart'])->toBe([['content_type' => 'application/x-dosexec', 'content_disposition' => 'attachment', 'body_raw_ref' => $fileId]])
+        ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[email-addr:value = 'a@evil.example']");
+});
+
+it('drops Email Message references that do not leave, and omits a message left with neither sender nor message id', function (): void {
+    $s = stixScene();
+    $from = $s->record('email_address', ['value' => 'a@evil.example']);
+    $to = $s->record('email_address', ['value' => 'x@corp.example']);
+    $s->record('email_message', ['from' => $from, 'to' => [$to], 'subject' => 'no id']);
+    $s->record('email_message', ['from' => $to, 'message_id' => 'kept@x']);
+    Observation::query()->where('code', $from)->update(['review_state' => ReviewState::Proposed]);
+
+    ['bundle' => $bundle, 'raw' => $raw, 'export' => $export] = exportStix($s->lead);
+    $messages = stixObjects($bundle, 'email-message');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($messages)->toHaveCount(1)
+        ->and($export['omitted_above_ceiling'])->toBe(1)
+        ->and($messages[0]['message_id'])->toBe('kept@x')
+        ->and($messages[0])->toHaveKey('from_ref')
+        ->and($messages[0]['is_multipart'])->toBeFalse();
 });

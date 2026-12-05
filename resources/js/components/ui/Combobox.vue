@@ -82,6 +82,7 @@ function dismiss(event: KeyboardEvent): void {
             autocomplete="off"
             :required="!optional"
             aria-autocomplete="list"
+            :aria-label="label"
             :aria-expanded="expanded"
             :aria-controls="listId"
             :aria-activedescendant="expanded && active >= 0 ? optionId(active) : undefined"

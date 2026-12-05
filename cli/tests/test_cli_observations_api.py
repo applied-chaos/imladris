@@ -120,6 +120,47 @@ def test_add_sends_each_kind_in_the_api_shape() -> None:
         "dst_port": 443,
         "bytes_out": 10,
     }
+    assert obs("email-address", "a@example.com", "--display-name", "Ann")[0].sent() == {
+        "kind": "email_address",
+        "value": "a@example.com",
+        "display_name": "Ann",
+    }
+    assert obs(
+        "email-message",
+        "m1@example.com",
+        "--subject",
+        "Hi",
+        "--date",
+        "2025-12-05T10:15:00+01:00",
+        "--from",
+        "EA-001",
+        "--sender",
+        "EA-002",
+        "--to",
+        "EA-003",
+        "--to",
+        "EA-004",
+        "--cc",
+        "EA-005",
+        "--bcc",
+        "EA-006",
+        "--attachment",
+        "FI-001",
+        "--received-line",
+        "from a by b",
+    )[0].sent() == {
+        "kind": "email_message",
+        "message_id": "m1@example.com",
+        "subject": "Hi",
+        "date": "2025-12-05T10:15:00+01:00",
+        "from": "EA-001",
+        "sender": "EA-002",
+        "to": ["EA-003", "EA-004"],
+        "cc": ["EA-005"],
+        "bcc": ["EA-006"],
+        "attachments": ["FI-001"],
+        "received_lines": ["from a by b"],
+    }
     assert obs("exposure", "HO-001", "--cve", "CVE-2020-0796", "--confidence", "high")[
         0
     ].sent() == {

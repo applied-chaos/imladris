@@ -13,11 +13,12 @@ final class ObservationFields
         'user_id', 'display_name', 'account_created', 'account_last_login', 'ctime', 'mtime', 'atime', 'mime_type', 'imphash',
         'compile_time', 'signer', 'serial_number', 'subject', 'issuer', 'not_before', 'not_after',
         'key', 'value', 'value_name', 'value_data', 'data_type', 'modified_time', 'src', 'dst', 'start', 'end',
+        'message_id', 'date', 'from', 'sender',
     ];
 
     private const BOOLEANS = ['is_privileged', 'is_service_account'];
 
-    private const LISTS = ['threat_actor_types', 'infrastructure_types', 'mac_addresses', 'subject_alternative_names', 'protocols'];
+    private const LISTS = ['threat_actor_types', 'infrastructure_types', 'mac_addresses', 'subject_alternative_names', 'protocols', 'received_lines', 'to', 'cc', 'bcc', 'attachments'];
 
     private const INTEGERS = ['port', 'size_bytes', 'confidence', 'number', 'src_port', 'dst_port', 'bytes_out', 'bytes_in', 'packets'];
 

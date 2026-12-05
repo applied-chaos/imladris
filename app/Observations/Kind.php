@@ -25,6 +25,8 @@ enum Kind: string
     case X509Certificate = 'x509_certificate';
     case RegistryKey = 'registry_key';
     case Url = 'url';
+    case EmailAddress = 'email_address';
+    case EmailMessage = 'email_message';
     case AutonomousSystem = 'autonomous_system';
     case NetworkTraffic = 'network_traffic';
 
@@ -46,6 +48,8 @@ enum Kind: string
             self::X509Certificate => 'XC',
             self::RegistryKey => 'RK',
             self::Url => 'UR',
+            self::EmailAddress => 'EA',
+            self::EmailMessage => 'EM',
             self::AutonomousSystem => 'AS',
             self::NetworkTraffic => 'NT',
         };
