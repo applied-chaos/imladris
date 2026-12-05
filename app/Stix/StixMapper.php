@@ -20,8 +20,10 @@ use App\Observations\Observation;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Observations\VerdictValue;
+use App\Records\Markings;
 use App\Records\Record;
 use App\Records\ReviewState;
+use App\Records\Tlp;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\LinkType;
 use App\ReferenceData\ReferenceLink;
@@ -51,7 +53,9 @@ final class StixMapper
 
         $all = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->orderBy('code')->get();
         $observables->map($this->leaving($run, $all));
-        $eventRefs = $this->events($run, $citer, $observables, $this->timeline->matching($incident, new TimelineFilter(reviewStates: [ReviewState::Accepted]), ceiling: $run->ceiling)['events'], true);
+        $events = $this->timeline->matching($incident, new TimelineFilter(reviewStates: [ReviewState::Accepted]), ceiling: $run->ceiling)['events'];
+        $eventRefs = $this->events($run, $citer, $observables, $events, true);
+        $indicators = [];
         $this->exposures($run, $citer, $observables, $references, $this->leaving($run, $all->filter(static fn (Observation $o): bool => $o->kind === Kind::Exposure)));
         $linkRefs = $this->referenceLinks($run, $citer, $observables, $references, $eventRefs);
         $claimRefs = $linkRefs;
@@ -96,8 +100,11 @@ final class StixMapper
                     ...($v->confidence === null ? [] : ['confidence' => $v->confidence]),
                 ]);
                 $run->extend($id, Extensions::CLAIM, $claim['body']);
+                $indicators[$id][] = $v;
             }
         }
+
+        $this->sightings($run, $indicators, $events, $eventRefs);
 
         $incidentRef = $run->ceiling->admits($incident) ? Ids::own('incident', $incident->id) : null;
         $this->findings($run, $citer, $graph, $claimRefs, $incidentRef);
@@ -228,6 +235,50 @@ final class StixMapper
             'number_observed' => 1,
             'object_refs' => $linked,
         ]);
+    }
+
+    /**
+     * One sighting per exported indicator, counting the exported Events linked directly to the Observations whose
+     * Malicious Verdicts produced it (ADR 0030). Derived here, never stored.
+     *
+     * @param  array<string, non-empty-list<Verdict>>  $indicators  indicator id to its Verdicts
+     * @param  list<EventData>  $events
+     * @param  array<string, string>  $eventRefs
+     */
+    private function sightings(Run $run, array $indicators, array $events, array $eventRefs): void
+    {
+        $models = Event::query()->where('incident_id', $run->incident->id)->whereIn('id', array_keys($eventRefs))->get()->keyBy('code');
+        foreach ($indicators as $indicatorId => $verdicts) {
+            $codes = array_flip(array_map(static fn (Verdict $v): string => $v->observation->code, $verdicts));
+            $counted = [];
+            foreach ($events as $view) {
+                $model = $models->get($view->code);
+                if ($model !== null && array_intersect_key($codes, array_flip(array_map(static fn ($r): string => $r->code, $view->observations))) !== []) {
+                    $counted[] = [$view, $model];
+                }
+            }
+            if ($counted === []) {
+                continue;
+            }
+            $first = min(array_map(static fn (array $c): CarbonImmutable => CarbonImmutable::parse($c[0]->time), $counted));
+            $last = max(array_map(static fn (array $c): CarbonImmutable => CarbonImmutable::parse($c[0]->end_time ?? $c[0]->time), $counted));
+            $records = [...$verdicts, ...array_column($counted, 1)];
+            $strictest = array_reduce($records, static fn (?Tlp $carry, Record $r): Tlp => $carry === null || Markings::tlp($r, $run->incident)->rank() > $carry->rank() ? Markings::tlp($r, $run->incident) : $carry);
+            $run->add([
+                'type' => 'sighting',
+                'spec_version' => '2.1',
+                'id' => Ids::own('sighting', $run->incident->id.'|'.$indicatorId),
+                'created_by_ref' => $run->organisation,
+                'created' => Run::time(min(array_map(static fn (Verdict $v): CarbonImmutable => CarbonImmutable::instance($v->created_at), $verdicts))),
+                'modified' => Run::time(max(array_map(static fn (Record $r): CarbonImmutable => CarbonImmutable::instance($r->updated_at), $records))),
+                'object_marking_refs' => [$run->marking($strictest ?? Tlp::Amber)],
+                'first_seen' => Run::time($first),
+                'last_seen' => Run::time($last),
+                'count' => count($counted),
+                'sighting_of_ref' => $indicatorId,
+                'where_sighted_refs' => [$run->organisation],
+            ]);
+        }
     }
 
     /**

@@ -505,3 +505,40 @@ it('keeps the Timeline STIX export to the ceiling', function (): void {
     expect(array_column(stixObjects($bundle, 'x-imladris-host'), 'name'))->toBe([])
         ->and(array_column(stixObjects($raised, 'x-imladris-host'), 'name'))->toBe(['fs-01']);
 });
+
+it('derives one sighting per indicator from its accepted linked Events, with the ceiling and Clock Skew applied', function (): void {
+    $s = stixScene();
+    TimelineScene::event($s, ['description' => 'Second beacon', 'time' => '2026-11-28T05:00:00Z', 'end_time' => '2026-11-28T06:00:00Z', 'observations' => ['IP-001']]);
+    $hidden = TimelineScene::event($s, ['description' => 'Sealed beacon', 'time' => '2026-11-27T01:00:00Z', 'observations' => ['IP-001']]);
+    $s->lead->put(TimelineScene::BASE."/records/{$hidden}/markings", ['version' => 1, 'tlp' => 'RED'])->assertOk();
+    TimelineScene::event($s, ['description' => 'Host only', 'time' => '2026-11-26T01:00:00Z', 'observations' => ['HO-001']]);
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $indicator = stixObjects($bundle, 'indicator')[0];
+    $sightings = stixObjects($bundle, 'sighting');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($sightings)->toHaveCount(1)
+        ->and($sightings[0]['sighting_of_ref'])->toBe($indicator['id'])
+        ->and($sightings[0]['count'])->toBe(2)
+        ->and($sightings[0]['first_seen'])->toBe('2026-11-28T02:00:00.000Z')
+        ->and($sightings[0]['last_seen'])->toBe('2026-11-28T06:00:00.000Z')
+        ->and($sightings[0]['where_sighted_refs'])->toBe([stixObject($bundle, 'identity', 'identity_class', 'organization')['id']])
+        ->and($sightings[0])->not->toHaveKey('summary');
+
+    ['bundle' => $raised] = exportStix($s->lead, ['ceiling' => 'RED']);
+    expect(stixObjects($raised, 'sighting')[0]['count'])->toBe(3)
+        ->and(stixObjects($raised, 'sighting')[0]['object_marking_refs'])->toBe(['marking-definition--e828b379-4e03-4974-9ac4-e53a884c97c1']);
+});
+
+it('exports no sighting for Suspicious Verdicts or indicators without linked Events, and none in a Timeline export', function (): void {
+    $s = stixScene();
+    $s->record('ip_address', ['address' => '198.51.100.99']);
+    $s->analyst->post(TimelineScene::BASE.'/observations/IP-003/verdicts', ['verdict' => 'malicious', 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+
+    expect(stixObjects($bundle, 'indicator'))->toHaveCount(2)
+        ->and(stixObjects($bundle, 'sighting'))->toHaveCount(1)
+        ->and(stixObjects(exportTimelineStix($s)['bundle'], 'sighting'))->toBe([]);
+});
