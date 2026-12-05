@@ -15,6 +15,7 @@ const props = defineProps<{
     describedBy?: string | undefined;
     invalid?: boolean | undefined;
     placeholder?: string | undefined;
+    optional?: boolean | undefined;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string]; search: [text: string] }>();
 
@@ -79,7 +80,7 @@ function dismiss(event: KeyboardEvent): void {
             type="text"
             role="combobox"
             autocomplete="off"
-            required
+            :required="!optional"
             aria-autocomplete="list"
             :aria-expanded="expanded"
             :aria-controls="listId"

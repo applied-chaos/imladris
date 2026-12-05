@@ -124,7 +124,7 @@ async function save(): Promise<void> {
                     <div class="kinds" role="radiogroup" aria-label="Observation Kind">
                         <Choice v-for="item in kinds" :key="item" v-model="kind" name="kind" :value="item"><template #title>{{ kindLabel[item] }}</template><span class="mono">{{ kindPrefix[item] }}</span></Choice>
                     </div>
-                    <p class="hint">Host, IP Address, Domain Name, Network, Service and File are unique within an Incident by natural key, for example protocol, port and Host for a Service. Recording the same one again is refused and names the existing Observation.</p>
+                    <details class="hint"><summary>How duplicates are handled</summary><p>Host, IP Address, Domain Name, Network, Service and File are unique within an Incident by natural key. Recording the same one again is refused and names the existing Observation.</p></details>
                 </div>
             </section>
 
