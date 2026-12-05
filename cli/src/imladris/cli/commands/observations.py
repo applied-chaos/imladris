@@ -39,6 +39,7 @@ class Kind(StrEnum):
     X509_CERTIFICATE = "x509-certificate"
     REGISTRY_KEY = "registry-key"
     URL = "url"
+    PROCESS = "process"
 
 
 class ApiKind(StrEnum):
@@ -56,6 +57,7 @@ class ApiKind(StrEnum):
     X509_CERTIFICATE = "x509_certificate"
     REGISTRY_KEY = "registry_key"
     URL = "url"
+    PROCESS = "process"
 
 
 _API_KIND = {
@@ -73,6 +75,7 @@ _API_KIND = {
     Kind.X509_CERTIFICATE: "x509_certificate",
     Kind.REGISTRY_KEY: "registry_key",
     Kind.URL: "url",
+    Kind.PROCESS: "process",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -88,13 +91,14 @@ _VALUE_FIELD = {
     Kind.X509_CERTIFICATE: "sha256",
     Kind.REGISTRY_KEY: "key",
     Kind.URL: "value",
+    Kind.PROCESS: "command_line",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
 HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
 OnHost = Annotated[
     str | None,
-    typer.Option("--host", help="Service, File, Mutex or Registry Key: code of its Host"),
+    typer.Option("--host", help="Service, File, Mutex, Registry Key or Process: code of its Host"),
 ]
 Product = Annotated[str | None, typer.Option(help="Service: product")]
 ProductVersion = Annotated[
@@ -120,6 +124,18 @@ ValueName = Annotated[
 ]
 ValueData = Annotated[str | None, typer.Option(help="Registry Key: value data")]
 DataType = Annotated[str | None, typer.Option(help="Registry Key: REG_SZ, REG_DWORD, ...")]
+Image = Annotated[str | None, typer.Option(help="Process: code of its image File")]
+RunAs = Annotated[
+    str | None, typer.Option("--user", help="Process: code of the User Account it ran as")
+]
+Parent = Annotated[str | None, typer.Option(help="Process: code of its parent Process")]
+Pid = Annotated[int | None, typer.Option(help="Process: PID (recycled, so add --created-time)")]
+ProcessGuid = Annotated[str | None, typer.Option(help="Process: GUID, e.g. Sysmon ProcessGuid")]
+CreatedTime = Annotated[str | None, typer.Option(help="Process: start time with an offset")]
+Cwd = Annotated[str | None, typer.Option(help="Process: working directory")]
+IntegrityLevel = Annotated[
+    str | None, typer.Option(help="Process: untrusted, low, medium, high or system")
+]
 Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
 Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
 ExposureStatus = Annotated[
@@ -235,7 +251,8 @@ def add(
         typer.Argument(
             help=(
                 "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
-                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path or a URL"
+                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path, a URL "
+                "or a Process command line"
             )
         ),
     ],
@@ -256,6 +273,14 @@ def add(
     value_name: ValueName = None,
     value_data: ValueData = None,
     data_type: DataType = None,
+    image: Image = None,
+    run_as: RunAs = None,
+    parent: Parent = None,
+    pid: Pid = None,
+    process_guid: ProcessGuid = None,
+    created_time: CreatedTime = None,
+    cwd: Cwd = None,
+    integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
@@ -291,6 +316,14 @@ def add(
         value_name=value_name,
         value_data=value_data,
         data_type=data_type,
+        image=image,
+        user=run_as,
+        parent=parent,
+        pid=pid,
+        process_guid=process_guid,
+        created_time=created_time,
+        cwd=cwd,
+        integrity_level=integrity_level,
         confidence=confidence,
     )
     created = st.api.post(_base(code), body)
@@ -323,6 +356,14 @@ def edit(
     value_name: ValueName = None,
     value_data: ValueData = None,
     data_type: DataType = None,
+    image: Image = None,
+    run_as: RunAs = None,
+    parent: Parent = None,
+    pid: Pid = None,
+    process_guid: ProcessGuid = None,
+    created_time: CreatedTime = None,
+    cwd: Cwd = None,
+    integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
@@ -348,6 +389,14 @@ def edit(
         value_name=value_name,
         value_data=value_data,
         data_type=data_type,
+        image=image,
+        user=run_as,
+        parent=parent,
+        pid=pid,
+        process_guid=process_guid,
+        created_time=created_time,
+        cwd=cwd,
+        integrity_level=integrity_level,
         confidence=confidence,
     )
     if not body:

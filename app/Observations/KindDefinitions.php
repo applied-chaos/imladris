@@ -14,6 +14,7 @@ use App\Observations\Kinds\IpAddressKind;
 use App\Observations\Kinds\KindDefinition;
 use App\Observations\Kinds\MutexKind;
 use App\Observations\Kinds\NetworkKind;
+use App\Observations\Kinds\ProcessKind;
 use App\Observations\Kinds\RegistryKeyKind;
 use App\Observations\Kinds\ServiceKind;
 use App\Observations\Kinds\ThreatActorKind;
@@ -44,6 +45,7 @@ final class KindDefinitions
             Kind::RegistryKey => new RegistryKeyKind,
             Kind::Url => new UrlKind,
             Kind::AutonomousSystem => new AutonomousSystemKind,
+            Kind::Process => new ProcessKind,
         };
     }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations\Kinds;
 
+use App\Observations\Observation;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
@@ -78,6 +79,17 @@ abstract class KindDefinition
      * @throws ValidationException
      */
     public function check(array $details, array $refs): void {}
+
+    /**
+     * Rules that need the referenced Observations themselves (their Host, their own references).
+     *
+     * @param  array<string, mixed>  $details
+     * @param  array<string, Observation|list<Observation>|null>  $related  reference field to what it resolved to
+     * @param  string|null  $selfId  the Observation being edited, null on create
+     *
+     * @throws ValidationException
+     */
+    public function checkRelated(array $details, array $related, ?string $selfId): void {}
 
     /** @return list<string> */
     final public function fields(): array

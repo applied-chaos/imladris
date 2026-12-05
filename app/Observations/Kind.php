@@ -26,6 +26,7 @@ enum Kind: string
     case RegistryKey = 'registry_key';
     case Url = 'url';
     case AutonomousSystem = 'autonomous_system';
+    case Process = 'process';
 
     /** The two-letter code prefix: HO-001. */
     public function prefix(): string
@@ -46,6 +47,7 @@ enum Kind: string
             self::RegistryKey => 'RK',
             self::Url => 'UR',
             self::AutonomousSystem => 'AS',
+            self::Process => 'PR',
         };
     }
 

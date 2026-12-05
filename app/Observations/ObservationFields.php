@@ -13,13 +13,14 @@ final class ObservationFields
         'user_id', 'display_name', 'account_created', 'account_last_login', 'ctime', 'mtime', 'atime', 'mime_type', 'imphash',
         'compile_time', 'signer', 'serial_number', 'subject', 'issuer', 'not_before', 'not_after',
         'key', 'value', 'value_name', 'value_data', 'data_type', 'modified_time',
+        'image', 'user', 'parent', 'process_guid', 'created_time', 'command_line', 'cwd', 'integrity_level',
     ];
 
     private const BOOLEANS = ['is_privileged', 'is_service_account'];
 
     private const LISTS = ['threat_actor_types', 'infrastructure_types', 'mac_addresses', 'subject_alternative_names'];
 
-    private const INTEGERS = ['port', 'size_bytes', 'confidence', 'number'];
+    private const INTEGERS = ['port', 'size_bytes', 'confidence', 'number', 'pid'];
 
     /** @return array<string, array<int, string>> */
     public static function rules(): array

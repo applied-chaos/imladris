@@ -11472,7 +11472,8 @@
                     "x509_certificate",
                     "registry_key",
                     "url",
-                    "autonomous_system"
+                    "autonomous_system",
+                    "process"
                 ],
                 "title": "Kind"
             },
@@ -16018,6 +16019,62 @@
                         ],
                         "maxLength": 5000
                     },
+                    "image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "user": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "parent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "process_guid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "created_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "command_line": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cwd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "integrity_level": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -16037,6 +16094,12 @@
                         ]
                     },
                     "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "pid": {
                         "type": [
                             "integer",
                             "null"
@@ -17580,6 +17643,62 @@
                         ],
                         "maxLength": 5000
                     },
+                    "image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "user": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "parent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "process_guid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "created_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "command_line": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cwd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "integrity_level": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -17599,6 +17718,12 @@
                         ]
                     },
                     "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "pid": {
                         "type": [
                             "integer",
                             "null"

@@ -27,12 +27,18 @@ final class Observables
     public function map(iterable $observations): void
     {
         $services = [];
+        $processes = [];
         foreach ($observations as $o) {
             if ($o->kind === Kind::Service) {
                 $services[] = $o;
+            } elseif ($o->kind === Kind::Process) {
+                $processes[$o->id] = $o;
             } elseif ($o->kind !== Kind::Exposure) {
                 $this->one($o);
             }
+        }
+        foreach ($this->parentsFirst($processes) as $process) {
+            $this->one($process);
         }
         foreach ($services as $service) {
             $host = $service->host_id === null ? null : ($this->refs[$service->host_id] ?? null);
@@ -95,6 +101,7 @@ final class Observables
             Kind::RegistryKey => $this->registryKey($d),
             Kind::File => $this->file($d),
             Kind::AutonomousSystem => $this->autonomousSystem($d),
+            Kind::Process => $this->process($o),
             Kind::Host => $this->host($o),
             Kind::Identity => $this->identity($o),
             Kind::ThreatActor => $this->threatActor($o),
@@ -105,12 +112,65 @@ final class Observables
         }
         $id = $this->run->add($object);
         $this->run->extend($id, Extensions::CLAIM, $claim['body']);
+        $processFacts = $o->kind === Kind::Process ? self::present(['process_guid' => $d['process_guid'] ?? null, 'integrity_level' => $d['integrity_level'] ?? null]) : [];
+        if ($processFacts !== []) {
+            $this->run->extend($id, Extensions::PROCESS, $processFacts);
+        }
         $this->refs[$o->id] = $id;
         $this->mapped[$o->id] = $o;
         $this->infrastructure($o, $id);
-        if (in_array($o->kind, [Kind::File, Kind::Mutex, Kind::RegistryKey], true) && $o->host_id !== null && isset($this->refs[$o->host_id])) {
+        if (in_array($o->kind, [Kind::File, Kind::Mutex, Kind::RegistryKey, Kind::Process], true) && $o->host_id !== null && isset($this->refs[$o->host_id])) {
             $this->foundOn($o, $id, $this->refs[$o->host_id]);
         }
+    }
+
+    /**
+     * @param  array<string, Observation>  $processes
+     * @return list<Observation>
+     */
+    private function parentsFirst(array $processes): array
+    {
+        $ordered = [];
+        $state = [];
+        $visit = function (Observation $o) use (&$visit, &$ordered, &$state, $processes): void {
+            if (isset($state[$o->id])) {
+                return;
+            }
+            $state[$o->id] = true;
+            $parent = $o->referenceIds()['parent'] ?? null;
+            if (is_string($parent) && isset($processes[$parent])) {
+                $visit($processes[$parent]);
+            }
+            $ordered[] = $o;
+        };
+        foreach ($processes as $o) {
+            $visit($o);
+        }
+
+        return $ordered;
+    }
+
+    /** @return array<string, mixed> */
+    private function process(Observation $o): array
+    {
+        $d = $o->details;
+        $ids = $o->referenceIds();
+        $ref = fn (string $field): ?string => is_string($ids[$field] ?? null) ? ($this->refs[$ids[$field]] ?? null) : null;
+        $pid = is_int($d['pid'] ?? null) ? $d['pid'] : null;
+        $object = self::present([
+            'type' => 'process',
+            'spec_version' => '2.1',
+            'id' => Ids::own('process', $o->id),
+            'pid' => $pid,
+            'created_time' => $d['created_time'] ?? null,
+            'cwd' => $d['cwd'] ?? null,
+            'command_line' => $d['command_line'] ?? null,
+            'image_ref' => $ref('image'),
+            'creator_user_ref' => $ref('user'),
+            'parent_ref' => $ref('parent'),
+        ]);
+
+        return $object;
     }
 
     /**
