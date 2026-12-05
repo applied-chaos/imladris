@@ -1,6 +1,6 @@
 # Decision: STIX export derives sightings from Verdicts and linked Events, and emits observed-data for every Event
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context

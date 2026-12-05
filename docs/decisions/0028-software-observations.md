@@ -1,6 +1,6 @@
 # Decision: Software is an Observation of a product, installed on Hosts through Relationships, and Exposures can target it
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context

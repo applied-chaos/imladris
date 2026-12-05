@@ -1,6 +1,6 @@
 # Decision: Observation kinds for host activity, network, email and infrastructure, with typed references and bounded telemetry
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context

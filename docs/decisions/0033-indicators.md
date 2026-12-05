@@ -1,6 +1,6 @@
 # Decision: Indicators are claim records resting on Citations, beside Verdicts
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context

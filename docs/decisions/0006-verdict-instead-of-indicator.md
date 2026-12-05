@@ -1,6 +1,6 @@
 # Decision: Verdicts on Observations instead of an Indicator entity
 
-Status: accepted
+Status: accepted (amended by 0033: Indicator records)
 Date: 2026-12-03
 
 ## Context

@@ -1,6 +1,6 @@
 # Decision: A Course of Action is a claim record with its own status, and needs Support only once it says it is done
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context

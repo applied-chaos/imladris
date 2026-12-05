@@ -1,6 +1,6 @@
 # Decision: STIX Reference Data import is an exception to the Import Bundle rule
 
-Status: accepted
+Status: accepted (Malware and Tool kinds added by 0031)
 Date: 2026-12-03
 
 ## Context
