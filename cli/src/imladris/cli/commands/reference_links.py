@@ -20,7 +20,7 @@ from imladris.cli.output import emit, state, table
 
 app = typer.Typer(
     name="reference-links",
-    help="Links from an Incident's records to Reference Data: attributed-to and uses",
+    help="Links from an Incident's records to Reference Data: attributed-to, uses and targets",
     no_args_is_help=True,
 )
 
@@ -50,7 +50,7 @@ def add(
     ctx: typer.Context,
     code: str,
     source: Annotated[str, typer.Argument(help="Threat Actor, Finding or Event code")],
-    type_: Annotated[str, typer.Argument(metavar="TYPE", help="attributed-to or uses")],
+    type_: Annotated[str, typer.Argument(metavar="TYPE", help="attributed-to, uses or targets")],
     reference: Annotated[str, typer.Argument(help="REF- code or ATT&CK id")],
     confidence: Confidence = None,
     description: Annotated[str, typer.Option()] = "",
@@ -58,7 +58,7 @@ def add(
         list[str] | None, typer.Option(help="Evidence code, or CODE:locator; repeatable")
     ] = None,
 ) -> None:
-    """Record that SOURCE is attributed-to an Intrusion Set or uses an Attack Pattern."""
+    """Record that SOURCE is attributed-to, uses or targets a Reference Data item."""
     st = state(ctx)
     body = {
         "type": type_,

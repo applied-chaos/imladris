@@ -130,8 +130,8 @@ final class ReferenceLinks
         if (str_starts_with($code, 'EVT-')) {
             $event = Event::query()->where('incident_id', $incident->id)->where('code', $code)->where('kind', '!=', EventKind::IncidentStatus->value)->first()
                 ?? throw ValidationException::withMessages(['source' => ["{$code} is not an Event in this Incident."]]);
-            if ($type !== LinkType::Uses) {
-                throw ValidationException::withMessages(['source' => ['An Event can only use an Attack Pattern.']]);
+            if (! $type->allowsSource(LinkSource::Event)) {
+                throw ValidationException::withMessages(['source' => ["An Event cannot be {$type->value} a Reference Data item."]]);
             }
 
             return [LinkSource::Event, $event->id];
@@ -140,8 +140,8 @@ final class ReferenceLinks
         if (str_starts_with($code, 'FD-')) {
             $finding = Finding::query()->where('incident_id', $incident->id)->where('code', $code)->first()
                 ?? throw ValidationException::withMessages(['source' => ["{$code} is not a Finding in this Incident."]]);
-            if ($type !== LinkType::Uses) {
-                throw ValidationException::withMessages(['source' => ['A Finding can only use an Attack Pattern.']]);
+            if (! $type->allowsSource(LinkSource::Finding)) {
+                throw ValidationException::withMessages(['source' => ["A Finding cannot be {$type->value} a Reference Data item."]]);
             }
 
             return [LinkSource::Finding, $finding->id];

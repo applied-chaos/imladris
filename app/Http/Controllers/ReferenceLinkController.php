@@ -44,7 +44,7 @@ final class ReferenceLinkController extends Controller
     ) {}
 
     /**
-     * Record that a Threat Actor is `attributed-to` an Intrusion Set or `uses` an Attack Pattern. A claim with its own Confidence, Citations and Review State; an Agent's starts `proposed`.
+     * Record that a Threat Actor is `attributed-to` an Intrusion Set or `uses` an Attack Pattern. A Threat Actor, Event or Finding `targets` a Vulnerability. A claim with its own Confidence, Citations and Review State; an Agent's starts `proposed`.
      */
     #[Response(201, 'The recorded link', type: 'ReferenceLinkData')]
     #[RequiresRole(Role::Analyst)]

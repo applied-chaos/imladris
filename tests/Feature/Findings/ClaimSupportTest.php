@@ -92,3 +92,18 @@ it('supports a Finding through a Reference Link and does not count one an Agent 
     Observation::query()->where('code', $ta)->update(['review_state' => ReviewState::Rejected]);
     $s->viewer->get(CLAIM_FINDINGS.'/FD-001')->assertJsonPath('supported', false);
 });
+
+it('supports a Finding through a targets link only while it is accepted, and queues an Agent one for review', function (): void {
+    [$s] = claimScene();
+    $s->lead->post('/api/reference-data', ['kind' => 'vulnerability', 'name' => 'SMBGhost', 'external_id' => 'CVE-2020-0796'])->assertCreated();
+    $ta = $s->record('threat_actor', ['name' => 'HERON-7']);
+    $s->analyst->post(CLAIM_BASE.'/reference-links', ['type' => 'targets', 'source' => $ta, 'reference' => 'CVE-2020-0796', 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
+    $s->agent->post(CLAIM_BASE.'/reference-links', ['type' => 'targets', 'source' => $s->record('threat_actor', ['name' => 'HERON-8']), 'reference' => 'CVE-2020-0796', 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
+
+    $s->analyst->post(CLAIM_FINDINGS, ['statement' => 'Targets SMB', 'citations' => [['target' => 'LK-001']]])->assertCreated()->assertJsonPath('supported', true);
+    $s->analyst->post(CLAIM_FINDINGS, ['statement' => 'Agent says so', 'citations' => [['target' => 'LK-002']]])->assertCreated()->assertJsonPath('supported', false);
+    expect(Json::column($s->get('review?kind=reference_link'), 'code', 'items'))->toContain('LK-002');
+
+    ReferenceLink::query()->where('code', 'LK-001')->update(['review_state' => ReviewState::Rejected]);
+    $s->viewer->get(CLAIM_FINDINGS.'/FD-001')->assertJsonPath('supported', false);
+});

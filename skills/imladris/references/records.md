@@ -38,7 +38,7 @@ One stated conclusion (statement up to 300 characters, optional narrative and Co
 
 ## Reference Data and Reference Links (`REF-...`, `LK-001`)
 
-Reference Data (Threat Actors, Intrusion Sets, Attack Patterns, Vulnerabilities) is shared by every Incident; find items with `reference-data list` and `show` (an ATT&CK id such as `T1110.003` or a CVE id works as a code). Agents only read it; Analysts propose changes, Leads and Admins make them. A Reference Link is this Incident's claim about it: a Threat Actor, Event or Finding `uses` an Attack Pattern, or a Threat Actor is `attributed-to` an Intrusion Set. It is a claim like any other: cite it.
+Reference Data (Threat Actors, Intrusion Sets, Attack Patterns, Vulnerabilities) is shared by every Incident; find items with `reference-data list` and `show` (an ATT&CK id such as `T1110.003` or a CVE id works as a code). Agents only read it; Analysts propose changes, Leads and Admins make them. A Reference Link is this Incident's claim about it: a Threat Actor, Event or Finding `uses` an Attack Pattern, a Threat Actor, Event or Finding `targets` a Vulnerability (CVE id), or a Threat Actor is `attributed-to` an Intrusion Set. It is a claim like any other: cite it.
 
 ## Confidence
 

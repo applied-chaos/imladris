@@ -1506,7 +1506,7 @@ export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 namespace ReferenceData {
 export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type LinkSource = 'observation' | 'event' | 'finding';
-export type LinkType = 'attributed-to' | 'uses';
+export type LinkType = 'attributed-to' | 'targets' | 'uses';
 export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
 export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';

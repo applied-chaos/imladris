@@ -4694,7 +4694,7 @@
             },
             "post": {
                 "operationId": "reference-links.store",
-                "summary": "Record that a Threat Actor is `attributed-to` an Intrusion Set or `uses` an Attack Pattern. A claim with its own Confidence, Citations and Review State; an Agent's starts `proposed`",
+                "summary": "Record that a Threat Actor is `attributed-to` an Intrusion Set or `uses` an Attack Pattern. A Threat Actor, Event or Finding `targets` a Vulnerability. A claim with its own Confidence, Citations and Review State; an Agent's starts `proposed`",
                 "tags": [
                     "ReferenceLink"
                 ],
@@ -10824,6 +10824,7 @@
                 "description": "How an Incident's record points at Reference Data.\n",
                 "enum": [
                     "attributed-to",
+                    "targets",
                     "uses"
                 ],
                 "title": "LinkType"

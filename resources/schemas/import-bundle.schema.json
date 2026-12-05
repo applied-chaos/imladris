@@ -416,7 +416,8 @@
     "LinkType": {
       "enum": [
         "uses",
-        "attributed-to"
+        "attributed-to",
+        "targets"
       ],
       "title": "LinkType",
       "type": "string"

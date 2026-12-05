@@ -13,7 +13,7 @@ use App\Timeline\Event;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * An Incident's claim that a Threat Actor is `attributed-to` an Intrusion Set or that a Threat Actor, Event or Finding `uses` an Attack Pattern. The source is polymorphic, so it has no foreign key.
+ * An Incident's claim that a Threat Actor is `attributed-to` an Intrusion Set or that a Threat Actor, Event or Finding `uses` an Attack Pattern or `targets` a Vulnerability. The source is polymorphic, so it has no foreign key.
  *
  * @property string $incident_id
  * @property string $code

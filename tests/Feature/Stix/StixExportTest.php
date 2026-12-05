@@ -461,3 +461,15 @@ it('keeps the Timeline STIX export to the ceiling', function (): void {
     expect(array_column(stixObjects($bundle, 'x-imladris-host'), 'name'))->toBe([])
         ->and(array_column(stixObjects($raised, 'x-imladris-host'), 'name'))->toBe(['fs-01']);
 });
+
+it('exports a targets link as a relationship from the Threat Actor to the vulnerability', function (): void {
+    $s = stixScene();
+    $actor = $s->record('threat_actor', ['name' => 'HERON-9']);
+    $s->analyst->post(TimelineScene::BASE.'/reference-links', ['type' => 'targets', 'source' => $actor, 'reference' => 'CVE-2020-0796', 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $vulnerability = stixObject($bundle, 'vulnerability', 'name', 'CVE-2020-0796');
+    $targets = array_values(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'targets' && $r['target_ref'] === $vulnerability['id']));
+
+    expect($targets)->toHaveCount(1)->and($targets[0]['source_ref'])->toStartWith('threat-actor--');
+});
