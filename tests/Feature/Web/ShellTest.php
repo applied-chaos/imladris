@@ -123,25 +123,27 @@ it('registers the dev login in the local environment and signs the person in', f
     expect(Principal::query()->where('username', 'new.person')->firstOrFail()->is_admin)->toBeTrue();
 });
 
-it('shares the public Reverb settings with every page and never the app secret', function (): void {
+it('shares Reverb settings that follow APP_URL and never the app secret', function (string $url, string $host, int $port, string $scheme): void {
     $lead = webScene()['lead'];
     config([
+        'app.url' => $url,
         'broadcasting.default' => 'reverb',
         'broadcasting.connections.reverb.key' => 'pub-key',
         'broadcasting.connections.reverb.secret' => 'very-secret',
-        'broadcasting.connections.reverb.public.host' => 'ws.example.test',
-        'broadcasting.connections.reverb.public.port' => '8443',
-        'broadcasting.connections.reverb.public.scheme' => 'https',
         'broadcasting.connections.reverb.options.host' => 'reverb',
         'broadcasting.connections.reverb.options.port' => '8080',
     ]);
 
     $response = Web::as($lead)->get('/incidents');
     $response->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('reverb', ['key' => 'pub-key', 'host' => 'ws.example.test', 'port' => 8443, 'scheme' => 'https']));
+        ->where('reverb', ['key' => 'pub-key', 'host' => $host, 'port' => $port, 'scheme' => $scheme]));
 
     expect($response->getContent())->not->toContain('very-secret');
-});
+})->with([
+    'https on 443' => ['https://imladris.example.org', 'imladris.example.org', 443, 'https'],
+    'http on a port' => ['http://localhost:18080', 'localhost', 18080, 'http'],
+    'http default port' => ['http://imladris.test', 'imladris.test', 80, 'http'],
+]);
 
 it('shares no Reverb settings unless broadcasting is Reverb with a key', function (string $default, ?string $key): void {
     $lead = webScene()['lead'];

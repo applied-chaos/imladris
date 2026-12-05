@@ -51,6 +51,8 @@ ENV PUID=10001 \
     PHP_UPLOAD_MAX_FILESIZE=72M \
     PHP_POST_MAX_SIZE=72M
 WORKDIR /app
+# ADR 0026: websocket upgrades go to the reverb service, so browsers use the app hostname.
+COPY docker/hooks/05-reverb-proxy /docker-entrypoint.d/
 COPY --from=app --chown=10001:10001 /app /app
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \

@@ -7,7 +7,7 @@ namespace App\Data;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** The public address and key a browser's Echo client connects to, shared as the `reverb` Inertia prop. Never carries the app secret. */
+/** The address (APP_URL) and key a browser's Echo client connects to, shared as the `reverb` Inertia prop. Never carries the app secret. */
 #[TypeScript]
 final class ReverbClientData extends Data
 {
@@ -18,7 +18,7 @@ final class ReverbClientData extends Data
         public string $scheme,
     ) {}
 
-    /** Reads `broadcasting.connections.reverb.public`, the browser-facing address. Null unless broadcasting is Reverb and an app key is set. */
+    /** The browser connects to the app's own address (ADR 0026): host, port and scheme come from `app.url`. Null unless broadcasting is Reverb, an app key is set and APP_URL has a host. */
     public static function fromConfig(): ?self
     {
         if (config('broadcasting.default') !== 'reverb') {
@@ -28,15 +28,13 @@ final class ReverbClientData extends Data
         if (! is_string($key) || $key === '') {
             return null;
         }
-        $host = config('broadcasting.connections.reverb.public.host');
-        $port = config('broadcasting.connections.reverb.public.port', 443);
-        $scheme = config('broadcasting.connections.reverb.public.scheme', 'https');
+        $appUrl = config('app.url');
+        $url = is_string($appUrl) ? parse_url($appUrl) : false;
+        if ($url === false || ! isset($url['host'])) {
+            return null;
+        }
+        $scheme = ($url['scheme'] ?? 'https') === 'http' ? 'http' : 'https';
 
-        return new self(
-            $key,
-            is_string($host) ? $host : '',
-            is_numeric($port) ? (int) $port : 443,
-            is_string($scheme) && $scheme !== '' ? $scheme : 'https',
-        );
+        return new self($key, $url['host'], $url['port'] ?? ($scheme === 'https' ? 443 : 80), $scheme);
     }
 }

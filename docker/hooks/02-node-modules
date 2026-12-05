@@ -1,0 +1,9 @@
+#!/bin/sh
+set -e
+
+# Development only: node_modules is a named volume (the host's would hold glibc binaries, this image is musl),
+# and a fresh volume is root-owned, so hand it to the user the container runs as.
+if [ -n "${PUID:-}" ] && [ -d "${APP_ROOT:-/app}/node_modules" ]; then
+	chown "$PUID:${PGID:-$PUID}" "${APP_ROOT:-/app}/node_modules"
+fi
+exec "$@"

@@ -60,6 +60,7 @@ services:
   horizon:
     <<: *app
     command: ["php", "artisan", "horizon"]
+    stop_grace_period: 60s
 
   scheduler:
     <<: *app
@@ -68,8 +69,6 @@ services:
   reverb:
     <<: *app
     command: ["php", "artisan", "reverb:start", "--host=0.0.0.0", "--port=8080"]
-    ports:
-      - "${BIND_ADDRESS:-127.0.0.1}:${REVERB_PUBLISH_PORT:-8081}:8080"
 
   s3:
     profiles: [s3]
