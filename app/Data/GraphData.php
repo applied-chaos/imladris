@@ -14,6 +14,7 @@ final class GraphData extends Data
     /**
      * @param  list<GraphNodeData>  $nodes  nearest the root first
      * @param  list<GraphEdgeData>  $edges
+     * @param  list<GraphReferenceData>  $references  typed Observation references between drawn nodes
      * @param  int  $total_observations  live Observations in the Incident, drawn or not
      * @param  int  $next_hop_adds  nodes one more hop from the root would add
      * @param  list<string>  $available_types  Relationship types in this Incident
@@ -28,5 +29,7 @@ final class GraphData extends Data
         public int $total_observations,
         public int $next_hop_adds,
         public array $available_types,
+        #[DataCollectionOf(GraphReferenceData::class)]
+        public array $references,
     ) {}
 }

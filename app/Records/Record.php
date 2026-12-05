@@ -52,6 +52,14 @@ abstract class Record extends Model
         return null;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    protected function auditExtras(bool $after): array
+    {
+        return [];
+    }
+
     protected static function booted(): void
     {
         static::deleting(static function (): never {
@@ -158,8 +166,8 @@ abstract class Record extends Model
             'entity_type' => $this->getTable(),
             'entity_id' => $this->getKey(),
             'action' => $action,
-            'before' => $before === null ? null : json_encode($before, JSON_THROW_ON_ERROR),
-            'after' => $after === null ? null : json_encode($after, JSON_THROW_ON_ERROR),
+            'before' => $before === null ? null : json_encode([...$before, ...$this->auditExtras(false)], JSON_THROW_ON_ERROR),
+            'after' => $after === null ? null : json_encode([...$after, ...$this->auditExtras(true)], JSON_THROW_ON_ERROR),
         ], 'sequence');
 
         if ($incidentId !== null) {

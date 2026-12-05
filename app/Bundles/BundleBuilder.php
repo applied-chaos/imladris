@@ -62,7 +62,7 @@ final class BundleBuilder
         $this->withheldEvidence = count($this->restricted);
         $this->withheldCitations = 0;
 
-        $observations = Observation::query()->live()->with(['host', 'target'])->where('incident_id', $incident->id)->orderBy('code')->get();
+        $observations = Observation::query()->live()->with(['host', 'target', 'referenceRows.referenced'])->where('incident_id', $incident->id)->orderBy('code')->get();
         $skews = ClockSkew::query()->where('incident_id', $incident->id)->orderBy('code')->get();
         $events = Event::query()->where('incident_id', $incident->id)->where('kind', '!=', 'incident_status')->orderBy('code')->get();
         $relationships = Relationship::query()->where('incident_id', $incident->id)->where('type', '!=', RelationshipType::DuplicateOf->value)->orderBy('code')->get();
@@ -82,8 +82,12 @@ final class BundleBuilder
         $cites = $this->citationsFor(ClaimType::Observation, $observations);
         foreach ($observations as $o) {
             $data = ['kind' => $o->kind->value, ...$o->facts()];
-            foreach (['host' => $o->host_id, 'target' => $o->target_id] as $field => $id) {
-                if ($id !== null && isset($data[$field])) {
+            $pointed = ['host' => $o->host_id, 'target' => $o->target_id, ...$o->referenceIds()];
+            foreach (array_keys($o->kind->definition()->references()) as $field) {
+                $id = $pointed[$field] ?? null;
+                if (is_array($id)) {
+                    $data[$field] = array_map(fn (string $one): string => $this->ids[$one] ?? $one, $id);
+                } elseif ($id !== null && isset($data[$field])) {
                     $data[$field] = $this->ids[$id] ?? $data[$field];
                 }
             }

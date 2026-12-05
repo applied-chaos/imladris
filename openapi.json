@@ -10611,6 +10611,12 @@
                     },
                     "available_types": {
                         "type": "object"
+                    },
+                    "references": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/GraphReferenceData"
+                        }
                     }
                 },
                 "required": [
@@ -10620,7 +10626,8 @@
                     "edges",
                     "total_observations",
                     "next_hop_adds",
-                    "available_types"
+                    "available_types",
+                    "references"
                 ],
                 "title": "GraphData"
             },
@@ -10780,6 +10787,26 @@
                     "events"
                 ],
                 "title": "GraphNodeData"
+            },
+            "GraphReferenceData": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string"
+                    },
+                    "field": {
+                        "type": "string"
+                    },
+                    "target": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "source",
+                    "field",
+                    "target"
+                ],
+                "title": "GraphReferenceData"
             },
             "GraphVerdictData": {
                 "type": "object",

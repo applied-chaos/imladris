@@ -38,7 +38,7 @@ final class RegistryKeyKind extends KindDefinition
 
     public function references(): array
     {
-        return ['host' => [Kind::Host]];
+        return ['host' => ReferenceField::to(Kind::Host)];
     }
 
     public function normalise(array $valid): array

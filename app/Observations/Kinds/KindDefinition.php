@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Observations\Kinds;
 
-use App\Observations\Kind;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
@@ -37,9 +36,7 @@ abstract class KindDefinition
     abstract public function display(array $details, ?string $hostCode, ?string $targetCode): string;
 
     /**
-     * Field name to the kinds of Observation it may point at.
-     *
-     * @return array<string, list<Kind>>
+     * @return array<string, ReferenceField>
      */
     public function references(): array
     {
@@ -47,10 +44,36 @@ abstract class KindDefinition
     }
 
     /**
+     * @param  array<string, mixed>  $details
+     * @param  array<string, string|list<string>|null>  $references  row-backed field to Observation id (ids in order for a list)
+     */
+    public function keyWith(array $details, ?string $hostId, ?string $targetId, array $references): string
+    {
+        return $this->key($details, $hostId, $targetId);
+    }
+
+    /**
+     * @param  array<string, mixed>  $details
+     * @param  array<string, string|list<string>|null>  $references  row-backed field to Observation code
+     */
+    public function displayWith(array $details, ?string $hostCode, ?string $targetCode, array $references): string
+    {
+        return $this->display($details, $hostCode, $targetCode);
+    }
+
+    /**
+     * @return array<string, ReferenceField>
+     */
+    final public function rowReferences(): array
+    {
+        return array_diff_key($this->references(), ['host' => 0, 'target' => 0]);
+    }
+
+    /**
      * Cross-field rules.
      *
      * @param  array<string, mixed>  $details
-     * @param  array<string, string|null>  $refs  reference field to Observation code
+     * @param  array<string, string|list<string>|null>  $refs  reference field to Observation code (codes for a list)
      *
      * @throws ValidationException
      */
