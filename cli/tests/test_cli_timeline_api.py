@@ -39,6 +39,7 @@ EVENT: dict[str, Any] = {
     "observations": [HOST],
     "threat_actors": [],
     "attack_patterns": ["T1021.001"],
+    "software": ["S0154"],
     "author": "ann",
     "author_kind": "human",
     "recorded_at": "2026-12-04T10:00:00Z",
@@ -92,6 +93,7 @@ def test_event_show_prints_version_citation_ids_and_the_skew() -> None:
     assert "Clock Skew   +3m12s on HO-001" in out
     assert "Cited by     FD-001" in out
     assert "Attack Patterns T1021.001" in out
+    assert "Software S0154" in out
     assert "c1c1" in out
 
 
@@ -109,6 +111,8 @@ def test_event_add_sends_the_links_and_citations() -> None:
         "TA-001",
         "--attack-pattern",
         "T1021.001",
+        "--software",
+        "S0154",
         "--cite",
         "EV-001",
     )
@@ -118,6 +122,7 @@ def test_event_add_sends_the_links_and_citations() -> None:
     assert server.sent()["threat_actors"] == ["TA-001"]
     assert server.sent()["citations"] == [{"evidence": "EV-001", "locator": "", "excerpt": ""}]
     assert server.sent()["attack_patterns"] == ["T1021.001"]
+    assert server.sent()["software"] == ["S0154"]
 
 
 def test_event_edit_and_delete_need_the_version() -> None:

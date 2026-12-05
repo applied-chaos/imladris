@@ -284,9 +284,11 @@ final class ObservationMerger
         return match ($choice) {
             Resolution::Survivor => $row->survivor,
             Resolution::Absorbed => $row->absorbed,
-            Resolution::Both => is_string($row->survivor) && is_string($row->absorbed)
-                ? "{$row->survivor}; {$row->absorbed}"
-                : throw ValidationException::withMessages(['resolutions' => ["{$field} cannot keep both values."]]),
+            Resolution::Both => match (true) {
+                is_string($row->survivor) && is_string($row->absorbed) => "{$row->survivor}; {$row->absorbed}",
+                is_array($row->survivor) && is_array($row->absorbed) => array_values(array_unique([...$row->survivor, ...$row->absorbed])),
+                default => throw ValidationException::withMessages(['resolutions' => ["{$field} cannot keep both values."]]),
+            },
         };
     }
 

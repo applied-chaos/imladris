@@ -13,7 +13,11 @@ final class ExternalId
     /** CVE, e.g. CVE-2020-0796. */
     public const string CVE_BODY = 'CVE-\d{4}-\d{4,}';
 
+    public const string SOFTWARE_BODY = 'S\d{4}';
+
     public const string ATTACK = '/^'.self::ATTACK_BODY.'$/';
 
     public const string CVE = '/^'.self::CVE_BODY.'$/';
+
+    public const string SOFTWARE = '/^'.self::SOFTWARE_BODY.'$/';
 }

@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
+import ActionsPanel from '@/components/actions/ActionsPanel.vue';
+import { panelKinds } from '@/components/actions/actions';
 import RelationshipsPanel from '@/components/claims/RelationshipsPanel.vue';
+import SampleOfPanel from '@/components/claims/SampleOfPanel.vue';
 import VerdictsPanel from '@/components/claims/VerdictsPanel.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
@@ -10,7 +13,7 @@ import AttributeFields, { type Values } from '@/components/observations/Attribut
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import { changeLines } from '@/components/observations/historyText';
-import { kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
+import { attributeText, kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import { skewFor } from '@/components/timeline/query';
 import Alert from '@/components/ui/Alert.vue';
@@ -52,7 +55,7 @@ const isHost = computed(() => o.value.kind === 'host');
 
 const attributeRows = computed(() =>
     kindFields[o.value.kind]
-        .map((field) => ({ label: field.label, value: o.value.attributes[field.name] ?? null, instant: field.type === 'instant', key: field.name }))
+        .map((field) => ({ label: field.label, value: attributeText(o.value.attributes[field.name]), instant: field.type === 'instant', key: field.name }))
         .filter((row) => row.value !== null && row.value !== ''),
 );
 
@@ -372,6 +375,10 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
 
         <VerdictsPanel :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" />
 
+        <ActionsPanel v-if="panelKinds.includes(o.kind)" :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" />
+
+        <SampleOfPanel v-if="o.kind === 'file'" :incident="code" :observation="o.code" :can-write="canWrite && o.merged_into === null" />
+
         <section v-if="isHost" aria-labelledby="h-svc" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-svc">Services and Files on this Host</h2></div>
             <DataTable :caption="`Services and Files on ${o.code}`">
@@ -509,7 +516,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
         @close="editConflict = null"
     />
     <Dialog :open="editing && editConflict === null" :title="`Edit ${o.code}`" @close="editing = false">
-        <form @submit.prevent="saveEdit">
+        <form novalidate @submit.prevent="saveEdit">
             <div class="dialog-body">
                 <Alert v-if="editFailure" tone="bad" role="alert"><p>{{ editFailure }}</p></Alert>
                 <AttributeFields v-model="editValues" :kind="o.kind" :choices="choices" :errors="editErrors" />

@@ -12,6 +12,8 @@ export const kindLabel: Record<NodeKind | App.Review.ReviewKind, string> = {
     reference_link: 'Reference Link',
     event: 'Event',
     clock_skew: 'Clock Skew',
+    course_of_action: 'Course of Action',
+    indicator: 'Indicator',
 };
 
 export interface NodeLook {
@@ -64,6 +66,8 @@ const reviewKindOrder: Record<App.Review.ReviewKind, null> = {
     observation: null,
     event: null,
     clock_skew: null,
+    course_of_action: null,
+    indicator: null,
 };
 export const reviewKinds = Object.keys(reviewKindOrder) as App.Review.ReviewKind[];
 

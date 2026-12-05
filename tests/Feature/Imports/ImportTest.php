@@ -196,3 +196,90 @@ it('refuses a malformed parser header', function (): void {
     }
     expect(DB::table('imports')->count())->toBe(0);
 });
+
+it('imports a Mutex on a Host named by bundle id, X.509 Certificates, and a rerun matches them', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'mx1', 'data' => ['kind' => 'mutex', 'name' => 'Global\Evil', 'host' => 'h1']],
+        Bundles::host('h1', 'ws-07', ['data' => ['kind' => 'host', 'name' => 'ws-07', 'mac_addresses' => ['AA-BB-CC-DD-EE-FF']]]),
+        ['type' => 'observation', 'id' => 'xc1', 'data' => ['kind' => 'x509_certificate', 'sha256' => strtoupper(str_repeat('e', 64)), 'subject' => 'CN=evil.example']],
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 3);
+    $s->get('observations?kind=mutex')->assertOk()->assertJsonPath('0.attributes.host', 'HO-001');
+    $s->get('observations/HO-001')->assertJsonPath('attributes.mac_addresses', ['aa:bb:cc:dd:ee:ff']);
+
+    $again = Bundles::make([...$records, Bundles::ip('ip1', '203.0.113.9')]);
+    pushBundle($s, $again)->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 3);
+});
+
+it('imports an Autonomous System and a belongs-to Relationship from an existing IP code, as the enrichment agent sends them', function (): void {
+    $s = ObservationScene::make();
+    $evidence = ObservationScene::evidence();
+    $ip = $s->record('ip_address', ['address' => '203.0.113.9']);
+    $bundle = Bundles::make([
+        ['type' => 'observation', 'id' => 'enr_as64496', 'data' => ['kind' => 'autonomous_system', 'number' => 64496, 'rir' => 'RIPE NCC']],
+        ['type' => 'relationship', 'id' => 'enr_rel1', 'relationship_type' => 'belongs-to', 'source' => $ip, 'target' => 'enr_as64496', 'citations' => [['evidence' => 'EV-001', 'sha256' => $evidence->sha256, 'locator' => 'rdap']]],
+    ]);
+
+    pushBundle($s, $bundle)->assertCreated();
+    pushBundle($s, $bundle)->assertOk();
+
+    expect(DB::table('observations')->where('kind', 'autonomous_system')->where('code', 'AS-001')->count())->toBe(1)
+        ->and(DB::table('relationships')->where('type', 'belongs-to')->count())->toBe(1);
+});
+
+it('imports a Registry Key on a Host named by bundle id, and a rerun matches it', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'rk1', 'data' => ['kind' => 'registry_key', 'host' => 'h1', 'key' => 'HKLM\\Software\\Run', 'value_name' => 'Updater', 'data_type' => 'REG_SZ']],
+        Bundles::host('h1', 'ws-07'),
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 2);
+    $s->get('observations?kind=registry_key')->assertOk()->assertJsonPath('0.attributes.host', 'HO-001')->assertJsonPath('0.attributes.key', 'HKEY_LOCAL_MACHINE\\Software\\Run');
+
+    $again = Bundles::make([...$records, Bundles::ip('ip1', '203.0.113.9')]);
+    pushBundle($s, $again)->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 2);
+});
+
+it('imports a URL by bundle record and a rerun with a differently written copy matches it', function (): void {
+    $s = ObservationScene::make();
+    $url = static fn (string $value): array => ['type' => 'observation', 'id' => 'u1', 'data' => ['kind' => 'url', 'value' => $value]];
+
+    pushBundle($s, Bundles::make([$url('https://Evil.example:443/a#x')]))->assertCreated()->assertJsonPath('batch.created', 1);
+    $s->get('observations?kind=url')->assertOk()->assertJsonPath('0.code', 'UR-001')->assertJsonPath('0.attributes.value', 'https://evil.example/a');
+
+    pushBundle($s, Bundles::make([$url('HTTPS://evil.example/a'), Bundles::ip('ip1', '203.0.113.9')]))
+        ->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 1);
+});
+
+it('imports a flow between IP Addresses named by bundle id, and a rerun matches it', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'nt1', 'data' => ['kind' => 'network_traffic', 'src' => 'a', 'dst' => 'b', 'dst_port' => 443, 'protocols' => ['ipv4', 'tcp'], 'start' => '2026-11-28T01:00:00Z']],
+        Bundles::ip('a', '10.0.0.5'),
+        Bundles::ip('b', '203.0.113.9'),
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 3);
+    $s->get('observations?kind=network_traffic')->assertOk()->assertJsonPath('0.attributes.src', 'IP-001')->assertJsonPath('0.attributes.dst', 'IP-002');
+
+    pushBundle($s, Bundles::make([...$records, Bundles::ip('c', '198.51.100.1')]))->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 3);
+});
+
+it('imports Email Addresses, Files and a Message that refers to them by bundle id in lists, and a rerun matches all', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'm1', 'data' => ['kind' => 'email_message', 'from' => 'a1', 'to' => ['a2', 'a3'], 'attachments' => ['f1'], 'message_id' => '<m1@evil.example>', 'subject' => 'Invoice']],
+        ['type' => 'observation', 'id' => 'a1', 'data' => ['kind' => 'email_address', 'value' => 'a@evil.example']],
+        ['type' => 'observation', 'id' => 'a2', 'data' => ['kind' => 'email_address', 'value' => 'x@corp.example']],
+        ['type' => 'observation', 'id' => 'a3', 'data' => ['kind' => 'email_address', 'value' => 'y@corp.example']],
+        ['type' => 'observation', 'id' => 'f1', 'data' => ['kind' => 'file', 'name' => 'inv.exe', 'sha256' => hash('sha256', 'inv')]],
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 5);
+    $s->get('observations?kind=email_message')->assertOk()->assertJsonPath('0.attributes.from', 'EA-001')->assertJsonPath('0.attributes.to', ['EA-002', 'EA-003'])->assertJsonPath('0.attributes.attachments', ['FI-001']);
+
+    pushBundle($s, Bundles::make([...$records, Bundles::host('h1', 'ws-07')]))->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 5);
+});

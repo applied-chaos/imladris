@@ -40,12 +40,13 @@ final class ObservationPresenter
         $items = (new Collection([...$observations]))->load(['author', 'host', 'target', 'mergedInto', 'referenceRows.referenced']);
         $counts = $this->relationshipCounts(array_values(array_map(static fn (Observation $o): string => $o->id, $items->all())));
         $marks = Markings::of($items);
+        $domains = $this->urlDomains($items->all());
 
         return array_values($items->map(static fn (Observation $o): ObservationData => new ObservationData(
             $o->code,
             $o->kind,
             $o->name,
-            (object) $o->facts(),
+            (object) [...$o->facts(), ...(isset($domains[$o->id]) ? ['domain' => $domains[$o->id]] : [])],
             $o->author->username,
             $o->author->kind,
             $o->review_state,
@@ -59,6 +60,43 @@ final class ObservationPresenter
             $marks[$o->id]->tlpInherited,
             $marks[$o->id]->papInherited,
         ))->all());
+    }
+
+    /**
+     * The code of the Domain Name or IP Address a URL's host names, found on read so it follows later records and Merges (ADR 0029).
+     *
+     * @param  array<array-key, Observation>  $items
+     * @return array<string, string> URL Observation id to code
+     */
+    private function urlDomains(array $items): array
+    {
+        $hosts = [];
+        foreach ($items as $o) {
+            $host = $o->kind === Kind::Url ? Kinds\UrlKind::host(is_string($o->details['value'] ?? null) ? $o->details['value'] : '') : null;
+            if ($host !== null) {
+                $hosts[$o->id] = [$o->incident_id, $host];
+            }
+        }
+        if ($hosts === []) {
+            return [];
+        }
+        $found = Observation::query()->live()
+            ->whereIn('incident_id', array_unique(array_column($hosts, 0)))
+            ->whereIn('kind', [Kind::DomainName, Kind::IpAddress])
+            ->whereIn('natural_key', array_unique(array_column($hosts, 1)))
+            ->get(['incident_id', 'natural_key', 'code', 'kind']);
+        $byKey = [];
+        foreach ($found->sortBy(static fn (Observation $f): int => $f->kind === Kind::DomainName ? 0 : 1) as $f) {
+            $byKey[$f->incident_id.'|'.$f->natural_key] ??= $f->code;
+        }
+        $domains = [];
+        foreach ($hosts as $id => [$incident, $host]) {
+            if (isset($byKey["{$incident}|{$host}"])) {
+                $domains[$id] = $byKey["{$incident}|{$host}"];
+            }
+        }
+
+        return $domains;
     }
 
     public function observation(Observation $observation): ObservationData

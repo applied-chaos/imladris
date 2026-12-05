@@ -1002,6 +1002,388 @@
                 }
             }
         },
+        "/incidents/{code}/actions": {
+            "get": {
+                "operationId": "actions.index",
+                "summary": "An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username)",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ActionStatus"
+                        }
+                    },
+                    {
+                        "name": "owner",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 200
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Courses of Action and counts per status",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionListData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "actions.store",
+                "summary": "Record what responders did or plan to do. `targets` are `{relation: mitigates|remediates, code}` naming Observations of this Incident or Reference Data; `owner` is a member's username. Agents' actions start `proposed`; a person's `done` action is Unsupported until it cites Evidence",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCourseOfActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{action}": {
+            "get": {
+                "operationId": "actions.show",
+                "summary": "A Course of Action with its targets, Citations and the Findings citing it",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "actions.update",
+                "summary": "Change a Course of Action; send the `version` you read. `targets` replaces the list. Moving to `done` sets `done_at` (a past time may be sent); leaving `done` clears it. An Agent moving an action to `done` sets it back to `proposed`",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCourseOfActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCourseOfAction"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "actions.destroy",
+                "summary": "Remove a Course of Action recorded in error; it, its targets and Citations stay in the history. Send `?version=`. Refused while a Finding cites it",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version (body carries the current Course of Action) or cited by a Finding",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCourseOfAction"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{claim}/citations": {
+            "post": {
+                "operationId": "actions.citations.store",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
+                "tags": [
+                    "CourseOfActionCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{claim}/citations/{citation}": {
+            "delete": {
+                "operationId": "actions.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "CourseOfActionCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCitation"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/events": {
             "post": {
                 "operationId": "events.store",
@@ -3344,6 +3726,406 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators": {
+            "get": {
+                "operationId": "indicators.index",
+                "summary": "An Incident's Indicators in code order, with counts of current and expired ones. Filter with `pattern_type` and `valid` (current or expired; expired means `valid_until` has passed)",
+                "tags": [
+                    "Indicator"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "pattern_type",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/PatternType"
+                        }
+                    },
+                    {
+                        "name": "valid",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Validity"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Indicators and counts",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IndicatorListData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "indicators.store",
+                "summary": "Record detection content built on what the Incident found. `pattern` is checked for its `pattern_type` (STIX 2.1 patterns are parsed and stored in canonical form; a 422 on `pattern` carries the parser's message and column); `pattern_type` and `pattern` cannot change afterwards. `links` are `{relation: based-on|indicates, code}`: `based-on` names Observations of this Incident, `indicates` a Threat Actor Observation or an Attack Pattern, Intrusion Set, Malware or Tool in Reference Data. One live Indicator per pattern (409 names the holder). Agents' Indicators start `proposed`; accepting one needs Support from Citations",
+                "tags": [
+                    "Indicator"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreIndicatorRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Indicator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IndicatorDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Conflict",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators/{indicator}": {
+            "get": {
+                "operationId": "indicators.show",
+                "summary": "An Indicator with its links, Citations and the Findings citing it",
+                "tags": [
+                    "Indicator"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "indicator",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Indicator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IndicatorDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "indicators.update",
+                "summary": "Change an Indicator; send the `version` you read. `links` replaces the list. `pattern` and `pattern_type` are refused (422): a new rule is a new Indicator",
+                "tags": [
+                    "Indicator"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "indicator",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateIndicatorRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Indicator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/IndicatorDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Indicator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleIndicator"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "indicators.destroy",
+                "summary": "Remove an Indicator recorded in error; it, its links and Citations stay in the history. Send `?version=`. Refused while a Finding cites it",
+                "tags": [
+                    "Indicator"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "indicator",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version (body carries the current Indicator) or cited by a Finding",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleIndicator"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators/{claim}/citations": {
+            "post": {
+                "operationId": "indicators.citations.store",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
+                "tags": [
+                    "IndicatorCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators/{claim}/citations/{citation}": {
+            "delete": {
+                "operationId": "indicators.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "IndicatorCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCitation"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
@@ -7954,6 +8736,82 @@
                 ],
                 "title": "AccountIdentityData"
             },
+            "ActionCountsData": {
+                "type": "object",
+                "properties": {
+                    "all": {
+                        "type": "integer"
+                    },
+                    "planned": {
+                        "type": "integer"
+                    },
+                    "in_progress": {
+                        "type": "integer"
+                    },
+                    "done": {
+                        "type": "integer"
+                    },
+                    "abandoned": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "all",
+                    "planned",
+                    "in_progress",
+                    "done",
+                    "abandoned"
+                ],
+                "title": "ActionCountsData"
+            },
+            "ActionRelation": {
+                "type": "string",
+                "description": "How a Course of Action relates to a target (ADR 0032): `mitigates` reduces risk, `remediates` removes or restores. ponytail: Malware and Tool targets wait for their ADR 0031 Reference kinds.\n",
+                "enum": [
+                    "mitigates",
+                    "remediates"
+                ],
+                "title": "ActionRelation"
+            },
+            "ActionStatus": {
+                "type": "string",
+                "description": "How far a Course of Action has got; separate from its Review State (ADR 0032).\n",
+                "enum": [
+                    "planned",
+                    "in_progress",
+                    "done",
+                    "abandoned"
+                ],
+                "title": "ActionStatus"
+            },
+            "ActionTargetData": {
+                "type": "object",
+                "properties": {
+                    "relation": {
+                        "$ref": "#/components/schemas/ActionRelation"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "relation",
+                    "code",
+                    "kind",
+                    "name",
+                    "reference"
+                ],
+                "title": "ActionTargetData"
+            },
             "AddAllowlistEntryRequest": {
                 "type": "object",
                 "properties": {
@@ -8610,7 +9468,7 @@
                 "properties": {
                     "target": {
                         "type": "string",
-                        "pattern": "^(EVT|EV|RL|FD|VD|LK)-\\d+$"
+                        "pattern": "^(EVT|EV|RL|FD|VD|LK|CA|IN)-\\d+$"
                     },
                     "sha256": {
                         "type": [
@@ -8893,6 +9751,169 @@
                 ],
                 "title": "CountData"
             },
+            "CourseOfActionData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionTargetData"
+                        }
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "support": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "overdue": {
+                        "type": "boolean"
+                    },
+                    "citation_count": {
+                        "type": "integer"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "description",
+                    "status",
+                    "owner",
+                    "due",
+                    "done_at",
+                    "targets",
+                    "confidence",
+                    "review_state",
+                    "support",
+                    "overdue",
+                    "citation_count",
+                    "author",
+                    "author_kind",
+                    "recorded_at",
+                    "updated_at",
+                    "version",
+                    "tlp",
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
+                ],
+                "title": "CourseOfActionData"
+            },
+            "CourseOfActionDetailData": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "$ref": "#/components/schemas/CourseOfActionData"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    },
+                    "cited_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "action",
+                    "citations",
+                    "cited_by"
+                ],
+                "title": "CourseOfActionDetailData"
+            },
+            "CourseOfActionListData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CourseOfActionData"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/ActionCountsData"
+                    }
+                },
+                "required": [
+                    "items",
+                    "counts"
+                ],
+                "title": "CourseOfActionListData"
+            },
             "CustodyAction": {
                 "type": "string",
                 "enum": [
@@ -9029,6 +10050,12 @@
                             "type": "string"
                         }
                     },
+                    "software": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "author": {
                         "type": "string"
                     },
@@ -9080,6 +10107,7 @@
                     "observations",
                     "threat_actors",
                     "attack_patterns",
+                    "software",
                     "author",
                     "author_kind",
                     "recorded_at",
@@ -9173,6 +10201,12 @@
                             "type": "string"
                         }
                     },
+                    "software": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "author": {
                         "type": "string"
                     },
@@ -9224,6 +10258,7 @@
                     "observations",
                     "threat_actors",
                     "attack_patterns",
+                    "software",
                     "author",
                     "author_kind",
                     "recorded_at",
@@ -10800,6 +11835,248 @@
                 ],
                 "title": "IncidentStatus"
             },
+            "IndicatorCountsData": {
+                "type": "object",
+                "properties": {
+                    "all": {
+                        "type": "integer"
+                    },
+                    "current": {
+                        "type": "integer"
+                    },
+                    "expired": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "all",
+                    "current",
+                    "expired"
+                ],
+                "title": "IndicatorCountsData"
+            },
+            "IndicatorData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "pattern_type": {
+                        "$ref": "#/components/schemas/PatternType"
+                    },
+                    "pattern": {
+                        "type": "string"
+                    },
+                    "pattern_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "valid_from": {
+                        "type": "string"
+                    },
+                    "valid_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expired": {
+                        "type": "boolean"
+                    },
+                    "indicator_types": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "kill_chain_phases": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IndicatorLinkData"
+                        }
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "support": {
+                        "$ref": "#/components/schemas/SupportState"
+                    },
+                    "citation_count": {
+                        "type": "integer"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "description",
+                    "pattern_type",
+                    "pattern",
+                    "pattern_version",
+                    "valid_from",
+                    "valid_until",
+                    "expired",
+                    "indicator_types",
+                    "kill_chain_phases",
+                    "links",
+                    "confidence",
+                    "review_state",
+                    "support",
+                    "citation_count",
+                    "author",
+                    "author_kind",
+                    "recorded_at",
+                    "updated_at",
+                    "version",
+                    "tlp",
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
+                ],
+                "title": "IndicatorData"
+            },
+            "IndicatorDetailData": {
+                "type": "object",
+                "properties": {
+                    "indicator": {
+                        "$ref": "#/components/schemas/IndicatorData"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    },
+                    "cited_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "indicator",
+                    "citations",
+                    "cited_by"
+                ],
+                "title": "IndicatorDetailData"
+            },
+            "IndicatorLinkData": {
+                "type": "object",
+                "properties": {
+                    "relation": {
+                        "$ref": "#/components/schemas/IndicatorRelation"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "relation",
+                    "code",
+                    "kind",
+                    "name",
+                    "reference"
+                ],
+                "title": "IndicatorLinkData"
+            },
+            "IndicatorListData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IndicatorData"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/IndicatorCountsData"
+                    }
+                },
+                "required": [
+                    "items",
+                    "counts"
+                ],
+                "title": "IndicatorListData"
+            },
+            "IndicatorRelation": {
+                "type": "string",
+                "description": "How an Indicator relates to a record (ADR 0033): `based-on` what it was built from, `indicates` what it detects.\n",
+                "enum": [
+                    "based-on",
+                    "indicates"
+                ],
+                "title": "IndicatorRelation"
+            },
+            "IndicatorType": {
+                "type": "string",
+                "description": "STIX 2.1 `indicator-type-ov`.\n",
+                "enum": [
+                    "anomalous-activity",
+                    "anonymization",
+                    "benign",
+                    "compromised",
+                    "malicious-activity",
+                    "attribution",
+                    "unknown"
+                ],
+                "title": "IndicatorType"
+            },
             "IssueAgentTokenRequest": {
                 "type": "object",
                 "properties": {
@@ -10832,7 +12109,16 @@
                     "user_account",
                     "identity",
                     "threat_actor",
-                    "exposure"
+                    "exposure",
+                    "mutex",
+                    "x509_certificate",
+                    "registry_key",
+                    "url",
+                    "email_address",
+                    "email_message",
+                    "autonomous_system",
+                    "network_traffic",
+                    "process"
                 ],
                 "title": "Kind"
             },
@@ -10851,7 +12137,8 @@
                 "description": "How an Incident's record points at Reference Data.\n",
                 "enum": [
                     "attributed-to",
-                    "uses"
+                    "uses",
+                    "sample-of"
                 ],
                 "title": "LinkType"
             },
@@ -11275,7 +12562,9 @@
                     "verdict",
                     "reference_link",
                     "event",
-                    "clock_skew"
+                    "clock_skew",
+                    "course_of_action",
+                    "indicator"
                 ],
                 "title": "NodeKind"
             },
@@ -11516,6 +12805,19 @@
                 ],
                 "title": "Pap"
             },
+            "PatternType": {
+                "type": "string",
+                "description": "The STIX `pattern-type-ov` values (ADR 0033). Only `stix` and `pcre` are checked; the rest are stored opaque.\n",
+                "enum": [
+                    "stix",
+                    "pcre",
+                    "sigma",
+                    "yara",
+                    "snort",
+                    "suricata"
+                ],
+                "title": "PatternType"
+            },
             "Precision": {
                 "type": "string",
                 "description": "How exactly an Event's time is known.\n",
@@ -11729,7 +13031,7 @@
                     },
                     "reference": {
                         "type": "string",
-                        "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$"
+                        "pattern": "^(REF-(TA|IS|AP|VU|MA|TL)-\\d+|T\\d{4}(\\.\\d{3})?|S\\d{4}|CVE-\\d{4}-\\d{4,})$"
                     },
                     "create": {
                         "type": "object",
@@ -11799,6 +13101,32 @@
                                         }
                                     },
                                     "platforms": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "is_family": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "malware_types": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "tool_types": {
                                         "type": [
                                             "array",
                                             "null"
@@ -11934,6 +13262,32 @@
                                         }
                                     },
                                     "platforms": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "is_family": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "malware_types": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "tool_types": {
                                         "type": [
                                             "array",
                                             "null"
@@ -12161,7 +13515,9 @@
                     "finding",
                     "verdict",
                     "clock_skew",
-                    "reference_link"
+                    "reference_link",
+                    "course_of_action",
+                    "indicator"
                 ],
                 "title": "RecordType"
             },
@@ -12249,7 +13605,9 @@
                     "threat_actor",
                     "intrusion_set",
                     "attack_pattern",
-                    "vulnerability"
+                    "vulnerability",
+                    "malware",
+                    "tool"
                 ],
                 "title": "RefKind"
             },
@@ -12267,13 +13625,21 @@
                     },
                     "vulnerability": {
                         "type": "integer"
+                    },
+                    "malware": {
+                        "type": "integer"
+                    },
+                    "tool": {
+                        "type": "integer"
                     }
                 },
                 "required": [
                     "threat_actor",
                     "intrusion_set",
                     "attack_pattern",
-                    "vulnerability"
+                    "vulnerability",
+                    "malware",
+                    "tool"
                 ],
                 "title": "ReferenceCountsData"
             },
@@ -12706,7 +14072,7 @@
                     },
                     "target": {
                         "type": "string",
-                        "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$"
+                        "pattern": "^(REF-(TA|IS|AP|VU|MA|TL)-\\d+|T\\d{4}(\\.\\d{3})?|S\\d{4}|CVE-\\d{4}-\\d{4,})$"
                     }
                 },
                 "required": [
@@ -12720,7 +14086,8 @@
                 "description": "STIX relationship types allowed between Reference Data items.\n",
                 "enum": [
                     "uses",
-                    "attributed-to"
+                    "attributed-to",
+                    "variant-of"
                 ],
                 "title": "RelationType"
             },
@@ -12886,6 +14253,69 @@
                 ],
                 "title": "ReliantFindingData"
             },
+            "ReportActionData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionTargetData"
+                        }
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "footnotes": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "description",
+                    "status",
+                    "targets",
+                    "owner",
+                    "due",
+                    "done_at",
+                    "confidence",
+                    "footnotes"
+                ],
+                "title": "ReportActionData"
+            },
             "ReportContentData": {
                 "type": "object",
                 "properties": {
@@ -12930,6 +14360,24 @@
                     },
                     "summary_footnotes": {
                         "type": "object"
+                    },
+                    "actions_taken": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportActionData"
+                        }
+                    },
+                    "outstanding_actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportActionData"
+                        }
+                    },
+                    "indicators": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportIndicatorData"
+                        }
                     }
                 },
                 "required": [
@@ -13120,6 +14568,56 @@
                 ],
                 "title": "ReportFormat"
             },
+            "ReportIndicatorData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "pattern_type": {
+                        "$ref": "#/components/schemas/PatternType"
+                    },
+                    "pattern": {
+                        "type": "string"
+                    },
+                    "valid_from": {
+                        "type": "string"
+                    },
+                    "valid_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "indicator_types": {
+                        "type": "object"
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "footnotes": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "pattern_type",
+                    "pattern",
+                    "valid_from",
+                    "valid_until",
+                    "indicator_types",
+                    "confidence",
+                    "footnotes"
+                ],
+                "title": "ReportIndicatorData"
+            },
             "ReportOmittedData": {
                 "type": "object",
                 "properties": {
@@ -13142,6 +14640,21 @@
                         "type": "integer"
                     },
                     "citations_withheld": {
+                        "type": "integer"
+                    },
+                    "actions_not_supported": {
+                        "type": "integer"
+                    },
+                    "actions_abandoned": {
+                        "type": "integer"
+                    },
+                    "actions_unreviewed": {
+                        "type": "integer"
+                    },
+                    "indicators_not_supported": {
+                        "type": "integer"
+                    },
+                    "indicators_unreviewed": {
                         "type": "integer"
                     }
                 },
@@ -13534,6 +15047,12 @@
                     },
                     "clock_skew": {
                         "type": "integer"
+                    },
+                    "course_of_action": {
+                        "type": "integer"
+                    },
+                    "indicator": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -13544,7 +15063,9 @@
                     "reference_link",
                     "observation",
                     "event",
-                    "clock_skew"
+                    "clock_skew",
+                    "course_of_action",
+                    "indicator"
                 ],
                 "title": "ReviewCountsData"
             },
@@ -13708,7 +15229,9 @@
                     "reference_link",
                     "observation",
                     "event",
-                    "clock_skew"
+                    "clock_skew",
+                    "course_of_action",
+                    "indicator"
                 ],
                 "title": "ReviewKind"
             },
@@ -14164,6 +15687,22 @@
                 ],
                 "title": "StaleClockSkew"
             },
+            "StaleCourseOfAction": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/CourseOfActionData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleCourseOfAction"
+            },
             "StaleEvent": {
                 "type": "object",
                 "properties": {
@@ -14227,6 +15766,22 @@
                     "current"
                 ],
                 "title": "StaleIncident"
+            },
+            "StaleIndicator": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/IndicatorData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleIndicator"
             },
             "StaleMarkings": {
                 "type": "object",
@@ -14514,6 +16069,122 @@
                 ],
                 "title": "StixExportData"
             },
+            "StoreCourseOfActionRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "relation": {
+                                    "$ref": "#/components/schemas/ActionRelation"
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                }
+                            },
+                            "required": [
+                                "relation",
+                                "code"
+                            ]
+                        },
+                        "maxItems": 200
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "evidence": {
+                                    "type": "string",
+                                    "pattern": "^EV-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "evidence"
+                            ]
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreCourseOfActionRequest"
+            },
             "StoreEventRequest": {
                 "type": "object",
                 "properties": {
@@ -14571,6 +16242,14 @@
                         "maxItems": 200
                     },
                     "attack_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "maxItems": 200
+                    },
+                    "software": {
                         "type": "array",
                         "items": {
                             "type": "string",
@@ -14658,7 +16337,7 @@
                             "properties": {
                                 "target": {
                                     "type": "string",
-                                    "pattern": "^(EVT|EV|RL|FD|VD|LK)-\\d+$"
+                                    "pattern": "^(EVT|EV|RL|FD|VD|LK|CA|IN)-\\d+$"
                                 },
                                 "sha256": {
                                     "type": [
@@ -14761,6 +16440,140 @@
                     "title"
                 ],
                 "title": "StoreIncidentRequest"
+            },
+            "StoreIndicatorRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "pattern_type": {
+                        "$ref": "#/components/schemas/PatternType"
+                    },
+                    "pattern": {
+                        "type": "string"
+                    },
+                    "pattern_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20
+                    },
+                    "valid_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "valid_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "indicator_types": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IndicatorType"
+                        },
+                        "maxItems": 20
+                    },
+                    "kill_chain_phases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Tactic"
+                        },
+                        "maxItems": 20
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "relation": {
+                                    "$ref": "#/components/schemas/IndicatorRelation"
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                }
+                            },
+                            "required": [
+                                "relation",
+                                "code"
+                            ]
+                        },
+                        "maxItems": 200
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "evidence": {
+                                    "type": "string",
+                                    "pattern": "^EV-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "evidence"
+                            ]
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "name",
+                    "pattern_type",
+                    "pattern"
+                ],
+                "title": "StoreIndicatorRequest"
             },
             "StoreObservationRequest": {
                 "type": "object",
@@ -14922,6 +16735,286 @@
                         ],
                         "maxLength": 5000
                     },
+                    "rir": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "user_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "display_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "account_created": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "account_last_login": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "ctime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "mtime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "atime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "mime_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "imphash": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "compile_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "signer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "serial_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "subject": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "issuer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "not_before": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "not_after": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_data": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "data_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "modified_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "src": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "dst": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "start": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "end": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "message_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "sender": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "user": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "parent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "process": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "process_guid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "created_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "command_line": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cwd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "integrity_level": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -14940,7 +17033,142 @@
                             "null"
                         ]
                     },
+                    "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "src_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "dst_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_out": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_in": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "packets": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "pid": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "is_privileged": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "is_service_account": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
                     "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "infrastructure_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "mac_addresses": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "subject_alternative_names": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "protocols": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "received_lines": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "to": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "cc": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "bcc": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "attachments": {
                         "type": [
                             "array",
                             "null"
@@ -15112,6 +17340,32 @@
                                     "maxLength": 255
                                 }
                             },
+                            "is_family": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "malware_types": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "tool_types": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
                             "products": {
                                 "type": [
                                     "array",
@@ -15209,7 +17463,14 @@
                             "exploits",
                             "compromises",
                             "derived-from",
-                            "related-to"
+                            "related-to",
+                            "drops",
+                            "downloads",
+                            "delivers",
+                            "beacons-to",
+                            "exfiltrates-to",
+                            "variant-of",
+                            "impersonates"
                         ]
                     },
                     "source": {
@@ -15492,6 +17753,27 @@
                     "refuted"
                 ],
                 "title": "SupportState"
+            },
+            "Tactic": {
+                "type": "string",
+                "description": "ATT&CK enterprise tactic names as STIX `kill_chain_phases` phase names (chain `mitre-attack`).\n",
+                "enum": [
+                    "reconnaissance",
+                    "resource-development",
+                    "initial-access",
+                    "execution",
+                    "persistence",
+                    "privilege-escalation",
+                    "defense-evasion",
+                    "credential-access",
+                    "discovery",
+                    "lateral-movement",
+                    "collection",
+                    "command-and-control",
+                    "exfiltration",
+                    "impact"
+                ],
+                "title": "Tactic"
             },
             "TimelineColumnData": {
                 "type": "object",
@@ -15814,6 +18096,81 @@
                 ],
                 "title": "UpdateAllowlistEntryRequest"
             },
+            "UpdateCourseOfActionRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "relation": {
+                                    "$ref": "#/components/schemas/ActionRelation"
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                }
+                            },
+                            "required": [
+                                "relation",
+                                "code"
+                            ]
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateCourseOfActionRequest"
+            },
             "UpdateEventRequest": {
                 "type": "object",
                 "properties": {
@@ -15874,6 +18231,14 @@
                         "maxItems": 200
                     },
                     "attack_patterns": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "maxItems": 200
+                    },
+                    "software": {
                         "type": "array",
                         "items": {
                             "type": "string",
@@ -15945,6 +18310,95 @@
                     "version"
                 ],
                 "title": "UpdateIncidentRequest"
+            },
+            "UpdateIndicatorRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "pattern": {
+                        "type": "string",
+                        "description": "A rule is fixed once recorded (ADR 0033); a new rule is a new Indicator."
+                    },
+                    "pattern_type": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "pattern_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20
+                    },
+                    "valid_from": {
+                        "type": "string"
+                    },
+                    "valid_until": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "indicator_types": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/IndicatorType"
+                        },
+                        "maxItems": 20
+                    },
+                    "kill_chain_phases": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/Tactic"
+                        },
+                        "maxItems": 20
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "links": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "relation": {
+                                    "$ref": "#/components/schemas/IndicatorRelation"
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                }
+                            },
+                            "required": [
+                                "relation",
+                                "code"
+                            ]
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateIndicatorRequest"
             },
             "UpdateMarkingsRequest": {
                 "type": "object",
@@ -16162,6 +18616,286 @@
                         ],
                         "maxLength": 5000
                     },
+                    "rir": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "user_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "display_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "account_created": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "account_last_login": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "ctime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "mtime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "atime": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "mime_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "imphash": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "compile_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "signer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "serial_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "subject": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "issuer": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "not_before": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "not_after": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_data": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "data_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "modified_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "src": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "dst": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "start": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "end": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "message_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "date": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "sender": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "user": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "parent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "process": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "process_guid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "created_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "command_line": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cwd": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "integrity_level": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -16180,7 +18914,142 @@
                             "null"
                         ]
                     },
+                    "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "src_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "dst_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_out": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_in": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "packets": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "pid": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "is_privileged": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
+                    "is_service_account": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ]
+                    },
                     "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "infrastructure_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "mac_addresses": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "subject_alternative_names": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "protocols": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "received_lines": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "to": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "cc": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "bcc": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "attachments": {
                         "type": [
                             "array",
                             "null"
@@ -16257,6 +19126,32 @@
                                 }
                             },
                             "platforms": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "is_family": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "malware_types": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "tool_types": {
                                 "type": [
                                     "array",
                                     "null"
@@ -16496,6 +19391,15 @@
                     "threshold_bytes"
                 ],
                 "title": "UploadPolicyData"
+            },
+            "Validity": {
+                "type": "string",
+                "description": "The `valid` filter of the Indicator list: expired means `valid_until` has passed.\n",
+                "enum": [
+                    "current",
+                    "expired"
+                ],
+                "title": "Validity"
             },
             "VerdictData": {
                 "type": "object",

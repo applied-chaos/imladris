@@ -58,7 +58,7 @@ final class ReviewPresenter
 
         return new ReviewQueueData(
             array_map(fn (Claim $c): ReviewClaimData => $this->summary($c, $graph, $imports), $shown),
-            new ReviewCountsData(count($proposed), $perKind(ReviewKind::Finding), $perKind(ReviewKind::Relationship), $perKind(ReviewKind::Verdict), $perKind(ReviewKind::ReferenceLink), $perKind(ReviewKind::Observation), $perKind(ReviewKind::Event), $perKind(ReviewKind::ClockSkew)),
+            new ReviewCountsData(count($proposed), $perKind(ReviewKind::Finding), $perKind(ReviewKind::Relationship), $perKind(ReviewKind::Verdict), $perKind(ReviewKind::ReferenceLink), $perKind(ReviewKind::Observation), $perKind(ReviewKind::Event), $perKind(ReviewKind::ClockSkew), $perKind(ReviewKind::CourseOfAction), $perKind(ReviewKind::Indicator)),
             array_map(static fn (string $name, int $count): ReviewAgentCountData => new ReviewAgentCountData($name, $count), array_keys($perAgent), array_values($perAgent)),
             array_map(static fn (string $code, int $count): ReviewImportCountData => new ReviewImportCountData($code, $count), array_keys($perImport), array_values($perImport)),
         );
@@ -97,7 +97,7 @@ final class ReviewPresenter
             $latest?->created_at?->toIso8601String(),
             $latest->reason ?? '',
             $this->citations($claim, $graph, $viewer),
-            $claim->kind->needsSupport() ? $this->supporter->evaluate($graph, $claim->node()) : null,
+            $claim->kind->needsSupport($claim->record) ? $this->supporter->evaluate($graph, $claim->node()) : null,
             $reliant,
         );
     }
@@ -112,7 +112,7 @@ final class ReviewPresenter
     /** @param array<string, string> $imports Import code by record id */
     private function summary(Claim $claim, SupportGraph $graph, array $imports): ReviewClaimData
     {
-        $support = $claim->kind->needsSupport() ? $this->supporter->evaluate($graph, $claim->node()) : null;
+        $support = $claim->kind->needsSupport($claim->record) ? $this->supporter->evaluate($graph, $claim->node()) : null;
         $label = $graph->labels[$claim->node()->key()] ?? ($claim->record instanceof Observation ? $claim->record->name : $claim->code);
 
         return new ReviewClaimData(

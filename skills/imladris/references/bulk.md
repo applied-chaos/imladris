@@ -11,9 +11,10 @@ Parsers run on your machine and send nothing; each writes a bundle you then push
 | nmap XML (`-oX`) | `imladris parse nmap scan.xml -o bundle.json` |
 | Windows EVTX, Sysmon | `imladris parse evtx Security.evtx --incident INC-0001 -o bundle.json` |
 | Linux auth.log, secure, journald JSON, syslog | `imladris parse linux auth.log --incident INC-0001 -o bundle.json` |
+| Email message (`.eml`) | `imladris parse eml mail.eml --incident INC-0001 -o bundle.json` |
 | Any CSV | `imladris parse csv export.csv --mapping map.yaml -o bundle.json` |
 
-Each record cites the log as Evidence by line or record id. Upload it yourself first with `evidence add` and its real provenance, then pass `--evidence EV-001`; `--incident` uploads it for you with generic provenance (and reuses an item with the same hash). A parser records only the lines it recognises and skips the rest silently: compare its record count with the source before relying on it. RFC 3164 syslog has no year or zone: give `--year` and `--tz`. A CSV mapping names the columns; see `parse csv --help`.
+Each record cites the log as Evidence by line or record id. Upload it yourself first with `evidence add` and its real provenance, then pass `--evidence EV-001`; `--incident` uploads it for you with generic provenance (and reuses an item with the same hash). A parser records only the lines it recognises and skips the rest silently: compare its record count with the source before relying on it. RFC 3164 syslog has no year or zone: give `--year` and `--tz`. `parse eml` records the message, its addresses, attachments (as Files) and body URLs with a `contains` Relationship, citing headers and parts (`header:From`, `attachment:name`, `body:text/html`); it refuses a file with neither Message-ID nor From. A CSV mapping names the columns; see `parse csv --help`. For Network Traffic from a firewall or NetFlow export, copy `references/netflow-csv-mapping.yaml` (list, integer, reference and end-time settings).
 
 ## Push and check
 
@@ -31,4 +32,4 @@ An Agent's Import lands `proposed`: `review list INC-0001 --import IM-001`. A pe
 
 ## Enrichment
 
-`imladris enrich run INC-0001` (with an Agent token) looks up the Incident's public IP Addresses and Domain Names in third-party sources, keeps each response as Evidence, and pushes one Import of proposed Verdicts that cite it. It honours PAP: `RED` is never looked up, `AMBER` only in passive sources. Sources and API keys live in `~/.config/imladris/enrichment.yaml`; a lookup within 7 days is reused unless `--refresh`. Exit 1 means at least one lookup failed; a rerun converges.
+`imladris enrich run INC-0001` (with an Agent token) looks up the Incident's public IP Addresses and Domain Names in third-party sources, keeps each response as Evidence, and pushes one Import of proposed Verdicts that cite it. When an `rdap` response for an IP Address names its origin AS, the Import also proposes the Autonomous System and a `belongs-to` Relationship citing the same Evidence. It honours PAP: `RED` is never looked up, `AMBER` only in passive sources. Sources and API keys live in `~/.config/imladris/enrichment.yaml`; a lookup within 7 days is reused unless `--refresh`. Exit 1 means at least one lookup failed; a rerun converges.

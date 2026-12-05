@@ -14,6 +14,8 @@ enum ClaimType: string
     case Finding = 'finding';
     case Event = 'event';
     case ClockSkew = 'clock_skew';
+    case CourseOfAction = 'course_of_action';
+    case Indicator = 'indicator';
 
     /** A Verdict stands on its Evidence (ADR 0006): it needs a supporting Citation from the start and for as long as it stands. */
     public function needsSupport(): bool

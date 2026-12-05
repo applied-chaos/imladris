@@ -74,7 +74,7 @@ final class Observations
 
         try {
             return DB::transaction(function () use ($incident, $observation, $version, $changes, $author): Observation {
-                $draft = $this->drafts->make($incident, $observation->kind, [...$observation->facts(), ...$changes]);
+                $draft = $this->drafts->make($incident, $observation->kind, [...$observation->facts(), ...$changes], $observation);
                 $this->ensureKeyFree($incident, $observation->kind, $draft->key, $observation->id);
 
                 return $observation->change($version, $draft->columns(), $author);

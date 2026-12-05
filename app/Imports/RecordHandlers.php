@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Imports;
 
 use App\Imports\Types\ClockSkewHandler;
+use App\Imports\Types\CourseOfActionHandler;
 use App\Imports\Types\EventHandler;
 use App\Imports\Types\FindingHandler;
+use App\Imports\Types\IndicatorHandler;
 use App\Imports\Types\ObservationHandler;
 use App\Imports\Types\RecordHandler;
 use App\Imports\Types\ReferenceLinkHandler;
@@ -15,7 +17,7 @@ use App\Imports\Types\VerdictHandler;
 use InvalidArgumentException;
 
 /**
- * Every bundle record type and the order they are applied in: Observations first. A Finding comes before Reference Links
+ * Every bundle record type and the order they are applied in: Observations first. A Course of Action and an Indicator come before Findings, which can cite them. A Finding comes before Reference Links
  * because it can be their source; its own Citations wait for `settleLinks`. A new record type is one handler class added here; the rest of the pipeline reads this list.
  */
 final class RecordHandlers
@@ -32,6 +34,8 @@ final class RecordHandlers
             app(EventHandler::class),
             app(RelationshipHandler::class),
             app(VerdictHandler::class),
+            app(CourseOfActionHandler::class),
+            app(IndicatorHandler::class),
             app(FindingHandler::class),
             app(ReferenceLinkHandler::class),
         ];

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Observations\Kinds;
 
+use App\Observations\InfrastructureType;
+
 final class DomainNameKind extends KindDefinition
 {
     public function rules(): array
@@ -18,6 +20,7 @@ final class DomainNameKind extends KindDefinition
                     $fail('Not a valid DNS name.');
                 }
             }],
+            ...InfrastructureType::rules(),
         ];
     }
 
@@ -25,7 +28,7 @@ final class DomainNameKind extends KindDefinition
     {
         $name = $valid['name'] ?? null;
 
-        return ['name' => is_string($name) ? self::canonical($name) : ''];
+        return ['name' => is_string($name) ? self::canonical($name) : '', ...InfrastructureType::normalise($valid)];
     }
 
     public function key(array $details, ?string $hostId, ?string $targetId): string

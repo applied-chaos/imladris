@@ -13,7 +13,7 @@ use stdClass;
 /** The audit rows of one Finding and of the Citations that hang off it, newest first, as plain sentences. */
 final class FindingHistory
 {
-    private const TARGET_TABLES = ['relationship' => 'relationships', 'finding' => 'findings', 'verdict' => 'verdicts', 'reference_link' => 'reference_links', 'event' => 'events'];
+    private const TARGET_TABLES = ['relationship' => 'relationships', 'finding' => 'findings', 'verdict' => 'verdicts', 'reference_link' => 'reference_links', 'event' => 'events', 'course_of_action' => 'course_of_actions', 'indicator' => 'indicators'];
 
     /** @return list<FindingHistoryEntryData> */
     public function for(Finding $finding): array

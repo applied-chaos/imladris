@@ -20,7 +20,9 @@ use App\Observations\ObservationPresenter;
 use App\Records\Markings;
 use App\Records\ReviewState;
 use App\ReferenceData\LinkSource;
+use App\ReferenceData\LinkType;
 use App\ReferenceData\ReferenceLink;
+use App\ReferenceData\RefKind;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -47,9 +49,18 @@ final class EventViews
         $counts = Citation::query()->whereIn('claim_id', $ids)->where('claim_type', ClaimType::Event)
             ->selectRaw('claim_id, count(*) as n')->groupBy('claim_id')->pluck('n', 'claim_id');
         $patterns = [];
+        $software = [];
         foreach (ReferenceLink::query()->with('reference')->where('source_type', LinkSource::Event)->whereIn('source_id', $ids)
             ->where('review_state', '!=', ReviewState::Rejected)->orderBy('code')->get() as $link) {
-            $patterns[$link->source_id][] = $link->reference->external_id ?? $link->reference->code;
+            if ($link->type !== LinkType::Uses) {
+                continue;
+            }
+            $label = $link->reference->external_id ?? $link->reference->code;
+            if ($link->reference->kind === RefKind::AttackPattern) {
+                $patterns[$link->source_id][] = $label;
+            } else {
+                $software[$link->source_id][] = $label;
+            }
         }
         $skews = $this->skewsByHost($incident, acceptedOnly: true);
         $skewViews = array_combine(array_keys($skews), $this->skews(array_values($skews)));
@@ -82,6 +93,7 @@ final class EventViews
                 $refs,
                 array_values(array_map(static fn (Observation $o): string => $o->code, array_filter($linked, static fn (Observation $o): bool => $o->kind === Kind::ThreatActor))),
                 $patterns[$event->id] ?? [],
+                $software[$event->id] ?? [],
                 $event->author->username,
                 $event->author->kind,
                 $event->created_at->toIso8601ZuluString(),

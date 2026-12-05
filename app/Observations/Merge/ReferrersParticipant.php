@@ -11,7 +11,7 @@ use App\Observations\Observation;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Observations that point at the absorbed one (Services and Files on a Host, Exposures on a Host or Service) are
+ * Observations that point at the absorbed one (Services, Files, Mutexes and Registry Keys on a Host, Exposures on a Host or Service) are
  * pointed at the survivor instead. One that would then duplicate an Observation the survivor already has merges into it.
  */
 abstract class ReferrersParticipant implements MergeParticipant
@@ -47,6 +47,10 @@ abstract class ReferrersParticipant implements MergeParticipant
         $redirected = [];
         $merged = [];
         foreach ($this->children($pair) as $child) {
+            $child = $child->fresh();
+            if ($child === null || $child->merged_into_id !== null) {
+                continue;
+            }
             $twin = $this->twin($pair, $child);
             if ($twin === null) {
                 $this->point($child, $pair->survivor, $pair);

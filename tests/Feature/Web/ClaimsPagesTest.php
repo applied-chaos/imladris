@@ -101,3 +101,14 @@ it('lets Analysts add a Verdict but not Viewers', function (): void {
         ->where('target.kind', 'host'));
     Web::as(Web::named('analyst'))->get('/incidents/INC-0001/observations/HO-099/verdicts/new')->assertNotFound();
 });
+
+it('opens the sample-of link page for a File only', function (): void {
+    $s = ObservationScene::make();
+    $s->record('file', ['name' => 'dropper.exe', 'sha256' => str_repeat('a', 64)]);
+
+    Web::as(Web::named('analyst'))->get('/incidents/INC-0001/observations/FI-001/reference-links/new')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Claims/AddReferenceLink')
+        ->where('target.code', 'FI-001'));
+    Web::as(Web::named('analyst'))->get('/incidents/INC-0001/observations/HO-001/reference-links/new')->assertNotFound();
+    Web::as(Web::named('viewer'))->get('/incidents/INC-0001/observations/FI-001/reference-links/new')->assertForbidden();
+});

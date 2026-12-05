@@ -3,6 +3,10 @@ namespace Accounts {
 export type AvatarChoice = 'provider' | 'upload' | 'none';
 export type AvatarSource = 'provider' | 'upload';
 }
+namespace Actions {
+export type ActionRelation = 'mitigates' | 'remediates';
+export type ActionStatus = 'planned' | 'in_progress' | 'done' | 'abandoned';
+}
 namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
@@ -13,7 +17,7 @@ export type AllowlistSource = 'settings' | 'environment';
 }
 }
 namespace Citations {
-export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew';
+export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew' | 'course_of_action' | 'indicator';
 export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
@@ -39,6 +43,34 @@ identities: App.Data.AccountIdentityData[],
 export type AccountIdentityData = {
 provider: string,
 username: string,
+};
+export type ActionCountsData = {
+all: number,
+planned: number,
+in_progress: number,
+done: number,
+abandoned: number,
+};
+export type ActionFormPageData = {
+detail: App.Data.CourseOfActionDetailData | null,
+owners: string[],
+prefill: App.Data.ActionTargetData | null,
+agent: boolean,
+};
+export type ActionListPageData = {
+list: App.Data.CourseOfActionListData,
+can_write: boolean,
+};
+export type ActionPageData = {
+detail: App.Data.CourseOfActionDetailData,
+can_write: boolean,
+};
+export type ActionTargetData = {
+relation: App.Actions.ActionRelation,
+code: string,
+kind: string,
+name: string,
+reference: boolean,
 };
 export type ActivityData = {
 sequence: number,
@@ -158,6 +190,39 @@ export type CountData = {
 label: string,
 count: number,
 };
+export type CourseOfActionData = {
+code: string,
+name: string,
+description: string,
+status: App.Actions.ActionStatus,
+owner: string | null,
+due: string | null,
+done_at: string | null,
+targets: App.Data.ActionTargetData[],
+confidence: number | null,
+review_state: App.Records.ReviewState,
+support: App.Findings.Support.SupportState | null,
+overdue: boolean,
+citation_count: number,
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+updated_at: string,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type CourseOfActionDetailData = {
+action: App.Data.CourseOfActionData,
+citations: App.Data.CitationData[],
+cited_by: string[],
+};
+export type CourseOfActionListData = {
+items: App.Data.CourseOfActionData[],
+counts: App.Data.ActionCountsData,
+};
 export type CustodyEntryData = {
 number: number,
 occurred_at: string,
@@ -196,6 +261,7 @@ user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
+software: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,
 recorded_at: string,
@@ -225,6 +291,7 @@ user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
+software: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,
 recorded_at: string,
@@ -584,6 +651,68 @@ incident: App.Data.IncidentData,
 lead: string | null,
 to_review: number,
 };
+export type IndicatorCountsData = {
+all: number,
+current: number,
+expired: number,
+};
+export type IndicatorData = {
+code: string,
+name: string,
+description: string,
+pattern_type: App.Indicators.PatternType,
+pattern: string,
+pattern_version: string | null,
+valid_from: string,
+valid_until: string | null,
+expired: boolean,
+indicator_types: App.Indicators.IndicatorType[],
+kill_chain_phases: App.Indicators.Tactic[],
+links: App.Data.IndicatorLinkData[],
+confidence: number | null,
+review_state: App.Records.ReviewState,
+support: App.Findings.Support.SupportState,
+citation_count: number,
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+updated_at: string,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type IndicatorDetailData = {
+indicator: App.Data.IndicatorData,
+citations: App.Data.CitationData[],
+cited_by: string[],
+};
+export type IndicatorFormPageData = {
+detail: App.Data.IndicatorDetailData | null,
+agent: boolean,
+};
+export type IndicatorLinkData = {
+relation: App.Indicators.IndicatorRelation,
+code: string,
+kind: string,
+name: string,
+reference: boolean,
+};
+export type IndicatorListData = {
+items: App.Data.IndicatorData[],
+counts: App.Data.IndicatorCountsData,
+};
+export type IndicatorListPageData = {
+list: App.Data.IndicatorListData,
+pattern_type: App.Indicators.PatternType | null,
+valid: App.Indicators.Validity | null,
+can_write: boolean,
+};
+export type IndicatorPageData = {
+detail: App.Data.IndicatorDetailData,
+can_write: boolean,
+};
 export type ManifestEntryData = {
 code: string,
 sha256: string,
@@ -863,6 +992,8 @@ threat_actor: number,
 intrusion_set: number,
 attack_pattern: number,
 vulnerability: number,
+malware: number,
+tool: number,
 };
 export type ReferenceDetailData = {
 code: string,
@@ -984,6 +1115,18 @@ export type ReliantFindingData = {
 code: string,
 statement: string,
 };
+export type ReportActionData = {
+code: string,
+name: string,
+description: string,
+status: App.Actions.ActionStatus,
+targets: App.Data.ActionTargetData[],
+owner: string | null,
+due: string | null,
+done_at: string | null,
+confidence: number | null,
+footnotes: number[],
+};
 export type ReportContentData = {
 incident_code: string,
 incident_title: string,
@@ -996,6 +1139,9 @@ timeline: App.Data.ReportStatementData[],
 omitted: App.Data.ReportOmittedData,
 footnotes: App.Data.ReportFootnoteData[],
 summary_footnotes: number[],
+actions_taken: App.Data.ReportActionData[],
+outstanding_actions: App.Data.ReportActionData[],
+indicators: App.Data.ReportIndicatorData[],
 };
 export type ReportData = {
 code: string,
@@ -1034,6 +1180,17 @@ locator: string,
 excerpt: string,
 via: string,
 };
+export type ReportIndicatorData = {
+code: string,
+name: string,
+pattern_type: App.Indicators.PatternType,
+pattern: string,
+valid_from: string,
+valid_until: string | null,
+indicator_types: string[],
+confidence: number | null,
+footnotes: number[],
+};
 export type ReportOmittedData = {
 findings_not_supported: number,
 findings_refuted: number,
@@ -1042,6 +1199,11 @@ events_not_supported: number,
 events_unreviewed: number,
 above_ceiling: number,
 citations_withheld: number,
+actions_not_supported: number,
+actions_abandoned: number,
+actions_unreviewed: number,
+indicators_not_supported: number,
+indicators_unreviewed: number,
 };
 export type ReportStatementData = {
 code: string,
@@ -1134,6 +1296,8 @@ reference_link: number,
 observation: number,
 event: number,
 clock_skew: number,
+course_of_action: number,
+indicator: number,
 };
 export type ReviewDetailData = {
 code: string,
@@ -1237,6 +1401,10 @@ export type StaleClockSkew = {
 message: string,
 current: App.Data.SkewData,
 };
+export type StaleCourseOfAction = {
+message: string,
+current: App.Data.CourseOfActionData,
+};
 export type StaleEvent = {
 message: string,
 current: App.Data.EventData,
@@ -1252,6 +1420,10 @@ current: App.Data.FindingCitationData,
 export type StaleIncident = {
 message: string,
 current: App.Data.IncidentData,
+};
+export type StaleIndicator = {
+message: string,
+current: App.Data.IndicatorData,
 };
 export type StaleMarkings = {
 message: string,
@@ -1314,6 +1486,7 @@ history: App.Data.StatusChangeData[],
 can_change: boolean,
 default_years: number,
 allowed_years: number[],
+open_actions: App.Data.CourseOfActionData[],
 };
 export type StixExportData = {
 id: string,
@@ -1465,11 +1638,11 @@ export type UploadPath = 'inline' | 'multipart';
 export type VerificationStatus = 'complete' | 'queued';
 }
 namespace Findings {
-export type CitationTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event';
+export type CitationTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event' | 'course_of_action' | 'indicator';
 export type SupportFilter = 'all' | 'supported' | 'unsupported' | 'refuted' | 'cycle';
 namespace Support {
 export type BranchEnd = 'evidence' | 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
-export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link' | 'event' | 'clock_skew';
+export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link' | 'event' | 'clock_skew' | 'course_of_action' | 'indicator';
 export type Problem = 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
 export type SupportState = 'supported' | 'unsupported' | 'refuted';
 }
@@ -1483,18 +1656,26 @@ export type CheckStatus = 'ok' | 'failing';
 namespace Imports {
 export type ImportRunStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type Outcome = 'created' | 'matched';
-export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link';
+export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link' | 'course_of_action' | 'indicator';
 }
 namespace Incidents {
 export type IncidentStatus = 'open' | 'contained' | 'eradicated' | 'recovered' | 'closed';
 export type Role = 'viewer' | 'analyst' | 'lead';
 }
+namespace Indicators {
+export type IndicatorRelation = 'based-on' | 'indicates';
+export type IndicatorType = 'anomalous-activity' | 'anonymization' | 'benign' | 'compromised' | 'malicious-activity' | 'attribution' | 'unknown';
+export type PatternType = 'stix' | 'pcre' | 'sigma' | 'yara' | 'snort' | 'suricata';
+export type Tactic = 'reconnaissance' | 'resource-development' | 'initial-access' | 'execution' | 'persistence' | 'privilege-escalation' | 'defense-evasion' | 'credential-access' | 'discovery' | 'lateral-movement' | 'collection' | 'command-and-control' | 'exfiltration' | 'impact';
+export type Validity = 'current' | 'expired';
+}
 namespace Models {
 export type PrincipalKind = 'human' | 'agent';
 }
 namespace Observations {
-export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure';
-export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to';
+export type InfrastructureType = 'amplification' | 'anonymization' | 'botnet' | 'command-and-control' | 'control' | 'exfiltration' | 'hosting-malware' | 'hosting-target-lists' | 'phishing' | 'reconnaissance' | 'staging' | 'undefined';
+export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure' | 'mutex' | 'x509_certificate' | 'registry_key' | 'url' | 'email_address' | 'email_message' | 'autonomous_system' | 'network_traffic' | 'process';
+export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to' | 'drops' | 'downloads' | 'delivers' | 'beacons-to' | 'exfiltrates-to' | 'variant-of' | 'impersonates';
 export type VerdictValue = 'malicious' | 'suspicious' | 'benign' | 'unknown';
 namespace Merge {
 export type FieldState = 'identical' | 'survivor_only' | 'absorbed_only' | 'conflict';
@@ -1504,7 +1685,7 @@ export type Resolution = 'survivor' | 'absorbed' | 'both';
 namespace Records {
 export type AuditAction = 'created' | 'updated' | 'deleted';
 export type Confidence = 'none' | 'low' | 'med' | 'high';
-export type MarkedType = 'evidence' | 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
+export type MarkedType = 'evidence' | 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew' | 'course_of_action' | 'indicator';
 export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
 export type ReviewState = 'proposed' | 'accepted' | 'rejected';
 export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
@@ -1512,11 +1693,11 @@ export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 namespace ReferenceData {
 export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type LinkSource = 'observation' | 'event' | 'finding';
-export type LinkType = 'attributed-to' | 'uses';
+export type LinkType = 'attributed-to' | 'uses' | 'sample-of';
 export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
-export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
-export type RelationType = 'uses' | 'attributed-to';
+export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability' | 'malware' | 'tool';
+export type RelationType = 'uses' | 'attributed-to' | 'variant-of';
 namespace Sources {
 export type ReferenceSource = 'attack' | 'kev' | 'stix';
 }
@@ -1530,7 +1711,7 @@ export type PurgeState = 'not_yet' | 'eligible' | 'purged';
 export type RetentionYears = 1 | 2 | 3 | 5;
 }
 namespace Review {
-export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
+export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew' | 'course_of_action' | 'indicator';
 }
 namespace Search {
 export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import' | 'reference_link' | 'clock_skew';

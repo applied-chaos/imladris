@@ -14,6 +14,7 @@ final readonly class KindProfile
      * @param  string|null  $externalIdPattern  null when the kind has no external id
      * @param  bool  $namedByExternalId  the external id is the name (a CVE)
      * @param  bool  $keyedByExternalId  the natural key is the external id rather than the lower-cased name
+     * @param  bool  $externalIdOptional  the item may have no external id; one that is given must still match the pattern
      */
     public function __construct(
         public string $codePrefix,
@@ -25,5 +26,6 @@ final readonly class KindProfile
         public array $stixExternalSources,
         public bool $namedByExternalId = false,
         public bool $keyedByExternalId = false,
+        public bool $externalIdOptional = false,
     ) {}
 }

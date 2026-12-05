@@ -20,5 +20,7 @@ final class ReviewCountsData extends Data
         public int $observation,
         public int $event,
         public int $clock_skew,
+        public int $course_of_action,
+        public int $indicator,
     ) {}
 }

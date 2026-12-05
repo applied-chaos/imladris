@@ -14,4 +14,5 @@ enum StixShape
     case Number;
     /** ATT&CK tactics held as kill chain phase names. */
     case Phases;
+    case Flag;
 }

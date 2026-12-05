@@ -124,6 +124,43 @@ def test_edit_sends_the_version_and_only_what_changed() -> None:
     }
 
 
+def test_add_sends_malware_and_tool_attributes() -> None:
+    server = Server(can(True), (201, ITEM), can(True), (201, ITEM))
+
+    code, out = server.run(
+        "reference-data", "add", "malware", "Cobalt Strike", "--external-id", "S0154",
+        "--alias", "Beacon", "--platform", "Windows", "--malware-type", "backdoor",
+        "--single-sample",
+    )  # fmt: skip
+    assert code == 0, out
+    assert server.sent(1) == {
+        "kind": "malware",
+        "name": "Cobalt Strike",
+        "external_id": "S0154",
+        "description": "",
+        "attributes": {
+            "aliases": ["Beacon"],
+            "platforms": ["Windows"],
+            "is_family": False,
+            "malware_types": ["backdoor"],
+        },
+    }
+
+    code, out = server.run(
+        "reference-data", "add", "tool", "PsExec", "--tool-type", "remote-access"
+    )
+    assert code == 0, out
+    assert server.sent(3)["attributes"] == {"tool_types": ["remote-access"]}
+
+
+def test_propose_add_accepts_a_family_without_an_external_id() -> None:
+    server = Server((201, PROPOSAL))
+    code, out = server.run("reference-data", "propose", "add", "malware", "Qakbot", "--is-family")
+    assert code == 0, out
+    assert server.sent()["create"]["external_id"] is None
+    assert server.sent()["create"]["attributes"] == {"is_family": True}
+
+
 def test_edit_requires_the_version() -> None:
     server = Server()
 

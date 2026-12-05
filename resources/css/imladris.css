@@ -296,6 +296,7 @@ button.top-user:focus-visible { outline: 2px solid var(--top-accent); outline-of
 .page-head .title { flex: 1 1 28rem; min-width: 0; }
 .page-head .actions { margin-left: auto; }
 .page-head h1 .code { margin-right: 12px; font-size: 0.8em; color: var(--text-3); font-weight: 500; vertical-align: 1px; }
+.page-head h1 { overflow-wrap: anywhere; }
 .page-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 8px; font-size: var(--t-sm); color: var(--text-3); }
 .page-meta .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--line-strong); }
 .actions { display: flex; align-items: center; gap: 8px; flex: none; }
@@ -644,6 +645,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
   .main { padding: 16px; }
   .grid-2, .grid-3, .form-grid { grid-template-columns: 1fr; }
   .page-head { flex-direction: column; }
+  .page-head .title { flex: 0 0 auto; }
   .table-wrap { overflow-x: auto; }
 }
 

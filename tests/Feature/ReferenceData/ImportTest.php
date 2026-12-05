@@ -64,7 +64,7 @@ it('loads objects keeping each stix_id, with relations and counts', function ():
 
     $s->lead->get("/api/reference-data/imports/{$id}")->assertOk()->assertJsonPath('status', 'succeeded')->assertJsonPath('skipped', 2);
     expect($s->lead->get("/api/reference-data/imports/{$id}")->json('counts'))
-        ->toEqual(['threat_actor' => 1, 'intrusion_set' => 1, 'attack_pattern' => 2, 'vulnerability' => 1, 'relations' => 2]);
+        ->toEqual(['threat_actor' => 1, 'intrusion_set' => 1, 'attack_pattern' => 2, 'vulnerability' => 1, 'malware' => 0, 'tool' => 0, 'relations' => 2]);
     expect(ReferenceItem::query()->orderBy('code')->pluck('stix_id', 'code')->all())->toBe([
         'REF-AP-0001' => 'attack-pattern--1', 'REF-AP-0002' => 'attack-pattern--2', 'REF-IS-01' => 'intrusion-set--1',
         'REF-TA-01' => 'threat-actor--1', 'REF-VU-0001' => 'vulnerability--1',
@@ -86,7 +86,7 @@ it('is idempotent: a second load of the same bundle, or a rerun of the same job,
     $again = queueImport($s->admin, StixBundles::attack());
     runJob($again);
     expect($s->admin->get("/api/reference-data/imports/{$again}")->json('counts'))
-        ->toEqual(['threat_actor' => 0, 'intrusion_set' => 0, 'attack_pattern' => 0, 'vulnerability' => 0, 'relations' => 0]);
+        ->toEqual(['threat_actor' => 0, 'intrusion_set' => 0, 'attack_pattern' => 0, 'vulnerability' => 0, 'malware' => 0, 'tool' => 0, 'relations' => 0]);
     runJob($again);
 
     expect(DB::table('reference_items')->count())->toBe(5)->and(DB::table('reference_relations')->count())->toBe(2)

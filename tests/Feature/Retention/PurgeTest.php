@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\Api;
+use Tests\Support\IndicatorScene;
 use Tests\Support\ObservationScene;
 use Tests\Support\Parsed;
 use Tests\Support\TimelineScene;
@@ -41,6 +42,7 @@ function purgeScene(): ObservationScene
     $s->analyst->post(TimelineScene::BASE.'/relationships', ['type' => 'related-to', 'source' => 'HO-001', 'target' => 'HO-002', 'citations' => $cite])->assertCreated();
     $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Backup account used', 'narrative' => 'n', 'confidence' => 80, 'citations' => [['target' => 'EV-001']]])->assertCreated();
     TimelineScene::event($s, ['observations' => [$host], 'citations' => $cite]);
+    IndicatorScene::indicator($s, ['citations' => $cite, 'links' => [['relation' => 'based-on', 'code' => 'HO-001']]]);
 
     $s->lead->post('/api/incidents', ['title' => 'Other'])->assertCreated();
     $s->lead->post('/api/incidents/INC-0002/observations', ['kind' => 'host', 'name' => 'other-01'])->assertCreated();
@@ -94,7 +96,7 @@ it('purges an expired closed Incident: rows, audit, custody and stored bytes go;
 
     runPurge();
 
-    foreach (['observations', 'relationships', 'findings', 'events', 'citations', 'audit_log', 'evidence', 'incident_members', 'retention_periods', 'agent_tokens'] as $table) {
+    foreach (['observations', 'relationships', 'findings', 'events', 'indicators', 'indicator_links', 'citations', 'audit_log', 'evidence', 'incident_members', 'retention_periods', 'agent_tokens'] as $table) {
         expect(rowsFor($table, $incidentId))->toBe(0, $table);
     }
     expect(DB::table('incidents')->where('code', 'INC-0001')->exists())->toBeFalse()

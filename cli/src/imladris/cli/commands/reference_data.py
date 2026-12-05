@@ -10,13 +10,24 @@ from imladris.cli.output import emit, state, table, utc
 app = typer.Typer(
     name="reference-data",
     help="Reference Data shared across Incidents: Threat Actors, Intrusion Sets, "
-    "Attack Patterns and Vulnerabilities",
+    "Attack Patterns, Malware, Tools and Vulnerabilities",
     no_args_is_help=True,
 )
 
 Aliases = Annotated[list[str] | None, typer.Option("--alias", help="Alias; repeatable")]
 Motivation = Annotated[str | None, typer.Option(help="Motivation, e.g. Financial")]
 Description = Annotated[str | None, typer.Option(help="Description")]
+IsFamily = Annotated[
+    bool | None,
+    typer.Option("--is-family/--single-sample", help="Malware: a family (default) or one sample"),
+]
+MalwareTypes = Annotated[
+    list[str] | None, typer.Option("--malware-type", help="Malware type, e.g. ransomware")
+]
+ToolTypes = Annotated[
+    list[str] | None, typer.Option("--tool-type", help="Tool type, e.g. remote-access")
+]
+KINDS = "threat_actor, intrusion_set, attack_pattern, malware, tool or vulnerability"
 
 
 def _attributes(
@@ -26,6 +37,9 @@ def _attributes(
     platforms: list[str] | None,
     cvss: float | None,
     published: str | None,
+    is_family: bool | None = None,
+    malware_types: list[str] | None = None,
+    tool_types: list[str] | None = None,
 ) -> dict[str, Any]:
     given = {
         "aliases": aliases,
@@ -34,6 +48,9 @@ def _attributes(
         "platforms": platforms,
         "cvss_score": cvss,
         "published": published,
+        "is_family": is_family,
+        "malware_types": malware_types,
+        "tool_types": tool_types,
     }
     return {k: v for k, v in given.items() if v is not None}
 
@@ -49,13 +66,26 @@ def _new_item(
     platform: list[str] | None,
     cvss: float | None,
     published: str | None,
+    is_family: bool | None,
+    malware_types: list[str] | None,
+    tool_types: list[str] | None,
 ) -> dict[str, Any]:
     return {
         "kind": kind,
         "name": name,
         "external_id": external_id,
         "description": description or "",
-        "attributes": _attributes(alias, motivation, tactic, platform, cvss, published),
+        "attributes": _attributes(
+            alias,
+            motivation,
+            tactic,
+            platform,
+            cvss,
+            published,
+            is_family,
+            malware_types,
+            tool_types,
+        ),
     }
 
 
@@ -134,9 +164,7 @@ def _render_one(d: dict[str, Any]) -> str:
 @app.command("list")
 def list_(
     ctx: typer.Context,
-    kind: Annotated[
-        str, typer.Argument(help="threat_actor, intrusion_set, attack_pattern or vulnerability")
-    ],
+    kind: Annotated[str, typer.Argument(help=KINDS)],
     q: Annotated[str | None, typer.Option(help="Match code, name, id or alias")] = None,
     limit: Annotated[int, typer.Option()] = 100,
 ) -> None:
@@ -169,11 +197,9 @@ def _must_edit_directly(st: Any) -> None:
 @app.command()
 def add(
     ctx: typer.Context,
-    kind: Annotated[
-        str, typer.Argument(help="threat_actor, intrusion_set, attack_pattern or vulnerability")
-    ],
+    kind: Annotated[str, typer.Argument(help=KINDS)],
     name: str,
-    external_id: Annotated[str | None, typer.Option(help="T-id or CVE id")] = None,
+    external_id: Annotated[str | None, typer.Option(help="T-id, S-id or CVE id")] = None,
     description: Description = None,
     alias: Aliases = None,
     motivation: Motivation = None,
@@ -183,12 +209,27 @@ def add(
     platform: Annotated[list[str] | None, typer.Option(help="Platform; repeatable")] = None,
     cvss: Annotated[float | None, typer.Option(help="Vulnerability CVSS score")] = None,
     published: Annotated[str | None, typer.Option(help="Vulnerability publication date")] = None,
+    is_family: IsFamily = None,
+    malware_type: MalwareTypes = None,
+    tool_type: ToolTypes = None,
 ) -> None:
     """Add an item (Leads and Admins; Analysts use `propose add`)."""
     st = state(ctx)
     _must_edit_directly(st)
     body = _new_item(
-        kind, name, external_id, description, alias, motivation, tactic, platform, cvss, published
+        kind,
+        name,
+        external_id,
+        description,
+        alias,
+        motivation,
+        tactic,
+        platform,
+        cvss,
+        published,
+        is_family,
+        malware_type,
+        tool_type,
     )
     made = st.api.post("/reference-data", body)
     emit(st, made, lambda i: f"Added {i['code']} {i['name']}")
@@ -207,13 +248,28 @@ def edit(
     platform: Annotated[list[str] | None, typer.Option(help="Replaces the platforms")] = None,
     cvss: Annotated[float | None, typer.Option()] = None,
     published: Annotated[str | None, typer.Option()] = None,
+    is_family: IsFamily = None,
+    malware_type: MalwareTypes = None,
+    tool_type: ToolTypes = None,
 ) -> None:
     """Change an item; fields given replace the stored values. A stale --version is refused with
     the current item (Analysts use `propose edit`)."""
     st = state(ctx)
     _must_edit_directly(st)
     body = _changes(
-        name, description, _attributes(alias, motivation, tactic, platform, cvss, published)
+        name,
+        description,
+        _attributes(
+            alias,
+            motivation,
+            tactic,
+            platform,
+            cvss,
+            published,
+            is_family,
+            malware_type,
+            tool_type,
+        ),
     )
     updated = st.api.patch(f"/reference-data/{ref}", {"version": version, **body})
     emit(st, updated, lambda i: f"Updated {i['code']} {i['name']}")
@@ -316,11 +372,9 @@ def _render_proposal(p: dict[str, Any]) -> str:
 @proposals_app.command("add")
 def propose_add(
     ctx: typer.Context,
-    kind: Annotated[
-        str, typer.Argument(help="threat_actor, intrusion_set, attack_pattern or vulnerability")
-    ],
+    kind: Annotated[str, typer.Argument(help=KINDS)],
     name: str,
-    external_id: Annotated[str | None, typer.Option(help="T-id or CVE id")] = None,
+    external_id: Annotated[str | None, typer.Option(help="T-id, S-id or CVE id")] = None,
     description: Description = None,
     alias: Aliases = None,
     motivation: Motivation = None,
@@ -330,11 +384,26 @@ def propose_add(
     platform: Annotated[list[str] | None, typer.Option(help="Platform; repeatable")] = None,
     cvss: Annotated[float | None, typer.Option(help="Vulnerability CVSS score")] = None,
     published: Annotated[str | None, typer.Option(help="Vulnerability publication date")] = None,
+    is_family: IsFamily = None,
+    malware_type: MalwareTypes = None,
+    tool_type: ToolTypes = None,
 ) -> None:
     """Propose adding an item."""
     st = state(ctx)
     item = _new_item(
-        kind, name, external_id, description, alias, motivation, tactic, platform, cvss, published
+        kind,
+        name,
+        external_id,
+        description,
+        alias,
+        motivation,
+        tactic,
+        platform,
+        cvss,
+        published,
+        is_family,
+        malware_type,
+        tool_type,
     )
     made = st.api.post("/reference-data/proposals", {"action": "create", "create": item})
     emit(st, made, lambda p: "Proposed. " + _render_proposal(p))
@@ -352,11 +421,26 @@ def propose_edit(
     platform: Annotated[list[str] | None, typer.Option(help="Replaces the platforms")] = None,
     cvss: Annotated[float | None, typer.Option()] = None,
     published: Annotated[str | None, typer.Option()] = None,
+    is_family: IsFamily = None,
+    malware_type: MalwareTypes = None,
+    tool_type: ToolTypes = None,
 ) -> None:
     """Propose changing an item."""
     st = state(ctx)
     change = _changes(
-        name, description, _attributes(alias, motivation, tactic, platform, cvss, published)
+        name,
+        description,
+        _attributes(
+            alias,
+            motivation,
+            tactic,
+            platform,
+            cvss,
+            published,
+            is_family,
+            malware_type,
+            tool_type,
+        ),
     )
     made = st.api.post(
         "/reference-data/proposals", {"action": "edit", "reference": ref, "edit": change}

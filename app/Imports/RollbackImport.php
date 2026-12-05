@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Actions\CourseOfActionTarget;
 use App\Citations\Citation;
 use App\Data\ImportDependentData;
 use App\Findings\CitationTarget;
@@ -11,6 +12,7 @@ use App\Findings\Finding;
 use App\Findings\FindingCitation;
 use App\Http\CodedConflict;
 use App\Incidents\Incident;
+use App\Indicators\IndicatorLink;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Observations;
@@ -208,6 +210,12 @@ final class RollbackImport
             foreach (ReferenceLink::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('reference_link'))
                 ->where('source_type', LinkSource::Observation)->whereIn('source_id', $observations)->get() as $l) {
                 $add($l->code, 'reference_link', $l->author_id, $codes[$l->source_id]);
+            }
+            foreach (CourseOfActionTarget::query()->with('action')->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('course_of_action_id', $mine('course_of_action'))->get() as $target) {
+                $add($target->action->code, 'course_of_action', $target->action->author_id, $codes[(string) $target->observation_id]);
+            }
+            foreach (IndicatorLink::query()->with('indicator')->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('indicator_id', $mine('indicator'))->get() as $link) {
+                $add($link->indicator->code, 'indicator', $link->indicator->author_id, $codes[(string) $link->observation_id]);
             }
         }
         foreach (CitationTarget::cases() as $target) {

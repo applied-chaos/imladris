@@ -10,7 +10,6 @@ use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
 use Illuminate\Database\Eloquent\Collection;
 
-/** Links to Reference Data follow a Threat Actor to the survivor; one the survivor already has (same type and item) is dropped. */
 final class ReferenceLinksParticipant implements MergeParticipant
 {
     public function name(): string
@@ -26,7 +25,7 @@ final class ReferenceLinksParticipant implements MergeParticipant
     /** @return list<Kind> */
     public function kinds(): array
     {
-        return [Kind::ThreatActor];
+        return [Kind::ThreatActor, Kind::File];
     }
 
     public function order(): int

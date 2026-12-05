@@ -15,6 +15,7 @@ final readonly class NewEvent
      * @param  list<string>  $observations  codes
      * @param  list<string>  $threatActors  Threat Actor codes
      * @param  list<string>  $attackPatterns  Reference Data codes or ATT&CK ids
+     * @param  list<string>  $software  Malware and Tool Reference Data codes or ATT&CK ids
      * @param  list<NewCitation>  $citations
      */
     public function __construct(
@@ -28,6 +29,7 @@ final readonly class NewEvent
         public array $observations = [],
         public array $threatActors = [],
         public array $attackPatterns = [],
+        public array $software = [],
         public array $citations = [],
     ) {}
 
@@ -49,6 +51,7 @@ final readonly class NewEvent
             self::codes($input['observations'] ?? []),
             self::codes($input['threat_actors'] ?? []),
             self::codes($input['attack_patterns'] ?? []),
+            self::codes($input['software'] ?? []),
             array_values(array_map(static fn (mixed $c): NewCitation => NewCitation::fromInput(is_array($c) ? $c : []), $citations)),
         );
     }

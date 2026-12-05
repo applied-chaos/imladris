@@ -67,6 +67,7 @@ final class References
                 StixShape::Strings, StixShape::Aliases => $strings,
                 StixShape::Text => is_string($raw) && $raw !== '' ? $raw : null,
                 StixShape::Number => is_numeric($raw) ? (float) $raw : null,
+                StixShape::Flag => ! is_bool($raw) || $raw,
                 StixShape::Phases => array_map(static fn (string $t): array => ['kill_chain_name' => 'mitre-attack', 'phase_name' => $t], $strings),
             };
         }
