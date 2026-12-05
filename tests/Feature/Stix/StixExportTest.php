@@ -10,6 +10,7 @@ use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
 use App\ReferenceData\ReferenceItem;
 use App\Stix\Extensions;
+use App\Stix\Ids;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -472,4 +473,69 @@ it('exports a targets link as a relationship from the Threat Actor to the vulner
     $targets = array_values(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'targets' && $r['target_ref'] === $vulnerability['id']));
 
     expect($targets)->toHaveCount(1)->and($targets[0]['source_ref'])->toStartWith('threat-actor--');
+});
+
+function stixSoftwareScene(): ObservationScene
+{
+    $s = stixScene();
+    $base = TimelineScene::BASE;
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 4', 'excerpt' => 'ssh -V']];
+    $ssh = $s->record('software', ['name' => 'OpenSSH', 'vendor' => 'OpenBSD', 'product_version' => '9.2', 'cpe' => 'cpe:2.3:a:openbsd:openssh:9.2:*:*:*:*:*:*:*', 'languages' => ['en', 'C']]);
+    $s->record('software', ['name' => 'Agent tool', 'vendor' => 'Acme', 'product_version' => '1'], $s->agent);
+    $s->record('exposure', ['target' => $ssh, 'vulnerability' => 'CVE-2020-0796', 'status' => 'suspected']);
+    $s->analyst->post("{$base}/relationships", ['type' => 'installed-on', 'source' => $ssh, 'target' => 'HO-001', 'citations' => $cite])->assertCreated();
+    $s->analyst->post("{$base}/relationships", ['type' => 'installed-on', 'source' => $ssh, 'target' => 'HO-002', 'citations' => $cite])->assertCreated();
+    $s->agent->post("{$base}/relationships", ['type' => 'installed-on', 'source' => $ssh, 'target' => 'HO-002', 'citations' => $cite]);
+
+    return $s;
+}
+
+it('maps Software to a software SCO with the STIX deterministic id and no author', function (): void {
+    $s = stixSoftwareScene();
+
+    ['raw' => $raw, 'bundle' => $bundle] = exportStix($s->lead);
+    $software = stixObject($bundle, 'software', 'name', 'OpenSSH');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($software['id'])->toBe(Ids::standard('software', ['name' => 'OpenSSH', 'cpe' => 'cpe:2.3:a:openbsd:openssh:9.2:*:*:*:*:*:*:*', 'vendor' => 'OpenBSD', 'version' => '9.2']))
+        ->and($software['version'])->toBe('9.2')
+        ->and($software['languages'])->toBe(['en'])
+        ->and($software)->not->toHaveKey('created_by_ref')
+        ->and(array_column(stixObjects($bundle, 'software'), 'name'))->not->toContain('Agent tool');
+});
+
+it('exports installed-on as a relationship from the software to the host', function (): void {
+    $s = stixSoftwareScene();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $software = stixObject($bundle, 'software', 'name', 'OpenSSH');
+    $installs = array_values(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'installed-on'));
+    $hosts = [stixObject($bundle, 'x-imladris-host', 'name', 'fs-01')['id'], stixObject($bundle, 'x-imladris-host', 'name', 'dc-01')['id']];
+
+    expect($installs)->toHaveCount(2)
+        ->and(array_unique(stixStrings(array_column($installs, 'source_ref'))))->toBe([$software['id']])
+        ->and(stixStrings(array_column($installs, 'target_ref')))->toEqualCanonicalizing($hosts);
+});
+
+it('exports an Exposure on Software with the software as source, and re-exports identically', function (): void {
+    $s = stixSoftwareScene();
+
+    $first = exportStix($s->lead);
+    $second = exportStix($s->lead);
+    $software = stixObject($first['bundle'], 'software', 'name', 'OpenSSH');
+    $exposed = array_values(array_filter(stixObjects($first['bundle'], 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'exposed-to' && $r['source_ref'] === $software['id']));
+
+    expect($exposed)->toHaveCount(1)
+        ->and($second['raw'])->toBe($first['raw']);
+});
+
+it('leaves Software above the ceiling out, with what rests on it', function (): void {
+    $s = stixSoftwareScene();
+    $s->lead->put(TimelineScene::BASE.'/records/SW-001/markings', ['version' => 1, 'tlp' => 'RED'])->assertOk();
+
+    ['bundle' => $bundle, 'export' => $export] = exportStix($s->lead, ['ceiling' => 'AMBER']);
+
+    expect(stixObjects($bundle, 'software'))->toBe([])
+        ->and(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => in_array($r['relationship_type'], ['installed-on'], true)))->toBe([])
+        ->and($export['omitted_above_ceiling'])->toBeGreaterThan(0);
 });
