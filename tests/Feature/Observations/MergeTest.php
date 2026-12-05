@@ -287,3 +287,18 @@ it('answers 409 with the current Observation when either version is stale, and m
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", $body)->assertConflict()->assertJsonPath('current.code', $a);
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
 });
+
+it('moves a Mutex on the absorbed Host to the survivor, merges a twin, and restores both on reverse', function (): void {
+    [$s, $a, $b] = twoHosts();
+    $moved = $s->record('mutex', ['name' => 'Global\only-on-b', 'host' => $b]);
+    $theirs = $s->record('mutex', ['name' => 'Global\both', 'host' => $b]);
+    $mine = $s->record('mutex', ['name' => 'Global\both', 'host' => $a]);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $a);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', $mine);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
+});

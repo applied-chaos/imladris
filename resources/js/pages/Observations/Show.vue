@@ -10,7 +10,7 @@ import AttributeFields, { type Values } from '@/components/observations/Attribut
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import { changeLines } from '@/components/observations/historyText';
-import { kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
+import { attributeText, kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import { skewFor } from '@/components/timeline/query';
 import Alert from '@/components/ui/Alert.vue';
@@ -52,7 +52,7 @@ const isHost = computed(() => o.value.kind === 'host');
 
 const attributeRows = computed(() =>
     kindFields[o.value.kind]
-        .map((field) => ({ label: field.label, value: o.value.attributes[field.name] ?? null, instant: field.type === 'instant', key: field.name }))
+        .map((field) => ({ label: field.label, value: attributeText(o.value.attributes[field.name]), instant: field.type === 'instant', key: field.name }))
         .filter((row) => row.value !== null && row.value !== ''),
 );
 

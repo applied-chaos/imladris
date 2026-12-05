@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Observations\Kinds;
 
 use App\Observations\Kind;
+use Carbon\CarbonImmutable;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -96,4 +97,30 @@ abstract class KindDefinition
     {
         return is_int($value) || (is_string($value) && ctype_digit($value)) ? (int) $value : null;
     }
+
+    /** A timestamp as UTC to the millisecond (ADR 0029); rules require an offset, so the zone is never guessed. */
+    protected static function instant(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? CarbonImmutable::parse($value)->utc()->format('Y-m-d\TH:i:s.v\Z') : null;
+    }
+
+    protected static function optionalBool(mixed $value): ?bool
+    {
+        return is_bool($value) ? $value : (in_array($value, [1, '1', 'true'], true) ? true : (in_array($value, [0, '0', 'false'], true) ? false : null));
+    }
+
+    protected static function lowerHex(mixed $value): ?string
+    {
+        return is_string($value) && $value !== '' ? strtolower($value) : null;
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected static function strings(mixed $value): array
+    {
+        return is_array($value) ? array_values(array_unique(array_filter($value, static fn (mixed $v): bool => is_string($v) && $v !== ''))) : [];
+    }
+
+    protected const string OFFSET = '/(Z|[+-]\d{2}:?\d{2})$/';
 }

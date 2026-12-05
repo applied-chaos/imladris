@@ -1,5 +1,14 @@
 import { expect, it, describe as suite } from 'vitest';
-import { confidenceScore, describe, kindFields, kindLabel, kinds } from './kinds';
+import {
+    attributeText,
+    confidenceScore,
+    describe,
+    kindFields,
+    kindLabel,
+    kinds,
+    payloadFrom,
+    valuesFrom,
+} from './kinds';
 
 suite('kinds', () => {
     it('has a field list and a label for every Kind', () => {
@@ -22,5 +31,45 @@ suite('kinds', () => {
         const sha = `5d1e07${'0'.repeat(54)}9a3c`;
         expect(describe({ kind: 'file', attributes: { sha256: sha } })).toBe('sha256 5d1e07…9a3c');
         expect(describe({ kind: 'service', attributes: { host: 'HO-003' } })).toBe('on HO-003');
+    });
+
+    it('shows only identifying fields for the new Kinds up front', () => {
+        const shown = (kind: (typeof kinds)[number]): string[] =>
+            kindFields[kind].filter((f) => !f.advanced).map((f) => f.name);
+        expect(shown('mutex')).toEqual(['name', 'host']);
+        expect(shown('x509_certificate')).toEqual(['sha256']);
+        expect(shown('user_account')).toEqual(['account_type', 'login']);
+        expect(kindFields.x509_certificate.find((f) => f.name === 'sha256')?.required).toBe(true);
+    });
+
+    it('round-trips lists and booleans through the form', () => {
+        const values = valuesFrom('user_account', {
+            account_type: 'windows-domain',
+            login: 'a',
+            is_privileged: true,
+        });
+        expect(values.is_privileged).toBe('true');
+        expect(
+            payloadFrom('user_account', { ...values, is_service_account: 'false' }),
+        ).toMatchObject({ is_privileged: true, is_service_account: false, user_id: null });
+
+        const host = valuesFrom('host', {
+            name: 'h',
+            mac_addresses: ['00:1a:2b:3c:4d:5e', '00:1a:2b:3c:4d:5f'],
+        });
+        expect(host.mac_addresses).toBe('00:1a:2b:3c:4d:5e\n00:1a:2b:3c:4d:5f');
+        expect(
+            payloadFrom('host', { ...host, mac_addresses: ' aa:bb:cc:dd:ee:ff \n\n' }),
+        ).toMatchObject({ mac_addresses: ['aa:bb:cc:dd:ee:ff'] });
+        expect(payloadFrom('host', { ...host, mac_addresses: '' })).toMatchObject({
+            mac_addresses: null,
+        });
+    });
+
+    it('reads attributes as text', () => {
+        expect(attributeText(true)).toBe('Yes');
+        expect(attributeText(['a', 'b'])).toBe('a, b');
+        expect(attributeText(null)).toBe('');
+        expect(describe({ kind: 'mutex', attributes: { host: 'HO-001' } })).toBe('on HO-001');
     });
 });

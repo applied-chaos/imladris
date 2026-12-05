@@ -557,3 +557,40 @@ it('exports the delivery and C2 relationship types under their STIX names', func
 
     expect($types)->toContain('exfiltrates-to', 'drops');
 });
+
+it('exports the host-activity properties and the Mutex and X.509 observables as valid STIX', function (): void {
+    $s = stixScene();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 4']];
+    $base = TimelineScene::BASE;
+    $host = $s->record('host', ['name' => 'ws-07', 'mac_addresses' => ['AA-BB-CC-DD-EE-FF']]);
+    $s->record('user_account', ['account_type' => 'windows-domain', 'login' => 'CORP\svc', 'user_id' => 's-1-5-21-1', 'display_name' => 'Service', 'is_privileged' => true, 'is_service_account' => false, 'account_created' => '2026-01-01T00:00:00Z', 'account_last_login' => '2026-11-01T00:00:00Z']);
+    $s->record('file', ['name' => 'dropper.dll', 'sha256' => str_repeat('c', 64), 'host' => $host, 'ctime' => '2026-11-28T01:00:00Z', 'mtime' => '2026-11-28T02:00:00Z', 'atime' => '2026-11-28T03:00:00Z', 'mime_type' => 'application/x-msdownload', 'imphash' => str_repeat('d', 32), 'compile_time' => '2026-05-01T00:00:00Z', 'signer' => 'Contoso']);
+    $mutex = $s->record('mutex', ['name' => 'Global\Evil', 'host' => $host]);
+    $cert = $s->record('x509_certificate', ['sha256' => str_repeat('e', 64), 'sha1' => str_repeat('f', 40), 'serial_number' => '04:00', 'subject' => 'CN=evil.example', 'issuer' => 'CN=Fake CA', 'not_before' => '2026-01-01T00:00:00Z', 'not_after' => '2027-01-01T00:00:00Z', 'subject_alternative_names' => ['evil.example', 'www.evil.example']]);
+    $s->analyst->post("{$base}/observations/{$mutex}/verdicts", ['verdict' => 'malicious', 'confidence' => 80, 'citations' => $cite])->assertCreated();
+    $s->analyst->post("{$base}/observations/{$cert}/verdicts", ['verdict' => 'malicious', 'confidence' => 70, 'citations' => $cite])->assertCreated();
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $account = stixObject($bundle, 'user-account', 'account_login', 'CORP\svc');
+    $file = stixObject($bundle, 'file', 'name', 'dropper.dll');
+    $patterns = array_column(stixObjects($bundle, 'indicator'), 'pattern');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($account['user_id'])->toBe('S-1-5-21-1')
+        ->and($account['display_name'])->toBe('Service')
+        ->and($account['is_privileged'])->toBeTrue()
+        ->and($account['is_service_account'])->toBeFalse()
+        ->and($account['account_created'])->toBe('2026-01-01T00:00:00.000Z')
+        ->and($account['account_last_login'])->toBe('2026-11-01T00:00:00.000Z')
+        ->and($file['ctime'])->toBe('2026-11-28T01:00:00.000Z')
+        ->and($file['mime_type'])->toBe('application/x-msdownload')
+        ->and(Parsed::map(Parsed::map($file, 'extensions'), 'windows-pebinary-ext'))->toBe(['pe_type' => 'dll', 'imphash' => str_repeat('d', 32), 'time_date_stamp' => '2026-05-01T00:00:00Z'])
+        ->and(json_encode($file))->not->toContain('Contoso')
+        ->and(stixObject($bundle, 'x-imladris-host', 'name', 'ws-07')['mac_addresses'])->toBe(['aa:bb:cc:dd:ee:ff'])
+        ->and(stixObject($bundle, 'mutex', 'name', 'Global\Evil')['id'])->toStartWith('mutex--')
+        ->and(stixObject($bundle, 'x509-certificate', 'serial_number', '04:00')['hashes'])->toBe(['SHA-256' => str_repeat('e', 64), 'SHA-1' => str_repeat('f', 40)])
+        ->and(stixObject($bundle, 'x509-certificate', 'serial_number', '04:00')['x509_v3_extensions'])->toBe(['subject_alternative_name' => 'evil.example, www.evil.example'])
+        ->and($patterns)->toContain("[mutex:name = 'Global\\\\Evil']", "[x509-certificate:hashes.'SHA-256' = '".str_repeat('e', 64)."']");
+    $found = array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'found-on' && $r['source_ref'] === stixObject($bundle, 'mutex', 'name', 'Global\Evil')['id']);
+    expect($found)->toHaveCount(1);
+});

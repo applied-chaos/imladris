@@ -28,6 +28,8 @@ _DESCRIPTION = 2000
 _NS = "{http://schemas.microsoft.com/win/2004/08/events/event}"
 _DOMAIN_LABEL = re.compile(r"^(?!-)[a-z0-9_-]{1,63}(?<!-)$")
 _SHA256 = re.compile(r"SHA256=([0-9A-Fa-f]{64})")
+_IMPHASH = re.compile(r"IMPHASH=([0-9A-Fa-f]{32})")
+_SID = re.compile(r"^S-1-\d+(-\d+)+$", re.IGNORECASE)
 
 
 class EvtxError(Exception):
@@ -128,16 +130,21 @@ class Builder:
             "host", name.lower(), {"kind": "host", "name": _clip(name, _FREE_TEXT)}
         )
 
-    def user(self, domain: str, name: str, account_type: str = "windows") -> str | None:
+    def user(
+        self, domain: str, name: str, account_type: str = "windows", sid: str | None = None
+    ) -> str | None:
         name, domain = _present(name), _present(domain)
         if not name:
             return None
         login = f"{domain}\\{name}" if domain else name
-        return self._observation(
+        local = self._observation(
             "user",
             f"{account_type}|{login.lower()}",
             {"kind": "user_account", "account_type": account_type, "login": _clip(login, 255)},
         )
+        if sid and _SID.match(sid):
+            self.observations[local]["data"].setdefault("user_id", sid.upper())
+        return local
 
     def ip(self, address: str) -> str | None:
         try:
@@ -155,7 +162,9 @@ class Builder:
             return None
         return self._observation("dom", canonical, {"kind": "domain_name", "name": canonical})
 
-    def file(self, host: str, path: str, sha256: str | None = None) -> str | None:
+    def file(
+        self, host: str, path: str, sha256: str | None = None, imphash: str | None = None
+    ) -> str | None:
         path = _present(path)
         if not path and not sha256:
             return None
@@ -165,7 +174,10 @@ class Builder:
             data["name"] = _clip(re.split(r"[\\/]", path)[-1], _FREE_TEXT)
         if sha256:
             data["sha256"] = sha256.lower()
-        return self._observation("file", f"{host}|{sha256 or ''}|{path.lower()}", data)
+        local = self._observation("file", f"{host}|{sha256 or ''}|{path.lower()}", data)
+        if imphash:
+            self.observations[local]["data"].setdefault("imphash", imphash.lower())
+        return local
 
     def relate(self, kind: str, source: str | None, target: str | None) -> None:
         if source is None or target is None:
@@ -203,7 +215,11 @@ def _account(entry: Entry, prefix: str) -> str:
 
 def _logon(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
-    user = b.user(d.get("TargetDomainName", ""), d.get("TargetUserName", ""))
+    user = b.user(
+        d.get("TargetDomainName", ""),
+        d.get("TargetUserName", ""),
+        sid=d.get("TargetUserSid"),
+    )
     ip = b.ip(d.get("IpAddress", ""))
     origin = _present(d.get("IpAddress")) or _present(d.get("WorkstationName")) or "the console"
     b.relate("logged-on-to", user, host)
@@ -247,7 +263,9 @@ def _process_4688(b: Builder, e: Entry, host: str) -> Mapped:
 
 def _account_created(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
-    created = b.user(d.get("TargetDomainName", ""), d.get("TargetUserName", ""))
+    created = b.user(
+        d.get("TargetDomainName", ""), d.get("TargetUserName", ""), sid=d.get("TargetSid")
+    )
     actor = b.user(d.get("SubjectDomainName", ""), d.get("SubjectUserName", ""))
     description = f"User account {_account(e, 'Target')} created by {_account(e, 'Subject')}"
     return Mapped("other", description, [host, created, actor])
@@ -256,7 +274,7 @@ def _account_created(b: Builder, e: Entry, host: str) -> Mapped:
 def _group_member_added(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
     member_name = _present(d.get("MemberName")) or _present(d.get("MemberSid"))
-    member = b.user("", member_name)
+    member = b.user("", member_name, sid=d.get("MemberSid"))
     group = b.user(d.get("TargetDomainName", ""), d.get("TargetUserName", ""), "windows_group")
     actor = b.user(d.get("SubjectDomainName", ""), d.get("SubjectUserName", ""))
     b.relate("member-of", member, group)
@@ -285,8 +303,11 @@ def _log_cleared(b: Builder, e: Entry, host: str) -> Mapped:
 
 
 def _sysmon_image(b: Builder, e: Entry, host: str, path_field: str = "Image") -> str | None:
-    match = _SHA256.search(e.data.get("Hashes", ""))
-    image = b.file(host, e.data.get(path_field, ""), match.group(1) if match else None)
+    hashes = e.data.get("Hashes", "")
+    match, imp = _SHA256.search(hashes), _IMPHASH.search(hashes)
+    # Sysmon writes an all-zero IMPHASH for files that are not PE images.
+    imphash = imp.group(1) if imp and imp.group(1).strip("0") else None
+    image = b.file(host, e.data.get(path_field, ""), match.group(1) if match else None, imphash)
     b.relate("found-on", image, host)
     return image
 

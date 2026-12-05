@@ -13,6 +13,8 @@ export const kindLabel: Record<Kind, string> = {
     identity: 'Identity',
     threat_actor: 'Threat Actor',
     exposure: 'Exposure',
+    mutex: 'Mutex',
+    x509_certificate: 'X.509 Certificate',
 };
 
 export const kindPrefix: Record<Kind, string> = {
@@ -26,6 +28,8 @@ export const kindPrefix: Record<Kind, string> = {
     identity: 'ID',
     threat_actor: 'TA',
     exposure: 'EX',
+    mutex: 'MX',
+    x509_certificate: 'XC',
 };
 
 export const kindIcon: Record<Kind, IconId> = {
@@ -39,9 +43,13 @@ export const kindIcon: Record<Kind, IconId> = {
     identity: 'user',
     threat_actor: 'alert-octagon',
     exposure: 'shield',
+    mutex: 'lock',
+    x509_certificate: 'shield',
 };
 
 export const kinds = Object.keys(kindLabel) as Kind[];
+
+export type AttributeValue = string | number | boolean | string[] | null;
 
 /** A form control for one attribute; `ref` offers Observations of those Kinds by code. */
 export interface FieldSpec {
@@ -49,10 +57,20 @@ export interface FieldSpec {
     label: string;
     hint?: string;
     required?: boolean;
-    type?: 'text' | 'number' | 'select' | 'ref' | 'instant' | 'textarea' | 'tags';
+    type?:
+        | 'text'
+        | 'number'
+        | 'select'
+        | 'ref'
+        | 'instant'
+        | 'textarea'
+        | 'tags'
+        | 'bool'
+        | 'lines';
     options?: readonly string[];
     ref?: readonly Kind[];
     full?: boolean;
+    advanced?: boolean;
 }
 
 const THREAT_ACTOR_TYPES = [
@@ -85,13 +103,23 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             name: 'first_seen',
             label: 'First seen',
             type: 'instant',
-            hint: 'UTC, for example 2026-11-28T02:31:00Z',
+            hint: 'With an offset, for example 2026-11-28T02:31:00Z',
+            advanced: true,
         },
         {
             name: 'last_seen',
             label: 'Last seen',
             type: 'instant',
-            hint: 'UTC, for example 2026-11-29T18:40:00Z',
+            hint: 'With an offset, for example 2026-11-29T18:40:00Z',
+            advanced: true,
+        },
+        {
+            name: 'mac_addresses',
+            label: 'MAC addresses',
+            type: 'lines',
+            hint: 'One per line, for example 00:1a:2b:3c:4d:5e',
+            full: true,
+            advanced: true,
         },
     ],
     ip_address: [{ name: 'address', label: 'Address', required: true, hint: 'IPv4 or IPv6' }],
@@ -120,10 +148,47 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
         { name: 'name', label: 'Name', full: true },
         { name: 'path', label: 'Path' },
         { name: 'sha256', label: 'SHA-256', hint: 'A file needs a hash, or a name and a Host' },
-        { name: 'sha1', label: 'SHA-1' },
-        { name: 'md5', label: 'MD5' },
-        { name: 'size_bytes', label: 'Size in bytes', type: 'number' },
-        { name: 'host', label: 'Host', type: 'ref', ref: ['host'] },
+        {
+            name: 'host',
+            label: 'Host',
+            type: 'ref',
+            ref: ['host'],
+            hint: 'Needed to record created, modified or accessed times',
+        },
+        { name: 'sha1', label: 'SHA-1', advanced: true },
+        { name: 'md5', label: 'MD5', advanced: true },
+        { name: 'size_bytes', label: 'Size in bytes', type: 'number', advanced: true },
+        { name: 'mime_type', label: 'MIME type', advanced: true },
+        { name: 'imphash', label: 'Import hash', hint: 'MD5 of the import table', advanced: true },
+        { name: 'signer', label: 'Signer', advanced: true },
+        {
+            name: 'compile_time',
+            label: 'Compile time',
+            type: 'instant',
+            hint: 'With an offset',
+            advanced: true,
+        },
+        {
+            name: 'ctime',
+            label: 'Created',
+            type: 'instant',
+            hint: 'With an offset; needs a Host',
+            advanced: true,
+        },
+        {
+            name: 'mtime',
+            label: 'Modified',
+            type: 'instant',
+            hint: 'With an offset; needs a Host',
+            advanced: true,
+        },
+        {
+            name: 'atime',
+            label: 'Accessed',
+            type: 'instant',
+            hint: 'With an offset; needs a Host',
+            advanced: true,
+        },
     ],
     user_account: [
         {
@@ -133,6 +198,24 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             hint: 'For example windows-domain',
         },
         { name: 'login', label: 'Login', required: true },
+        { name: 'user_id', label: 'User ID', hint: 'A SID or UID', advanced: true },
+        { name: 'display_name', label: 'Display name', advanced: true },
+        { name: 'is_privileged', label: 'Privileged', type: 'bool', advanced: true },
+        { name: 'is_service_account', label: 'Service account', type: 'bool', advanced: true },
+        {
+            name: 'account_created',
+            label: 'Account created',
+            type: 'instant',
+            hint: 'With an offset',
+            advanced: true,
+        },
+        {
+            name: 'account_last_login',
+            label: 'Last login',
+            type: 'instant',
+            hint: 'With an offset',
+            advanced: true,
+        },
     ],
     identity: [
         { name: 'name', label: 'Name', required: true, full: true },
@@ -181,6 +264,51 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             options: ['suspected', 'confirmed', 'exploited', 'remediated'],
         },
     ],
+    mutex: [
+        { name: 'name', label: 'Name', required: true, full: true, hint: 'Case matters' },
+        {
+            name: 'host',
+            label: 'Host',
+            type: 'ref',
+            ref: ['host'],
+            hint: 'Optional: the Host it was created on',
+        },
+    ],
+    x509_certificate: [
+        {
+            name: 'sha256',
+            label: 'SHA-256 fingerprint',
+            required: true,
+            full: true,
+            hint: '64 hex characters',
+        },
+        { name: 'sha1', label: 'SHA-1 fingerprint', advanced: true },
+        { name: 'serial_number', label: 'Serial number', advanced: true },
+        { name: 'subject', label: 'Subject', full: true, advanced: true },
+        { name: 'issuer', label: 'Issuer', full: true, advanced: true },
+        {
+            name: 'not_before',
+            label: 'Valid from',
+            type: 'instant',
+            hint: 'With an offset',
+            advanced: true,
+        },
+        {
+            name: 'not_after',
+            label: 'Valid until',
+            type: 'instant',
+            hint: 'With an offset',
+            advanced: true,
+        },
+        {
+            name: 'subject_alternative_names',
+            label: 'Subject alternative names',
+            type: 'lines',
+            hint: 'One per line',
+            full: true,
+            advanced: true,
+        },
+    ],
 };
 
 export type ConfidenceLabel = 'none' | 'low' | 'med' | 'high';
@@ -195,7 +323,7 @@ export const confidenceScore: Record<ConfidenceLabel, number> = {
 
 export function describe(observation: {
     kind: Kind;
-    attributes: Record<string, string | number | null>;
+    attributes: Record<string, AttributeValue>;
 }): string {
     const a = observation.attributes;
     const text = (key: string): string => {
@@ -213,6 +341,12 @@ export function describe(observation: {
                 : `sha256 ${text('sha256').slice(0, 6)}…${text('sha256').slice(-4)}`;
         case 'user_account':
             return text('account_type');
+        case 'mutex':
+            return text('host') === '' ? '' : `on ${text('host')}`;
+        case 'x509_certificate':
+            return text('sha256') === ''
+                ? ''
+                : `sha256 ${text('sha256').slice(0, 6)}…${text('sha256').slice(-4)}`;
         case 'exposure':
             return text('status');
         default:
@@ -223,26 +357,26 @@ export function describe(observation: {
 /** Form values for one Kind from its attributes; arrays only where the field is a tag list. */
 export function valuesFrom(
     kind: Kind,
-    attributes: Record<string, string | number | null | string[]>,
+    attributes: Record<string, AttributeValue>,
 ): Record<string, string | string[]> {
     const values: Record<string, string | string[]> = {};
     for (const field of kindFields[kind]) {
         const value = attributes[field.name];
-        values[field.name] =
-            field.type === 'tags'
-                ? Array.isArray(value)
-                    ? value
-                    : []
-                : value === null || value === undefined || Array.isArray(value)
-                  ? ''
-                  : String(value);
+        if (field.type === 'tags') {
+            values[field.name] = Array.isArray(value) ? value : [];
+        } else if (field.type === 'lines') {
+            values[field.name] = Array.isArray(value) ? value.join('\n') : '';
+        } else {
+            values[field.name] =
+                value === null || value === undefined || Array.isArray(value) ? '' : String(value);
+        }
     }
     return values;
 }
 
 /** The request body: empty strings become null (the server treats them as unset), numbers stay numbers. */
 /** The attribute fields of `POST|PATCH /observations`, which Scramble documents from a FormRequest (no generated Data). */
-export type AttributePayload = Record<string, string | number | string[] | null>;
+export type AttributePayload = Record<string, string | number | boolean | string[] | null>;
 
 export function payloadFrom(
     kind: Kind,
@@ -258,9 +392,27 @@ export function payloadFrom(
             body[field.name] = value;
         } else if (value === '') {
             body[field.name] = null;
+        } else if (field.type === 'lines') {
+            const lines = value
+                .split('\n')
+                .map((line) => line.trim())
+                .filter((line) => line !== '');
+            body[field.name] = lines.length === 0 ? null : lines;
+        } else if (field.type === 'bool') {
+            body[field.name] = value === 'true';
         } else {
             body[field.name] = field.type === 'number' ? Number(value) : value;
         }
     }
     return body;
+}
+
+export function attributeText(value: AttributeValue | undefined): string {
+    if (value === null || value === undefined) {
+        return '';
+    }
+    if (typeof value === 'boolean') {
+        return value ? 'Yes' : 'No';
+    }
+    return Array.isArray(value) ? value.join(', ') : String(value);
 }
