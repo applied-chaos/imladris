@@ -758,6 +758,25 @@ it('exports Malware and Tools only when an exported claim links to them, keeping
         ->and($indicates[0]['source_ref'])->toBe(stixObjects($bundle, 'indicator')[0]['id']);
 });
 
+it('exports a flow as a valid network-traffic with src_ref and dst_ref, dropping an end that does not leave', function (): void {
+    $s = stixScene();
+    $src = $s->record('ip_address', ['address' => '192.0.2.10']);
+    $dst = $s->record('ip_address', ['address' => '192.0.2.11']);
+    $s->record('network_traffic', ['src' => $src, 'dst' => $dst, 'src_port' => 51514, 'dst_port' => 443, 'protocols' => ['ipv4', 'tcp'], 'start' => '2026-11-28T01:00:00Z', 'end' => '2026-11-28T01:00:09Z', 'bytes_out' => 10, 'bytes_in' => 20]);
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $flows = stixObjects($bundle, 'network-traffic');
+    $addresses = array_column(stixObjects($bundle, 'ipv4-addr'), 'id', 'value');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($flows)->toHaveCount(1)
+        ->and($flows[0]['src_ref'])->toBe($addresses['192.0.2.10'])
+        ->and($flows[0]['dst_ref'])->toBe($addresses['192.0.2.11'])
+        ->and($flows[0]['protocols'])->toBe(['ipv4', 'tcp'])
+        ->and($flows[0]['src_byte_count'])->toBe(10)
+        ->and($flows[0]['dst_byte_count'])->toBe(20);
+});
+
 it('exports a URL as a valid url SCO and a Malicious Verdict on it as an indicator pattern', function (): void {
     $s = stixScene();
     $cite = [['evidence' => 'EV-001', 'locator' => 'line 4']];
@@ -773,4 +792,38 @@ it('exports a URL as a valid url SCO and a Malicious Verdict on it as an indicat
         ->and($urls[0]['id'])->toBe(Ids::standard('url', ['value' => "https://evil.example/a?x='1'"]))
         ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[url:value = 'https://evil.example/a?x=\\'1\\'']")
         ->and(stixObjects($bundle, 'infrastructure'))->toHaveCount(1);
+});
+
+it('drops a flow end above the ceiling and leaves out a flow with neither end, counting it', function (): void {
+    $s = stixScene();
+    $red = static function (ObservationScene $s, string $code): void {
+        $s->lead->put(TimelineScene::BASE."/records/{$code}/markings", ['version' => 1, 'tlp' => 'RED'])->assertOk();
+    };
+    $src = $s->record('ip_address', ['address' => '192.0.2.10']);
+    $dst = $s->record('ip_address', ['address' => '192.0.2.11']);
+    $other = $s->record('ip_address', ['address' => '192.0.2.12']);
+    $s->record('network_traffic', ['src' => $src, 'dst' => $dst, 'dst_port' => 443, 'protocols' => ['tcp'], 'start' => '2026-11-28T01:00:00Z']);
+    $s->record('network_traffic', ['src' => $other, 'dst' => $src, 'dst_port' => 80, 'protocols' => ['tcp'], 'start' => '2026-11-28T01:00:00Z']);
+    $red($s, $src);
+
+    ['bundle' => $bundle, 'raw' => $raw, 'export' => $export] = exportStix($s->lead);
+    $flows = stixObjects($bundle, 'network-traffic');
+    $addresses = array_column(stixObjects($bundle, 'ipv4-addr'), 'id', 'value');
+    $byPort = array_column($flows, null, 'dst_port');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($flows)->toHaveCount(2)
+        ->and($byPort[443])->not->toHaveKey('src_ref')
+        ->and($byPort[443]['dst_ref'])->toBe($addresses['192.0.2.11'])
+        ->and($byPort[80])->not->toHaveKey('dst_ref')
+        ->and($byPort[80]['src_ref'])->toBe($addresses['192.0.2.12'])
+        ->and($export['omitted_above_ceiling'])->toBe(1);
+
+    $red($s, $dst);
+    $red($s, $other);
+    ['bundle' => $closed, 'raw' => $closedRaw, 'export' => $closedExport] = exportStix($s->lead);
+
+    expect(StixSchema::violations($closedRaw))->toBe([])
+        ->and(stixObjects($closed, 'network-traffic'))->toBe([])
+        ->and($closedExport['omitted_above_ceiling'])->toBe(5);
 });

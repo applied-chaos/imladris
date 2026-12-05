@@ -14,6 +14,7 @@ use App\Observations\Kinds\IpAddressKind;
 use App\Observations\Kinds\KindDefinition;
 use App\Observations\Kinds\MutexKind;
 use App\Observations\Kinds\NetworkKind;
+use App\Observations\Kinds\NetworkTrafficKind;
 use App\Observations\Kinds\RegistryKeyKind;
 use App\Observations\Kinds\ServiceKind;
 use App\Observations\Kinds\ThreatActorKind;
@@ -40,6 +41,7 @@ final class KindDefinitions
             Kind::ThreatActor => new ThreatActorKind,
             Kind::Exposure => new ExposureKind,
             Kind::Mutex => new MutexKind,
+            Kind::NetworkTraffic => new NetworkTrafficKind,
             Kind::X509Certificate => new X509CertificateKind,
             Kind::RegistryKey => new RegistryKeyKind,
             Kind::Url => new UrlKind,

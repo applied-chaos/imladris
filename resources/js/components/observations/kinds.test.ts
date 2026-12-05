@@ -42,6 +42,14 @@ suite('kinds', () => {
         expect(shown('url')).toEqual(['value']);
         expect(kindFields.url.find((f) => f.name === 'value')?.required).toBe(true);
         expect(kindFields.registry_key.find((f) => f.name === 'host')?.required).toBe(true);
+        expect(shown('network_traffic')).toEqual(['src', 'dst', 'dst_port', 'protocols', 'start']);
+        expect(kindFields.network_traffic.find((f) => f.name === 'dst')?.ref).toEqual([
+            'ip_address',
+            'domain_name',
+        ]);
+        expect(payloadFrom('network_traffic', { protocols: 'ipv4\ntcp ' })).toMatchObject({
+            protocols: ['ipv4', 'tcp'],
+        });
         expect(shown('user_account')).toEqual(['account_type', 'login']);
         expect(kindFields.x509_certificate.find((f) => f.name === 'sha256')?.required).toBe(true);
     });

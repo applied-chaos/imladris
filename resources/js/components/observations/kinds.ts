@@ -17,6 +17,7 @@ export const kindLabel: Record<Kind, string> = {
     x509_certificate: 'X.509 Certificate',
     registry_key: 'Registry Key',
     url: 'URL',
+    network_traffic: 'Network Traffic',
     autonomous_system: 'Autonomous System',
 };
 
@@ -35,6 +36,7 @@ export const kindPrefix: Record<Kind, string> = {
     x509_certificate: 'XC',
     registry_key: 'RK',
     url: 'UR',
+    network_traffic: 'NT',
     autonomous_system: 'AS',
 };
 
@@ -53,6 +55,7 @@ export const kindIcon: Record<Kind, IconId> = {
     x509_certificate: 'shield',
     registry_key: 'file',
     url: 'link',
+    network_traffic: 'globe',
     autonomous_system: 'globe',
 };
 
@@ -421,6 +424,44 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             hint: 'Absolute, for example https://example.com/path',
         },
         infrastructureTypes,
+    ],
+    network_traffic: [
+        {
+            name: 'src',
+            label: 'Source',
+            type: 'ref',
+            ref: ['ip_address', 'domain_name'],
+            hint: 'Optional: an IP Address or Domain Name',
+        },
+        {
+            name: 'dst',
+            label: 'Destination',
+            type: 'ref',
+            ref: ['ip_address', 'domain_name'],
+            required: true,
+            hint: 'An IP Address or Domain Name',
+        },
+        { name: 'dst_port', label: 'Destination port', type: 'number' },
+        {
+            name: 'protocols',
+            label: 'Protocols',
+            type: 'lines',
+            required: true,
+            hint: 'One per line, lower case, for example ipv4 then tcp',
+            full: true,
+        },
+        {
+            name: 'start',
+            label: 'Start',
+            type: 'instant',
+            required: true,
+            hint: 'With an offset',
+        },
+        { name: 'end', label: 'End', type: 'instant', hint: 'With an offset', advanced: true },
+        { name: 'src_port', label: 'Source port', type: 'number', advanced: true },
+        { name: 'bytes_out', label: 'Bytes out', type: 'number', advanced: true },
+        { name: 'bytes_in', label: 'Bytes in', type: 'number', advanced: true },
+        { name: 'packets', label: 'Packets', type: 'number', advanced: true },
     ],
 };
 

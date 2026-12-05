@@ -96,6 +96,30 @@ def test_add_sends_each_kind_in_the_api_shape() -> None:
         "kind": "url",
         "value": "https://evil.example/a",
     }
+    assert obs(
+        "network-traffic",
+        "IP-002",
+        "--src",
+        "IP-001",
+        "--protocol",
+        "ipv4",
+        "--protocol",
+        "tcp",
+        "--start",
+        "2026-01-02T03:04:05+00:00",
+        "--dst-port",
+        "443",
+        "--bytes-out",
+        "10",
+    )[0].sent() == {
+        "kind": "network_traffic",
+        "dst": "IP-002",
+        "src": "IP-001",
+        "protocols": ["ipv4", "tcp"],
+        "start": "2026-01-02T03:04:05+00:00",
+        "dst_port": 443,
+        "bytes_out": 10,
+    }
     assert obs("exposure", "HO-001", "--cve", "CVE-2020-0796", "--confidence", "high")[
         0
     ].sent() == {

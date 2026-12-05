@@ -211,3 +211,41 @@ it('derives a URL\'s Domain Name or IP Address from its host on read, never stor
     $s->analyst->get(OBSERVATIONS.'?kind=url')->assertOk()->assertJsonPath('0.attributes.domain', $domain);
     expect(DB::table('observations')->where('code', $url)->value('details'))->not->toContain('domain');
 });
+
+it('records Network Traffic keyed by ends, destination port, protocols and start', function (): void {
+    $s = ObservationScene::make();
+    $src = $s->record('ip_address', ['address' => '10.0.0.5']);
+    $dst = $s->record('ip_address', ['address' => '203.0.113.9']);
+    $flow = [
+        'kind' => 'network_traffic', 'src' => $src, 'dst' => $dst, 'src_port' => 51514, 'dst_port' => 443, 'protocols' => ['IPv4', 'TCP'],
+        'start' => '2026-11-28T02:00:00+01:00', 'end' => '2026-11-28T02:00:09Z', 'bytes_out' => 1200, 'bytes_in' => 98000, 'packets' => 120,
+    ];
+
+    $s->analyst->post(OBSERVATIONS, $flow)->assertCreated()
+        ->assertJsonPath('code', 'NT-001')
+        ->assertJsonPath('attributes.src', $src)
+        ->assertJsonPath('attributes.dst', $dst)
+        ->assertJsonPath('attributes.protocols', ['ipv4', 'tcp'])
+        ->assertJsonPath('attributes.start', '2026-11-28T01:00:00.000Z')
+        ->assertJsonPath('attributes.bytes_in', 98000);
+    $s->analyst->post(OBSERVATIONS, [...$flow, 'src_port' => 51515, 'bytes_out' => 1])->assertConflict();
+    $s->analyst->post(OBSERVATIONS, [...$flow, 'start' => '2026-11-28T01:00:01Z'])->assertCreated()->assertJsonPath('code', 'NT-002');
+    $s->analyst->post(OBSERVATIONS, [...$flow, 'dst_port' => 80])->assertCreated();
+    $s->analyst->post(OBSERVATIONS, [...$flow, 'src' => null, 'dst_port' => 8080])->assertCreated()->assertJsonPath('attributes.src', null);
+});
+
+it('refuses a bad Network Traffic', function (): void {
+    $s = ObservationScene::make();
+    $ip = $s->record('ip_address', ['address' => '10.0.0.5']);
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $base = ['kind' => 'network_traffic', 'dst' => $ip, 'protocols' => ['tcp'], 'start' => '2026-11-28T01:00:00Z'];
+
+    $s->analyst->post(OBSERVATIONS, [...$base, 'dst' => null])->assertUnprocessable()->assertJsonValidationErrors('dst');
+    $s->analyst->post(OBSERVATIONS, [...$base, 'protocols' => []])->assertUnprocessable()->assertJsonValidationErrors('protocols');
+    $s->analyst->post(OBSERVATIONS, [...$base, 'start' => '2026-11-28T01:00:00'])->assertUnprocessable()->assertJsonValidationErrors('start');
+    $s->analyst->post(OBSERVATIONS, [...$base, 'end' => '2026-11-28T00:59:59Z'])->assertUnprocessable()->assertJsonValidationErrors('end');
+    $s->analyst->post(OBSERVATIONS, [...$base, 'dst_port' => 70000])->assertUnprocessable()->assertJsonValidationErrors('dst_port');
+    $s->analyst->post(OBSERVATIONS, [...$base, 'src' => $ip])->assertUnprocessable()->assertJsonValidationErrors('dst');
+    $s->analyst->post(OBSERVATIONS, [...$base, 'dst' => $host])->assertUnprocessable()->assertJsonValidationErrors('dst');
+    $s->analyst->post(OBSERVATIONS, [...$base, 'dst' => 'IP-999'])->assertUnprocessable()->assertJsonValidationErrors('dst');
+});

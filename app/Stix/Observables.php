@@ -27,12 +27,18 @@ final class Observables
     public function map(iterable $observations): void
     {
         $services = [];
+        $flows = [];
         foreach ($observations as $o) {
             if ($o->kind === Kind::Service) {
                 $services[] = $o;
+            } elseif ($o->kind === Kind::NetworkTraffic) {
+                $flows[] = $o;
             } elseif ($o->kind !== Kind::Exposure) {
                 $this->one($o);
             }
+        }
+        foreach ($flows as $flow) {
+            $this->flow($flow);
         }
         foreach ($services as $service) {
             $host = $service->host_id === null ? null : ($this->refs[$service->host_id] ?? null);
@@ -98,7 +104,7 @@ final class Observables
             Kind::Host => $this->host($o),
             Kind::Identity => $this->identity($o),
             Kind::ThreatActor => $this->threatActor($o),
-            Kind::Service, Kind::Exposure => null,
+            Kind::Service, Kind::Exposure, Kind::NetworkTraffic => null,
         };
         if ($object === null) {
             return;
@@ -111,6 +117,42 @@ final class Observables
         if (in_array($o->kind, [Kind::File, Kind::Mutex, Kind::RegistryKey], true) && $o->host_id !== null && isset($this->refs[$o->host_id])) {
             $this->foundOn($o, $id, $this->refs[$o->host_id]);
         }
+    }
+
+    /**
+     * Mapped after the other observables so its ends have STIX ids. An end that does not leave is dropped; a flow with
+     * neither end cannot be expressed (STIX needs `src_ref` or `dst_ref`) and is counted as omitted.
+     */
+    private function flow(Observation $o): void
+    {
+        $d = $o->details;
+        $ids = $o->referenceIds();
+        $src = is_string($ids['src'] ?? null) ? ($this->refs[$ids['src']] ?? null) : null;
+        $dst = is_string($ids['dst'] ?? null) ? ($this->refs[$ids['dst']] ?? null) : null;
+        if ($src === null && $dst === null) {
+            $this->run->omittedAboveCeiling++;
+
+            return;
+        }
+        $protocols = is_array($d['protocols'] ?? null) ? array_values(array_filter($d['protocols'], is_string(...))) : [];
+        $identity = self::present([
+            'start' => $d['start'] ?? null,
+            'end' => $d['end'] ?? null,
+            'src_ref' => $src,
+            'dst_ref' => $dst,
+            'src_port' => $d['src_port'] ?? null,
+            'dst_port' => $d['dst_port'] ?? null,
+            'protocols' => $protocols === [] ? null : $protocols,
+        ]);
+        $object = $this->sco('network-traffic', $identity, self::present([
+            'src_byte_count' => $d['bytes_out'] ?? null,
+            'dst_byte_count' => $d['bytes_in'] ?? null,
+            'x_imladris_packets' => $d['packets'] ?? null,
+        ]));
+        $id = $this->run->add($object);
+        $this->run->extend($id, Extensions::CLAIM, $this->citer->claim($o, ClaimType::Observation)['body']);
+        $this->refs[$o->id] = $id;
+        $this->mapped[$o->id] = $o;
     }
 
     /**

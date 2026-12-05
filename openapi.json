@@ -11472,7 +11472,8 @@
                     "x509_certificate",
                     "registry_key",
                     "url",
-                    "autonomous_system"
+                    "autonomous_system",
+                    "network_traffic"
                 ],
                 "title": "Kind"
             },
@@ -16018,6 +16019,34 @@
                         ],
                         "maxLength": 5000
                     },
+                    "src": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "dst": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "start": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "end": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -16037,6 +16066,36 @@
                         ]
                     },
                     "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "src_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "dst_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_out": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_in": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "packets": {
                         "type": [
                             "integer",
                             "null"
@@ -16082,6 +16141,15 @@
                         }
                     },
                     "subject_alternative_names": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "protocols": {
                         "type": [
                             "array",
                             "null"
@@ -17580,6 +17648,34 @@
                         ],
                         "maxLength": 5000
                     },
+                    "src": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "dst": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "start": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "end": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -17599,6 +17695,36 @@
                         ]
                     },
                     "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "src_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "dst_port": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_out": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "bytes_in": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "packets": {
                         "type": [
                             "integer",
                             "null"
@@ -17644,6 +17770,15 @@
                         }
                     },
                     "subject_alternative_names": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "protocols": {
                         "type": [
                             "array",
                             "null"

@@ -39,6 +39,7 @@ class Kind(StrEnum):
     X509_CERTIFICATE = "x509-certificate"
     REGISTRY_KEY = "registry-key"
     URL = "url"
+    NETWORK_TRAFFIC = "network-traffic"
 
 
 class ApiKind(StrEnum):
@@ -56,6 +57,7 @@ class ApiKind(StrEnum):
     X509_CERTIFICATE = "x509_certificate"
     REGISTRY_KEY = "registry_key"
     URL = "url"
+    NETWORK_TRAFFIC = "network_traffic"
 
 
 _API_KIND = {
@@ -73,6 +75,7 @@ _API_KIND = {
     Kind.X509_CERTIFICATE: "x509_certificate",
     Kind.REGISTRY_KEY: "registry_key",
     Kind.URL: "url",
+    Kind.NETWORK_TRAFFIC: "network_traffic",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -88,6 +91,7 @@ _VALUE_FIELD = {
     Kind.X509_CERTIFICATE: "sha256",
     Kind.REGISTRY_KEY: "key",
     Kind.URL: "value",
+    Kind.NETWORK_TRAFFIC: "dst",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
@@ -120,6 +124,22 @@ ValueName = Annotated[
 ]
 ValueData = Annotated[str | None, typer.Option(help="Registry Key: value data")]
 DataType = Annotated[str | None, typer.Option(help="Registry Key: REG_SZ, REG_DWORD, ...")]
+Src = Annotated[
+    str | None, typer.Option("--src", help="Network Traffic: IP Address or Domain Name code")
+]
+Protocols = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--protocol", help="Network Traffic: lower-case, outermost first, e.g. ipv4; repeatable"
+    ),
+]
+Start = Annotated[str | None, typer.Option(help="Network Traffic: start, ISO 8601 with offset")]
+End = Annotated[str | None, typer.Option(help="Network Traffic: end, ISO 8601 with offset")]
+SrcPort = Annotated[int | None, typer.Option(help="Network Traffic: source port")]
+DstPort = Annotated[int | None, typer.Option(help="Network Traffic: destination port")]
+BytesOut = Annotated[int | None, typer.Option(help="Network Traffic: bytes source to destination")]
+BytesIn = Annotated[int | None, typer.Option(help="Network Traffic: bytes destination to source")]
+Packets = Annotated[int | None, typer.Option(help="Network Traffic: packet count")]
 Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
 Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
 ExposureStatus = Annotated[
@@ -235,7 +255,8 @@ def add(
         typer.Argument(
             help=(
                 "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
-                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path or a URL"
+                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path, a URL "
+                "or a Network Traffic destination code"
             )
         ),
     ],
@@ -256,6 +277,15 @@ def add(
     value_name: ValueName = None,
     value_data: ValueData = None,
     data_type: DataType = None,
+    src: Src = None,
+    protocols: Protocols = None,
+    start: Start = None,
+    end: End = None,
+    src_port: SrcPort = None,
+    dst_port: DstPort = None,
+    bytes_out: BytesOut = None,
+    bytes_in: BytesIn = None,
+    packets: Packets = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
@@ -291,6 +321,15 @@ def add(
         value_name=value_name,
         value_data=value_data,
         data_type=data_type,
+        src=src,
+        protocols=protocols,
+        start=start,
+        end=end,
+        src_port=src_port,
+        dst_port=dst_port,
+        bytes_out=bytes_out,
+        bytes_in=bytes_in,
+        packets=packets,
         confidence=confidence,
     )
     created = st.api.post(_base(code), body)
@@ -317,12 +356,22 @@ def edit(
     identity_class: IdentityClass = None,
     threat_actor_types: ActorTypes = None,
     target: Annotated[str | None, typer.Option(help="Exposure: Host or Service code")] = None,
+    dst: Annotated[str | None, typer.Option(help="Network Traffic: destination code")] = None,
     cve: Cve = None,
     weakness: Weakness = None,
     exposure_status: ExposureStatus = None,
     value_name: ValueName = None,
     value_data: ValueData = None,
     data_type: DataType = None,
+    src: Src = None,
+    protocols: Protocols = None,
+    start: Start = None,
+    end: End = None,
+    src_port: SrcPort = None,
+    dst_port: DstPort = None,
+    bytes_out: BytesOut = None,
+    bytes_in: BytesIn = None,
+    packets: Packets = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
@@ -342,12 +391,22 @@ def edit(
         identity_class=identity_class,
         threat_actor_types=threat_actor_types,
         target=target,
+        dst=dst,
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
         value_name=value_name,
         value_data=value_data,
         data_type=data_type,
+        src=src,
+        protocols=protocols,
+        start=start,
+        end=end,
+        src_port=src_port,
+        dst_port=dst_port,
+        bytes_out=bytes_out,
+        bytes_in=bytes_in,
+        packets=packets,
         confidence=confidence,
     )
     if not body:
