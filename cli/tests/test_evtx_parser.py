@@ -137,10 +137,14 @@ def test_sysmon_log_maps_processes_connections_files_and_registry(tmp_path: Path
     assert {k: kinds.count(k) for k in set(kinds)} == {
         "execution": 227,
         "file": 34,
-        "other": 24,
+        "other": 32,
         "network": 2,
     }
     assert len(relationships(bundle, "communicates-with")) == 2
+    assert len(observations(bundle, "process")) == 240
+    assert len(observations(bundle, "registry_key")) == 30
+    assert len(observations(bundle, "network_traffic")) == 2
+    assert len(relationships(bundle, "drops")) == 34
     ping = next(f for f in observations(bundle, "file") if f["path"].endswith("PING.EXE"))
     assert ping["sha256"] == "8f16a431c919a0aa7c9466ec1cdc1e721f30eb5c8182835585a1b74abecb1920"
     assert "damaged" in output
@@ -451,3 +455,176 @@ def test_sysmon_process_imphash_is_stored_on_the_file() -> None:
     assert all(
         "imphash" not in o["data"] for o in empty["obs"].values() if o["data"]["kind"] == "file"
     )
+
+
+def sysmon(event_id: int, **fields: str) -> dict[str, Any]:
+    return mapped(entry(data(**fields), "Microsoft-Windows-Sysmon", event_id))
+
+
+def kind(result: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    return [o["data"] for o in result["obs"].values() if o["data"]["kind"] == name]
+
+
+CHILD = "{11111111-1111-1111-1111-111111111111}"
+PARENT = "{22222222-2222-2222-2222-222222222222}"
+
+
+def test_sysmon_process_has_parent_image_user_and_creation_time() -> None:
+    result = sysmon(
+        1,
+        UtcTime="2024-05-01 09:59:59.250",
+        ProcessGuid=CHILD,
+        ProcessId="4242",
+        Image="C:\\Windows\\System32\\cmd.exe",
+        CommandLine="cmd /c whoami",
+        CurrentDirectory="C:\\Users\\ann\\",
+        IntegrityLevel="High",
+        User="CORP\\ann",
+        Hashes=f"SHA256={'AB' * 32}",
+        ParentProcessGuid=PARENT,
+        ParentProcessId="100",
+        ParentImage="C:\\Windows\\explorer.exe",
+        ParentCommandLine="explorer.exe",
+    )
+
+    child, parent = (
+        next(p for p in kind(result, "process") if p.get("process_guid") == guid)
+        for guid in (CHILD.lower(), PARENT.lower())
+    )
+    assert child["created_time"] == "2024-05-01T09:59:59.250Z"
+    assert child["pid"] == 4242
+    assert child["integrity_level"] == "High"
+    assert child["cwd"] == "C:\\Users\\ann\\"
+    by_id = {o["id"]: o["data"] for o in result["obs"].values()}
+    assert by_id[child["image"]]["sha256"] == "ab" * 32
+    assert by_id[child["user"]]["login"] == "CORP\\ann"
+    assert child["parent"] in [o["id"] for o in result["obs"].values()]
+    assert by_id[parent["image"]]["name"] == "explorer.exe"
+    assert "parent" not in parent
+    assert "created_time" not in parent
+    assert result["event"]["description"].endswith("(parent C:\\Windows\\explorer.exe)")
+
+
+def test_process_creation_4688_keys_the_process_on_pid_and_event_time() -> None:
+    result = mapped(
+        entry(
+            data(
+                SubjectUserName="ann",
+                SubjectDomainName="CORP",
+                NewProcessName="C:\\x\\a.exe",
+                NewProcessId="0x1a4",
+                CommandLine="a.exe -q",
+            ),
+            "Microsoft-Windows-Security-Auditing",
+            4688,
+        )
+    )
+
+    (process,) = kind(result, "process")
+    assert process["pid"] == 420
+    assert process["created_time"] == "2024-05-01T10:00:00.500000Z"
+    assert "process_guid" not in process
+    assert "parent" not in process
+
+
+def test_a_process_with_no_guid_and_no_time_is_not_a_record() -> None:
+    builder = evtx_parser.Builder()
+    host = builder.host("srv01")
+
+    assert builder.process(host, pid=4) is None
+
+
+def test_sysmon_connection_becomes_a_flow_linked_to_its_process() -> None:
+    result = sysmon(
+        3,
+        UtcTime="2024-05-01 10:00:00.123",
+        ProcessGuid=CHILD,
+        Image="C:\\x\\a.exe",
+        Protocol="tcp",
+        SourceIp="10.0.0.5",
+        SourcePort="51514",
+        DestinationIp="203.0.113.9",
+        DestinationPort="443",
+    )
+
+    (flow,) = kind(result, "network_traffic")
+    by_id = {o["id"]: o["data"] for o in result["obs"].values()}
+    assert flow["protocols"] == ["ipv4", "tcp"]
+    assert flow["start"] == "2024-05-01T10:00:00.123Z"
+    assert (flow["src_port"], flow["dst_port"]) == (51514, 443)
+    assert by_id[flow["dst"]]["address"] == "203.0.113.9"
+    assert by_id[flow["src"]]["address"] == "10.0.0.5"
+    assert by_id[flow["process"]]["process_guid"] == CHILD.lower()
+    assert flow in kind(result, "network_traffic")
+    assert result["event"]["description"].startswith("C:\\x\\a.exe opened a tcp connection")
+
+
+def test_sysmon_registry_value_splits_key_and_value_name() -> None:
+    result = sysmon(
+        13,
+        EventType="SetValue",
+        ProcessGuid=CHILD,
+        Image="C:\\x\\a.exe",
+        TargetObject="HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\Updater",
+        Details="DWORD (0x00000001)",
+    )
+    key = sysmon(
+        12,
+        EventType="CreateKey",
+        ProcessGuid=CHILD,
+        Image="C:\\x\\a.exe",
+        TargetObject="HKLM\\Software\\Evil",
+    )
+
+    (value,) = kind(result, "registry_key")
+    assert value["key"] == "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run"
+    assert value["value_name"] == "Updater"
+    assert value["data_type"] == "REG_DWORD"
+    assert value["modified_time"] == "2024-05-01T10:00:00.500000Z"
+    assert kind(key, "registry_key")[0]["key"] == "HKLM\\Software\\Evil"
+    assert "value_name" not in kind(key, "registry_key")[0]
+
+
+def test_security_4657_names_the_key_value_and_type() -> None:
+    result = mapped(
+        entry(
+            data(
+                SubjectUserName="ann",
+                SubjectDomainName="CORP",
+                ObjectName="\\REGISTRY\\MACHINE\\SOFTWARE\\Evil",
+                ObjectValueName="Run",
+                NewValue="calc.exe",
+                NewValueType="REG_SZ",
+                ProcessName="C:\\x\\a.exe",
+            ),
+            "Microsoft-Windows-Security-Auditing",
+            4657,
+        )
+    )
+
+    (key,) = kind(result, "registry_key")
+    assert (key["value_name"], key["value_data"], key["data_type"]) == ("Run", "calc.exe", "REG_SZ")
+    assert not kind(result, "process")
+
+
+def test_sysmon_file_create_drops_from_the_process_and_dns_links_it_to_the_domain() -> None:
+    created = sysmon(11, ProcessGuid=CHILD, Image="C:\\x\\a.exe", TargetFilename="C:\\x\\b.dll")
+    dns = sysmon(
+        22, ProcessGuid=CHILD, Image="C:\\x\\a.exe", QueryName="evil.example", QueryResults=""
+    )
+
+    drops = [r for r in created["rel"].values() if r["relationship_type"] == "drops"]
+    assert len(drops) == 1
+    process_id = next(o["id"] for o in created["obs"].values() if o["data"]["kind"] == "process")
+    assert drops[0]["source"] == process_id
+    linked = [r for r in dns["rel"].values() if r["relationship_type"] == "communicates-with"]
+    assert {r["source"][:4] for r in linked} == {"host", "proc"}
+
+
+def test_processes_and_flows_keep_their_bundle_ids_across_runs(tmp_path: Path) -> None:
+    first, _ = run(tmp_path, "sysmon.evtx")
+    second, _ = run(tmp_path, "sysmon.evtx")
+
+    ids = [r["id"] for r in first["records"]]
+    assert len(ids) == len(set(ids))
+    assert ids == [r["id"] for r in second["records"]]

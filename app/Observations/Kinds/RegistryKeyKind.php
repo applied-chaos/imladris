@@ -65,7 +65,9 @@ final class RegistryKeyKind extends KindDefinition
         $key = mb_strtolower(self::text($details['key'] ?? null));
         $value = mb_strtolower(self::text($details['value_name'] ?? null));
 
-        return "{$hostId}|{$key}|{$value}";
+        $natural = "{$hostId}|{$key}|{$value}";
+
+        return mb_strlen($natural) <= 255 ? $natural : "{$hostId}|sha256:".hash('sha256', "{$key}|{$value}");
     }
 
     public function display(array $details, ?string $hostCode, ?string $targetCode): string
@@ -73,7 +75,9 @@ final class RegistryKeyKind extends KindDefinition
         $key = self::text($details['key'] ?? null);
         $value = self::text($details['value_name'] ?? null);
 
-        return $value === '' ? $key : "{$key}\\{$value}";
+        $name = $value === '' ? $key : "{$key}\\{$value}";
+
+        return mb_strlen($name) <= 255 ? $name : '…'.mb_substr($name, -254);
     }
 
     private static function canonicalKey(string $key): string

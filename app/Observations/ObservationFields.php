@@ -14,7 +14,7 @@ final class ObservationFields
         'compile_time', 'signer', 'serial_number', 'subject', 'issuer', 'not_before', 'not_after',
         'key', 'value', 'value_name', 'value_data', 'data_type', 'modified_time', 'src', 'dst', 'start', 'end',
         'message_id', 'date', 'from', 'sender',
-        'image', 'user', 'parent', 'process_guid', 'created_time', 'command_line', 'cwd', 'integrity_level',
+        'image', 'user', 'parent', 'process', 'process_guid', 'created_time', 'command_line', 'cwd', 'integrity_level',
     ];
 
     private const BOOLEANS = ['is_privileged', 'is_service_account'];
