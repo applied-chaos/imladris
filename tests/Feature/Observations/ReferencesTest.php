@@ -148,7 +148,6 @@ it('repoints references on Merge, merges referrers that then collide, and revers
 
 it('round-trips references through a bundle and its export', function (): void {
     [$s] = referenceScene();
-    // the group is listed before what it names, so the importer has to order by reference
     $bundle = Bundles::make([
         ['type' => 'observation', 'id' => 'g1', 'data' => ['kind' => 'identity', 'name' => 'ops', 'owner' => 'h1', 'members' => ['h2', 'h1']]],
         Bundles::host('h1', 'fs-01'),

@@ -53,8 +53,6 @@ abstract class Record extends Model
     }
 
     /**
-     * Facts kept outside the row (such as an Observation's references) that its audit snapshot still carries.
-     *
      * @return array<string, mixed>
      */
     protected function auditExtras(bool $after): array

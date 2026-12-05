@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
-/**
- * A validated, canonical set of attributes for one kind, ready to be written to an Observation. `references` holds the
- * row-backed reference fields as Observation ids (in order for a list).
- */
+/** A validated, canonical set of attributes for one kind, ready to be written to an Observation. */
 final readonly class Draft
 {
     /**

@@ -9,7 +9,6 @@ use App\Observations\KindDefinitions;
 use App\Observations\Kinds\KindDefinition;
 use App\Observations\Kinds\ReferenceField;
 
-/** A test-only definition with one single and one list typed reference; no shipped kind has either yet. Replaces Kind::Identity. */
 final class ReferencingKind extends KindDefinition
 {
     public static function install(): void

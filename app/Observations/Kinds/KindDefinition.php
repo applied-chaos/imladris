@@ -35,9 +35,6 @@ abstract class KindDefinition
     abstract public function display(array $details, ?string $hostCode, ?string $targetCode): string;
 
     /**
-     * Field name to the Observations it may point at. `host` and `target` are columns; every other field is rows of
-     * `observation_references`.
-     *
      * @return array<string, ReferenceField>
      */
     public function references(): array
@@ -46,8 +43,6 @@ abstract class KindDefinition
     }
 
     /**
-     * `key()` for a kind whose identity includes typed references; the default ignores them.
-     *
      * @param  array<string, mixed>  $details
      * @param  array<string, string|list<string>|null>  $references  row-backed field to Observation id (ids in order for a list)
      */
@@ -57,8 +52,6 @@ abstract class KindDefinition
     }
 
     /**
-     * `display()` counterpart of `keyWith()`.
-     *
      * @param  array<string, mixed>  $details
      * @param  array<string, string|list<string>|null>  $references  row-backed field to Observation code
      */
@@ -68,8 +61,6 @@ abstract class KindDefinition
     }
 
     /**
-     * The references stored as rows, not as the `host_id` and `target_id` columns.
-     *
      * @return array<string, ReferenceField>
      */
     final public function rowReferences(): array

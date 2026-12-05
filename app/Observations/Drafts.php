@@ -62,8 +62,6 @@ final class Drafts
     }
 
     /**
-     * Rebuilds a Draft for an existing Observation after its references moved, keeping its details.
-     *
      * @param  array<string, string|list<string>|null>  $rows  row-backed reference fields as Observation ids
      */
     public function rehome(Observation $observation, ?Observation $host, ?Observation $target, array $rows = []): Draft

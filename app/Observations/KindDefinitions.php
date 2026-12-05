@@ -16,7 +16,6 @@ use App\Observations\Kinds\ServiceKind;
 use App\Observations\Kinds\ThreatActorKind;
 use App\Observations\Kinds\UserAccountKind;
 
-/** The `KindDefinition` of each Kind. Tests replace one to exercise a field shape no shipped kind has yet. */
 final class KindDefinitions
 {
     /** @var array<string, KindDefinition> */

@@ -9,9 +9,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One typed reference from an Observation to another (ADR 0029). Not a Record: the owning Observation is audited, with
- * its references by code, and versioned when they change.
- *
  * @property string $observation_id
  * @property string $field
  * @property int $position

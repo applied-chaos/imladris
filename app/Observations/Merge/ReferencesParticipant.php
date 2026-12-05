@@ -10,11 +10,6 @@ use App\Observations\Observation;
 use App\Observations\ObservationReference;
 use Illuminate\Database\Eloquent\Collection;
 
-/**
- * Observations whose typed references (`observation_references`) point at the absorbed one point at the survivor
- * instead. One that would then duplicate an Observation the survivor already has merges into it. The snapshot keeps each
- * redirected referrer's reference map, so `restore()` puts every row back exactly.
- */
 final class ReferencesParticipant implements MergeParticipant
 {
     public function name(): string
@@ -27,7 +22,7 @@ final class ReferencesParticipant implements MergeParticipant
         return 'Observations that reference it';
     }
 
-    /** @return list<Kind> only the kinds some definition declares a typed reference to */
+    /** @return list<Kind> */
     public function kinds(): array
     {
         $targets = [];
@@ -106,8 +101,7 @@ final class ReferencesParticipant implements MergeParticipant
     }
 
     /**
-     * The referrer's references with the absorbed Observation swapped for the survivor, a repeat in a list dropped and
-     * a reference to the referrer itself (the survivor referencing the absorbed one) removed.
+     * A reference the survivor holds to the absorbed Observation is dropped, as it would point at itself.
      *
      * @return array<string, string|list<string>|null>
      */

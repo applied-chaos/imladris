@@ -15,8 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Something seen in one Incident (ADR 0001); it may be wrong. Kind-specific facts are in `details`; links to a Host or
- * target Observation are foreign keys and every other typed reference is a row of `observation_references` (ADR 0029),
- * written by passing a `references` map (field to Observation id, or list of ids) to `change()` or `create()`. A merged Observation stays as a tombstone with `merged_into_id` set.
+ * target Observation are foreign keys. A merged Observation stays as a tombstone with `merged_into_id` set.
  *
  * @property string $incident_id
  * @property Kind $kind
@@ -93,8 +92,6 @@ final class Observation extends Record
     }
 
     /**
-     * The row-backed references as Observation ids: a field to one id (or null), a list field to its ids in order.
-     *
      * @return array<string, string|list<string>|null>
      */
     public function referenceIds(): array
@@ -130,8 +127,6 @@ final class Observation extends Record
     }
 
     /**
-     * The attributes as the API shows them: `details` plus the codes of referenced Observations.
-     *
      * @return array<string, mixed>
      */
     public function facts(): array
@@ -198,6 +193,7 @@ final class Observation extends Record
     /** @var array<string, string|list<string>|null>|null */
     private ?array $referencesBefore = null;
 
+    /** `references` is not a column: it is lifted out of the attributes before the row is written. */
     private function stageReferences(): void
     {
         if (! array_key_exists('references', $this->attributes)) {

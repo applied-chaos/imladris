@@ -119,8 +119,6 @@ final class ObservationHandler extends RecordHandler
     }
 
     /**
-     * The reference fields a record sets (the declared ones of its kind): a field to one bundle id or code, or a list of them.
-     *
      * @return array<string, string|list<string>>
      */
     private function references(BundleRecord $record): array
