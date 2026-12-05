@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Nvd;
 
 use App\Models\Principal;
+use App\Records\StaleRecord;
 use App\ReferenceData\ReferenceItem;
 use App\ReferenceData\RefKind;
 use Illuminate\Support\Facades\DB;
@@ -38,15 +39,19 @@ final class NvdRefresh
                 if ($entry === null) {
                     continue;
                 }
-                DB::transaction(function () use ($entry, $item, $author, &$updated, &$tombstoned): void {
-                    if ($entry->rejected()) {
-                        $item->tombstone($item->version, $author);
-                        $tombstoned++;
-                    } else {
-                        $this->vulnerabilities->merge($item, $entry->data, $author);
-                        $updated++;
-                    }
-                });
+                try {
+                    DB::transaction(function () use ($entry, $item, $author, &$updated, &$tombstoned): void {
+                        if ($entry->rejected()) {
+                            $item->tombstone($item->version, $author);
+                            $tombstoned++;
+                        } else {
+                            $this->vulnerabilities->merge($item, $entry->data, $author);
+                            $updated++;
+                        }
+                    });
+                } catch (StaleRecord) {
+                    // Edited since it was read; the next run picks it up again.
+                }
             }
         }
 

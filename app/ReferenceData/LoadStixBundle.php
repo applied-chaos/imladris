@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\ReferenceData;
 
 use App\Models\Principal;
+use App\Nvd\NvdVulnerabilities;
 use Illuminate\Support\Facades\DB;
 
 /** Writes a parsed bundle into Reference Data in one transaction. Loading the same bundle again changes nothing. */
@@ -102,8 +103,12 @@ final class LoadStixBundle
             'stix_id' => $object->stixId !== $item->stix_id ? $object->stixId : null,
             'external_id' => $item->external_id === null && $object->externalId !== null ? $object->externalId : null,
         ], static fn (?string $value): bool => $value !== null);
-        // An absent property must not wipe what another source (NVD) wrote under the same key.
-        $details = [...$item->details, ...array_filter($object->attributes, static fn (mixed $v): bool => $v !== null && $v !== '')];
+        $incoming = $object->attributes;
+        if ($object->kind === RefKind::Vulnerability) {
+            // An absent property must not wipe a key NVD owns (KEV omits them); other keys and kinds can still clear.
+            $incoming = array_filter($incoming, static fn (mixed $v, string|int $k): bool => ($v !== null && $v !== '') || ! in_array($k, NvdVulnerabilities::KEYS, true), ARRAY_FILTER_USE_BOTH);
+        }
+        $details = [...$item->details, ...$incoming];
         if (! ReferenceAttributes::same($details, $item->details)) {
             $changes['details'] = $details;
         }

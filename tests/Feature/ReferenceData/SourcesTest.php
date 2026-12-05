@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Models\Principal;
 use App\ReferenceData\ImportStatus;
 use App\ReferenceData\InvalidBundle;
 use App\ReferenceData\ReferenceImport;
@@ -107,4 +108,28 @@ it('reads CVSS score, published date and products of Vulnerabilities from any ST
 
     $s->viewer->get('/api/reference-data/CVE-2020-0796')->assertJsonPath('attributes.cvss_score', 10)
         ->assertJsonPath('attributes.published', '2020-03-12')->assertJsonPath('attributes.products', ['Windows 10']);
+});
+
+it('lets a later import clear a field of a kind that has no NVD keys', function (): void {
+    ReferenceScene::make();
+    $path = __DIR__.'/../../Fixtures/reference/attack-software.stix.json';
+    $lead = Principal::query()->where('username', 'lead')->first() ?? Principal::factory()->admin()->create(['username' => 'root']);
+    referenceImport(['source' => 'stix', '--file' => $path, '--as' => $lead->username])->assertSuccessful();
+    expect(ReferenceItem::query()->where('name', 'Cobalt Strike')->sole()->details['platforms'])->toBe(['Windows']);
+
+    $bundle = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+    assert(is_array($bundle) && is_array($bundle['objects']));
+    $bundle['objects'] = array_map(static function (mixed $object): mixed {
+        if (is_array($object) && ($object['name'] ?? '') === 'Cobalt Strike') {
+            unset($object['x_mitre_platforms']);
+        }
+
+        return $object;
+    }, $bundle['objects']);
+    $edited = tempnam(sys_get_temp_dir(), 'stix');
+    file_put_contents($edited, json_encode($bundle, JSON_THROW_ON_ERROR));
+    referenceImport(['source' => 'stix', '--file' => $edited, '--as' => $lead->username])->assertSuccessful();
+    unlink($edited);
+
+    expect(ReferenceItem::query()->where('name', 'Cobalt Strike')->sole()->details['platforms'] ?? [])->toBe([]);
 });

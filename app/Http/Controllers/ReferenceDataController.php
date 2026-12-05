@@ -50,6 +50,7 @@ final class ReferenceDataController extends Controller
             try {
                 $this->nvd->ensure([$search], $principal, 'q');
             } catch (ValidationException) {
+                // Deliberately silent: the search below answers with whatever is already stored.
             }
         }
         $matches = ReferenceItem::query()->where('kind', $kind)->when($kind === RefKind::Vulnerability, static function ($q) use ($request): void {

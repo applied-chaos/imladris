@@ -7,6 +7,7 @@ use App\Nvd\NvdMirror;
 use App\Nvd\NvdMirrorEntry;
 use App\Nvd\NvdMirrorRun;
 use App\Nvd\NvdMirrorRunner;
+use App\Nvd\NvdRefresh;
 use App\Nvd\NvdVulnerabilities;
 use App\Nvd\RunNvdMirror;
 use App\ReferenceData\ImportStatus;
@@ -145,4 +146,25 @@ it('filters Vulnerabilities by CVSS range, KEV membership and status', function 
         ->and($codes('vuln_status=analyzed'))->toBe(['CVE-2020-0796', 'CVE-2021-41773'])
         ->and($codes('vuln_status=Rejected'))->toBe([]);
     $s->viewer->get('/api/reference-data?kind=vulnerability&cvss_min=11')->assertUnprocessable();
+});
+
+it('skips an item edited during the refresh and finishes the run', function (): void {
+    $admin = Principal::factory()->admin()->create(['username' => 'root']);
+    app(NvdMirror::class)->store([NvdFiles::mirror(NvdFiles::cve('CVE-2024-00001', '2024-01-01T00:00:00.000'))]);
+    app(NvdVulnerabilities::class)->ensure(['CVE-2024-00001'], $admin);
+    app(NvdMirror::class)->store([NvdFiles::mirror(NvdFiles::cve('CVE-2024-00001', '2024-05-01T00:00:00.000'))]);
+    $bumped = false;
+    ReferenceItem::retrieved(static function (ReferenceItem $item) use (&$bumped): void {
+        // Simulates a concurrent edit landing between the read and the locked write.
+        if (! $bumped) {
+            $bumped = true;
+            ReferenceItem::query()->whereKey($item->id)->increment('version');
+        }
+    });
+
+    $run = NvdMirrorRun::query()->create(['status' => ImportStatus::Running]);
+    $result = app(NvdRefresh::class)->run($run, $admin);
+    ReferenceItem::flushEventListeners();
+
+    expect($result['updated'])->toBe(0);
 });

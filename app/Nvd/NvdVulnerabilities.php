@@ -158,17 +158,12 @@ final class NvdVulnerabilities
         if (ReferenceAttributes::same($nvd, $stored) && ! $follows) {
             return $item;
         }
-        // A key NVD no longer sends (a withdrawn CVSS score) must go too, which a patch cannot express.
-        $removed = array_diff_key($stored, $nvd);
-        if ($removed !== []) {
-            $details = array_diff_key($item->details, $removed);
-            $item = $item->change($item->version, [
-                'details' => [...$details, ...$nvd],
-                ...($follows ? ['description' => $newDescription] : []),
-            ], $author);
-        } else {
-            $item = $this->items->change($item, $item->version, new ReferencePatch(null, $follows ? $newDescription : null, $nvd), $author);
-        }
+        $item = $this->items->change(
+            $item,
+            $item->version,
+            new ReferencePatch(null, $follows ? $newDescription : null, $nvd, array_keys(array_diff_key($stored, $nvd))),
+            $author,
+        );
         $this->count('updated');
 
         return $item;

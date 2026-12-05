@@ -20,7 +20,7 @@ final class NvdMirrorRunner
     public function __construct(private readonly NvdMirror $mirror, private readonly NvdRefresh $refresh) {}
 
     /**
-     * Never throws for a failed feed: the run ends `failed` with the reason, and feeds already loaded stay loaded.
+     * A failed feed ends the run `failed` rather than throwing; feeds already loaded stay loaded.
      *
      * @param  'all'|'modified'|'yearly'  $only
      */

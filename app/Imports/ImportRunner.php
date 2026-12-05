@@ -24,7 +24,7 @@ final class ImportRunner
     {
         $bundle = $this->reader->read($raw, $import->content_type);
         $author = Principal::query()->findOrFail($import->author_id);
-        // A no-op when `Imports::submit()` already ran it for an inline bundle; the queued path does its lookups here, outside the transaction.
+        // Queued bundles do their NVD lookups here, outside the transaction; a no-op after an inline submit.
         $this->nvd->run($bundle, $author);
 
         return DB::transaction(function () use ($import, $bundle, $author): Import {
