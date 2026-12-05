@@ -83,7 +83,7 @@ onMounted(async () => {
                     <span class="small">{{ status.cve_count }} CVEs held</span>
                     <template v-if="status.last_run">
                         <StateBadge :table="states.job" :state="status.last_run.status" />
-                        <span class="small muted">Started <Time :at="status.last_run.started_at" suffix /></span>
+                        <span v-if="status.last_run.started_at" class="small muted">Started <Time :at="status.last_run.started_at" suffix /></span>
                         <span v-if="runSummary(status.last_run)" class="small" :class="{ 'text-bad': status.last_run.status === 'failed' }">{{ runSummary(status.last_run) }}</span>
                     </template>
                     <span v-else class="small muted">No run yet</span>

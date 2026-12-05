@@ -1,26 +1,6 @@
-export interface NvdFeed {
-    name: string;
-    sha256: string;
-    last_modified: string | null;
-    cve_count: number;
-    fetched_at: string;
-}
-
-export interface NvdRun {
-    id: number;
-    status: 'queued' | 'running' | 'succeeded' | 'failed';
-    started_at: string;
-    finished_at: string | null;
-    message: string | null;
-}
-
-export interface NvdStatus {
-    cve_count: number;
-    feeds: NvdFeed[];
-    last_run: NvdRun | null;
-    items_created: number;
-    items_updated: number;
-}
+export type NvdFeed = App.Data.NvdFeedData;
+export type NvdRun = App.Data.NvdRunData;
+export type NvdStatus = App.Data.NvdStatusData;
 
 export type KevFilter = 'any' | 'yes' | 'no';
 

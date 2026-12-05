@@ -427,7 +427,7 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
             </select>
             <input v-model="filters.vulnStatus" class="input" type="text" list="vuln-statuses" placeholder="NVD status" aria-label="NVD vulnerability status" @change="search" />
             <datalist id="vuln-statuses">
-                <option v-for="name in ['Analyzed', 'Modified', 'Awaiting Analysis', 'Undergoing Analysis', 'Deferred']" :key="name" :value="name" />
+                <option v-for="name in ['Analyzed', 'Modified', 'Awaiting Analysis', 'Undergoing Analysis', 'Received', 'Deferred']" :key="name" :value="name" />
             </datalist>
             <Btn v-if="filtersActive(filters)" size="sm" @click="clearFilters">Clear filters</Btn>
         </template>

@@ -9,7 +9,7 @@ import {
 } from './nvd';
 
 const run = (status: NvdRun['status']): NvdRun => ({
-    id: 1,
+    id: '1',
     status,
     started_at: '2026-12-05T00:00:00Z',
     finished_at: null,
