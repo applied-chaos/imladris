@@ -65,6 +65,8 @@ final class ReferenceDataController extends Controller
                 ReferenceItem::query()->where('kind', RefKind::IntrusionSet)->count(),
                 ReferenceItem::query()->where('kind', RefKind::AttackPattern)->count(),
                 ReferenceItem::query()->where('kind', RefKind::Vulnerability)->count(),
+                ReferenceItem::query()->where('kind', RefKind::Malware)->count(),
+                ReferenceItem::query()->where('kind', RefKind::Tool)->count(),
             ),
             $sync === null ? null : new ReferenceSyncData($sync->source, (string) $sync->finished_at?->toIso8601String(), $sync->counts ?? []),
         );

@@ -261,6 +261,7 @@ user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
+software: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,
 recorded_at: string,
@@ -290,6 +291,7 @@ user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
+software: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,
 recorded_at: string,
@@ -928,6 +930,8 @@ threat_actor: number,
 intrusion_set: number,
 attack_pattern: number,
 vulnerability: number,
+malware: number,
+tool: number,
 };
 export type ReferenceDetailData = {
 code: string,
@@ -1601,11 +1605,11 @@ export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
 namespace ReferenceData {
 export type ImportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type LinkSource = 'observation' | 'event' | 'finding';
-export type LinkType = 'attributed-to' | 'uses';
+export type LinkType = 'attributed-to' | 'uses' | 'sample-of';
 export type ProposalAction = 'create' | 'edit';
 export type ProposalState = 'proposed' | 'accepted' | 'rejected';
-export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability';
-export type RelationType = 'uses' | 'attributed-to';
+export type RefKind = 'threat_actor' | 'intrusion_set' | 'attack_pattern' | 'vulnerability' | 'malware' | 'tool';
+export type RelationType = 'uses' | 'attributed-to' | 'variant-of';
 namespace Sources {
 export type ReferenceSource = 'attack' | 'kev' | 'stix';
 }

@@ -708,3 +708,52 @@ it('exports a Registry Key as a valid windows-registry-key with one value, found
         ->and($found)->toHaveCount(2)
         ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[windows-registry-key:key = 'HKEY_LOCAL_MACHINE\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run']");
 });
+
+it('exports Malware and Tools only when an exported claim links to them, keeping their stix_id, with sample-of, uses and indicates relationships', function (): void {
+    Storage::fake();
+    Queue::fake();
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'sandbox']];
+    $base = TimelineScene::BASE;
+    foreach ([['malware', 'Cobalt Strike', 'S0154', true], ['tool', 'PsExec', 'S0029', true], ['malware', 'Qakbot', null, false], ['malware', 'Unlinked', null, true]] as [$kind, $name, $id, $family]) {
+        $s->lead->post('/api/reference-data', ['kind' => $kind, 'name' => $name, ...($id === null ? [] : ['external_id' => $id]), 'attributes' => $kind === 'malware' ? ['is_family' => $family, 'malware_types' => ['remote-access-trojan'], 'aliases' => ['Beacon']] : ['tool_types' => ['remote-access']]])->assertCreated();
+    }
+    $s->lead->post('/api/reference-data/REF-MA-0003/relations', ['type' => 'variant-of', 'target' => 'REF-MA-0001'])->assertCreated();
+    ReferenceItem::query()->where('external_id', 'S0154')->update(['stix_id' => 'malware--1b6b5d9c-7f5e-4c0e-9f6a-2d1f3b8a9c11']);
+
+    $file = $s->record('file', ['name' => 'beacon.exe', 'sha256' => str_repeat('a', 64)]);
+    $other = $s->record('file', ['name' => 'dropper.exe', 'sha256' => str_repeat('b', 64)]);
+    $actor = $s->record('threat_actor', ['name' => 'HERON-7']);
+    $s->analyst->post("{$base}/observations/{$file}/verdicts", ['verdict' => 'malicious', 'confidence' => 90, 'citations' => $cite])->assertCreated();
+    $s->analyst->post("{$base}/reference-links", ['type' => 'sample-of', 'source' => $file, 'reference' => 'S0154', 'citations' => $cite])->assertCreated();
+    $s->analyst->post("{$base}/reference-links", ['type' => 'sample-of', 'source' => $file, 'reference' => 'S0029', 'citations' => $cite])->assertCreated();
+    $s->analyst->post("{$base}/reference-links", ['type' => 'sample-of', 'source' => $other, 'reference' => 'REF-MA-0002', 'citations' => $cite])->assertCreated();
+    $s->analyst->post("{$base}/reference-links", ['type' => 'uses', 'source' => $actor, 'reference' => 'S0154', 'citations' => $cite])->assertCreated();
+    TimelineScene::event($s, ['description' => 'Beacon launched', 'time' => '2026-11-28T02:00:00Z', 'software' => ['S0029'], 'citations' => $cite]);
+    $s->agent->post("{$base}/reference-links", ['type' => 'sample-of', 'source' => $other, 'reference' => 'S0154', 'citations' => $cite])->assertCreated()->assertJsonPath('review_state', 'proposed');
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+
+    $malware = array_column(stixObjects($bundle, 'malware'), null, 'name');
+    $tool = stixObject($bundle, 'tool', 'name', 'PsExec');
+    $relationships = stixObjects($bundle, 'relationship');
+    $of = static fn (string $type): array => array_values(array_filter($relationships, static fn (array $r): bool => $r['relationship_type'] === $type));
+    $strike = $malware['Cobalt Strike'];
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and(array_keys($malware))->toBe(['Cobalt Strike', 'Qakbot'])
+        ->and($strike['id'])->toBe('malware--1b6b5d9c-7f5e-4c0e-9f6a-2d1f3b8a9c11')
+        ->and($strike['is_family'])->toBeTrue()->and($malware['Qakbot']['is_family'])->toBeFalse()
+        ->and($malware['Qakbot']['id'])->toBe(Ids::own('malware', 'qakbot'))
+        ->and($strike['malware_types'])->toBe(['remote-access-trojan'])
+        ->and(Parsed::rows($strike, 'external_references')[0])->toBe(['source_name' => 'mitre-attack', 'external_id' => 'S0154'])
+        ->and($tool['tool_types'])->toBe(['remote-access'])
+        ->and($of('variant-of'))->toBe([])
+        ->and(array_column($of('sample-of'), 'target_ref'))->toEqualCanonicalizing([$strike['id'], $tool['id'], $malware['Qakbot']['id']])
+        ->and(array_unique(array_map(Parsed::str(...), $of('sample-of'), array_fill(0, count($of('sample-of')), 'source_ref'))))->toHaveCount(2)
+        ->and(array_column($of('uses'), 'target_ref'))->toContain($strike['id'], $tool['id']);
+    $indicates = $of('indicates');
+    expect($indicates)->toHaveCount(1)
+        ->and($indicates[0]['target_ref'])->toBe($strike['id'])
+        ->and($indicates[0]['source_ref'])->toBe(stixObjects($bundle, 'indicator')[0]['id']);
+});

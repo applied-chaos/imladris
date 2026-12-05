@@ -22,6 +22,7 @@ final class ReferencePresenter
     {
         $items = $items instanceof Collection ? $items : new Collection($items);
         $uses = ReferenceRelation::query()->where('type', RelationType::Uses)
+            ->whereIn('target_id', ReferenceItem::query()->where('kind', RefKind::AttackPattern)->select('id'))
             ->whereIn('source_id', $items->pluck('id'))
             ->selectRaw('source_id, count(*) as n')->groupBy('source_id')->pluck('n', 'source_id');
 

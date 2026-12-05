@@ -183,3 +183,24 @@ it('works on a closed Incident', function (): void {
 
     expect(bundleRecords(exportBundle($s->lead)))->toHaveCount(20);
 });
+
+it('exports sample-of and software links and re-imports them into a new Incident unchanged', function (): void {
+    Storage::fake();
+    Queue::fake();
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'sandbox']];
+    $s->lead->post('/api/reference-data', ['kind' => 'malware', 'name' => 'Cobalt Strike', 'external_id' => 'S0154'])->assertCreated();
+    $s->lead->post('/api/reference-data', ['kind' => 'tool', 'name' => 'PsExec', 'external_id' => 'S0029'])->assertCreated();
+    $file = $s->record('file', ['name' => 'beacon.exe', 'sha256' => str_repeat('a', 64)]);
+    $s->analyst->post(TimelineScene::BASE.'/reference-links', ['type' => 'sample-of', 'source' => $file, 'reference' => 'S0154', 'citations' => $cite])->assertCreated();
+    TimelineScene::event($s, ['description' => 'Launched', 'time' => '2026-11-28T02:00:00Z', 'software' => ['S0029'], 'citations' => $cite]);
+
+    $bundle = exportBundle($s->lead);
+    $links = array_column(bundleRecords($bundle, 'reference_link'), null, 'link_type');
+    expect(array_keys($links))->toBe(['sample-of', 'uses'])->and($links['sample-of']['reference'])->toBe('REF-MA-0001')->and($links['uses']['reference'])->toBe('REF-TL-0001');
+
+    importTarget($s);
+    $s->lead->postRaw('/api/incidents/INC-0002/imports', json_encode($bundle, JSON_THROW_ON_ERROR))->assertCreated()->assertJsonPath('batch.status', 'succeeded');
+    expect(bundleRecords(exportBundle($s->lead, 'INC-0002')))->toBe(bundleRecords($bundle));
+});

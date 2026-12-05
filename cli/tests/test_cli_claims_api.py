@@ -173,3 +173,14 @@ def test_reference_link_add_and_list() -> None:
     assert code == 0, out
     assert listing.requests[0].url.params["source"] == "TA-001"
     assert "T1566 Phishing" in out
+
+
+def test_reference_link_add_sends_a_file_sample_of_a_malware_family() -> None:
+    server = Server((201, {**LINK, "type": "sample-of", "source": "FI-001"}))
+    code, out = server.run(
+        "reference-links", "add", "INC-0001", "FI-001", "sample-of", "S0154", "--cite", "EV-001"
+    )
+    assert code == 0, out
+    sent = server.sent()
+    assert (sent["type"], sent["source"], sent["reference"]) == ("sample-of", "FI-001", "S0154")
+    assert sent["citations"][0]["evidence"] == "EV-001"

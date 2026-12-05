@@ -26,7 +26,7 @@ A typed, directed link between two Observations (`DN-001 resolves-to IP-002`). `
 
 ## Events (`EVT-001`)
 
-Something that happened at a time or span. Record the time as the source gave it, with a timezone; `--precision` second, minute, hour or day; `--original` keeps the raw string and `--zone` its zone. Link what it involves with `--observation`, `--threat-actor`, `--attack-pattern` (each repeatable; on `edit` a given list replaces the old one). An Event without Citations is flagged on the Timeline. Status-change Events (written when a Lead changes Incident Status) cannot be cited or edited. Deleting an Event a Finding cites is refused.
+Something that happened at a time or span. Record the time as the source gave it, with a timezone; `--precision` second, minute, hour or day; `--original` keeps the raw string and `--zone` its zone. Link what it involves with `--observation`, `--threat-actor`, `--attack-pattern`, `--software` (Malware or Tool by REF- code or ATT&CK software id such as `S0154`; each repeatable; on `edit` a given list replaces the old one). An Event without Citations is flagged on the Timeline. Status-change Events (written when a Lead changes Incident Status) cannot be cited or edited. Deleting an Event a Finding cites is refused.
 
 ## Courses of Action (`CA-001`)
 
@@ -42,7 +42,7 @@ One stated conclusion (statement up to 300 characters, optional narrative and Co
 
 ## Reference Data and Reference Links (`REF-...`, `LK-001`)
 
-Reference Data (Threat Actors, Intrusion Sets, Attack Patterns, Vulnerabilities) is shared by every Incident; find items with `reference-data list` and `show` (an ATT&CK id such as `T1110.003` or a CVE id works as a code). Agents only read it; Analysts propose changes, Leads and Admins make them. A Reference Link is this Incident's claim about it: a Threat Actor, Event or Finding `uses` an Attack Pattern, or a Threat Actor is `attributed-to` an Intrusion Set. It is a claim like any other: cite it.
+Reference Data (Threat Actors, Intrusion Sets, Attack Patterns, Malware, Tools, Vulnerabilities) is shared by every Incident; find items with `reference-data list` and `show` (an ATT&CK id such as `T1110.003` or a CVE id works as a code). Agents only read it; Analysts propose changes, Leads and Admins make them. A Reference Link is this Incident's claim about it: a Threat Actor, Event or Finding `uses` an Attack Pattern, or a Threat Actor is `attributed-to` an Intrusion Set. `uses` may also target Malware or a Tool, and a File Observation is `sample-of` Malware or a Tool (`reference-links add INC-0001 FI-001 sample-of S0154`). Add Malware and Tools with `reference-data add malware|tool NAME` (`--external-id S0154`, `--alias`, `--platform`, `--malware-type` or `--tool-type`, `--single-sample` for one sample rather than a family); a family ATT&CK lacks needs a Lead or Admin before you can link to it, so `propose add` it. It is a claim like any other: cite it.
 
 ## Confidence
 

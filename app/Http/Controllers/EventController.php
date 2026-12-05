@@ -61,7 +61,7 @@ final class EventController extends Controller
         $access = $this->access($request);
         $item = $this->events->find($access->incident, $event);
 
-        $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $principal);
+        $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $request->software(), $principal);
 
         return $this->views->detail($access->incident, $changed, $principal);
     }

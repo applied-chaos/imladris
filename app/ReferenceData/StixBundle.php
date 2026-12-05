@@ -110,7 +110,10 @@ final readonly class StixBundle
             $external = strtoupper($external ?? $name);
         }
         if ($profile->externalIdPattern !== null && ($external === null || preg_match($profile->externalIdPattern, $external) !== 1)) {
-            return null;
+            if (! $profile->externalIdOptional) {
+                return null;
+            }
+            $external = null;
         }
         if ($profile->namedByExternalId) {
             $name = (string) $external;
@@ -120,16 +123,17 @@ final readonly class StixBundle
             }
             $name = (string) $external;
         }
-        $key = $profile->keyedByExternalId ? (string) $external : mb_strtolower($name);
+        $key = $kind->naturalKey($name, $external);
 
         foreach ($profile->imported as $attribute) {
             [$property, $shape] = $profile->attributes[$attribute];
             $attributes[$attribute] = match ($shape) {
                 StixShape::Strings => self::strings($entry[$property] ?? null),
-                StixShape::Aliases => array_values(array_filter(self::strings($entry[$property] ?? null), static fn (string $alias): bool => $alias !== $name)),
+                StixShape::Aliases => array_values(array_filter(self::strings($entry[$property] ?? $entry['x_mitre_aliases'] ?? null), static fn (string $alias): bool => $alias !== $name)),
                 StixShape::Text => self::string($entry[$property] ?? null),
                 StixShape::Number => self::score($entry[$property] ?? null),
                 StixShape::Phases => self::phases($entry[$property] ?? null),
+                StixShape::Flag => ($entry[$property] ?? true) !== false,
             };
         }
 

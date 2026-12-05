@@ -12,26 +12,42 @@ enum RelationType: string
 {
     case Uses = 'uses';
     case AttributedTo = 'attributed-to';
+    case VariantOf = 'variant-of';
 
-    /** @return list<RefKind> */
-    public function sourceKinds(): array
+    /** @return list<array{RefKind, RefKind}> every (source, target) pair of kinds this type may join */
+    public function pairs(): array
     {
-        return match ($this) {
-            self::Uses => [RefKind::IntrusionSet, RefKind::ThreatActor],
-            self::AttributedTo => [RefKind::ThreatActor],
-        };
-    }
+        $software = [RefKind::Malware, RefKind::Tool];
 
-    public function targetKind(): RefKind
-    {
         return match ($this) {
-            self::Uses => RefKind::AttackPattern,
-            self::AttributedTo => RefKind::IntrusionSet,
+            self::Uses => [
+                ...self::cross([RefKind::IntrusionSet, RefKind::ThreatActor], [RefKind::AttackPattern, ...$software]),
+                ...self::cross($software, [RefKind::AttackPattern]),
+            ],
+            self::AttributedTo => self::cross([RefKind::ThreatActor], [RefKind::IntrusionSet]),
+            self::VariantOf => self::cross([RefKind::Malware], [RefKind::Malware]),
         };
     }
 
     public function allows(RefKind $source, RefKind $target): bool
     {
-        return in_array($source, $this->sourceKinds(), true) && $target === $this->targetKind();
+        return in_array([$source, $target], $this->pairs(), true);
+    }
+
+    /**
+     * @param  list<RefKind>  $sources
+     * @param  list<RefKind>  $targets
+     * @return list<array{RefKind, RefKind}>
+     */
+    private static function cross(array $sources, array $targets): array
+    {
+        $pairs = [];
+        foreach ($sources as $source) {
+            foreach ($targets as $target) {
+                $pairs[] = [$source, $target];
+            }
+        }
+
+        return $pairs;
     }
 }
