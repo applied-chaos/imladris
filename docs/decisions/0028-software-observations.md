@@ -17,6 +17,7 @@ STIX 2.1 models `software` as a product (deterministic id from `name`, `cpe`, `s
 - **Merge**: a Software Merge moves `installed-on` Relationships (already a participant), Exposures targeting it and Services naming it; the Exposure and Service participants are extended rather than new ones added.
 - **STIX export**: Software becomes a `software` SCO with `Ids::standard()`; `installed-on` exports as a relationship SRO from the `software` to the `x-imladris-host`; an Exposure on Software exports as today with the `software` as source. No `created_by_ref` on the SCO (ADR 0024).
 - **Imports and parsers**: the generic Observation handler takes the kind without change. `parse nmap` records Software from `-sV` CPEs and links its Service to it; other parsers add it when their source names a product.
+- **Forms**: the Software form, the Service `software` picker and the Exposure target picker go through `/impeccable distill` and `/impeccable layout` before merge. Most Software arrives by Import, so the form shows `name`, `vendor` and `version` (or a CPE that fills them) by default and discloses the rest.
 - **Later, not decided here**: CPE applicability on Vulnerability Reference Data (from NVD) to suggest Exposures for recorded Software. That needs its own ADR because it creates proposed claims automatically.
 
 ## Consequences
