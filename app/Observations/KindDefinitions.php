@@ -15,9 +15,9 @@ use App\Observations\Kinds\KindDefinition;
 use App\Observations\Kinds\MutexKind;
 use App\Observations\Kinds\NetworkKind;
 use App\Observations\Kinds\RegistryKeyKind;
-use App\Observations\Kinds\UrlKind;
 use App\Observations\Kinds\ServiceKind;
 use App\Observations\Kinds\ThreatActorKind;
+use App\Observations\Kinds\UrlKind;
 use App\Observations\Kinds\UserAccountKind;
 use App\Observations\Kinds\X509CertificateKind;
 

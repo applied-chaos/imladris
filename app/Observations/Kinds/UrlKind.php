@@ -41,7 +41,6 @@ final class UrlKind extends KindDefinition
         return self::text($details['value'] ?? null);
     }
 
-    /** The host of a canonical URL, the name a Domain Name or IP Address would be keyed by; null when it has none. */
     public static function host(string $url): ?string
     {
         if (preg_match(self::PATTERN, $url, $m) !== 1) {
@@ -52,7 +51,6 @@ final class UrlKind extends KindDefinition
         return str_starts_with($host, '[') ? trim($host, '[]') : $host;
     }
 
-    /** Scheme and host lower-cased, trailing dot, default port and fragment dropped; userinfo, path and query kept as written (ADR 0029). */
     private static function canonical(string $url): ?string
     {
         if (preg_match(self::PATTERN, trim($url), $m) !== 1) {
