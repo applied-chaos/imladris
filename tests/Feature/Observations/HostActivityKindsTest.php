@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\DB;
 use Tests\Support\ObservationScene;
 
 const OBSERVATIONS = '/api/incidents/INC-0001/observations';
@@ -155,4 +156,58 @@ it('edits a Registry Key and re-canonicalises its key', function (): void {
 
     $s->analyst->patch(OBSERVATIONS."/{$code}", ['version' => 1, 'key' => 'HKU\S-1\B', 'data_type' => 'REG_DWORD', 'value_data' => '1'])
         ->assertOk()->assertJsonPath('attributes.key', 'HKEY_USERS\S-1\B')->assertJsonPath('attributes.data_type', 'REG_DWORD')->assertJsonPath('version', 2);
+});
+
+it('canonicalises a URL: scheme and host lower-cased, default port and fragment dropped, path and query kept', function (string $given, string $stored): void {
+    $s = ObservationScene::make();
+
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'url', 'value' => $given])
+        ->assertCreated()->assertJsonPath('code', 'UR-001')->assertJsonPath('attributes.value', $stored)->assertJsonPath('name', $stored);
+})->with([
+    'case and fragment' => ['HTTP://Example.COM/A/b?Q=1#frag', 'http://example.com/A/b?Q=1'],
+    'default https port' => ['https://example.com:443/x', 'https://example.com/x'],
+    'default http port' => ['http://example.com:80', 'http://example.com'],
+    'other port kept' => ['http://example.com:8080/x', 'http://example.com:8080/x'],
+    'https on 80 kept' => ['https://example.com:80/', 'https://example.com:80/'],
+    'trailing dot' => ['https://Example.com./p', 'https://example.com/p'],
+    'ipv6' => ['http://[2001:DB8::1]:80/p', 'http://[2001:db8::1]/p'],
+    'userinfo kept' => ['ftp://User:Pw@Files.Example.com:21/a', 'ftp://User:Pw@files.example.com/a'],
+    'path case kept' => ['https://example.com/Path%2Fcase', 'https://example.com/Path%2Fcase'],
+]);
+
+it('keys a URL by its canonical value and refuses what is not an absolute URL', function (): void {
+    $s = ObservationScene::make();
+
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'url', 'value' => 'https://evil.example/a?x=1'])->assertCreated();
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'url', 'value' => 'HTTPS://EVIL.example:443/a?x=1#top'])->assertConflict();
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'url', 'value' => 'https://evil.example/A?x=1'])->assertCreated();
+    foreach (['evil.example/a', 'http://', '/relative', 'http://a b/', 'http://evil.example:99999/'] as $bad) {
+        $s->analyst->post(OBSERVATIONS, ['kind' => 'url', 'value' => $bad])->assertUnprocessable()->assertJsonValidationErrors('value');
+    }
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'url'])->assertUnprocessable()->assertJsonValidationErrors('value');
+});
+
+it('takes infrastructure types on a URL and edits it with re-canonicalisation', function (): void {
+    $s = ObservationScene::make();
+    $code = $s->record('url', ['value' => 'https://evil.example/a', 'infrastructure_types' => ['phishing', 'phishing']]);
+
+    $s->analyst->get(OBSERVATIONS."/{$code}")->assertOk()->assertJsonPath('attributes.infrastructure_types', ['phishing']);
+    $s->analyst->patch(OBSERVATIONS."/{$code}", ['version' => 1, 'value' => 'HTTPS://Evil.example:443/b#x'])
+        ->assertOk()->assertJsonPath('attributes.value', 'https://evil.example/b')->assertJsonPath('version', 2);
+});
+
+it('derives a URL\'s Domain Name or IP Address from its host on read, never storing it', function (): void {
+    $s = ObservationScene::make();
+    $url = $s->record('url', ['value' => 'https://evil.example/a']);
+    $ipUrl = $s->record('url', ['value' => 'http://203.0.113.9:8080/a']);
+
+    $s->analyst->get(OBSERVATIONS."/{$url}")->assertOk()->assertJsonMissingPath('attributes.domain');
+
+    $domain = $s->record('domain_name', ['name' => 'evil.example']);
+    $ip = $s->record('ip_address', ['address' => '203.0.113.9']);
+
+    $s->analyst->get(OBSERVATIONS."/{$url}")->assertOk()->assertJsonPath('attributes.domain', $domain);
+    $s->analyst->get(OBSERVATIONS."/{$ipUrl}")->assertOk()->assertJsonPath('attributes.domain', $ip);
+    $s->analyst->get(OBSERVATIONS.'?kind=url')->assertOk()->assertJsonPath('0.attributes.domain', $domain);
+    expect(DB::table('observations')->where('code', $url)->value('details'))->not->toContain('domain');
 });

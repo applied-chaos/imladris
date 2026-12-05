@@ -757,3 +757,20 @@ it('exports Malware and Tools only when an exported claim links to them, keeping
         ->and($indicates[0]['target_ref'])->toBe($strike['id'])
         ->and($indicates[0]['source_ref'])->toBe(stixObjects($bundle, 'indicator')[0]['id']);
 });
+
+it('exports a URL as a valid url SCO and a Malicious Verdict on it as an indicator pattern', function (): void {
+    $s = stixScene();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 4']];
+    $url = $s->record('url', ['value' => 'HTTPS://Evil.example:443/a?x=\'1\'#f', 'infrastructure_types' => ['phishing']]);
+    $s->analyst->post(TimelineScene::BASE."/observations/{$url}/verdicts", ['verdict' => 'malicious', 'confidence' => 80, 'citations' => $cite])->assertCreated();
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $urls = stixObjects($bundle, 'url');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($urls)->toHaveCount(1)
+        ->and($urls[0]['value'])->toBe("https://evil.example/a?x='1'")
+        ->and($urls[0]['id'])->toBe(Ids::standard('url', ['value' => "https://evil.example/a?x='1'"]))
+        ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[url:value = 'https://evil.example/a?x=\\'1\\'']")
+        ->and(stixObjects($bundle, 'infrastructure'))->toHaveCount(1);
+});

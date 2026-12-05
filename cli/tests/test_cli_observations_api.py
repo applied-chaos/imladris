@@ -92,6 +92,10 @@ def test_add_sends_each_kind_in_the_api_shape() -> None:
         "value_data": "c:\\x.exe",
         "data_type": "REG_SZ",
     }
+    assert obs("url", "https://evil.example/a")[0].sent() == {
+        "kind": "url",
+        "value": "https://evil.example/a",
+    }
     assert obs("exposure", "HO-001", "--cve", "CVE-2020-0796", "--confidence", "high")[
         0
     ].sent() == {

@@ -38,6 +38,7 @@ class Kind(StrEnum):
     MUTEX = "mutex"
     X509_CERTIFICATE = "x509-certificate"
     REGISTRY_KEY = "registry-key"
+    URL = "url"
 
 
 class ApiKind(StrEnum):
@@ -54,6 +55,7 @@ class ApiKind(StrEnum):
     MUTEX = "mutex"
     X509_CERTIFICATE = "x509_certificate"
     REGISTRY_KEY = "registry_key"
+    URL = "url"
 
 
 _API_KIND = {
@@ -70,6 +72,7 @@ _API_KIND = {
     Kind.MUTEX: "mutex",
     Kind.X509_CERTIFICATE: "x509_certificate",
     Kind.REGISTRY_KEY: "registry_key",
+    Kind.URL: "url",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -84,6 +87,7 @@ _VALUE_FIELD = {
     Kind.MUTEX: "name",
     Kind.X509_CERTIFICATE: "sha256",
     Kind.REGISTRY_KEY: "key",
+    Kind.URL: "value",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
@@ -231,7 +235,7 @@ def add(
         typer.Argument(
             help=(
                 "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
-                "a Mutex name, a certificate's SHA-256 fingerprint or a registry key path"
+                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path or a URL"
             )
         ),
     ],
