@@ -7,7 +7,7 @@ The Import Bundle is the only way to load many records at once. An Import is one
 Parsers run on your machine and send nothing; each writes a bundle you then push.
 
 | Source | Command |
-| --- | --- |
+| nmap XML (`-oX`; `-sV` CPEs become Software installed on the Host) | `imladris parse nmap scan.xml --incident INC-0001 -o bundle.json` |
 | nmap XML (`-oX`) | `imladris parse nmap scan.xml -o bundle.json` |
 | Windows EVTX, Sysmon | `imladris parse evtx Security.evtx --incident INC-0001 -o bundle.json` |
 | Linux auth.log, secure, journald JSON, syslog | `imladris parse linux auth.log --incident INC-0001 -o bundle.json` |

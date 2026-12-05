@@ -39,15 +39,64 @@ def write_bundle(bundle: dict[str, Any], out: Path | None, ndjson: bool) -> str:
 
 @app.command()
 def nmap(
+    ctx: typer.Context,
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="nmap -oX output")],
     out: Annotated[Path | None, typer.Option("--out", "-o", help="Write here, not stdout")] = None,
     ndjson: Annotated[bool, typer.Option(help="Write NDJSON instead of JSON")] = False,
+    incident: Annotated[
+        str | None,
+        typer.Option(
+            help="Reuse or upload the file as Evidence of this Incident and cite it from "
+            "installed-on Relationships; with --evidence, check that Evidence instead"
+        ),
+    ] = None,
+    evidence_code: Annotated[
+        str | None,
+        typer.Option("--evidence", help="Code of this file already uploaded as Evidence (EV-0001)"),
+    ] = None,
 ) -> None:
-    """Convert nmap XML to an Import Bundle (Hosts, IP Addresses, Services)."""
+    """Convert nmap XML to an Import Bundle (Hosts, IP Addresses, Services, Software).
+
+    Service CPEs from -sV become Software the Service names, installed on its Host. Those
+    Relationships cite the scan as Evidence: give --incident (uploads or reuses it) or
+    --evidence EV-n. With neither they carry no citation and a warning is printed.
+    """
+    sha = sha256_of(file)[0]
+    evidence = None
+    if evidence_code is not None:
+        if incident is not None:
+            _check_evidence(state(ctx), incident, evidence_code, sha)
+        evidence = nmap_parser.Evidence(evidence_code, sha)
+    elif incident is not None:
+        code = _evidence_for_file(
+            state(ctx),
+            incident,
+            file,
+            sha,
+            {
+                "title": file.name,
+                "type": "command_output",
+                "description": "nmap XML parsed by imladris parse nmap",
+                "source_system": "nmap",
+                "collection_method": "nmap -oX",
+                "collected_at": datetime.now(UTC).isoformat(),
+            },
+            0,
+        )
+        evidence = nmap_parser.Evidence(code, sha)
     try:
-        bundle = nmap_parser.convert(file.read_bytes())
+        bundle = nmap_parser.convert(file.read_bytes(), evidence=evidence)
     except nmap_parser.NmapError as exc:
         fail(str(exc))
+    if evidence is None and any(
+        r["type"] == "relationship" and r["relationship_type"] == "installed-on"
+        for r in bundle["records"]
+    ):
+        typer.echo(
+            "warning: no --incident or --evidence; installed-on Relationships will cite no "
+            "Evidence and cannot be Supported until the scan is uploaded and cited",
+            err=True,
+        )
     text = write_bundle(bundle, out, ndjson)
     if out is None:
         typer.echo(text, nl=False)
