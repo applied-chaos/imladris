@@ -100,17 +100,14 @@ final class ReferencesParticipant implements MergeParticipant
         return Observation::query()->live()->where('incident_id', $pair->incident->id)->whereKey($ids)->orderBy('code')->get();
     }
 
-    /**
-     * A reference the survivor holds to the absorbed Observation is dropped, as it would point at itself.
-     *
-     * @return array<string, string|list<string>|null>
-     */
+    /** @return array<string, string|list<string>|null> */
     private function repointed(MergePair $pair, Observation $referrer): array
     {
+        $wouldPointAtItself = $pair->survivor->id === $referrer->id;
         $swap = static fn (string $id): ?string => match (true) {
-            $id === $pair->absorbed->id && $pair->survivor->id === $referrer->id => null,
-            $id === $pair->absorbed->id => $pair->survivor->id,
-            default => $id,
+            $id !== $pair->absorbed->id => $id,
+            $wouldPointAtItself => null,
+            default => $pair->survivor->id,
         };
         $ids = [];
         foreach ($referrer->referenceIds() as $field => $value) {

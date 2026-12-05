@@ -193,7 +193,6 @@ final class Observation extends Record
     /** @var array<string, string|list<string>|null>|null */
     private ?array $referencesBefore = null;
 
-    /** `references` is not a column: it is lifted out of the attributes before the row is written. */
     private function stageReferences(): void
     {
         if (! array_key_exists('references', $this->attributes)) {
