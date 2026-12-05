@@ -756,6 +756,23 @@ it('exports Malware and Tools only when an exported claim links to them, keeping
     expect($indicates)->toHaveCount(1)
         ->and($indicates[0]['target_ref'])->toBe($strike['id'])
         ->and($indicates[0]['source_ref'])->toBe(stixObjects($bundle, 'indicator')[0]['id']);
+it('exports a flow as a valid network-traffic with src_ref and dst_ref, dropping an end that does not leave', function (): void {
+    $s = stixScene();
+    $src = $s->record('ip_address', ['address' => '192.0.2.10']);
+    $dst = $s->record('ip_address', ['address' => '192.0.2.11']);
+    $s->record('network_traffic', ['src' => $src, 'dst' => $dst, 'src_port' => 51514, 'dst_port' => 443, 'protocols' => ['ipv4', 'tcp'], 'start' => '2026-11-28T01:00:00Z', 'end' => '2026-11-28T01:00:09Z', 'bytes_out' => 10, 'bytes_in' => 20]);
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $flows = stixObjects($bundle, 'network-traffic');
+    $addresses = array_column(stixObjects($bundle, 'ipv4-addr'), 'id', 'value');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($flows)->toHaveCount(1)
+        ->and($flows[0]['src_ref'])->toBe($addresses['192.0.2.10'])
+        ->and($flows[0]['dst_ref'])->toBe($addresses['192.0.2.11'])
+        ->and($flows[0]['protocols'])->toBe(['ipv4', 'tcp'])
+        ->and($flows[0]['src_byte_count'])->toBe(10)
+        ->and($flows[0]['dst_byte_count'])->toBe(20);
 });
 
 it('exports a URL as a valid url SCO and a Malicious Verdict on it as an indicator pattern', function (): void {

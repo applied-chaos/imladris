@@ -328,3 +328,17 @@ it('moves a Registry Key on the absorbed Host to the survivor, merges a twin, an
     $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
     $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
 });
+
+it('repoints a flow from the absorbed IP Address to the survivor and restores it on reverse', function (): void {
+    [$s] = twoHosts();
+    $keep = $s->record('ip_address', ['address' => '203.0.113.9']);
+    $gone = $s->record('ip_address', ['address' => '203.0.113.10']);
+    $peer = $s->record('ip_address', ['address' => '10.0.0.5']);
+    $flow = $s->record('network_traffic', ['src' => $peer, 'dst' => $gone, 'dst_port' => 443, 'protocols' => ['tcp'], 'start' => '2026-11-28T01:00:00Z']);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$gone}/merge", mergeBody($gone, $keep, ['address' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$flow}")->assertJsonPath('attributes.dst', $keep);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$flow}")->assertJsonPath('attributes.dst', $gone);
+});

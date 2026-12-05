@@ -253,3 +253,17 @@ it('imports a URL by bundle record and a rerun with a differently written copy m
     pushBundle($s, Bundles::make([$url('HTTPS://evil.example/a'), Bundles::ip('ip1', '203.0.113.9')]))
         ->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 1);
 });
+
+it('imports a flow between IP Addresses named by bundle id, and a rerun matches it', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'nt1', 'data' => ['kind' => 'network_traffic', 'src' => 'a', 'dst' => 'b', 'dst_port' => 443, 'protocols' => ['ipv4', 'tcp'], 'start' => '2026-11-28T01:00:00Z']],
+        Bundles::ip('a', '10.0.0.5'),
+        Bundles::ip('b', '203.0.113.9'),
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 3);
+    $s->get('observations?kind=network_traffic')->assertOk()->assertJsonPath('0.attributes.src', 'IP-001')->assertJsonPath('0.attributes.dst', 'IP-002');
+
+    pushBundle($s, Bundles::make([...$records, Bundles::ip('c', '198.51.100.1')]))->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 3);
+});
