@@ -37,7 +37,7 @@ final class ObservationPresenter
      */
     public function observations(iterable $observations): array
     {
-        $items = (new Collection([...$observations]))->load(['author', 'host', 'target', 'mergedInto']);
+        $items = (new Collection([...$observations]))->load(['author', 'host', 'target', 'mergedInto', 'referenceRows.referenced']);
         $counts = $this->relationshipCounts(array_values(array_map(static fn (Observation $o): string => $o->id, $items->all())));
         $marks = Markings::of($items);
 

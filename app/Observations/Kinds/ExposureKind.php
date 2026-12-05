@@ -25,7 +25,7 @@ final class ExposureKind extends KindDefinition
 
     public function references(): array
     {
-        return ['target' => [Kind::Host, Kind::Service]];
+        return ['target' => ReferenceField::to(Kind::Host, Kind::Service)];
     }
 
     public function prepare(array $attributes): array

@@ -401,6 +401,7 @@ edges: App.Data.GraphEdgeData[],
 total_observations: number,
 next_hop_adds: number,
 available_types: string[],
+references: App.Data.GraphReferenceData[],
 };
 export type GraphEdgeData = {
 code: string,
@@ -434,6 +435,11 @@ depth: number,
 hidden_neighbours: number,
 verdicts: App.Data.GraphVerdictData[],
 events: App.Data.GraphEventData[],
+};
+export type GraphReferenceData = {
+source: string,
+field: string,
+target: string,
 };
 export type GraphVerdictData = {
 code: string,
