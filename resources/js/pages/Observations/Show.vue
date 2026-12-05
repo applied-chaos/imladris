@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
 import RelationshipsPanel from '@/components/claims/RelationshipsPanel.vue';
 import VerdictsPanel from '@/components/claims/VerdictsPanel.vue';
@@ -50,6 +50,8 @@ const links = computed(() => [...o.value.outgoing, ...o.value.incoming]);
 const proposedLinks = computed(() => links.value.filter((link) => link.review_state === 'proposed'));
 const isHost = computed(() => o.value.kind === 'host');
 const isSoftware = computed(() => o.value.kind === 'software');
+const inertiaPage = usePage();
+const withProposed = computed(() => new URLSearchParams(inertiaPage.url.split('?')[1] ?? '').get('review') === 'include_proposed');
 const isExposure = computed(() => o.value.kind === 'exposure');
 
 const attributeRows = computed(() =>
@@ -410,7 +412,10 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
 
         <section v-if="isHost || isExposure || isSoftware" aria-labelledby="h-reach" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-reach">{{ isHost ? 'Exposures reaching this Host' : 'Hosts reached' }}</h2></div>
-            <p class="muted">Derived from accepted installed-on Relationships and Services naming the Software. Not a claim.</p>
+            <p class="muted">
+                Derived from {{ withProposed ? 'accepted and proposed' : 'accepted' }} installed-on Relationships and Services naming the Software. Not a claim.
+                <Link :href="withProposed ? `${list}/${o.code}` : `${list}/${o.code}?review=include_proposed`">{{ withProposed ? 'Accepted only' : 'Include proposed' }}</Link>
+            </p>
             <DataTable :caption="isHost ? `Exposures reaching ${o.code}` : `Hosts reached through ${o.code}`">
                 <template #head>
                     <tr><th scope="col">Exposure</th><th scope="col">Software</th><th scope="col">Host</th><th scope="col">Via</th></tr>
