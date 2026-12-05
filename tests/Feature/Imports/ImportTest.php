@@ -242,3 +242,14 @@ it('imports a Registry Key on a Host named by bundle id, and a rerun matches it'
     $again = Bundles::make([...$records, Bundles::ip('ip1', '203.0.113.9')]);
     pushBundle($s, $again)->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 2);
 });
+
+it('imports a URL by bundle record and a rerun with a differently written copy matches it', function (): void {
+    $s = ObservationScene::make();
+    $url = static fn (string $value): array => ['type' => 'observation', 'id' => 'u1', 'data' => ['kind' => 'url', 'value' => $value]];
+
+    pushBundle($s, Bundles::make([$url('https://Evil.example:443/a#x')]))->assertCreated()->assertJsonPath('batch.created', 1);
+    $s->get('observations?kind=url')->assertOk()->assertJsonPath('0.code', 'UR-001')->assertJsonPath('0.attributes.value', 'https://evil.example/a');
+
+    pushBundle($s, Bundles::make([$url('HTTPS://evil.example/a'), Bundles::ip('ip1', '203.0.113.9')]))
+        ->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 1);
+});

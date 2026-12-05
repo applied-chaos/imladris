@@ -17,6 +17,7 @@ use App\Observations\Kinds\NetworkKind;
 use App\Observations\Kinds\RegistryKeyKind;
 use App\Observations\Kinds\ServiceKind;
 use App\Observations\Kinds\ThreatActorKind;
+use App\Observations\Kinds\UrlKind;
 use App\Observations\Kinds\UserAccountKind;
 use App\Observations\Kinds\X509CertificateKind;
 
@@ -41,6 +42,7 @@ final class KindDefinitions
             Kind::Mutex => new MutexKind,
             Kind::X509Certificate => new X509CertificateKind,
             Kind::RegistryKey => new RegistryKeyKind,
+            Kind::Url => new UrlKind,
             Kind::AutonomousSystem => new AutonomousSystemKind,
         };
     }

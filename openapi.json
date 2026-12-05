@@ -11471,6 +11471,7 @@
                     "mutex",
                     "x509_certificate",
                     "registry_key",
+                    "url",
                     "autonomous_system"
                 ],
                 "title": "Kind"
@@ -15982,6 +15983,13 @@
                         ],
                         "maxLength": 5000
                     },
+                    "value": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "value_name": {
                         "type": [
                             "string",
@@ -17531,6 +17539,13 @@
                         "maxLength": 5000
                     },
                     "key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value": {
                         "type": [
                             "string",
                             "null"

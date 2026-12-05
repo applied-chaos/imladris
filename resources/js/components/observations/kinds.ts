@@ -16,6 +16,7 @@ export const kindLabel: Record<Kind, string> = {
     mutex: 'Mutex',
     x509_certificate: 'X.509 Certificate',
     registry_key: 'Registry Key',
+    url: 'URL',
     autonomous_system: 'Autonomous System',
 };
 
@@ -33,6 +34,7 @@ export const kindPrefix: Record<Kind, string> = {
     mutex: 'MX',
     x509_certificate: 'XC',
     registry_key: 'RK',
+    url: 'UR',
     autonomous_system: 'AS',
 };
 
@@ -50,6 +52,7 @@ export const kindIcon: Record<Kind, IconId> = {
     mutex: 'lock',
     x509_certificate: 'shield',
     registry_key: 'file',
+    url: 'link',
     autonomous_system: 'globe',
 };
 
@@ -408,6 +411,16 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             hint: 'With an offset',
             advanced: true,
         },
+    ],
+    url: [
+        {
+            name: 'value',
+            label: 'URL',
+            required: true,
+            full: true,
+            hint: 'Absolute, for example https://example.com/path',
+        },
+        infrastructureTypes,
     ],
 };
 
