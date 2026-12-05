@@ -137,7 +137,7 @@ async function save(): Promise<void> {
                             <select :id="id" v-model="confidence" class="select"><option v-for="label in confidenceLabels" :key="label" :value="label">{{ label }}</option></select>
                         </Field>
                     </div>
-                    <div class="field">
+                    <div class="field marking-row">
                         <span class="label">Markings <span class="opt">optional</span></span>
                         <div class="row row--wrap">
                             <RecordMarkings :tlp="incident.default_tlp" :pap="incident.default_pap" tlp-inherited pap-inherited :incident="code" />
@@ -171,7 +171,7 @@ async function save(): Promise<void> {
                 </div>
             </section>
 
-            <div class="row justify-end">
+            <div class="row justify-end actions">
                 <Btn :href="list">Cancel</Btn>
                 <Btn variant="primary" type="submit" :disabled="saving">Create {{ kindLabel[kind] }}</Btn>
             </div>
@@ -180,8 +180,15 @@ async function save(): Promise<void> {
 </template>
 
 <style scoped>
-.kinds { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr)); gap: 8px; }
 .kinds .choice { padding: 8px 10px; }
 .kinds .choice div { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; width: 100%; }
-@media (max-width: 860px) { .kinds { grid-template-columns: repeat(2, 1fr); } }
+/* Markings are a different job from the Kind's attributes: a wider gap than the field rhythm sets them apart. */
+.marking-row { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--line); }
+.actions { flex-wrap: wrap; }
+@media (max-width: 520px) {
+    .kinds { grid-template-columns: repeat(2, 1fr); }
+    .actions { flex-direction: column-reverse; align-items: stretch; }
+    .actions > * { justify-content: center; min-height: 44px; }
+}
 </style>

@@ -35,6 +35,8 @@ function check(spec: FieldSpec): void {
         delete blurred[spec.name];
     }
 }
+// Hashes, fingerprints and ids are copyable values (DESIGN.md: Copyable Is Mono).
+const MONO_FIELDS = new Set(['sha256', 'sha1', 'md5', 'imphash', 'serial_number', 'user_id']);
 const refs = (spec: FieldSpec): App.Data.ObservationChoiceData[] => props.choices.filter((choice) => spec.ref?.includes(choice.kind));
 const text = (name: string): string => {
     const value = values.value[name];
@@ -83,7 +85,7 @@ const has = (name: string, option: string): boolean => {
                         <option value="false">No</option>
                     </select>
                     <textarea v-else-if="spec.type === 'textarea' || spec.type === 'lines'" :id="id" class="textarea" :rows="spec.type === 'lines' ? 2 : 3" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLTextAreaElement).value)"></textarea>
-                    <input v-else :id="id" class="input" :class="{ 'is-invalid': invalid, mono: spec.type === 'instant', 'input--time': spec.type === 'instant', 'input--num': spec.type === 'number' }" :type="spec.type === 'number' ? 'number' : 'text'" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLInputElement).value)" @blur="check(spec)" />
+                    <input v-else :id="id" class="input" :class="{ 'is-invalid': invalid, mono: spec.type === 'instant' || MONO_FIELDS.has(spec.name), 'input--time': spec.type === 'instant', 'input--num': spec.type === 'number' }" :type="spec.type === 'number' ? 'number' : 'text'" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLInputElement).value)" @blur="check(spec)" />
                 </Field>
             </div>
         </template>
@@ -94,7 +96,8 @@ const has = (name: string, option: string): boolean => {
 
 <style scoped>
 .attribute-fields { display: flex; flex-direction: column; gap: 16px; }
-.more-toggle { cursor: pointer; font-weight: 500; }
+.more { border-top: 1px solid var(--line); padding-top: 12px; }
+.more-toggle { cursor: pointer; font-weight: 500; padding: 6px 0; }
 .more-body { margin-top: 12px; }
 .more-toggle .muted { margin-left: 8px; font-weight: 400; }
 </style>

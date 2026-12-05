@@ -644,6 +644,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
   .main { padding: 16px; }
   .grid-2, .grid-3, .form-grid { grid-template-columns: 1fr; }
   .page-head { flex-direction: column; }
+  .page-head .title { flex: 0 0 auto; }
   .table-wrap { overflow-x: auto; }
 }
 
