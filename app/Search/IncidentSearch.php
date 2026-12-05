@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Search;
 
+use App\Data\ReachData;
 use App\Data\SearchHitData;
 use App\Data\SearchResultsData;
 use App\Evidence\Evidence;
@@ -13,8 +14,10 @@ use App\Imports\Import;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Observation;
+use App\Observations\Reach;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
+use App\Records\ReviewState;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
 use App\ReferenceData\ReferenceLinks;
@@ -43,8 +46,11 @@ final class IncidentSearch
             $hits[] = new SearchHitData($kind, $code, $title, "{$base}/{$path}");
         };
 
+        $reach = Reach::of($incident, [ReviewState::Accepted]);
         foreach ($this->matching(Observation::query()->live(), $incident, ['code', 'name', 'natural_key'], $like)->get() as $o) {
-            $add(HitKind::Observation, $o->code, $o->name, "observations/{$o->code}");
+            $reached = array_values(array_unique(array_map(static fn (ReachData $r): string => $r->host, array_filter($reach, static fn (ReachData $r): bool => $r->exposure === $o->code))));
+            $title = $reached === [] ? $o->name : "{$o->name} (reaches ".implode(', ', $reached).')';
+            $add(HitKind::Observation, $o->code, $title, "observations/{$o->code}");
         }
         foreach ($this->matching(Relationship::query()->with('source'), $incident, ['code', 'type'], $like)->get() as $r) {
             $add(HitKind::Relationship, $r->code, $r->type, "observations/{$r->source->code}");

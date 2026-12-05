@@ -17,6 +17,7 @@ final class ObservationPageData extends Data
     /**
      * @param  list<ObservationRowData>  $children  Services and Files recorded on this Host
      * @param  list<ObservationRowData>  $installs
+     * @param  list<ReachData>  $reach  on a Host the Exposures reaching it, on an Exposure the Hosts it reaches
      */
     public function __construct(
         public ObservationDetailData $observation,
@@ -24,6 +25,8 @@ final class ObservationPageData extends Data
         public array $children,
         #[DataCollectionOf(ObservationRowData::class)]
         public array $installs,
+        #[DataCollectionOf(ReachData::class)]
+        public array $reach,
         public Tlp $tlp,
         public Pap $pap,
         public bool $tlp_inherited,

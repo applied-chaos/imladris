@@ -19,6 +19,7 @@ final class GraphNodeData extends Data
      * @param  int  $hidden_neighbours  neighbours (after filters) not in the view
      * @param  list<GraphVerdictData>  $verdicts  live Verdicts on the Observation
      * @param  list<GraphEventData>  $events  Events linked to the Observation, by time
+     * @param  list<ReachData>  $reach  derived reach: on a Host the Exposures reaching it, on an Exposure or Software the Hosts reached
      */
     public function __construct(
         public string $code,
@@ -32,5 +33,7 @@ final class GraphNodeData extends Data
         public array $verdicts,
         #[DataCollectionOf(GraphEventData::class)]
         public array $events,
+        #[DataCollectionOf(ReachData::class)]
+        public array $reach,
     ) {}
 }

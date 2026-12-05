@@ -17,6 +17,6 @@ final class ObservationShowController extends Controller
     #[RequiresRole(Role::Viewer)]
     public function __invoke(Request $request, string $code, string $observation, ObservationPages $pages): Response
     {
-        return Inertia::render('Observations/Show', ['page' => $pages->show($this->access($request), $this->principal($request), $observation)]);
+        return Inertia::render('Observations/Show', ['page' => $pages->show($this->access($request), $this->principal($request), $observation, $request->query('review') === 'include_proposed')]);
     }
 }

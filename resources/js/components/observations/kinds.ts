@@ -169,11 +169,11 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
     exposure: [
         {
             name: 'target',
-            label: 'Affected Host or Service',
+            label: 'Affected Host, Service or Software',
             type: 'ref',
-            ref: ['host', 'service'],
+            ref: ['host', 'service', 'software'],
             required: true,
-            hint: 'Pick a Host or Service by code.',
+            hint: 'Pick a Host, Service or Software. Software reaches every Host it is installed on.',
         },
         {
             name: 'vulnerability',

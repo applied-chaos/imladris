@@ -435,6 +435,7 @@ depth: number,
 hidden_neighbours: number,
 verdicts: App.Data.GraphVerdictData[],
 events: App.Data.GraphEventData[],
+reach: App.Data.ReachData[],
 };
 export type GraphReferenceData = {
 source: string,
@@ -762,6 +763,7 @@ export type ObservationPageData = {
 observation: App.Data.ObservationDetailData,
 children: App.Data.ObservationRowData[],
 installs: App.Data.ObservationRowData[],
+reach: App.Data.ReachData[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
@@ -858,6 +860,14 @@ manifest_sha256: string,
 };
 export type PurgeRequestedData = {
 code: string,
+};
+export type ReachData = {
+exposure: string,
+exposure_name: string,
+software: string,
+host: string,
+host_name: string,
+via: string,
 };
 export type ReferenceCountsData = {
 threat_actor: number,

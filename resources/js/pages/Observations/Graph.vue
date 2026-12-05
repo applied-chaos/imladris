@@ -375,6 +375,16 @@ const filteredRoots = computed(() => {
                             <span v-for="item in current.verdicts" :key="item.code" class="row gap-6 mb-4"><StateBadge :table="states.verdict" :state="item.verdict" /><StateBadge :table="states.reviewState" v-if="item.review_state !== 'accepted'" :state="item.review_state" /></span>
                         </dd>
                         <dt>Events</dt><dd>{{ current.events.length === 0 ? 'None linked' : `${current.events.length} linked` }}</dd>
+                        <template v-if="current.reach.length > 0">
+                            <dt>Reach</dt>
+                            <dd>
+                                <span v-for="r in current.reach" :key="`${r.exposure}-${r.host}-${r.via}`" class="code small block">
+                                    <template v-if="current.kind === 'host'">{{ r.exposure }} via {{ r.software }} / {{ r.via }}</template>
+                                    <template v-else>{{ r.exposure }} reaches {{ r.host }} via {{ r.software }} / {{ r.via }}</template>
+                                </span>
+                                <span class="small muted">Derived, not a claim.</span>
+                            </dd>
+                        </template>
                     </dl>
                     <div class="row row--wrap">
                         <Btn size="sm" :href="`${list}/${current.code}`">Open record</Btn>
