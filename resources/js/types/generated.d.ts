@@ -166,6 +166,19 @@ by: string,
 detail: string,
 hash_verified: boolean,
 };
+export type DevSnapshotData = {
+id: number,
+label: string,
+pinned: boolean,
+created_at: string,
+tables: number,
+rows: number,
+};
+export type DevSnapshotsData = {
+snapshots: App.Data.DevSnapshotData[],
+notice: string | null,
+failure: string | null,
+};
 export type EventData = {
 code: string,
 kind: App.Timeline.EventKind,

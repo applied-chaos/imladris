@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Dev\Snapshots\DevSnapshots;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Records\Codes;
@@ -16,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Submitting Import Bundles: small ones run inline, large ones queue, and the same bytes sent twice are one Import. */
 final class Imports
 {
-    public function __construct(private readonly ImportRunner $runner) {}
+    public function __construct(private readonly ImportRunner $runner, private readonly DevSnapshots $snapshots) {}
 
     public static function maxBytes(): int
     {
@@ -86,9 +87,15 @@ final class Imports
 
     private function create(Incident $incident, Principal $author, ?string $contentType, string $sha, ImportRunStatus $status, ?string $path): Import
     {
+        $snapshot = $this->snapshots->beforeImport($incident);
+        $code = Codes::next($incident, 'IM', 'imports');
+        if ($snapshot !== null) {
+            $this->snapshots->relabel($snapshot, "before {$code} into {$incident->code}");
+        }
+
         return Import::query()->create([
             'incident_id' => $incident->id,
-            'code' => Codes::next($incident, 'IM', 'imports'),
+            'code' => $code,
             'status' => $status,
             'problems' => [],
             'bundle_sha256' => $sha,

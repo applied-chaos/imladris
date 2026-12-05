@@ -196,6 +196,8 @@ No `.env` file is needed: the stack carries throwaway credentials and a local `A
 
 Sign in without an identity provider: with `APP_ENV=local`, `dev:seed` creates people, Incidents and an Agent token, and `/dev/login/<username>` signs you in as one of them: `j.okafor` (Lead), `m.arden`, `s.patel`, `r.chen`, `k.mensah`; add `?admin=1` for Admin. To use a real provider, set `AUTH_PROVIDERS`, `AUTH_ADMINS` and the `OIDC_*` or `GITHUB_*` values in that `.env` (ADR 0025).
 
+Get back to an earlier state with dev snapshots (local only, ADR 0027): one is taken before every Import, `artisan dev:snapshot [label] [--pin]` takes one by hand, `dev:snapshot:list` lists them, `dev:restore <id>` replaces the whole database with one, and `/dev/snapshots` does the same for an Admin. The newest 10 unpinned are kept; Evidence objects in S3 and sessions are not restored.
+
 ### Where things are
 
 | What | Address |
