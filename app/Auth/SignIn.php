@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
+use App\Accounts\Avatars;
 use App\Auth\Allowlist\Allowlist;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
@@ -15,7 +16,7 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class SignIn
 {
-    public function __construct(private Allowlist $allowlist, private SignInProviders $providers) {}
+    public function __construct(private Allowlist $allowlist, private SignInProviders $providers, private Avatars $avatars) {}
 
     /**
      * @throws NotAllowed
@@ -24,10 +25,18 @@ final readonly class SignIn
     public function __invoke(ProviderIdentity $incoming): Principal
     {
         try {
-            return DB::transaction(fn (): Principal => $this->signIn($incoming));
+            $principal = DB::transaction(fn (): Principal => $this->signIn($incoming));
         } catch (UniqueConstraintViolationException $e) {
             throw new InvalidIdentity('That username or identity belongs to someone else.', previous: $e);
         }
+
+        // After commit: a slow picture host must not hold the sign-in transaction open.
+        $identity = Identity::query()->where('provider', $incoming->provider)->where('subject', $incoming->subject)->first();
+        if ($identity !== null) {
+            $this->avatars->refreshFromProvider($principal, $identity, $incoming->avatarUrl);
+        }
+
+        return $principal;
     }
 
     /**

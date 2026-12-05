@@ -146,6 +146,7 @@ final class OidcProvider extends AbstractProvider
             emailVerified: ($userinfo['email_verified'] ?? null) === true,
             adminClaim: is_array($groups) && in_array(config()->string('oidc.admin_group'), $groups, true),
             refreshToken: $refreshToken,
+            avatarUrl: is_string($userinfo['picture'] ?? null) ? $userinfo['picture'] : null,
         );
     }
 

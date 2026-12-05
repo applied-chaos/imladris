@@ -1,4 +1,8 @@
 declare namespace App {
+namespace Accounts {
+export type AvatarChoice = 'provider' | 'upload' | 'none';
+export type AvatarSource = 'provider' | 'upload';
+}
 namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
@@ -20,6 +24,21 @@ skipped: App.Data.AcceptSkippedData[],
 export type AcceptSkippedData = {
 code: string,
 reason: string,
+};
+export type AccountData = {
+username: string,
+display_name: string,
+provider_name: string,
+preferred_name: string | null,
+avatar_choice: App.Accounts.AvatarChoice,
+avatar_url: string | null,
+provider_avatar_url: string | null,
+upload_avatar_url: string | null,
+identities: App.Data.AccountIdentityData[],
+};
+export type AccountIdentityData = {
+provider: string,
+username: string,
 };
 export type ActivityData = {
 sequence: number,
@@ -588,6 +607,7 @@ added_at: string,
 version: number,
 tlp: App.Records.Tlp | null,
 pap: App.Records.Pap | null,
+avatar_url: string | null,
 };
 export type MemberRowData = {
 member: App.Data.MemberData,
@@ -780,6 +800,7 @@ kind: App.Models.PrincipalKind,
 username: string,
 display_name: string,
 is_admin: boolean,
+avatar_url: string | null,
 };
 export type PrincipalDirectoryData = {
 principals: App.Data.PrincipalChoiceData[],

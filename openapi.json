@@ -10,6 +10,215 @@
         }
     ],
     "paths": {
+        "/account": {
+            "get": {
+                "operationId": "account.show",
+                "summary": "The signed-in person's profile: chosen and sign-in names, the avatar in use, and their sign-in identities. People only",
+                "tags": [
+                    "Account"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Agents have no profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "account.update",
+                "summary": "Change the chosen display name (`preferred_name`, null clears it) and which avatar is shown (`avatar_choice`)",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAccountRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid name, or the chosen avatar does not exist",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Agents have no profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/account/avatar": {
+            "post": {
+                "operationId": "account.avatar.upload",
+                "summary": "Upload the cropped square image (at most 5 MB). It is validated and re-encoded to a 256x256 WebP with no metadata, and becomes the avatar in use",
+                "tags": [
+                    "Account"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UploadAvatarRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`AccountData`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Not a usable raster image",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "The updated profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Agents have no profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "account.avatar.remove",
+                "summary": "Remove the uploaded avatar; the sign-in provider's picture is used again if there is one, else initials",
+                "tags": [
+                    "Account"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The updated profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AccountData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Agents have no profile",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/incidents/{code}/agent-tokens": {
             "get": {
                 "operationId": "agent-tokens.index",
@@ -7670,6 +7879,81 @@
                 ],
                 "title": "AcceptSkippedData"
             },
+            "AccountData": {
+                "type": "object",
+                "properties": {
+                    "username": {
+                        "type": "string"
+                    },
+                    "display_name": {
+                        "type": "string"
+                    },
+                    "provider_name": {
+                        "type": "string"
+                    },
+                    "preferred_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "avatar_choice": {
+                        "$ref": "#/components/schemas/AvatarChoice"
+                    },
+                    "avatar_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "provider_avatar_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "upload_avatar_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "identities": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AccountIdentityData"
+                        }
+                    }
+                },
+                "required": [
+                    "username",
+                    "display_name",
+                    "provider_name",
+                    "preferred_name",
+                    "avatar_choice",
+                    "avatar_url",
+                    "provider_avatar_url",
+                    "upload_avatar_url",
+                    "identities"
+                ],
+                "title": "AccountData"
+            },
+            "AccountIdentityData": {
+                "type": "object",
+                "properties": {
+                    "provider": {
+                        "type": "string"
+                    },
+                    "username": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "provider",
+                    "username"
+                ],
+                "title": "AccountIdentityData"
+            },
             "AddAllowlistEntryRequest": {
                 "type": "object",
                 "properties": {
@@ -7996,6 +8280,15 @@
                     "after"
                 ],
                 "title": "AuditEntryData"
+            },
+            "AvatarChoice": {
+                "type": "string",
+                "enum": [
+                    "provider",
+                    "upload",
+                    "none"
+                ],
+                "title": "AvatarChoice"
             },
             "BeginUploadRequest": {
                 "type": "object",
@@ -10631,6 +10924,12 @@
                                 "type": "null"
                             }
                         ]
+                    },
+                    "avatar_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -10641,7 +10940,8 @@
                     "added_at",
                     "version",
                     "tlp",
-                    "pap"
+                    "pap",
+                    "avatar_url"
                 ],
                 "title": "MemberData"
             },
@@ -11263,6 +11563,12 @@
                     },
                     "is_admin": {
                         "type": "boolean"
+                    },
+                    "avatar_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -11270,7 +11576,8 @@
                     "kind",
                     "username",
                     "display_name",
-                    "is_admin"
+                    "is_admin",
+                    "avatar_url"
                 ],
                 "title": "PrincipalData"
             },
@@ -15446,6 +15753,23 @@
                 ],
                 "title": "TombstoneData"
             },
+            "UpdateAccountRequest": {
+                "type": "object",
+                "properties": {
+                    "preferred_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "null clears the chosen name; the middleware turns a blank string into null, so it clears too.",
+                        "maxLength": 100
+                    },
+                    "avatar_choice": {
+                        "$ref": "#/components/schemas/AvatarChoice"
+                    }
+                },
+                "title": "UpdateAccountRequest"
+            },
             "UpdateAllowlistEntryRequest": {
                 "type": "object",
                 "properties": {
@@ -16006,6 +16330,21 @@
                     "version"
                 ],
                 "title": "UpdateSettingsRequest"
+            },
+            "UploadAvatarRequest": {
+                "type": "object",
+                "properties": {
+                    "image": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "Maximum file size: 5120 kilobytes."
+                    }
+                },
+                "required": [
+                    "image"
+                ],
+                "title": "UploadAvatarRequest"
             },
             "UploadEvidenceRequest": {
                 "type": "object",

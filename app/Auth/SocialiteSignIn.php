@@ -50,6 +50,7 @@ final readonly class SocialiteSignIn implements SignInProvider
             displayName: $user->getName() ?: $username,
             email: $email,
             emailVerified: in_array($this->name, self::VERIFIES_EMAIL, true) && is_array($raw) && ($raw['email_verified'] ?? null) === true,
+            avatarUrl: $user->getAvatar() ?: null,
         );
     }
 

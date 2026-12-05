@@ -15,6 +15,7 @@ final readonly class ProviderIdentity
         public bool $emailVerified,
         public bool $adminClaim = false,
         public ?string $refreshToken = null,
+        public ?string $avatarUrl = null,
     ) {}
 
     /** The email, only when the provider asserted it is verified: the one form that may link or match (ADR 0025). */

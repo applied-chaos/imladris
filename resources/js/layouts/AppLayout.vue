@@ -3,8 +3,9 @@ import { Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import TopSearch from '@/components/search/TopSearch.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
+import UserMenu from '@/components/ui/UserMenu.vue';
 import { incidentPath } from '@/lib/codes';
-import { capitalise, initials } from '@/lib/format';
+import { capitalise } from '@/lib/format';
 import { topNav } from '@/lib/nav';
 import { useShared } from '@/lib/shared';
 import { toggleTheme } from '@/lib/theme';
@@ -57,7 +58,7 @@ onBeforeUnmount(() => {
     <div class="app" :class="{ 'app--global': props.global }">
         <a class="skip-link" href="#main">Skip to main content</a>
         <header class="topbar">
-            <Link class="brand" href="/incidents"><span class="brand-mark"><svg aria-hidden="true"><use href="/icons.svg#brand" /></svg></span>imladris</Link>
+            <Link class="brand" href="/incidents"><span class="brand-mark"><svg aria-hidden="true"><use href="/icons.svg#brand" /></svg></span>Imladris</Link>
             <nav class="topnav" aria-label="Main">
                 <Link
                     v-for="item in items"
@@ -72,10 +73,7 @@ onBeforeUnmount(() => {
             <button class="top-btn" type="button" aria-label="Switch theme" @click="toggleTheme">
                 <Icon class="theme-light-only" name="moon" /><Icon class="theme-dark-only" name="sun" />
             </button>
-            <div v-if="user" class="top-user">
-                <span class="avatar" aria-hidden="true">{{ initials(user.username) }}</span>
-                <span>{{ user.username }}<small v-if="roleLabel">{{ roleLabel }}</small></span>
-            </div>
+            <UserMenu v-if="user" :user="user" :role-label="roleLabel" />
         </header>
         <slot name="side" />
         <main id="main" class="main" :class="{ 'main--narrow': props.narrow, 'main--split': props.split }" tabindex="-1" :aria-busy="busy">

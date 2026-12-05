@@ -36,6 +36,7 @@ final class FakeIdentityProvider
         ?string $email = null,
         bool $emailVerified = true,
         bool $allowlisted = true,
+        ?string $picture = null,
     ): self {
         if ($allowlisted) {
             config(['signin.allowlist' => [...config()->array('signin.allowlist', []), $username]]);
@@ -54,6 +55,7 @@ final class FakeIdentityProvider
             'preferred_username' => $username,
             'name' => 'Jo Okafor',
             'groups' => $groups,
+            ...($picture === null ? [] : ['picture' => $picture]),
             ...($email === null ? [] : ['email' => $email, 'email_verified' => $emailVerified]),
         ]);
 

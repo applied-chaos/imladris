@@ -33,9 +33,9 @@ final class PrincipalDirectoryController extends Controller
         $limit = $request->integer('limit', 20);
 
         $people = Principal::query()->where('kind', PrincipalKind::Human)
-            ->when($needle !== '', static fn ($q) => $q->where(static fn ($w) => $w->whereRaw('lower(username) like ?', [$like])->orWhereRaw('lower(display_name) like ?', [$like])))
+            ->when($needle !== '', static fn ($q) => $q->where(static fn ($w) => $w->whereRaw('lower(username) like ?', [$like])->orWhereRaw('lower(display_name) like ?', [$like])->orWhereRaw('lower(preferred_name) like ?', [$like])))
             ->orderBy('username')->limit($limit)->get();
 
-        return new PrincipalDirectoryData(array_values($people->map(static fn (Principal $p): PrincipalChoiceData => new PrincipalChoiceData($p->username, $p->display_name))->all()));
+        return new PrincipalDirectoryData(array_values($people->map(static fn (Principal $p): PrincipalChoiceData => new PrincipalChoiceData($p->username, $p->effectiveName()))->all()));
     }
 }

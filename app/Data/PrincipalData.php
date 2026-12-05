@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Accounts\Avatars;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use Spatie\LaravelData\Data;
@@ -18,10 +19,18 @@ final class PrincipalData extends Data
         public string $username,
         public string $display_name,
         public bool $is_admin,
+        public ?string $avatar_url,
     ) {}
 
     public static function fromPrincipal(Principal $principal): self
     {
-        return new self($principal->id, $principal->kind, $principal->username, $principal->display_name, $principal->is_admin);
+        return new self(
+            $principal->id,
+            $principal->kind,
+            $principal->username,
+            $principal->effectiveName(),
+            $principal->is_admin,
+            $principal->kind === PrincipalKind::Human ? app(Avatars::class)->activeUrl($principal) : null,
+        );
     }
 }

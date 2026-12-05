@@ -228,6 +228,13 @@ p + p { margin-top: 8px; }
 .top-btn:focus-visible { outline-color: var(--top-accent); }
 .top-user { display: flex; align-items: center; gap: 8px; margin-left: 8px; padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, .14); font-size: var(--t-sm); color: var(--top-text); }
 .top-user small { color: var(--top-muted); font-size: var(--t-xs); display: block; line-height: 1.2; }
+button.top-user { border-top: 0; border-right: 0; border-bottom: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; border-radius: 0; }
+button.top-user:hover { background: var(--top-hover); }
+button.top-user:focus-visible { outline: 2px solid var(--top-accent); outline-offset: -2px; }
+.menu--end { right: 0; }
+.menu-head { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); font-size: var(--t-sm); }
+.menu-head strong { color: var(--text); font-weight: 600; }
+.menu-head span { color: var(--text-3); font-size: var(--t-xs); }
 .theme-dark-only { display: none; }
 [data-theme="dark"] .theme-dark-only { display: inline; }
 [data-theme="dark"] .theme-light-only { display: none; }
@@ -452,7 +459,10 @@ th[aria-sort] { color: var(--text); }
   background: var(--accent-soft); color: var(--accent-text);
   font: 600 11px/1 var(--font);
 }
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .avatar--lg { width: 32px; height: 32px; font-size: 12px; }
+.avatar--xl { width: 72px; height: 72px; font-size: 24px; }
 .avatar--agent { border-radius: 6px; background: var(--neu-bg); color: var(--neu-text); }
 .avatar--agent .icon { width: 13px; height: 13px; }
 .author { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
@@ -640,3 +650,19 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
   .topbar, .sidenav, .actions { display: none; }
   .app { display: block; }
 }
+
+/* Account settings: avatar choices and the cropper */
+.avatar-choices { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.avatar-choice { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 96px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); color: var(--text); font: 400 var(--t-sm)/1.3 var(--font); cursor: pointer; }
+.avatar-choice:hover { background: var(--hover); }
+.avatar-choice[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.avatar-choice:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.avatar-choice:disabled { opacity: .5; cursor: not-allowed; }
+.cropper { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.cropper-view { width: 240px; height: 240px; border-radius: 50%; background: var(--panel-2); box-shadow: 0 0 0 3px var(--panel), 0 0 0 4px var(--line-strong); cursor: grab; touch-action: none; }
+.cropper-view:active { cursor: grabbing; }
+.cropper-view:focus-visible { outline: 2px solid var(--focus); outline-offset: 6px; }
+.cropper-controls { display: flex; align-items: flex-end; gap: 16px; }
+.cropper-zoom { display: flex; flex-direction: column; gap: 4px; }
+.cropper-actions { display: flex; gap: 8px; }
+.identity-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }

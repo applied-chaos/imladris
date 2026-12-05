@@ -250,7 +250,7 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         </template>
         <template v-for="row in members.members" :key="row.member.username">
             <tr>
-                <td><Author :username="row.member.username" /><span v-if="row.member.username === me" class="sub">you</span></td>
+                <td><Author :username="row.member.username" :avatar-url="row.member.avatar_url" /><span v-if="row.member.username === me" class="sub">you</span></td>
                 <td>
                     <select v-if="members.can_manage" class="select select--inline select--role" :aria-label="`Role of ${row.member.username}`" :disabled="isLastLead(row)" :value="row.member.role" @change="setRole(row, $event)">
                         <option v-for="role in roles" :key="role" :value="role">{{ roleLabel[role] }}</option>

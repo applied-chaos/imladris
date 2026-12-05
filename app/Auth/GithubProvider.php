@@ -66,6 +66,7 @@ final class GithubProvider extends AbstractProvider
             displayName: is_string($name) && $name !== '' ? $name : $login,
             email: $primary['email'] ?? null,
             emailVerified: ($primary['verified'] ?? false) === true,
+            avatarUrl: is_string($user['avatar_url'] ?? null) ? $user['avatar_url'] : null,
         );
     }
 

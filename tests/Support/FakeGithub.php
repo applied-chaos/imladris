@@ -35,6 +35,7 @@ final class FakeGithub
         ?string $email = null,
         bool $verified = true,
         bool $allowlisted = true,
+        ?string $avatarUrl = null,
     ): self {
         config([
             'signin.providers' => [...array_filter(config()->array('signin.providers', ['oidc']), static fn (mixed $p): bool => is_string($p) && $p !== 'github'), 'github'],
@@ -51,6 +52,9 @@ final class FakeGithub
         }
 
         $github = new self($login, $id, $email, $verified);
+        if ($avatarUrl !== null) {
+            $github->user['avatar_url'] = $avatarUrl;
+        }
 
         Http::fake([
             self::BASE.'/login/oauth/access_token' => fn () => Http::response(['access_token' => 'gho_'.bin2hex(random_bytes(4)), 'token_type' => 'bearer', 'scope' => 'read:user,user:email']),

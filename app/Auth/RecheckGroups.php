@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
+use App\Accounts\Avatars;
 use App\Agents\AgentTokens;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
@@ -20,7 +21,7 @@ use Laravel\Passport\Passport;
  */
 final readonly class RecheckGroups
 {
-    public function __construct(private SignInProviders $providers, private SignIn $signIn, private AgentTokens $agentTokens) {}
+    public function __construct(private SignInProviders $providers, private SignIn $signIn, private AgentTokens $agentTokens, private Avatars $avatars) {}
 
     public function __invoke(Principal $principal): RecheckResult
     {
@@ -63,6 +64,7 @@ final readonly class RecheckGroups
 
         $enabled = $this->providers->available();
         $identities = [];
+        $pictures = [];
         foreach ($principal->identities()->get() as $identity) {
             // A provider switched off no longer vouches for anyone.
             if (! in_array($identity->provider, $enabled, true)) {
@@ -70,7 +72,7 @@ final readonly class RecheckGroups
             }
             $provider = $this->providers->get($identity->provider);
             if ($provider->refreshes()) {
-                $result = $this->refreshed($identity, $provider);
+                $result = $this->refreshed($identity, $provider, $pictures);
                 if ($result !== RecheckResult::Current) {
                     return $result === RecheckResult::Refused ? $this->refuse($principal) : $result;
                 }
@@ -84,11 +86,16 @@ final readonly class RecheckGroups
             return $this->refuse($principal);
         }
         $this->checked($principal);
+        foreach ($identities as $identity) {
+            // The same URL as last time is not fetched again: the recheck runs inside a request.
+            $this->avatars->refreshFromProvider($principal, $identity, $pictures[$identity->id] ?? null, skipUnchanged: true);
+        }
 
         return RecheckResult::Current;
     }
 
-    private function refreshed(Identity $identity, SignInProvider $provider): RecheckResult
+    /** @param array<string, string|null> $pictures the fresh picture URL per identity id, filled in here */
+    private function refreshed(Identity $identity, SignInProvider $provider, array &$pictures): RecheckResult
     {
         $stored = $identity->refresh_token;
         if ($stored === null) {
@@ -107,6 +114,7 @@ final readonly class RecheckGroups
             return RecheckResult::Refused;
         }
         $identity->absorb($fresh);
+        $pictures[$identity->id] = $fresh->avatarUrl;
 
         return RecheckResult::Current;
     }

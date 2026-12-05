@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\AuditController;
@@ -53,6 +54,10 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::get('/principals', PrincipalDirectoryController::class)->name('api.principals');
     Route::delete('/token', RevokeTokenController::class)->name('api.token.revoke');
 
+    Route::get('/account', [AccountController::class, 'show'])->name('api.account.show');
+    Route::patch('/account', [AccountController::class, 'update'])->name('api.account.update');
+    Route::post('/account/avatar', [AccountController::class, 'upload'])->name('api.account.avatar.upload');
+    Route::delete('/account/avatar', [AccountController::class, 'removeUpload'])->name('api.account.avatar.remove');
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('api.settings.update');
     Route::get('/settings/allowlist', [AllowlistController::class, 'index'])->name('api.allowlist.index');

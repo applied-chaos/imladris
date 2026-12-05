@@ -6,7 +6,14 @@ const page = {
     url: '/incidents/INC-0031/members',
     props: {
         reverb: null,
-        auth: { user: { username: 'j.okafor', is_admin: false } },
+        auth: {
+            user: {
+                username: 'j.okafor',
+                display_name: 'Jo Okafor',
+                is_admin: false,
+                avatar_url: null,
+            },
+        },
         incident: {
             incident: {
                 code: 'INC-0031',
@@ -63,7 +70,7 @@ describe('IncidentLayout', () => {
     it('has a skip link, a labelled main landmark, the user and the page body', () => {
         expect(wrapper.find('a.skip-link').attributes('href')).toBe('#main');
         expect(wrapper.find('main#main #body').exists()).toBe(true);
-        expect(wrapper.find('.top-user').text()).toContain('j.okafor');
+        expect(wrapper.find('.top-user').text()).toContain('Jo Okafor');
         expect(wrapper.find('.top-user small').text()).toBe('Lead');
         expect(wrapper.find('header nav[aria-label="Main"]').exists()).toBe(true);
     });

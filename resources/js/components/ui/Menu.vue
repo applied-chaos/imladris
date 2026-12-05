@@ -9,7 +9,8 @@ export interface MenuItem {
     onSelect?: () => void;
 }
 
-defineProps<{ items: MenuItem[]; label: string }>();
+/** `triggerClass` replaces the default button look (the top bar's user menu is not a `.btn`); `header` is static text above the items. */
+const props = defineProps<{ items: MenuItem[]; label: string; triggerClass?: string; align?: 'end' }>();
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
@@ -47,9 +48,10 @@ function onKey(event: KeyboardEvent): void {
 
 <template>
     <div ref="root" class="menu-wrap">
-        <button ref="trigger" class="btn" type="button" aria-haspopup="menu" :aria-expanded="open" @click="toggle"><slot name="trigger">{{ label }}</slot></button>
-        <div v-if="open" ref="list" class="menu" role="menu" :aria-label="label" @keydown="onKey">
-            <template v-for="item in items" :key="item.label">
+        <button ref="trigger" :class="props.triggerClass ?? 'btn'" type="button" aria-haspopup="menu" :aria-expanded="open" :aria-label="props.triggerClass ? props.label : undefined" @click="toggle"><slot name="trigger">{{ props.label }}</slot></button>
+        <div v-if="open" ref="list" class="menu" :class="{ 'menu--end': props.align === 'end' }" role="menu" :aria-label="props.label" @keydown="onKey">
+            <div v-if="$slots.header" class="menu-head"><slot name="header" /></div>
+            <template v-for="item in props.items" :key="item.label">
                 <Link v-if="item.href" role="menuitem" :href="item.href" @click="open = false">{{ item.label }}</Link>
                 <button v-else type="button" role="menuitem" @click="item.onSelect?.(); open = false">{{ item.label }}</button>
             </template>

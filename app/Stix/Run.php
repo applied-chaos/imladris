@@ -174,7 +174,7 @@ final class Run
         $ref = match (true) {
             $principal === null => $this->organisation,
             $principal->kind === PrincipalKind::Agent => $this->add(self::identity($principal->username, 'system', $principal->created_at)),
-            $this->settings->nameIndividuals => $this->add(self::identity($principal->display_name !== '' ? $principal->display_name : $principal->username, 'individual', $principal->created_at)),
+            $this->settings->nameIndividuals => $this->add(self::identity($principal->effectiveName() !== '' ? $principal->effectiveName() : $principal->username, 'individual', $principal->created_at)),
             default => $this->organisation,
         };
 

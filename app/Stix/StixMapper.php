@@ -314,7 +314,7 @@ final class StixMapper
                 'abstract' => $f->statement,
                 'content' => $f->narrative !== '' ? $f->narrative : $f->statement,
                 'object_refs' => $refs,
-                ...($run->settings->nameIndividuals ? ['authors' => [$f->author->display_name !== '' ? $f->author->display_name : $f->author->username]] : []),
+                ...($run->settings->nameIndividuals ? ['authors' => [$f->author->effectiveName() !== '' ? $f->author->effectiveName() : $f->author->username]] : []),
                 ...($f->confidence === null ? [] : ['confidence' => $f->confidence]),
             ]);
             $run->extend($id, Extensions::CLAIM, [...$claim['body'], ...($citations === [] ? [] : ['citations' => $citations]), 'citations_withheld' => $withheld]);
