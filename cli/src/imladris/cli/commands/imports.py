@@ -68,7 +68,7 @@ def _render_result(result: dict[str, Any]) -> str:
     return f"{head}\n{_render_batch(batch)}"
 
 
-def _await(st: Any, incident: str, batch: dict[str, Any], timeout: int) -> dict[str, Any]:
+def await_import(st: Any, incident: str, batch: dict[str, Any], timeout: int) -> dict[str, Any]:
     """Large bundles are validated by a worker: poll the Import until it succeeds or is refused."""
     deadline = time.monotonic() + timeout
     while batch.get("status") in ("queued", "running"):
@@ -99,7 +99,7 @@ def push(
     kind = "application/x-ndjson" if file.suffix.lower() in _NDJSON else "application/json"
     result = st.api.send_bytes(f"/incidents/{code}/imports", file.read_bytes(), kind)
     if wait:
-        result = {**result, "batch": _await(st, code, result["batch"], timeout)}
+        result = {**result, "batch": await_import(st, code, result["batch"], timeout)}
     emit(st, result, _render_result)
 
 

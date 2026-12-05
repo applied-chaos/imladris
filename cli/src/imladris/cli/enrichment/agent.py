@@ -46,7 +46,7 @@ class Report:
     failed: bool = False
     verdicts: list[dict[str, Any]] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
-    exposures: list[dict[str, Any]] = field(default_factory=list)
+    exposures: list[str] = field(default_factory=list)
     import_code: str | None = None
 
     def note(self, line: str) -> None:
@@ -72,7 +72,7 @@ def _is_internal_domain(value: str) -> bool:
     )
 
 
-def _age(delta: timedelta) -> str:
+def ago(delta: timedelta) -> str:
     days = delta.days
     return f"{days} day{'s' if days != 1 else ''} ago" if days else "today"
 
@@ -84,7 +84,7 @@ class Prior(NamedTuple):
     status: str
 
 
-def _recent(evidence: Sequence[dict[str, Any]], now: datetime) -> dict[str, Prior]:
+def recent_evidence(evidence: Sequence[dict[str, Any]], now: datetime) -> dict[str, Prior]:
     """Title to the newest lookup Evidence still inside the reuse window."""
     found: dict[str, Prior] = {}
     for item in evidence:
@@ -106,10 +106,15 @@ def _decision(source: Source, obs: dict[str, Any], config: Config) -> str | None
     return None
 
 
+@dataclass(frozen=True)
+class Upload:
+    st: State
+    incident: str
+    timeout: int
+
+
 def keep_evidence(
-    st: State,
-    incident: str,
-    timeout: int,
+    up: Upload,
     *,
     title: str,
     url: str,
@@ -120,6 +125,7 @@ def keep_evidence(
     content: bytes,
 ) -> str:
     """Upload a response as Evidence by whichever path the server names, and wait for it."""
+    st, incident, timeout = up.st, up.incident, up.timeout
     pap = obs["pap"]
     fields = {
         "title": title,
@@ -161,7 +167,9 @@ def run(
     report = Report()
     everything: list[dict[str, Any]] = st.api.get(f"/incidents/{incident}/observations")
     wanted = [o for o in everything if not observations or o["code"] in observations]
-    recent = {} if refresh else _recent(st.api.get(f"/incidents/{incident}/evidence"), st.now())
+    recent = (
+        {} if refresh else recent_evidence(st.api.get(f"/incidents/{incident}/evidence"), st.now())
+    )
     chosen = [
         s for n, s in SOURCES.items() if (n in sources if sources else config.sources[n].enabled)
     ]
@@ -226,7 +234,7 @@ class _Job:
             self._look_up(source, obs)
 
     def _reuse(self, source: Source, obs: dict[str, Any], prior: Prior) -> None:
-        note = f"{obs['code']}, {source.label}: looked up {_age(prior.age)} ({prior.code})"
+        note = f"{obs['code']}, {source.label}: looked up {ago(prior.age)} ({prior.code})"
         if not source.proposes or prior.status != "registered" or prior.code in self.cited():
             self.report.note(note)
             return
@@ -258,9 +266,7 @@ class _Job:
 
     def _keep(self, source: Source, obs: dict[str, Any], url: str, content: bytes) -> str:
         return keep_evidence(
-            self.st,
-            self.incident,
-            self.timeout,
+            Upload(self.st, self.incident, self.timeout),
             title=title_of(source, obs),
             url=url,
             label=source.label,

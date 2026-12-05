@@ -185,3 +185,42 @@ it('names the list index of a CVE it refuses', function (): void {
 
     expect($errors)->toBe(['cves.2', 'cves.1']);
 });
+
+/** @return array<string, mixed> */
+function softwareExposureBundle(string $cve, string $evidenceSha): array
+{
+    return Bundles::make([[
+        'type' => 'observation',
+        'id' => 'enr_nvd_SW-001_'.$cve,
+        'data' => ['kind' => 'exposure', 'target' => 'SW-001', 'vulnerability' => $cve, 'status' => 'suspected', 'confidence' => 70],
+        'citations' => [['evidence' => 'EV-001', 'sha256' => $evidenceSha, 'stance' => 'supports', 'locator' => $cve, 'excerpt' => "NVD lists {$cve} as applying to cpe:2.3:a:openbsd:openssh:9.2:*:*:*:*:*:*:*"]],
+    ]], source: 'imladris enrich software');
+}
+
+it('lets an Agent propose an Exposure on Software for a CVE only the Mirror knows', function (): void {
+    loadedMirror();
+    $s = ObservationScene::make();
+    expect($s->record('software', ['name' => 'httpd', 'product_version' => '2.4.49']))->toBe('SW-001');
+    $evidence = ObservationScene::evidence();
+
+    Bundles::push($s->agent, softwareExposureBundle('CVE-2021-41773', $evidence->sha256))->assertCreated();
+
+    expect(ReferenceItem::query()->where('external_id', 'CVE-2021-41773')->sole()->author_id)
+        ->toBe(Principal::query()->where('username', 'agent:triage-bot')->value('id'));
+    $s->get('observations?kind=exposure')->assertOk()
+        ->assertJsonPath('0.attributes.target', 'SW-001')
+        ->assertJsonPath('0.attributes.vulnerability', 'CVE-2021-41773')
+        ->assertJsonPath('0.review_state', 'proposed');
+});
+
+it('refuses the Software Exposure bundle naming the record when the CVE is in neither the Mirror nor NVD', function (): void {
+    Http::fake([API_URL => fn () => throw new ConnectionException('down')]);
+    $s = ObservationScene::make();
+    $s->record('software', ['name' => 'httpd', 'product_version' => '2.4.49']);
+    $evidence = ObservationScene::evidence();
+
+    $refused = Bundles::push($s->agent, softwareExposureBundle('CVE-2021-41773', $evidence->sha256))->assertUnprocessable();
+
+    expect(Bundles::problems($refused))->toContain('record enr_nvd_SW-001_CVE-2021-41773')
+        ->and(ReferenceItem::query()->count())->toBe(0);
+});

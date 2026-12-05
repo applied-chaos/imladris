@@ -10,9 +10,9 @@ from urllib.parse import quote
 
 import httpx
 
-from imladris.cli.enrichment.agent import Prior, Report, _age, _recent, keep_evidence
+from imladris.cli.enrichment.agent import Prior, Report, Upload, ago, keep_evidence, recent_evidence
 from imladris.cli.enrichment.config import Config
-from imladris.cli.enrichment.sources import NVD
+from imladris.cli.enrichment.sources import NVD, NvdThresholds
 from imladris.cli.output import State
 
 NVD_URL = "https://services.nvd.nist.gov/rest/json/cves/2.0"
@@ -37,24 +37,28 @@ def _concrete_version(cpe: str) -> bool:
 
 
 def _product(criteria: str) -> tuple[str, ...]:
-    return tuple(_cpe_parts(criteria)[2:5])
+    return tuple(_cpe_parts(criteria)[3:5])
 
 
-def _confidence(cve: dict[str, Any], cpe: str, config: Config) -> int:
-    """Direct when a configuration without a platform requirement names the product."""
-    thresholds = config.thresholds[NVD]
+@dataclass(frozen=True)
+class Match:
+    cve: str
+    confidence: int
+
+
+def _confidence(cve: dict[str, Any], cpe: str, thresholds: NvdThresholds) -> int:
+    """NVD marks a required platform `vulnerable: false`; no such entry makes a match direct."""
     for configuration in cve.get("configurations", []):
-        if configuration.get("operator") == "AND" and len(configuration.get("nodes", [])) > 1:
+        entries = [m for node in configuration.get("nodes", []) for m in node.get("cpeMatch", [])]
+        if any(not m.get("vulnerable") for m in entries):
             continue
-        for node in configuration.get("nodes", []):
-            for match in node.get("cpeMatch", []):
-                if match.get("vulnerable") and _product(match["criteria"]) == _product(cpe):
-                    return int(thresholds["direct"])
-    return int(thresholds["platform"])
+        if any(_product(m["criteria"]) == _product(cpe) for m in entries):
+            return thresholds.direct
+    return thresholds.platform
 
 
-def matches(content: bytes, cpe: str, config: Config) -> list[tuple[str, int]]:
-    """CVE ids and confidences in a stored NVD response, `Rejected` CVEs dropped."""
+def matches(content: bytes, cpe: str, config: Config) -> list[Match]:
+    """Matches in a stored NVD response, `Rejected` CVEs dropped."""
     try:
         parsed = json.loads(content)
     except ValueError:
@@ -63,7 +67,7 @@ def matches(content: bytes, cpe: str, config: Config) -> list[tuple[str, int]]:
     for item in parsed.get("vulnerabilities", []) if isinstance(parsed, dict) else []:
         cve = item["cve"]
         if cve.get("vulnStatus") != "Rejected":
-            found.append((cve["id"], _confidence(cve, cpe, config)))
+            found.append(Match(cve["id"], _confidence(cve, cpe, config.nvd)))
     return found
 
 
@@ -132,7 +136,9 @@ def run(
         for o in everything
         if o["kind"] == "exposure" and not o.get("merged_into")
     }
-    recent = {} if refresh else _recent(st.api.get(f"/incidents/{incident}/evidence"), st.now())
+    recent = (
+        {} if refresh else recent_evidence(st.api.get(f"/incidents/{incident}/evidence"), st.now())
+    )
     job = _Run(st, incident, config, lookup, report, [], existing, timeout)
     try:
         for obs in everything:
@@ -178,9 +184,7 @@ def _one(job: _Run, obs: dict[str, Any], recent: dict[str, Prior]) -> None:
             report.note(f"{code}, {LABEL}: lookup failed ({exc})")
             return
         evidence = keep_evidence(
-            job.st,
-            job.incident,
-            job.timeout,
+            Upload(job.st, job.incident, job.timeout),
             title=title_of(cpe, code),
             url=NVD_URL,
             label=LABEL,
@@ -193,18 +197,20 @@ def _one(job: _Run, obs: dict[str, Any], recent: dict[str, Prior]) -> None:
         report.evidence.append(evidence)
     if content is None:
         return
-    new = [(c, n) for c, n in matches(content, cpe, job.config) if (code, c) not in job.existing]
+    new = [m for m in matches(content, cpe, job.config) if (code, m.cve) not in job.existing]
     report.note(f"{code}, {LABEL}: {len(new)} new matching CVEs ({evidence})")
-    for cve, confidence in new:
+    for match in new:
+        cve = match.cve
+        bundle_id = re.sub(r"\W", "_", f"enr_nvd_{code}_{cve}").lower()
         record = {
             "type": "observation",
-            "id": re.sub(r"\W", "_", f"enr_nvd_{code}_{cve}").lower(),
+            "id": bundle_id,
             "data": {
                 "kind": "exposure",
                 "target": code,
                 "vulnerability": cve,
                 "status": "suspected",
-                "confidence": confidence,
+                "confidence": match.confidence,
             },
             "citations": [
                 {
@@ -217,11 +223,11 @@ def _one(job: _Run, obs: dict[str, Any], recent: dict[str, Prior]) -> None:
             ],
         }
         job.records.append(record)
-        report.exposures.append(record)
+        report.exposures.append(bundle_id)
 
 
 def _reuse(job: _Run, code: str, prior: Prior) -> bytes | None:
-    note = f"{code}, {LABEL}: looked up {_age(prior.age)} ({prior.code})"
+    note = f"{code}, {LABEL}: looked up {ago(prior.age)} ({prior.code})"
     if prior.status != "registered":
         job.report.note(note)
         return None

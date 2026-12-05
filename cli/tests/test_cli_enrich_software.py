@@ -29,6 +29,14 @@ class NvdWorld(World):
     def __init__(self, observations: list[dict[str, Any]], pages: dict[tuple[str, int], str]):
         super().__init__(observations, {})
         self.pages = dict(pages)
+        self.refuse_with: str | None = None
+
+    def imladris(self, request: httpx.Request) -> httpx.Response:
+        if self.refuse_with and request.method == "POST" and request.url.path.endswith("/imports"):
+            return httpx.Response(
+                422, json={"message": "Invalid", "errors": {"bundle": [self.refuse_with]}}
+            )
+        return super().imladris(request)
 
     def lookup(self, request: httpx.Request) -> httpx.Response:
         self.lookups.append(request)
@@ -203,6 +211,37 @@ def test_exposures_that_already_exist_are_not_proposed_again(tmp_path: Path) -> 
     assert "Nothing to propose" in out
 
 
+@pytest.mark.parametrize("state", ["proposed", "accepted", "rejected"])
+def test_an_exposure_in_any_review_state_is_not_proposed_again(tmp_path: Path, state: str) -> None:
+    held = observation(
+        "EX-001",
+        "exposure",
+        "CVE-2023-38408 on SW-001",
+        review_state=state,
+        attributes={"target": "SW-001", "vulnerability": "CVE-2023-38408"},
+    )
+    w = world(software("SW-001", SSH), held)
+    code, out = w.soft(tmp_path)
+    assert code == 0, out
+    assert [e["data"]["vulnerability"] for e in w.exposures()] == ["CVE-2023-48795"]
+
+
+def test_a_refused_push_is_fixed_by_a_rerun_that_reuses_the_evidence(tmp_path: Path) -> None:
+    w = world()
+    w.refuse_with = "record enr_nvd_sw_001_cve_2023_38408: vulnerability: CVE-2023-38408 is unknown"
+    code, out = w.soft(tmp_path)
+    assert code == 1
+    assert "CVE-2023-38408 is unknown" in out
+    assert w.bundles == []
+    assert len(w.lookups) == len(w.uploads) == 1
+
+    w.refuse_with = None
+    code, out = w.soft(tmp_path)
+    assert code == 0, out
+    assert len(w.lookups) == len(w.uploads) == 1
+    assert len(w.exposures()) == 2
+
+
 def test_refresh_looks_up_again_and_old_or_failed_evidence_does_not_count(
     tmp_path: Path,
 ) -> None:
@@ -266,3 +305,49 @@ def test_the_ip_enrichment_run_ignores_nvd(tmp_path: Path, config: str) -> None:
     code, out = w.run(tmp_path, config=config)
     assert code == 0, out
     assert w.lookups == []
+
+
+def _cve(*configurations: list[list[tuple[bool, str]]]) -> bytes:
+    """One CVE whose configurations hold nodes of (vulnerable, criteria) cpeMatch entries."""
+    configs = [
+        {
+            "nodes": [
+                {
+                    "operator": "OR",
+                    "cpeMatch": [{"vulnerable": v, "criteria": c} for v, c in node],
+                }
+                for node in nodes
+            ]
+        }
+        for nodes in configurations
+    ]
+    return json.dumps(
+        {"vulnerabilities": [{"cve": {"id": "CVE-2024-1", "configurations": configs}}]}
+    ).encode()
+
+
+OPENSSH = (True, "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*")
+OTHER = (True, "cpe:2.3:a:other:thing:*:*:*:*:*:*:*:*")
+DEBIAN = (False, "cpe:2.3:o:debian:debian_linux:11.0:*:*:*:*:*:*:*")
+
+
+@pytest.mark.parametrize(
+    ("configurations", "confidence"),
+    [
+        ([[[OPENSSH]]], 70),
+        ([[[OPENSSH, OTHER]]], 70),
+        ([[[OPENSSH, DEBIAN]]], 40),
+        ([[[OPENSSH], [DEBIAN]]], 40),
+        ([[[OPENSSH], [OTHER]]], 70),
+        ([[[OPENSSH, DEBIAN]], [[OPENSSH]]], 70),
+        ([[[OTHER]]], 40),
+    ],
+)
+def test_confidence_follows_the_platform_entries_of_each_configuration(
+    configurations: list[list[list[tuple[bool, str]]]], confidence: int
+) -> None:
+    from imladris.cli.enrichment import config as cfg
+    from imladris.cli.enrichment.software import Match, matches
+
+    found = matches(_cve(*configurations), SSH, cfg.parse(""))
+    assert found == [Match("CVE-2024-1", confidence)]

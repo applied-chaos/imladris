@@ -1,16 +1,17 @@
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, Any
 
 import typer
 
 from imladris.cli.client import fail
-from imladris.cli.commands.imports import _await
+from imladris.cli.commands.imports import await_import
 from imladris.cli.enrichment import agent
 from imladris.cli.enrichment import config as enrichment_config
 from imladris.cli.enrichment import software as software_agent
 from imladris.cli.enrichment.sources import NVD, SOURCES, VIRUSTOTAL_TERMS
-from imladris.cli.output import emit, state
+from imladris.cli.output import State, emit, state
 
 app = typer.Typer(
     name="enrich",
@@ -44,10 +45,7 @@ def run(
     PAP RED Observations are never looked up; PAP AMBER ones use passive sources only.
     """
     st = state(ctx)
-    try:
-        settings = enrichment_config.load(config)
-    except enrichment_config.ConfigError as exc:
-        fail(str(exc))
+    settings = _settings(config)
     names = source or []
     for name in names:
         if name not in SOURCES:
@@ -57,12 +55,6 @@ def run(
     active = names or [n for n in SOURCES if settings.sources[n].enabled]
     if "virustotal" in active:
         typer.echo(f"warning: {VIRUSTOTAL_TERMS}", err=True)
-
-    def push(bundle: dict[str, Any]) -> dict[str, Any]:
-        result = st.api.send_bytes(
-            f"/incidents/{incident}/imports", _dump(bundle), "application/json"
-        )
-        return _await(st, incident, result["batch"], timeout)
 
     with st.lookup_factory() as lookup:
         report = agent.run(
@@ -74,28 +66,9 @@ def run(
             sources=names,
             refresh=refresh,
             timeout=timeout,
-            on_import=push,
+            on_import=_pusher(st, incident, timeout),
         )
-    summary = {
-        "evidence": report.evidence,
-        "verdicts": [v["id"] for v in report.verdicts],
-        "import": report.import_code,
-        "failed": report.failed,
-    }
-
-    def render(_: Any) -> str:
-        lines = [*report.lines]
-        if report.import_code:
-            lines.append(
-                f"Proposed {len(report.verdicts)} Verdicts in {report.import_code} for review."
-            )
-        else:
-            lines.append("Nothing to propose.")
-        return "\n".join(lines)
-
-    emit(st, summary, render)
-    if report.failed:
-        raise typer.Exit(1)
+    _conclude(st, report, "Verdicts", [v["id"] for v in report.verdicts])
 
 
 @app.command()
@@ -121,18 +94,9 @@ def software(
     looked up.
     """
     st = state(ctx)
-    try:
-        settings = enrichment_config.load(config)
-    except enrichment_config.ConfigError as exc:
-        fail(str(exc))
+    settings = _settings(config)
     if not settings.sources[NVD].enabled:
         fail(f"{NVD} is not enabled; set sources.{NVD}.enabled in the config.")
-
-    def push(bundle: dict[str, Any]) -> dict[str, Any]:
-        result = st.api.send_bytes(
-            f"/incidents/{incident}/imports", _dump(bundle), "application/json"
-        )
-        return _await(st, incident, result["batch"], timeout)
 
     with st.lookup_factory() as lookup:
         report = software_agent.run(
@@ -143,11 +107,32 @@ def software(
             observations=observation or [],
             refresh=refresh,
             timeout=timeout,
-            on_import=push,
+            on_import=_pusher(st, incident, timeout),
         )
+    _conclude(st, report, "Exposures", report.exposures)
+
+
+def _settings(path: Path | None) -> enrichment_config.Config:
+    try:
+        return enrichment_config.load(path)
+    except enrichment_config.ConfigError as exc:
+        fail(str(exc))
+
+
+def _pusher(st: State, incident: str, timeout: int) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    def push(bundle: dict[str, Any]) -> dict[str, Any]:
+        result = st.api.send_bytes(
+            f"/incidents/{incident}/imports", _dump(bundle), "application/json"
+        )
+        return await_import(st, incident, result["batch"], timeout)
+
+    return push
+
+
+def _conclude(st: State, report: agent.Report, noun: str, proposed: list[str]) -> None:
     summary = {
         "evidence": report.evidence,
-        "exposures": [e["id"] for e in report.exposures],
+        noun.lower(): proposed,
         "import": report.import_code,
         "failed": report.failed,
     }
@@ -155,9 +140,7 @@ def software(
     def render(_: Any) -> str:
         lines = [*report.lines]
         if report.import_code:
-            lines.append(
-                f"Proposed {len(report.exposures)} Exposures in {report.import_code} for review."
-            )
+            lines.append(f"Proposed {len(proposed)} {noun} in {report.import_code} for review.")
         else:
             lines.append("Nothing to propose.")
         return "\n".join(lines)

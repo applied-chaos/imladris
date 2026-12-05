@@ -25,7 +25,14 @@ DEFAULT_THRESHOLDS: dict[str, dict[str, Any]] = {
 
 # Not an IP/domain source: `enrich software` (ADR 0034) uses it, so it is not in SOURCES.
 NVD = "nvd"
-NVD_DEFAULTS: dict[str, Any] = {"direct": 70, "platform": 40}
+
+
+@dataclass(frozen=True)
+class NvdThresholds:
+    """Exposure confidence: `direct` for a plain match, `platform` when a platform is required."""
+
+    direct: int = 70
+    platform: int = 40
 
 
 @dataclass(frozen=True)
