@@ -11,12 +11,14 @@ use App\Data\GraphEventData;
 use App\Data\GraphNodeData;
 use App\Data\GraphReferenceData;
 use App\Data\GraphVerdictData;
+use App\Data\ReachData;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Observations\Observation;
 use App\Observations\ObservationPresenter;
 use App\Observations\ObservationReference;
+use App\Observations\Reach;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\Confidence;
@@ -82,6 +84,7 @@ final class RelationshipGraph
         $citations = $this->presenter->citations(ClaimType::Relationship, array_values($edges->map(static fn (Relationship $r): string => $r->id)->all()), $viewer);
         $verdicts = $this->verdicts(array_keys($hood->depths));
         $events = $this->events($incident, array_keys($hood->depths), $allowed);
+        $reach = Reach::of($incident, $allowed);
 
         $drawn = array_values($references
             ->filter(static fn (ObservationReference $r): bool => isset($hood->depths[$r->observation_id], $hood->depths[$r->referenced_id]))
@@ -104,6 +107,7 @@ final class RelationshipGraph
                 count(Neighbourhood::unseen($adjacent, [$id], $hood->depths)),
                 $verdicts[$id] ?? [],
                 $events[$id] ?? [],
+                array_values(array_filter($reach, static fn (ReachData $r): bool => in_array($observations[$id]->code, [$r->host, $r->exposure, $r->software], true))),
             ), $ids),
             array_values($edges->map(static fn (Relationship $r): GraphEdgeData => new GraphEdgeData(
                 $r->code,

@@ -10152,6 +10152,12 @@
                         "items": {
                             "$ref": "#/components/schemas/GraphEventData"
                         }
+                    },
+                    "reach": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReachData"
+                        }
                     }
                 },
                 "required": [
@@ -10163,7 +10169,8 @@
                     "depth",
                     "hidden_neighbours",
                     "verdicts",
-                    "events"
+                    "events",
+                    "reach"
                 ],
                 "title": "GraphNodeData"
             },
@@ -12124,6 +12131,38 @@
                     "purged"
                 ],
                 "title": "PurgeState"
+            },
+            "ReachData": {
+                "type": "object",
+                "properties": {
+                    "exposure": {
+                        "type": "string"
+                    },
+                    "exposure_name": {
+                        "type": "string"
+                    },
+                    "software": {
+                        "type": "string"
+                    },
+                    "host": {
+                        "type": "string"
+                    },
+                    "host_name": {
+                        "type": "string"
+                    },
+                    "via": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "exposure",
+                    "exposure_name",
+                    "software",
+                    "host",
+                    "host_name",
+                    "via"
+                ],
+                "title": "ReachData"
             },
             "RecordCustodyRequest": {
                 "type": "object",

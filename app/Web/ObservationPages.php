@@ -11,6 +11,7 @@ use App\Data\ObservationFormData;
 use App\Data\ObservationListPageData;
 use App\Data\ObservationPageData;
 use App\Data\ObservationRowData;
+use App\Data\ReachData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
 use App\Incidents\IncidentAccess;
@@ -20,6 +21,7 @@ use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
+use App\Observations\Reach;
 use App\Observations\Relationship;
 use App\Observations\RelationshipType;
 use App\Observations\Verdict;
@@ -82,7 +84,7 @@ final class ObservationPages
         );
     }
 
-    public function show(IncidentAccess $access, Principal $viewer, string $code): ObservationPageData
+    public function show(IncidentAccess $access, Principal $viewer, string $code, bool $includeProposed = false): ObservationPageData
     {
         $observation = $this->observations->find($access->incident, $code, tombstones: true);
         $children = $this->children($access, $observation);
@@ -94,6 +96,7 @@ final class ObservationPages
             $this->presenter->detail($observation, $viewer),
             $this->rows($children),
             $this->rows($installs),
+            $this->reach($access, $observation, $includeProposed),
             $marking->tlp,
             $marking->pap,
             $observation->tlp === null,
@@ -114,6 +117,22 @@ final class ObservationPages
         }
 
         return array_values($query->where('host_id', $observation->id)->get()->all());
+    }
+
+    /** @return list<ReachData> */
+    private function reach(IncidentAccess $access, Observation $observation, bool $includeProposed): array
+    {
+        $allowed = $includeProposed ? [ReviewState::Accepted, ReviewState::Proposed] : [ReviewState::Accepted];
+
+        return array_values(array_filter(
+            Reach::of($access->incident, $allowed),
+            static fn (ReachData $r): bool => match ($observation->kind) {
+                Kind::Host => $r->host === $observation->code,
+                Kind::Exposure => $r->exposure === $observation->code,
+                Kind::Software => $r->software === $observation->code,
+                default => false,
+            },
+        ));
     }
 
     /** @return list<Observation> */

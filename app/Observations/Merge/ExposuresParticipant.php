@@ -26,7 +26,7 @@ final class ExposuresParticipant extends ReferrersParticipant
     /** @return list<Kind> */
     public function kinds(): array
     {
-        return [Kind::Host, Kind::Service];
+        return [Kind::Host, Kind::Service, Kind::Software];
     }
 
     public function order(): int

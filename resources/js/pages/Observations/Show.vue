@@ -50,6 +50,7 @@ const links = computed(() => [...o.value.outgoing, ...o.value.incoming]);
 const proposedLinks = computed(() => links.value.filter((link) => link.review_state === 'proposed'));
 const isHost = computed(() => o.value.kind === 'host');
 const isSoftware = computed(() => o.value.kind === 'software');
+const isExposure = computed(() => o.value.kind === 'exposure');
 
 const attributeRows = computed(() =>
     kindFields[o.value.kind]
@@ -403,6 +404,23 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                     <td class="wrap">{{ row.observation.name }}</td>
                     <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
                     <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
+                </tr>
+            </DataTable>
+        </section>
+
+        <section v-if="isHost || isExposure || isSoftware" aria-labelledby="h-reach" class="mb-28">
+            <div class="section-title mt-0"><h2 id="h-reach">{{ isHost ? 'Exposures reaching this Host' : 'Hosts reached' }}</h2></div>
+            <p class="muted">Derived from accepted installed-on Relationships and Services naming the Software. Not a claim.</p>
+            <DataTable :caption="isHost ? `Exposures reaching ${o.code}` : `Hosts reached through ${o.code}`">
+                <template #head>
+                    <tr><th scope="col">Exposure</th><th scope="col">Software</th><th scope="col">Host</th><th scope="col">Via</th></tr>
+                </template>
+                <tr v-if="page.reach.length === 0"><td colspan="4" class="muted">{{ isHost ? 'No Exposure on Software reaches this Host.' : 'No Host is reached.' }}</td></tr>
+                <tr v-for="r in page.reach" :key="`${r.exposure}-${r.host}-${r.via}`">
+                    <td><Link class="code" :href="`${list}/${r.exposure}`">{{ r.exposure }}</Link> <span class="wrap">{{ r.exposure_name }}</span></td>
+                    <td><Link class="code" :href="`${list}/${r.software}`">{{ r.software }}</Link></td>
+                    <td><Link class="code" :href="`${list}/${r.host}`">{{ r.host }}</Link> <span class="wrap">{{ r.host_name }}</span></td>
+                    <td><span class="code">via {{ r.software }} / {{ r.via }}</span></td>
                 </tr>
             </DataTable>
         </section>
