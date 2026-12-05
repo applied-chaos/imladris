@@ -106,7 +106,7 @@ enum RefKind: string
                     'malware_types' => ['malware_types', StixShape::Strings],
                 ],
                 ['aliases', 'platforms', 'is_family', 'malware_types'],
-                ExternalId::SOFTWARE, 'Malware needs an ATT&CK software id such as S0154', ['mitre-attack'],
+                ExternalId::SOFTWARE, 'A Malware ATT&CK software id looks like S0154', ['mitre-attack'],
                 externalIdOptional: true,
             ),
             self::Tool => new KindProfile(
@@ -117,7 +117,7 @@ enum RefKind: string
                     'tool_types' => ['tool_types', StixShape::Strings],
                 ],
                 ['aliases', 'platforms', 'tool_types'],
-                ExternalId::SOFTWARE, 'A Tool needs an ATT&CK software id such as S0002', ['mitre-attack'],
+                ExternalId::SOFTWARE, 'A Tool ATT&CK software id looks like S0002', ['mitre-attack'],
                 externalIdOptional: true,
             ),
         };
