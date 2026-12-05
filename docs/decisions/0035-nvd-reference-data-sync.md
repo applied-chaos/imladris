@@ -1,6 +1,6 @@
 # Decision: CVEs come from a local NVD mirror and become Reference Data only when named
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context
