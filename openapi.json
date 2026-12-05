@@ -9029,6 +9029,12 @@
                             "type": "string"
                         }
                     },
+                    "software": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "author": {
                         "type": "string"
                     },
@@ -9080,6 +9086,7 @@
                     "observations",
                     "threat_actors",
                     "attack_patterns",
+                    "software",
                     "author",
                     "author_kind",
                     "recorded_at",
@@ -9173,6 +9180,12 @@
                             "type": "string"
                         }
                     },
+                    "software": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
                     "author": {
                         "type": "string"
                     },
@@ -9224,6 +9237,7 @@
                     "observations",
                     "threat_actors",
                     "attack_patterns",
+                    "software",
                     "author",
                     "author_kind",
                     "recorded_at",
@@ -10827,7 +10841,8 @@
                 "description": "How an Incident's record points at Reference Data.\n",
                 "enum": [
                     "attributed-to",
-                    "uses"
+                    "uses",
+                    "sample-of"
                 ],
                 "title": "LinkType"
             },
@@ -11705,7 +11720,7 @@
                     },
                     "reference": {
                         "type": "string",
-                        "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$"
+                        "pattern": "^(REF-(TA|IS|AP|VU|MA|TL)-\\d+|T\\d{4}(\\.\\d{3})?|S\\d{4}|CVE-\\d{4}-\\d{4,})$"
                     },
                     "create": {
                         "type": "object",
@@ -11775,6 +11790,32 @@
                                         }
                                     },
                                     "platforms": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "is_family": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "malware_types": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "tool_types": {
                                         "type": [
                                             "array",
                                             "null"
@@ -11910,6 +11951,32 @@
                                         }
                                     },
                                     "platforms": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "is_family": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "malware_types": {
+                                        "type": [
+                                            "array",
+                                            "null"
+                                        ],
+                                        "items": {
+                                            "type": "string",
+                                            "maxLength": 255
+                                        }
+                                    },
+                                    "tool_types": {
                                         "type": [
                                             "array",
                                             "null"
@@ -12225,7 +12292,9 @@
                     "threat_actor",
                     "intrusion_set",
                     "attack_pattern",
-                    "vulnerability"
+                    "vulnerability",
+                    "malware",
+                    "tool"
                 ],
                 "title": "RefKind"
             },
@@ -12243,13 +12312,21 @@
                     },
                     "vulnerability": {
                         "type": "integer"
+                    },
+                    "malware": {
+                        "type": "integer"
+                    },
+                    "tool": {
+                        "type": "integer"
                     }
                 },
                 "required": [
                     "threat_actor",
                     "intrusion_set",
                     "attack_pattern",
-                    "vulnerability"
+                    "vulnerability",
+                    "malware",
+                    "tool"
                 ],
                 "title": "ReferenceCountsData"
             },
@@ -12682,7 +12759,7 @@
                     },
                     "target": {
                         "type": "string",
-                        "pattern": "^(REF-(TA|IS|AP|VU)-\\d+|T\\d{4}(\\.\\d{3})?|CVE-\\d{4}-\\d{4,})$"
+                        "pattern": "^(REF-(TA|IS|AP|VU|MA|TL)-\\d+|T\\d{4}(\\.\\d{3})?|S\\d{4}|CVE-\\d{4}-\\d{4,})$"
                     }
                 },
                 "required": [
@@ -12696,7 +12773,8 @@
                 "description": "STIX relationship types allowed between Reference Data items.\n",
                 "enum": [
                     "uses",
-                    "attributed-to"
+                    "attributed-to",
+                    "variant-of"
                 ],
                 "title": "RelationType"
             },
@@ -14554,6 +14632,14 @@
                         },
                         "maxItems": 200
                     },
+                    "software": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "maxItems": 200
+                    },
                     "citations": {
                         "type": "array",
                         "items": {
@@ -15243,6 +15329,32 @@
                                 }
                             },
                             "platforms": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "is_family": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "malware_types": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "tool_types": {
                                 "type": [
                                     "array",
                                     "null"
@@ -16027,6 +16139,14 @@
                             "maxLength": 64
                         },
                         "maxItems": 200
+                    },
+                    "software": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 64
+                        },
+                        "maxItems": 200
                     }
                 },
                 "required": [
@@ -16568,6 +16688,32 @@
                                 }
                             },
                             "platforms": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "is_family": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "malware_types": {
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                }
+                            },
+                            "tool_types": {
                                 "type": [
                                     "array",
                                     "null"

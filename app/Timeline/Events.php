@@ -66,7 +66,8 @@ final class Events
                 'author_id' => $author->id,
             ]);
             $this->syncLinks($incident, $event, $new->observations, $new->threatActors, $author);
-            $this->syncAttackPatterns($incident, $event, $new->attackPatterns, $author);
+            $this->syncUses($incident, $event, $new->attackPatterns, [RefKind::AttackPattern], 'attack_patterns', $author);
+            $this->syncUses($incident, $event, $new->software, [RefKind::Malware, RefKind::Tool], 'software', $author);
             foreach ($new->citations as $i => $citation) {
                 $this->citations->add($incident, ClaimType::Event, $event->id, $citation, $author, "citations.{$i}.evidence");
             }
@@ -80,16 +81,17 @@ final class Events
      * @param  list<string>|null  $observations  replaces the plain Observation links when given
      * @param  list<string>|null  $threatActors  replaces the Threat Actor links when given
      * @param  list<string>|null  $attackPatterns  replaces the Attack Pattern links when given
+     * @param  list<string>|null  $software  replaces the Malware and Tool links when given
      *
      * @throws StaleRecord
      * @throws ValidationException
      */
-    public function edit(Event $event, int $version, array $columns, ?array $observations, ?array $threatActors, ?array $attackPatterns, Principal $author): Event
+    public function edit(Event $event, int $version, array $columns, ?array $observations, ?array $threatActors, ?array $attackPatterns, ?array $software, Principal $author): Event
     {
         self::refuseStatusChange($event);
         $incident = Incident::query()->findOrFail($event->incident_id);
 
-        return DB::transaction(function () use ($incident, $event, $version, $columns, $observations, $threatActors, $attackPatterns, $author): Event {
+        return DB::transaction(function () use ($incident, $event, $version, $columns, $observations, $threatActors, $attackPatterns, $software, $author): Event {
             $stored = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($stored->version !== $version) {
                 throw new StaleRecord($stored);
@@ -104,7 +106,10 @@ final class Events
                 $changed = $this->syncLinks($incident, $stored, $observations, $threatActors, $author);
             }
             if ($attackPatterns !== null) {
-                $changed = $this->syncAttackPatterns($incident, $stored, $attackPatterns, $author) || $changed;
+                $changed = $this->syncUses($incident, $stored, $attackPatterns, [RefKind::AttackPattern], 'attack_patterns', $author) || $changed;
+            }
+            if ($software !== null) {
+                $changed = $this->syncUses($incident, $stored, $software, [RefKind::Malware, RefKind::Tool], 'software', $author) || $changed;
             }
             if ($changed) {
                 $columns['link_revision'] = $stored->link_revision + 1;
@@ -191,29 +196,28 @@ final class Events
     }
 
     /**
-     * Makes the Event's live Attack Pattern links equal `$refs`: links dropped are withdrawn, new ones are claims of their own.
-     *
-     * @param  list<string>  $refs  Reference Data codes or ATT&CK ids
-     * @return bool whether any link was added or withdrawn
+     * @param  list<string>  $refs  Reference Data codes or external ids
+     * @param  list<RefKind>  $kinds
      *
      * @throws ValidationException
      */
-    private function syncAttackPatterns(Incident $incident, Event $event, array $refs, Principal $author): bool
+    private function syncUses(Incident $incident, Event $event, array $refs, array $kinds, string $field, Principal $author): bool
     {
         $wanted = [];
         foreach ($refs as $i => $ref) {
             try {
                 $item = $this->items->find($ref);
             } catch (NotFoundHttpException) {
-                throw ValidationException::withMessages(["attack_patterns.{$i}" => ["{$ref} is not in Reference Data."]]);
+                throw ValidationException::withMessages(["{$field}.{$i}" => ["{$ref} is not in Reference Data."]]);
             }
-            if ($item->kind !== RefKind::AttackPattern) {
-                throw ValidationException::withMessages(["attack_patterns.{$i}" => ["{$ref} is not an Attack Pattern."]]);
+            if (! in_array($item->kind, $kinds, true)) {
+                throw ValidationException::withMessages(["{$field}.{$i}" => ["{$ref} is not ".implode(' or ', array_map(static fn (RefKind $k): string => $k->label(), $kinds)).'.']]);
             }
             $wanted[$item->id] = $item;
         }
 
-        $live = ReferenceLink::query()->where('source_type', LinkSource::Event)->where('source_id', $event->id)->get();
+        $live = ReferenceLink::query()->with('reference')->where('source_type', LinkSource::Event)->where('source_id', $event->id)
+            ->get()->filter(static fn (ReferenceLink $l): bool => in_array($l->reference->kind, $kinds, true));
         $dropped = $live->filter(static fn (ReferenceLink $l): bool => ! isset($wanted[$l->reference_id]));
         foreach ($dropped as $link) {
             $this->links->withdraw($link, $link->version, $author);

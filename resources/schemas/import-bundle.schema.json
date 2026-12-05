@@ -229,6 +229,15 @@
           "default": "accepted",
           "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
         },
+        "software": {
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Software",
+          "type": "array"
+        },
         "source_zone": {
           "default": "UTC",
           "title": "Source Zone",
@@ -416,7 +425,8 @@
     "LinkType": {
       "enum": [
         "uses",
-        "attributed-to"
+        "attributed-to",
+        "sample-of"
       ],
       "title": "LinkType",
       "type": "string"

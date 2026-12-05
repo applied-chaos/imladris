@@ -27,6 +27,7 @@ use App\Records\Tlp;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\LinkType;
 use App\ReferenceData\ReferenceLink;
+use App\ReferenceData\RefKind;
 use App\Reports\IncidentReport;
 use App\Reports\ReportStatus;
 use App\Timeline\Event;
@@ -57,7 +58,8 @@ final class StixMapper
         $eventRefs = $this->events($run, $citer, $observables, $events, true);
         $indicators = [];
         $this->exposures($run, $citer, $observables, $references, $this->leaving($run, $all->filter(static fn (Observation $o): bool => $o->kind === Kind::Exposure)));
-        $linkRefs = $this->referenceLinks($run, $citer, $observables, $references, $eventRefs);
+        $samples = [];
+        $linkRefs = $this->referenceLinks($run, $citer, $observables, $references, $eventRefs, $samples);
         $claimRefs = $linkRefs;
 
         foreach ($this->leaving($run, Relationship::query()->where('incident_id', $incident->id)->orderBy('code')->get()) as $r) {
@@ -105,6 +107,7 @@ final class StixMapper
         }
 
         $this->sightings($run, $indicators, $events, $eventRefs);
+        $this->indicates($run, $indicators, $samples);
 
         $incidentRef = $run->ceiling->admits($incident) ? Ids::own('incident', $incident->id) : null;
         $this->findings($run, $citer, $graph, $claimRefs, $incidentRef);
@@ -263,7 +266,6 @@ final class StixMapper
             $first = min(array_map(static fn (array $c): CarbonImmutable => CarbonImmutable::parse($c[0]->time), $counted));
             $last = max(array_map(static fn (array $c): CarbonImmutable => CarbonImmutable::parse($c[0]->end_time ?? $c[0]->time), $counted));
             $records = [...$verdicts, ...array_column($counted, 1)];
-            $strictest = array_reduce($records, static fn (?Tlp $carry, Record $r): Tlp => $carry === null || Markings::tlp($r, $run->incident)->rank() > $carry->rank() ? Markings::tlp($r, $run->incident) : $carry);
             $run->add([
                 'type' => 'sighting',
                 'spec_version' => '2.1',
@@ -271,7 +273,7 @@ final class StixMapper
                 'created_by_ref' => $run->organisation,
                 'created' => Run::time(min(array_map(static fn (Verdict $v): CarbonImmutable => CarbonImmutable::instance($v->created_at), $verdicts))),
                 'modified' => Run::time(max(array_map(static fn (Record $r): CarbonImmutable => CarbonImmutable::instance($r->updated_at), $records))),
-                'object_marking_refs' => [$run->marking($strictest ?? Tlp::Amber)],
+                'object_marking_refs' => [$run->marking(self::strictest($run, $records))],
                 'first_seen' => Run::time($first),
                 'last_seen' => Run::time($last),
                 'count' => count($counted),
@@ -279,6 +281,43 @@ final class StixMapper
                 'where_sighted_refs' => [$run->organisation],
             ]);
         }
+    }
+
+    /**
+     * @param  array<string, non-empty-list<Verdict>>  $indicators  indicator id to its Verdicts
+     * @param  array<string, list<array{string, ReferenceLink}>>  $samples
+     */
+    private function indicates(Run $run, array $indicators, array $samples): void
+    {
+        foreach ($indicators as $indicatorId => $verdicts) {
+            $links = [];
+            foreach ($verdicts as $verdict) {
+                foreach ($samples[$verdict->observation_id] ?? [] as [$malware, $link]) {
+                    $links[$malware][$link->id] = $link;
+                }
+            }
+            foreach ($links as $malware => $held) {
+                $records = [...$verdicts, ...array_values($held)];
+                $run->add([
+                    'type' => 'relationship',
+                    'spec_version' => '2.1',
+                    'id' => Ids::own('relationship', "{$indicatorId}|indicates|{$malware}"),
+                    'created_by_ref' => $run->organisation,
+                    'created' => Run::time(CarbonImmutable::instance(max(array_map(static fn (Record $r): CarbonImmutable => CarbonImmutable::instance($r->created_at), $records)))),
+                    'modified' => Run::time(CarbonImmutable::instance(max(array_map(static fn (Record $r): CarbonImmutable => CarbonImmutable::instance($r->updated_at), $records)))),
+                    'object_marking_refs' => [$run->marking(self::strictest($run, $records))],
+                    'relationship_type' => 'indicates',
+                    'source_ref' => $indicatorId,
+                    'target_ref' => $malware,
+                ]);
+            }
+        }
+    }
+
+    /** @param list<Record> $records */
+    private static function strictest(Run $run, array $records): Tlp
+    {
+        return array_reduce($records, static fn (?Tlp $carry, Record $r): Tlp => $carry === null || Markings::tlp($r, $run->incident)->rank() > $carry->rank() ? Markings::tlp($r, $run->incident) : $carry) ?? Tlp::Amber;
     }
 
     /**
@@ -325,9 +364,10 @@ final class StixMapper
 
     /**
      * @param  array<string, string>  $eventRefs
+     * @param  array<string, list<array{string, ReferenceLink}>>  $samples  filled with each File id's exported `sample-of` links to Malware, as (malware id, link)
      * @return array<string, string> `reference_link:<id>` to the relationship standing for it
      */
-    private function referenceLinks(Run $run, Citer $citer, Observables $observables, References $references, array $eventRefs): array
+    private function referenceLinks(Run $run, Citer $citer, Observables $observables, References $references, array $eventRefs, array &$samples = []): array
     {
         $out = [];
         $links = ReferenceLink::query()->with('reference')->where('incident_id', $run->incident->id)->orderBy('code')->get();
@@ -348,6 +388,9 @@ final class StixMapper
             ]);
             $run->extend($id, Extensions::CLAIM, $claim['body']);
             $out[NodeKind::ReferenceLink->value.':'.$link->id] = $id;
+            if ($link->type === LinkType::SampleOf && $link->reference->kind === RefKind::Malware) {
+                $samples[$link->source_id][] = [$reference, $link];
+            }
         }
 
         return $out;

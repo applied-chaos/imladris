@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
 import RelationshipsPanel from '@/components/claims/RelationshipsPanel.vue';
+import SampleOfPanel from '@/components/claims/SampleOfPanel.vue';
 import VerdictsPanel from '@/components/claims/VerdictsPanel.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
@@ -371,6 +372,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
         </div>
 
         <VerdictsPanel :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" />
+
+        <SampleOfPanel v-if="o.kind === 'file'" :incident="code" :observation="o.code" :can-write="canWrite && o.merged_into === null" />
 
         <section v-if="isHost" aria-labelledby="h-svc" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-svc">Services and Files on this Host</h2></div>

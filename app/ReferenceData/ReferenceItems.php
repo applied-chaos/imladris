@@ -29,7 +29,7 @@ final class ReferenceItems
     {
         try {
             return DB::transaction(function () use ($new, $author): ReferenceItem {
-                $key = ReferenceItem::naturalKey($new->name, $new->externalId);
+                $key = $new->kind->naturalKey($new->name, $new->externalId);
                 $this->ensureFree($new->kind, $key, null);
 
                 return ReferenceItem::query()->create([
@@ -66,7 +66,7 @@ final class ReferenceItems
             if ($item->kind->profile()->namedByExternalId) {
                 throw ValidationException::withMessages(['name' => ['A Vulnerability is named by its CVE id']]);
             }
-            $key = ReferenceItem::naturalKey($patch->name, $item->external_id);
+            $key = $item->kind->naturalKey($patch->name, $item->external_id);
             $this->ensureFree($item->kind, $key, $item->id);
             $changes += ['name' => $patch->name, 'natural_key' => $key];
         }

@@ -43,6 +43,7 @@ final class JsonRenderer implements Renderer
             'observations' => array_map(static fn (ObservationRefData $r): array => ['code' => $r->code, 'kind' => $r->kind->value, 'name' => $r->name], $e->observations),
             'threat_actors' => $e->threat_actors,
             'attack_patterns' => $e->attack_patterns,
+            'software' => $e->software,
             'author' => $e->author,
             'recorded_at' => $e->recorded_at,
             'review_state' => $e->review_state->value,

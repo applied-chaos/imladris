@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
+import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import ObservationPicker from '@/components/observations/ObservationPicker.vue';
@@ -30,6 +31,7 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
+import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Stat from '@/components/ui/Stat.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -204,7 +206,7 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const add = reactive({ description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[] });
+const add = reactive({ description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[] });
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
 interface EventBody {
@@ -214,6 +216,7 @@ interface EventBody {
     precision: App.Timeline.Precision;
     end_time?: string | null;
     observations?: string[];
+    software?: string[];
 }
 async function addEvent(): Promise<void> {
     addErrors.value = {};
@@ -225,11 +228,14 @@ async function addEvent(): Promise<void> {
     if (add.observations.length > 0) {
         body.observations = add.observations;
     }
+    if (add.software.length > 0) {
+        body.software = add.software;
+    }
     try {
         const created = await api.post<App.Data.EventData>(`${apiBase.value}/events`, body);
         toast(`${created.code} recorded.`);
         addOpen.value = false;
-        Object.assign(add, { description: '', time: '', end: '', observations: [] });
+        Object.assign(add, { description: '', time: '', end: '', observations: [], software: [] });
         router.reload({ only: ['page'] });
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
@@ -427,6 +433,9 @@ function note(e: App.Data.EventData): string | null {
                     <Field label="Precision" v-slot="{ id }"><select :id="id" v-model="add.precision" class="select"><option v-for="p in precisions" :key="p" :value="p">{{ p }}</option></select></Field>
                 </div>
                 <Field label="Linked Observations" optional hint="Hosts, accounts and anything else this Event is about" :error="addErrors['observations.0']?.[0] ?? addErrors.observations?.[0]" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.observations" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
+                <MoreFields :count="1" :open="addErrors.software !== undefined || Object.keys(addErrors).some((key) => key.startsWith('software.'))">
+                    <Field label="Malware and Tools" hint="Software this Event shows in use" :error="addErrors.software?.[0] ?? Object.entries(addErrors).find(([key]) => key.startsWith('software.'))?.[1][0]" class="full" v-slot="{ id, describedBy, invalid }"><SoftwarePicker v-model="add.software" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
+                </MoreFields>
             </div>
             <div class="dialog-foot"><Btn @click="addOpen = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="adding">Add Event</Btn></div>
         </form>
