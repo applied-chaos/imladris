@@ -10805,7 +10805,8 @@
                     "user_account",
                     "identity",
                     "threat_actor",
-                    "exposure"
+                    "exposure",
+                    "autonomous_system"
                 ],
                 "title": "Kind"
             },
@@ -14895,6 +14896,13 @@
                         ],
                         "maxLength": 5000
                     },
+                    "rir": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -14913,7 +14921,22 @@
                             "null"
                         ]
                     },
+                    "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "infrastructure_types": {
                         "type": [
                             "array",
                             "null"
@@ -16142,6 +16165,13 @@
                         ],
                         "maxLength": 5000
                     },
+                    "rir": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -16160,7 +16190,22 @@
                             "null"
                         ]
                     },
+                    "number": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
                     "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "infrastructure_types": {
                         "type": [
                             "array",
                             "null"

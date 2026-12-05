@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations\Kinds;
 
+use App\Observations\InfrastructureType;
 use Carbon\CarbonImmutable;
 
 final class HostKind extends KindDefinition
@@ -16,6 +17,7 @@ final class HostKind extends KindDefinition
             'host_type' => ['nullable', 'in:physical,virtual,container,cloud'],
             'first_seen' => ['nullable', 'date', 'regex:/(Z|[+-]\d{2}:?\d{2})$/'],
             'last_seen' => ['nullable', 'date', 'regex:/(Z|[+-]\d{2}:?\d{2})$/'],
+            ...InfrastructureType::rules(),
         ];
     }
 
@@ -27,6 +29,7 @@ final class HostKind extends KindDefinition
             'host_type' => self::optionalText($valid['host_type'] ?? null),
             'first_seen' => self::instant($valid['first_seen'] ?? null),
             'last_seen' => self::instant($valid['last_seen'] ?? null),
+            ...InfrastructureType::normalise($valid),
         ];
     }
 

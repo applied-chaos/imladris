@@ -10,6 +10,7 @@ use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
 use App\ReferenceData\ReferenceItem;
 use App\Stix\Extensions;
+use App\Stix\Ids;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -556,4 +557,46 @@ it('exports the delivery and C2 relationship types under their STIX names', func
     $types = array_column(stixObjects($bundle, 'relationship'), 'relationship_type');
 
     expect($types)->toContain('exfiltrates-to', 'drops');
+});
+
+it('exports an Autonomous System as an SCO keyed by its number, and belongs-to as a relationship', function (): void {
+    Storage::fake();
+    Queue::fake();
+    $s = ObservationScene::make();
+    $as = $s->record('autonomous_system', ['number' => 64496, 'name' => 'EXAMPLE-NET', 'rir' => 'RIPE NCC']);
+    $ip = $s->record('ip_address', ['address' => '203.0.113.9']);
+    ObservationScene::relate($ip, $as, 'belongs-to');
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+
+    $object = stixObjects($bundle, 'autonomous-system')[0];
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($object['number'])->toBe(64496)
+        ->and($object['name'])->toBe('EXAMPLE-NET')
+        ->and($object['rir'])->toBe('RIPE NCC')
+        ->and($object['id'])->toBe(Ids::standard('autonomous-system', ['number' => 64496]))
+        ->and(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'belongs-to'))->toHaveCount(1);
+});
+
+it('exports infrastructure types as an infrastructure SDO consisting of the observable', function (): void {
+    Storage::fake();
+    Queue::fake();
+    $s = ObservationScene::make();
+    $s->record('ip_address', ['address' => '198.51.100.7', 'infrastructure_types' => ['command-and-control', 'staging']]);
+    $s->record('domain_name', ['name' => 'plain.example']);
+    $s->record('ip_address', ['address' => '203.0.113.9', 'infrastructure_types' => ['phishing']], $s->agent);
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+
+    $infra = stixObjects($bundle, 'infrastructure');
+    $ip = stixObject($bundle, 'ipv4-addr', 'value', '198.51.100.7');
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($infra)->toHaveCount(1)
+        ->and($infra[0]['infrastructure_types'])->toBe(['command-and-control', 'staging'])
+        ->and($infra[0]['name'])->toBe('198.51.100.7')
+        ->and($infra[0]['object_marking_refs'])->not->toBeEmpty();
+    $consists = array_values(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'consists-of'));
+    expect($consists)->toHaveCount(1)
+        ->and($consists[0]['source_ref'])->toBe($infra[0]['id'])
+        ->and($consists[0]['target_ref'])->toBe($ip['id']);
 });

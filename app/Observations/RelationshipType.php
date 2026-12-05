@@ -40,7 +40,7 @@ enum RelationshipType: string
     {
         return match ($this) {
             self::ResolvesTo => 'A Domain Name resolves to an IP Address (STIX)',
-            self::BelongsTo => 'An IP Address is a member of a Network (STIX)',
+            self::BelongsTo => 'An IP Address or Network belongs to an Autonomous System, or an IP Address to a Network (STIX)',
             self::CommunicatesWith => 'Network traffic between two parties (STIX)',
             self::AssignedTo => 'An IP Address is held by a Host during the validity window',
             self::FoundOn => 'A File was found on a Host',
@@ -76,7 +76,7 @@ enum RelationshipType: string
     {
         return match ($this) {
             self::ResolvesTo => [[Kind::DomainName, Kind::IpAddress], [Kind::DomainName, Kind::DomainName]],
-            self::BelongsTo => [[Kind::IpAddress, Kind::Network]],
+            self::BelongsTo => [[Kind::IpAddress, Kind::Network], [Kind::IpAddress, Kind::AutonomousSystem], [Kind::Network, Kind::AutonomousSystem]],
             self::CommunicatesWith => [[Kind::Host, Kind::Host], [Kind::Host, Kind::IpAddress], [Kind::Host, Kind::DomainName], [Kind::IpAddress, Kind::IpAddress]],
             self::AssignedTo => [[Kind::IpAddress, Kind::Host]],
             self::FoundOn => [[Kind::File, Kind::Host]],

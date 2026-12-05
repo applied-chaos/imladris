@@ -9,10 +9,10 @@ final class ObservationFields
 {
     private const STRINGS = [
         'name', 'os', 'host_type', 'first_seen', 'last_seen', 'address', 'cidr', 'protocol', 'product', 'product_version', 'host',
-        'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status',
+        'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status', 'rir',
     ];
 
-    private const INTEGERS = ['port', 'size_bytes', 'confidence'];
+    private const INTEGERS = ['port', 'size_bytes', 'confidence', 'number'];
 
     /** @return array<string, array<int, string>> */
     public static function rules(): array
@@ -26,6 +26,8 @@ final class ObservationFields
         }
         $rules['threat_actor_types'] = ['sometimes', 'nullable', 'array'];
         $rules['threat_actor_types.*'] = ['string'];
+        $rules['infrastructure_types'] = ['sometimes', 'nullable', 'array'];
+        $rules['infrastructure_types.*'] = ['string'];
 
         return $rules;
     }

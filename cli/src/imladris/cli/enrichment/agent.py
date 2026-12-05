@@ -17,7 +17,7 @@ import httpx
 from imladris.cli.client import fail
 from imladris.cli.commands.evidence import _upload
 from imladris.cli.enrichment.config import Config
-from imladris.cli.enrichment.sources import DOMAIN, IP, SOURCES, Source
+from imladris.cli.enrichment.sources import DOMAIN, IP, SOURCES, AutonomousSystem, Source
 from imladris.cli.output import State
 
 REUSE_WINDOW = timedelta(days=7)
@@ -163,10 +163,13 @@ class _Job:
     _cited: set[str] | None = None
 
     def cited(self) -> set[str]:
-        """Evidence a Verdict already cites, whoever proposed it and whatever came of it."""
+        """Evidence a Verdict or Relationship already cites, whoever proposed it, whatever came."""
         if self._cited is None:
-            verdicts = self.st.api.get(f"/incidents/{self.incident}/verdicts")
-            self._cited = {c["evidence"] for v in verdicts for c in v["citations"]}
+            claims = [
+                *self.st.api.get(f"/incidents/{self.incident}/verdicts"),
+                *self.st.api.get(f"/incidents/{self.incident}/relationships"),
+            ]
+            self._cited = {c["evidence"] for v in claims for c in v["citations"]}
         return self._cited
 
     def one(self, source: Source, obs: dict[str, Any]) -> None:
@@ -191,7 +194,7 @@ class _Job:
             self.report.failed = True
             self.report.note(f"{note}; content does not match its hash, not proposed")
             return
-        self.report.note(f"{note}; not yet cited by a Verdict")
+        self.report.note(f"{note}; not yet cited by a Verdict or Relationship")
         self._propose(source, obs, prior.code, content)
 
     def _look_up(self, source: Source, obs: dict[str, Any]) -> None:
@@ -241,33 +244,65 @@ class _Job:
 
     def _propose(self, source: Source, obs: dict[str, Any], evidence: str, content: bytes) -> None:
         code = obs["code"]
-        assessment = source.judge(_json(content), self.config.thresholds.get(source.name, {}))
+        sha = hashlib.sha256(content).hexdigest()
+        body = _json(content)
+        assessment = source.judge(body, self.config.thresholds.get(source.name, {}))
         if assessment.verdict is None:
             self.report.note(
                 f"{code}, {source.label}: {assessment.summary}; nothing to propose ({evidence})"
             )
-            return
+        else:
+            self.report.note(
+                f"{code}, {source.label}: {assessment.summary}; "
+                f"proposing {assessment.verdict} ({evidence})"
+            )
+            record = {
+                "type": "verdict",
+                "id": _bundle_id(source.name, code, sha),
+                "observation": code,
+                "verdict": assessment.verdict,
+                "citations": [_citation(evidence, sha, assessment.summary)],
+            }
+            self.records.append(record)
+            self.report.verdicts.append(record)
+        if source.autonomous_system is not None and obs["kind"] == IP:
+            found = source.autonomous_system(body)
+            if found is not None:
+                self._propose_as(source, code, evidence, sha, found)
+
+    def _propose_as(
+        self, source: Source, code: str, evidence: str, sha: str, found: AutonomousSystem
+    ) -> None:
+        local = f"enr_as{found.number}"
+        data: dict[str, Any] = {"kind": "autonomous_system", "number": found.number}
+        if found.name:
+            data["name"] = found.name
+        if found.rir:
+            data["rir"] = found.rir
+        if not any(r["id"] == local for r in self.records):
+            self.records.append({"type": "observation", "id": local, "data": data})
+        excerpt = f"{source.label}: {code} originates from AS{found.number}"
         self.report.note(
-            f"{code}, {source.label}: {assessment.summary}; "
-            f"proposing {assessment.verdict} ({evidence})"
+            f"{code}, {source.label}: proposing belongs-to AS{found.number} ({evidence})"
         )
-        sha = hashlib.sha256(content).hexdigest()
-        record = {
-            "type": "verdict",
-            "id": re.sub(r"\W", "_", f"enr_{source.name}_{code}_{sha[:8]}").lower(),
-            "observation": code,
-            "verdict": assessment.verdict,
-            "citations": [
-                {
-                    "evidence": evidence,
-                    "sha256": sha,
-                    "stance": "supports",
-                    "excerpt": assessment.summary,
-                }
-            ],
-        }
-        self.records.append(record)
-        self.report.verdicts.append(record)
+        self.records.append(
+            {
+                "type": "relationship",
+                "id": _bundle_id(source.name, code, sha, f"as{found.number}"),
+                "relationship_type": "belongs-to",
+                "source": code,
+                "target": local,
+                "citations": [_citation(evidence, sha, excerpt)],
+            }
+        )
+
+
+def _bundle_id(source: str, code: str, sha: str, *extra: str) -> str:
+    return re.sub(r"\W", "_", "_".join(["enr", source, code, *extra, sha[:8]])).lower()
+
+
+def _citation(evidence: str, sha: str, excerpt: str) -> dict[str, str]:
+    return {"evidence": evidence, "sha256": sha, "stance": "supports", "excerpt": excerpt}
 
 
 def _json(content: bytes) -> dict[str, Any]:

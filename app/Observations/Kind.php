@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
+use App\Observations\Kinds\AutonomousSystemKind;
 use App\Observations\Kinds\DomainNameKind;
 use App\Observations\Kinds\ExposureKind;
 use App\Observations\Kinds\FileKind;
@@ -31,6 +32,7 @@ enum Kind: string
     case Identity = 'identity';
     case ThreatActor = 'threat_actor';
     case Exposure = 'exposure';
+    case AutonomousSystem = 'autonomous_system';
 
     /** The two-letter code prefix: HO-001. */
     public function prefix(): string
@@ -46,6 +48,7 @@ enum Kind: string
             self::Identity => 'ID',
             self::ThreatActor => 'TA',
             self::Exposure => 'EX',
+            self::AutonomousSystem => 'AS',
         };
     }
 
@@ -62,6 +65,7 @@ enum Kind: string
             self::Identity => new IdentityKind,
             self::ThreatActor => new ThreatActorKind,
             self::Exposure => new ExposureKind,
+            self::AutonomousSystem => new AutonomousSystemKind,
         };
     }
 }
