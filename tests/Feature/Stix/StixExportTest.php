@@ -10,6 +10,7 @@ use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
 use App\ReferenceData\ReferenceItem;
 use App\Stix\Extensions;
+use App\Stix\Ids;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
@@ -589,6 +590,7 @@ it('exports the host-activity properties and the Mutex and X.509 observables as 
         ->and(stixObject($bundle, 'x-imladris-host', 'name', 'ws-07')['mac_addresses'])->toBe(['aa:bb:cc:dd:ee:ff'])
         ->and(stixObject($bundle, 'mutex', 'name', 'Global\Evil')['id'])->toStartWith('mutex--')
         ->and(stixObject($bundle, 'x509-certificate', 'serial_number', '04:00')['hashes'])->toBe(['SHA-256' => str_repeat('e', 64), 'SHA-1' => str_repeat('f', 40)])
+        ->and(stixObject($bundle, 'x509-certificate', 'serial_number', '04:00')['id'])->toBe(Ids::standard('x509-certificate', ['hashes' => ['SHA-256' => str_repeat('e', 64)]]))
         ->and(stixObject($bundle, 'x509-certificate', 'serial_number', '04:00')['x509_v3_extensions'])->toBe(['subject_alternative_name' => 'evil.example, www.evil.example'])
         ->and($patterns)->toContain("[mutex:name = 'Global\\\\Evil']", "[x509-certificate:hashes.'SHA-256' = '".str_repeat('e', 64)."']");
     $found = array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'found-on' && $r['source_ref'] === stixObject($bundle, 'mutex', 'name', 'Global\Evil')['id']);

@@ -106,7 +106,7 @@ abstract class KindDefinition
 
     protected static function optionalBool(mixed $value): ?bool
     {
-        return is_bool($value) ? $value : (in_array($value, [1, '1', 'true'], true) ? true : (in_array($value, [0, '0', 'false'], true) ? false : null));
+        return is_bool($value) ? $value : (in_array($value, [1, '1'], true) ? true : (in_array($value, [0, '0'], true) ? false : null));
     }
 
     protected static function lowerHex(mixed $value): ?string

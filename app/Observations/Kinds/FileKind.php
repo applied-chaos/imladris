@@ -39,9 +39,9 @@ final class FileKind extends KindDefinition
         return [
             'name' => self::text($valid['name'] ?? null),
             'path' => self::text($valid['path'] ?? null),
-            'sha256' => self::lower($valid['sha256'] ?? null),
-            'sha1' => self::lower($valid['sha1'] ?? null),
-            'md5' => self::lower($valid['md5'] ?? null),
+            'sha256' => self::lowerHex($valid['sha256'] ?? null),
+            'sha1' => self::lowerHex($valid['sha1'] ?? null),
+            'md5' => self::lowerHex($valid['md5'] ?? null),
             'size_bytes' => self::optionalInt($valid['size_bytes'] ?? null),
             'ctime' => self::instant($valid['ctime'] ?? null),
             'mtime' => self::instant($valid['mtime'] ?? null),
@@ -83,10 +83,5 @@ final class FileKind extends KindDefinition
         $path = str_replace('\\', '/', self::text($details['path'] ?? null));
 
         return $name !== '' ? $name : ($path !== '' ? basename($path) : self::text($details['sha256'] ?? null));
-    }
-
-    private static function lower(mixed $value): ?string
-    {
-        return self::lowerHex($value);
     }
 }

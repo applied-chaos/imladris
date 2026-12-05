@@ -113,6 +113,16 @@ it('keeps both text values when asked', function (): void {
         ->assertJsonPath('survivor.attributes.os', 'Windows 2019; Windows 2022');
 });
 
+it('keeps the union of list values when asked', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $a = $s->record('host', ['name' => 'fs-01', 'mac_addresses' => ['00:11:22:33:44:55', '00:11:22:33:44:66']]);
+    $b = $s->record('host', ['name' => 'fs-01.corp', 'mac_addresses' => ['00:11:22:33:44:66', '00:11:22:33:44:77']]);
+
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'mac_addresses' => 'both']))->assertCreated()
+        ->assertJsonPath('survivor.attributes.mac_addresses', ['00:11:22:33:44:55', '00:11:22:33:44:66', '00:11:22:33:44:77']);
+});
+
 it('merges Services that collide on the survivor, and an Exposure moves with them', function (): void {
     [$s, $a, $b] = twoHosts();
     $mine = $s->record('service', ['port' => 445, 'protocol' => 'tcp', 'host' => $a, 'product' => 'Samba']);

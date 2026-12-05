@@ -27,7 +27,7 @@ final class X509CertificateKind extends KindDefinition
     public function normalise(array $valid): array
     {
         return [
-            'sha256' => self::lowerHex($valid['sha256'] ?? null) ?? '',
+            'sha256' => self::lowerHex($valid['sha256'] ?? null),
             'sha1' => self::lowerHex($valid['sha1'] ?? null),
             'serial_number' => self::optionalText($valid['serial_number'] ?? null),
             'subject' => self::optionalText($valid['subject'] ?? null),

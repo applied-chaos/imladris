@@ -142,12 +142,12 @@ final class Observables
     private function certificate(array $d): array
     {
         $names = is_array($d['subject_alternative_names'] ?? null) ? array_values(array_filter($d['subject_alternative_names'], is_string(...))) : [];
-        $hashes = self::present(['SHA-256' => $d['sha256'] ?? null, 'SHA-1' => $d['sha1'] ?? null]);
 
         return $this->sco('x509-certificate', self::present([
-            'hashes' => $hashes,
-            'serial_number' => $d['serial_number'] ?? null,
+            'hashes' => self::present(['SHA-256' => $d['sha256'] ?? null]),
         ]), self::present([
+            'hashes' => self::present(['SHA-256' => $d['sha256'] ?? null, 'SHA-1' => $d['sha1'] ?? null]),
+            'serial_number' => $d['serial_number'] ?? null,
             'subject' => $d['subject'] ?? null,
             'issuer' => $d['issuer'] ?? null,
             'validity_not_before' => $d['not_before'] ?? null,
