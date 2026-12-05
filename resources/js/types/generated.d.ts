@@ -3,6 +3,10 @@ namespace Accounts {
 export type AvatarChoice = 'provider' | 'upload' | 'none';
 export type AvatarSource = 'provider' | 'upload';
 }
+namespace Actions {
+export type ActionRelation = 'mitigates' | 'remediates';
+export type ActionStatus = 'planned' | 'in_progress' | 'done' | 'abandoned';
+}
 namespace Agents {
 export type AgentTokenStatus = 'active' | 'revoked' | 'expired';
 }
@@ -13,7 +17,7 @@ export type AllowlistSource = 'settings' | 'environment';
 }
 }
 namespace Citations {
-export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew';
+export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew' | 'course_of_action';
 export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
@@ -39,6 +43,34 @@ identities: App.Data.AccountIdentityData[],
 export type AccountIdentityData = {
 provider: string,
 username: string,
+};
+export type ActionCountsData = {
+all: number,
+planned: number,
+in_progress: number,
+done: number,
+abandoned: number,
+};
+export type ActionFormPageData = {
+detail: App.Data.CourseOfActionDetailData | null,
+owners: string[],
+prefill: App.Data.ActionTargetData | null,
+agent: boolean,
+};
+export type ActionListPageData = {
+list: App.Data.CourseOfActionListData,
+can_write: boolean,
+};
+export type ActionPageData = {
+detail: App.Data.CourseOfActionDetailData,
+can_write: boolean,
+};
+export type ActionTargetData = {
+relation: App.Actions.ActionRelation,
+code: string,
+kind: string,
+name: string,
+reference: boolean,
 };
 export type ActivityData = {
 sequence: number,
@@ -157,6 +189,39 @@ codes: string[],
 export type CountData = {
 label: string,
 count: number,
+};
+export type CourseOfActionData = {
+code: string,
+name: string,
+description: string,
+status: App.Actions.ActionStatus,
+owner: string | null,
+due: string | null,
+done_at: string | null,
+targets: App.Data.ActionTargetData[],
+confidence: number | null,
+review_state: App.Records.ReviewState,
+support: App.Findings.Support.SupportState | null,
+overdue: boolean,
+citation_count: number,
+author: string,
+author_kind: App.Models.PrincipalKind,
+recorded_at: string,
+updated_at: string,
+version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
+};
+export type CourseOfActionDetailData = {
+action: App.Data.CourseOfActionData,
+citations: App.Data.CitationData[],
+cited_by: string[],
+};
+export type CourseOfActionListData = {
+items: App.Data.CourseOfActionData[],
+counts: App.Data.ActionCountsData,
 };
 export type CustodyEntryData = {
 number: number,
@@ -978,6 +1043,18 @@ export type ReliantFindingData = {
 code: string,
 statement: string,
 };
+export type ReportActionData = {
+code: string,
+name: string,
+description: string,
+status: App.Actions.ActionStatus,
+targets: App.Data.ActionTargetData[],
+owner: string | null,
+due: string | null,
+done_at: string | null,
+confidence: number | null,
+footnotes: number[],
+};
 export type ReportContentData = {
 incident_code: string,
 incident_title: string,
@@ -990,6 +1067,8 @@ timeline: App.Data.ReportStatementData[],
 omitted: App.Data.ReportOmittedData,
 footnotes: App.Data.ReportFootnoteData[],
 summary_footnotes: number[],
+actions_taken: App.Data.ReportActionData[],
+outstanding_actions: App.Data.ReportActionData[],
 };
 export type ReportData = {
 code: string,
@@ -1036,6 +1115,9 @@ events_not_supported: number,
 events_unreviewed: number,
 above_ceiling: number,
 citations_withheld: number,
+actions_not_supported: number,
+actions_abandoned: number,
+actions_unreviewed: number,
 };
 export type ReportStatementData = {
 code: string,
@@ -1128,6 +1210,7 @@ reference_link: number,
 observation: number,
 event: number,
 clock_skew: number,
+course_of_action: number,
 };
 export type ReviewDetailData = {
 code: string,
@@ -1231,6 +1314,10 @@ export type StaleClockSkew = {
 message: string,
 current: App.Data.SkewData,
 };
+export type StaleCourseOfAction = {
+message: string,
+current: App.Data.CourseOfActionData,
+};
 export type StaleEvent = {
 message: string,
 current: App.Data.EventData,
@@ -1308,6 +1395,7 @@ history: App.Data.StatusChangeData[],
 can_change: boolean,
 default_years: number,
 allowed_years: number[],
+open_actions: App.Data.CourseOfActionData[],
 };
 export type StixExportData = {
 id: string,
@@ -1459,11 +1547,11 @@ export type UploadPath = 'inline' | 'multipart';
 export type VerificationStatus = 'complete' | 'queued';
 }
 namespace Findings {
-export type CitationTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event';
+export type CitationTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event' | 'course_of_action';
 export type SupportFilter = 'all' | 'supported' | 'unsupported' | 'refuted' | 'cycle';
 namespace Support {
 export type BranchEnd = 'evidence' | 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
-export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link' | 'event' | 'clock_skew';
+export type NodeKind = 'evidence' | 'relationship' | 'finding' | 'observation' | 'verdict' | 'reference_link' | 'event' | 'clock_skew' | 'course_of_action';
 export type Problem = 'no_evidence' | 'cycle' | 'rejected' | 'proposed';
 export type SupportState = 'supported' | 'unsupported' | 'refuted';
 }
@@ -1477,7 +1565,7 @@ export type CheckStatus = 'ok' | 'failing';
 namespace Imports {
 export type ImportRunStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type Outcome = 'created' | 'matched';
-export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link';
+export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link' | 'course_of_action';
 }
 namespace Incidents {
 export type IncidentStatus = 'open' | 'contained' | 'eradicated' | 'recovered' | 'closed';
@@ -1498,7 +1586,7 @@ export type Resolution = 'survivor' | 'absorbed' | 'both';
 namespace Records {
 export type AuditAction = 'created' | 'updated' | 'deleted';
 export type Confidence = 'none' | 'low' | 'med' | 'high';
-export type MarkedType = 'evidence' | 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
+export type MarkedType = 'evidence' | 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew' | 'course_of_action';
 export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
 export type ReviewState = 'proposed' | 'accepted' | 'rejected';
 export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
@@ -1524,7 +1612,7 @@ export type PurgeState = 'not_yet' | 'eligible' | 'purged';
 export type RetentionYears = 1 | 2 | 3 | 5;
 }
 namespace Review {
-export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew';
+export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew' | 'course_of_action';
 }
 namespace Search {
 export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import' | 'reference_link' | 'clock_skew';

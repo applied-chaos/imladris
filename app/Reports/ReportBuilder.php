@@ -4,9 +4,14 @@ declare(strict_types=1);
 
 namespace App\Reports;
 
+use App\Actions\ActionStatus;
+use App\Actions\CourseOfAction;
+use App\Actions\CourseOfActionViews;
 use App\Citations\Stance;
+use App\Data\ActionTargetData;
 use App\Data\EventData;
 use App\Data\ObservationRefData;
+use App\Data\ReportActionData;
 use App\Data\ReportContentData;
 use App\Data\ReportFootnoteData;
 use App\Data\ReportOmittedData;
@@ -22,6 +27,7 @@ use App\Findings\Support\SupportGraph;
 use App\Findings\Support\SupportGraphLoader;
 use App\Findings\Support\SupportState;
 use App\Incidents\Incident;
+use App\Observations\Observation;
 use App\Records\Markings;
 use App\Records\Record;
 use App\Records\ReviewState;
@@ -61,7 +67,7 @@ final class ReportBuilder
     /** @var array<string, true> codes of cited records left out, once each */
     private array $withheld = [];
 
-    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Timeline $timeline) {}
+    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Timeline $timeline, private readonly CourseOfActionViews $actionViews) {}
 
     /** @param  Tlp|null  $limit  the Export Ceiling; the Incident default when null */
     public function build(Incident $incident, ?Tlp $limit = null): ReportContentData
@@ -88,7 +94,7 @@ final class ReportBuilder
 
         $findings = [];
         $summaryNotes = [];
-        $omitted = ['findings_not_supported' => 0, 'findings_refuted' => 0, 'findings_unreviewed' => 0, 'events_not_supported' => 0, 'events_unreviewed' => 0, 'above_ceiling' => 0, 'citations_withheld' => 0];
+        $omitted = ['findings_not_supported' => 0, 'findings_refuted' => 0, 'findings_unreviewed' => 0, 'events_not_supported' => 0, 'events_unreviewed' => 0, 'above_ceiling' => 0, 'citations_withheld' => 0, 'actions_not_supported' => 0, 'actions_abandoned' => 0, 'actions_unreviewed' => 0];
         foreach (Finding::query()->where('incident_id', $incident->id)->orderBy('code')->get() as $finding) {
             if ($finding->review_state !== ReviewState::Accepted) {
                 $finding->review_state === ReviewState::Proposed && $omitted['findings_unreviewed']++;
@@ -145,6 +151,8 @@ final class ReportBuilder
             $strictest = $this->stricter($strictest, $event, $incident);
         }
 
+        [$taken, $outstanding] = $this->actions($incident, $graph, $omitted, $strictest);
+
         $omitted['citations_withheld'] = count($this->withheld);
 
         return new ReportContentData(
@@ -159,7 +167,61 @@ final class ReportBuilder
             new ReportOmittedData(...$omitted),
             $this->footnotes,
             array_values(array_unique($summaryNotes)),
+            $taken,
+            $outstanding,
         );
+    }
+
+    /**
+     * Done actions need to be accepted and Supported and are footnoted like Findings; planned and in progress ones are
+     * listed as plans without footnotes (ADR 0032). Observation targets above the ceiling are dropped from the list.
+     *
+     * @param  array<string, int>  $omitted
+     * @return array{list<ReportActionData>, list<ReportActionData>}
+     */
+    private function actions(Incident $incident, SupportGraph $graph, array &$omitted, ?Tlp &$strictest): array
+    {
+        $taken = [];
+        $outstanding = [];
+        $actions = CourseOfAction::query()->where('incident_id', $incident->id)->orderBy('code')->get();
+        $views = [];
+        foreach ($this->actionViews->summaries($incident, array_values($actions->all())) as $view) {
+            $views[$view->code] = $view;
+        }
+        foreach ($actions as $action) {
+            if ($action->review_state !== ReviewState::Accepted) {
+                $action->review_state === ReviewState::Proposed && $omitted['actions_unreviewed']++;
+
+                continue;
+            }
+            if ($action->status === ActionStatus::Abandoned) {
+                $omitted['actions_abandoned']++;
+
+                continue;
+            }
+            $node = new Node(NodeKind::CourseOfAction, $action->id);
+            $done = $action->status === ActionStatus::Done;
+            if ($done && $this->supporter->evaluate($graph, $node)->state !== SupportState::Supported) {
+                $omitted['actions_not_supported']++;
+
+                continue;
+            }
+            if (! $this->ceiling->admits($action)) {
+                $omitted['above_ceiling']++;
+
+                continue;
+            }
+            $view = $views[$action->code];
+            $hidden = Observation::query()->whereIn('code', array_map(static fn (ActionTargetData $t): string => $t->code, array_filter($view->targets, static fn (ActionTargetData $t): bool => ! $t->reference)))
+                ->where('incident_id', $incident->id)->get()->reject(fn (Observation $o): bool => $this->ceiling->admits($o))->pluck('code')->all();
+            $targets = array_values(array_filter($view->targets, static fn (ActionTargetData $t): bool => $t->reference || ! in_array($t->code, $hidden, true)));
+            $row = new ReportActionData($action->code, $action->name, $action->description, $action->status, $targets, $view->owner, $view->due, $view->done_at, $action->confidence,
+                $done ? $this->footnoteNumbersIncludingSupport($graph, $node, []) : []);
+            $done ? $taken[] = $row : $outstanding[] = $row;
+            $strictest = $this->stricter($strictest, $action, $incident);
+        }
+
+        return [$taken, $outstanding];
     }
 
     /**

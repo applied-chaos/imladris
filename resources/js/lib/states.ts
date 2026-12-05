@@ -30,6 +30,13 @@ export const reviewState: Record<'accepted' | 'proposed' | 'rejected', BadgeSpec
     rejected: { tone: 'bad', icon: 's-rejected', label: 'Rejected' },
 };
 
+export const actionStatus: Record<App.Actions.ActionStatus, BadgeSpec> = {
+    planned: { tone: 'plain', icon: 'calendar', label: 'Planned' },
+    in_progress: { tone: 'info', icon: 'loader', label: 'In progress' },
+    done: { tone: 'ok', icon: 'check', label: 'Done' },
+    abandoned: { tone: 'plain', icon: 'x', label: 'Abandoned' },
+};
+
 export const stance: Record<'supports' | 'refutes' | 'context', BadgeSpec> = {
     supports: { tone: 'ok', icon: 'st-supports', label: 'Supports' },
     refutes: { tone: 'bad', icon: 'st-refutes', label: 'Refutes' },

@@ -114,6 +114,7 @@ final class BundleReader
         return match ($type) {
             RecordType::ClockSkew => 'ClockSkewRecord',
             RecordType::ReferenceLink => 'ReferenceLinkRecord',
+            RecordType::CourseOfAction => 'CourseOfActionRecord',
             default => ucfirst($type->value).'Record',
         };
     }

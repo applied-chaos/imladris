@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Actions\CourseOfActionTarget;
 use App\Citations\Citation;
 use App\Data\ImportDependentData;
 use App\Findings\CitationTarget;
@@ -208,6 +209,9 @@ final class RollbackImport
             foreach (ReferenceLink::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('reference_link'))
                 ->where('source_type', LinkSource::Observation)->whereIn('source_id', $observations)->get() as $l) {
                 $add($l->code, 'reference_link', $l->author_id, $codes[$l->source_id]);
+            }
+            foreach (CourseOfActionTarget::query()->with('action')->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('course_of_action_id', $mine('course_of_action'))->get() as $target) {
+                $add($target->action->code, 'course_of_action', $target->action->author_id, $codes[(string) $target->observation_id]);
             }
         }
         foreach (CitationTarget::cases() as $target) {

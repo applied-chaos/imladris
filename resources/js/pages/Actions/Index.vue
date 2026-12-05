@@ -1,0 +1,102 @@
+<script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
+import { computed, reactive } from 'vue';
+import { type ActionFilter, dueText, filterActions, statusOrder } from '@/components/actions/actions';
+import ChipSelect from '@/components/claims/ChipSelect.vue';
+import LiveBanner from '@/components/live/LiveBanner.vue';
+import Author from '@/components/ui/Author.vue';
+import Badge from '@/components/ui/Badge.vue';
+import Btn from '@/components/ui/Btn.vue';
+import DataTable from '@/components/ui/DataTable.vue';
+import EmptyState from '@/components/ui/EmptyState.vue';
+import Icon from '@/components/ui/Icon.vue';
+import PageHeader from '@/components/ui/PageHeader.vue';
+import Segmented from '@/components/ui/Segmented.vue';
+import StateBadge from '@/components/ui/StateBadge.vue';
+import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { plural } from '@/lib/format';
+import { useIncident } from '@/lib/shared';
+import * as states from '@/lib/states';
+
+defineOptions({ layout: IncidentLayout });
+
+const props = defineProps<{ page: App.Data.ActionListPageData }>();
+
+const incident = useIncident();
+const code = computed(() => incident.value.code);
+const counts = computed(() => props.page.list.counts);
+const filter = reactive<ActionFilter>({ status: '', owner: '', query: '', overdue: false });
+
+const statusFilter = computed({
+    get: () => filter.status,
+    set: (value: string) => {
+        filter.status = statusOrder.find((s) => s === value) ?? '';
+    },
+});
+const segments = computed(() => [
+    { value: '', label: 'All', count: counts.value.all },
+    ...statusOrder.map((s) => ({ value: s, label: states.actionStatus[s].label, count: counts.value[s] })),
+]);
+const owners = computed(() => {
+    const names = [...new Set(props.page.list.items.flatMap((a) => (a.owner === null ? [] : [a.owner])))].sort();
+    return [{ value: '-', label: 'No owner' }, ...names.map((v) => ({ value: v, label: v }))];
+});
+const rows = computed(() => filterActions(props.page.list.items, filter));
+const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdue).length);
+</script>
+
+<template>
+    <PageHeader title="Actions">
+        <template #meta>
+            <span>{{ code }} {{ incident.title }}</span>
+            <span>{{ plural(counts.all, 'Course') }} of Action</span>
+            <Badge v-if="overdueCount > 0" tone="bad" icon="clock">{{ overdueCount }} overdue</Badge>
+        </template>
+        <template v-if="page.can_write" #actions>
+            <Btn variant="primary" icon="plus" :href="`/incidents/${code}/actions/new`">New action</Btn>
+        </template>
+    </PageHeader>
+
+    <LiveBanner />
+
+    <div class="toolbar" role="toolbar" aria-label="Filter actions">
+        <div class="input-icon search">
+            <Icon name="search" />
+            <input v-model="filter.query" class="input" type="search" placeholder="Search names, codes and targets" aria-label="Search actions" />
+        </div>
+        <Segmented v-model="statusFilter" :options="segments" label="Status" />
+        <ChipSelect v-model="filter.owner" label="Owner" :options="owners" />
+        <label class="check"><input v-model="filter.overdue" type="checkbox" /> Overdue only</label>
+    </div>
+
+    <DataTable :caption="`Courses of Action in ${code}`">
+        <template #head>
+            <tr>
+                <th scope="col">Code</th><th scope="col">Action</th><th scope="col">Status</th><th scope="col" class="hide-narrow">Owner</th><th scope="col">Due</th><th scope="col" class="hide-narrow">Review State</th><th scope="col" class="hide-narrow">Support</th>
+            </tr>
+        </template>
+        <tr v-for="a in rows" :key="a.code">
+            <td><Link class="code" :href="`/incidents/${code}/actions/${a.code}`">{{ a.code }}</Link></td>
+            <td class="wrap">
+                {{ a.name }}
+                <span v-if="a.targets.length > 0" class="sub">{{ a.targets.map((t) => `${t.code} ${t.name}`).join(', ') }}</span>
+            </td>
+            <td><StateBadge :table="states.actionStatus" :state="a.status" /></td>
+            <td class="hide-narrow"><Author v-if="a.owner" :username="a.owner" /><span v-else class="muted">None</span></td>
+            <td class="nowrap"><span :class="{ 'text-bad': a.overdue }">{{ a.due ? dueText(a) : 'None' }}</span></td>
+            <td class="hide-narrow"><StateBadge :table="states.reviewState" :state="a.review_state" /></td>
+            <td class="hide-narrow"><StateBadge v-if="a.support" :table="states.supportState" :state="a.support" /><span v-else class="muted small">Not needed</span></td>
+        </tr>
+        <tr v-if="rows.length === 0">
+            <td colspan="7">
+                <EmptyState :title="counts.all === 0 ? 'No actions yet' : 'No actions match'" icon="shield">
+                    {{ counts.all === 0 ? 'Record what responders did or plan to do, or let an Import or Agent propose them.' : 'Change the filters.' }}
+                </EmptyState>
+            </td>
+        </tr>
+        <template #foot>
+            <Icon name="info" size="sm" />
+            <span>Status is progress; Review State is whether the claim is accepted. Only a Done action needs Evidence (Support). Finishing an action never changes an Exposure's status by itself.</span>
+        </template>
+    </DataTable>
+</template>

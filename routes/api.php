@@ -8,6 +8,8 @@ use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BundleExportController;
 use App\Http\Controllers\ClockSkewController;
+use App\Http\Controllers\CourseOfActionCitationController;
+use App\Http\Controllers\CourseOfActionController;
 use App\Http\Controllers\EventCitationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EvidenceController;
@@ -197,6 +199,15 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::delete('/{event}', [EventController::class, 'destroy'])->name('api.events.destroy');
             Route::post('/{event}/citations', [EventCitationController::class, 'cite'])->name('api.events.citations.store');
             Route::delete('/{event}/citations/{citation}', [EventCitationController::class, 'uncite'])->whereUuid('citation')->name('api.events.citations.destroy');
+        });
+        Route::prefix('/actions')->where(['action' => 'CA-\d+'])->group(function (): void {
+            Route::get('/', [CourseOfActionController::class, 'index'])->name('api.actions.index');
+            Route::post('/', [CourseOfActionController::class, 'store'])->name('api.actions.store');
+            Route::get('/{action}', [CourseOfActionController::class, 'show'])->name('api.actions.show');
+            Route::patch('/{action}', [CourseOfActionController::class, 'update'])->name('api.actions.update');
+            Route::delete('/{action}', [CourseOfActionController::class, 'destroy'])->name('api.actions.destroy');
+            Route::post('/{action}/citations', [CourseOfActionCitationController::class, 'cite'])->name('api.actions.citations.store');
+            Route::delete('/{action}/citations/{citation}', [CourseOfActionCitationController::class, 'uncite'])->whereUuid('citation')->name('api.actions.citations.destroy');
         });
         Route::get('/clock-skews', [ClockSkewController::class, 'index'])->name('api.clock-skews.index');
         Route::prefix('/hosts/{host}/clock-skew')->where(['host' => 'HO-\d+'])->group(function (): void {

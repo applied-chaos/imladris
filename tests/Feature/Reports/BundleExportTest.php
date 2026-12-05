@@ -53,6 +53,10 @@ function bundleScene(): ObservationScene
     $finding('Sealed', [['target' => 'EV-002', 'locator' => 'secret line', 'excerpt' => 'secret']]);
     $finding('Doubtful', [['target' => 'EV-001']]);
     $s->analyst->post(TimelineScene::BASE.'/reference-links', ['type' => 'uses', 'source' => 'FD-001', 'reference' => 'T1566', 'citations' => $cite])->assertCreated();
+    $s->analyst->post(TimelineScene::BASE.'/actions', ['name' => 'Isolate fs-01', 'status' => 'done', 'done_at' => '2026-11-29T01:00:00Z', 'due' => '2026-12-01', 'confidence' => 80, 'owner' => 'analyst', 'citations' => $cite,
+        'targets' => [['relation' => 'remediates', 'code' => $host], ['relation' => 'mitigates', 'code' => 'T1566']]])->assertCreated();
+    $s->agent->post(TimelineScene::BASE.'/actions', ['name' => 'Rebuild dc-01'])->assertCreated();
+    $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Containment complete', 'narrative' => 'n', 'citations' => [['target' => 'CA-001']]])->assertCreated();
     $s->analyst->post(TimelineScene::BASE.'/review/FD-004/reject', ['reason' => 'wrong'])->assertOk();
     Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
     $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'contained', 'version' => 1])->assertOk();
@@ -97,7 +101,7 @@ it('exports a Lead\'s whole Incident as a bundle that imports cleanly into a new
     $bundle = exportBundle($s->lead);
 
     $types = array_count_values(array_map(static fn (array $r): string => Parsed::str($r, 'type'), bundleRecords($bundle)));
-    expect($bundle['bundle_version'])->toBe('2.0')->and($types)->toBe(['observation' => 5, 'clock_skew' => 1, 'event' => 2, 'relationship' => 1, 'verdict' => 1, 'reference_link' => 3, 'finding' => 4]);
+    expect($bundle['bundle_version'])->toBe('2.0')->and($types)->toBe(['observation' => 5, 'clock_skew' => 1, 'event' => 2, 'relationship' => 1, 'verdict' => 1, 'reference_link' => 3, 'course_of_action' => 2, 'finding' => 5]);
     $text = json_encode($bundle);
     expect(is_string($text) && (str_contains($text, 'incident_status') || str_contains($text, 'contained')))->toBeFalse();
 
@@ -108,6 +112,17 @@ it('exports a Lead\'s whole Incident as a bundle that imports cleanly into a new
     $again = exportBundle($s->lead, 'INC-0002');
     expect(bundleRecords($again))->toBe(bundleRecords($bundle));
     $s->lead->postRaw('/api/incidents/INC-0002/imports', json_encode($bundle, JSON_THROW_ON_ERROR))->assertOk()->assertJsonPath('already_imported', true);
+});
+
+it('carries actions with status, targets, Citations and their Review State, but not the owner', function (): void {
+    $s = bundleScene();
+    $actions = array_column(bundleRecords(exportBundle($s->lead), 'course_of_action'), null, 'name');
+
+    expect($actions['Isolate fs-01'])->toMatchArray(['status' => 'done', 'done_at' => '2026-11-29T01:00:00Z', 'due' => '2026-12-01', 'confidence' => 80, 'review_state' => 'accepted', 'tlp' => 'AMBER'])
+        ->and($actions['Isolate fs-01'])->not->toHaveKey('owner')
+        ->and($actions['Isolate fs-01']['targets'])->toBe([['relation' => 'remediates', 'code' => 'x:HO-001'], ['relation' => 'mitigates', 'code' => 'T1566']])
+        ->and(Parsed::rows($actions['Isolate fs-01'], 'citations')[0]['evidence'])->toBe('EV-001')
+        ->and($actions['Rebuild dc-01'])->toMatchArray(['review_state' => 'proposed', 'status' => 'planned']);
 });
 
 it('keeps Review States and markings, and never loosens one', function (): void {
@@ -157,7 +172,7 @@ it('is for a Lead who is a person, runs as a job and records the SHA-256 in the 
 
     $done = $s->lead->get(BUNDLES."/{$id}")->assertOk()->assertJsonPath('status', 'succeeded');
     $file = $s->lead->get(BUNDLES."/{$id}/download")->assertOk()->assertHeader('X-Export-SHA256', Json::string($done, 'sha256'));
-    expect(hash('sha256', (string) $file->getContent()))->toBe($done->json('sha256'))->and($done->json('record_count'))->toBe(17);
+    expect(hash('sha256', (string) $file->getContent()))->toBe($done->json('sha256'))->and($done->json('record_count'))->toBe(20);
     expect(Parsed::str(Parsed::lastAudit('bundle_exports', $id), 'sha256'))->toBe($done->json('sha256'))
         ->and(Api::rows($s->lead->get(BUNDLES)))->toHaveCount(1);
 });
@@ -166,5 +181,5 @@ it('works on a closed Incident', function (): void {
     $s = bundleScene();
     $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'closed', 'version' => 2])->assertOk();
 
-    expect(bundleRecords(exportBundle($s->lead)))->toHaveCount(17);
+    expect(bundleRecords(exportBundle($s->lead)))->toHaveCount(20);
 });

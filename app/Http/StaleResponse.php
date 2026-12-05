@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Actions\CourseOfAction;
+use App\Actions\CourseOfActionViews;
 use App\Agents\AgentToken;
 use App\Auth\Allowlist\AllowlistEntry;
 use App\Citations\Citation;
@@ -18,6 +20,7 @@ use App\Data\StaleAgentToken;
 use App\Data\StaleAllowlistEntry;
 use App\Data\StaleCitation;
 use App\Data\StaleClockSkew;
+use App\Data\StaleCourseOfAction;
 use App\Data\StaleEvent;
 use App\Data\StaleFinding;
 use App\Data\StaleFindingCitation;
@@ -84,6 +87,7 @@ final class StaleResponse
         private readonly ReferenceLinkPresenter $links,
         private readonly ReferencePresenter $references,
         private readonly EventViews $events,
+        private readonly CourseOfActionViews $actions,
         private readonly SavedFilters $filters,
         private readonly RetentionOverviewPresenter $retention,
     ) {}
@@ -139,6 +143,7 @@ final class StaleResponse
             $current instanceof Verdict => new StaleVerdict($message, $this->verdicts->verdicts([$current], $principal)[0]),
             $current instanceof ReferenceLink => new StaleReferenceLink($message, $this->links->links([$current], $principal)[0]),
             $current instanceof Event => new StaleEvent($message, $this->events->summary($access->incident, $current)),
+            $current instanceof CourseOfAction => new StaleCourseOfAction($message, $this->actions->summary($access->incident, $current)),
             $current instanceof Finding => new StaleFinding($message, $this->findings->summary($access->incident, $current, $principal)),
             $current instanceof FindingCitation => $this->findingCitation($stale, $current->finding_id, $access->incident, $principal),
             $current instanceof Citation && $current->claim_type === ClaimType::Finding => $this->findingCitation($stale, $current->claim_id, $access->incident, $principal),

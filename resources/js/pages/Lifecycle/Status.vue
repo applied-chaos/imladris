@@ -21,7 +21,7 @@ import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
-import { errorMessage, formatDate } from '@/lib/format';
+import { errorMessage, formatDate, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 import { incidentStatus } from '@/lib/states';
@@ -168,6 +168,12 @@ function cancel(): void {
                             </div>
                         </template>
                     </div>
+                    <Alert v-if="closing && status.open_actions.length > 0" tone="warn" role="status">
+                        <p><b>{{ plural(status.open_actions.length, 'action') }} {{ status.open_actions.length === 1 ? 'is' : 'are' }} still open.</b> Closing does not stop or finish them; they stay as they are until a Lead reopens {{ incident.code }}.</p>
+                        <ul class="open-actions">
+                            <li v-for="a in status.open_actions" :key="a.code"><Code :code="a.code" :incident="incident.code" /> {{ a.name }} <StateBadge :table="states.actionStatus" :state="a.status" /><span v-if="a.overdue" class="text-bad small"> overdue</span></li>
+                        </ul>
+                    </Alert>
                     <div class="row">
                         <span class="small muted grow">{{ closing ? `Closing makes ${incident.code} read-only until a Lead reopens it.` : '' }}</span>
                         <Btn :disabled="busy" @click="cancel">Cancel</Btn>
@@ -229,6 +235,7 @@ function cancel(): void {
 legend.label { padding: 0; }
 .ends { display: flex; align-items: center; }
 .sub { display: block; }
+.open-actions { margin: 8px 0 0; padding-left: 20px; }
 .meta { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--text-3); }
 .meta :deep(.time) { display: inline; margin: 0; }
 .aside { position: sticky; top: 76px; }

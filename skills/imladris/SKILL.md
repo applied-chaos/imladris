@@ -1,6 +1,6 @@
 ---
 name: imladris
-description: Work an incident in Imladris through the `imladris` CLI. Use when recording or reading an Incident's Evidence, Observations, Events, Relationships, Verdicts or Findings, loading tool output (nmap, EVTX, Linux logs, CSV) as an Import, enriching Observations, reviewing proposed claims, or checking whether a Finding is Supported.
+description: Work an incident in Imladris through the `imladris` CLI. Use when recording or reading an Incident's Evidence, Observations, Events, Relationships, Verdicts, Findings or Courses of Action, loading tool output (nmap, EVTX, Linux logs, CSV) as an Import, enriching Observations, reviewing proposed claims, or checking whether a Finding is Supported.
 ---
 
 # Imladris
@@ -18,7 +18,7 @@ Imladris is an Incident Case Record: every conclusion traces back to the Evidenc
 ## The model
 
 - **Codes** name everything: `INC-0001`, `EV-001` (Evidence), Observations by kind (`HO-` Host, `IP-`, `DN-` Domain Name, `NW-` Network, `SV-` Service, `FI-` File, `UA-` User Account, `ID-` Identity, `TA-` Threat Actor, `EX-` Exposure), `RL-` Relationship, `VD-` Verdict, `LK-` Reference Link, `EVT-` Event, `CS-` Clock Skew, `FD-` Finding, `IM-` Import, `RP-` Report, `REF-AP-0001` and the like for Reference Data. Pass codes, never names or ids.
-- **Claims and Citations.** Observations, Relationships, Verdicts, Reference Links, Events, Clock Skews and Findings are claims. A claim proves itself by Citations: pointers to Evidence (or, for a Finding, to other claims), each with a stance (`supports` or `refutes`), and ideally a locator (line range, record id) and an excerpt. Evidence first, then the claim that cites it.
+- **Claims and Citations.** Observations, Relationships, Verdicts, Reference Links, Events, Clock Skews, Findings and Courses of Action are claims. A claim proves itself by Citations: pointers to Evidence (or, for a Finding, to other claims), each with a stance (`supports` or `refutes`), and ideally a locator (line range, record id) and an excerpt. Evidence first, then the claim that cites it.
 - **Supported** means every Citation chain ends in Evidence with nothing rejected or circular on the way; **Refuted** means counted refuting Citations at least match supporting ones. Support is computed on every read (`findings show`, `findings list --support`). A person can accept a proposed claim only when it is Supported (Observations and Clock Skews excepted).
 - **Versions.** Every edit and delete takes `--version`, the version you last read. A stale one is refused with 409 and the record as it stands now: re-read it, decide again on the current state, then retry with its version.
 - **Nothing is erased.** Deletes tombstone and stay in the audit log; Evidence is immutable (superseded or redacted, never edited). A closed Incident refuses every write (423) until a Lead reopens it.

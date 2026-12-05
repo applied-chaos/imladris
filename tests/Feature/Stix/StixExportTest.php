@@ -2,18 +2,21 @@
 
 declare(strict_types=1);
 
+use App\Actions\CourseOfAction;
 use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Incidents\Incident;
 use App\Jobs\GenerateStixExport;
 use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
+use App\Observations\Observation;
 use App\ReferenceData\ReferenceItem;
 use App\Stix\Extensions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\ActionScene;
 use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
@@ -541,4 +544,46 @@ it('exports no sighting for Suspicious Verdicts or indicators without linked Eve
     expect(stixObjects($bundle, 'indicator'))->toHaveCount(2)
         ->and(stixObjects($bundle, 'sighting'))->toHaveCount(1)
         ->and(stixObjects(exportTimelineStix($s)['bundle'], 'sighting'))->toBe([]);
+});
+
+it('exports accepted, non-abandoned actions with their claim and progress, and mitigates/remediates to exported targets only', function (): void {
+    $s = stixScene();
+    ActionScene::action($s, ['name' => 'Patch SMBGhost', 'owner' => 'analyst', 'due' => '2026-12-20', 'description' => 'Apply KB', 'targets' => [['relation' => 'remediates', 'code' => 'EX-001'], ['relation' => 'mitigates', 'code' => 'T1566'], ['relation' => 'remediates', 'code' => 'HO-001'], ['relation' => 'remediates', 'code' => 'HO-002']]]);
+    ActionScene::action($s, ['name' => 'Isolate fs-01', 'status' => 'done', 'done_at' => '2026-11-29T01:00:00Z', 'citations' => [['evidence' => 'EV-001', 'locator' => 'ticket 7']]]);
+    ActionScene::action($s, ['name' => 'Unproven', 'status' => 'done']);
+    ActionScene::action($s, ['name' => 'Dropped', 'status' => 'abandoned']);
+    ActionScene::action($s, ['name' => 'Agent plan'], $s->agent);
+    ActionScene::action($s, ['name' => 'Secret plan']);
+    CourseOfAction::query()->where('name', 'Secret plan')->update(['tlp' => 'RED']);
+    Observation::query()->where('code', 'HO-002')->update(['tlp' => 'RED']);
+
+    ['bundle' => $bundle, 'raw' => $raw, 'export' => $export] = exportStix($s->lead);
+    expect(StixSchema::violations($raw))->toBe([]);
+
+    $actions = stixObjects($bundle, 'course-of-action');
+    expect(array_column($actions, 'name'))->toEqualCanonicalizing(['Patch SMBGhost', 'Isolate fs-01'])->and($export['omitted_above_ceiling'])->toBeGreaterThanOrEqual(1);
+    $byName = array_column($actions, null, 'name');
+    $patch = $byName['Patch SMBGhost'];
+    $ext = Parsed::map($patch, 'extensions');
+    $progress = Parsed::map($ext, Extensions::id(Extensions::COURSE_OF_ACTION));
+    expect($patch['description'])->toBe('Apply KB')->and($progress)->toMatchArray(['extension_type' => 'property-extension', 'status' => 'planned', 'due' => '2026-12-20'])->and($progress)->not->toHaveKey('owner')
+        ->and(Parsed::map($ext, Extensions::id(Extensions::CLAIM))['code'])->toBe('CA-001');
+    $done = Parsed::map(Parsed::map($byName['Isolate fs-01'], 'extensions'), Extensions::id(Extensions::COURSE_OF_ACTION));
+    expect($done['done_at'])->toBe('2026-11-29T01:00:00.000Z');
+
+    $rels = array_values(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['source_ref'] === $patch['id']));
+    $types = array_map(static fn (array $r): string => Parsed::str($r, 'relationship_type'), $rels);
+    sort($types);
+    expect($types)->toBe(['mitigates', 'remediates', 'remediates']);
+    $targets = array_column(stixObjects($bundle), 'type', 'id');
+    expect(array_unique(array_map(static fn (array $r): string => Parsed::str($targets, Parsed::str($r, 'target_ref')), $rels)))->toEqualCanonicalizing(['vulnerability', 'attack-pattern', 'x-imladris-host']);
+});
+
+it('names an action owner only when individuals are named', function (): void {
+    $s = stixScene();
+    ActionScene::action($s, ['name' => 'Owned', 'owner' => 'analyst']);
+
+    ['bundle' => $named] = exportStix($s->lead, ['name_individuals' => true]);
+    $progress = Parsed::map(Parsed::map(stixObjects($named, 'course-of-action')[0], 'extensions'), Extensions::id(Extensions::COURSE_OF_ACTION));
+    expect(Parsed::str($progress, 'owner'))->not->toBe('');
 });

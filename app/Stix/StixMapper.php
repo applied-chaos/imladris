@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Stix;
 
+use App\Actions\ActionStatus;
+use App\Actions\CourseOfAction;
+use App\Actions\CourseOfActionTarget;
 use App\Citations\ClaimType;
 use App\Data\EventData;
 use App\Findings\Finding;
@@ -56,9 +59,10 @@ final class StixMapper
         $events = $this->timeline->matching($incident, new TimelineFilter(reviewStates: [ReviewState::Accepted]), ceiling: $run->ceiling)['events'];
         $eventRefs = $this->events($run, $citer, $observables, $events, true);
         $indicators = [];
-        $this->exposures($run, $citer, $observables, $references, $this->leaving($run, $all->filter(static fn (Observation $o): bool => $o->kind === Kind::Exposure)));
+        $vulnerabilities = $this->exposures($run, $citer, $observables, $references, $this->leaving($run, $all->filter(static fn (Observation $o): bool => $o->kind === Kind::Exposure)));
         $linkRefs = $this->referenceLinks($run, $citer, $observables, $references, $eventRefs);
         $claimRefs = $linkRefs;
+        $claimRefs += $this->courseOfActions($run, $citer, $observables, $references, $graph, $vulnerabilities);
 
         foreach ($this->leaving($run, Relationship::query()->where('incident_id', $incident->id)->orderBy('code')->get()) as $r) {
             $source = $observables->refs[$r->source_id] ?? null;
@@ -282,10 +286,72 @@ final class StixMapper
     }
 
     /**
-     * @param  list<Observation>  $exposures
+     * Accepted, non-abandoned actions within the ceiling (a `done` one also Supported), with `mitigates` and `remediates`
+     * relationships to the targets that are exported themselves; an Exposure stands for its vulnerability (STIX
+     * relationships cannot point at relationships).
+     *
+     * @param  array<string, string>  $vulnerabilities  exported Exposure id to the vulnerability STIX id
+     * @return array<string, string> `course_of_action:<id>` to its STIX id
      */
-    private function exposures(Run $run, Citer $citer, Observables $observables, References $references, array $exposures): void
+    private function courseOfActions(Run $run, Citer $citer, Observables $observables, References $references, SupportGraph $graph, array $vulnerabilities): array
     {
+        $out = [];
+        $actions = $this->leaving($run, CourseOfAction::query()->with(['owner', 'targets.observation', 'targets.reference'])->where('incident_id', $run->incident->id)->orderBy('code')->get());
+        foreach ($actions as $action) {
+            if ($action->status === ActionStatus::Abandoned || ($action->claimsAFact() && ! $this->supported($graph, NodeKind::CourseOfAction, $action))) {
+                continue;
+            }
+            $claim = $citer->claim($action, ClaimType::CourseOfAction, ['review_state' => $action->review_state->value]);
+            $id = Ids::own('course-of-action', $action->id);
+            $run->add([
+                ...$run->common($action, 'course-of-action', $id),
+                'name' => $action->name,
+                ...($action->description === '' ? [] : ['description' => $action->description]),
+                ...($action->confidence === null ? [] : ['confidence' => $action->confidence]),
+            ]);
+            $run->extend($id, Extensions::CLAIM, $claim['body']);
+            $run->extend($id, Extensions::COURSE_OF_ACTION, array_filter([
+                'status' => $action->status->value,
+                'due' => $action->due?->toDateString(),
+                'done_at' => $action->done_at === null ? null : Run::time($action->done_at),
+                'owner' => $run->settings->nameIndividuals && $action->owner !== null ? ($action->owner->effectiveName() !== '' ? $action->owner->effectiveName() : $action->owner->username) : null,
+            ], static fn (mixed $v): bool => $v !== null));
+            $out[NodeKind::CourseOfAction->value.':'.$action->id] = $id;
+
+            foreach ($action->targets->sortBy(['created_at', 'id']) as $target) {
+                $ref = $this->targetRef($target, $observables, $references, $vulnerabilities);
+                if ($ref === null) {
+                    continue;
+                }
+                $run->add([
+                    ...$run->common($action, 'relationship', Ids::own('relationship', $target->id)),
+                    'relationship_type' => $target->relation->value,
+                    'source_ref' => $id,
+                    'target_ref' => $ref,
+                ]);
+            }
+        }
+
+        return $out;
+    }
+
+    /** @param array<string, string> $vulnerabilities */
+    private function targetRef(CourseOfActionTarget $target, Observables $observables, References $references, array $vulnerabilities): ?string
+    {
+        if ($target->observation !== null) {
+            return $target->observation->kind === Kind::Exposure ? ($vulnerabilities[$target->observation->id] ?? null) : ($observables->refs[$target->observation->id] ?? null);
+        }
+
+        return $target->reference === null ? null : $references->ref($target->reference);
+    }
+
+    /**
+     * @param  list<Observation>  $exposures
+     * @return array<string, string> exported Exposure id to the vulnerability STIX id
+     */
+    private function exposures(Run $run, Citer $citer, Observables $observables, References $references, array $exposures): array
+    {
+        $vulnerabilities = [];
         foreach ($exposures as $o) {
             $target = $o->target;
             $host = $target === null ? null : ($target->kind === Kind::Service ? ($observables->refs[$target->id] ?? null) : ($observables->refs[$target->id] ?? null));
@@ -320,7 +386,10 @@ final class StixMapper
             ], static fn (mixed $v): bool => $v !== null));
             $observables->refs[$o->id] = $id;
             $observables->mapped[$o->id] = $o;
+            $vulnerabilities[$o->id] = $vulnerability;
         }
+
+        return $vulnerabilities;
     }
 
     /**

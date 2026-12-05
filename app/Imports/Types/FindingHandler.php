@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Imports\Types;
 
+use App\Actions\CourseOfAction;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\Evidence;
@@ -79,7 +80,7 @@ final class FindingHandler extends RecordHandler
         $have = $matched ? $this->cited($finding) : [];
         $added = [];
         foreach ($record->maps('citations') as $input) {
-            $target = $ctx->ref(is_string($input['target'] ?? null) ? $input['target'] : '', RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding, RecordType::Event);
+            $target = $ctx->ref(is_string($input['target'] ?? null) ? $input['target'] : '', RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding, RecordType::Event, RecordType::CourseOfAction);
             $cite = NewFindingCitation::fromInput([...$input, 'target' => $target]);
             $key = $this->citationKey($cite, $ctx);
             if (in_array($key, $have, true)) {
@@ -145,6 +146,7 @@ final class FindingHandler extends RecordHandler
                 CitationTarget::Verdict => Verdict::class,
                 CitationTarget::ReferenceLink => ReferenceLink::class,
                 CitationTarget::Event => Event::class,
+                CitationTarget::CourseOfAction => CourseOfAction::class,
             };
             $code = $class::query()->whereKey($link->target_id)->value('code');
             if (is_string($code)) {

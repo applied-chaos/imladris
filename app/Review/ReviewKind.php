@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Review;
 
+use App\Actions\CourseOfAction;
 use App\Citations\ClaimType;
 use App\Findings\Finding;
 use App\Findings\Support\NodeKind;
@@ -28,6 +29,7 @@ enum ReviewKind: string
     case Observation = 'observation';
     case Event = 'event';
     case ClockSkew = 'clock_skew';
+    case CourseOfAction = 'course_of_action';
 
     /** @return class-string<Record> */
     public function model(): string
@@ -40,6 +42,7 @@ enum ReviewKind: string
             self::Observation => Observation::class,
             self::Event => Event::class,
             self::ClockSkew => ClockSkew::class,
+            self::CourseOfAction => CourseOfAction::class,
         };
     }
 
@@ -54,6 +57,7 @@ enum ReviewKind: string
             self::Observation => 'Observation',
             self::Event => 'Event',
             self::ClockSkew => 'Clock Skew',
+            self::CourseOfAction => 'Course of Action',
         };
     }
 
@@ -65,6 +69,7 @@ enum ReviewKind: string
             $record instanceof Observation => $record->name,
             $record instanceof Event => $record->description,
             $record instanceof ClockSkew => $record->label(),
+            $record instanceof CourseOfAction => $record->name,
             default => null,
         };
     }
@@ -79,6 +84,7 @@ enum ReviewKind: string
             self::Observation => NodeKind::Observation,
             self::Event => NodeKind::Event,
             self::ClockSkew => NodeKind::ClockSkew,
+            self::CourseOfAction => NodeKind::CourseOfAction,
         };
     }
 
@@ -92,13 +98,21 @@ enum ReviewKind: string
             self::Observation => ClaimType::Observation,
             self::Event => ClaimType::Event,
             self::ClockSkew => ClaimType::ClockSkew,
+            self::CourseOfAction => ClaimType::CourseOfAction,
         };
     }
 
-    /** Observations stand on what was seen, and a Clock Skew always carries its own Citation, so accepting either does not need Support. */
-    public function needsSupport(): bool
+    /**
+     * Observations stand on what was seen, and a Clock Skew always carries its own Citation, so accepting either does not need Support.
+     * A Course of Action asks the record: only one that says it is done claims a fact (ADR 0032).
+     */
+    public function needsSupport(Record $record): bool
     {
-        return $this !== self::Observation && $this !== self::ClockSkew;
+        return match ($this) {
+            self::Observation, self::ClockSkew => false,
+            self::CourseOfAction => $record instanceof CourseOfAction && $record->claimsAFact(),
+            default => true,
+        };
     }
 
     /** The kind a code belongs to, or null when no reviewable record has such a prefix. */
@@ -114,6 +128,7 @@ enum ReviewKind: string
             $prefix === 'LK' => self::ReferenceLink,
             $prefix === 'EVT' => self::Event,
             $prefix === 'CS' => self::ClockSkew,
+            $prefix === 'CA' => self::CourseOfAction,
             in_array($prefix, $observationPrefixes, true) => self::Observation,
             default => null,
         };
