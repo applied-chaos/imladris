@@ -37,6 +37,7 @@ class Kind(StrEnum):
     EXPOSURE = "exposure"
     MUTEX = "mutex"
     X509_CERTIFICATE = "x509-certificate"
+    REGISTRY_KEY = "registry-key"
 
 
 class ApiKind(StrEnum):
@@ -52,6 +53,7 @@ class ApiKind(StrEnum):
     EXPOSURE = "exposure"
     MUTEX = "mutex"
     X509_CERTIFICATE = "x509_certificate"
+    REGISTRY_KEY = "registry_key"
 
 
 _API_KIND = {
@@ -67,6 +69,7 @@ _API_KIND = {
     Kind.EXPOSURE: "exposure",
     Kind.MUTEX: "mutex",
     Kind.X509_CERTIFICATE: "x509_certificate",
+    Kind.REGISTRY_KEY: "registry_key",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -80,12 +83,14 @@ _VALUE_FIELD = {
     Kind.EXPOSURE: "target",
     Kind.MUTEX: "name",
     Kind.X509_CERTIFICATE: "sha256",
+    Kind.REGISTRY_KEY: "key",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
 HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
 OnHost = Annotated[
-    str | None, typer.Option("--host", help="Service, File or Mutex: code of its Host")
+    str | None,
+    typer.Option("--host", help="Service, File, Mutex or Registry Key: code of its Host"),
 ]
 Product = Annotated[str | None, typer.Option(help="Service: product")]
 ProductVersion = Annotated[
@@ -106,6 +111,11 @@ IdentityClass = Annotated[
 ActorTypes = Annotated[
     list[str] | None, typer.Option("--threat-actor-type", help="Threat Actor: type; repeatable")
 ]
+ValueName = Annotated[
+    str | None, typer.Option(help="Registry Key: value name (empty is the key itself)")
+]
+ValueData = Annotated[str | None, typer.Option(help="Registry Key: value data")]
+DataType = Annotated[str | None, typer.Option(help="Registry Key: REG_SZ, REG_DWORD, ...")]
 Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
 Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
 ExposureStatus = Annotated[
@@ -221,7 +231,7 @@ def add(
         typer.Argument(
             help=(
                 "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
-                "a Mutex name or a certificate's SHA-256 fingerprint"
+                "a Mutex name, a certificate's SHA-256 fingerprint or a registry key path"
             )
         ),
     ],
@@ -239,6 +249,9 @@ def add(
     cve: Cve = None,
     weakness: Weakness = None,
     exposure_status: ExposureStatus = None,
+    value_name: ValueName = None,
+    value_data: ValueData = None,
+    data_type: DataType = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
@@ -271,6 +284,9 @@ def add(
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
+        value_name=value_name,
+        value_data=value_data,
+        data_type=data_type,
         confidence=confidence,
     )
     created = st.api.post(_base(code), body)
@@ -300,6 +316,9 @@ def edit(
     cve: Cve = None,
     weakness: Weakness = None,
     exposure_status: ExposureStatus = None,
+    value_name: ValueName = None,
+    value_data: ValueData = None,
+    data_type: DataType = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
@@ -322,6 +341,9 @@ def edit(
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
+        value_name=value_name,
+        value_data=value_data,
+        data_type=data_type,
         confidence=confidence,
     )
     if not body:

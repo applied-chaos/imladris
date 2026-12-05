@@ -228,3 +228,17 @@ it('imports an Autonomous System and a belongs-to Relationship from an existing 
     expect(DB::table('observations')->where('kind', 'autonomous_system')->where('code', 'AS-001')->count())->toBe(1)
         ->and(DB::table('relationships')->where('type', 'belongs-to')->count())->toBe(1);
 });
+
+it('imports a Registry Key on a Host named by bundle id, and a rerun matches it', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'rk1', 'data' => ['kind' => 'registry_key', 'host' => 'h1', 'key' => 'HKLM\\Software\\Run', 'value_name' => 'Updater', 'data_type' => 'REG_SZ']],
+        Bundles::host('h1', 'ws-07'),
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 2);
+    $s->get('observations?kind=registry_key')->assertOk()->assertJsonPath('0.attributes.host', 'HO-001')->assertJsonPath('0.attributes.key', 'HKEY_LOCAL_MACHINE\\Software\\Run');
+
+    $again = Bundles::make([...$records, Bundles::ip('ip1', '203.0.113.9')]);
+    pushBundle($s, $again)->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 2);
+});

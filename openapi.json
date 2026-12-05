@@ -11429,6 +11429,7 @@
                     "exposure",
                     "mutex",
                     "x509_certificate",
+                    "registry_key",
                     "autonomous_system"
                 ],
                 "title": "Kind"
@@ -15861,6 +15862,41 @@
                         ],
                         "maxLength": 5000
                     },
+                    "key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_data": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "data_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "modified_time": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -17341,6 +17377,41 @@
                         "maxLength": 5000
                     },
                     "not_after": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "key": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "value_data": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "data_type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "modified_time": {
                         "type": [
                             "string",
                             "null"

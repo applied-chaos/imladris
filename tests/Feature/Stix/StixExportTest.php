@@ -683,3 +683,28 @@ it('names an action owner only when individuals are named', function (): void {
     $progress = Parsed::map(Parsed::map(stixObjects($named, 'course-of-action')[0], 'extensions'), Extensions::id(Extensions::COURSE_OF_ACTION));
     expect(Parsed::str($progress, 'owner'))->not->toBe('');
 });
+
+it('exports a Registry Key as a valid windows-registry-key with one value, found on its Host', function (): void {
+    $s = stixScene();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 4']];
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $run = 'HKLM\Software\Microsoft\Windows\CurrentVersion\Run';
+    $withValue = $s->record('registry_key', ['host' => $host, 'key' => $run, 'value_name' => 'Updater', 'value_data' => 'c:\evil.exe', 'data_type' => 'REG_SZ', 'modified_time' => '2026-11-28T02:00:00Z']);
+    $s->record('registry_key', ['host' => $host, 'key' => $run]);
+    $s->analyst->post(TimelineScene::BASE."/observations/{$withValue}/verdicts", ['verdict' => 'malicious', 'confidence' => 80, 'citations' => $cite])->assertCreated();
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $keys = stixObjects($bundle, 'windows-registry-key');
+    $valued = array_values(array_filter($keys, static fn (array $k): bool => isset($k['values'])));
+    $found = array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'found-on' && is_string($r['source_ref']) && str_starts_with($r['source_ref'], 'windows-registry-key--'));
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($keys)->toHaveCount(2)
+        ->and($valued)->toHaveCount(1)
+        ->and($valued[0]['key'])->toBe('HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Run')
+        ->and($valued[0]['values'])->toBe([['name' => 'Updater', 'data' => 'c:\evil.exe', 'data_type' => 'REG_SZ']])
+        ->and($valued[0]['modified_time'])->toBe('2026-11-28T02:00:00.000Z')
+        ->and($keys[0]['id'])->not->toBe($keys[1]['id'])
+        ->and($found)->toHaveCount(2)
+        ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[windows-registry-key:key = 'HKEY_LOCAL_MACHINE\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run']");
+});

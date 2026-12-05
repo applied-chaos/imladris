@@ -15,6 +15,7 @@ export const kindLabel: Record<Kind, string> = {
     exposure: 'Exposure',
     mutex: 'Mutex',
     x509_certificate: 'X.509 Certificate',
+    registry_key: 'Registry Key',
     autonomous_system: 'Autonomous System',
 };
 
@@ -31,6 +32,7 @@ export const kindPrefix: Record<Kind, string> = {
     exposure: 'EX',
     mutex: 'MX',
     x509_certificate: 'XC',
+    registry_key: 'RK',
     autonomous_system: 'AS',
 };
 
@@ -47,6 +49,7 @@ export const kindIcon: Record<Kind, IconId> = {
     exposure: 'shield',
     mutex: 'lock',
     x509_certificate: 'shield',
+    registry_key: 'file',
     autonomous_system: 'globe',
 };
 
@@ -75,6 +78,21 @@ export interface FieldSpec {
     full?: boolean;
     advanced?: boolean;
 }
+
+const REGISTRY_DATA_TYPES = [
+    'REG_NONE',
+    'REG_SZ',
+    'REG_EXPAND_SZ',
+    'REG_BINARY',
+    'REG_DWORD',
+    'REG_DWORD_BIG_ENDIAN',
+    'REG_LINK',
+    'REG_MULTI_SZ',
+    'REG_RESOURCE_LIST',
+    'REG_FULL_RESOURCE_DESCRIPTION',
+    'REG_RESOURCE_REQUIREMENTS_LIST',
+    'REG_QWORD',
+] as const;
 
 const THREAT_ACTOR_TYPES = [
     'activist',
@@ -354,6 +372,43 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             advanced: true,
         },
     ],
+    registry_key: [
+        {
+            name: 'host',
+            label: 'Host',
+            type: 'ref',
+            ref: ['host'],
+            required: true,
+            hint: 'The Host whose registry it is',
+        },
+        {
+            name: 'key',
+            label: 'Key',
+            required: true,
+            full: true,
+            hint: 'With the hive, for example HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Run',
+        },
+        {
+            name: 'value_name',
+            label: 'Value name',
+            hint: 'Empty for the key itself',
+        },
+        { name: 'value_data', label: 'Value data', type: 'textarea', full: true, advanced: true },
+        {
+            name: 'data_type',
+            label: 'Data type',
+            type: 'select',
+            options: REGISTRY_DATA_TYPES,
+            advanced: true,
+        },
+        {
+            name: 'modified_time',
+            label: 'Last modified',
+            type: 'instant',
+            hint: 'With an offset',
+            advanced: true,
+        },
+    ],
 };
 
 export type ConfidenceLabel = 'none' | 'low' | 'med' | 'high';
@@ -387,6 +442,8 @@ export function describe(observation: {
         case 'user_account':
             return text('account_type');
         case 'mutex':
+            return text('host') === '' ? '' : `on ${text('host')}`;
+        case 'registry_key':
             return text('host') === '' ? '' : `on ${text('host')}`;
         case 'x509_certificate':
             return text('sha256') === ''

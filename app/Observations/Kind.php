@@ -14,6 +14,7 @@ use App\Observations\Kinds\IpAddressKind;
 use App\Observations\Kinds\KindDefinition;
 use App\Observations\Kinds\MutexKind;
 use App\Observations\Kinds\NetworkKind;
+use App\Observations\Kinds\RegistryKeyKind;
 use App\Observations\Kinds\ServiceKind;
 use App\Observations\Kinds\ThreatActorKind;
 use App\Observations\Kinds\UserAccountKind;
@@ -36,6 +37,7 @@ enum Kind: string
     case Exposure = 'exposure';
     case Mutex = 'mutex';
     case X509Certificate = 'x509_certificate';
+    case RegistryKey = 'registry_key';
     case AutonomousSystem = 'autonomous_system';
 
     /** The two-letter code prefix: HO-001. */
@@ -54,6 +56,7 @@ enum Kind: string
             self::Exposure => 'EX',
             self::Mutex => 'MX',
             self::X509Certificate => 'XC',
+            self::RegistryKey => 'RK',
             self::AutonomousSystem => 'AS',
         };
     }
@@ -73,6 +76,7 @@ enum Kind: string
             self::Exposure => new ExposureKind,
             self::Mutex => new MutexKind,
             self::X509Certificate => new X509CertificateKind,
+            self::RegistryKey => new RegistryKeyKind,
             self::AutonomousSystem => new AutonomousSystemKind,
         };
     }
