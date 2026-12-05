@@ -1,4 +1,4 @@
-# imladris
+# Imladris
 
 A self-hosted, multi-user record of an IT security Incident in which every conclusion can be traced to the Evidence that supports it.
 
