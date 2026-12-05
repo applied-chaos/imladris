@@ -7,7 +7,7 @@ from typing import Any
 
 import yaml
 
-from imladris.cli.enrichment.sources import DEFAULT_THRESHOLDS, SOURCES
+from imladris.cli.enrichment.sources import DEFAULT_THRESHOLDS, NVD, NVD_DEFAULTS, SOURCES
 
 
 class ConfigError(Exception):
@@ -38,8 +38,8 @@ def parse(text: str) -> Config:
     given = raw.get("sources") or {}
     thresholds = raw.get("thresholds") or {}
     for name in [*given, *thresholds]:
-        if name not in SOURCES:
-            raise ConfigError(f"Unknown source {name!r}; known: {', '.join(SOURCES)}")
+        if name not in SOURCES and name != NVD:
+            raise ConfigError(f"Unknown source {name!r}; known: {', '.join([*SOURCES, NVD])}")
     sources = {}
     for name, source in SOURCES.items():
         entry = given.get(name) or {}
@@ -47,8 +47,12 @@ def parse(text: str) -> Config:
         sources[name] = SourceSettings(
             bool(entry.get("enabled", source.default_enabled)), key and str(key)
         )
+    nvd = given.get(NVD) or {}
+    sources[NVD] = SourceSettings(
+        bool(nvd.get("enabled", True)), nvd.get("key") and str(nvd["key"])
+    )
     merged = {}
-    for name, defaults in DEFAULT_THRESHOLDS.items():
+    for name, defaults in {**DEFAULT_THRESHOLDS, NVD: NVD_DEFAULTS}.items():
         override = thresholds.get(name) or {}
         unknown = set(override) - set(defaults)
         if unknown:
