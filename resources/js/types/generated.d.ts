@@ -688,6 +688,10 @@ indicator: App.Data.IndicatorData,
 citations: App.Data.CitationData[],
 cited_by: string[],
 };
+export type IndicatorFormPageData = {
+detail: App.Data.IndicatorDetailData | null,
+agent: boolean,
+};
 export type IndicatorLinkData = {
 relation: App.Indicators.IndicatorRelation,
 code: string,
@@ -698,6 +702,16 @@ reference: boolean,
 export type IndicatorListData = {
 items: App.Data.IndicatorData[],
 counts: App.Data.IndicatorCountsData,
+};
+export type IndicatorListPageData = {
+list: App.Data.IndicatorListData,
+pattern_type: App.Indicators.PatternType | null,
+valid: App.Indicators.Validity | null,
+can_write: boolean,
+};
+export type IndicatorPageData = {
+detail: App.Data.IndicatorDetailData,
+can_write: boolean,
 };
 export type ManifestEntryData = {
 code: string,

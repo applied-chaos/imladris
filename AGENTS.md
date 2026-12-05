@@ -235,6 +235,7 @@ Every later record type (Observation, Event, Finding and so on) reuses this; do 
 - **STIX**: `StixMapper::storedIndicators()` exports accepted, Supported Indicators within the ceiling as `indicator` (`Ids::own`, pattern prefixed by type when not `stix`) with `based-on`/`indicates` relationships to exported objects. The Verdict-synthesised indicator with the same id is skipped when the stored one was exported or withheld by the ceiling. An Indicator is left out too when any `based-on` Observation is above the ceiling (counted in `omitted_above_ceiling`).
 - **Report**: `ReportBuilder::indicators()` fills the appendix (`ReportIndicatorData`; accepted, Supported, within the ceiling, footnoted); `omitted` counts `indicators_not_supported`, `indicators_unreviewed`.
 - **CLI**: `indicators add|list|show|edit|uncite|delete` (`--version` on changes; `@FILE` reads a rule from a file).
+- **Web pages**: `/incidents/{code}/indicators` (list with `?pattern_type=&valid=`, show, `new`, `{IN-001}/edit`; `routes/web/indicators.php`, `Web\Indicators\*`, `App\Web\IndicatorPages`, `Indicator*PageData`), Vue in `pages/Indicators` and `components/indicators`. Forms call the API; pattern and type are read-only when editing, links use `IndicatorLinkPicker`, a missing name is made from the pattern on save. No suggested pattern from a based-on Observation yet.
 - **Tests**: `Tests\Support\IndicatorScene::indicator()`; `tests/Feature/Indicators`, STIX and Retention cover export and purge.
 
 ## Incident Status and closing (ADR 0022)
