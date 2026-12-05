@@ -42,6 +42,7 @@ class Kind(StrEnum):
     NETWORK_TRAFFIC = "network-traffic"
     EMAIL_ADDRESS = "email-address"
     EMAIL_MESSAGE = "email-message"
+    PROCESS = "process"
 
 
 class ApiKind(StrEnum):
@@ -62,6 +63,7 @@ class ApiKind(StrEnum):
     NETWORK_TRAFFIC = "network_traffic"
     EMAIL_ADDRESS = "email_address"
     EMAIL_MESSAGE = "email_message"
+    PROCESS = "process"
 
 
 _API_KIND = {
@@ -82,6 +84,7 @@ _API_KIND = {
     Kind.NETWORK_TRAFFIC: "network_traffic",
     Kind.EMAIL_ADDRESS: "email_address",
     Kind.EMAIL_MESSAGE: "email_message",
+    Kind.PROCESS: "process",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -100,13 +103,14 @@ _VALUE_FIELD = {
     Kind.NETWORK_TRAFFIC: "dst",
     Kind.EMAIL_ADDRESS: "value",
     Kind.EMAIL_MESSAGE: "message_id",
+    Kind.PROCESS: "command_line",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
 HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
 OnHost = Annotated[
     str | None,
-    typer.Option("--host", help="Service, File, Mutex or Registry Key: code of its Host"),
+    typer.Option("--host", help="Service, File, Mutex, Registry Key or Process: code of its Host"),
 ]
 Product = Annotated[str | None, typer.Option(help="Service: product")]
 ProductVersion = Annotated[
@@ -166,6 +170,18 @@ Attachment = Annotated[
 ReceivedLine = Annotated[
     list[str] | None,
     typer.Option("--received-line", help="Email Message: a Received header value; repeatable"),
+]
+Image = Annotated[str | None, typer.Option(help="Process: code of its image File")]
+RunAs = Annotated[
+    str | None, typer.Option("--user", help="Process: code of the User Account it ran as")
+]
+Parent = Annotated[str | None, typer.Option(help="Process: code of its parent Process")]
+Pid = Annotated[int | None, typer.Option(help="Process: PID (recycled, so add --created-time)")]
+ProcessGuid = Annotated[str | None, typer.Option(help="Process: GUID, e.g. Sysmon ProcessGuid")]
+CreatedTime = Annotated[str | None, typer.Option(help="Process: start time with an offset")]
+Cwd = Annotated[str | None, typer.Option(help="Process: working directory")]
+IntegrityLevel = Annotated[
+    str | None, typer.Option(help="Process: untrusted, low, medium, high or system")
 ]
 Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
 Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
@@ -283,7 +299,8 @@ def add(
             help=(
                 "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
                 "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path, a URL, "
-                "an email address, a message's Message-ID or a Network Traffic destination code"
+                "an email address, a message's Message-ID, a Network Traffic destination code "
+                "or a Process command line"
             )
         ),
     ],
@@ -323,6 +340,14 @@ def add(
     bcc: Bcc = None,
     attachments: Attachment = None,
     received_lines: ReceivedLine = None,
+    image: Image = None,
+    run_as: RunAs = None,
+    parent: Parent = None,
+    pid: Pid = None,
+    process_guid: ProcessGuid = None,
+    created_time: CreatedTime = None,
+    cwd: Cwd = None,
+    integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
@@ -377,6 +402,14 @@ def add(
         bcc=bcc,
         attachments=attachments,
         received_lines=received_lines,
+        image=image,
+        user=run_as,
+        parent=parent,
+        pid=pid,
+        process_guid=process_guid,
+        created_time=created_time,
+        cwd=cwd,
+        integrity_level=integrity_level,
         confidence=confidence,
     )
     created = st.api.post(_base(code), body)
@@ -429,6 +462,14 @@ def edit(
     bcc: Bcc = None,
     attachments: Attachment = None,
     received_lines: ReceivedLine = None,
+    image: Image = None,
+    run_as: RunAs = None,
+    parent: Parent = None,
+    pid: Pid = None,
+    process_guid: ProcessGuid = None,
+    created_time: CreatedTime = None,
+    cwd: Cwd = None,
+    integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
@@ -474,6 +515,14 @@ def edit(
         bcc=bcc,
         attachments=attachments,
         received_lines=received_lines,
+        image=image,
+        user=run_as,
+        parent=parent,
+        pid=pid,
+        process_guid=process_guid,
+        created_time=created_time,
+        cwd=cwd,
+        integrity_level=integrity_level,
         confidence=confidence,
     )
     if not body:

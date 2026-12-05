@@ -29,6 +29,7 @@ enum Kind: string
     case EmailMessage = 'email_message';
     case AutonomousSystem = 'autonomous_system';
     case NetworkTraffic = 'network_traffic';
+    case Process = 'process';
 
     /** The two-letter code prefix: HO-001. */
     public function prefix(): string
@@ -52,6 +53,7 @@ enum Kind: string
             self::EmailMessage => 'EM',
             self::AutonomousSystem => 'AS',
             self::NetworkTraffic => 'NT',
+            self::Process => 'PR',
         };
     }
 

@@ -1586,7 +1586,7 @@ export type PrincipalKind = 'human' | 'agent';
 }
 namespace Observations {
 export type InfrastructureType = 'amplification' | 'anonymization' | 'botnet' | 'command-and-control' | 'control' | 'exfiltration' | 'hosting-malware' | 'hosting-target-lists' | 'phishing' | 'reconnaissance' | 'staging' | 'undefined';
-export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure' | 'mutex' | 'x509_certificate' | 'registry_key' | 'url' | 'email_address' | 'email_message' | 'autonomous_system' | 'network_traffic';
+export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure' | 'mutex' | 'x509_certificate' | 'registry_key' | 'url' | 'email_address' | 'email_message' | 'autonomous_system' | 'network_traffic' | 'process';
 export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to' | 'drops' | 'downloads' | 'delivers' | 'beacons-to' | 'exfiltrates-to' | 'variant-of' | 'impersonates';
 export type VerdictValue = 'malicious' | 'suspicious' | 'benign' | 'unknown';
 namespace Merge {

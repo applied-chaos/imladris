@@ -17,6 +17,8 @@ final class Extensions
 
     public const string HOST = 'x-imladris-host';
 
+    public const string PROCESS = 'x-imladris-process';
+
     public const string EVIDENCE = 'x-imladris-evidence';
 
     public const string EVENT = 'x-imladris-event';
@@ -41,6 +43,7 @@ final class Extensions
         self::EXPOSURE => ['property-extension', 'An exposed-to relationship from a Host: its status (suspected, confirmed, exploited, remediated) and the Service it concerns.'],
         self::EXPORT => ['property-extension', 'Where an Incident export came from and what the Export Ceiling held back.'],
         self::COURSE_OF_ACTION => ['property-extension', 'Progress of a course-of-action: status (planned, in_progress, done), due date, when it was done and, only when individuals are named, its owner.'],
+        self::PROCESS => ['property-extension', 'What STIX has no field for on a process: the process_guid the sensor gave it and its integrity_level.'],
         self::HOST => ['new-sco', 'A Host: a machine seen in an Incident, with the Services found on it.'],
         self::EVIDENCE => ['new-sdo', 'Evidence: a preserved item described by hash, name, media type, size, collection time and a custody summary. Never its content.'],
         self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns. observed_data_ref names the observed-data object that carries the same times for standard consumers.'],

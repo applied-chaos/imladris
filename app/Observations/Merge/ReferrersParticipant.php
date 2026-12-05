@@ -47,6 +47,10 @@ abstract class ReferrersParticipant implements MergeParticipant
         $redirected = [];
         $merged = [];
         foreach ($this->children($pair) as $child) {
+            $child = $child->fresh();
+            if ($child === null || $child->merged_into_id !== null) {
+                continue;
+            }
             $twin = $this->twin($pair, $child);
             if ($twin === null) {
                 $this->point($child, $pair->survivor, $pair);

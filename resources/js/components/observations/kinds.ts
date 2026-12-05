@@ -21,6 +21,7 @@ export const kindLabel: Record<Kind, string> = {
     email_address: 'Email Address',
     email_message: 'Email Message',
     autonomous_system: 'Autonomous System',
+    process: 'Process',
 };
 
 export const kindPrefix: Record<Kind, string> = {
@@ -42,6 +43,7 @@ export const kindPrefix: Record<Kind, string> = {
     email_address: 'EA',
     email_message: 'EM',
     autonomous_system: 'AS',
+    process: 'PR',
 };
 
 export const kindIcon: Record<Kind, IconId> = {
@@ -63,6 +65,7 @@ export const kindIcon: Record<Kind, IconId> = {
     email_address: 'tag',
     email_message: 'file',
     autonomous_system: 'globe',
+    process: 'file',
 };
 
 export const kinds = Object.keys(kindLabel) as Kind[];
@@ -531,6 +534,65 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
         { name: 'bytes_in', label: 'Bytes in', type: 'number', advanced: true },
         { name: 'packets', label: 'Packets', type: 'number', advanced: true },
     ],
+    process: [
+        {
+            name: 'host',
+            label: 'Host',
+            type: 'ref',
+            ref: ['host'],
+            required: true,
+            hint: 'The Host it ran on',
+        },
+        {
+            name: 'image',
+            label: 'Image',
+            type: 'ref',
+            ref: ['file'],
+            hint: 'The File Observation it was started from',
+        },
+        {
+            name: 'pid',
+            label: 'PID',
+            type: 'number',
+            hint: 'Recycled by the OS, so add the start time',
+        },
+        {
+            name: 'created_time',
+            label: 'Started',
+            type: 'instant',
+            hint: 'With an offset; needed unless a Process GUID is given',
+        },
+        { name: 'command_line', label: 'Command line', type: 'textarea', full: true },
+        {
+            name: 'user',
+            label: 'User',
+            type: 'ref',
+            ref: ['user_account'],
+            hint: 'The User Account it ran as',
+            advanced: true,
+        },
+        {
+            name: 'parent',
+            label: 'Parent process',
+            type: 'ref',
+            ref: ['process'],
+            advanced: true,
+        },
+        {
+            name: 'process_guid',
+            label: 'Process GUID',
+            hint: 'For example the Sysmon ProcessGuid',
+            advanced: true,
+        },
+        { name: 'cwd', label: 'Working directory', full: true, advanced: true },
+        {
+            name: 'integrity_level',
+            label: 'Integrity level',
+            type: 'select',
+            options: ['untrusted', 'low', 'medium', 'high', 'system'],
+            advanced: true,
+        },
+    ],
 };
 
 export type ConfidenceLabel = 'none' | 'low' | 'med' | 'high';
@@ -565,6 +627,7 @@ export function describe(observation: {
             return text('account_type');
         case 'mutex':
             return text('host') === '' ? '' : `on ${text('host')}`;
+        case 'process':
         case 'registry_key':
             return text('host') === '' ? '' : `on ${text('host')}`;
         case 'email_address':

@@ -56,6 +56,29 @@ suite('kinds', () => {
         expect(kindFields.x509_certificate.find((f) => f.name === 'sha256')?.required).toBe(true);
     });
 
+    it('discloses Process fields progressively and restricts its references', () => {
+        const fields = kindFields.process;
+        const shown = fields.filter((f) => !f.advanced).map((f) => f.name);
+        expect(shown).toEqual(['host', 'image', 'pid', 'created_time', 'command_line']);
+        const field = (name: string) => fields.find((f) => f.name === name);
+        expect(field('host')).toMatchObject({ required: true, type: 'ref', ref: ['host'] });
+        expect(field('image')).toMatchObject({ type: 'ref', ref: ['file'] });
+        expect(field('user')).toMatchObject({ type: 'ref', ref: ['user_account'], advanced: true });
+        expect(field('parent')).toMatchObject({ type: 'ref', ref: ['process'], advanced: true });
+        expect(field('pid')?.type).toBe('number');
+        expect(field('integrity_level')?.options).toEqual([
+            'untrusted',
+            'low',
+            'medium',
+            'high',
+            'system',
+        ]);
+        expect(
+            payloadFrom('process', { ...valuesFrom('process', {}), pid: '4242', host: 'HO-001' }),
+        ).toMatchObject({ pid: 4242, host: 'HO-001', image: null });
+        expect(describe({ kind: 'process', attributes: { host: 'HO-001' } })).toBe('on HO-001');
+    });
+
     it('round-trips lists and booleans through the form', () => {
         const values = valuesFrom('user_account', {
             account_type: 'windows-domain',

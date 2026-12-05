@@ -875,3 +875,29 @@ it('drops Email Message references that do not leave, and omits a message left w
         ->and($messages[0])->toHaveKey('from_ref')
         ->and($messages[0]['is_multipart'])->toBeFalse();
 });
+
+it('exports Processes as process SCOs whose references resolve, dropping those that do not leave', function (): void {
+    $s = stixScene();
+    $host = $s->record('host', ['name' => 'px-01']);
+    $image = $s->record('file', ['name' => 'cmd.exe', 'sha256' => str_repeat('9', 64), 'host' => $host]);
+    $user = $s->record('user_account', ['account_type' => 'unix', 'login' => 'proc-alice']);
+    $parent = $s->record('process', ['host' => $host, 'process_guid' => 'p0', 'pid' => 10, 'command_line' => 'explorer.exe']);
+    $s->record('process', ['host' => $host, 'process_guid' => 'P1', 'pid' => 11, 'created_time' => '2026-11-28T01:00:00Z', 'cwd' => 'C:\\', 'command_line' => 'cmd.exe /c x', 'integrity_level' => 'High', 'image' => $image, 'user' => $user, 'parent' => $parent]);
+    $proposed = $s->record('process', ['host' => $host, 'process_guid' => 'P2'], $s->agent);
+    $s->record('process', ['host' => $host, 'process_guid' => 'P3', 'pid' => 13, 'command_line' => 'p3.exe', 'parent' => $proposed]);
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $process = stixObject($bundle, 'process', 'command_line', 'cmd.exe /c x');
+    $ids = array_column(stixObjects($bundle, 'process'), 'id');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($process['id'])->toStartWith('process--')
+        ->and($process['image_ref'])->toBe(stixObject($bundle, 'file', 'name', 'cmd.exe')['id'])
+        ->and($process['creator_user_ref'])->toBe(stixObject($bundle, 'user-account', 'account_login', 'proc-alice')['id'])
+        ->and($process['parent_ref'])->toBe(stixObject($bundle, 'process', 'command_line', 'explorer.exe')['id'])
+        ->and(array_key_exists('parent_ref', stixObject($bundle, 'process', 'command_line', 'p3.exe')))->toBeFalse()
+        ->and($ids)->toHaveCount(3)
+        ->and(json_encode($process))->toContain('"process_guid":"P1"', '"integrity_level":"High"');
+    $found = array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'found-on' && $r['source_ref'] === $process['id']);
+    expect($found)->toHaveCount(1);
+});
