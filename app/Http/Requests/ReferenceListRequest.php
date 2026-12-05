@@ -18,6 +18,10 @@ final class ReferenceListRequest extends FormRequest
             'q' => ['sometimes', 'nullable', 'string', 'max:255'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:500'],
             'offset' => ['sometimes', 'integer', 'min:0'],
+            'cvss_min' => ['sometimes', 'numeric', 'between:0,10'],
+            'cvss_max' => ['sometimes', 'numeric', 'between:0,10'],
+            'kev' => ['sometimes', 'in:true,false,1,0'],
+            'vuln_status' => ['sometimes', 'string', 'max:64'],
         ];
     }
 }

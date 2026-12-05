@@ -37,6 +37,7 @@ final class ReferenceItems
                     'code' => $this->nextCode($new->kind),
                     'natural_key' => $key,
                     'external_id' => $new->externalId,
+                    'stix_id' => $new->stixId,
                     'name' => $new->name,
                     'description' => $new->description,
                     'details' => $new->attributes,

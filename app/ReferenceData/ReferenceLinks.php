@@ -11,6 +11,7 @@ use App\Findings\Finding;
 use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Nvd\NvdVulnerabilities;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\Observations;
@@ -33,6 +34,7 @@ final class ReferenceLinks
         private readonly Observations $observations,
         private readonly ReferenceItems $items,
         private readonly ClaimCitations $citations,
+        private readonly NvdVulnerabilities $nvd,
     ) {}
 
     /** @throws NotFoundHttpException */
@@ -51,6 +53,7 @@ final class ReferenceLinks
     public function record(Incident $incident, LinkType $type, string $source, string $reference, ?int $confidence, string $description, array $citations, Principal $author): ReferenceLink
     {
         [$sourceType, $sourceId] = $this->source($incident, $type, $source);
+        $this->nvd->ensureIfCve($reference, $author, 'reference');
         try {
             $item = $this->items->find($reference);
         } catch (NotFoundHttpException) {

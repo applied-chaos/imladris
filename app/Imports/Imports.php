@@ -17,7 +17,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Submitting Import Bundles: small ones run inline, large ones queue, and the same bytes sent twice are one Import. */
 final class Imports
 {
-    public function __construct(private readonly ImportRunner $runner, private readonly DevSnapshots $snapshots) {}
+    public function __construct(private readonly ImportRunner $runner, private readonly DevSnapshots $snapshots, private readonly NvdPrepass $nvd) {}
 
     public static function maxBytes(): int
     {
@@ -47,8 +47,13 @@ final class Imports
             return new Submission($existing, true);
         }
 
+        $inline = strlen($raw) <= self::bytes('inline_max_bytes');
+        if ($inline) {
+            $this->nvd->runRaw($raw, $contentType, $author);
+        }
+
         try {
-            return strlen($raw) <= self::bytes('inline_max_bytes') ? $this->inline($incident, $author, $raw, $contentType, $sha) : $this->queue($incident, $author, $raw, $contentType, $sha);
+            return $inline ? $this->inline($incident, $author, $raw, $contentType, $sha) : $this->queue($incident, $author, $raw, $contentType, $sha);
         } catch (UniqueConstraintViolationException) {
             return new Submission($this->standing($incident, $sha) ?? throw new NotFoundHttpException('Import not found'), true);
         }

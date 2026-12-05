@@ -102,7 +102,8 @@ final class LoadStixBundle
             'stix_id' => $object->stixId !== $item->stix_id ? $object->stixId : null,
             'external_id' => $item->external_id === null && $object->externalId !== null ? $object->externalId : null,
         ], static fn (?string $value): bool => $value !== null);
-        $details = [...$item->details, ...$object->attributes];
+        // An absent property must not wipe what another source (NVD) wrote under the same key.
+        $details = [...$item->details, ...array_filter($object->attributes, static fn (mixed $v): bool => $v !== null && $v !== '')];
         if (! ReferenceAttributes::same($details, $item->details)) {
             $changes['details'] = $details;
         }

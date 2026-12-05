@@ -4642,6 +4642,82 @@
                 }
             }
         },
+        "/reference-data/nvd/status": {
+            "get": {
+                "operationId": "reference.nvd.status",
+                "summary": "The NVD Mirror: CVEs held, feeds loaded, the last run, and how many Reference items NVD created and updated",
+                "tags": [
+                    "Nvd"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Mirror state",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NvdStatusData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/reference-data/nvd/refresh": {
+            "post": {
+                "operationId": "reference.nvd.refresh",
+                "summary": "Queue a Mirror refresh (Lead or Admin): the `modified` and any changed yearly feeds, then updates to imported items. A refresh already queued or running is returned instead",
+                "tags": [
+                    "Nvd"
+                ],
+                "responses": {
+                    "202": {
+                        "description": "The run; poll the status until it is succeeded or failed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NvdRunData"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/reference-data/nvd/imports": {
+            "post": {
+                "operationId": "reference.nvd.imports",
+                "summary": "Import CVEs into Reference Data ahead of need (Lead or Admin), from the Mirror or NVD's API. A CVE that is Rejected or unknown is refused on its own `cves.N`",
+                "tags": [
+                    "Nvd"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/NvdImportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Vulnerability items",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/NvdImportedData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/observations": {
             "get": {
                 "operationId": "observations.index",
@@ -5155,6 +5231,45 @@
                         "schema": {
                             "type": "integer",
                             "minimum": 0
+                        }
+                    },
+                    {
+                        "name": "cvss_min",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "cvss_max",
+                        "in": "query",
+                        "schema": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 10
+                        }
+                    },
+                    {
+                        "name": "kev",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "true",
+                                "false",
+                                "1",
+                                "0"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "vuln_status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 64
                         }
                     }
                 ],
@@ -12576,6 +12691,145 @@
                     "indicator"
                 ],
                 "title": "NodeKind"
+            },
+            "NvdFeedData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "sha256": {
+                        "type": "string"
+                    },
+                    "last_modified": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cve_count": {
+                        "type": "integer"
+                    },
+                    "fetched_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "name",
+                    "sha256",
+                    "last_modified",
+                    "cve_count",
+                    "fetched_at"
+                ],
+                "title": "NvdFeedData"
+            },
+            "NvdImportRequest": {
+                "type": "object",
+                "properties": {
+                    "cves": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 32
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                    }
+                },
+                "required": [
+                    "cves"
+                ],
+                "title": "NvdImportRequest"
+            },
+            "NvdImportedData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReferenceItemData"
+                        }
+                    }
+                },
+                "required": [
+                    "items"
+                ],
+                "title": "NvdImportedData"
+            },
+            "NvdRunData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ImportStatus"
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "finished_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "message": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "started_at",
+                    "finished_at",
+                    "message"
+                ],
+                "title": "NvdRunData"
+            },
+            "NvdStatusData": {
+                "type": "object",
+                "properties": {
+                    "cve_count": {
+                        "type": "integer"
+                    },
+                    "feeds": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/NvdFeedData"
+                        }
+                    },
+                    "last_run": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/NvdRunData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "items_created": {
+                        "type": "integer"
+                    },
+                    "items_updated": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "cve_count",
+                    "feeds",
+                    "last_run",
+                    "items_created",
+                    "items_updated"
+                ],
+                "title": "NvdStatusData"
             },
             "ObservationData": {
                 "type": "object",
