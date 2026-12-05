@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import NvdMirrorPanel from '@/components/reference/NvdMirrorPanel.vue';
+import { cvssRangeError, filterParams, filtersActive, noFilters, type VulnerabilityFilters } from '@/components/reference/nvd';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -71,12 +73,25 @@ async function load(): Promise<void> {
         if (query.value.trim() !== '') {
             params.set('q', query.value.trim());
         }
+        if (kind.value === 'vulnerability') {
+            for (const [key, value] of Object.entries(filterParams(filters))) {
+                params.set(key, value);
+            }
+        }
         data.value = await api.get<App.Data.ReferenceListData>(`/api/reference-data?${params.toString()}`);
     } catch (error) {
         failure.value = errorMessage(error);
     } finally {
         loading.value = false;
     }
+}
+
+const filters = reactive<VulnerabilityFilters>({ ...noFilters });
+const filterError = computed(() => cvssRangeError(filters));
+
+function clearFilters(): void {
+    Object.assign(filters, noFilters);
+    search();
 }
 
 const proposalsFailure = ref('');
@@ -109,6 +124,9 @@ onMounted(async () => {
 });
 
 function search(): void {
+    if (filterError.value !== null) {
+        return;
+    }
     offset.value = 0;
     void load();
 }
@@ -380,6 +398,8 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         </div>
     </section>
 
+    <NvdMirrorPanel :can-refresh="can_edit" @refreshed="load" />
+
     <Alert icon="info" class="mb-20">
         <p>
             Everyone signed in can read.
@@ -397,7 +417,22 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
             <Icon name="search" />
             <input v-model="query" class="input" type="search" :placeholder="names[current].search" aria-label="Search Reference Data" />
         </label>
+        <template v-if="current === 'vulnerability'">
+            <input v-model="filters.cvssMin" class="input" type="text" inputmode="decimal" size="4" placeholder="CVSS min" aria-label="Lowest CVSS score" @change="search" />
+            <input v-model="filters.cvssMax" class="input" type="text" inputmode="decimal" size="4" placeholder="CVSS max" aria-label="Highest CVSS score" @change="search" />
+            <select v-model="filters.kev" class="select" aria-label="CISA KEV membership" @change="search">
+                <option value="any">KEV: any</option>
+                <option value="yes">In KEV</option>
+                <option value="no">Not in KEV</option>
+            </select>
+            <input v-model="filters.vulnStatus" class="input" type="text" list="vuln-statuses" placeholder="NVD status" aria-label="NVD vulnerability status" @change="search" />
+            <datalist id="vuln-statuses">
+                <option v-for="name in ['Analyzed', 'Modified', 'Awaiting Analysis', 'Undergoing Analysis', 'Deferred']" :key="name" :value="name" />
+            </datalist>
+            <Btn v-if="filtersActive(filters)" size="sm" @click="clearFilters">Clear filters</Btn>
+        </template>
     </form>
+    <Alert v-if="filterError" tone="warn" role="alert" class="mb-12"><p>{{ filterError }}</p></Alert>
     <Alert v-if="failure" tone="bad" role="alert" class="mb-12"><p>{{ failure }}</p><template #action><Btn size="sm" @click="load">Retry</Btn></template></Alert>
 
     <EmptyState v-if="data && data.items.length === 0" icon="reference" :title="query ? 'Nothing matches this search' : `No ${names[current].tab} yet`">{{ query ? 'Try another name, alias or id.' : can_edit ? 'Add one, or import a STIX bundle.' : 'Nothing has been added to this kind.' }}</EmptyState>
