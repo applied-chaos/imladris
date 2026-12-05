@@ -187,3 +187,49 @@ def test_bad_mapping_files_are_refused(tmp_path: Path, mapping: str, message: st
 
     assert result.exit_code == 1
     assert message in result.output
+
+
+FLOW_MAPPING = (
+    Path(__file__).parents[2] / "skills/imladris/references/netflow-csv-mapping.yaml"
+).read_text()
+FLOW_CSV = """\
+Start,End,SrcIP,DstIP,SrcPort,DstPort,Proto,Bytes,ReturnBytes,Packets
+2026-11-28T01:00:00Z,2026-11-28T01:00:09Z,10.0.0.5,203.0.113.9,51514,443,ipv4;tcp,1200,98000,120
+2026-11-28T01:05:00Z,,10.0.0.5,203.0.113.9,51600,53,ipv4;udp,80,,2
+"""
+
+
+def test_documented_flow_mapping_emits_typed_flows_and_one_record_per_address(
+    tmp_path: Path,
+) -> None:
+    result = run(tmp_path, FLOW_CSV, FLOW_MAPPING)
+    assert result.exit_code == 0, result.output
+    bundle = json.loads(result.stdout)
+    jsonschema.validate(bundle, SCHEMA)
+    flows = [r for r in bundle["records"] if r["data"]["kind"] == "network_traffic"]
+    addresses = {r["id"]: r["data"]["address"] for r in bundle["records"] if "address" in r["data"]}
+    assert sorted(addresses.values()) == ["10.0.0.5", "203.0.113.9"]
+    assert len(flows) == 2
+    first = flows[0]["data"]
+    assert addresses[first["src"]] == "10.0.0.5"
+    assert addresses[first["dst"]] == "203.0.113.9"
+    assert first["protocols"] == ["ipv4", "tcp"]
+    assert first["dst_port"] == 443
+    assert first["bytes_in"] == 98000
+    assert first["start"] == "2026-11-28T01:00:00Z"
+    assert first["end"] == "2026-11-28T01:00:09Z"
+    assert "end" not in flows[1]["data"]
+    assert "bytes_in" not in flows[1]["data"]
+
+
+def test_a_non_numeric_integer_cell_is_reported_with_its_row_and_column(tmp_path: Path) -> None:
+    result = run(tmp_path, FLOW_CSV.replace("51514", "high"), FLOW_MAPPING)
+    assert result.exit_code != 0
+    assert "row 2, column 'SrcPort': 'high' is not a whole number" in result.output
+
+
+def test_lists_integers_and_references_are_refused_for_events(tmp_path: Path) -> None:
+    mapping = EVENT_MAPPING + "lists:\n  protocols: Category\n"
+    result = run(tmp_path, EVENT_CSV, mapping)
+    assert result.exit_code != 0
+    assert "for observations only" in result.output
