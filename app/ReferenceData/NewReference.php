@@ -16,6 +16,7 @@ final readonly class NewReference
         public ?string $externalId,
         public string $description,
         public array $attributes,
+        public ?string $stixId = null,
     ) {}
 
     /**

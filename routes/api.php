@@ -25,6 +25,7 @@ use App\Http\Controllers\IndicatorController;
 use App\Http\Controllers\MarkingsController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
+use App\Http\Controllers\NvdController;
 use App\Http\Controllers\ObservationCitationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\PrincipalDirectoryController;
@@ -91,6 +92,9 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::patch('/reference-data/{ref}', [ReferenceDataController::class, 'update'])->where($ref)->name('api.reference.update');
 
     Route::post('/reference-data/{ref}/relations', [ReferenceDataController::class, 'relate'])->where($ref)->name('api.reference.relate');
+    Route::get('/reference-data/nvd/status', [NvdController::class, 'status'])->name('api.reference.nvd.status');
+    Route::post('/reference-data/nvd/refresh', [NvdController::class, 'refresh'])->name('api.reference.nvd.refresh');
+    Route::post('/reference-data/nvd/imports', [NvdController::class, 'import'])->name('api.reference.nvd.imports');
     Route::post('/reference-data/imports', [ReferenceImportController::class, 'store'])->name('api.reference.imports.store');
     Route::get('/reference-data/imports/{id}', [ReferenceImportController::class, 'show'])->whereUuid('id')->name('api.reference.imports.show');
     Route::get('/reference-data/proposals', [ReferenceProposalController::class, 'index'])->name('api.reference.proposals.index');

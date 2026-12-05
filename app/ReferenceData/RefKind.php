@@ -60,7 +60,7 @@ enum RefKind: string
     /** @return list<string> the attribute keys that apply to this kind */
     public function attributeKeys(): array
     {
-        return [...array_keys($this->profile()->attributes), 'external_references'];
+        return [...array_keys($this->profile()->attributes), ...$this->profile()->localKeys, 'external_references'];
     }
 
     public function naturalKey(string $name, ?string $externalId): string
@@ -96,6 +96,7 @@ enum RefKind: string
                 ['cvss_score', 'published', 'products'],
                 ExternalId::CVE, 'A Vulnerability needs a CVE id such as CVE-2020-0796', ['cve'],
                 namedByExternalId: true, keyedByExternalId: true,
+                localKeys: ['description', 'cvss_vector', 'cvss_version', 'cwe', 'last_modified', 'vuln_status', 'cpes'],
             ),
             self::Malware => new KindProfile(
                 'REF-MA', 4,

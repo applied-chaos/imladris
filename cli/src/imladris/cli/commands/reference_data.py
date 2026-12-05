@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 import typer
+from typer.core import TyperGroup
 
 from imladris.cli.client import fail
 from imladris.cli.output import emit, state, table, utc
@@ -167,12 +168,32 @@ def list_(
     kind: Annotated[str, typer.Argument(help=KINDS)],
     q: Annotated[str | None, typer.Option(help="Match code, name, id or alias")] = None,
     limit: Annotated[int, typer.Option()] = 100,
+    cvss_min: Annotated[
+        float | None, typer.Option(help="Vulnerabilities: lowest CVSS score")
+    ] = None,
+    cvss_max: Annotated[
+        float | None, typer.Option(help="Vulnerabilities: highest CVSS score")
+    ] = None,
+    kev: Annotated[
+        bool | None,
+        typer.Option("--kev/--no-kev", help="Vulnerabilities: only (or never) CISA KEV members"),
+    ] = None,
+    vuln_status: Annotated[
+        str | None, typer.Option(help="Vulnerabilities: NVD status, e.g. Analyzed")
+    ] = None,
 ) -> None:
     """List Reference Data of one kind."""
     st = state(ctx)
     params: dict[str, Any] = {"kind": kind, "limit": limit}
     if q:
         params["q"] = q
+    filters = {
+        "cvss_min": cvss_min,
+        "cvss_max": cvss_max,
+        "kev": None if kev is None else str(kev).lower(),
+        "vuln_status": vuln_status,
+    }
+    params.update({k: v for k, v in filters.items() if v is not None})
     emit(st, st.api.get("/reference-data", params=params), _render_list)
 
 
@@ -313,7 +334,25 @@ def _await_import(st: Any, job: dict[str, Any], timeout: int) -> dict[str, Any]:
 POLL_SECONDS = 1.0
 
 
-@app.command("import")
+class _ImportGroup(TyperGroup):
+    """`import FILE` keeps working beside `import nvd`: anything but a subcommand is a file."""
+
+    def resolve_command(self, ctx: Any, args: list[str]) -> tuple[str | None, Any, list[str]]:
+        if args and args[0] not in self.commands and not args[0].startswith("-"):
+            return "file", self.commands["file"], args
+        return super().resolve_command(ctx, args)
+
+
+import_app = typer.Typer(
+    name="import",
+    cls=_ImportGroup,
+    help="Load Reference Data from a STIX bundle file, or CVEs from the NVD Mirror",
+    no_args_is_help=True,
+)
+app.add_typer(import_app)
+
+
+@import_app.command("file")
 def import_(
     ctx: typer.Context,
     file: Annotated[Path, typer.Argument(exists=True, dir_okay=False)],
@@ -352,6 +391,89 @@ def show_import(ctx: typer.Context, import_id: str) -> None:
             + (f"\nError: {j['error']}" if j["error"] else "")
         ),
     )
+
+
+@import_app.command("nvd")
+def import_nvd(
+    ctx: typer.Context,
+    cve: Annotated[list[str], typer.Option("--cve", help="CVE id; repeatable")],
+) -> None:
+    """Import CVEs ahead of need from the NVD Mirror (NVD API as fallback; Leads and Admins).
+    Importing a held CVE changes nothing."""
+    st = state(ctx)
+    done = st.api.post("/reference-data/nvd/imports", {"cves": cve})
+    emit(
+        st,
+        done,
+        lambda d: (
+            "\n".join(f"{i['code']}  {i['external_id']}  {i['name']}" for i in d["items"])
+            or "Nothing imported"
+        ),
+    )
+
+
+nvd_app = typer.Typer(
+    name="nvd", help="The local NVD Mirror behind Vulnerability items", no_args_is_help=True
+)
+app.add_typer(nvd_app)
+
+
+def _render_run(run: dict[str, Any] | None) -> str:
+    if run is None:
+        return "No Mirror run yet"
+    text = f"Run {run['id']}: {run['status']}, started {utc(run['started_at'])}"
+    if run.get("finished_at"):
+        text += f", finished {utc(run['finished_at'])}"
+    if run.get("message"):
+        text += f"\n{run['message']}"
+    return text
+
+
+def _render_nvd_status(d: dict[str, Any]) -> str:
+    feeds = table(
+        [
+            (
+                f["name"],
+                f["cve_count"],
+                utc(f["last_modified"]),
+                utc(f["fetched_at"]),
+                f["sha256"][:12],
+            )
+            for f in d["feeds"]
+        ],
+        ["FEED", "CVES", "LAST MODIFIED", "FETCHED", "SHA-256"],
+    )
+    return (
+        f"Mirror holds {d['cve_count']} CVE(s)\n\n{feeds}\n\n{_render_run(d['last_run'])}\n"
+        f"Reference Data from NVD: {d['items_created']} created, {d['items_updated']} updated"
+    )
+
+
+@nvd_app.command("status")
+def nvd_status(ctx: typer.Context) -> None:
+    """Show the Mirror's feeds, CVE count, last run and what it created in Reference Data."""
+    st = state(ctx)
+    emit(st, st.api.get("/reference-data/nvd/status"), _render_nvd_status)
+
+
+@nvd_app.command("refresh")
+def nvd_refresh(
+    ctx: typer.Context,
+    wait: Annotated[bool, typer.Option(help="Wait for the Mirror run to finish")] = True,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait")] = 3600,
+) -> None:
+    """Update the Mirror from the NVD feeds, then refresh imported items (Leads and Admins)."""
+    st = state(ctx)
+    run = st.api.post("/reference-data/nvd/refresh", {})
+    deadline = time.monotonic() + timeout
+    while wait and run["status"] in ("queued", "running"):
+        if time.monotonic() >= deadline:
+            fail(f"Run {run['id']} is still {run['status']}; see `reference-data nvd status`")
+        time.sleep(POLL_SECONDS)
+        run = st.api.get("/reference-data/nvd/status")["last_run"] or run
+    if run["status"] == "failed":
+        fail(f"NVD refresh failed: {run.get('message') or 'no reason given'}")
+    emit(st, run, _render_run)
 
 
 proposals_app = typer.Typer(

@@ -296,3 +296,140 @@ def test_imports_shows_one_job() -> None:
     assert code == 0, output
     assert "succeeded" in output
     assert "2 attack_pattern" in output
+
+
+RUN = {
+    "id": 4,
+    "status": "queued",
+    "started_at": "2026-12-05T01:00:00+00:00",
+    "finished_at": None,
+    "message": None,
+}
+NVD_STATUS = {
+    "cve_count": 2,
+    "feeds": [
+        {
+            "name": "modified",
+            "sha256": "ab" * 32,
+            "last_modified": "2026-12-05T00:00:00+00:00",
+            "cve_count": 2,
+            "fetched_at": "2026-12-05T01:05:00+00:00",
+        }
+    ],
+    "last_run": {**RUN, "status": "succeeded", "finished_at": "2026-12-05T01:06:00+00:00"},
+    "items_created": 3,
+    "items_updated": 1,
+}
+
+
+def test_list_sends_the_vulnerability_filters() -> None:
+    server = Server((200, {"items": [], "total": 0, "last_sync": None}))
+
+    server.ok(
+        "reference-data",
+        "list",
+        "vulnerability",
+        "--cvss-min",
+        "7",
+        "--cvss-max",
+        "9.5",
+        "--kev",
+        "--vuln-status",
+        "Analyzed",
+    )
+
+    assert server.params() == {
+        "kind": "vulnerability",
+        "limit": "100",
+        "cvss_min": "7.0",
+        "cvss_max": "9.5",
+        "kev": "true",
+        "vuln_status": "Analyzed",
+    }
+
+
+def test_list_no_kev_sends_false_and_no_flag_sends_nothing() -> None:
+    server = Server(
+        (200, {"items": [], "total": 0, "last_sync": None}),
+        (200, {"items": [], "total": 0, "last_sync": None}),
+    )
+
+    server.ok("reference-data", "list", "vulnerability", "--no-kev")
+    server.ok("reference-data", "list", "vulnerability")
+
+    assert server.params(0)["kev"] == "false"
+    assert "kev" not in server.params(1)
+
+
+def test_nvd_status_shows_feeds_run_and_counts() -> None:
+    server = Server((200, NVD_STATUS))
+
+    out = server.ok("reference-data", "nvd", "status")
+
+    assert server.requests[0].url.path == "/api/reference-data/nvd/status"
+    assert "Mirror holds 2 CVE(s)" in out
+    assert "modified" in out
+    assert "Run 4: succeeded" in out
+    assert "3 created, 1 updated" in out
+
+
+def test_nvd_status_before_any_run() -> None:
+    out = Server((200, {**NVD_STATUS, "feeds": [], "last_run": None})).ok(
+        "reference-data", "nvd", "status"
+    )
+
+    assert "No Mirror run yet" in out
+
+
+def test_nvd_refresh_follows_the_run_until_it_finishes() -> None:
+    running = {**NVD_STATUS, "last_run": {**RUN, "status": "running"}}
+    server = Server((202, RUN), (200, running), (200, NVD_STATUS))
+
+    out = server.ok("reference-data", "nvd", "refresh")
+
+    assert [(r.method, r.url.path) for r in server.requests] == [
+        ("POST", "/api/reference-data/nvd/refresh"),
+        ("GET", "/api/reference-data/nvd/status"),
+        ("GET", "/api/reference-data/nvd/status"),
+    ]
+    assert "Run 4: succeeded" in out
+
+
+def test_nvd_refresh_reports_a_failed_run() -> None:
+    failed = {**NVD_STATUS, "last_run": {**RUN, "status": "failed", "message": "NVD unreachable"}}
+    code, out = Server((202, RUN), (200, failed)).run("reference-data", "nvd", "refresh")
+
+    assert code == 1
+    assert "NVD refresh failed: NVD unreachable" in out
+
+
+def test_nvd_refresh_no_wait_and_timeout() -> None:
+    no_wait = Server((202, RUN))
+    no_wait.ok("reference-data", "nvd", "refresh", "--no-wait")
+    assert len(no_wait.requests) == 1
+
+    code, out = Server((202, RUN)).run("reference-data", "nvd", "refresh", "--timeout", "0")
+    assert code == 1
+    assert "still queued" in out
+
+
+def test_import_nvd_sends_every_cve() -> None:
+    item = {"code": "REF-VU-0001", "external_id": "CVE-2024-1", "name": "CVE-2024-1"}
+    server = Server((200, {"items": [item]}))
+
+    out = server.ok("reference-data", "import", "nvd", "--cve", "CVE-2024-1", "--cve=CVE-2024-2")
+
+    assert server.requests[0].url.path == "/api/reference-data/nvd/imports"
+    assert server.sent() == {"cves": ["CVE-2024-1", "CVE-2024-2"]}
+    assert "REF-VU-0001  CVE-2024-1" in out
+
+
+def test_import_nvd_shows_the_refused_cve() -> None:
+    server = Server((422, {"message": "x", "errors": {"cves.1": ["CVE-2024-2 is Rejected"]}}))
+
+    code, out = server.run(
+        "reference-data", "import", "nvd", "--cve", "CVE-2024-1", "--cve", "CVE-2024-2"
+    )
+
+    assert code == 1
+    assert "CVE-2024-2 is Rejected" in out

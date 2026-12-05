@@ -15,6 +15,7 @@ final readonly class KindProfile
      * @param  bool  $namedByExternalId  the external id is the name (a CVE)
      * @param  bool  $keyedByExternalId  the natural key is the external id rather than the lower-cased name
      * @param  bool  $externalIdOptional  the item may have no external id; one that is given must still match the pattern
+     * @param  list<string>  $localKeys  attribute keys another source writes (NVD), never mapped to a STIX property
      */
     public function __construct(
         public string $codePrefix,
@@ -27,5 +28,6 @@ final readonly class KindProfile
         public bool $namedByExternalId = false,
         public bool $keyedByExternalId = false,
         public bool $externalIdOptional = false,
+        public array $localKeys = [],
     ) {}
 }
