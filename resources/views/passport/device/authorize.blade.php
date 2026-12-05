@@ -5,7 +5,7 @@
 @section('content')
     <h1>Authorise {{ $client->name }}</h1>
     <p class="standalone-text">Signed in as <b>{{ $user->display_name }}</b>.</p>
-    <div class="alert alert--warn"><x-icon name="alert" /><div class="grow">Approve only if you started this login yourself. The device gets your access to imladris.</div></div>
+    <div class="alert alert--warn"><x-icon name="alert" /><div class="grow">Approve only if you started this login yourself. The device gets your access to Imladris.</div></div>
     <div class="standalone-actions">
         <form method="post" action="{{ route('passport.device.authorizations.approve') }}">
             @csrf

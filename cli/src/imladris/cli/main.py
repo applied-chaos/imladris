@@ -8,7 +8,7 @@ import typer
 from imladris.cli import commands
 from imladris.cli.output import State
 
-app = typer.Typer(help="imladris command-line client for the Incident Case Record API")
+app = typer.Typer(help="Imladris command-line client for the Incident Case Record API")
 
 
 def _print_version(value: bool) -> None:

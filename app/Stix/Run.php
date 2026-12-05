@@ -54,7 +54,7 @@ final class Run
     {
         $name = config('stix.organisation');
 
-        return is_string($name) && $name !== '' ? $name : 'imladris';
+        return is_string($name) && $name !== '' ? $name : 'Imladris';
     }
 
     /** @param array<string, mixed> $object */

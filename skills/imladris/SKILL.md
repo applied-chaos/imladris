@@ -1,11 +1,11 @@
 ---
 name: imladris
-description: Work an incident in imladris through the `imladris` CLI. Use when recording or reading an Incident's Evidence, Observations, Events, Relationships, Verdicts or Findings, loading tool output (nmap, EVTX, Linux logs, CSV) as an Import, enriching Observations, reviewing proposed claims, or checking whether a Finding is Supported.
+description: Work an incident in Imladris through the `imladris` CLI. Use when recording or reading an Incident's Evidence, Observations, Events, Relationships, Verdicts or Findings, loading tool output (nmap, EVTX, Linux logs, CSV) as an Import, enriching Observations, reviewing proposed claims, or checking whether a Finding is Supported.
 ---
 
-# imladris
+# Imladris
 
-imladris is an Incident Case Record: every conclusion traces back to the Evidence behind it. You work it through the `imladris` CLI. For flags and arguments, `imladris <group> <command> --help` is the source of truth; this skill carries the model the help cannot show.
+Imladris is an Incident Case Record: every conclusion traces back to the Evidence behind it. You work it through the `imladris` CLI. For flags and arguments, `imladris <group> <command> --help` is the source of truth; this skill carries the model the help cannot show.
 
 ## Connect and know who you are
 
@@ -22,7 +22,7 @@ imladris is an Incident Case Record: every conclusion traces back to the Evidenc
 - **Supported** means every Citation chain ends in Evidence with nothing rejected or circular on the way; **Refuted** means counted refuting Citations at least match supporting ones. Support is computed on every read (`findings show`, `findings list --support`). A person can accept a proposed claim only when it is Supported (Observations and Clock Skews excepted).
 - **Versions.** Every edit and delete takes `--version`, the version you last read. A stale one is refused with 409 and the record as it stands now: re-read it, decide again on the current state, then retry with its version.
 - **Nothing is erased.** Deletes tombstone and stay in the audit log; Evidence is immutable (superseded or redacted, never edited). A closed Incident refuses every write (423) until a Lead reopens it.
-- **Markings.** TLP says who may see a record outside imladris, PAP what may be done with it. Leave both unset to inherit the Incident default; you may only make a record stricter. PAP `RED` never leaves imladris, so it is never looked up in third-party sources.
+- **Markings.** TLP says who may see a record outside Imladris, PAP what may be done with it. Leave both unset to inherit the Incident default; you may only make a record stricter. PAP `RED` never leaves Imladris, so it is never looked up in third-party sources.
 - **Restricted Evidence** shows only its hash to members not named on it, and Agents are never named. Cite it by code if a person told you to; never ask for its contents.
 
 ## Working an Incident

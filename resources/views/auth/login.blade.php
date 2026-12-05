@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="standalone-mark"><svg aria-hidden="true"><use href="/icons.svg#brand" /></svg></div>
-    <h1>Sign in to imladris</h1>
+    <h1>Sign in to Imladris</h1>
     <p class="standalone-text">Use your organisation account. Only people on the allowlist can sign in.</p>
     @error('login')
         <div class="alert alert--bad" role="alert"><x-icon name="alert-octagon" /><div class="grow">{{ $message }}</div></div>

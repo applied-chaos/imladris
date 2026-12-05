@@ -57,7 +57,7 @@ final class Extensions
             'modified' => self::CREATED,
             'name' => $name,
             'description' => $description,
-            'schema' => "imladris {$name} {$type}: properties are described in the description and in the imladris documentation.",
+            'schema' => "Imladris {$name} {$type}: properties are described in the description and in the Imladris documentation.",
             'version' => self::VERSION,
             'extension_types' => [$type],
         ];

@@ -1,7 +1,7 @@
 {
     "openapi": "3.1.2",
     "info": {
-        "title": "imladris API",
+        "title": "Imladris API",
         "version": "0.1.0"
     },
     "servers": [

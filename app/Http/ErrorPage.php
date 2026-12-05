@@ -60,7 +60,7 @@ enum ErrorPage
             self::TooManyRequests => 'Wait a moment, then try again.',
             self::ClientError => 'The request could not be handled. Go back and try again.',
             self::ServerError => 'An unexpected error stopped this page. It has been logged; try again, and tell an administrator if it keeps happening.',
-            self::Unavailable => 'imladris is down for maintenance, or cannot reach a service it needs. Try again in a few minutes.',
+            self::Unavailable => 'Imladris is down for maintenance, or cannot reach a service it needs. Try again in a few minutes.',
         };
     }
 }

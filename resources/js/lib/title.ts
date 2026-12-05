@@ -19,5 +19,5 @@ export function pageTitle(parts: {
 }
 
 export function appTitle(page: string): string {
-    return page ? `${page} - imladris` : 'imladris';
+    return page ? `${page} - Imladris` : 'Imladris';
 }

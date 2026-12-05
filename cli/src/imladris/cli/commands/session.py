@@ -19,7 +19,7 @@ app = typer.Typer()
 @app.command()
 def login(
     ctx: typer.Context,
-    url: Annotated[str | None, typer.Option(help="imladris server URL")] = None,
+    url: Annotated[str | None, typer.Option(help="Imladris server URL")] = None,
 ) -> None:
     """Sign in: show a code that a signed-in person approves in their browser."""
     st = state(ctx)

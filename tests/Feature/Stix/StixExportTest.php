@@ -342,10 +342,10 @@ it('names the organisation as author, Agents as system identities, and individua
     ['bundle' => $plain] = exportStix($s->lead);
     ['bundle' => $named] = exportStix($s->lead, ['name_individuals' => true]);
     $analyst = Principal::query()->where('username', 'analyst')->firstOrFail()->display_name;
-    expect(stixIdentities($plain))->toHaveKey('imladris', 'organization')
+    expect(stixIdentities($plain))->toHaveKey('Imladris', 'organization')
         ->and(count(stixNoteAuthors($plain)))->toBe(1)
-        ->and(stixObject($plain, 'identity', 'name', 'imladris')['id'])->toBe('identity--02e1b712-e1e4-5922-9e0f-d13b32962b5b')
-        ->and(stixNoteAuthors($plain)[0])->toBe('identity--02e1b712-e1e4-5922-9e0f-d13b32962b5b')
+        ->and(stixObject($plain, 'identity', 'name', 'Imladris')['id'])->toBe('identity--a638276f-8c4d-59b9-bade-a7a1c362fc25')
+        ->and(stixNoteAuthors($plain)[0])->toBe('identity--a638276f-8c4d-59b9-bade-a7a1c362fc25')
         ->and(stixIdentities($plain))->not->toHaveKey($analyst)
         ->and(stixIdentities($named)[$analyst])->toBe('individual')
         ->and(stixObjects($named, 'note')[0]['authors'])->toBe([$analyst])

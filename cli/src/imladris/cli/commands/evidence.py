@@ -190,7 +190,7 @@ def _render_one(e: dict[str, Any]) -> str:
         supersession.append(f"supersedes {e['supersedes']}")
     if e["superseded_by"]:
         supersession.append(f"superseded by {', '.join(e['superseded_by'])}")
-    where = e.get("external_location") or "stored by imladris"
+    where = e.get("external_location") or "stored by Imladris"
     lines = [
         ("Evidence", f"{e['code']}  {e['title']}"),
         ("Type", e["type"]),

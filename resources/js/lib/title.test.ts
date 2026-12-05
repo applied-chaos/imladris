@@ -21,7 +21,7 @@ describe('page titles', () => {
     });
 
     it('names the app after the page, or alone', () => {
-        expect(appTitle('Findings - INC-0001')).toBe('Findings - INC-0001 - imladris');
-        expect(appTitle('')).toBe('imladris');
+        expect(appTitle('Findings - INC-0001')).toBe('Findings - INC-0001 - Imladris');
+        expect(appTitle('')).toBe('Imladris');
     });
 });

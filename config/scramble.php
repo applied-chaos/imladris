@@ -62,7 +62,7 @@ return [
     ],
 
     'ui' => [
-        'title' => 'imladris API',
+        'title' => 'Imladris API',
     ],
 
     /*

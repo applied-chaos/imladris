@@ -20,7 +20,7 @@ it('brands the login page', function (): void {
     get('/login')->assertOk()
         ->assertSee('<link rel="icon" href="/favicon.svg"', false)
         ->assertSee('class="standalone-card"', false)
-        ->assertSee('Sign in to imladris');
+        ->assertSee('Sign in to Imladris');
 });
 
 it('brands error pages with a title and a way back', function (int $status, string $title): void {
