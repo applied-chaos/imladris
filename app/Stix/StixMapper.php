@@ -18,6 +18,9 @@ use App\Findings\Support\SupportGraph;
 use App\Findings\Support\SupportGraphLoader;
 use App\Findings\Support\SupportState;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
+use App\Indicators\IndicatorRelation;
+use App\Indicators\PatternType;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\Relationship;
@@ -60,6 +63,8 @@ final class StixMapper
         $events = $this->timeline->matching($incident, new TimelineFilter(reviewStates: [ReviewState::Accepted]), ceiling: $run->ceiling)['events'];
         $eventRefs = $this->events($run, $citer, $observables, $events, true);
         $indicators = [];
+        $withheld = [];
+        $stored = $this->storedIndicators($run, $citer, $observables, $references, $graph, $withheld);
         $vulnerabilities = $this->exposures($run, $citer, $observables, $references, $this->leaving($run, $all->filter(static fn (Observation $o): bool => $o->kind === Kind::Exposure)));
         $samples = [];
         $linkRefs = $this->referenceLinks($run, $citer, $observables, $references, $eventRefs, $samples);
@@ -95,17 +100,20 @@ final class StixMapper
             $claimRefs[NodeKind::Verdict->value.':'.$v->id] = $ref;
             $pattern = $v->verdict === VerdictValue::Malicious ? $observables->pattern($v->observation) : null;
             if ($pattern !== null) {
-                $id = $run->add([
-                    ...$run->common($v, 'indicator', Ids::own('indicator', $pattern)),
-                    'name' => "Malicious: {$v->observation->name}",
-                    'indicator_types' => ['malicious-activity'],
-                    'pattern' => $pattern,
-                    'pattern_type' => 'stix',
-                    'pattern_version' => '2.1',
-                    'valid_from' => Run::time($v->created_at),
-                    ...($v->confidence === null ? [] : ['confidence' => $v->confidence]),
-                ]);
-                $run->extend($id, Extensions::CLAIM, $claim['body']);
+                $id = Ids::own('indicator', $pattern);
+                if (! isset($stored[$id]) && ! isset($withheld[$id])) {
+                    $run->add([
+                        ...$run->common($v, 'indicator', $id),
+                        'name' => "Malicious: {$v->observation->name}",
+                        'indicator_types' => ['malicious-activity'],
+                        'pattern' => $pattern,
+                        'pattern_type' => 'stix',
+                        'pattern_version' => '2.1',
+                        'valid_from' => Run::time($v->created_at),
+                        ...($v->confidence === null ? [] : ['confidence' => $v->confidence]),
+                    ]);
+                    $run->extend($id, Extensions::CLAIM, $claim['body']);
+                }
                 $indicators[$id][] = $v;
             }
         }
@@ -316,6 +324,74 @@ final class StixMapper
                 ]);
             }
         }
+    }
+
+    /**
+     * Accepted, Supported Indicators within the ceiling, left out too when any `based-on` Observation is above it (the
+     * pattern usually embeds its values). Written before the Verdict-synthesised ones so a shared id keeps the stored record.
+     *
+     * @param  array<string, true>  $withheld  ids of accepted Indicators left out by the ceiling, so a Verdict does not re-create their pattern
+     * @return array<string, true> exported STIX ids
+     */
+    private function storedIndicators(Run $run, Citer $citer, Observables $observables, References $references, SupportGraph $graph, array &$withheld): array
+    {
+        $out = [];
+        $all = Indicator::query()->with(['links.observation', 'links.reference'])->where('incident_id', $run->incident->id)->orderBy('code')->get();
+        foreach ($all as $indicator) {
+            if ($indicator->review_state === ReviewState::Accepted && ! $run->ceiling->admits($indicator)) {
+                $withheld[self::indicatorId($indicator)] = true;
+            }
+        }
+        foreach ($this->leaving($run, $all) as $indicator) {
+            if (! $this->supported($graph, NodeKind::Indicator, $indicator)) {
+                continue;
+            }
+            $links = $indicator->links->sortBy(['created_at', 'id']);
+            $based = $links->filter(static fn ($l): bool => $l->relation === IndicatorRelation::BasedOn && $l->observation !== null);
+            if ($based->contains(static fn ($l): bool => $l->observation !== null && ! $run->ceiling->admits($l->observation))) {
+                $run->omittedAboveCeiling++;
+                $withheld[self::indicatorId($indicator)] = true;
+
+                continue;
+            }
+            $claim = $citer->claim($indicator, ClaimType::Indicator, ['review_state' => $indicator->review_state->value]);
+            $id = self::indicatorId($indicator);
+            $run->add([
+                ...$run->common($indicator, 'indicator', $id),
+                'name' => $indicator->name,
+                ...($indicator->description === '' ? [] : ['description' => $indicator->description]),
+                'pattern' => $indicator->pattern,
+                'pattern_type' => $indicator->pattern_type->value,
+                ...($indicator->pattern_version === null ? [] : ['pattern_version' => $indicator->pattern_version]),
+                'valid_from' => Run::time($indicator->valid_from),
+                ...($indicator->valid_until === null ? [] : ['valid_until' => Run::time($indicator->valid_until)]),
+                ...($indicator->indicator_types === [] ? [] : ['indicator_types' => $indicator->indicator_types]),
+                ...($indicator->kill_chain_phases === [] ? [] : ['kill_chain_phases' => array_map(static fn (string $p): array => ['kill_chain_name' => 'mitre-attack', 'phase_name' => $p], $indicator->kill_chain_phases)]),
+                ...($indicator->confidence === null ? [] : ['confidence' => $indicator->confidence]),
+            ]);
+            $run->extend($id, Extensions::CLAIM, $claim['body']);
+            $out[$id] = true;
+
+            foreach ($links as $link) {
+                $target = $link->observation !== null ? ($observables->refs[$link->observation->id] ?? null) : ($link->reference === null ? null : $references->ref($link->reference));
+                if ($target === null) {
+                    continue;
+                }
+                $run->add([
+                    ...$run->common($indicator, 'relationship', Ids::own('relationship', $link->id)),
+                    'relationship_type' => $link->relation->value,
+                    'source_ref' => $id,
+                    'target_ref' => $target,
+                ]);
+            }
+        }
+
+        return $out;
+    }
+
+    private static function indicatorId(Indicator $indicator): string
+    {
+        return Ids::own('indicator', $indicator->pattern_type === PatternType::Stix ? $indicator->pattern : "{$indicator->pattern_type->value}|{$indicator->pattern}");
     }
 
     /** @param list<Record> $records */

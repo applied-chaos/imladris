@@ -81,7 +81,11 @@ _Avoid_: Analyser, lookup results, threat intel
 
 **Verdict**:
 A claim that an **Observation** is `malicious`, `suspicious`, `benign` or `unknown`, with its own **Author**, **Review State** and **Citations**.
-_Avoid_: Indicator, IOC, tag, classification
+_Avoid_: IOC, tag, classification
+
+**Indicator**:
+A claim that a fixed pattern (STIX, Sigma, YARA or Snort) detects activity in this **Incident**, numbered `IN-001`, with its own **Author**, **Review State** and **Citations**, and optional links to the **Observations** it is based on and the Reference Data it indicates (ADR 0033). It is about a pattern, not about one **Observation**.
+_Avoid_: IOC, signature, rule, **Verdict** (a Verdict judges one Observation; an Indicator is a separate claim)
 
 ## Roles
 

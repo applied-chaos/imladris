@@ -7,6 +7,7 @@ const sectionOf: Record<string, string> = {
     VD: 'observations',
     LK: 'observations',
     CA: 'actions',
+    IN: 'indicators',
 };
 const observationPrefixes = ['HO', 'IP', 'DN', 'NW', 'SV', 'FI', 'UA', 'ID', 'TA', 'EX'];
 

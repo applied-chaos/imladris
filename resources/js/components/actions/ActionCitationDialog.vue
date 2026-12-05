@@ -9,7 +9,7 @@ import { toast } from '@/components/ui/toast';
 import { ApiError, api } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 
-const props = defineProps<{ open: boolean; incident: string; action: string }>();
+const props = defineProps<{ open: boolean; incident: string; action: string; section?: 'actions' | 'indicators' }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 
 const form = reactive<{ evidence: string; stance: 'supports' | 'refutes'; locator: string; excerpt: string }>({ evidence: '', stance: 'supports', locator: '', excerpt: '' });
@@ -38,7 +38,7 @@ async function save(): Promise<void> {
     busy.value = true;
     errors.value = {};
     try {
-        await api.post(`/api/incidents/${props.incident}/actions/${props.action}/citations`, { evidence: form.evidence, stance: form.stance, locator: form.locator, excerpt: form.excerpt });
+        await api.post(`/api/incidents/${props.incident}/${props.section ?? 'actions'}/${props.action}/citations`, { evidence: form.evidence, stance: form.stance, locator: form.locator, excerpt: form.excerpt });
         toast(`${props.action} now cites ${form.evidence}.`);
         emit('saved');
     } catch (error) {

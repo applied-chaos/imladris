@@ -21,6 +21,7 @@ final class ReportContentData extends Data
      * @param  list<ReportStatementData>  $timeline
      * @param  list<ReportActionData>  $actions_taken  accepted, Supported `done` Courses of Action
      * @param  list<ReportActionData>  $outstanding_actions  accepted `planned` and `in_progress` ones
+     * @param  list<ReportIndicatorData>  $indicators  accepted, Supported Indicators within the ceiling (appendix)
      * @param  list<ReportFootnoteData>  $footnotes
      * @param  list<int>  $summary_footnotes  the summary rests on the Findings included, so it carries their footnotes
      */
@@ -43,5 +44,7 @@ final class ReportContentData extends Data
         public array $actions_taken = [],
         #[DataCollectionOf(ReportActionData::class)]
         public array $outstanding_actions = [],
+        #[DataCollectionOf(ReportIndicatorData::class)]
+        public array $indicators = [],
     ) {}
 }

@@ -7,6 +7,7 @@ use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Findings\Finding;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
 use App\Jobs\GenerateReportExport;
 use App\Models\Principal;
 use App\Observations\Observation;
@@ -21,6 +22,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\ActionScene;
 use Tests\Support\Api;
+use Tests\Support\IndicatorScene;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 use Tests\Support\Parsed;
@@ -347,4 +349,28 @@ it('renders actions in Markdown and PDF, escaped', function (): void {
     }
     $doc = (new PdfRenderer)->document(IncidentReport::query()->firstOrFail(), IncidentReport::query()->firstOrFail()->document());
     expect($doc)->toContain('Actions taken')->toContain('Fix &lt;b&gt;x&lt;/b&gt;')->and(str_contains($doc, '<b>x</b>'))->toBeFalse();
+});
+
+it('lists accepted Supported Indicators within the ceiling in an appendix, footnoted, counting the rest', function (): void {
+    $s = reportScene();
+    $cited = [['evidence' => 'EV-001', 'locator' => 'line 3']];
+    IndicatorScene::indicator($s, ['name' => 'Beacon <b>', 'pattern' => "[domain-name:value = 'a.example']", 'citations' => $cited, 'confidence' => 70, 'valid_until' => '2999-01-01T00:00:00Z']);
+    IndicatorScene::indicator($s, ['name' => 'Bare', 'pattern' => "[domain-name:value = 'b.example']"]);
+    IndicatorScene::indicator($s, ['name' => 'Agent', 'pattern' => "[domain-name:value = 'c.example']", 'citations' => $cited], $s->agent);
+    IndicatorScene::indicator($s, ['name' => 'Red', 'pattern' => "[domain-name:value = 'd.example']", 'citations' => $cited]);
+    Indicator::query()->where('name', 'Red')->update(['tlp' => 'RED']);
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    $rows = Json::rows($report, 'content.indicators');
+    expect(array_column($rows, 'code'))->toBe(['IN-001'])->and($rows[0])->toMatchArray(['pattern_type' => 'stix', 'confidence' => 70])
+        ->and(notesByNumber($report)[Parsed::ints($rows[0], 'footnotes')[0]])->toMatchArray(['reference' => 'EV-001', 'locator' => 'line 3']);
+    $report->assertJsonPath('content.omitted.indicators_not_supported', 1)->assertJsonPath('content.omitted.indicators_unreviewed', 1)->assertJsonPath('content.omitted.above_ceiling', 1);
+
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202), 'id');
+    app()->call([new GenerateReportExport($id), 'handle']);
+    $md = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
+    expect($md)->toContain('## Appendix: Indicators')->toContain('Beacon \<b\>')->toContain("domain-name:value = 'a.example'");
+    $doc = (new PdfRenderer)->document(IncidentReport::query()->firstOrFail(), IncidentReport::query()->firstOrFail()->document());
+    expect($doc)->toContain('Appendix: Indicators')->toContain('Beacon &lt;b&gt;');
 });

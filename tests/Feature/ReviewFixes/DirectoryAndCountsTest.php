@@ -58,5 +58,5 @@ it('counts proposed claims per Incident in a fixed number of queries', function 
     $queries = count(DB::getQueryLog());
     DB::disableQueryLog();
 
-    expect($counts[$ids[0]])->toBe(1)->and($queries)->toBeLessThanOrEqual(8);
+    expect($counts[$ids[0]])->toBe(1)->and($queries)->toBeLessThanOrEqual(9);
 });

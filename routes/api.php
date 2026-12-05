@@ -20,6 +20,8 @@ use App\Http\Controllers\GraphController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IncidentStatusController;
+use App\Http\Controllers\IndicatorCitationController;
+use App\Http\Controllers\IndicatorController;
 use App\Http\Controllers\MarkingsController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
@@ -208,6 +210,15 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::delete('/{action}', [CourseOfActionController::class, 'destroy'])->name('api.actions.destroy');
             Route::post('/{action}/citations', [CourseOfActionCitationController::class, 'cite'])->name('api.actions.citations.store');
             Route::delete('/{action}/citations/{citation}', [CourseOfActionCitationController::class, 'uncite'])->whereUuid('citation')->name('api.actions.citations.destroy');
+        });
+        Route::prefix('/indicators')->where(['indicator' => 'IN-\d+'])->group(function (): void {
+            Route::get('/', [IndicatorController::class, 'index'])->name('api.indicators.index');
+            Route::post('/', [IndicatorController::class, 'store'])->name('api.indicators.store');
+            Route::get('/{indicator}', [IndicatorController::class, 'show'])->name('api.indicators.show');
+            Route::patch('/{indicator}', [IndicatorController::class, 'update'])->name('api.indicators.update');
+            Route::delete('/{indicator}', [IndicatorController::class, 'destroy'])->name('api.indicators.destroy');
+            Route::post('/{indicator}/citations', [IndicatorCitationController::class, 'cite'])->name('api.indicators.citations.store');
+            Route::delete('/{indicator}/citations/{citation}', [IndicatorCitationController::class, 'uncite'])->whereUuid('citation')->name('api.indicators.citations.destroy');
         });
         Route::get('/clock-skews', [ClockSkewController::class, 'index'])->name('api.clock-skews.index');
         Route::prefix('/hosts/{host}/clock-skew')->where(['host' => 'HO-\d+'])->group(function (): void {

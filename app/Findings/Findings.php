@@ -10,6 +10,7 @@ use App\Citations\Citations;
 use App\Citations\ClaimType;
 use App\Http\CodedConflict;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
 use App\Models\Principal;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
@@ -166,6 +167,7 @@ final class Findings
             CitationTarget::ReferenceLink => ReferenceLink::class,
             CitationTarget::Event => Event::class,
             CitationTarget::CourseOfAction => CourseOfAction::class,
+            CitationTarget::Indicator => Indicator::class,
         };
         $id = $class::query()->where('incident_id', $incident->id)->where('code', $code)->value('id');
 

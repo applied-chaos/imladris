@@ -44,7 +44,7 @@ it('lists what Agents proposed, newest first, with counts that ignore the filter
     expect(Json::column($all, 'code', 'items')[0])->toBe('FD-001')
         ->and(Json::column($all, 'code', 'items')[1])->toBe('VD-001')
         ->and(Json::column($all, 'code', 'items'))->toEqualCanonicalizing(['VD-001', 'FD-001', 'IP-001', 'DN-001'])
-        ->and($all->json('counts'))->toBe(['all' => 4, 'finding' => 1, 'relationship' => 0, 'verdict' => 1, 'reference_link' => 0, 'observation' => 2, 'event' => 0, 'clock_skew' => 0, 'course_of_action' => 0])
+        ->and($all->json('counts'))->toBe(['all' => 4, 'finding' => 1, 'relationship' => 0, 'verdict' => 1, 'reference_link' => 0, 'observation' => 2, 'event' => 0, 'clock_skew' => 0, 'course_of_action' => 0, 'indicator' => 0])
         ->and($all->json('agents'))->toBe([['name' => 'agent:triage-bot', 'count' => 4]]);
 
     $findings = $s->viewer->get(REVIEW.'?kind=finding')->assertOk();
