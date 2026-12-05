@@ -49,6 +49,7 @@ const here = computed(() => `${list.value}/${o.value.code}`);
 const links = computed(() => [...o.value.outgoing, ...o.value.incoming]);
 const proposedLinks = computed(() => links.value.filter((link) => link.review_state === 'proposed'));
 const isHost = computed(() => o.value.kind === 'host');
+const isSoftware = computed(() => o.value.kind === 'software');
 
 const attributeRows = computed(() =>
     kindFields[o.value.kind]
@@ -379,6 +380,57 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                     <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
                 </template>
                 <tr v-if="page.children.length === 0"><td colspan="5" class="muted">No Service or File is recorded on this Host.</td></tr>
+                <tr v-for="row in page.children" :key="row.observation.code">
+                    <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
+                    <td>{{ kindLabel[row.observation.kind] }}</td>
+                    <td class="wrap">{{ row.observation.name }}</td>
+                    <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
+                    <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
+                </tr>
+            </DataTable>
+        </section>
+
+        <section v-if="isHost" aria-labelledby="h-sw" class="mb-28">
+            <div class="section-title mt-0"><h2 id="h-sw">Software installed</h2></div>
+            <DataTable :caption="`Software installed on ${o.code}`">
+                <template #head>
+                    <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
+                </template>
+                <tr v-if="page.installs.length === 0"><td colspan="5" class="muted">No Software is recorded as installed on this Host.</td></tr>
+                <tr v-for="row in page.installs" :key="row.observation.code">
+                    <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
+                    <td>{{ kindLabel[row.observation.kind] }}</td>
+                    <td class="wrap">{{ row.observation.name }}</td>
+                    <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
+                    <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
+                </tr>
+            </DataTable>
+        </section>
+
+        <section v-if="isSoftware" aria-labelledby="h-hosts" class="mb-28">
+            <div class="section-title mt-0"><h2 id="h-hosts">Hosts</h2></div>
+            <DataTable :caption="`Hosts running ${o.code}`">
+                <template #head>
+                    <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
+                </template>
+                <tr v-if="page.installs.length === 0"><td colspan="5" class="muted">No Host is recorded as running this Software.</td></tr>
+                <tr v-for="row in page.installs" :key="row.observation.code">
+                    <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
+                    <td>{{ kindLabel[row.observation.kind] }}</td>
+                    <td class="wrap">{{ row.observation.name }}</td>
+                    <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
+                    <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
+                </tr>
+            </DataTable>
+        </section>
+
+        <section v-if="isSoftware" aria-labelledby="h-svcs" class="mb-28">
+            <div class="section-title mt-0"><h2 id="h-svcs">Services</h2></div>
+            <DataTable :caption="`Services naming ${o.code}`">
+                <template #head>
+                    <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
+                </template>
+                <tr v-if="page.children.length === 0"><td colspan="5" class="muted">No Service names this Software.</td></tr>
                 <tr v-for="row in page.children" :key="row.observation.code">
                     <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
                     <td>{{ kindLabel[row.observation.kind] }}</td>

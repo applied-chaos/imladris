@@ -15,6 +15,7 @@ enum RelationshipType: string
     case CommunicatesWith = 'communicates-with';
     case AssignedTo = 'assigned-to';
     case FoundOn = 'found-on';
+    case InstalledOn = 'installed-on';
     case Owns = 'owns';
     case LoggedOnTo = 'logged-on-to';
     case AuthenticatedAs = 'authenticated-as';
@@ -37,15 +38,16 @@ enum RelationshipType: string
             self::CommunicatesWith => 'Network traffic between two parties (STIX)',
             self::AssignedTo => 'An IP Address is held by a Host during the validity window',
             self::FoundOn => 'A File was found on a Host',
+            self::InstalledOn => 'A Software product is installed on a Host',
             self::Owns => 'An Identity owns a User Account',
             self::LoggedOnTo => 'A User Account had a session on a Host',
             self::AuthenticatedAs => 'An IP Address or Host authenticated as a User Account',
             self::MemberOf => 'A User Account belongs to a group account, or an IP Address to a Network',
             self::Affects => 'An Exposure affects a Host or Service',
             self::AttributedTo => 'A Threat Actor is attributed to an Identity (STIX)',
-            self::Uses => 'A Threat Actor uses a File or a Host, such as its tooling or infrastructure (STIX)',
+            self::Uses => 'A Threat Actor uses a File, Software or a Host, such as its tooling or infrastructure (STIX)',
             self::Targets => 'A Threat Actor targets an Identity, Host or Network (STIX)',
-            self::Exploits => 'A Threat Actor or File exploits an Exposure (STIX)',
+            self::Exploits => 'A Threat Actor, File or Software exploits an Exposure (STIX)',
             self::Compromises => 'A Threat Actor or File compromises a Host or User Account (STIX)',
             self::DerivedFrom => 'One record was derived from another of the same kind (STIX)',
             self::DuplicateOf => 'Both records describe the same thing (STIX); recorded by Merge',
@@ -66,15 +68,16 @@ enum RelationshipType: string
             self::CommunicatesWith => [[Kind::Host, Kind::Host], [Kind::Host, Kind::IpAddress], [Kind::Host, Kind::DomainName], [Kind::IpAddress, Kind::IpAddress]],
             self::AssignedTo => [[Kind::IpAddress, Kind::Host]],
             self::FoundOn => [[Kind::File, Kind::Host]],
+            self::InstalledOn => [[Kind::Software, Kind::Host]],
             self::Owns => [[Kind::Identity, Kind::UserAccount]],
             self::LoggedOnTo => [[Kind::UserAccount, Kind::Host]],
             self::AuthenticatedAs => [[Kind::IpAddress, Kind::UserAccount], [Kind::Host, Kind::UserAccount]],
             self::MemberOf => [[Kind::UserAccount, Kind::UserAccount], [Kind::IpAddress, Kind::Network]],
             self::Affects => [[Kind::Exposure, Kind::Host], [Kind::Exposure, Kind::Service]],
             self::AttributedTo => [[Kind::ThreatActor, Kind::Identity]],
-            self::Uses => [[Kind::ThreatActor, Kind::File], [Kind::ThreatActor, Kind::Host], [Kind::ThreatActor, Kind::IpAddress], [Kind::ThreatActor, Kind::DomainName]],
+            self::Uses => [[Kind::ThreatActor, Kind::File], [Kind::ThreatActor, Kind::Software], [Kind::ThreatActor, Kind::Host], [Kind::ThreatActor, Kind::IpAddress], [Kind::ThreatActor, Kind::DomainName]],
             self::Targets => [[Kind::ThreatActor, Kind::Identity], [Kind::ThreatActor, Kind::Host], [Kind::ThreatActor, Kind::Network]],
-            self::Exploits => [[Kind::ThreatActor, Kind::Exposure], [Kind::File, Kind::Exposure]],
+            self::Exploits => [[Kind::ThreatActor, Kind::Exposure], [Kind::File, Kind::Exposure], [Kind::Software, Kind::Exposure]],
             self::Compromises => [[Kind::ThreatActor, Kind::Host], [Kind::ThreatActor, Kind::UserAccount], [Kind::File, Kind::Host], [Kind::File, Kind::UserAccount]],
             self::DerivedFrom, self::DuplicateOf => array_map(static fn (Kind $k): array => [$k, $k], Kind::cases()),
             self::RelatedTo => null,

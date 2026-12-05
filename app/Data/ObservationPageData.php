@@ -16,11 +16,14 @@ final class ObservationPageData extends Data
 {
     /**
      * @param  list<ObservationRowData>  $children  Services and Files recorded on this Host
+     * @param  list<ObservationRowData>  $installs
      */
     public function __construct(
         public ObservationDetailData $observation,
         #[DataCollectionOf(ObservationRowData::class)]
         public array $children,
+        #[DataCollectionOf(ObservationRowData::class)]
+        public array $installs,
         public Tlp $tlp,
         public Pap $pap,
         public bool $tlp_inherited,

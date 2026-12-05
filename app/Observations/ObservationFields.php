@@ -10,7 +10,7 @@ final class ObservationFields
     private const STRINGS = [
         'name', 'os', 'host_type', 'first_seen', 'last_seen', 'address', 'cidr', 'protocol', 'product', 'product_version', 'host',
         'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status',
-        'vendor', 'cpe', 'swid',
+        'vendor', 'cpe', 'swid', 'software',
     ];
 
     private const INTEGERS = ['port', 'size_bytes', 'confidence'];

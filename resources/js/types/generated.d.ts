@@ -761,6 +761,7 @@ can_write: boolean,
 export type ObservationPageData = {
 observation: App.Data.ObservationDetailData,
 children: App.Data.ObservationRowData[],
+installs: App.Data.ObservationRowData[],
 tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
@@ -1494,7 +1495,7 @@ export type PrincipalKind = 'human' | 'agent';
 }
 namespace Observations {
 export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure' | 'software';
-export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to';
+export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'installed-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to';
 export type VerdictValue = 'malicious' | 'suspicious' | 'benign' | 'unknown';
 namespace Merge {
 export type FieldState = 'identical' | 'survivor_only' | 'absorbed_only' | 'conflict';

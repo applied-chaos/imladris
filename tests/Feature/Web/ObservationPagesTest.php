@@ -98,3 +98,16 @@ it('serves Reference Data to any signed-in person with their edit rights', funct
         ->component('ReferenceData/Index')->where('can_propose', true)->where('can_edit', false)->where('incident', null));
     Web::asNamed('outsider')->get('/reference-data')->assertOk();
 });
+
+it('lists installed Software on a Host, and Hosts and Services on Software', function (): void {
+    $scene = ObservationScene::make();
+    $host = $scene->record('host', ['name' => 'fs-fin-01']);
+    $sw = $scene->record('software', ['name' => 'OpenSSH', 'product_version' => '9.2']);
+    $scene->record('service', ['protocol' => 'tcp', 'port' => 22, 'host' => $host, 'software' => $sw]);
+    ObservationScene::relate($sw, $host, 'installed-on');
+
+    Web::asNamed('viewer')->get("/incidents/INC-0001/observations/{$host}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('page.installs', 1)->where('page.installs.0.observation.code', $sw));
+    Web::asNamed('viewer')->get("/incidents/INC-0001/observations/{$sw}")->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('page.installs', 1)->where('page.installs.0.observation.code', $host)->has('page.children', 1));
+});

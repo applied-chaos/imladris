@@ -51,7 +51,7 @@ it('lists the vocabulary with the kinds each type joins', function (): void {
     $byName = array_column($types, null, 'name');
     expect($byName['resolves-to']['pairs'])->toBe([['domain_name', 'ip_address']])
         ->and($byName['related-to']['pairs'])->toBeNull()
-        ->and($byName)->toHaveKeys(['attributed-to', 'uses', 'targets', 'exploits', 'compromises', 'belongs-to', 'communicates-with', 'logged-on-to', 'found-on', 'assigned-to', 'authenticated-as', 'derived-from']);
+        ->and($byName)->toHaveKeys(['attributed-to', 'uses', 'targets', 'exploits', 'compromises', 'belongs-to', 'communicates-with', 'logged-on-to', 'found-on', 'installed-on', 'assigned-to', 'authenticated-as', 'derived-from']);
 });
 
 it('refuses unknown types, wrong kinds, the same end twice, a backwards window and duplicate-of', function (): void {

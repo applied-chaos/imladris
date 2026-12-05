@@ -20,6 +20,7 @@ use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
+use App\Observations\Relationship;
 use App\Observations\RelationshipType;
 use App\Observations\Verdict;
 use App\Observations\VerdictValue;
@@ -84,13 +85,15 @@ final class ObservationPages
     public function show(IncidentAccess $access, Principal $viewer, string $code): ObservationPageData
     {
         $observation = $this->observations->find($access->incident, $code, tombstones: true);
-        $children = Observation::query()->live()->where('incident_id', $access->incident->id)->where(static fn (Builder $q) => $q->where('host_id', $observation->id))->orderBy('position')->get();
+        $children = $this->children($access, $observation);
+        $installs = $this->installs($access, $observation);
         $caps = Capabilities::of($access, $viewer);
         $marking = Markings::of([$observation])[$observation->id];
 
         return new ObservationPageData(
             $this->presenter->detail($observation, $viewer),
-            $this->rows(array_values($children->all())),
+            $this->rows($children),
+            $this->rows($installs),
             $marking->tlp,
             $marking->pap,
             $observation->tlp === null,
@@ -98,6 +101,35 @@ final class ObservationPages
             $caps->write(),
             $caps->writeAsPerson() && $observation->merged_into_id === null,
         );
+    }
+
+    /** @return list<Observation> */
+    private function children(IncidentAccess $access, Observation $observation): array
+    {
+        $query = Observation::query()->live()->where('incident_id', $access->incident->id)->orderBy('position');
+        if ($observation->kind === Kind::Software) {
+            $named = DB::table('observation_references')->where('field', 'software')->where('referenced_id', $observation->id)->pluck('observation_id');
+
+            return array_values($query->whereKey($named)->get()->all());
+        }
+
+        return array_values($query->where('host_id', $observation->id)->get()->all());
+    }
+
+    /** @return list<Observation> */
+    private function installs(IncidentAccess $access, Observation $observation): array
+    {
+        [$own, $other] = match ($observation->kind) {
+            Kind::Host => ['target_id', 'source_id'],
+            Kind::Software => ['source_id', 'target_id'],
+            default => [null, null],
+        };
+        if ($own === null || $other === null) {
+            return [];
+        }
+        $ids = Relationship::query()->where('incident_id', $access->incident->id)->where('type', RelationshipType::InstalledOn)->where($own, $observation->id)->pluck($other);
+
+        return array_values(Observation::query()->live()->where('incident_id', $access->incident->id)->whereKey($ids)->orderBy('position')->get()->all());
     }
 
     /** The New Observation page's pickers. */
