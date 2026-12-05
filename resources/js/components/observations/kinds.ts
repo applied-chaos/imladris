@@ -120,6 +120,14 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             ref: ['host'],
             hint: 'The Host the Service runs on',
         },
+        {
+            name: 'software',
+            label: 'Software',
+            type: 'ref',
+            ref: ['software'],
+            more: true,
+            hint: 'The product behind the Service, when identified',
+        },
     ],
     file: [
         { name: 'name', label: 'Name', full: true },

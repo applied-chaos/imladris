@@ -11,6 +11,7 @@ const labels: Record<string, string> = {
     first_seen: 'First seen',
     last_seen: 'Last seen',
     product_version: 'Product version',
+    software: 'Software',
 };
 
 export function fieldLabel(field: string): string {

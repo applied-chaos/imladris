@@ -14945,6 +14945,13 @@
                         ],
                         "maxLength": 5000
                     },
+                    "software": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -15230,6 +15237,7 @@
                             "communicates-with",
                             "assigned-to",
                             "found-on",
+                            "installed-on",
                             "owns",
                             "logged-on-to",
                             "authenticated-as",
@@ -16209,6 +16217,13 @@
                         "maxLength": 5000
                     },
                     "swid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "software": {
                         "type": [
                             "string",
                             "null"

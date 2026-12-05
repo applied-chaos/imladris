@@ -16,12 +16,13 @@ final class ServiceKind extends KindDefinition
             'product' => ['nullable', 'string', 'max:255'],
             'product_version' => ['nullable', 'string', 'max:255'],
             'host' => ['nullable', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
+            'software' => ['nullable', 'string', 'regex:/^SW-\d+$/'],
         ];
     }
 
     public function references(): array
     {
-        return ['host' => ReferenceField::to(Kind::Host)];
+        return ['host' => ReferenceField::to(Kind::Host), 'software' => ReferenceField::to(Kind::Software)];
     }
 
     public function normalise(array $valid): array
