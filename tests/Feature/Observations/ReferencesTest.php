@@ -36,14 +36,14 @@ function recordIdentity(Incident $incident, Principal $author, array $attributes
 
 /**
  * @param  array<string, mixed>  $attributes
- * @return array<string, mixed>
+ * @return list<string> the fields refused
  */
 function identityErrors(Incident $incident, Principal $author, array $attributes): array
 {
     try {
         recordIdentity($incident, $author, ['name' => 'x', ...$attributes]);
     } catch (ValidationException $e) {
-        return $e->errors();
+        return array_keys($e->errors());
     }
 
     return [];
@@ -75,9 +75,9 @@ it('refuses a reference of the wrong kind, a missing one and a repeat in a list'
     [$s, $incident, $analyst] = referenceScene();
     $host = $s->record('host', ['name' => 'fs-01']);
     $ip = $s->record('ip_address', ['address' => '203.0.113.9']);
-    expect(identityErrors($incident, $analyst, ['owner' => $ip]))->toHaveKey('owner')
-        ->and(identityErrors($incident, $analyst, ['members' => ['HO-099']]))->toHaveKey('members.0')
-        ->and(identityErrors($incident, $analyst, ['members' => [$host, $host]]))->toHaveKey('members.1')
+    expect(identityErrors($incident, $analyst, ['owner' => $ip]))->toContain('owner')
+        ->and(identityErrors($incident, $analyst, ['members' => ['HO-099']]))->toContain('members.0')
+        ->and(identityErrors($incident, $analyst, ['members' => [$host, $host]]))->toContain('members.1')
         ->and(Observation::query()->where('kind', 'identity')->count())->toBe(0);
 });
 
