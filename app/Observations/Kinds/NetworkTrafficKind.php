@@ -15,6 +15,7 @@ final class NetworkTrafficKind extends KindDefinition
         return [
             'src' => ['nullable', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
             'dst' => ['required', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
+            'process' => ['nullable', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
             'src_port' => ['nullable', 'integer', 'between:0,65535'],
             'dst_port' => ['nullable', 'integer', 'between:0,65535'],
             'protocols' => ['required', 'array', 'min:1'],
@@ -32,6 +33,7 @@ final class NetworkTrafficKind extends KindDefinition
         return [
             'src' => ReferenceField::to(Kind::IpAddress, Kind::DomainName),
             'dst' => ReferenceField::to(Kind::IpAddress, Kind::DomainName),
+            'process' => ReferenceField::to(Kind::Process),
         ];
     }
 

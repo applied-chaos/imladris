@@ -77,7 +77,7 @@ enum RelationshipType: string
         return match ($this) {
             self::ResolvesTo => [[Kind::DomainName, Kind::IpAddress], [Kind::DomainName, Kind::DomainName]],
             self::BelongsTo => [[Kind::IpAddress, Kind::Network], [Kind::IpAddress, Kind::AutonomousSystem], [Kind::Network, Kind::AutonomousSystem], [Kind::EmailAddress, Kind::UserAccount]],
-            self::CommunicatesWith => [[Kind::Host, Kind::Host], [Kind::Host, Kind::IpAddress], [Kind::Host, Kind::DomainName], [Kind::IpAddress, Kind::IpAddress]],
+            self::CommunicatesWith => [[Kind::Host, Kind::Host], [Kind::Host, Kind::IpAddress], [Kind::Host, Kind::DomainName], [Kind::IpAddress, Kind::IpAddress], [Kind::Process, Kind::IpAddress], [Kind::Process, Kind::DomainName]],
             self::AssignedTo => [[Kind::IpAddress, Kind::Host]],
             self::FoundOn => [[Kind::File, Kind::Host]],
             self::Owns => [[Kind::Identity, Kind::UserAccount], [Kind::Identity, Kind::EmailAddress]],
@@ -91,7 +91,8 @@ enum RelationshipType: string
             self::Exploits => [[Kind::ThreatActor, Kind::Exposure], [Kind::File, Kind::Exposure]],
             self::Compromises => [[Kind::ThreatActor, Kind::Host], [Kind::ThreatActor, Kind::UserAccount], [Kind::File, Kind::Host], [Kind::File, Kind::UserAccount], [Kind::ThreatActor, Kind::IpAddress], [Kind::ThreatActor, Kind::DomainName], [Kind::File, Kind::IpAddress], [Kind::File, Kind::DomainName]],
             self::DerivedFrom, self::DuplicateOf => array_map(static fn (Kind $k): array => [$k, $k], Kind::cases()),
-            self::Drops, self::Downloads, self::VariantOf => [[Kind::File, Kind::File]],
+            self::Drops, self::Downloads => [[Kind::File, Kind::File], [Kind::Process, Kind::File]],
+            self::VariantOf => [[Kind::File, Kind::File]],
             self::Delivers => [[Kind::File, Kind::File], [Kind::EmailMessage, Kind::File]],
             self::BeaconsTo => [[Kind::File, Kind::IpAddress], [Kind::File, Kind::DomainName], [Kind::Host, Kind::IpAddress], [Kind::Host, Kind::DomainName]],
             self::ExfiltratesTo => [[Kind::Host, Kind::IpAddress], [Kind::Host, Kind::DomainName]],

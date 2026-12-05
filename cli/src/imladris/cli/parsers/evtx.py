@@ -2,8 +2,10 @@
 
 The server never sees the log. This runs on the client and writes the bundle the server accepts.
 Each selected record becomes an Event citing the uploaded `.evtx` (locator `EventRecordID=N`),
-with the Hosts, User Accounts, IP Addresses, Domain Names and Files it names as Observations
-joined by Relationships. Only a curated set of Event IDs is read unless more are asked for.
+with the Hosts, User Accounts, IP Addresses, Domain Names, Files, Processes, Network Traffic and
+Registry Keys it names as Observations joined by Relationships (ADR 0029). Only a curated set of
+Event IDs is read unless more are asked for, and a Process, flow or Registry Key is emitted only
+for a record that is also an Event.
 """
 
 import hashlib
@@ -30,6 +32,23 @@ _DOMAIN_LABEL = re.compile(r"^(?!-)[a-z0-9_-]{1,63}(?<!-)$")
 _SHA256 = re.compile(r"SHA256=([0-9A-Fa-f]{64})")
 _IMPHASH = re.compile(r"IMPHASH=([0-9A-Fa-f]{32})")
 _SID = re.compile(r"^S-1-\d+(-\d+)+$", re.IGNORECASE)
+_REGISTRY_TYPES = frozenset(
+    [
+        "REG_NONE",
+        "REG_SZ",
+        "REG_EXPAND_SZ",
+        "REG_BINARY",
+        "REG_DWORD",
+        "REG_DWORD_BIG_ENDIAN",
+        "REG_LINK",
+        "REG_MULTI_SZ",
+        "REG_RESOURCE_LIST",
+        "REG_FULL_RESOURCE_DESCRIPTION",
+        "REG_RESOURCE_REQUIREMENTS_LIST",
+        "REG_QWORD",
+    ]
+)
+_SYSMON_DETAIL_TYPES = {"DWORD": "REG_DWORD", "QWORD": "REG_QWORD", "Binary Data": "REG_BINARY"}
 
 
 class EvtxError(Exception):
@@ -109,6 +128,23 @@ def _present(value: str | None) -> str:
     return "" if value in (None, "-") else value or ""
 
 
+def _sysmon_time(value: str) -> str | None:
+    """Sysmon's `UtcTime` (`2024-05-01 10:00:00.123`) as UTC ISO text, or None if unreadable."""
+    try:
+        moment = datetime.strptime(value, "%Y-%m-%d %H:%M:%S.%f").replace(tzinfo=UTC)
+    except ValueError:
+        return None
+    return moment.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _number(value: str | None) -> int | None:
+    """A decimal or `0x` hexadecimal process or port number, or None."""
+    try:
+        return int(_present(value), 0)
+    except ValueError:
+        return None
+
+
 class Builder:
     """Collects de-duplicated records with stable bundle ids."""
 
@@ -178,6 +214,92 @@ class Builder:
         if imphash:
             self.observations[local]["data"].setdefault("imphash", imphash.lower())
         return local
+
+    def process(
+        self,
+        host: str,
+        *,
+        guid: str = "",
+        pid: int | None = None,
+        created_time: str | None = None,
+        command_line: str = "",
+        cwd: str = "",
+        integrity: str = "",
+        image: str | None = None,
+        user: str | None = None,
+        parent: str | None = None,
+    ) -> str | None:
+        """A Process, or None when it has neither a GUID nor a creation time to tell it apart."""
+        guid = _present(guid).lower()
+        if not guid and not created_time:
+            return None
+        key = f"{host}|{guid}" if guid else f"{host}|{pid}|{created_time}"
+        data: dict[str, Any] = {"kind": "process", "host": host}
+        fields = {
+            "process_guid": _clip(_present(guid), 200),
+            "pid": pid,
+            "created_time": created_time,
+            "command_line": _clip(_present(command_line), 5000),
+            "cwd": _clip(_present(cwd), 2000),
+            "integrity_level": _clip(_present(integrity), 100),
+            "image": image,
+            "user": user,
+            "parent": parent,
+        }
+        data.update({k: v for k, v in fields.items() if v not in (None, "")})
+        local = self._id("proc", key)
+        if parent == local:
+            data.pop("parent", None)
+        known = self.observations.setdefault(
+            local, {"type": "observation", "id": local, "data": data}
+        )
+        for name, value in data.items():
+            known["data"].setdefault(name, value)
+        return local
+
+    def traffic(
+        self,
+        dst: str,
+        *,
+        src: str | None,
+        protocols: list[str],
+        start: str,
+        src_port: int | None = None,
+        dst_port: int | None = None,
+        process: str | None = None,
+    ) -> str:
+        data: dict[str, Any] = {
+            "kind": "network_traffic",
+            "dst": dst,
+            "protocols": protocols,
+            "start": start,
+        }
+        optional = {"src": src, "src_port": src_port, "dst_port": dst_port, "process": process}
+        data.update({k: v for k, v in optional.items() if v is not None})
+        key = f"{src}|{dst}|{dst_port}|{','.join(protocols)}|{start}"
+        return self._observation("nt", key, data)
+
+    def registry_key(
+        self,
+        host: str,
+        key: str,
+        value_name: str = "",
+        value_data: str = "",
+        data_type: str = "",
+        modified_time: str | None = None,
+    ) -> str | None:
+        key = _present(key).strip()
+        if not key:
+            return None
+        data: dict[str, Any] = {"kind": "registry_key", "host": host, "key": _clip(key, 2000)}
+        optional = {
+            "value_name": _clip(_present(value_name), 1000),
+            "value_data": _clip(_present(value_data), 65535),
+            "data_type": data_type if data_type in _REGISTRY_TYPES else "",
+            "modified_time": modified_time,
+        }
+        data.update({k: v for k, v in optional.items() if v})
+        return self._observation("reg", f"{host}|{key.lower()}|{value_name.lower()}", data)
 
     def relate(self, kind: str, source: str | None, target: str | None) -> None:
         if source is None or target is None:
@@ -254,11 +376,20 @@ def _process_4688(b: Builder, e: Entry, host: str) -> Mapped:
     user = b.user(d.get("SubjectDomainName", ""), d.get("SubjectUserName", ""))
     image = b.file(host, d.get("NewProcessName", ""))
     b.relate("found-on", image, host)
+    # 4688 has no GUID, so the Process is keyed on its pid and the time the event was logged.
+    process = b.process(
+        host,
+        pid=_number(d.get("NewProcessId")),
+        created_time=_utc(e.system_time),
+        command_line=d.get("CommandLine", ""),
+        image=image,
+        user=user,
+    )
     command = _present(d.get("CommandLine"))
     description = f"Process {_present(d.get('NewProcessName'))} started by {_account(e, 'Subject')}"
     if command:
         description += f": {command}"
-    return Mapped("execution", description, [host, user, image])
+    return Mapped("execution", description, [host, user, image, process])
 
 
 def _account_created(b: Builder, e: Entry, host: str) -> Mapped:
@@ -312,60 +443,154 @@ def _sysmon_image(b: Builder, e: Entry, host: str, path_field: str = "Image") ->
     return image
 
 
+def _sysmon_actor(
+    b: Builder, e: Entry, host: str, image: str | None, *, started: bool = False
+) -> str | None:
+    """The Process a Sysmon event is about; its creation time is known only from Event ID 1."""
+    d = e.data
+    user = b.user("", d.get("User", "")) if d.get("User") else None
+    return b.process(
+        host,
+        guid=d.get("ProcessGuid", ""),
+        pid=_number(d.get("ProcessId")),
+        created_time=_sysmon_time(d.get("UtcTime", "")) if started else None,
+        command_line=d.get("CommandLine", ""),
+        cwd=d.get("CurrentDirectory", ""),
+        integrity=d.get("IntegrityLevel", ""),
+        image=image,
+        user=user,
+        parent=_sysmon_parent(b, e, host) if started else None,
+    )
+
+
+def _sysmon_parent(b: Builder, e: Entry, host: str) -> str | None:
+    """The parent Process from the child's own fields; one level, never walked further."""
+    d = e.data
+    path = d.get("ParentImage", "")
+    image = b.file(host, path)
+    b.relate("found-on", image, host)
+    return b.process(
+        host,
+        guid=d.get("ParentProcessGuid", ""),
+        pid=_number(d.get("ParentProcessId")),
+        command_line=d.get("ParentCommandLine", ""),
+        image=image,
+    )
+
+
 def _sysmon_process(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
     image = _sysmon_image(b, e, host)
     user = b.user("", d.get("User", ""))
+    process = _sysmon_actor(b, e, host, image, started=True)
     description = f"Process {d.get('Image', '?')} started: {d.get('CommandLine', '')}".rstrip(": ")
     if _present(d.get("ParentImage")):
         description += f" (parent {d['ParentImage']})"
-    return Mapped("execution", description, [host, image, user])
+    return Mapped("execution", description, [host, image, user, process])
 
 
 def _sysmon_connection(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
     image = _sysmon_image(b, e, host)
+    process = _sysmon_actor(b, e, host, image)
     destination = b.ip(d.get("DestinationIp", ""))
+    source = b.ip(d.get("SourceIp", ""))
+    start = _sysmon_time(d.get("UtcTime", ""))
+    flow = None
+    if destination and start:
+        family = "ipv6" if ":" in d.get("DestinationIp", "") else "ipv4"
+        protocol = _present(d.get("Protocol")).lower()
+        flow = b.traffic(
+            destination,
+            src=source,
+            protocols=[family, protocol] if protocol else [family],
+            start=start,
+            src_port=_number(d.get("SourcePort")),
+            dst_port=_number(d.get("DestinationPort")),
+            process=process,
+        )
     b.relate("communicates-with", host, destination)
     description = (
         f"{d.get('Image', '?')} opened a {d.get('Protocol', '?')} connection from "
         f"{d.get('SourceIp', '?')}:{d.get('SourcePort', '?')} to "
         f"{d.get('DestinationIp', '?')}:{d.get('DestinationPort', '?')}"
     )
-    return Mapped("network", description, [host, image, destination])
+    return Mapped("network", description, [host, image, destination, source, process, flow])
 
 
 def _sysmon_file_created(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
     image = _sysmon_image(b, e, host)
+    process = _sysmon_actor(b, e, host, image)
     created = b.file(host, d.get("TargetFilename", ""))
     b.relate("found-on", created, host)
+    b.relate("drops", process, created)
     description = f"{d.get('Image', '?')} created file {d.get('TargetFilename', '?')}"
-    return Mapped("file", description, [host, image, created])
+    return Mapped("file", description, [host, image, created, process])
 
 
 def _sysmon_registry(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
     image = _sysmon_image(b, e, host)
+    process = _sysmon_actor(b, e, host, image)
+    target = _present(d.get("TargetObject"))
+    event_type = d.get("EventType", "")
+    # Sysmon appends the value name to the key path for value events; key events name only the key.
+    names_value = event_type in ("SetValue", "DeleteValue", "RenameValue")
+    key, _, value_name = target.rpartition("\\") if names_value else (target, "", "")
+    details = d.get("Details", "")
+    registry = b.registry_key(
+        host,
+        key,
+        value_name,
+        value_data=details if event_type == "SetValue" else "",
+        data_type=_SYSMON_DETAIL_TYPES.get(details.split(" (")[0], ""),
+        modified_time=_utc(e.system_time),
+    )
     description = (
-        f"{d.get('Image', '?')} set registry value {d.get('TargetObject', '?')} "
-        f"to {d.get('Details', '')}"
-    ).rstrip()
-    return Mapped("other", description, [host, image])
+        f"{d.get('Image', '?')} {event_type or 'changed'} registry {target or '?'}"
+        if event_type != "SetValue"
+        else f"{d.get('Image', '?')} set registry value {target or '?'} to {details}".rstrip()
+    )
+    return Mapped("other", description, [host, image, process, registry])
+
+
+def _registry_4657(b: Builder, e: Entry, host: str) -> Mapped:
+    d = e.data
+    user = b.user(d.get("SubjectDomainName", ""), d.get("SubjectUserName", ""))
+    registry = b.registry_key(
+        host,
+        d.get("ObjectName", ""),
+        d.get("ObjectValueName", ""),
+        value_data=d.get("NewValue", ""),
+        data_type=_present(d.get("NewValueType")).upper(),
+        modified_time=_utc(e.system_time),
+    )
+    value = _present(d.get("ObjectValueName"))
+    target = (
+        f"{_present(d.get('ObjectName'))} value {value}" if value else _present(d.get("ObjectName"))
+    )
+    description = (
+        f"{_present(d.get('ProcessName')) or 'A process'} changed registry {target or '?'} "
+        f"as {_account(e, 'Subject')}"
+    )
+    return Mapped("other", description, [host, user, registry])
 
 
 def _sysmon_dns(b: Builder, e: Entry, host: str) -> Mapped:
     d = e.data
     image = _sysmon_image(b, e, host)
+    process = _sysmon_actor(b, e, host, image)
     name = b.domain(d.get("QueryName", ""))
     b.relate("communicates-with", host, name)
+    b.relate("communicates-with", process, name)
     answers = [b.ip(part.removeprefix("::ffff:")) for part in d.get("QueryResults", "").split(";")]
     for answer in answers[:10]:
         b.relate("resolves-to", name, answer)
     description = f"{d.get('Image', '?')} queried {d.get('QueryName', '?')}"
     if d.get("QueryResults"):
         description += f": {d['QueryResults']}"
-    return Mapped("network", description, [host, image, name, *answers[:10]])
+    return Mapped("network", description, [host, image, name, process, *answers[:10]])
 
 
 def _other(b: Builder, e: Entry, host: str) -> Mapped:
@@ -384,10 +609,13 @@ CURATED: dict[tuple[bool, int], Mapper] = {
     (False, 4732): _group_member_added,
     (False, 7045): _service_installed,
     (False, 1102): _log_cleared,
+    (False, 4657): _registry_4657,
     (True, 1): _sysmon_process,
     (True, 3): _sysmon_connection,
     (True, 11): _sysmon_file_created,
+    (True, 12): _sysmon_registry,
     (True, 13): _sysmon_registry,
+    (True, 14): _sysmon_registry,
     (True, 22): _sysmon_dns,
 }
 

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
 const OBSERVATIONS = '/api/incidents/INC-0001/observations';
@@ -234,6 +235,17 @@ it('records Network Traffic keyed by ends, destination port, protocols and start
     $s->analyst->post(OBSERVATIONS, [...$flow, 'src' => null, 'dst_port' => 8080])->assertCreated()->assertJsonPath('attributes.src', null);
 });
 
+it('links Network Traffic to the Process that opened it', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $process = $s->record('process', ['host' => $host, 'process_guid' => '{abc}']);
+    $dst = $s->record('ip_address', ['address' => '203.0.113.9']);
+    $flow = ['kind' => 'network_traffic', 'dst' => $dst, 'protocols' => ['tcp'], 'start' => '2026-11-28T01:00:00Z'];
+
+    $s->analyst->post(OBSERVATIONS, [...$flow, 'process' => $process])->assertCreated()->assertJsonPath('attributes.process', $process);
+    $s->analyst->post(OBSERVATIONS, [...$flow, 'process' => $host])->assertUnprocessable()->assertJsonValidationErrors('process');
+});
+
 it('refuses a bad Network Traffic', function (): void {
     $s = ObservationScene::make();
     $ip = $s->record('ip_address', ['address' => '10.0.0.5']);
@@ -248,4 +260,31 @@ it('refuses a bad Network Traffic', function (): void {
     $s->analyst->post(OBSERVATIONS, [...$base, 'src' => $ip])->assertUnprocessable()->assertJsonValidationErrors('dst');
     $s->analyst->post(OBSERVATIONS, [...$base, 'dst' => $host])->assertUnprocessable()->assertJsonValidationErrors('dst');
     $s->analyst->post(OBSERVATIONS, [...$base, 'dst' => 'IP-999'])->assertUnprocessable()->assertJsonValidationErrors('dst');
+});
+
+it('lets a Process drop a File and communicate with a Domain Name', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $process = $s->record('process', ['host' => $host, 'process_guid' => '{abc}']);
+    $file = $s->record('file', ['host' => $host, 'path' => 'C:\\x\\a.exe']);
+    $domain = $s->record('domain_name', ['name' => 'evil.example']);
+    $cite = [['evidence' => 'EV-001']];
+    $rel = '/api/incidents/INC-0001/relationships';
+
+    $s->analyst->post($rel, ['type' => 'drops', 'source' => $process, 'target' => $file, 'citations' => $cite])->assertCreated();
+    $s->analyst->post($rel, ['type' => 'communicates-with', 'source' => $process, 'target' => $domain, 'citations' => $cite])->assertCreated();
+    $s->analyst->post($rel, ['type' => 'drops', 'source' => $file, 'target' => $process, 'citations' => $cite])->assertUnprocessable();
+});
+
+it('shortens the display name and natural key of a very long Registry Key path', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $key = 'HKLM\\SOFTWARE\\'.str_repeat('Vendor\\', 80).'Leaf';
+
+    $created = $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host, 'key' => $key, 'value_name' => 'Run'])->assertCreated();
+    $name = Json::string($created, 'name');
+
+    expect(mb_strlen($name))->toBe(255)->and($name)->toEndWith('Leaf\\Run');
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host, 'key' => strtolower($key), 'value_name' => 'RUN'])->assertConflict();
 });

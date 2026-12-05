@@ -16099,6 +16099,13 @@
                         ],
                         "maxLength": 5000
                     },
+                    "process": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "process_guid": {
                         "type": [
                             "string",
@@ -17857,6 +17864,13 @@
                         "maxLength": 5000
                     },
                     "parent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "process": {
                         "type": [
                             "string",
                             "null"
