@@ -11,7 +11,7 @@ use App\Observations\Observation;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Observations that point at the absorbed one (Services, Files and Mutexes on a Host, Exposures on a Host or Service) are
+ * Observations that point at the absorbed one (Services, Files, Mutexes and Registry Keys on a Host, Exposures on a Host or Service) are
  * pointed at the survivor instead. One that would then duplicate an Observation the survivor already has merges into it.
  */
 abstract class ReferrersParticipant implements MergeParticipant

@@ -10,7 +10,7 @@ final class HostedParticipant extends ReferrersParticipant
 {
     public function __construct()
     {
-        parent::__construct([Kind::Service, Kind::File, Kind::Mutex], 'host');
+        parent::__construct([Kind::Service, Kind::File, Kind::Mutex, Kind::RegistryKey], 'host');
     }
 
     public function name(): string
@@ -20,7 +20,7 @@ final class HostedParticipant extends ReferrersParticipant
 
     public function label(): string
     {
-        return 'Services, Files and Mutexes on the Host';
+        return 'Services, Files, Mutexes and Registry Keys on the Host';
     }
 
     /** @return list<Kind> */

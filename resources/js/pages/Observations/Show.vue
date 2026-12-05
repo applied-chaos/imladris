@@ -513,7 +513,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
         @close="editConflict = null"
     />
     <Dialog :open="editing && editConflict === null" :title="`Edit ${o.code}`" @close="editing = false">
-        <form @submit.prevent="saveEdit">
+        <form novalidate @submit.prevent="saveEdit">
             <div class="dialog-body">
                 <Alert v-if="editFailure" tone="bad" role="alert"><p>{{ editFailure }}</p></Alert>
                 <AttributeFields v-model="editValues" :kind="o.kind" :choices="choices" :errors="editErrors" />

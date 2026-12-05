@@ -312,3 +312,19 @@ it('moves a Mutex on the absorbed Host to the survivor, merges a twin, and resto
     $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
     $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
 });
+
+it('moves a Registry Key on the absorbed Host to the survivor, merges a twin, and restores both on reverse', function (): void {
+    [$s, $a, $b] = twoHosts();
+    $key = 'HKEY_LOCAL_MACHINE\\Software\\Run';
+    $moved = $s->record('registry_key', ['host' => $b, 'key' => $key, 'value_name' => 'only-on-b']);
+    $theirs = $s->record('registry_key', ['host' => $b, 'key' => $key, 'value_name' => 'both']);
+    $mine = $s->record('registry_key', ['host' => $a, 'key' => $key, 'value_name' => 'both']);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $a);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', $mine);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
+});

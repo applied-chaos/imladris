@@ -72,6 +72,7 @@ final class Observables
             Kind::AutonomousSystem => '[autonomous-system:number = '.(is_int($d['number'] ?? null) ? $d['number'] : 0).']',
             Kind::Host => '['.Extensions::HOST.':name = '.$quote($text('name')).']',
             Kind::Mutex => '[mutex:name = '.$quote($text('name')).']',
+            Kind::RegistryKey => '[windows-registry-key:key = '.$quote($text('key')).']',
             Kind::X509Certificate => "[x509-certificate:hashes.'SHA-256' = ".$quote($text('sha256')).']',
             default => null,
         };
@@ -89,6 +90,7 @@ final class Observables
             Kind::UserAccount => $this->userAccount($d),
             Kind::Mutex => $this->sco('mutex', ['name' => $text('name')]),
             Kind::X509Certificate => $this->certificate($d),
+            Kind::RegistryKey => $this->registryKey($d),
             Kind::File => $this->file($d),
             Kind::AutonomousSystem => $this->autonomousSystem($d),
             Kind::Host => $this->host($o),
@@ -104,7 +106,7 @@ final class Observables
         $this->refs[$o->id] = $id;
         $this->mapped[$o->id] = $o;
         $this->infrastructure($o, $id);
-        if (in_array($o->kind, [Kind::File, Kind::Mutex], true) && $o->host_id !== null && isset($this->refs[$o->host_id])) {
+        if (in_array($o->kind, [Kind::File, Kind::Mutex, Kind::RegistryKey], true) && $o->host_id !== null && isset($this->refs[$o->host_id])) {
             $this->foundOn($o, $id, $this->refs[$o->host_id]);
         }
     }
@@ -196,6 +198,24 @@ final class Observables
             'validity_not_after' => $d['not_after'] ?? null,
             'x509_v3_extensions' => $names === [] ? null : ['subject_alternative_name' => implode(', ', $names)],
         ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @return array<string, mixed>
+     */
+    private function registryKey(array $d): array
+    {
+        $entry = self::present(['name' => $d['value_name'] ?? null, 'data' => $d['value_data'] ?? null, 'data_type' => $d['data_type'] ?? null]);
+        $hasValue = $entry !== [];
+        if ($hasValue) {
+            $entry = ['name' => is_string($d['value_name'] ?? null) ? $d['value_name'] : '', ...$entry];
+        }
+
+        return $this->sco('windows-registry-key', self::present([
+            'key' => $d['key'] ?? null,
+            'values' => $hasValue ? [$entry] : null,
+        ]), self::present(['modified_time' => $d['modified_time'] ?? null]));
     }
 
     /**

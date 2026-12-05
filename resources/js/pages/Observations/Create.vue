@@ -117,7 +117,7 @@ async function save(): Promise<void> {
             <p><b>{{ flat.length === 1 ? '1 problem stops' : `${flat.length} problems stop` }} this Observation being created.</b> <template v-for="[field, messages] in flat" :key="field">{{ messages[0] }} </template></p>
         </Alert>
 
-        <form class="stack stack--lg" aria-label="New Observation" @submit.prevent="save">
+        <form novalidate class="stack stack--lg" aria-label="New Observation" @submit.prevent="save">
             <section class="panel">
                 <div class="panel-head"><h2>Kind</h2></div>
                 <div class="panel-body stack">

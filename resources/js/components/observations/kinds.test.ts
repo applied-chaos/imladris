@@ -38,6 +38,8 @@ suite('kinds', () => {
             kindFields[kind].filter((f) => !f.advanced).map((f) => f.name);
         expect(shown('mutex')).toEqual(['name', 'host']);
         expect(shown('x509_certificate')).toEqual(['sha256']);
+        expect(shown('registry_key')).toEqual(['host', 'key', 'value_name']);
+        expect(kindFields.registry_key.find((f) => f.name === 'host')?.required).toBe(true);
         expect(shown('user_account')).toEqual(['account_type', 'login']);
         expect(kindFields.x509_certificate.find((f) => f.name === 'sha256')?.required).toBe(true);
     });

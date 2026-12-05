@@ -73,6 +73,25 @@ def test_add_sends_each_kind_in_the_api_shape() -> None:
         "kind": "x509_certificate",
         "sha256": "ab" * 32,
     }
+    assert obs(
+        "registry-key",
+        "HKLM\\Software\\Run",
+        "--host",
+        "HO-001",
+        "--value-name",
+        "evil",
+        "--value-data",
+        "c:\\x.exe",
+        "--data-type",
+        "REG_SZ",
+    )[0].sent() == {
+        "kind": "registry_key",
+        "key": "HKLM\\Software\\Run",
+        "host": "HO-001",
+        "value_name": "evil",
+        "value_data": "c:\\x.exe",
+        "data_type": "REG_SZ",
+    }
     assert obs("exposure", "HO-001", "--cve", "CVE-2020-0796", "--confidence", "high")[
         0
     ].sent() == {

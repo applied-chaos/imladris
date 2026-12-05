@@ -91,3 +91,68 @@ it('records X.509 Certificates keyed by SHA-256 fingerprint', function (): void 
     $s->analyst->post(OBSERVATIONS, ['kind' => 'x509_certificate', 'sha256' => hash('sha256', 'o'), 'not_before' => '2027-01-01T00:00:00Z', 'not_after' => '2026-01-01T00:00:00Z'])
         ->assertUnprocessable()->assertJsonValidationErrors('not_after');
 });
+
+it('canonicalises registry hive aliases and slashes in a Registry Key', function (string $given, string $stored): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'ws-07']);
+
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host, 'key' => $given])
+        ->assertCreated()->assertJsonPath('code', 'RK-001')->assertJsonPath('attributes.key', $stored)->assertJsonPath('name', $stored);
+})->with([
+    'HKLM' => ['HKLM\Software\Run', 'HKEY_LOCAL_MACHINE\Software\Run'],
+    'kernel machine' => ['\REGISTRY\MACHINE\SOFTWARE\Run', 'HKEY_LOCAL_MACHINE\SOFTWARE\Run'],
+    'HKCU' => ['hkcu\Software\Run', 'HKEY_CURRENT_USER\Software\Run'],
+    'HKU' => ['HKU\S-1-5-18\Run', 'HKEY_USERS\S-1-5-18\Run'],
+    'kernel user' => ['\Registry\User\S-1-5-18\Run', 'HKEY_USERS\S-1-5-18\Run'],
+    'HKCR' => ['HKCR\.exe', 'HKEY_CLASSES_ROOT\.exe'],
+    'HKCC' => ['HKCC\Software', 'HKEY_CURRENT_CONFIG\Software'],
+    'full name any case' => ['hkey_local_machine\Software', 'HKEY_LOCAL_MACHINE\Software'],
+    'slashes' => ['HKLM\\\\Software\\\\Run\\', 'HKEY_LOCAL_MACHINE\Software\Run'],
+]);
+
+it('keys a Registry Key by Host, case-insensitive key and value name', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $other = $s->record('host', ['name' => 'ws-08']);
+    $run = 'HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion\Run';
+
+    $s->analyst->post(OBSERVATIONS, [
+        'kind' => 'registry_key', 'host' => $host, 'key' => $run, 'value_name' => 'Updater', 'value_data' => 'c:\evil.exe', 'data_type' => 'REG_SZ',
+        'modified_time' => '2026-11-28T03:00:00+01:00',
+    ])->assertCreated()
+        ->assertJsonPath('name', $run.'\Updater')
+        ->assertJsonPath('attributes.host', $host)
+        ->assertJsonPath('attributes.value_name', 'Updater')
+        ->assertJsonPath('attributes.value_data', 'c:\evil.exe')
+        ->assertJsonPath('attributes.data_type', 'REG_SZ')
+        ->assertJsonPath('attributes.modified_time', '2026-11-28T02:00:00.000Z');
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host, 'key' => strtolower('HKLM\SOFTWARE\MICROSOFT\WINDOWS\CURRENTVERSION\RUN'), 'value_name' => 'updater'])
+        ->assertConflict();
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host, 'key' => $run, 'value_name' => 'Other'])->assertCreated();
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host, 'key' => $run])->assertCreated()->assertJsonPath('attributes.value_name', '');
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host, 'key' => $run, 'value_name' => ''])->assertConflict();
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $other, 'key' => $run, 'value_name' => 'Updater'])->assertCreated();
+});
+
+it('refuses a Registry Key without a Host, a hive, or with a bad data type or time', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $ok = ['kind' => 'registry_key', 'host' => $host, 'key' => 'HKLM\Software'];
+
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'key' => 'HKLM\Software'])->assertUnprocessable()->assertJsonValidationErrors('host');
+    $s->analyst->post(OBSERVATIONS, [...$ok, 'host' => 'IP-001'])->assertUnprocessable();
+    $s->analyst->post(OBSERVATIONS, [...$ok, 'key' => 'Software\Run'])->assertUnprocessable()->assertJsonValidationErrors('key');
+    $s->analyst->post(OBSERVATIONS, [...$ok, 'key' => 'MACHINE\Run'])->assertUnprocessable()->assertJsonValidationErrors('key');
+    $s->analyst->post(OBSERVATIONS, [...$ok, 'data_type' => 'REG_NOPE'])->assertUnprocessable()->assertJsonValidationErrors('data_type');
+    $s->analyst->post(OBSERVATIONS, [...$ok, 'modified_time' => '2026-11-28T03:00:00'])->assertUnprocessable()->assertJsonValidationErrors('modified_time');
+    $s->analyst->post(OBSERVATIONS, ['kind' => 'registry_key', 'host' => $host])->assertUnprocessable()->assertJsonValidationErrors('key');
+});
+
+it('edits a Registry Key and re-canonicalises its key', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'ws-07']);
+    $code = $s->record('registry_key', ['host' => $host, 'key' => 'HKCU\Software\A', 'value_name' => 'v']);
+
+    $s->analyst->patch(OBSERVATIONS."/{$code}", ['version' => 1, 'key' => 'HKU\S-1\B', 'data_type' => 'REG_DWORD', 'value_data' => '1'])
+        ->assertOk()->assertJsonPath('attributes.key', 'HKEY_USERS\S-1\B')->assertJsonPath('attributes.data_type', 'REG_DWORD')->assertJsonPath('version', 2);
+});

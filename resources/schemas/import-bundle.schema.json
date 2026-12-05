@@ -608,7 +608,7 @@
         },
         "data": {
           "additionalProperties": true,
-          "description": "Attributes exactly as POST /observations accepts them, `kind` included. `host` (Service, File, Mutex) and `target` (Exposure) may name another record by its id.",
+          "description": "Attributes exactly as POST /observations accepts them, `kind` included. `host` (Service, File, Mutex, Registry Key) and `target` (Exposure) may name another record by its id.",
           "title": "Data",
           "type": "object"
         },
