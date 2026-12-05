@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import TopSearch from '@/components/search/TopSearch.vue';
+import Icon from '@/components/ui/Icon.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
 import UserMenu from '@/components/ui/UserMenu.vue';
 import { incidentPath } from '@/lib/codes';

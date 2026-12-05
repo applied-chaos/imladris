@@ -4,7 +4,8 @@ import { loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig(({ mode }) => {
-    const devOrigin = loadEnv(mode, '.', '').VITE_DEV_ORIGIN;
+    const env = loadEnv(mode, '.', '');
+    const devOrigin = env.VITE_DEV_ORIGIN;
     return {
         plugins: [
             // laravel-vite-plugin refuses to start a dev server when CI is set, and Vitest runs one.
@@ -24,7 +25,15 @@ export default defineConfig(({ mode }) => {
         server: {
             watch: { ignored: ['**/storage/framework/**'] },
             // In the dev stack Vite runs in a container: listen on every interface and tell browsers the published address.
-            ...(devOrigin ? { host: true, strictPort: true, origin: devOrigin } : {}),
+            // laravel-vite-plugin allows only `origin` for CORS once it is set, so the app's own origin is named too.
+            ...(devOrigin
+                ? {
+                      host: true,
+                      strictPort: true,
+                      origin: devOrigin,
+                      cors: { origin: [devOrigin, ...(env.APP_URL ? [env.APP_URL] : [])] },
+                  }
+                : {}),
         },
         test: {
             environment: 'jsdom',
