@@ -15,6 +15,7 @@ export const kindLabel: Record<Kind, string> = {
     exposure: 'Exposure',
     mutex: 'Mutex',
     x509_certificate: 'X.509 Certificate',
+    autonomous_system: 'Autonomous System',
 };
 
 export const kindPrefix: Record<Kind, string> = {
@@ -30,6 +31,7 @@ export const kindPrefix: Record<Kind, string> = {
     exposure: 'EX',
     mutex: 'MX',
     x509_certificate: 'XC',
+    autonomous_system: 'AS',
 };
 
 export const kindIcon: Record<Kind, IconId> = {
@@ -45,6 +47,7 @@ export const kindIcon: Record<Kind, IconId> = {
     exposure: 'shield',
     mutex: 'lock',
     x509_certificate: 'shield',
+    autonomous_system: 'globe',
 };
 
 export const kinds = Object.keys(kindLabel) as Kind[];
@@ -88,6 +91,30 @@ const THREAT_ACTOR_TYPES = [
     'unknown',
 ] as const;
 
+const INFRASTRUCTURE_TYPES = [
+    'amplification',
+    'anonymization',
+    'botnet',
+    'command-and-control',
+    'control',
+    'exfiltration',
+    'hosting-malware',
+    'hosting-target-lists',
+    'phishing',
+    'reconnaissance',
+    'staging',
+    'undefined',
+] as const;
+
+const infrastructureTypes: FieldSpec = {
+    name: 'infrastructure_types',
+    label: 'Infrastructure types',
+    type: 'tags',
+    options: INFRASTRUCTURE_TYPES,
+    full: true,
+    advanced: true,
+};
+
 /** Mirrors each Kind's rules in `app/Observations/Kinds`; the server stays the judge and its errors are shown per field. */
 export const kindFields: Record<Kind, FieldSpec[]> = {
     host: [
@@ -121,9 +148,27 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             full: true,
             advanced: true,
         },
+        infrastructureTypes,
     ],
-    ip_address: [{ name: 'address', label: 'Address', required: true, hint: 'IPv4 or IPv6' }],
-    domain_name: [{ name: 'name', label: 'Domain name', required: true, full: true }],
+    ip_address: [
+        { name: 'address', label: 'Address', required: true, hint: 'IPv4 or IPv6' },
+        infrastructureTypes,
+    ],
+    domain_name: [
+        { name: 'name', label: 'Domain name', required: true, full: true },
+        infrastructureTypes,
+    ],
+    autonomous_system: [
+        {
+            name: 'number',
+            label: 'AS number',
+            type: 'number',
+            required: true,
+            hint: '0 to 4294967295',
+        },
+        { name: 'name', label: 'Name', advanced: true },
+        { name: 'rir', label: 'Registry', hint: 'For example RIPE NCC', advanced: true },
+    ],
     network: [{ name: 'cidr', label: 'CIDR', required: true, hint: 'For example 10.20.0.0/16' }],
     service: [
         {

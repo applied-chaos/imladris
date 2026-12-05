@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Observations\Kinds;
 
+use App\Observations\InfrastructureType;
+
 final class IpAddressKind extends KindDefinition
 {
     public function rules(): array
@@ -14,6 +16,7 @@ final class IpAddressKind extends KindDefinition
                     $fail('Not an IPv4 or IPv6 address.');
                 }
             }],
+            ...InfrastructureType::rules(),
         ];
     }
 
@@ -21,7 +24,7 @@ final class IpAddressKind extends KindDefinition
     {
         $address = $valid['address'] ?? null;
 
-        return ['address' => is_string($address) ? (Cidr::address($address) ?? $address) : ''];
+        return ['address' => is_string($address) ? (Cidr::address($address) ?? $address) : '', ...InfrastructureType::normalise($valid)];
     }
 
     public function key(array $details, ?string $hostId, ?string $targetId): string

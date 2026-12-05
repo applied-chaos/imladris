@@ -69,6 +69,7 @@ final class Observables
                 default => null,
             },
             Kind::UserAccount => '[user-account:account_login = '.$quote($text('login')).']',
+            Kind::AutonomousSystem => '[autonomous-system:number = '.(is_int($d['number'] ?? null) ? $d['number'] : 0).']',
             Kind::Host => '['.Extensions::HOST.':name = '.$quote($text('name')).']',
             Kind::Mutex => '[mutex:name = '.$quote($text('name')).']',
             Kind::X509Certificate => "[x509-certificate:hashes.'SHA-256' = ".$quote($text('sha256')).']',
@@ -89,6 +90,7 @@ final class Observables
             Kind::Mutex => $this->sco('mutex', ['name' => $text('name')]),
             Kind::X509Certificate => $this->certificate($d),
             Kind::File => $this->file($d),
+            Kind::AutonomousSystem => $this->autonomousSystem($d),
             Kind::Host => $this->host($o),
             Kind::Identity => $this->identity($o),
             Kind::ThreatActor => $this->threatActor($o),
@@ -101,9 +103,49 @@ final class Observables
         $this->run->extend($id, Extensions::CLAIM, $claim['body']);
         $this->refs[$o->id] = $id;
         $this->mapped[$o->id] = $o;
+        $this->infrastructure($o, $id);
         if (in_array($o->kind, [Kind::File, Kind::Mutex], true) && $o->host_id !== null && isset($this->refs[$o->host_id])) {
             $this->foundOn($o, $id, $this->refs[$o->host_id]);
         }
+    }
+
+    /**
+     * Only the number identifies an Autonomous System (STIX contributing property); name and RIR describe it.
+     *
+     * @param  array<string, mixed>  $d
+     * @return array<string, mixed>
+     */
+    private function autonomousSystem(array $d): array
+    {
+        $number = is_int($d['number'] ?? null) ? $d['number'] : 0;
+        $object = $this->sco('autonomous-system', ['number' => $number]);
+        foreach (['name', 'rir'] as $property) {
+            if (is_string($d[$property] ?? null) && $d[$property] !== '') {
+                $object[$property] = $d[$property];
+            }
+        }
+
+        return $object;
+    }
+
+    /** One `infrastructure` per Observation that has types (ADR 0029): no grouping record, so it stands for that one observable. */
+    private function infrastructure(Observation $o, string $observableRef): void
+    {
+        $types = $o->details['infrastructure_types'] ?? null;
+        if (! is_array($types) || $types === []) {
+            return;
+        }
+        $id = $this->run->add([
+            ...$this->run->common($o, 'infrastructure', Ids::own('infrastructure', $o->id)),
+            'name' => $o->name,
+            'infrastructure_types' => array_values($types),
+        ]);
+        $this->run->add([
+            ...$this->run->common($o, 'relationship', Ids::own('relationship', "consists-of|{$o->id}")),
+            'relationship_type' => 'consists-of',
+            'source_ref' => $id,
+            'target_ref' => $observableRef,
+        ]);
     }
 
     /**

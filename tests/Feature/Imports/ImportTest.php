@@ -212,3 +212,19 @@ it('imports a Mutex on a Host named by bundle id, X.509 Certificates, and a reru
     $again = Bundles::make([...$records, Bundles::ip('ip1', '203.0.113.9')]);
     pushBundle($s, $again)->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 3);
 });
+
+it('imports an Autonomous System and a belongs-to Relationship from an existing IP code, as the enrichment agent sends them', function (): void {
+    $s = ObservationScene::make();
+    $evidence = ObservationScene::evidence();
+    $ip = $s->record('ip_address', ['address' => '203.0.113.9']);
+    $bundle = Bundles::make([
+        ['type' => 'observation', 'id' => 'enr_as64496', 'data' => ['kind' => 'autonomous_system', 'number' => 64496, 'rir' => 'RIPE NCC']],
+        ['type' => 'relationship', 'id' => 'enr_rel1', 'relationship_type' => 'belongs-to', 'source' => $ip, 'target' => 'enr_as64496', 'citations' => [['evidence' => 'EV-001', 'sha256' => $evidence->sha256, 'locator' => 'rdap']]],
+    ]);
+
+    pushBundle($s, $bundle)->assertCreated();
+    pushBundle($s, $bundle)->assertOk();
+
+    expect(DB::table('observations')->where('kind', 'autonomous_system')->where('code', 'AS-001')->count())->toBe(1)
+        ->and(DB::table('relationships')->where('type', 'belongs-to')->count())->toBe(1);
+});

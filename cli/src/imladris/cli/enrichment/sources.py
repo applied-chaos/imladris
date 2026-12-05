@@ -40,6 +40,13 @@ class Assessment:
 
 
 @dataclass(frozen=True)
+class AutonomousSystem:
+    number: int
+    name: str
+    rir: str
+
+
+@dataclass(frozen=True)
 class Source:
     name: str
     label: str
@@ -53,6 +60,7 @@ class Source:
     answers_404: bool = False
     # Whether a response can meet a threshold; others are kept as Evidence only.
     proposes: bool = False
+    autonomous_system: Callable[[dict[str, Any]], AutonomousSystem | None] | None = None
 
 
 def _rdap(kind: str, value: str, _key: str | None) -> Lookup:
@@ -66,6 +74,26 @@ def _judge_rdap(body: dict[str, Any], _t: Thresholds) -> Assessment:
     name = body.get("name") or body.get("ldhName") or body.get("handle") or "registration found"
     country = body.get("country")
     return Assessment(f"RDAP: {name}" + (f" ({country})" if country else ""))
+
+
+_RIRS = {
+    "whois.arin.net": "ARIN",
+    "whois.ripe.net": "RIPE NCC",
+    "whois.apnic.net": "APNIC",
+    "whois.lacnic.net": "LACNIC",
+    "whois.afrinic.net": "AFRINIC",
+}
+
+
+def _rdap_as(body: dict[str, Any]) -> AutonomousSystem | None:
+    """The origin AS ARIN lists for the network; other registries' RDAP does not carry one."""
+    numbers = body.get("arin_originas0_originautnums")
+    if not isinstance(numbers, list):
+        return None
+    for n in numbers:
+        if isinstance(n, int) and not isinstance(n, bool) and 0 < n <= 4294967295:
+            return AutonomousSystem(n, "", _RIRS.get(str(body.get("port43", "")).lower(), ""))
+    return None
 
 
 def _internetdb(_kind: str, value: str, _key: str | None) -> Lookup:
@@ -157,7 +185,16 @@ ONLY_IP = frozenset({IP})
 SOURCES: dict[str, Source] = {
     s.name: s
     for s in (
-        Source("rdap", "RDAP", True, BOTH, _rdap, _judge_rdap),
+        Source(
+            "rdap",
+            "RDAP",
+            True,
+            BOTH,
+            _rdap,
+            _judge_rdap,
+            proposes=True,
+            autonomous_system=_rdap_as,
+        ),
         Source(
             "internetdb",
             "Shodan InternetDB",

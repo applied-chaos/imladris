@@ -9,16 +9,16 @@ final class ObservationFields
 {
     private const STRINGS = [
         'name', 'os', 'host_type', 'first_seen', 'last_seen', 'address', 'cidr', 'protocol', 'product', 'product_version', 'host',
-        'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status',
+        'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status', 'rir',
         'user_id', 'display_name', 'account_created', 'account_last_login', 'ctime', 'mtime', 'atime', 'mime_type', 'imphash',
         'compile_time', 'signer', 'serial_number', 'subject', 'issuer', 'not_before', 'not_after',
     ];
 
     private const BOOLEANS = ['is_privileged', 'is_service_account'];
 
-    private const LISTS = ['threat_actor_types', 'mac_addresses', 'subject_alternative_names'];
+    private const LISTS = ['threat_actor_types', 'infrastructure_types', 'mac_addresses', 'subject_alternative_names'];
 
-    private const INTEGERS = ['port', 'size_bytes', 'confidence'];
+    private const INTEGERS = ['port', 'size_bytes', 'confidence', 'number'];
 
     /** @return array<string, array<int, string>> */
     public static function rules(): array
