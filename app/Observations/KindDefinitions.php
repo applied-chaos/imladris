@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Observations;
+
+use App\Observations\Kinds\DomainNameKind;
+use App\Observations\Kinds\ExposureKind;
+use App\Observations\Kinds\FileKind;
+use App\Observations\Kinds\HostKind;
+use App\Observations\Kinds\IdentityKind;
+use App\Observations\Kinds\IpAddressKind;
+use App\Observations\Kinds\KindDefinition;
+use App\Observations\Kinds\NetworkKind;
+use App\Observations\Kinds\ServiceKind;
+use App\Observations\Kinds\ThreatActorKind;
+use App\Observations\Kinds\UserAccountKind;
+
+/** The `KindDefinition` of each Kind. Tests replace one to exercise a field shape no shipped kind has yet. */
+final class KindDefinitions
+{
+    /** @var array<string, KindDefinition> */
+    private array $replaced = [];
+
+    public function for(Kind $kind): KindDefinition
+    {
+        return $this->replaced[$kind->value] ?? match ($kind) {
+            Kind::Host => new HostKind,
+            Kind::IpAddress => new IpAddressKind,
+            Kind::DomainName => new DomainNameKind,
+            Kind::Network => new NetworkKind,
+            Kind::Service => new ServiceKind,
+            Kind::File => new FileKind,
+            Kind::UserAccount => new UserAccountKind,
+            Kind::Identity => new IdentityKind,
+            Kind::ThreatActor => new ThreatActorKind,
+            Kind::Exposure => new ExposureKind,
+        };
+    }
+
+    public function replace(Kind $kind, KindDefinition $definition): void
+    {
+        $this->replaced[$kind->value] = $definition;
+    }
+}

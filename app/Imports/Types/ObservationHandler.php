@@ -24,8 +24,6 @@ final class ObservationHandler extends RecordHandler
     /** Kinds whose names are often written two ways (a Host with or without its domain), so a near match is flagged for Merge. */
     private const array FUZZY = [Kind::Host, Kind::DomainName, Kind::UserAccount, Kind::Identity, Kind::ThreatActor];
 
-    private const array REFERENCES = ['host', 'target'];
-
     public function __construct(
         private readonly Observations $observations,
         private readonly Drafts $drafts,
@@ -61,7 +59,7 @@ final class ObservationHandler extends RecordHandler
                 return; // a cycle is reported when the references cannot be resolved
             }
             $state[$id] = 1;
-            foreach ($this->references($record) as $needed) {
+            foreach ($this->referenced($record) as $needed) {
                 if (isset($byId[$needed])) {
                     $visit($byId[$needed]);
                 }
@@ -85,7 +83,9 @@ final class ObservationHandler extends RecordHandler
         }
         unset($data['kind']);
         foreach ($this->references($record) as $field => $value) {
-            $data[$field] = $ctx->ref($value, RecordType::Observation);
+            $data[$field] = is_array($value)
+                ? array_map(static fn (string $one): string => $ctx->ref($one, RecordType::Observation), $value)
+                : $ctx->ref($value, RecordType::Observation);
         }
 
         $draft = $this->drafts->make($ctx->incident, $kind, $data);
@@ -118,18 +118,32 @@ final class ObservationHandler extends RecordHandler
         return array_values(Citation::withTrashed()->on(ClaimType::Observation, $record->id)->get()->all());
     }
 
-    /** @return array<string, string> */
+    /**
+     * The reference fields a record sets (the declared ones of its kind): a field to one bundle id or code, or a list of them.
+     *
+     * @return array<string, string|list<string>>
+     */
     private function references(BundleRecord $record): array
     {
         $data = $record->map('data');
+        $kind = is_string($data['kind'] ?? null) ? Kind::tryFrom($data['kind']) : null;
         $found = [];
-        foreach (self::REFERENCES as $field) {
-            if (is_string($data[$field] ?? null)) {
-                $found[$field] = $data[$field];
+        foreach ($kind === null ? [] : array_keys($kind->definition()->references()) as $field) {
+            $value = $data[$field] ?? null;
+            if (is_string($value)) {
+                $found[$field] = $value;
+            } elseif (is_array($value)) {
+                $found[$field] = array_values(array_filter($value, is_string(...)));
             }
         }
 
         return $found;
+    }
+
+    /** @return list<string> */
+    private function referenced(BundleRecord $record): array
+    {
+        return array_merge(...array_map(static fn (string|array $v): array => is_array($v) ? $v : [$v], array_values($this->references($record))));
     }
 
     private function likelyDuplicate(Observation $new): ?string

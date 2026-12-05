@@ -97,6 +97,7 @@ abstract class ReferrersParticipant implements MergeParticipant
             $child,
             $this->field === 'host' ? $at : $child->host,
             $this->field === 'target' ? $at : $child->target,
+            $child->referenceIds(),
         );
     }
 

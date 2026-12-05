@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Evidence\MultipartUploads;
 use App\Evidence\S3MultipartUploads;
 use App\Evidence\StoreEvidence;
+use App\Observations\KindDefinitions;
 use App\OpenApi\DataToSchema;
 use Aws\S3\S3Client;
 use Dedoc\Scramble\Scramble;
@@ -22,6 +23,7 @@ final class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
+        $this->app->singleton(KindDefinitions::class);
         $this->app->bind(MultipartUploads::class, static function (): MultipartUploads {
             $name = StoreEvidence::disk();
             $disk = Storage::disk($name);
