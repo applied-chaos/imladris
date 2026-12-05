@@ -28,8 +28,10 @@ use App\ReferenceData\ReferenceLink;
 use App\Reports\IncidentReport;
 use App\Reports\ReportStatus;
 use App\Timeline\Event;
+use App\Timeline\Precision;
 use App\Timeline\Timeline;
 use App\Timeline\TimelineFilter;
+use Carbon\CarbonImmutable;
 
 /**
  * The one mapping from records to STIX 2.1 (ADR 0021), shared by the Incident and Timeline exports. Ids and
@@ -183,6 +185,7 @@ final class StixMapper
             $claim = $withCitations ? $citer->claim($event, ClaimType::Event, ['review_state' => $event->review_state->value]) : ['body' => ['code' => $event->code, 'pap' => $view->pap->value, 'review_state' => $event->review_state->value], 'refs' => []];
             $linked = array_values(array_unique(array_filter(array_map(static fn ($r): ?string => $byCode[$r->code] ?? null, $view->observations))));
             $id = Ids::own(Extensions::EVENT, $event->id);
+            $observedRef = $linked === [] ? null : $this->observedData($run, $event, $view, $linked);
             $object = $run->withExtension([
                 ...$run->common($event, Extensions::EVENT, $id),
                 'description' => $event->description,
@@ -193,6 +196,7 @@ final class StixMapper
                 'event_kind' => $event->kind->value,
                 ...($event->source_zone === '' ? [] : ['source_zone' => $event->source_zone]),
                 ...($linked === [] ? [] : ['observable_refs' => $linked]),
+                ...($observedRef === null ? [] : ['observed_data_ref' => $observedRef]),
             ], Extensions::EVENT, 'new-sdo');
             $run->add($object);
             $run->extend($id, Extensions::CLAIM, $claim['body']);
@@ -200,6 +204,30 @@ final class StixMapper
         }
 
         return $refs;
+    }
+
+    /**
+     * The standard-consumer view of an Event (ADR 0030): one sighting-free observed-data per Event.
+     *
+     * @param  list<string>  $linked
+     */
+    private function observedData(Run $run, Event $event, EventData $view, array $linked): string
+    {
+        $first = CarbonImmutable::parse($view->time)->utc();
+        $last = $view->end_time !== null ? CarbonImmutable::parse($view->end_time)->utc() : match ($view->precision) {
+            Precision::Second => $first,
+            Precision::Minute => $first->startOfMinute()->addMinute()->subMillisecond(),
+            Precision::Hour => $first->startOfHour()->addHour()->subMillisecond(),
+            Precision::Day => $first->startOfDay()->addDay()->subMillisecond(),
+        };
+
+        return $run->add([
+            ...$run->common($event, 'observed-data', Ids::own('observed-data', $event->id)),
+            'first_observed' => Run::time($first),
+            'last_observed' => Run::time($last),
+            'number_observed' => 1,
+            'object_refs' => $linked,
+        ]);
     }
 
     /**

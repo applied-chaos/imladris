@@ -26,6 +26,11 @@ final class Extensions
 
     public const string VERSION = '1.0.0';
 
+    /** Definitions whose meaning changed after the first release: version and `modified`. */
+    private const array REVISIONS = [
+        self::EVENT => ['1.1.0', '2026-12-05T00:00:00.000Z'],
+    ];
+
     public const string TLP_2_0 = 'extension-definition--60a3c5c5-0d10-413e-aab3-9e08dde9e88d';
 
     private const array DEFINITIONS = [
@@ -35,7 +40,7 @@ final class Extensions
         self::EXPORT => ['property-extension', 'Where an Incident export came from and what the Export Ceiling held back.'],
         self::HOST => ['new-sco', 'A Host: a machine seen in an Incident, with the Services found on it.'],
         self::EVIDENCE => ['new-sdo', 'Evidence: a preserved item described by hash, name, media type, size, collection time and a custody summary. Never its content.'],
-        self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns.'],
+        self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns. observed_data_ref names the observed-data object that carries the same times for standard consumers.'],
     ];
 
     public static function id(string $name): string
@@ -54,11 +59,11 @@ final class Extensions
             'id' => self::id($name),
             'created_by_ref' => $createdByRef,
             'created' => self::CREATED,
-            'modified' => self::CREATED,
+            'modified' => self::REVISIONS[$name][1] ?? self::CREATED,
             'name' => $name,
             'description' => $description,
             'schema' => "Imladris {$name} {$type}: properties are described in the description and in the Imladris documentation.",
-            'version' => self::VERSION,
+            'version' => self::REVISIONS[$name][0] ?? self::VERSION,
             'extension_types' => [$type],
         ];
     }

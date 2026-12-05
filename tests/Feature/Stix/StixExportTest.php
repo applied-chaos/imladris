@@ -334,6 +334,50 @@ it('maps accepted Events to x-imladris-event and leaves out proposed ones', func
         ->and($events[0]['observable_refs'])->toHaveCount(2);
 });
 
+it('also emits observed-data for each Event with exported observables, linked from the Event', function (): void {
+    $s = stixScene();
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    ['bundle' => $again, 'raw' => $rawAgain] = exportStix($s->lead);
+    $event = stixObjects($bundle, 'x-imladris-event')[0];
+    $observed = stixObjects($bundle, 'observed-data');
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($rawAgain)->toBe($raw)
+        ->and($observed)->toHaveCount(1)
+        ->and($observed[0]['id'])->toBe($event['observed_data_ref'])
+        ->and($observed[0]['first_observed'])->toBe('2026-11-28T02:00:00.000Z')
+        ->and($observed[0]['last_observed'])->toBe('2026-11-28T02:00:00.000Z')
+        ->and($observed[0]['number_observed'])->toBe(1)
+        ->and($observed[0]['object_refs'])->toBe($event['observable_refs'])
+        ->and($observed[0]['object_marking_refs'])->toBe($event['object_marking_refs'])
+        ->and($again)->toBe($bundle);
+});
+
+it('gives an Event without exported observables no observed-data', function (): void {
+    $s = stixScene();
+
+    TimelineScene::event($s, ['description' => 'Quiet', 'time' => '2026-11-28T04:00:00Z']);
+    ['bundle' => $after] = exportStix($s->lead);
+    $quiet = array_values(array_filter(stixObjects($after, 'x-imladris-event'), static fn (array $e): bool => $e['description'] === 'Quiet'));
+
+    expect($quiet)->toHaveCount(1)
+        ->and($quiet[0])->not->toHaveKey('observed_data_ref')
+        ->and(stixObjects($after, 'observed-data'))->toHaveCount(1);
+});
+
+it('ends observed-data at the end of the precision window when the Event has no end', function (): void {
+    $s = stixScene();
+    TimelineScene::event($s, ['description' => 'Day', 'time' => '2026-11-29T00:00:00Z', 'precision' => 'day', 'observations' => [$s->record('host', ['name' => 'fs-02'])]]);
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+    $day = array_values(array_filter(stixObjects($bundle, 'observed-data'), static fn (array $o): bool => $o['first_observed'] === '2026-11-29T00:00:00.000Z'));
+
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($day)->toHaveCount(1)
+        ->and($day[0]['last_observed'])->toBe('2026-11-29T23:59:59.999Z');
+});
+
 it('names the organisation as author, Agents as system identities, and individuals only when a Lead asks', function (): void {
     $s = stixScene();
     $s->record('identity', ['name' => 'Agent note target'], $s->agent);
