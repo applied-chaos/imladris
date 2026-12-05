@@ -23,4 +23,12 @@ enum LinkType: string
             self::Uses => RefKind::AttackPattern,
         };
     }
+
+    public function allowsSource(LinkSource $source): bool
+    {
+        return match ($this) {
+            self::AttributedTo => $source === LinkSource::Observation,
+            self::Targets, self::Uses => true,
+        };
+    }
 }

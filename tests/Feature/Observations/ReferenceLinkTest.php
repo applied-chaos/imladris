@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
+use Tests\Support\TimelineScene;
 
 const LINKS = '/api/incidents/INC-0001/reference-links';
 
@@ -102,6 +103,9 @@ it('links a Threat Actor, Event or Finding to a Vulnerability with targets', fun
         ->assertCreated()->assertJsonPath('type', 'targets')->assertJsonPath('reference.external_id', 'CVE-2020-0796');
     $s->analyst->post(LINKS, ['type' => 'targets', 'source' => 'FD-001', 'reference' => 'CVE-2020-0796'])
         ->assertCreated()->assertJsonPath('source_type', 'finding');
+    $s->analyst->post(LINKS, ['type' => 'targets', 'source' => TimelineScene::event($s, ['description' => 'Exploit', 'time' => '2026-11-28T02:00:00Z']), 'reference' => 'CVE-2020-0796'])
+        ->assertCreated()->assertJsonPath('source_type', 'event');
+    $s->analyst->post(LINKS, ['type' => 'attributed-to', 'source' => 'FD-001', 'reference' => 'REF-IS-01'])->assertUnprocessable()->assertJsonValidationErrors('source');
     $s->analyst->post(LINKS, ['type' => 'targets', 'source' => $ta, 'reference' => 'CVE-2020-0796'])->assertConflict();
     $s->analyst->post(LINKS, ['type' => 'targets', 'source' => $ta, 'reference' => 'T1566'])->assertUnprocessable()->assertJsonValidationErrors('reference');
     $s->analyst->post(LINKS, ['type' => 'uses', 'source' => $ta, 'reference' => 'CVE-2020-0796'])->assertUnprocessable()->assertJsonValidationErrors('reference');
