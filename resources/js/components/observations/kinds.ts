@@ -195,7 +195,7 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             label: 'CPE',
             full: true,
             more: true,
-            hint: 'CPE 2.3, for example cpe:2.3:a:openbsd:openssh:9.2:*:*:*:*:*:*:*. Identifies the product when given.',
+            hint: 'CPE 2.3 string; identifies the product when given.',
         },
         { name: 'swid', label: 'SWID tag', full: true, more: true },
         {
