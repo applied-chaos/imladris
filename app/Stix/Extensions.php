@@ -21,6 +21,8 @@ final class Extensions
 
     public const string EVENT = 'x-imladris-event';
 
+    public const string COURSE_OF_ACTION = 'x-imladris-course-of-action';
+
     /** Fixed so a definition never looks newer to a consumer than the last time its meaning changed. */
     public const string CREATED = '2026-12-04T00:00:00.000Z';
 
@@ -38,6 +40,7 @@ final class Extensions
         self::VERDICT => ['property-extension', 'The Verdicts recorded on an observable: code, verdict (malware-result-ov), confidence and Citations.'],
         self::EXPOSURE => ['property-extension', 'An exposed-to relationship from a Host: its status (suspected, confirmed, exploited, remediated) and the Service it concerns.'],
         self::EXPORT => ['property-extension', 'Where an Incident export came from and what the Export Ceiling held back.'],
+        self::COURSE_OF_ACTION => ['property-extension', 'Progress of a course-of-action: status (planned, in_progress, done), due date, when it was done and, only when individuals are named, its owner.'],
         self::HOST => ['new-sco', 'A Host: a machine seen in an Incident, with the Services found on it.'],
         self::EVIDENCE => ['new-sdo', 'Evidence: a preserved item described by hash, name, media type, size, collection time and a custody summary. Never its content.'],
         self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns. observed_data_ref names the observed-data object that carries the same times for standard consumers.'],

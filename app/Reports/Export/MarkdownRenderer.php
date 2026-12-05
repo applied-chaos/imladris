@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports\Export;
 
+use App\Data\ReportActionData;
 use App\Data\ReportContentData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
@@ -32,10 +33,17 @@ final class MarkdownRenderer implements Renderer
         $out[] = '';
         array_push($out, ...($content->timeline === [] ? ['None.', ''] : $this->statements($content->timeline, $line, $e, ordered: false)));
 
+        $out[] = '## Actions taken';
+        $out[] = '';
+        array_push($out, ...($content->actions_taken === [] ? ['None.', ''] : $this->actions($content->actions_taken, $line)));
+        $out[] = '## Outstanding actions';
+        $out[] = '';
+        array_push($out, ...($content->outstanding_actions === [] ? ['None.', ''] : $this->actions($content->outstanding_actions, $line)));
+
         $o = $content->omitted;
         $out[] = '## Left out';
         $out[] = '';
-        $out[] = "A statement appears only when it is accepted and Supported. Left out: {$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review.";
+        $out[] = "A statement appears only when it is accepted and Supported. Left out: {$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review, {$o->actions_not_supported} done actions not Supported, {$o->actions_abandoned} actions abandoned, {$o->actions_unreviewed} actions awaiting review.";
         $out[] = '';
         $out[] = "Export Ceiling TLP:{$content->ceiling->value}. Left out above it or as Restricted Evidence: statements {$o->above_ceiling}, cited records {$o->citations_withheld}.";
         $out[] = '';
@@ -66,6 +74,32 @@ final class MarkdownRenderer implements Renderer
                 $lines = array_map(static fn (string $l): string => '   '.$l, explode("\n", $e(trim($s->detail))));
                 $lines[array_key_last($lines)] .= $ordered ? $marks : '';
                 array_push($out, ...$lines);
+            }
+        }
+        $out[] = '';
+
+        return $out;
+    }
+
+    /**
+     * @param  list<ReportActionData>  $actions
+     * @param  callable(string): string  $line
+     * @return list<string>
+     */
+    private function actions(array $actions, callable $line): array
+    {
+        $out = [];
+        foreach ($actions as $a) {
+            $facts = [$a->status->value];
+            $a->done_at === null || $facts[] = "done {$a->done_at}";
+            $a->owner === null || $facts[] = 'owner '.$a->owner;
+            $a->due === null || $facts[] = "due {$a->due}";
+            $targets = array_map(static fn ($t): string => "{$t->relation->value} {$t->code} ({$t->name})", $a->targets);
+            $out[] = '- **'.$line($a->code).'** '.$line($a->name).$this->marks($a->footnotes).' ('.$line(implode(', ', $facts)).')'
+                .($targets === [] ? '' : ': '.$line(implode('; ', $targets)));
+            if (trim($a->description) !== '') {
+                $out[] = '';
+                $out[] = '  '.self::escape(trim((string) preg_replace('/\s+/u', ' ', $a->description))).$this->marks($a->footnotes);
             }
         }
         $out[] = '';

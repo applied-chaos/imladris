@@ -1002,6 +1002,388 @@
                 }
             }
         },
+        "/incidents/{code}/actions": {
+            "get": {
+                "operationId": "actions.index",
+                "summary": "An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username)",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ActionStatus"
+                        }
+                    },
+                    {
+                        "name": "owner",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 200
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Courses of Action and counts per status",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionListData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "actions.store",
+                "summary": "Record what responders did or plan to do. `targets` are `{relation: mitigates|remediates, code}` naming Observations of this Incident or Reference Data; `owner` is a member's username. Agents' actions start `proposed`; a person's `done` action is Unsupported until it cites Evidence",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreCourseOfActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{action}": {
+            "get": {
+                "operationId": "actions.show",
+                "summary": "A Course of Action with its targets, Citations and the Findings citing it",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "actions.update",
+                "summary": "Change a Course of Action; send the `version` you read. `targets` replaces the list. Moving to `done` sets `done_at` (a past time may be sent); leaving `done` clears it. An Agent moving an action to `done` sets it back to `proposed`",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCourseOfActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The updated Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CourseOfActionDetailData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Course of Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCourseOfAction"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "actions.destroy",
+                "summary": "Remove a Course of Action recorded in error; it, its targets and Citations stay in the history. Send `?version=`. Refused while a Finding cites it",
+                "tags": [
+                    "CourseOfAction"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Removed",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version (body carries the current Course of Action) or cited by a Finding",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCourseOfAction"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{claim}/citations": {
+            "post": {
+                "operationId": "actions.citations.store",
+                "summary": "Cite registered Evidence for this claim. Pending or failed Evidence is refused",
+                "tags": [
+                    "CourseOfActionCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CiteRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{claim}/citations/{citation}": {
+            "delete": {
+                "operationId": "actions.citations.destroy",
+                "summary": "Withdraw a Citation added in error; it stays in the history. Send the Citation's `version`",
+                "tags": [
+                    "CourseOfActionCitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "claim",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "citation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Withdrawn",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version, or the last supporting Citation of a Verdict; a stale body carries the current Citation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCitation"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/events": {
             "post": {
                 "operationId": "events.store",
@@ -7954,6 +8336,82 @@
                 ],
                 "title": "AccountIdentityData"
             },
+            "ActionCountsData": {
+                "type": "object",
+                "properties": {
+                    "all": {
+                        "type": "integer"
+                    },
+                    "planned": {
+                        "type": "integer"
+                    },
+                    "in_progress": {
+                        "type": "integer"
+                    },
+                    "done": {
+                        "type": "integer"
+                    },
+                    "abandoned": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "all",
+                    "planned",
+                    "in_progress",
+                    "done",
+                    "abandoned"
+                ],
+                "title": "ActionCountsData"
+            },
+            "ActionRelation": {
+                "type": "string",
+                "description": "How a Course of Action relates to a target (ADR 0032): `mitigates` reduces risk, `remediates` removes or restores. ponytail: Malware and Tool targets wait for their ADR 0031 Reference kinds.\n",
+                "enum": [
+                    "mitigates",
+                    "remediates"
+                ],
+                "title": "ActionRelation"
+            },
+            "ActionStatus": {
+                "type": "string",
+                "description": "How far a Course of Action has got; separate from its Review State (ADR 0032).\n",
+                "enum": [
+                    "planned",
+                    "in_progress",
+                    "done",
+                    "abandoned"
+                ],
+                "title": "ActionStatus"
+            },
+            "ActionTargetData": {
+                "type": "object",
+                "properties": {
+                    "relation": {
+                        "$ref": "#/components/schemas/ActionRelation"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "relation",
+                    "code",
+                    "kind",
+                    "name",
+                    "reference"
+                ],
+                "title": "ActionTargetData"
+            },
             "AddAllowlistEntryRequest": {
                 "type": "object",
                 "properties": {
@@ -8610,7 +9068,7 @@
                 "properties": {
                     "target": {
                         "type": "string",
-                        "pattern": "^(EVT|EV|RL|FD|VD|LK)-\\d+$"
+                        "pattern": "^(EVT|EV|RL|FD|VD|LK|CA)-\\d+$"
                     },
                     "sha256": {
                         "type": [
@@ -8892,6 +9350,169 @@
                     "count"
                 ],
                 "title": "CountData"
+            },
+            "CourseOfActionData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionTargetData"
+                        }
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "review_state": {
+                        "$ref": "#/components/schemas/ReviewState"
+                    },
+                    "support": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SupportState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "overdue": {
+                        "type": "boolean"
+                    },
+                    "citation_count": {
+                        "type": "integer"
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "updated_at": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "description",
+                    "status",
+                    "owner",
+                    "due",
+                    "done_at",
+                    "targets",
+                    "confidence",
+                    "review_state",
+                    "support",
+                    "overdue",
+                    "citation_count",
+                    "author",
+                    "author_kind",
+                    "recorded_at",
+                    "updated_at",
+                    "version",
+                    "tlp",
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited"
+                ],
+                "title": "CourseOfActionData"
+            },
+            "CourseOfActionDetailData": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "$ref": "#/components/schemas/CourseOfActionData"
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CitationData"
+                        }
+                    },
+                    "cited_by": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "action",
+                    "citations",
+                    "cited_by"
+                ],
+                "title": "CourseOfActionDetailData"
+            },
+            "CourseOfActionListData": {
+                "type": "object",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/CourseOfActionData"
+                        }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/ActionCountsData"
+                    }
+                },
+                "required": [
+                    "items",
+                    "counts"
+                ],
+                "title": "CourseOfActionListData"
             },
             "CustodyAction": {
                 "type": "string",
@@ -11251,7 +11872,8 @@
                     "verdict",
                     "reference_link",
                     "event",
-                    "clock_skew"
+                    "clock_skew",
+                    "course_of_action"
                 ],
                 "title": "NodeKind"
             },
@@ -12137,7 +12759,8 @@
                     "finding",
                     "verdict",
                     "clock_skew",
-                    "reference_link"
+                    "reference_link",
+                    "course_of_action"
                 ],
                 "title": "RecordType"
             },
@@ -12862,6 +13485,69 @@
                 ],
                 "title": "ReliantFindingData"
             },
+            "ReportActionData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionTargetData"
+                        }
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "footnotes": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "code",
+                    "name",
+                    "description",
+                    "status",
+                    "targets",
+                    "owner",
+                    "due",
+                    "done_at",
+                    "confidence",
+                    "footnotes"
+                ],
+                "title": "ReportActionData"
+            },
             "ReportContentData": {
                 "type": "object",
                 "properties": {
@@ -12906,6 +13592,18 @@
                     },
                     "summary_footnotes": {
                         "type": "object"
+                    },
+                    "actions_taken": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportActionData"
+                        }
+                    },
+                    "outstanding_actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportActionData"
+                        }
                     }
                 },
                 "required": [
@@ -13118,6 +13816,15 @@
                         "type": "integer"
                     },
                     "citations_withheld": {
+                        "type": "integer"
+                    },
+                    "actions_not_supported": {
+                        "type": "integer"
+                    },
+                    "actions_abandoned": {
+                        "type": "integer"
+                    },
+                    "actions_unreviewed": {
                         "type": "integer"
                     }
                 },
@@ -13510,6 +14217,9 @@
                     },
                     "clock_skew": {
                         "type": "integer"
+                    },
+                    "course_of_action": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -13520,7 +14230,8 @@
                     "reference_link",
                     "observation",
                     "event",
-                    "clock_skew"
+                    "clock_skew",
+                    "course_of_action"
                 ],
                 "title": "ReviewCountsData"
             },
@@ -13684,7 +14395,8 @@
                     "reference_link",
                     "observation",
                     "event",
-                    "clock_skew"
+                    "clock_skew",
+                    "course_of_action"
                 ],
                 "title": "ReviewKind"
             },
@@ -14140,6 +14852,22 @@
                 ],
                 "title": "StaleClockSkew"
             },
+            "StaleCourseOfAction": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/CourseOfActionData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleCourseOfAction"
+            },
             "StaleEvent": {
                 "type": "object",
                 "properties": {
@@ -14490,6 +15218,122 @@
                 ],
                 "title": "StixExportData"
             },
+            "StoreCourseOfActionRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "relation": {
+                                    "$ref": "#/components/schemas/ActionRelation"
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                }
+                            },
+                            "required": [
+                                "relation",
+                                "code"
+                            ]
+                        },
+                        "maxItems": 200
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "evidence": {
+                                    "type": "string",
+                                    "pattern": "^EV-\\d+$"
+                                },
+                                "sha256": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "pattern": "^[0-9a-fA-F]{64}$"
+                                },
+                                "stance": {
+                                    "type": "string",
+                                    "enum": [
+                                        "supports",
+                                        "refutes"
+                                    ]
+                                },
+                                "locator": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 500
+                                },
+                                "excerpt": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "maxLength": 5000
+                                }
+                            },
+                            "required": [
+                                "evidence"
+                            ]
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreCourseOfActionRequest"
+            },
             "StoreEventRequest": {
                 "type": "object",
                 "properties": {
@@ -14634,7 +15478,7 @@
                             "properties": {
                                 "target": {
                                     "type": "string",
-                                    "pattern": "^(EVT|EV|RL|FD|VD|LK)-\\d+$"
+                                    "pattern": "^(EVT|EV|RL|FD|VD|LK|CA)-\\d+$"
                                 },
                                 "sha256": {
                                     "type": [
@@ -15960,6 +16804,81 @@
                     "is_admin"
                 ],
                 "title": "UpdateAllowlistEntryRequest"
+            },
+            "UpdateCourseOfActionRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 10000
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "owner": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 200
+                    },
+                    "due": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date"
+                    },
+                    "done_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "relation": {
+                                    "$ref": "#/components/schemas/ActionRelation"
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "maxLength": 64
+                                }
+                            },
+                            "required": [
+                                "relation",
+                                "code"
+                            ]
+                        },
+                        "maxItems": 200
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateCourseOfActionRequest"
             },
             "UpdateEventRequest": {
                 "type": "object",

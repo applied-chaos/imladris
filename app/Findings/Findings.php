@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Findings;
 
+use App\Actions\CourseOfAction;
 use App\Citations\Citation;
 use App\Citations\Citations;
 use App\Citations\ClaimType;
@@ -164,6 +165,7 @@ final class Findings
             CitationTarget::Verdict => Verdict::class,
             CitationTarget::ReferenceLink => ReferenceLink::class,
             CitationTarget::Event => Event::class,
+            CitationTarget::CourseOfAction => CourseOfAction::class,
         };
         $id = $class::query()->where('incident_id', $incident->id)->where('code', $code)->value('id');
 

@@ -22,5 +22,8 @@ final class ReportOmittedData extends Data
         public int $events_unreviewed,
         public int $above_ceiling,
         public int $citations_withheld,
+        public int $actions_not_supported = 0,
+        public int $actions_abandoned = 0,
+        public int $actions_unreviewed = 0,
     ) {}
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports\Export;
 
+use App\Data\ReportActionData;
 use App\Data\ReportContentData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
@@ -57,8 +58,10 @@ final class PdfRenderer implements Renderer
             .'<h2>Summary</h2><p>'.(trim($content->summary) === '' ? 'No summary.' : nl2br($h(trim($content->summary)))).self::sup($content->summary_footnotes).'</p>'
             .'<h2>Findings</h2>'.$this->statements($content->findings, $h, narrativeFootnoted: true)
             .'<h2>Timeline</h2>'.$this->statements($content->timeline, $h)
+            .'<h2>Actions taken</h2>'.$this->actions($content->actions_taken, $h)
+            .'<h2>Outstanding actions</h2>'.$this->actions($content->outstanding_actions, $h)
             .'<h2>Left out</h2><p class="meta">A statement appears only when it is accepted and Supported. Left out: '
-            ."{$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review.</p>"
+            ."{$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review, {$o->actions_not_supported} done actions not Supported, {$o->actions_abandoned} actions abandoned, {$o->actions_unreviewed} actions awaiting review.</p>"
             .'<p class="meta">Export Ceiling TLP:'.$h($content->ceiling->value).". Left out above it or as Restricted Evidence: statements {$o->above_ceiling}, cited records {$o->citations_withheld}.</p>"
             .'<h2>Sources</h2><ol class="sources">'.$notes.'</ol>'
             .'</body></html>';
@@ -80,6 +83,31 @@ final class PdfRenderer implements Renderer
                 .($s->confidence === null ? '' : ' (confidence '.$s->confidence.'%)').'</p>';
             if (trim($s->detail) !== '') {
                 $out .= '<p class="detail">'.nl2br($h(trim($s->detail))).($narrativeFootnoted ? $marks : '').'</p>';
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<ReportActionData>  $actions
+     * @param  callable(string): string  $h
+     */
+    private function actions(array $actions, callable $h): string
+    {
+        if ($actions === []) {
+            return '<p>None.</p>';
+        }
+        $out = '';
+        foreach ($actions as $a) {
+            $facts = [$a->status->value];
+            $a->done_at === null || $facts[] = "done {$a->done_at}";
+            $a->owner === null || $facts[] = 'owner '.$a->owner;
+            $a->due === null || $facts[] = "due {$a->due}";
+            $targets = array_map(static fn ($t): string => "{$t->relation->value} {$t->code} ({$t->name})", $a->targets);
+            $out .= '<p><b>'.$h($a->code).'</b> '.$h($a->name).self::sup($a->footnotes).' ('.$h(implode(', ', $facts)).')'.($targets === [] ? '' : ': '.$h(implode('; ', $targets))).'</p>';
+            if (trim($a->description) !== '') {
+                $out .= '<p class="detail">'.nl2br($h(trim($a->description))).self::sup($a->footnotes).'</p>';
             }
         }
 

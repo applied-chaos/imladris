@@ -28,6 +28,10 @@ A typed, directed link between two Observations (`DN-001 resolves-to IP-002`). `
 
 Something that happened at a time or span. Record the time as the source gave it, with a timezone; `--precision` second, minute, hour or day; `--original` keeps the raw string and `--zone` its zone. Link what it involves with `--observation`, `--threat-actor`, `--attack-pattern` (each repeatable; on `edit` a given list replaces the old one). An Event without Citations is flagged on the Timeline. Status-change Events (written when a Lead changes Incident Status) cannot be cited or edited. Deleting an Event a Finding cites is refused.
 
+## Courses of Action (`CA-001`)
+
+What responders did or plan to do (`actions add INC-0001 "Isolate fs-01" --remediates HO-001`). `--status` planned (default), in_progress, done or abandoned; `--owner` is an Incident member's username, `--due` a date. `--mitigates` takes an Exposure, Vulnerability or Attack Pattern; `--remediates` a Host, User Account, Exposure or Vulnerability (both repeatable; on `edit` a given list replaces all targets). `actions done CODE CA-001 --version N [--at TIME]` marks it done; a done action without a Citation of Evidence for the act is shown Unsupported and stays out of the Report, so `--cite EV-001` it (`actions cite`, `actions uncite --version`). Planned, in-progress and abandoned actions need no Evidence. Status is progress, not Review State: an Agent that sets `done` leaves the action `proposed`. `actions list --status planned --owner ann` shows overdue ones. Deleting an action a Finding cites is refused.
+
 ## Clock Skew (`CS-001`)
 
 Seconds to add to every time a Host recorded, one per Host, citing the Evidence that shows the drift. `clock-skew set` replaces the earlier one; an Agent may not replace an accepted one. Only an accepted Clock Skew shifts the Timeline, and the raw time is always kept.

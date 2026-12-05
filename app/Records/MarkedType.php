@@ -20,6 +20,7 @@ enum MarkedType: string
     case Observation = 'observation';
     case Event = 'event';
     case ClockSkew = 'clock_skew';
+    case CourseOfAction = 'course_of_action';
 
     public static function ofKind(ReviewKind $kind): self
     {

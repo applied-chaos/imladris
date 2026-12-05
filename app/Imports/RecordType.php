@@ -17,4 +17,5 @@ enum RecordType: string
     case Verdict = 'verdict';
     case ClockSkew = 'clock_skew';
     case ReferenceLink = 'reference_link';
+    case CourseOfAction = 'course_of_action';
 }

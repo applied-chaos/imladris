@@ -130,6 +130,179 @@
       "title": "ClockSkewRecord",
       "type": "object"
     },
+    "CourseOfActionRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0-100",
+          "title": "Confidence"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "done_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When it was done; only for status `done`, never in the future. Defaults to the time of the Import.",
+          "title": "Done At"
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Due"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "description": "Required; with the targets it is how an existing action is matched (case-insensitive).",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "maxLength": 100,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Username of a person who is a member of the Incident",
+          "title": "Owner"
+        },
+        "pap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As `tlp`, for the Permissible Actions Protocol.",
+          "title": "Pap"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "status": {
+          "default": "planned",
+          "enum": [
+            "planned",
+            "in_progress",
+            "done",
+            "abandoned"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "targets": {
+          "default": [],
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "description": "An Observation id or code (Exposure, Host, User Account), or a Reference Data code, ATT&CK id or CVE id",
+                "maxLength": 100,
+                "minLength": 1,
+                "title": "Code",
+                "type": "string"
+              },
+              "relation": {
+                "enum": [
+                  "mitigates",
+                  "remediates"
+                ],
+                "title": "Relation",
+                "type": "string"
+              }
+            },
+            "required": [
+              "relation",
+              "code"
+            ],
+            "type": "object"
+          },
+          "title": "Targets",
+          "type": "array"
+        },
+        "tlp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tlp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Bundle version 2.0. Absent or null means the Incident default. Agents and Analysts may only set a marking stricter than the default; a Lead may loosen it.",
+          "title": "Tlp"
+        },
+        "type": {
+          "const": "course_of_action",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "name"
+      ],
+      "title": "CourseOfActionRecord",
+      "type": "object"
+    },
     "EventKind": {
       "enum": [
         "authentication",
@@ -311,7 +484,7 @@
           "default": "supports"
         },
         "target": {
-          "description": "A Relationship, Event or Finding record id, or the code of any record (EV-, RL-, EVT-, FD-) already in the Incident",
+          "description": "A Relationship, Event, Course of Action or Finding record id, or the code of any record (EV-, RL-, EVT-, CA-, FD-) already in the Incident",
           "maxLength": 64,
           "minLength": 1,
           "title": "Target",
@@ -942,6 +1115,9 @@
           },
           {
             "$ref": "#/$defs/ReferenceLinkRecord"
+          },
+          {
+            "$ref": "#/$defs/CourseOfActionRecord"
           }
         ]
       },

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Findings\Support;
 
+use App\Actions\CourseOfAction;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\Evidence;
@@ -46,6 +47,9 @@ final class SupportGraphLoader
         foreach (Event::query()->with('author')->where('incident_id', $incident->id)->get() as $event) {
             $set(new Node(NodeKind::Event, $event->id), $event->code, $event->description, $event->review_state, $event->author);
         }
+        foreach (CourseOfAction::query()->with('author')->where('incident_id', $incident->id)->get() as $action) {
+            $set(new Node(NodeKind::CourseOfAction, $action->id), $action->code, $action->name, $action->review_state, $action->author);
+        }
         foreach (ClockSkew::query()->with(['author', 'host'])->where('incident_id', $incident->id)->get() as $skew) {
             $set(new Node(NodeKind::ClockSkew, $skew->id), $skew->code, "{$skew->host->name} {$skew->label()}", $skew->review_state, $skew->author);
         }
@@ -75,7 +79,7 @@ final class SupportGraphLoader
             $set(new Node(NodeKind::Evidence, $evidence->id), $evidence->code, in_array($evidence->id, $hiddenEvidence, true) ? '' : $evidence->title);
         }
 
-        foreach (Citation::query()->where('incident_id', $incident->id)->whereIn('claim_type', [ClaimType::Finding, ClaimType::Relationship, ClaimType::Verdict, ClaimType::ReferenceLink, ClaimType::Event])->get() as $citation) {
+        foreach (Citation::query()->where('incident_id', $incident->id)->whereIn('claim_type', [ClaimType::Finding, ClaimType::Relationship, ClaimType::Verdict, ClaimType::ReferenceLink, ClaimType::Event, ClaimType::CourseOfAction])->get() as $citation) {
             $target = new Node(NodeKind::Evidence, $citation->evidence_id);
             if (isset($graph->codes[$target->key()])) {
                 $hidden = in_array($citation->evidence_id, $hiddenEvidence, true);
@@ -102,7 +106,7 @@ final class SupportGraphLoader
     private function rejecters(SupportGraph $graph): array
     {
         $tables = [NodeKind::Finding->value => 'findings', NodeKind::Relationship->value => 'relationships', NodeKind::Observation->value => 'observations',
-            NodeKind::Verdict->value => 'verdicts', NodeKind::ReferenceLink->value => 'reference_links', NodeKind::Event->value => 'events'];
+            NodeKind::Verdict->value => 'verdicts', NodeKind::ReferenceLink->value => 'reference_links', NodeKind::Event->value => 'events', NodeKind::CourseOfAction->value => 'course_of_actions'];
         $rejecters = [];
         foreach ($tables as $kind => $table) {
             $ids = [];
