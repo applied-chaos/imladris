@@ -1,5 +1,13 @@
 import { expect, it, describe as suite } from 'vitest';
-import { confidenceScore, describe, kindFields, kindLabel, kinds } from './kinds';
+import {
+    confidenceScore,
+    describe,
+    kindFields,
+    kindLabel,
+    kinds,
+    payloadFrom,
+    valuesFrom,
+} from './kinds';
 
 suite('kinds', () => {
     it('has a field list and a label for every Kind', () => {
@@ -22,5 +30,16 @@ suite('kinds', () => {
         const sha = `5d1e07${'0'.repeat(54)}9a3c`;
         expect(describe({ kind: 'file', attributes: { sha256: sha } })).toBe('sha256 5d1e07…9a3c');
         expect(describe({ kind: 'service', attributes: { host: 'HO-003' } })).toBe('on HO-003');
+    });
+
+    it('round-trips Software languages as a comma list and keeps the CPE behind the disclosure', () => {
+        expect(
+            kindFields.software.filter((field) => !field.more).map((field) => field.name),
+        ).toEqual(['name', 'vendor', 'product_version']);
+        const values = valuesFrom('software', { name: 'OpenSSH', languages: ['C', 'Python'] });
+        expect(values.languages).toBe('C, Python');
+        expect(payloadFrom('software', { ...values, languages: 'C,  Python ,' }).languages).toEqual(
+            ['C', 'Python'],
+        );
     });
 });

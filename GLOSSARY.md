@@ -206,6 +206,10 @@ _Avoid_: Person, user, actor
 A known weakness in a product version, usually identified by a CVE id, held as **Reference Data**.
 _Avoid_: CVE (as the term), vuln
 
+**Software**:
+An **Observation** of a product at one version (name, vendor, version, CPE), not an installation of it. Identified by its CPE when given, else by vendor, name and version.
+_Avoid_: Application, package
+
 **Exposure**:
 An **Observation** that a particular **Host** or **Service** is affected by a **Vulnerability** or another described weakness, with a status of `suspected`, `confirmed`, `exploited` or `remediated`.
 _Avoid_: Vulnerability instance, vuln

@@ -13,6 +13,7 @@ use App\Observations\Kinds\IpAddressKind;
 use App\Observations\Kinds\KindDefinition;
 use App\Observations\Kinds\NetworkKind;
 use App\Observations\Kinds\ServiceKind;
+use App\Observations\Kinds\SoftwareKind;
 use App\Observations\Kinds\ThreatActorKind;
 use App\Observations\Kinds\UserAccountKind;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -31,6 +32,7 @@ enum Kind: string
     case Identity = 'identity';
     case ThreatActor = 'threat_actor';
     case Exposure = 'exposure';
+    case Software = 'software';
 
     /** The two-letter code prefix: HO-001. */
     public function prefix(): string
@@ -46,6 +48,7 @@ enum Kind: string
             self::Identity => 'ID',
             self::ThreatActor => 'TA',
             self::Exposure => 'EX',
+            self::Software => 'SW',
         };
     }
 
@@ -62,6 +65,7 @@ enum Kind: string
             self::Identity => new IdentityKind,
             self::ThreatActor => new ThreatActorKind,
             self::Exposure => new ExposureKind,
+            self::Software => new SoftwareKind,
         };
     }
 }

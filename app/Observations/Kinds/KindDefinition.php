@@ -17,6 +17,12 @@ abstract class KindDefinition
     /** @return array<string, array<int, mixed>> */
     abstract public function rules(): array;
 
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [];
+    }
+
     /**
      * Canonical stored form of the validated, non-reference fields, with defaults filled in.
      *

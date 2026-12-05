@@ -13,6 +13,7 @@ export const kindLabel: Record<Kind, string> = {
     identity: 'Identity',
     threat_actor: 'Threat Actor',
     exposure: 'Exposure',
+    software: 'Software',
 };
 
 export const kindPrefix: Record<Kind, string> = {
@@ -26,6 +27,7 @@ export const kindPrefix: Record<Kind, string> = {
     identity: 'ID',
     threat_actor: 'TA',
     exposure: 'EX',
+    software: 'SW',
 };
 
 export const kindIcon: Record<Kind, IconId> = {
@@ -39,6 +41,7 @@ export const kindIcon: Record<Kind, IconId> = {
     identity: 'user',
     threat_actor: 'alert-octagon',
     exposure: 'shield',
+    software: 'archive',
 };
 
 export const kinds = Object.keys(kindLabel) as Kind[];
@@ -49,10 +52,12 @@ export interface FieldSpec {
     label: string;
     hint?: string;
     required?: boolean;
-    type?: 'text' | 'number' | 'select' | 'ref' | 'instant' | 'textarea' | 'tags';
+    type?: 'text' | 'number' | 'select' | 'ref' | 'instant' | 'textarea' | 'tags' | 'list';
     options?: readonly string[];
     ref?: readonly Kind[];
     full?: boolean;
+    /** Kept behind a disclosure on the form; the fields that identify the record stay in view. */
+    more?: boolean;
 }
 
 const THREAT_ACTOR_TYPES = [
@@ -181,6 +186,26 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             options: ['suspected', 'confirmed', 'exploited', 'remediated'],
         },
     ],
+    software: [
+        { name: 'name', label: 'Name', required: true, full: true },
+        { name: 'vendor', label: 'Vendor' },
+        { name: 'product_version', label: 'Version' },
+        {
+            name: 'cpe',
+            label: 'CPE',
+            full: true,
+            more: true,
+            hint: 'CPE 2.3, for example cpe:2.3:a:openbsd:openssh:9.2:*:*:*:*:*:*:*. Identifies the product when given.',
+        },
+        { name: 'swid', label: 'SWID tag', full: true, more: true },
+        {
+            name: 'languages',
+            label: 'Languages',
+            type: 'list',
+            more: true,
+            hint: 'Separated by commas',
+        },
+    ],
 };
 
 export type ConfidenceLabel = 'none' | 'low' | 'med' | 'high';
@@ -215,6 +240,8 @@ export function describe(observation: {
             return text('account_type');
         case 'exposure':
             return text('status');
+        case 'software':
+            return text('vendor');
         default:
             return '';
     }
@@ -233,9 +260,11 @@ export function valuesFrom(
                 ? Array.isArray(value)
                     ? value
                     : []
-                : value === null || value === undefined || Array.isArray(value)
-                  ? ''
-                  : String(value);
+                : field.type === 'list' && Array.isArray(value)
+                  ? value.join(', ')
+                  : value === null || value === undefined || Array.isArray(value)
+                    ? ''
+                    : String(value);
     }
     return values;
 }
@@ -256,6 +285,11 @@ export function payloadFrom(
         }
         if (Array.isArray(value)) {
             body[field.name] = value;
+        } else if (field.type === 'list') {
+            body[field.name] = value
+                .split(',')
+                .map((item) => item.trim())
+                .filter(Boolean);
         } else if (value === '') {
             body[field.name] = null;
         } else {

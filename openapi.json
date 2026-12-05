@@ -10805,7 +10805,8 @@
                     "user_account",
                     "identity",
                     "threat_actor",
-                    "exposure"
+                    "exposure",
+                    "software"
                 ],
                 "title": "Kind"
             },
@@ -14895,6 +14896,27 @@
                         ],
                         "maxLength": 5000
                     },
+                    "vendor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cpe": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "swid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -14914,6 +14936,15 @@
                         ]
                     },
                     "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "languages": {
                         "type": [
                             "array",
                             "null"
@@ -16135,6 +16166,27 @@
                         ],
                         "maxLength": 5000
                     },
+                    "vendor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "cpe": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "swid": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
                     "port": {
                         "type": [
                             "integer",
@@ -16154,6 +16206,15 @@
                         ]
                     },
                     "threat_actor_types": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "languages": {
                         "type": [
                             "array",
                             "null"
