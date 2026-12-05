@@ -1,6 +1,6 @@
 # Decision: Websockets share the app hostname; the browser's Reverb address comes from APP_URL
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context

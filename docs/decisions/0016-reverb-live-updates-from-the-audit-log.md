@@ -1,6 +1,6 @@
 # Decision: Live updates over Reverb, fed by the audit log; version checks on every save
 
-Status: accepted
+Status: accepted (browser address partly superseded by 0026)
 Date: 2026-12-04
 
 ## Context
