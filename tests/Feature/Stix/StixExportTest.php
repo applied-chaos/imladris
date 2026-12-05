@@ -773,6 +773,8 @@ it('exports a URL as a valid url SCO and a Malicious Verdict on it as an indicat
         ->and($urls[0]['id'])->toBe(Ids::standard('url', ['value' => "https://evil.example/a?x='1'"]))
         ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[url:value = 'https://evil.example/a?x=\\'1\\'']")
         ->and(stixObjects($bundle, 'infrastructure'))->toHaveCount(1);
+});
+
 it('exports Processes as process SCOs whose references resolve, dropping those that do not leave', function (): void {
     $s = stixScene();
     $host = $s->record('host', ['name' => 'px-01']);

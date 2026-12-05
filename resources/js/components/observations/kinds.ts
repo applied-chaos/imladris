@@ -424,6 +424,7 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
             hint: 'Absolute, for example https://example.com/path',
         },
         infrastructureTypes,
+    ],
     process: [
         {
             name: 'host',

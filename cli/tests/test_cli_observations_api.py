@@ -95,6 +95,7 @@ def test_add_sends_each_kind_in_the_api_shape() -> None:
     assert obs("url", "https://evil.example/a")[0].sent() == {
         "kind": "url",
         "value": "https://evil.example/a",
+    }
     assert obs(
         "process",
         "cmd.exe /c whoami",
