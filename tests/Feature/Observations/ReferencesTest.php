@@ -170,3 +170,19 @@ it('round-trips references through a bundle and its export', function (): void {
     expect($copy->facts())->toBe($group->facts())
         ->and(app(BundleBuilder::class)->build(Incident::query()->where('code', 'INC-0002')->firstOrFail())['records'])->toBe($exported['records']);
 });
+
+it('draws typed references in the graph and walks across them', function (): void {
+    [$s, $incident, $analyst] = referenceScene();
+    $a = $s->record('host', ['name' => 'fs-01']);
+    $b = $s->record('host', ['name' => 'fs-02']);
+    $o = recordIdentity($incident, $analyst, ['name' => 'ops', 'owner' => $a, 'members' => [$b]]);
+
+    $r = $s->viewer->get("/api/incidents/INC-0001/graph?root={$a}&depth=2")->assertOk();
+
+    expect(array_column(Json::rows($r, 'nodes'), 'code'))->toBe([$a, $o->code, $b])
+        ->and(Json::rows($r, 'references'))->toBe([
+            ['source' => $o->code, 'field' => 'members', 'target' => $b],
+            ['source' => $o->code, 'field' => 'owner', 'target' => $a],
+        ])
+        ->and(Json::rows($r, 'edges'))->toBe([]);
+});
