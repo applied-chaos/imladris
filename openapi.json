@@ -15182,7 +15182,14 @@
                             "exploits",
                             "compromises",
                             "derived-from",
-                            "related-to"
+                            "related-to",
+                            "drops",
+                            "downloads",
+                            "delivers",
+                            "beacons-to",
+                            "exfiltrates-to",
+                            "variant-of",
+                            "impersonates"
                         ]
                     },
                     "source": {

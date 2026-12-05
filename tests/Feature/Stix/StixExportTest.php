@@ -542,3 +542,18 @@ it('exports no sighting for Suspicious Verdicts or indicators without linked Eve
         ->and(stixObjects($bundle, 'sighting'))->toHaveCount(1)
         ->and(stixObjects(exportTimelineStix($s)['bundle'], 'sighting'))->toBe([]);
 });
+
+it('exports the delivery and C2 relationship types under their STIX names', function (): void {
+    $s = stixScene();
+    $base = TimelineScene::BASE;
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 4', 'excerpt' => 'logon ok']];
+    $file = $s->record('file', ['name' => 'stage2.exe', 'sha256' => str_repeat('c', 64)]);
+
+    $s->analyst->post("{$base}/relationships", ['type' => 'exfiltrates-to', 'source' => 'HO-001', 'target' => 'IP-001', 'citations' => $cite])->assertCreated();
+    $s->analyst->post("{$base}/relationships", ['type' => 'drops', 'source' => 'FI-001', 'target' => $file, 'citations' => $cite])->assertCreated();
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+    $types = array_column(stixObjects($bundle, 'relationship'), 'relationship_type');
+
+    expect($types)->toContain('exfiltrates-to', 'drops');
+});
