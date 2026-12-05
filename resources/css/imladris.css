@@ -491,6 +491,7 @@ th[aria-sort] { color: var(--text); }
 .input--num { max-width: 10ch; }
 .input--time { max-width: 24ch; }
 .input--date { max-width: 20ch; }
+.input--name { max-width: 40ch; }
 .input.is-invalid { border-color: var(--bad-text); }
 .input[readonly] { background: var(--panel-2); }
 .textarea { height: auto; min-height: 88px; padding: 8px 12px; resize: vertical; }
