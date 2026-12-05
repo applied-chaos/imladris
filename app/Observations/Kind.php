@@ -22,6 +22,15 @@ enum Kind: string
     case ThreatActor = 'threat_actor';
     case Exposure = 'exposure';
     case Software = 'software';
+    case Mutex = 'mutex';
+    case X509Certificate = 'x509_certificate';
+    case RegistryKey = 'registry_key';
+    case Url = 'url';
+    case EmailAddress = 'email_address';
+    case EmailMessage = 'email_message';
+    case AutonomousSystem = 'autonomous_system';
+    case NetworkTraffic = 'network_traffic';
+    case Process = 'process';
 
     /** The two-letter code prefix: HO-001. */
     public function prefix(): string
@@ -38,6 +47,15 @@ enum Kind: string
             self::ThreatActor => 'TA',
             self::Exposure => 'EX',
             self::Software => 'SW',
+            self::Mutex => 'MX',
+            self::X509Certificate => 'XC',
+            self::RegistryKey => 'RK',
+            self::Url => 'UR',
+            self::EmailAddress => 'EA',
+            self::EmailMessage => 'EM',
+            self::AutonomousSystem => 'AS',
+            self::NetworkTraffic => 'NT',
+            self::Process => 'PR',
         };
     }
 

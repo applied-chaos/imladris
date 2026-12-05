@@ -2,21 +2,27 @@
 
 declare(strict_types=1);
 
+use App\Actions\CourseOfAction;
 use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Findings\Finding;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
 use App\Jobs\GenerateReportExport;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Relationship;
+use App\Reports\Export\PdfRenderer;
+use App\Reports\IncidentReport;
 use App\Timeline\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\ActionScene;
 use Tests\Support\Api;
+use Tests\Support\IndicatorScene;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 use Tests\Support\Parsed;
@@ -276,4 +282,95 @@ it('footnotes the summary and every Finding narrative to the Citations behind th
     $md = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
     $mark = "[^{$own[0]}]";
     expect($md)->toContain("Backup account abused{$mark}")->toContain("About Backup account used{$mark}");
+});
+
+/**
+ * Courses of Action in every state the Report has to sort.
+ *
+ * @return array<string, string> codes by role
+ */
+function reportActions(ObservationScene $s): array
+{
+    $cited = [['evidence' => 'EV-001', 'locator' => 'ticket 7']];
+
+    return [
+        'taken' => ActionScene::action($s, ['name' => 'Isolate fs-01', 'status' => 'done', 'done_at' => '2026-11-29T01:00:00Z', 'targets' => [['relation' => 'remediates', 'code' => 'HO-001']], 'citations' => $cited]),
+        'bare' => ActionScene::action($s, ['name' => 'Reset passwords', 'status' => 'done']),
+        'planned' => ActionScene::action($s, ['name' => 'Rebuild dc-01', 'owner' => 'analyst', 'due' => '2026-12-20', 'description' => 'From golden image']),
+        'progress' => ActionScene::action($s, ['name' => 'Block domain', 'status' => 'in_progress']),
+        'abandoned' => ActionScene::action($s, ['name' => 'Wipe', 'status' => 'abandoned']),
+        'agent' => ActionScene::action($s, ['name' => 'Agent idea'], $s->agent),
+    ];
+}
+
+it('lists accepted Supported done actions with footnotes and accepted open ones without, counting the rest', function (): void {
+    $s = reportScene();
+    $c = reportActions($s);
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    $taken = Json::rows($report, 'content.actions_taken');
+    expect(array_column($taken, 'code'))->toBe([$c['taken']])->and($taken[0])->toMatchArray(['name' => 'Isolate fs-01', 'status' => 'done', 'done_at' => '2026-11-29T01:00:00Z'])
+        ->and(Parsed::ints($taken[0], 'footnotes'))->not->toBeEmpty();
+    expect(notesByNumber($report)[Parsed::ints($taken[0], 'footnotes')[0]])->toMatchArray(['reference' => 'EV-001', 'locator' => 'ticket 7']);
+    $report->assertJsonPath('content.actions_taken.0.targets.0.code', 'HO-001');
+
+    $open = Json::rows($report, 'content.outstanding_actions');
+    expect(array_column($open, 'code'))->toBe([$c['planned'], $c['progress']])
+        ->and($open[0])->toMatchArray(['owner' => 'analyst', 'due' => '2026-12-20', 'footnotes' => []])->and($open[1]['footnotes'])->toBe([]);
+    $report->assertJsonPath('content.omitted.actions_not_supported', 1)->assertJsonPath('content.omitted.actions_abandoned', 1)->assertJsonPath('content.omitted.actions_unreviewed', 1);
+});
+
+it('leaves actions above the ceiling out and drops Observation targets above it', function (): void {
+    $s = reportScene();
+    $c = reportActions($s);
+    CourseOfAction::query()->where('code', $c['planned'])->update(['tlp' => 'RED']);
+    Observation::query()->where('code', 'HO-001')->update(['tlp' => 'RED']);
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    expect(array_column(Json::rows($report, 'content.outstanding_actions'), 'code'))->toBe([$c['progress']]);
+    $report->assertJsonPath('content.actions_taken.0.targets', [])->assertJsonPath('content.omitted.above_ceiling', 1);
+});
+
+it('renders actions in Markdown and PDF, escaped', function (): void {
+    $s = reportScene();
+    ActionScene::action($s, ['name' => 'Fix <b>x</b>', 'status' => 'done', 'citations' => [['evidence' => 'EV-001']]]);
+    ActionScene::action($s, ['name' => 'Later *plan*', 'due' => '2026-12-31']);
+    generateReport($s);
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    foreach (['markdown', 'pdf'] as $format) {
+        $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => $format])->assertStatus(202), 'id');
+        app()->call([new GenerateReportExport($id), 'handle']);
+        $body = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
+        if ($format === 'markdown') {
+            expect($body)->toContain('## Actions taken')->toContain('Fix \<b\>x\</b\>')->toContain('## Outstanding actions')->toContain('Later \*plan\*')->toContain('due 2026-12-31');
+        } else {
+            expect($body)->toStartWith('%PDF');
+        }
+    }
+    $doc = (new PdfRenderer)->document(IncidentReport::query()->firstOrFail(), IncidentReport::query()->firstOrFail()->document());
+    expect($doc)->toContain('Actions taken')->toContain('Fix &lt;b&gt;x&lt;/b&gt;')->and(str_contains($doc, '<b>x</b>'))->toBeFalse();
+});
+
+it('lists accepted Supported Indicators within the ceiling in an appendix, footnoted, counting the rest', function (): void {
+    $s = reportScene();
+    $cited = [['evidence' => 'EV-001', 'locator' => 'line 3']];
+    IndicatorScene::indicator($s, ['name' => 'Beacon <b>', 'pattern' => "[domain-name:value = 'a.example']", 'citations' => $cited, 'confidence' => 70, 'valid_until' => '2999-01-01T00:00:00Z']);
+    IndicatorScene::indicator($s, ['name' => 'Bare', 'pattern' => "[domain-name:value = 'b.example']"]);
+    IndicatorScene::indicator($s, ['name' => 'Agent', 'pattern' => "[domain-name:value = 'c.example']", 'citations' => $cited], $s->agent);
+    IndicatorScene::indicator($s, ['name' => 'Red', 'pattern' => "[domain-name:value = 'd.example']", 'citations' => $cited]);
+    Indicator::query()->where('name', 'Red')->update(['tlp' => 'RED']);
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+
+    $rows = Json::rows($report, 'content.indicators');
+    expect(array_column($rows, 'code'))->toBe(['IN-001'])->and($rows[0])->toMatchArray(['pattern_type' => 'stix', 'confidence' => 70])
+        ->and(notesByNumber($report)[Parsed::ints($rows[0], 'footnotes')[0]])->toMatchArray(['reference' => 'EV-001', 'locator' => 'line 3']);
+    $report->assertJsonPath('content.omitted.indicators_not_supported', 1)->assertJsonPath('content.omitted.indicators_unreviewed', 1)->assertJsonPath('content.omitted.above_ceiling', 1);
+
+    $s->lead->post(REPORTS.'/RP-001/approve', ['version' => 1])->assertOk();
+    $id = Json::string($s->lead->post(REPORTS.'/RP-001/exports', ['format' => 'markdown'])->assertStatus(202), 'id');
+    app()->call([new GenerateReportExport($id), 'handle']);
+    $md = (string) $s->lead->get(REPORTS."/RP-001/exports/{$id}/download")->getContent();
+    expect($md)->toContain('## Appendix: Indicators')->toContain('Beacon \<b\>')->toContain("domain-name:value = 'a.example'");
+    $doc = (new PdfRenderer)->document(IncidentReport::query()->firstOrFail(), IncidentReport::query()->firstOrFail()->document());
+    expect($doc)->toContain('Appendix: Indicators')->toContain('Beacon &lt;b&gt;');
 });

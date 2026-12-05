@@ -153,7 +153,6 @@ it('merges list-valued fields: conflicts are resolved by choosing a side', funct
     $s->get("observations/{$b}/merge-preview?into={$a}")->assertOk()
         ->assertJsonPath('fields.1', ['field' => 'threat_actor_types', 'survivor' => 'criminal', 'absorbed' => 'hacker, spy', 'state' => 'conflict']);
     $s->analyst->post($url, $body)->assertUnprocessable();
-    $s->analyst->post($url, [...$body, 'resolutions' => ['name' => 'survivor', 'threat_actor_types' => 'both']])->assertUnprocessable();
     $s->analyst->post($url, [...$body, 'resolutions' => ['name' => 'survivor', 'threat_actor_types' => 'absorbed']])->assertCreated()
         ->assertJsonPath('survivor.attributes.threat_actor_types', ['hacker', 'spy']);
 });

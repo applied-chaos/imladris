@@ -17,14 +17,23 @@ final class Extensions
 
     public const string HOST = 'x-imladris-host';
 
+    public const string PROCESS = 'x-imladris-process';
+
     public const string EVIDENCE = 'x-imladris-evidence';
 
     public const string EVENT = 'x-imladris-event';
+
+    public const string COURSE_OF_ACTION = 'x-imladris-course-of-action';
 
     /** Fixed so a definition never looks newer to a consumer than the last time its meaning changed. */
     public const string CREATED = '2026-12-04T00:00:00.000Z';
 
     public const string VERSION = '1.0.0';
+
+    /** Definitions whose meaning changed after the first release: version and `modified`. */
+    private const array REVISIONS = [
+        self::EVENT => ['1.1.0', '2026-12-05T00:00:00.000Z'],
+    ];
 
     public const string TLP_2_0 = 'extension-definition--60a3c5c5-0d10-413e-aab3-9e08dde9e88d';
 
@@ -33,9 +42,11 @@ final class Extensions
         self::VERDICT => ['property-extension', 'The Verdicts recorded on an observable: code, verdict (malware-result-ov), confidence and Citations.'],
         self::EXPOSURE => ['property-extension', 'An exposed-to relationship from a Host: its status (suspected, confirmed, exploited, remediated) and the Service it concerns.'],
         self::EXPORT => ['property-extension', 'Where an Incident export came from and what the Export Ceiling held back.'],
+        self::COURSE_OF_ACTION => ['property-extension', 'Progress of a course-of-action: status (planned, in_progress, done), due date, when it was done and, only when individuals are named, its owner.'],
+        self::PROCESS => ['property-extension', 'What STIX has no field for on a process: the process_guid the sensor gave it and its integrity_level.'],
         self::HOST => ['new-sco', 'A Host: a machine seen in an Incident, with the Services found on it.'],
         self::EVIDENCE => ['new-sdo', 'Evidence: a preserved item described by hash, name, media type, size, collection time and a custody summary. Never its content.'],
-        self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns.'],
+        self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns. observed_data_ref names the observed-data object that carries the same times for standard consumers.'],
     ];
 
     public static function id(string $name): string
@@ -54,11 +65,11 @@ final class Extensions
             'id' => self::id($name),
             'created_by_ref' => $createdByRef,
             'created' => self::CREATED,
-            'modified' => self::CREATED,
+            'modified' => self::REVISIONS[$name][1] ?? self::CREATED,
             'name' => $name,
             'description' => $description,
             'schema' => "Imladris {$name} {$type}: properties are described in the description and in the Imladris documentation.",
-            'version' => self::VERSION,
+            'version' => self::REVISIONS[$name][0] ?? self::VERSION,
             'extension_types' => [$type],
         ];
     }

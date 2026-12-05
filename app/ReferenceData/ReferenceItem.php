@@ -29,9 +29,4 @@ final class ReferenceItem extends Record
     {
         return [...parent::casts(), 'kind' => RefKind::class, 'details' => 'array'];
     }
-
-    public static function naturalKey(string $name, ?string $externalId): string
-    {
-        return $externalId ?? mb_strtolower($name);
-    }
 }

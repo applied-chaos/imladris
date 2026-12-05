@@ -25,6 +25,7 @@ final class EventDetailData extends Data
      * @param  list<ObservationRefData>  $observations
      * @param  list<string>  $threat_actors
      * @param  list<string>  $attack_patterns
+     * @param  list<string>  $software
      * @param  list<CitationData>  $citations  oldest first
      * @param  list<string>  $cited_by  codes of the Findings citing this Event
      */
@@ -51,6 +52,8 @@ final class EventDetailData extends Data
         public array $threat_actors,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $attack_patterns,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $software,
         public string $author,
         public PrincipalKind $author_kind,
         public string $recorded_at,
@@ -72,7 +75,7 @@ final class EventDetailData extends Data
     {
         return new self(
             $e->code, $e->kind, $e->description, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
-            $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors, $e->attack_patterns,
+            $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors, $e->attack_patterns, $e->software,
             $e->author, $e->author_kind, $e->recorded_at, $e->citation_count, $e->uncited, $e->review_state, $e->version,
             $citations, $citedBy,
         );

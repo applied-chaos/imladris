@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Web\Lifecycle;
 
+use App\Actions\ActionStatus;
+use App\Actions\CourseOfActionViews;
+use App\Data\CourseOfActionData;
 use App\Data\StatusChangeData;
 use App\Data\StatusPageData;
 use App\Http\Access\RequiresRole;
@@ -21,7 +24,7 @@ use Inertia\Response;
 final class StatusController extends Controller
 {
     #[RequiresRole(Role::Viewer)]
-    public function __invoke(Request $request, string $code, RetentionPeriods $periods): Response
+    public function __invoke(Request $request, string $code, RetentionPeriods $periods, CourseOfActionViews $actions): Response
     {
         $access = $this->access($request);
         $events = Event::query()->with('author')->where('incident_id', $access->incident->id)->where('kind', EventKind::IncidentStatus)
@@ -33,6 +36,10 @@ final class StatusController extends Controller
             $canChange,
             $periods->defaultYears()->value,
             RetentionYears::offered(),
+            array_values(array_filter(
+                $actions->list($access->incident, null, null)->items,
+                static fn (CourseOfActionData $a): bool => $a->status === ActionStatus::Planned || $a->status === ActionStatus::InProgress,
+            )),
         )]);
     }
 }

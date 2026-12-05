@@ -12,6 +12,7 @@ from imladris.cli.commands.evidence import _upload, sha256_of
 from imladris.cli.options import incident_path
 from imladris.cli.output import State, state
 from imladris.cli.parsers import csv_mapping
+from imladris.cli.parsers import eml as eml_parser
 from imladris.cli.parsers import evtx as evtx_parser
 from imladris.cli.parsers import kev as kev_parser
 from imladris.cli.parsers import linux as linux_parser
@@ -328,3 +329,65 @@ def evtx(
             f"{parsed.scanned} log records to {out}",
             err=True,
         )
+
+
+@app.command()
+def eml(
+    ctx: typer.Context,
+    file: Annotated[Path, typer.Argument(exists=True, dir_okay=False, help="A .eml message")],
+    evidence: Annotated[
+        str | None, typer.Option(help="Code of this file already uploaded as Evidence")
+    ] = None,
+    incident: Annotated[
+        str | None,
+        typer.Option(
+            help="Reuse or upload the file as Evidence of this Incident first; "
+            "with --evidence, check that Evidence instead"
+        ),
+    ] = None,
+    out: Annotated[Path | None, typer.Option("--out", "-o", help="Write here, not stdout")] = None,
+    ndjson: Annotated[bool, typer.Option(help="Write NDJSON instead of JSON")] = False,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait for a large upload")] = 600,
+) -> None:
+    """Convert an .eml message to an Import Bundle: Email Addresses, the message, attachment
+    Files and the URLs in its bodies.
+
+    Every record cites the message as Evidence with a locator such as header:From or
+    attachment:invoice.pdf, so the file must be Evidence first: give --incident to reuse or
+    upload it, --evidence EV-n for a code you know (checked when --incident is also given).
+    """
+    if evidence is None and incident is None:
+        fail("Give --evidence EV-0001, --incident INC-0001 or both")
+    sha = sha256_of(file)[0]
+    if incident is not None:
+        if evidence is None:
+            fields = evidence_command._meta(
+                file.name,
+                evidence_command.EvidenceType.FILE,
+                "Email message as collected",
+                "Email message",
+                "eml file as supplied",
+                None,
+                None,
+                None,
+            )
+            evidence = _evidence_for_file(state(ctx), incident, file, sha, fields, timeout)
+        else:
+            _check_evidence(state(ctx), incident, evidence, sha)
+    if evidence is None:
+        return
+    if incident is None:
+        typer.echo(f"warning: {evidence} was not checked; add --incident to validate it", err=True)
+    try:
+        parsed = eml_parser.parse(
+            file.read_bytes(), eml_parser.Evidence(evidence, sha), name=file.name
+        )
+    except eml_parser.EmlError as exc:
+        fail(str(exc))
+    for warning in parsed.warnings:
+        typer.echo(f"warning: {warning}", err=True)
+    text = write_bundle(parsed.bundle, out, ndjson)
+    if out is None:
+        typer.echo(text, nl=False)
+    else:
+        typer.echo(f"Wrote {len(parsed.bundle['records'])} records to {out}", err=True)

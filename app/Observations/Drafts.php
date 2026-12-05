@@ -17,7 +17,7 @@ final class Drafts
      *
      * @throws ValidationException
      */
-    public function make(Incident $incident, Kind $kind, array $attributes): Draft
+    public function make(Incident $incident, Kind $kind, array $attributes, ?Observation $editing = null): Draft
     {
         $definition = $kind->definition();
         $foreign = array_values(array_diff(array_keys($attributes), $definition->fields()));
@@ -37,13 +37,16 @@ final class Drafts
         $refs = [];
         $ids = [];
         $codes = [];
+        $related = [];
         foreach ($definition->references() as $field => $reference) {
             $found = $this->resolve($incident, $reference, $valid[$field] ?? null, $field);
+            $related[$field] = $found;
             $refs[$field] = is_array($found) ? array_map(static fn (Observation $o): string => $o->code, $found) : $found?->code;
             $ids[$field] = is_array($found) ? array_map(static fn (Observation $o): string => $o->id, $found) : $found?->id;
             $codes[$field] = $refs[$field];
         }
         $definition->check($details + $valid, $refs);
+        $definition->checkRelated($details + $valid, $related, $editing?->id);
 
         $hostId = self::single($ids['host'] ?? null);
         $targetId = self::single($ids['target'] ?? null);

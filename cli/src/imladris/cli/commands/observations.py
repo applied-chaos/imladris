@@ -36,6 +36,14 @@ class Kind(StrEnum):
     THREAT_ACTOR = "threat-actor"
     EXPOSURE = "exposure"
     SOFTWARE = "software"
+    MUTEX = "mutex"
+    X509_CERTIFICATE = "x509-certificate"
+    REGISTRY_KEY = "registry-key"
+    URL = "url"
+    NETWORK_TRAFFIC = "network-traffic"
+    EMAIL_ADDRESS = "email-address"
+    EMAIL_MESSAGE = "email-message"
+    PROCESS = "process"
 
 
 class ApiKind(StrEnum):
@@ -50,6 +58,14 @@ class ApiKind(StrEnum):
     THREAT_ACTOR = "threat_actor"
     EXPOSURE = "exposure"
     SOFTWARE = "software"
+    MUTEX = "mutex"
+    X509_CERTIFICATE = "x509_certificate"
+    REGISTRY_KEY = "registry_key"
+    URL = "url"
+    NETWORK_TRAFFIC = "network_traffic"
+    EMAIL_ADDRESS = "email_address"
+    EMAIL_MESSAGE = "email_message"
+    PROCESS = "process"
 
 
 _API_KIND = {
@@ -64,6 +80,14 @@ _API_KIND = {
     Kind.THREAT_ACTOR: "threat_actor",
     Kind.EXPOSURE: "exposure",
     Kind.SOFTWARE: "software",
+    Kind.MUTEX: "mutex",
+    Kind.X509_CERTIFICATE: "x509_certificate",
+    Kind.REGISTRY_KEY: "registry_key",
+    Kind.URL: "url",
+    Kind.NETWORK_TRAFFIC: "network_traffic",
+    Kind.EMAIL_ADDRESS: "email_address",
+    Kind.EMAIL_MESSAGE: "email_message",
+    Kind.PROCESS: "process",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -76,6 +100,14 @@ _VALUE_FIELD = {
     Kind.THREAT_ACTOR: "name",
     Kind.EXPOSURE: "target",
     Kind.SOFTWARE: "name",
+    Kind.MUTEX: "name",
+    Kind.X509_CERTIFICATE: "sha256",
+    Kind.REGISTRY_KEY: "key",
+    Kind.URL: "value",
+    Kind.NETWORK_TRAFFIC: "dst",
+    Kind.EMAIL_ADDRESS: "value",
+    Kind.EMAIL_MESSAGE: "message_id",
+    Kind.PROCESS: "command_line",
 }
 
 Vendor = Annotated[str | None, typer.Option(help="Software: vendor")]
@@ -86,7 +118,10 @@ Languages = Annotated[
 ]
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
 HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
-OnHost = Annotated[str | None, typer.Option("--host", help="Service or File: code of its Host")]
+OnHost = Annotated[
+    str | None,
+    typer.Option("--host", help="Service, File, Mutex, Registry Key or Process: code of its Host"),
+]
 Product = Annotated[str | None, typer.Option(help="Service: product")]
 ProductVersion = Annotated[
     str | None, typer.Option("--product-version", help="Service or Software: version")
@@ -105,6 +140,58 @@ IdentityClass = Annotated[
 ]
 ActorTypes = Annotated[
     list[str] | None, typer.Option("--threat-actor-type", help="Threat Actor: type; repeatable")
+]
+ValueName = Annotated[
+    str | None, typer.Option(help="Registry Key: value name (empty is the key itself)")
+]
+ValueData = Annotated[str | None, typer.Option(help="Registry Key: value data")]
+DataType = Annotated[str | None, typer.Option(help="Registry Key: REG_SZ, REG_DWORD, ...")]
+Src = Annotated[
+    str | None, typer.Option("--src", help="Network Traffic: IP Address or Domain Name code")
+]
+Protocols = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--protocol", help="Network Traffic: lower-case, outermost first, e.g. ipv4; repeatable"
+    ),
+]
+Start = Annotated[str | None, typer.Option(help="Network Traffic: start, ISO 8601 with offset")]
+End = Annotated[str | None, typer.Option(help="Network Traffic: end, ISO 8601 with offset")]
+SrcPort = Annotated[int | None, typer.Option(help="Network Traffic: source port")]
+DstPort = Annotated[int | None, typer.Option(help="Network Traffic: destination port")]
+BytesOut = Annotated[int | None, typer.Option(help="Network Traffic: bytes source to destination")]
+BytesIn = Annotated[int | None, typer.Option(help="Network Traffic: bytes destination to source")]
+Packets = Annotated[int | None, typer.Option(help="Network Traffic: packet count")]
+DisplayName = Annotated[str | None, typer.Option(help="Email Address: display name")]
+Subject = Annotated[str | None, typer.Option(help="Email Message: subject")]
+MessageDate = Annotated[
+    str | None, typer.Option("--date", help="Email Message: Date header as ISO 8601 with offset")
+]
+Sender = Annotated[str | None, typer.Option("--from", help="Email Message: From Email Address")]
+SenderHeader = Annotated[
+    str | None, typer.Option("--sender", help="Email Message: Sender Email Address")
+]
+To = Annotated[list[str] | None, typer.Option("--to", help="Email Message: To; repeatable")]
+Cc = Annotated[list[str] | None, typer.Option("--cc", help="Email Message: Cc; repeatable")]
+Bcc = Annotated[list[str] | None, typer.Option("--bcc", help="Email Message: Bcc; repeatable")]
+Attachment = Annotated[
+    list[str] | None, typer.Option("--attachment", help="Email Message: attached File; repeatable")
+]
+ReceivedLine = Annotated[
+    list[str] | None,
+    typer.Option("--received-line", help="Email Message: a Received header value; repeatable"),
+]
+Image = Annotated[str | None, typer.Option(help="Process: code of its image File")]
+RunAs = Annotated[
+    str | None, typer.Option("--user", help="Process: code of the User Account it ran as")
+]
+Parent = Annotated[str | None, typer.Option(help="Process: code of its parent Process")]
+Pid = Annotated[int | None, typer.Option(help="Process: PID (recycled, so add --created-time)")]
+ProcessGuid = Annotated[str | None, typer.Option(help="Process: GUID, e.g. Sysmon ProcessGuid")]
+CreatedTime = Annotated[str | None, typer.Option(help="Process: start time with an offset")]
+Cwd = Annotated[str | None, typer.Option(help="Process: working directory")]
+IntegrityLevel = Annotated[
+    str | None, typer.Option(help="Process: untrusted, low, medium, high or system")
 ]
 Cve = Annotated[str | None, typer.Option("--cve", help="Exposure: CVE id in Reference Data")]
 Weakness = Annotated[str | None, typer.Option(help="Exposure: a weakness in your own words")]
@@ -219,7 +306,12 @@ def add(
     value: Annotated[
         str,
         typer.Argument(
-            help="Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name"
+            help=(
+                "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
+                "a Mutex name, a certificate's SHA-256 fingerprint, a registry key path, a URL, "
+                "an email address, a message's Message-ID, a Network Traffic destination code "
+                "or a Process command line"
+            )
         ),
     ],
     os: OS = None,
@@ -240,6 +332,36 @@ def add(
     cve: Cve = None,
     weakness: Weakness = None,
     exposure_status: ExposureStatus = None,
+    value_name: ValueName = None,
+    value_data: ValueData = None,
+    data_type: DataType = None,
+    src: Src = None,
+    protocols: Protocols = None,
+    start: Start = None,
+    end: End = None,
+    src_port: SrcPort = None,
+    dst_port: DstPort = None,
+    bytes_out: BytesOut = None,
+    bytes_in: BytesIn = None,
+    packets: Packets = None,
+    display_name: DisplayName = None,
+    subject: Subject = None,
+    message_date: MessageDate = None,
+    from_: Sender = None,
+    sender: SenderHeader = None,
+    to: To = None,
+    cc: Cc = None,
+    bcc: Bcc = None,
+    attachments: Attachment = None,
+    received_lines: ReceivedLine = None,
+    image: Image = None,
+    run_as: RunAs = None,
+    parent: Parent = None,
+    pid: Pid = None,
+    process_guid: ProcessGuid = None,
+    created_time: CreatedTime = None,
+    cwd: Cwd = None,
+    integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
@@ -276,6 +398,36 @@ def add(
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
+        value_name=value_name,
+        value_data=value_data,
+        data_type=data_type,
+        src=src,
+        protocols=protocols,
+        start=start,
+        end=end,
+        src_port=src_port,
+        dst_port=dst_port,
+        bytes_out=bytes_out,
+        bytes_in=bytes_in,
+        packets=packets,
+        display_name=display_name,
+        subject=subject,
+        date=message_date,
+        **{"from": from_},
+        sender=sender,
+        to=to,
+        cc=cc,
+        bcc=bcc,
+        attachments=attachments,
+        received_lines=received_lines,
+        image=image,
+        user=run_as,
+        parent=parent,
+        pid=pid,
+        process_guid=process_guid,
+        created_time=created_time,
+        cwd=cwd,
+        integrity_level=integrity_level,
         confidence=confidence,
     )
     created = st.api.post(_base(code), body)
@@ -308,9 +460,40 @@ def edit(
     cpe: Cpe = None,
     swid: Swid = None,
     languages: Languages = None,
+    dst: Annotated[str | None, typer.Option(help="Network Traffic: destination code")] = None,
     cve: Cve = None,
     weakness: Weakness = None,
     exposure_status: ExposureStatus = None,
+    value_name: ValueName = None,
+    value_data: ValueData = None,
+    data_type: DataType = None,
+    src: Src = None,
+    protocols: Protocols = None,
+    start: Start = None,
+    end: End = None,
+    src_port: SrcPort = None,
+    dst_port: DstPort = None,
+    bytes_out: BytesOut = None,
+    bytes_in: BytesIn = None,
+    packets: Packets = None,
+    display_name: DisplayName = None,
+    subject: Subject = None,
+    message_date: MessageDate = None,
+    from_: Sender = None,
+    sender: SenderHeader = None,
+    to: To = None,
+    cc: Cc = None,
+    bcc: Bcc = None,
+    attachments: Attachment = None,
+    received_lines: ReceivedLine = None,
+    image: Image = None,
+    run_as: RunAs = None,
+    parent: Parent = None,
+    pid: Pid = None,
+    process_guid: ProcessGuid = None,
+    created_time: CreatedTime = None,
+    cwd: Cwd = None,
+    integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
@@ -334,9 +517,40 @@ def edit(
         cpe=cpe,
         swid=swid,
         languages=languages,
+        dst=dst,
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
+        value_name=value_name,
+        value_data=value_data,
+        data_type=data_type,
+        src=src,
+        protocols=protocols,
+        start=start,
+        end=end,
+        src_port=src_port,
+        dst_port=dst_port,
+        bytes_out=bytes_out,
+        bytes_in=bytes_in,
+        packets=packets,
+        display_name=display_name,
+        subject=subject,
+        date=message_date,
+        **{"from": from_},
+        sender=sender,
+        to=to,
+        cc=cc,
+        bcc=bcc,
+        attachments=attachments,
+        received_lines=received_lines,
+        image=image,
+        user=run_as,
+        parent=parent,
+        pid=pid,
+        process_guid=process_guid,
+        created_time=created_time,
+        cwd=cwd,
+        integrity_level=integrity_level,
         confidence=confidence,
     )
     if not body:

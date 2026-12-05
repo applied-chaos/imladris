@@ -191,7 +191,7 @@ final class Reviews
     /** @param list<Claim> $claims */
     private function requireSupported(Incident $incident, array $claims): void
     {
-        $needing = array_filter($claims, static fn (Claim $c): bool => $c->kind->needsSupport());
+        $needing = array_filter($claims, static fn (Claim $c): bool => $c->kind->needsSupport($c->record));
         if ($needing === []) {
             return;
         }

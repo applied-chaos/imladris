@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Observations\Kind;
+use App\Observations\RelationshipType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\Json;
@@ -49,7 +51,7 @@ it('lists the vocabulary with the kinds each type joins', function (): void {
 
     $types = Json::rows($s->get('relationship-types')->assertOk(), null);
     $byName = array_column($types, null, 'name');
-    expect($byName['resolves-to']['pairs'])->toBe([['domain_name', 'ip_address']])
+    expect($byName['resolves-to']['pairs'])->toBe([['domain_name', 'ip_address'], ['domain_name', 'domain_name']])
         ->and($byName['related-to']['pairs'])->toBeNull()
         ->and($byName)->toHaveKeys(['attributed-to', 'uses', 'targets', 'exploits', 'compromises', 'belongs-to', 'communicates-with', 'logged-on-to', 'found-on', 'installed-on', 'assigned-to', 'authenticated-as', 'derived-from']);
 });
@@ -129,4 +131,17 @@ it('hides the locator and excerpt of Restricted Evidence from members not named'
 
     $s->get('relationships/RL-001')->assertJsonPath('citations.0.restricted', true)->assertJsonPath('citations.0.locator', '');
     $s->get('relationships/RL-001', $s->analyst)->assertJsonPath('citations.0.locator', 'secret row');
+});
+
+it('joins the delivery, C2 and containment pairs and nothing else', function (): void {
+    expect(RelationshipType::Drops->allows(Kind::File, Kind::File))->toBeTrue()
+        ->and(RelationshipType::Drops->allows(Kind::Host, Kind::File))->toBeFalse()
+        ->and(RelationshipType::BeaconsTo->allows(Kind::Host, Kind::DomainName))->toBeTrue()
+        ->and(RelationshipType::BeaconsTo->allows(Kind::IpAddress, Kind::Host))->toBeFalse()
+        ->and(RelationshipType::ExfiltratesTo->allows(Kind::Host, Kind::IpAddress))->toBeTrue()
+        ->and(RelationshipType::ExfiltratesTo->allows(Kind::File, Kind::IpAddress))->toBeFalse()
+        ->and(RelationshipType::Impersonates->allows(Kind::DomainName, Kind::Identity))->toBeTrue()
+        ->and(RelationshipType::Compromises->allows(Kind::File, Kind::IpAddress))->toBeTrue()
+        ->and(RelationshipType::ResolvesTo->allows(Kind::DomainName, Kind::DomainName))->toBeTrue()
+        ->and(RelationshipType::VariantOf->allows(Kind::File, Kind::File))->toBeTrue();
 });

@@ -56,8 +56,9 @@ final class ReferenceLinks
         } catch (NotFoundHttpException) {
             throw ValidationException::withMessages(['reference' => ["{$reference} is not in Reference Data."]]);
         }
-        if ($item->kind !== $type->target()) {
-            throw ValidationException::withMessages(['reference' => ["{$type->value} links to an {$type->target()->value}."]]);
+        if (! in_array($item->kind, $type->targets(), true)) {
+            $names = implode(', ', array_map(static fn (RefKind $k): string => $k->value, $type->targets()));
+            throw ValidationException::withMessages(['reference' => ["{$type->value} links to one of: {$names}."]]);
         }
 
         try {
@@ -130,8 +131,8 @@ final class ReferenceLinks
         if (str_starts_with($code, 'EVT-')) {
             $event = Event::query()->where('incident_id', $incident->id)->where('code', $code)->where('kind', '!=', EventKind::IncidentStatus->value)->first()
                 ?? throw ValidationException::withMessages(['source' => ["{$code} is not an Event in this Incident."]]);
-            if (! $type->allowsSource(LinkSource::Event)) {
-                throw ValidationException::withMessages(['source' => ["An Event cannot be {$type->value} a Reference Data item."]]);
+            if (! in_array(LinkSource::Event, $type->sources(), true)) {
+                throw ValidationException::withMessages(['source' => ["An Event cannot be the source of a {$type->value} link."]]);
             }
 
             return [LinkSource::Event, $event->id];
@@ -140,8 +141,8 @@ final class ReferenceLinks
         if (str_starts_with($code, 'FD-')) {
             $finding = Finding::query()->where('incident_id', $incident->id)->where('code', $code)->first()
                 ?? throw ValidationException::withMessages(['source' => ["{$code} is not a Finding in this Incident."]]);
-            if (! $type->allowsSource(LinkSource::Finding)) {
-                throw ValidationException::withMessages(['source' => ["A Finding cannot be {$type->value} a Reference Data item."]]);
+            if (! in_array(LinkSource::Finding, $type->sources(), true)) {
+                throw ValidationException::withMessages(['source' => ["A Finding cannot be the source of a {$type->value} link."]]);
             }
 
             return [LinkSource::Finding, $finding->id];
@@ -152,8 +153,9 @@ final class ReferenceLinks
         } catch (NotFoundHttpException) {
             throw ValidationException::withMessages(['source' => ["{$code} is not an Observation in this Incident."]]);
         }
-        if ($observation->kind !== Kind::ThreatActor) {
-            throw ValidationException::withMessages(['source' => ['Only a Threat Actor, an Event or a Finding can link to Reference Data.']]);
+        if (! in_array($observation->kind, $type->observationKinds(), true)) {
+            $kinds = implode(' or ', array_map(static fn (Kind $k): string => $k->value, $type->observationKinds()));
+            throw ValidationException::withMessages(['source' => ["A {$type->value} link comes from a {$kinds} Observation".($type->sources() === [LinkSource::Observation] ? '.' : ', an Event or a Finding.')]]);
         }
 
         return [LinkSource::Observation, $observation->id];

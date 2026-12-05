@@ -14,6 +14,8 @@ enum RefKind: string
     case IntrusionSet = 'intrusion_set';
     case AttackPattern = 'attack_pattern';
     case Vulnerability = 'vulnerability';
+    case Malware = 'malware';
+    case Tool = 'tool';
 
     public function codePrefix(): string
     {
@@ -28,6 +30,18 @@ enum RefKind: string
     public function format(int $number): string
     {
         return sprintf("%s-%0{$this->codeWidth()}d", $this->codePrefix(), $number);
+    }
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::ThreatActor => 'a Threat Actor',
+            self::IntrusionSet => 'an Intrusion Set',
+            self::AttackPattern => 'an Attack Pattern',
+            self::Vulnerability => 'a Vulnerability',
+            self::Malware => 'Malware',
+            self::Tool => 'a Tool',
+        };
     }
 
     public function stixType(): string
@@ -47,6 +61,11 @@ enum RefKind: string
     public function attributeKeys(): array
     {
         return [...array_keys($this->profile()->attributes), 'external_references'];
+    }
+
+    public function naturalKey(string $name, ?string $externalId): string
+    {
+        return $this->profile()->keyedByExternalId && $externalId !== null ? $externalId : mb_strtolower($name);
     }
 
     public function profile(): KindProfile
@@ -77,6 +96,29 @@ enum RefKind: string
                 ['cvss_score', 'published', 'products'],
                 ExternalId::CVE, 'A Vulnerability needs a CVE id such as CVE-2020-0796', ['cve'],
                 namedByExternalId: true, keyedByExternalId: true,
+            ),
+            self::Malware => new KindProfile(
+                'REF-MA', 4,
+                [
+                    'aliases' => ['aliases', StixShape::Aliases],
+                    'platforms' => ['x_mitre_platforms', StixShape::Strings],
+                    'is_family' => ['is_family', StixShape::Flag],
+                    'malware_types' => ['malware_types', StixShape::Strings],
+                ],
+                ['aliases', 'platforms', 'is_family', 'malware_types'],
+                ExternalId::SOFTWARE, 'A Malware ATT&CK software id looks like S0154', ['mitre-attack'],
+                externalIdOptional: true,
+            ),
+            self::Tool => new KindProfile(
+                'REF-TL', 4,
+                [
+                    'aliases' => ['aliases', StixShape::Aliases],
+                    'platforms' => ['x_mitre_platforms', StixShape::Strings],
+                    'tool_types' => ['tool_types', StixShape::Strings],
+                ],
+                ['aliases', 'platforms', 'tool_types'],
+                ExternalId::SOFTWARE, 'A Tool ATT&CK software id looks like S0002', ['mitre-attack'],
+                externalIdOptional: true,
             ),
         };
     }

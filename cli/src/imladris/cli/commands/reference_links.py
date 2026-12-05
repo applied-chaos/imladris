@@ -20,7 +20,7 @@ from imladris.cli.output import emit, state, table
 
 app = typer.Typer(
     name="reference-links",
-    help="Links from an Incident's records to Reference Data: attributed-to, uses and targets",
+    help="Links from records to Reference Data: attributed-to, uses, targets, sample-of",
     no_args_is_help=True,
 )
 
@@ -49,16 +49,23 @@ def _render_list(items: list[dict[str, Any]]) -> str:
 def add(
     ctx: typer.Context,
     code: str,
-    source: Annotated[str, typer.Argument(help="Threat Actor, Finding or Event code")],
-    type_: Annotated[str, typer.Argument(metavar="TYPE", help="attributed-to, uses or targets")],
-    reference: Annotated[str, typer.Argument(help="REF- code or ATT&CK id")],
+    source: Annotated[
+        str, typer.Argument(help="Threat Actor, Finding, Event or File (sample-of) code")
+    ],
+    type_: Annotated[
+        str, typer.Argument(metavar="TYPE", help="attributed-to, uses, targets or sample-of")
+    ],
+    reference: Annotated[
+        str, typer.Argument(help="REF- code or ATT&CK id (Malware and Tool for sample-of)")
+    ],
     confidence: Confidence = None,
     description: Annotated[str, typer.Option()] = "",
     cite: Annotated[
         list[str] | None, typer.Option(help="Evidence code, or CODE:locator; repeatable")
     ] = None,
 ) -> None:
-    """Record that SOURCE is attributed-to, uses or targets a Reference Data item."""
+    """Record that SOURCE is attributed-to an Intrusion Set, uses an Attack Pattern, Malware or
+    Tool, targets a Vulnerability, or (a File) is a sample-of Malware or a Tool."""
     st = state(ctx)
     body = {
         "type": type_,

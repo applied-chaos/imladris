@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Bundles;
 
+use App\Actions\CourseOfAction;
+use App\Actions\CourseOfActionTarget;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\Evidence;
@@ -11,6 +13,7 @@ use App\Evidence\EvidenceAccess;
 use App\Findings\Finding;
 use App\Findings\FindingCitation;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\Relationship;
@@ -66,9 +69,11 @@ final class BundleBuilder
         $relationships = Relationship::query()->where('incident_id', $incident->id)->where('type', '!=', RelationshipType::DuplicateOf->value)->orderBy('code')->get();
         $verdicts = Verdict::query()->where('incident_id', $incident->id)->orderBy('code')->get();
         $links = ReferenceLink::query()->with('reference')->where('incident_id', $incident->id)->orderBy('code')->get();
+        $actions = CourseOfAction::query()->with(['targets.observation', 'targets.reference'])->where('incident_id', $incident->id)->orderBy('code')->get();
+        $indicators = Indicator::query()->with(['links.observation', 'links.reference'])->where('incident_id', $incident->id)->orderBy('code')->get();
         $findings = Finding::query()->where('incident_id', $incident->id)->orderBy('code')->get();
 
-        foreach ([$observations, $skews, $events, $relationships, $verdicts, $links, $findings] as $group) {
+        foreach ([$observations, $skews, $events, $relationships, $verdicts, $links, $actions, $indicators, $findings] as $group) {
             foreach ($group as $record) {
                 $this->ids[$record->id] = self::bundleId($record);
             }
@@ -157,6 +162,53 @@ final class BundleBuilder
             }
         }
 
+        $cites = $this->citationsFor(ClaimType::CourseOfAction, $actions);
+        foreach ($actions as $a) {
+            $targets = [];
+            foreach ($a->targets->sortBy(['created_at', 'id']) as $t) {
+                $code = $this->targetCode($t, $live);
+                $code === null || $targets[] = ['relation' => $t->relation->value, 'code' => $code];
+            }
+            $records[] = [
+                'type' => 'course_of_action',
+                'id' => $this->ids[$a->id],
+                'name' => $a->name,
+                'description' => $a->description,
+                'status' => $a->status->value,
+                'due' => $a->due?->toDateString(),
+                'done_at' => $a->done_at?->toIso8601ZuluString(),
+                'confidence' => $a->confidence,
+                'targets' => $targets,
+                ...$this->claim($a, $a->review_state, $incident, $cites[$a->id] ?? []),
+            ];
+        }
+
+        $cites = $this->citationsFor(ClaimType::Indicator, $indicators);
+        foreach ($indicators as $i) {
+            $links = ['based-on' => [], 'indicates' => []];
+            foreach ($i->links->sortBy(['created_at', 'id']) as $l) {
+                $code = $l->observation !== null ? (isset($live[$l->observation->id]) ? $this->ids[$l->observation->id] : null) : ($l->reference === null ? null : ($l->reference->external_id ?? $l->reference->code));
+                $code === null || $links[$l->relation->value][] = $code;
+            }
+            $records[] = [
+                'type' => 'indicator',
+                'id' => $this->ids[$i->id],
+                'name' => $i->name,
+                'description' => $i->description,
+                'pattern_type' => $i->pattern_type->value,
+                'pattern' => $i->pattern,
+                'pattern_version' => $i->pattern_version,
+                'valid_from' => $i->valid_from->toIso8601ZuluString(),
+                'valid_until' => $i->valid_until?->toIso8601ZuluString(),
+                'indicator_types' => $i->indicator_types,
+                'kill_chain_phases' => $i->kill_chain_phases,
+                'confidence' => $i->confidence,
+                'based_on' => $links['based-on'],
+                'indicates' => $links['indicates'],
+                ...$this->claim($i, $i->review_state, $incident, $cites[$i->id] ?? []),
+            ];
+        }
+
         $cites = $this->citationsFor(ClaimType::Finding, $findings);
         $targets = FindingCitation::query()->whereIn('finding_id', $findings->pluck('id'))->orderBy('created_at')->orderBy('id')->get()->groupBy('finding_id');
         foreach ($findings as $f) {
@@ -208,6 +260,21 @@ final class BundleBuilder
         }
 
         return $out;
+    }
+
+    /**
+     * A target as a bundle names it: the bundle id of a live Observation, the code or ATT&CK/CVE id of a Reference Data item.
+     * The owner is not exported, since the target Incident may not have that member.
+     *
+     * @param  array<string, int>  $live
+     */
+    private function targetCode(CourseOfActionTarget $target, array $live): ?string
+    {
+        if ($target->observation !== null) {
+            return isset($live[$target->observation->id]) ? $this->ids[$target->observation->id] : null;
+        }
+
+        return $target->reference === null ? null : ($target->reference->external_id ?? $target->reference->code);
     }
 
     private static function bundleId(Record $record): string

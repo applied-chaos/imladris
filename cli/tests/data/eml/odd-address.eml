@@ -1,0 +1,7 @@
+From: from@example.com
+To: jörg@bücher.example, <a@b@c>
+Subject: odd
+Message-ID: <odd@example.com>
+Content-Type: text/plain; charset=utf-8
+
+hi

@@ -29,6 +29,7 @@ final class EventData extends Data
      * @param  list<ObservationRefData>  $observations  every linked Observation
      * @param  list<string>  $threat_actors  codes
      * @param  list<string>  $attack_patterns  ATT&CK ids of the Attack Patterns it uses (links not rejected)
+     * @param  list<string>  $software  ATT&CK ids (else codes) of the Malware and Tools it uses (links not rejected)
      * @param  bool  $uncited  no Evidence cited
      */
     public function __construct(
@@ -54,6 +55,8 @@ final class EventData extends Data
         public array $threat_actors,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $attack_patterns,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $software,
         public string $author,
         public PrincipalKind $author_kind,
         public string $recorded_at,

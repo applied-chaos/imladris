@@ -8,6 +8,7 @@ import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
+import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 import Segmented from '@/components/ui/Segmented.vue';
@@ -29,19 +30,21 @@ const props = defineProps<{ can_edit: boolean; can_propose: boolean }>();
 
 type Kind = App.ReferenceData.RefKind;
 const LIMIT = 50;
-/** What differs per kind: the external id column (null for none), whether it has aliases and Attack Pattern counts. */
 interface KindView {
     tab: string;
     one: string;
     search: string;
     idLabel: string | null;
     actor: boolean;
+    software: boolean;
 }
 const names: Record<Kind, KindView> = {
-    threat_actor: { tab: 'Threat Actors', one: 'Threat Actor', search: 'Search code, name or alias', idLabel: null, actor: true },
-    intrusion_set: { tab: 'Intrusion Sets', one: 'Intrusion Set', search: 'Search code, name or alias', idLabel: null, actor: true },
-    attack_pattern: { tab: 'Attack Patterns', one: 'Attack Pattern', search: 'Search code, name or ATT&CK id', idLabel: 'ATT&CK id', actor: false },
-    vulnerability: { tab: 'Vulnerabilities', one: 'Vulnerability', search: 'Search code or CVE id', idLabel: 'CVE id', actor: false },
+    threat_actor: { tab: 'Threat Actors', one: 'Threat Actor', search: 'Search code, name or alias', idLabel: null, actor: true, software: false },
+    intrusion_set: { tab: 'Intrusion Sets', one: 'Intrusion Set', search: 'Search code, name or alias', idLabel: null, actor: true, software: false },
+    attack_pattern: { tab: 'Attack Patterns', one: 'Attack Pattern', search: 'Search code, name or ATT&CK id', idLabel: 'ATT&CK id', actor: false, software: false },
+    vulnerability: { tab: 'Vulnerabilities', one: 'Vulnerability', search: 'Search code or CVE id', idLabel: 'CVE id', actor: false, software: false },
+    malware: { tab: 'Malware', one: 'Malware', search: 'Search code, name, alias or ATT&CK id', idLabel: 'ATT&CK id', actor: false, software: true },
+    tool: { tab: 'Tools', one: 'Tool', search: 'Search code, name, alias or ATT&CK id', idLabel: 'ATT&CK id', actor: false, software: true },
 };
 const kinds = Object.keys(names) as Kind[];
 const isKind = (value: string): value is Kind => value in names;
@@ -120,17 +123,40 @@ const syncCounts = computed(() => Object.entries(sync.value?.counts ?? {}).map((
 
 /* Add or propose */
 const adding = ref(false);
-const form = reactive({ name: '', external_id: '', description: '' });
+const form = reactive({ name: '', external_id: '', description: '', aliases: '', platforms: '', types: '', is_family: true });
 const errors = ref<Record<string, string[]>>({});
 const problem = ref('');
 const saving = ref(false);
 
 function openAdd(): void {
-    Object.assign(form, { name: '', external_id: '', description: '' });
+    Object.assign(form, { name: '', external_id: '', description: '', aliases: '', platforms: '', types: '', is_family: true });
     errors.value = {};
     problem.value = '';
     adding.value = true;
 }
+
+const lines = (value: string): string[] => value.split(/[\n,]/).map((part) => part.trim()).filter((part) => part !== '');
+
+/** Software facts go under `attributes`; other kinds send none, so their payload is unchanged. */
+function softwareAttributes(): { attributes?: Record<string, unknown> } {
+    if (!view.value.software) {
+        return {};
+    }
+    const types = lines(form.types);
+    return {
+        attributes: {
+            aliases: lines(form.aliases),
+            platforms: lines(form.platforms),
+            ...(current.value === 'malware' ? { is_family: form.is_family, malware_types: types } : { tool_types: types }),
+        },
+    };
+}
+
+const moreErrors = computed(() => Object.keys(errors.value).some((key) => key.startsWith('attributes.')));
+const attributeError = (name: string): string | undefined => {
+    const hit = Object.entries(errors.value).find(([key]) => key === `attributes.${name}` || key.startsWith(`attributes.${name}.`));
+    return hit?.[1][0];
+};
 
 async function save(): Promise<void> {
     if (saving.value) {
@@ -139,7 +165,7 @@ async function save(): Promise<void> {
     saving.value = true;
     errors.value = {};
     problem.value = '';
-    const fields = { name: form.name, external_id: form.external_id === '' ? null : form.external_id, description: form.description };
+    const fields = { name: form.name, external_id: form.external_id === '' ? null : form.external_id, description: form.description, ...softwareAttributes() };
     try {
         if (props.can_edit) {
             await api.post('/api/reference-data', { kind: kind.value, ...fields });
@@ -322,7 +348,7 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
     <PageHeader title="Reference Data">
         <template #meta>
             <span>Shared across all Incidents</span><span class="sep"></span>
-            <span>Attack Patterns and Vulnerabilities come from offline STIX bundles</span>
+            <span>Attack Patterns, software and Vulnerabilities come from offline STIX bundles</span>
         </template>
         <template #actions>
             <Btn v-if="can_edit || can_propose" icon="plus" @click="openAdd">{{ can_edit ? 'Add' : 'Propose' }} {{ names[current].one }}</Btn>
@@ -380,7 +406,9 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
             <tr>
                 <th scope="col">Code</th><th scope="col">Name</th>
                 <th v-if="view.idLabel" scope="col">{{ view.idLabel }}</th>
-                <th v-if="view.actor" scope="col">Aliases</th>
+                <th v-if="view.actor || view.software" scope="col">Aliases</th>
+                <th v-if="view.software" scope="col">Platforms</th>
+                <th v-if="view.software" scope="col">{{ current === 'malware' ? 'Malware types' : 'Tool types' }}</th>
                 <th v-if="view.actor" scope="col" class="num">Attack Patterns</th>
                 <th scope="col">stix_id</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
@@ -389,7 +417,9 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
             <td><span class="code">{{ item.code }}</span></td>
             <td class="wrap"><b>{{ item.name }}</b><span v-if="item.description" class="sub">{{ item.description.slice(0, 120) }}{{ item.description.length > 120 ? '…' : '' }}</span></td>
             <td v-if="view.idLabel"><span class="code">{{ item.external_id }}</span></td>
-            <td v-if="view.actor" class="wrap">{{ text(item, 'aliases') }}</td>
+            <td v-if="view.actor || view.software" class="wrap">{{ text(item, 'aliases') }}</td>
+            <td v-if="view.software" class="wrap">{{ text(item, 'platforms') }}</td>
+            <td v-if="view.software" class="wrap">{{ text(item, current === 'malware' ? 'malware_types' : 'tool_types') }}<span v-if="current === 'malware'" class="sub">{{ item.attributes.is_family === false ? 'Single sample' : 'Family' }}</span></td>
             <td v-if="view.actor" class="num">{{ item.attack_patterns }}</td>
             <td><span class="hash">{{ text(item, 'stix_id') }}</span></td>
             <td class="num"><Time :at="item.updated_at" /></td>
@@ -435,6 +465,18 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
                 <Field v-slot="{ id }" label="Description" optional :error="errors.description?.[0]">
                     <textarea :id="id" v-model="form.description" class="textarea" rows="3"></textarea>
                 </Field>
+                <MoreFields v-if="view.software" :count="current === 'malware' ? 4 : 3" :open="moreErrors">
+                    <Field v-slot="{ id }" label="Aliases" hint="One per line or comma separated." optional :error="attributeError('aliases')">
+                        <textarea :id="id" v-model="form.aliases" class="textarea" rows="2"></textarea>
+                    </Field>
+                    <Field v-slot="{ id }" label="Platforms" hint="For example Windows, Linux." optional :error="attributeError('platforms')">
+                        <textarea :id="id" v-model="form.platforms" class="textarea" rows="2"></textarea>
+                    </Field>
+                    <Field v-slot="{ id }" :label="current === 'malware' ? 'Malware types' : 'Tool types'" hint="For example backdoor, ransomware." optional :error="attributeError(current === 'malware' ? 'malware_types' : 'tool_types')">
+                        <textarea :id="id" v-model="form.types" class="textarea" rows="2"></textarea>
+                    </Field>
+                    <label v-if="current === 'malware'" class="row small gap-6 full"><input v-model="form.is_family" type="checkbox" />A family, not a single sample</label>
+                </MoreFields>
                 <p v-if="!can_edit" class="hint">A Lead or Admin reviews this before it appears in the list.</p>
             </div>
             <div class="dialog-foot"><Btn @click="adding = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="saving">{{ can_edit ? 'Add' : 'Send proposal' }}</Btn></div>

@@ -32,8 +32,13 @@ _TOP_KEYS = {
     "timestamp",
     "fields",
     "defaults",
+    "lists",
+    "list_separator",
+    "integers",
+    "references",
 }
-_TIMESTAMP_KEYS = {"column", "format", "timezone", "field"}
+_TIMESTAMP_KEYS = {"column", "format", "timezone", "field", "end_column", "end_field"}
+_REFERENCE_KEYS = {"column", "kind", "attribute"}
 
 
 class CsvError(Exception):
@@ -49,6 +54,17 @@ class Timestamp:
     zone: ZoneInfo
     zone_name: str
     field: str | None
+    end_column: str | None = None
+    end_field: str | None = None
+
+
+@dataclass(frozen=True)
+class Reference:
+    """A cell naming another Observation, emitted once per distinct value."""
+
+    column: str
+    kind: str
+    attribute: str
 
 
 @dataclass(frozen=True)
@@ -60,6 +76,11 @@ class Mapping:
     timestamp: Timestamp | None
     fields: dict[str, str]
     defaults: dict[str, str]
+    lists: dict[str, str] = field(default_factory=dict)
+    list_separator: str = ";"
+    integers: tuple[str, ...] = ()
+    references: dict[str, Reference] = field(default_factory=dict)
+    list_defaults: dict[str, list[str]] = field(default_factory=dict)
     sha256: str = field(default="")
 
 
@@ -83,9 +104,41 @@ def _timestamp(raw: Any, record_type: str, problems: list[str]) -> Timestamp | N
     target = raw.get("field")
     if record_type == "observation" and not (isinstance(target, str) and target):
         problems.append("mapping: timestamp.field names the attribute for an observation")
+    end_column, end_field = raw.get("end_column"), raw.get("end_field")
+    if (end_column is None) != (end_field is None):
+        problems.append("mapping: timestamp.end_column and timestamp.end_field go together")
+    if end_column is not None and not (
+        isinstance(end_column, str) and isinstance(end_field, str) and record_type == "observation"
+    ):
+        problems.append("mapping: timestamp.end_column and end_field name text, observation only")
     if not (isinstance(column, str) and isinstance(fmt, str)):
         return None
-    return Timestamp(column, fmt, zone, str(zone_name), target if isinstance(target, str) else None)
+    return Timestamp(
+        column,
+        fmt,
+        zone,
+        str(zone_name),
+        target if isinstance(target, str) else None,
+        end_column if isinstance(end_column, str) else None,
+        end_field if isinstance(end_field, str) else None,
+    )
+
+
+def _references(raw: Any, problems: list[str]) -> dict[str, Reference]:
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        problems.append("mapping: references must map a field to column, kind and attribute")
+        return {}
+    found: dict[str, Reference] = {}
+    for name, spec in raw.items():
+        if not isinstance(spec, dict) or not (
+            spec.keys() == _REFERENCE_KEYS and all(isinstance(v, str) and v for v in spec.values())
+        ):
+            problems.append(f"mapping: references.{name} needs column, kind and attribute (text)")
+            continue
+        found[str(name)] = Reference(spec["column"], spec["kind"], spec["attribute"])
+    return found
 
 
 def _string_map(raw: Any, name: str, problems: list[str]) -> dict[str, str]:
@@ -111,7 +164,28 @@ def load_mapping(raw: bytes) -> Mapping:
     if record_type not in ("event", "observation"):
         problems.append("mapping: record_type must be event or observation")
     fields = _string_map(doc.get("fields"), "fields", problems)
-    defaults = _string_map(doc.get("defaults"), "defaults", problems)
+    raw_defaults = doc.get("defaults")
+    list_defaults: dict[str, list[str]] = {}
+    if isinstance(raw_defaults, dict):
+        list_defaults = {
+            str(k): [str(i) for i in v]
+            for k, v in raw_defaults.items()
+            if isinstance(v, list) and all(isinstance(i, str | int) for i in v)
+        }
+        raw_defaults = {k: v for k, v in raw_defaults.items() if k not in list_defaults}
+    defaults = _string_map(raw_defaults, "defaults", problems)
+    lists = _string_map(doc.get("lists"), "lists", problems)
+    integers_raw = doc.get("integers", [])
+    if not (isinstance(integers_raw, list) and all(isinstance(i, str) for i in integers_raw)):
+        problems.append("mapping: integers must list attribute names")
+        integers_raw = []
+    references = _references(doc.get("references"), problems)
+    separator = doc.get("list_separator", ";")
+    if not isinstance(separator, str) or not separator:
+        problems.append("mapping: list_separator must be text")
+        separator = ";"
+    if record_type == "event" and (lists or integers_raw or references or list_defaults):
+        problems.append("mapping: lists, integers and references are for observations only")
     timestamp = None
     if doc.get("timestamp") is not None:
         timestamp = _timestamp(doc["timestamp"], str(record_type), problems)
@@ -137,6 +211,11 @@ def load_mapping(raw: bytes) -> Mapping:
         timestamp=timestamp,
         fields=fields,
         defaults=defaults,
+        lists=lists,
+        list_separator=separator,
+        integers=tuple(integers_raw),
+        references=references,
+        list_defaults=list_defaults,
         sha256=hashlib.sha256(raw).hexdigest(),
     )
 
@@ -184,6 +263,44 @@ def _row_values(
     return values
 
 
+def _reference_id(mapping: Mapping, reference: Reference, value: str) -> str:
+    digest = hashlib.sha256(f"{reference.kind}|{value}".encode()).hexdigest()[:12]
+    return f"{mapping.id_prefix}-{reference.kind}-{digest}"
+
+
+def _observation_extras(
+    mapping: Mapping, row: dict[str, str], n: int, data: dict[str, Any], problems: list[str]
+) -> None:
+    for name, column in mapping.lists.items():
+        text = _cell(row, column)
+        if text:
+            data[name] = [i.strip() for i in text.split(mapping.list_separator) if i.strip()]
+    for name in mapping.integers:
+        if isinstance(data.get(name), str):
+            try:
+                data[name] = int(data[name])
+            except ValueError:
+                column = mapping.fields.get(name, f"defaults.{name}")
+                problems.append(f"row {n}, column '{column}': {data[name]!r} is not a whole number")
+
+
+def _end_time(
+    mapping: Mapping, row: dict[str, str], n: int, data: dict[str, Any], problems: list[str]
+) -> None:
+    ts = mapping.timestamp
+    if ts is None or ts.end_column is None or ts.end_field is None:
+        return
+    raw = _cell(row, ts.end_column)
+    if not raw:
+        return
+    try:
+        data[ts.end_field] = _stamp(_utc(raw, ts))
+    except (ValueError, OverflowError) as exc:
+        problems.append(
+            f"row {n}, column '{ts.end_column}': {raw!r} does not match {ts.format} ({exc})"
+        )
+
+
 def convert(csv_bytes: bytes, mapping: Mapping) -> dict[str, Any]:
     """An Import Bundle for the CSV; raises CsvError listing every row and column problem."""
     try:
@@ -194,7 +311,17 @@ def convert(csv_bytes: bytes, mapping: Mapping) -> dict[str, Any]:
     header = reader.fieldnames or []
     if len(set(header)) != len(header):
         raise CsvError(["row 1: duplicate column names in the header"])
-    wanted = [*mapping.fields.values(), *([mapping.timestamp.column] if mapping.timestamp else [])]
+    wanted = [
+        *mapping.fields.values(),
+        *mapping.lists.values(),
+        *(r.column for r in mapping.references.values()),
+        *([mapping.timestamp.column] if mapping.timestamp else []),
+        *(
+            [mapping.timestamp.end_column]
+            if mapping.timestamp and mapping.timestamp.end_column
+            else []
+        ),
+    ]
     problems = [
         f"row 1, column '{column}': not in the header"
         for column in dict.fromkeys(wanted)
@@ -204,6 +331,7 @@ def convert(csv_bytes: bytes, mapping: Mapping) -> dict[str, Any]:
         raise CsvError(problems)
 
     records: list[dict[str, Any]] = []
+    seen_references: set[str] = set()
     for n, row in enumerate(reader, 2):
         if None in row or not any((v or "").strip() for v in row.values()):
             if None in row:
@@ -238,8 +366,25 @@ def convert(csv_bytes: bytes, mapping: Mapping) -> dict[str, Any]:
             )
         elif mapping.record_type == "observation":
             data: dict[str, Any] = dict(values)
+            data.update({k: list(v) for k, v in mapping.list_defaults.items()})
+            _observation_extras(mapping, row, n, data, problems)
             if moment and mapping.timestamp and mapping.timestamp.field:
                 data[mapping.timestamp.field] = _stamp(moment)
+            _end_time(mapping, row, n, data, problems)
+            for name, reference in mapping.references.items():
+                value = _cell(row, reference.column)
+                if value:
+                    ref_id = _reference_id(mapping, reference, value)
+                    data[name] = ref_id
+                    if ref_id not in seen_references:
+                        seen_references.add(ref_id)
+                        records.append(
+                            {
+                                "type": "observation",
+                                "id": ref_id,
+                                "data": {"kind": reference.kind, reference.attribute: value},
+                            }
+                        )
             records.append({"type": "observation", "id": record_id, "data": data})
     if problems:
         raise CsvError(problems)

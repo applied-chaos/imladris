@@ -42,7 +42,7 @@ it('previews a Merge without recording anything', function (): void {
         ['field' => 'name', 'survivor' => 'fs-01', 'absorbed' => 'fs-01.corp', 'state' => 'conflict'],
         ['field' => 'os', 'survivor' => 'Windows 2019', 'absorbed' => 'Windows 2022', 'state' => 'conflict'],
         ['field' => 'host_type', 'survivor' => null, 'absorbed' => 'virtual', 'state' => 'absorbed_only'],
-    ])->and(array_column(Json::rows($preview, 'moves'), 'count', 'name'))->toBe(['relationships' => 0, 'references' => 1, 'exposures' => 0, 'verdicts' => 0, 'citations' => 0, 'events' => 0, 'clock_skews' => 0]);
+    ])->and(array_column(Json::rows($preview, 'moves'), 'count', 'name'))->toBe(['relationships' => 0, 'references' => 1, 'exposures' => 0, 'verdicts' => 0, 'citations' => 0, 'events' => 0, 'clock_skews' => 0, 'actions' => 0, 'indicators' => 0]);
     expect(DB::table('observation_merges')->count())->toBe(0)
         ->and(Observation::query()->where('code', $b)->value('merged_into_id'))->toBeNull();
 });
@@ -61,7 +61,7 @@ it('merges: resolves conflicts, tombstones the duplicate, records duplicate-of w
         ->assertJsonPath('survivor.attributes.host_type', 'virtual')->assertJsonPath('survivor.name', 'fs-01')
         ->assertJsonPath('duplicate_of.type', 'duplicate-of')->assertJsonPath('duplicate_of.source.code', $b)->assertJsonPath('duplicate_of.target.code', $a)
         ->assertJsonPath('duplicate_of.citations.0.locator', 'row 4')->assertJsonPath('duplicate_of.review_state', 'accepted');
-    expect(array_column(Json::rows($merged, 'moves'), 'count', 'name'))->toBe(['relationships' => 1, 'references' => 1, 'exposures' => 0, 'verdicts' => 0, 'citations' => 1, 'events' => 0, 'clock_skews' => 0]);
+    expect(array_column(Json::rows($merged, 'moves'), 'count', 'name'))->toBe(['relationships' => 1, 'references' => 1, 'exposures' => 0, 'verdicts' => 0, 'citations' => 1, 'events' => 0, 'clock_skews' => 0, 'actions' => 0, 'indicators' => 0]);
 
     $s->get("observations/{$b}")->assertOk()->assertJsonPath('merged_into', $a)->assertJsonPath('citations', []);
     $s->get("observations/{$a}")->assertJsonPath('citations.0.evidence', 'EV-001')->assertJsonPath('incoming.0.type', 'assigned-to')->assertJsonPath('incoming.0.source.code', $ip);
@@ -111,6 +111,16 @@ it('keeps both text values when asked', function (): void {
 
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'both']))->assertCreated()
         ->assertJsonPath('survivor.attributes.os', 'Windows 2019; Windows 2022');
+});
+
+it('keeps the union of list values when asked', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $a = $s->record('host', ['name' => 'fs-01', 'mac_addresses' => ['00:11:22:33:44:55', '00:11:22:33:44:66']]);
+    $b = $s->record('host', ['name' => 'fs-01.corp', 'mac_addresses' => ['00:11:22:33:44:66', '00:11:22:33:44:77']]);
+
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'mac_addresses' => 'both']))->assertCreated()
+        ->assertJsonPath('survivor.attributes.mac_addresses', ['00:11:22:33:44:55', '00:11:22:33:44:66', '00:11:22:33:44:77']);
 });
 
 it('merges Services that collide on the survivor, and an Exposure moves with them', function (): void {
@@ -286,4 +296,64 @@ it('answers 409 with the current Observation when either version is stale, and m
     $s->analyst->patch(MERGE_BASE."/observations/{$a}", ['version' => $versions['into_version'], 'attributes' => ['os' => 'Windows 2025']])->assertOk();
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", $body)->assertConflict()->assertJsonPath('current.code', $a);
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
+});
+
+it('moves a Mutex on the absorbed Host to the survivor, merges a twin, and restores both on reverse', function (): void {
+    [$s, $a, $b] = twoHosts();
+    $moved = $s->record('mutex', ['name' => 'Global\only-on-b', 'host' => $b]);
+    $theirs = $s->record('mutex', ['name' => 'Global\both', 'host' => $b]);
+    $mine = $s->record('mutex', ['name' => 'Global\both', 'host' => $a]);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $a);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', $mine);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
+});
+
+it('moves a Registry Key on the absorbed Host to the survivor, merges a twin, and restores both on reverse', function (): void {
+    [$s, $a, $b] = twoHosts();
+    $key = 'HKEY_LOCAL_MACHINE\\Software\\Run';
+    $moved = $s->record('registry_key', ['host' => $b, 'key' => $key, 'value_name' => 'only-on-b']);
+    $theirs = $s->record('registry_key', ['host' => $b, 'key' => $key, 'value_name' => 'both']);
+    $mine = $s->record('registry_key', ['host' => $a, 'key' => $key, 'value_name' => 'both']);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $a);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', $mine);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
+});
+
+it('repoints a flow from the absorbed IP Address to the survivor and restores it on reverse', function (): void {
+    [$s] = twoHosts();
+    $keep = $s->record('ip_address', ['address' => '203.0.113.9']);
+    $gone = $s->record('ip_address', ['address' => '203.0.113.10']);
+    $peer = $s->record('ip_address', ['address' => '10.0.0.5']);
+    $flow = $s->record('network_traffic', ['src' => $peer, 'dst' => $gone, 'dst_port' => 443, 'protocols' => ['tcp'], 'start' => '2026-11-28T01:00:00Z']);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$gone}/merge", mergeBody($gone, $keep, ['address' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$flow}")->assertJsonPath('attributes.dst', $keep);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$flow}")->assertJsonPath('attributes.dst', $gone);
+});
+
+it('repoints Email Message references when two Email Addresses merge, and restores them on reverse', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $keep = $s->record('email_address', ['value' => 'a@evil.example', 'display_name' => 'Alice']);
+    $dupe = $s->record('email_address', ['value' => 'a@evil.net', 'display_name' => 'A']);
+    $other = $s->record('email_address', ['value' => 'x@corp.example']);
+    $msg = $s->record('email_message', ['from' => $dupe, 'to' => [$other, $dupe], 'message_id' => 'm1@x']);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$dupe}/merge", mergeBody($dupe, $keep, ['value' => 'survivor', 'display_name' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$msg}")->assertJsonPath('attributes.from', $keep)->assertJsonPath('attributes.to', [$other, $keep]);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$msg}")->assertJsonPath('attributes.from', $dupe)->assertJsonPath('attributes.to', [$other, $dupe]);
 });

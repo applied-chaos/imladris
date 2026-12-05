@@ -1,0 +1,32 @@
+# Firewall or NetFlow CSV to Network Traffic Observations:
+#   imladris parse csv flows.csv --mapping netflow-csv-mapping.yaml -o flows.json
+#   imladris imports push INC-0001 flows.json
+# Expected header: Start,End,SrcIP,DstIP,SrcPort,DstPort,Proto,Bytes,ReturnBytes,Packets
+# Filter the CSV to the flows that matter first: an Incident is not a log store.
+source: Firewall NetFlow export
+record_type: observation
+id_prefix: flow
+timestamp:
+  column: Start
+  format: iso
+  timezone: UTC
+  field: start
+  end_column: End
+  end_field: end
+defaults:
+  kind: network_traffic
+fields:
+  src_port: SrcPort
+  dst_port: DstPort
+  bytes_out: Bytes
+  bytes_in: ReturnBytes
+  packets: Packets
+integers: [src_port, dst_port, bytes_out, bytes_in, packets]
+# One list column, cells split on list_separator: "ipv4;tcp"
+lists:
+  protocols: Proto
+list_separator: ";"
+# Each distinct address becomes one IP Address record the flow points at.
+references:
+  src: {column: SrcIP, kind: ip_address, attribute: address}
+  dst: {column: DstIP, kind: ip_address, attribute: address}

@@ -36,7 +36,11 @@ final readonly class NewReference
             $id = $external === '' ? null : throw self::invalid("{$prefix}external_id", "A {$kind->value} has no external id");
         } else {
             $external = $kind->profile()->namedByExternalId ? strtoupper($external) : $external;
-            $id = preg_match($rule['pattern'], $external) === 1 ? $external : throw self::invalid("{$prefix}external_id", $rule['message']);
+            $id = match (true) {
+                $external === '' && $kind->profile()->externalIdOptional => null,
+                preg_match($rule['pattern'], $external) === 1 => $external,
+                default => throw self::invalid("{$prefix}external_id", $rule['message']),
+            };
         }
 
         return new self(

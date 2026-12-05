@@ -53,6 +53,7 @@ final class EventHandler extends RecordHandler
             'observations' => array_map(static fn (string $o): string => $ctx->ref($o, RecordType::Observation), $record->strings('observations')),
             'threat_actors' => array_map(static fn (string $o): string => $ctx->ref($o, RecordType::Observation), $record->strings('threat_actors')),
             'attack_patterns' => $record->strings('attack_patterns'),
+            'software' => $record->strings('software'),
             'citations' => $record->maps('citations'),
         ]);
 

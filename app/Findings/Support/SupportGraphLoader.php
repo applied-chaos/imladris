@@ -4,12 +4,16 @@ declare(strict_types=1);
 
 namespace App\Findings\Support;
 
+use App\Actions\CourseOfAction;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\Evidence;
 use App\Findings\Finding;
 use App\Findings\FindingCitation;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
+use App\Indicators\IndicatorLink;
+use App\Indicators\IndicatorRelation;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Relationship;
@@ -46,6 +50,12 @@ final class SupportGraphLoader
         foreach (Event::query()->with('author')->where('incident_id', $incident->id)->get() as $event) {
             $set(new Node(NodeKind::Event, $event->id), $event->code, $event->description, $event->review_state, $event->author);
         }
+        foreach (CourseOfAction::query()->with('author')->where('incident_id', $incident->id)->get() as $action) {
+            $set(new Node(NodeKind::CourseOfAction, $action->id), $action->code, $action->name, $action->review_state, $action->author);
+        }
+        foreach (Indicator::query()->with('author')->where('incident_id', $incident->id)->get() as $indicator) {
+            $set(new Node(NodeKind::Indicator, $indicator->id), $indicator->code, $indicator->name, $indicator->review_state, $indicator->author);
+        }
         foreach (ClockSkew::query()->with(['author', 'host'])->where('incident_id', $incident->id)->get() as $skew) {
             $set(new Node(NodeKind::ClockSkew, $skew->id), $skew->code, "{$skew->host->name} {$skew->label()}", $skew->review_state, $skew->author);
         }
@@ -66,6 +76,10 @@ final class SupportGraphLoader
             $set(new Node(NodeKind::ReferenceLink, $link->id), $link->code, "{$linkSources[$link->id]['name']} {$link->type->value} {$link->reference->name}", $link->review_state, $link->author);
             $graph->needs[$link->id] = [new Node($link->source_type->nodeKind(), $link->source_id)];
         }
+        // Only based-on holds an Indicator back: a proposed or rejected Observation it was built from weakens it.
+        foreach (IndicatorLink::query()->where('incident_id', $incident->id)->where('relation', IndicatorRelation::BasedOn)->get() as $link) {
+            $graph->needs[$link->indicator_id][] = new Node(NodeKind::Observation, (string) $link->observation_id);
+        }
         $needed = array_values(array_unique(array_merge(...array_map(static fn (array $nodes): array => array_map(static fn (Node $n): string => $n->id, $nodes), array_values($graph->needs)))));
         foreach (Observation::query()->with('author')->whereIn('id', $needed)->get() as $observation) {
             $set(new Node(NodeKind::Observation, $observation->id), $observation->code, $observation->name, $observation->review_state, $observation->author);
@@ -75,7 +89,7 @@ final class SupportGraphLoader
             $set(new Node(NodeKind::Evidence, $evidence->id), $evidence->code, in_array($evidence->id, $hiddenEvidence, true) ? '' : $evidence->title);
         }
 
-        foreach (Citation::query()->where('incident_id', $incident->id)->whereIn('claim_type', [ClaimType::Finding, ClaimType::Relationship, ClaimType::Verdict, ClaimType::ReferenceLink, ClaimType::Event])->get() as $citation) {
+        foreach (Citation::query()->where('incident_id', $incident->id)->whereIn('claim_type', [ClaimType::Finding, ClaimType::Relationship, ClaimType::Verdict, ClaimType::ReferenceLink, ClaimType::Event, ClaimType::CourseOfAction, ClaimType::Indicator])->get() as $citation) {
             $target = new Node(NodeKind::Evidence, $citation->evidence_id);
             if (isset($graph->codes[$target->key()])) {
                 $hidden = in_array($citation->evidence_id, $hiddenEvidence, true);
@@ -102,7 +116,7 @@ final class SupportGraphLoader
     private function rejecters(SupportGraph $graph): array
     {
         $tables = [NodeKind::Finding->value => 'findings', NodeKind::Relationship->value => 'relationships', NodeKind::Observation->value => 'observations',
-            NodeKind::Verdict->value => 'verdicts', NodeKind::ReferenceLink->value => 'reference_links', NodeKind::Event->value => 'events'];
+            NodeKind::Verdict->value => 'verdicts', NodeKind::ReferenceLink->value => 'reference_links', NodeKind::Event->value => 'events', NodeKind::CourseOfAction->value => 'course_of_actions', NodeKind::Indicator->value => 'indicators'];
         $rejecters = [];
         foreach ($tables as $kind => $table) {
             $ids = [];

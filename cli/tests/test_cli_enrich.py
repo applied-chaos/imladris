@@ -84,6 +84,7 @@ class World:
         self.api_requests: list[httpx.Request] = []
         self.contents: dict[str, bytes] = {}
         self.verdict_rows: list[dict[str, Any]] = []
+        self.relationship_rows: list[dict[str, Any]] = []
         self.fail_imports = False
         self.multipart = False
         self.begun: list[dict[str, Any]] = []
@@ -127,6 +128,8 @@ class World:
             item = next(e for e in self.evidence if e["code"] == path.split("/")[-1])
             item["status"] = "registered"
             return httpx.Response(200, json=item)
+        if method == "GET" and path.endswith("/relationships"):
+            return httpx.Response(200, json=self.relationship_rows)
         if method == "GET" and path.endswith("/verdicts"):
             return httpx.Response(200, json=self.verdict_rows)
         if method == "GET" and path.endswith("/content"):
@@ -148,10 +151,10 @@ class World:
             return httpx.Response(500, json={"message": "boom"})
         if method == "POST" and path.endswith("/imports"):
             self.bundles.append(json.loads(request.content))
-            self.verdict_rows += [
-                {"code": f"VD-{len(self.verdict_rows) + 1:03d}", "citations": r["citations"]}
-                for r in self.bundles[-1]["records"]
-            ]
+            for r in self.bundles[-1]["records"]:
+                rows = self.relationship_rows if r["type"] == "relationship" else self.verdict_rows
+                if "citations" in r:
+                    rows.append({"code": f"X-{len(rows) + 1:03d}", "citations": r["citations"]})
             return httpx.Response(
                 201,
                 json={
@@ -309,6 +312,7 @@ def test_a_source_looked_up_within_seven_days_is_skipped_unless_refreshed(tmp_pa
         "EV-001", "RDAP", f"RDAP lookup of {IP} (IP-001)", timedelta(days=6, hours=23)
     )
     world = World([observation("IP-001", "ip_address", IP, "AMBER")], FREE, [recent])
+    world.relationship_rows = [{"code": "RL-001", "citations": [{"evidence": "EV-001"}]}]
     code, out = world.run(tmp_path)
     assert code == 0, out
     assert sorted(r.url.host for r in world.lookups) == ["api.mnemonic.no", "internetdb.shodan.io"]
@@ -514,3 +518,91 @@ def test_bad_config_is_refused(tmp_path: Path) -> None:
     code, out = world.run(tmp_path, config="thresholds:\n  abuseipdb:\n    malicius: 1\n")
     assert code == 1
     assert "Unknown threshold for abuseipdb: malicius" in out
+
+
+def rdap_with_as(number: int = 64496) -> bytes:
+    """The recorded ARIN response with an origin AS added (the recorded one lists none)."""
+    return json.dumps(
+        {**json.loads(body("rdap_ip.json")), "arin_originas0_originautnums": [number]}
+    ).encode()
+
+
+def test_rdap_proposes_the_as_and_a_belongs_to_relationship_citing_its_evidence(
+    tmp_path: Path,
+) -> None:
+    world = World(
+        [observation("IP-001", "ip_address", IP, "GREEN")],
+        {**FREE, "rdap.org": (200, rdap_with_as())},
+    )
+    code, out = world.run(tmp_path, "--source", "rdap")
+    assert code == 0, out
+    [bundle] = world.bundles
+    assert not list(Draft202012Validator(SCHEMA).iter_errors(bundle))
+    [as_record] = [r for r in bundle["records"] if r["type"] == "observation"]
+    assert as_record["id"] == "enr_as64496"
+    assert as_record["data"] == {"kind": "autonomous_system", "number": 64496, "rir": "ARIN"}
+    [rel] = [r for r in bundle["records"] if r["type"] == "relationship"]
+    assert (rel["relationship_type"], rel["source"], rel["target"]) == (
+        "belongs-to",
+        "IP-001",
+        "enr_as64496",
+    )
+    [citation] = rel["citations"]
+    assert citation["evidence"] == "EV-001"
+    assert citation["sha256"] == hashlib.sha256(rdap_with_as()).hexdigest()
+
+
+def test_a_response_without_an_as_proposes_nothing(tmp_path: Path) -> None:
+    world = World([observation("IP-001", "ip_address", IP, "GREEN")], FREE)
+    world.run(tmp_path, "--source", "rdap", "--source", "internetdb")
+    assert world.bundles == []
+
+
+def test_domain_names_get_no_as(tmp_path: Path) -> None:
+    services = {**FREE, "rdap.org": (200, rdap_with_as())}
+    world = World(
+        [observation("DN-001", "domain_name", "notlocal.example.org.uk", "GREEN")], services
+    )
+    world.run(tmp_path, "--source", "rdap")
+    assert world.bundles == []
+
+
+def test_two_ips_in_one_as_share_one_as_record_and_rerun_matches(tmp_path: Path) -> None:
+    observations = [
+        observation("IP-001", "ip_address", IP, "GREEN"),
+        observation("IP-002", "ip_address", "203.0.113.9", "GREEN"),
+    ]
+    services = {**FREE, "rdap.org": (200, rdap_with_as())}
+    first, second = World(observations, services), World(observations, services)
+    first.run(tmp_path, "--source", "rdap")
+    second.run(tmp_path, "--source", "rdap")
+    [bundle] = first.bundles
+    kinds = [r["type"] for r in bundle["records"]]
+    assert kinds.count("observation") == 1
+    assert kinds.count("relationship") == 2
+    assert len({r["id"] for r in bundle["records"]}) == 3
+    assert first.bundles == second.bundles
+
+
+def test_evidence_a_relationship_already_cites_is_not_proposed_again(tmp_path: Path) -> None:
+    title = f"RDAP lookup of {IP} (IP-001)"
+    kept = evidence_item("EV-001", "RDAP", title, timedelta(days=1))
+    world = World([observation("IP-001", "ip_address", IP, "GREEN")], FREE, [kept])
+    world.relationship_rows = [{"code": "RL-001", "citations": [{"evidence": "EV-001"}]}]
+    world.contents["EV-001"] = rdap_with_as()
+    code, out = world.run(tmp_path, "--source", "rdap")
+    assert code == 0, out
+    assert world.bundles == []
+
+
+def test_a_rerun_after_a_failed_push_proposes_the_as_from_kept_evidence(tmp_path: Path) -> None:
+    services = {**FREE, "rdap.org": (200, rdap_with_as())}
+    observations = [observation("IP-001", "ip_address", IP, "GREEN")]
+    world = World(observations, services)
+    world.fail_imports = True
+    assert world.run(tmp_path, "--source", "rdap")[0] == 1
+    world.fail_imports = False
+    code, out = world.run(tmp_path, "--source", "rdap")
+    assert code == 0, out
+    assert len(world.lookups) == 1
+    assert [r["type"] for r in world.bundles[0]["records"]] == ["observation", "relationship"]
