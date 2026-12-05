@@ -15,6 +15,7 @@ final class MergeParticipants
         $participants = [
             new RelationshipsParticipant,
             new HostedParticipant,
+            new ReferencesParticipant,
             new ExposuresParticipant,
             new VerdictsParticipant,
             new ReferenceLinksParticipant,
