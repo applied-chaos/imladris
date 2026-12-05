@@ -10,7 +10,13 @@ final class ObservationFields
     private const STRINGS = [
         'name', 'os', 'host_type', 'first_seen', 'last_seen', 'address', 'cidr', 'protocol', 'product', 'product_version', 'host',
         'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status',
+        'user_id', 'display_name', 'account_created', 'account_last_login', 'ctime', 'mtime', 'atime', 'mime_type', 'imphash',
+        'compile_time', 'signer', 'serial_number', 'subject', 'issuer', 'not_before', 'not_after',
     ];
+
+    private const BOOLEANS = ['is_privileged', 'is_service_account'];
+
+    private const LISTS = ['threat_actor_types', 'mac_addresses', 'subject_alternative_names'];
 
     private const INTEGERS = ['port', 'size_bytes', 'confidence'];
 
@@ -24,8 +30,13 @@ final class ObservationFields
         foreach (self::INTEGERS as $field) {
             $rules[$field] = ['sometimes', 'nullable', 'integer'];
         }
-        $rules['threat_actor_types'] = ['sometimes', 'nullable', 'array'];
-        $rules['threat_actor_types.*'] = ['string'];
+        foreach (self::BOOLEANS as $field) {
+            $rules[$field] = ['sometimes', 'nullable', 'boolean'];
+        }
+        foreach (self::LISTS as $field) {
+            $rules[$field] = ['sometimes', 'nullable', 'array'];
+            $rules["{$field}.*"] = ['string'];
+        }
 
         return $rules;
     }

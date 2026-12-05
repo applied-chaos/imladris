@@ -7,6 +7,7 @@ namespace App\Stix;
 use App\Citations\ClaimType;
 use App\Observations\Kind;
 use App\Observations\Observation;
+use Carbon\CarbonImmutable;
 
 /**
  * Observations as STIX objects (ADR 0021): standard observables with deterministic ids where STIX has them, `identity`
@@ -69,6 +70,8 @@ final class Observables
             },
             Kind::UserAccount => '[user-account:account_login = '.$quote($text('login')).']',
             Kind::Host => '['.Extensions::HOST.':name = '.$quote($text('name')).']',
+            Kind::Mutex => '[mutex:name = '.$quote($text('name')).']',
+            Kind::X509Certificate => "[x509-certificate:hashes.'SHA-256' = ".$quote($text('sha256')).']',
             default => null,
         };
     }
@@ -82,7 +85,9 @@ final class Observables
             Kind::IpAddress => $this->sco(str_contains($text('address'), ':') ? 'ipv6-addr' : 'ipv4-addr', ['value' => $text('address')]),
             Kind::Network => $this->sco(str_contains($text('cidr'), ':') ? 'ipv6-addr' : 'ipv4-addr', ['value' => $text('cidr')]),
             Kind::DomainName => $this->sco('domain-name', ['value' => $text('name')]),
-            Kind::UserAccount => $this->sco('user-account', ['account_type' => $text('account_type'), 'account_login' => $text('login')]),
+            Kind::UserAccount => $this->userAccount($d),
+            Kind::Mutex => $this->sco('mutex', ['name' => $text('name')]),
+            Kind::X509Certificate => $this->certificate($d),
             Kind::File => $this->file($d),
             Kind::Host => $this->host($o),
             Kind::Identity => $this->identity($o),
@@ -96,18 +101,68 @@ final class Observables
         $this->run->extend($id, Extensions::CLAIM, $claim['body']);
         $this->refs[$o->id] = $id;
         $this->mapped[$o->id] = $o;
-        if ($o->kind === Kind::File && $o->host_id !== null && isset($this->refs[$o->host_id])) {
+        if (in_array($o->kind, [Kind::File, Kind::Mutex], true) && $o->host_id !== null && isset($this->refs[$o->host_id])) {
             $this->foundOn($o, $id, $this->refs[$o->host_id]);
         }
     }
 
     /**
-     * @param  array<string, mixed>  $properties  all of them identify the object
+     * @param  array<string, mixed>  $properties  the ones STIX names as contributing to the id
+     * @param  array<string, mixed>  $others  carried on the object without changing its id
      * @return array<string, mixed>
      */
-    private function sco(string $type, array $properties): array
+    private function sco(string $type, array $properties, array $others = []): array
     {
-        return ['type' => $type, 'spec_version' => '2.1', 'id' => Ids::standard($type, $properties), ...$properties];
+        return ['type' => $type, 'spec_version' => '2.1', 'id' => Ids::standard($type, $properties), ...$properties, ...$others];
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @return array<string, mixed>
+     */
+    private function userAccount(array $d): array
+    {
+        return $this->sco('user-account', self::present([
+            'account_type' => $d['account_type'] ?? null,
+            'user_id' => $d['user_id'] ?? null,
+            'account_login' => $d['login'] ?? null,
+        ]), self::present([
+            'display_name' => $d['display_name'] ?? null,
+            'is_privileged' => $d['is_privileged'] ?? null,
+            'is_service_account' => $d['is_service_account'] ?? null,
+            'account_created' => $d['account_created'] ?? null,
+            'account_last_login' => $d['account_last_login'] ?? null,
+        ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $d
+     * @return array<string, mixed>
+     */
+    private function certificate(array $d): array
+    {
+        $names = is_array($d['subject_alternative_names'] ?? null) ? array_values(array_filter($d['subject_alternative_names'], is_string(...))) : [];
+
+        return $this->sco('x509-certificate', self::present([
+            'hashes' => self::present(['SHA-256' => $d['sha256'] ?? null]),
+        ]), self::present([
+            'hashes' => self::present(['SHA-256' => $d['sha256'] ?? null, 'SHA-1' => $d['sha1'] ?? null]),
+            'serial_number' => $d['serial_number'] ?? null,
+            'subject' => $d['subject'] ?? null,
+            'issuer' => $d['issuer'] ?? null,
+            'validity_not_before' => $d['not_before'] ?? null,
+            'validity_not_after' => $d['not_after'] ?? null,
+            'x509_v3_extensions' => $names === [] ? null : ['subject_alternative_name' => implode(', ', $names)],
+        ]));
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @return array<string, mixed>
+     */
+    private static function present(array $values): array
+    {
+        return array_filter($values, static fn (mixed $v): bool => $v !== null && $v !== '' && $v !== []);
     }
 
     /**
@@ -131,12 +186,41 @@ final class Observables
             'name' => $name === '' ? null : $name,
             'parent_directory_ref' => $directory,
         ], static fn (mixed $v): bool => $v !== null);
-        $object = $this->sco('file', $properties);
-        if (is_int($d['size_bytes'] ?? null)) {
-            $object['size'] = $d['size_bytes'];
+        $others = [];
+        foreach (['size' => 'size_bytes', 'ctime' => 'ctime', 'mtime' => 'mtime', 'atime' => 'atime', 'mime_type' => 'mime_type'] as $to => $from) {
+            if (($d[$from] ?? null) !== null && $d[$from] !== '') {
+                $others[$to] = $d[$from];
+            }
+        }
+        $pe = $this->portableExecutable($d, $name);
+        if ($pe !== null) {
+            $properties['extensions'] = ['windows-pebinary-ext' => $pe];
         }
 
-        return $object;
+        return $this->sco('file', $properties, $others);
+    }
+
+    /**
+     * STIX requires `pe_type` and we never record it, so it follows the file name: only an unambiguous .dll or .sys
+     * says otherwise than `exe`.
+     *
+     * @param  array<string, mixed>  $d
+     * @return array<string, mixed>|null
+     */
+    private function portableExecutable(array $d, string $name): ?array
+    {
+        $imphash = $d['imphash'] ?? null;
+        $compiled = $d['compile_time'] ?? null;
+        if (! is_string($imphash) && ! is_string($compiled)) {
+            return null;
+        }
+        $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));
+
+        return array_filter([
+            'pe_type' => $extension === 'dll' ? 'dll' : ($extension === 'sys' ? 'sys' : 'exe'),
+            'imphash' => $imphash,
+            'time_date_stamp' => is_string($compiled) ? CarbonImmutable::parse($compiled)->utc()->format('Y-m-d\TH:i:s\Z') : null, // the PE header holds whole seconds and the schema refuses a fraction
+        ], static fn (mixed $v): bool => $v !== null);
     }
 
     /** @return array<string, mixed> */
@@ -150,6 +234,10 @@ final class Observables
             'object_marking_refs' => $this->run->markings($o),
             'name' => $o->name,
         ], Extensions::HOST, 'new-sco');
+        $macs = is_array($d['mac_addresses'] ?? null) ? array_values($d['mac_addresses']) : [];
+        if ($macs !== []) {
+            $object['mac_addresses'] = $macs;
+        }
         foreach (['os' => 'operating_system', 'host_type' => 'host_type', 'first_seen' => 'first_seen', 'last_seen' => 'last_seen'] as $from => $to) {
             if (is_string($d[$from] ?? null) && $d[$from] !== '') {
                 $object[$to] = $d[$from];

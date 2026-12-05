@@ -113,6 +113,16 @@ it('keeps both text values when asked', function (): void {
         ->assertJsonPath('survivor.attributes.os', 'Windows 2019; Windows 2022');
 });
 
+it('keeps the union of list values when asked', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $a = $s->record('host', ['name' => 'fs-01', 'mac_addresses' => ['00:11:22:33:44:55', '00:11:22:33:44:66']]);
+    $b = $s->record('host', ['name' => 'fs-01.corp', 'mac_addresses' => ['00:11:22:33:44:66', '00:11:22:33:44:77']]);
+
+    $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'mac_addresses' => 'both']))->assertCreated()
+        ->assertJsonPath('survivor.attributes.mac_addresses', ['00:11:22:33:44:55', '00:11:22:33:44:66', '00:11:22:33:44:77']);
+});
+
 it('merges Services that collide on the survivor, and an Exposure moves with them', function (): void {
     [$s, $a, $b] = twoHosts();
     $mine = $s->record('service', ['port' => 445, 'protocol' => 'tcp', 'host' => $a, 'product' => 'Samba']);
@@ -286,4 +296,19 @@ it('answers 409 with the current Observation when either version is stale, and m
     $s->analyst->patch(MERGE_BASE."/observations/{$a}", ['version' => $versions['into_version'], 'attributes' => ['os' => 'Windows 2025']])->assertOk();
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", $body)->assertConflict()->assertJsonPath('current.code', $a);
     $s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated();
+});
+
+it('moves a Mutex on the absorbed Host to the survivor, merges a twin, and restores both on reverse', function (): void {
+    [$s, $a, $b] = twoHosts();
+    $moved = $s->record('mutex', ['name' => 'Global\only-on-b', 'host' => $b]);
+    $theirs = $s->record('mutex', ['name' => 'Global\both', 'host' => $b]);
+    $mine = $s->record('mutex', ['name' => 'Global\both', 'host' => $a]);
+
+    $merge = Json::string($s->analyst->post(MERGE_BASE."/observations/{$b}/merge", mergeBody($b, $a, ['name' => 'survivor', 'os' => 'survivor']))->assertCreated(), 'id');
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $a);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', $mine);
+
+    $s->analyst->post(MERGE_BASE."/merges/{$merge}/reverse")->assertOk();
+    $s->get("observations/{$moved}")->assertJsonPath('attributes.host', $b);
+    $s->get("observations/{$theirs}")->assertJsonPath('merged_into', null);
 });

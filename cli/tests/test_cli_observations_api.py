@@ -64,6 +64,15 @@ def test_add_sends_each_kind_in_the_api_shape() -> None:
         "name": "Heron",
         "threat_actor_types": ["criminal"],
     }
+    assert obs("mutex", "Global\\Evil", "--host", "HO-001")[0].sent() == {
+        "kind": "mutex",
+        "name": "Global\\Evil",
+        "host": "HO-001",
+    }
+    assert obs("x509-certificate", "ab" * 32)[0].sent() == {
+        "kind": "x509_certificate",
+        "sha256": "ab" * 32,
+    }
     assert obs("exposure", "HO-001", "--cve", "CVE-2020-0796", "--confidence", "high")[
         0
     ].sent() == {

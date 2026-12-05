@@ -35,6 +35,8 @@ class Kind(StrEnum):
     IDENTITY = "identity"
     THREAT_ACTOR = "threat-actor"
     EXPOSURE = "exposure"
+    MUTEX = "mutex"
+    X509_CERTIFICATE = "x509-certificate"
 
 
 class ApiKind(StrEnum):
@@ -48,6 +50,8 @@ class ApiKind(StrEnum):
     IDENTITY = "identity"
     THREAT_ACTOR = "threat_actor"
     EXPOSURE = "exposure"
+    MUTEX = "mutex"
+    X509_CERTIFICATE = "x509_certificate"
 
 
 _API_KIND = {
@@ -61,6 +65,8 @@ _API_KIND = {
     Kind.IDENTITY: "identity",
     Kind.THREAT_ACTOR: "threat_actor",
     Kind.EXPOSURE: "exposure",
+    Kind.MUTEX: "mutex",
+    Kind.X509_CERTIFICATE: "x509_certificate",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -72,11 +78,15 @@ _VALUE_FIELD = {
     Kind.IDENTITY: "name",
     Kind.THREAT_ACTOR: "name",
     Kind.EXPOSURE: "target",
+    Kind.MUTEX: "name",
+    Kind.X509_CERTIFICATE: "sha256",
 }
 
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
 HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
-OnHost = Annotated[str | None, typer.Option("--host", help="Service or File: code of its Host")]
+OnHost = Annotated[
+    str | None, typer.Option("--host", help="Service, File or Mutex: code of its Host")
+]
 Product = Annotated[str | None, typer.Option(help="Service: product")]
 ProductVersion = Annotated[
     str | None, typer.Option("--product-version", help="Service: product version")
@@ -209,7 +219,10 @@ def add(
     value: Annotated[
         str,
         typer.Argument(
-            help="Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name"
+            help=(
+                "Name, address, CIDR range or port/protocol (e.g. 445/tcp); a File's name, "
+                "a Mutex name or a certificate's SHA-256 fingerprint"
+            )
         ),
     ],
     os: OS = None,

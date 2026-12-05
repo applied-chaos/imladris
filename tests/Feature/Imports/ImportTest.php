@@ -196,3 +196,19 @@ it('refuses a malformed parser header', function (): void {
     }
     expect(DB::table('imports')->count())->toBe(0);
 });
+
+it('imports a Mutex on a Host named by bundle id, X.509 Certificates, and a rerun matches them', function (): void {
+    $s = ObservationScene::make();
+    $records = [
+        ['type' => 'observation', 'id' => 'mx1', 'data' => ['kind' => 'mutex', 'name' => 'Global\Evil', 'host' => 'h1']],
+        Bundles::host('h1', 'ws-07', ['data' => ['kind' => 'host', 'name' => 'ws-07', 'mac_addresses' => ['AA-BB-CC-DD-EE-FF']]]),
+        ['type' => 'observation', 'id' => 'xc1', 'data' => ['kind' => 'x509_certificate', 'sha256' => strtoupper(str_repeat('e', 64)), 'subject' => 'CN=evil.example']],
+    ];
+
+    pushBundle($s, Bundles::make($records))->assertCreated()->assertJsonPath('batch.created', 3);
+    $s->get('observations?kind=mutex')->assertOk()->assertJsonPath('0.attributes.host', 'HO-001');
+    $s->get('observations/HO-001')->assertJsonPath('attributes.mac_addresses', ['aa:bb:cc:dd:ee:ff']);
+
+    $again = Bundles::make([...$records, Bundles::ip('ip1', '203.0.113.9')]);
+    pushBundle($s, $again)->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 3);
+});

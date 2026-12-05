@@ -380,3 +380,74 @@ def test_evidence_with_incident_passes_when_registered_and_matching(tmp_path: Pa
     )  # fmt: skip
 
     assert result.exit_code == 0, result.output
+
+
+def users(result: dict[str, Any]) -> list[dict[str, Any]]:
+    return [o["data"] for o in result["obs"].values() if o["data"]["kind"] == "user_account"]
+
+
+def test_sids_fill_user_id_upper_cased_from_4720_4732_and_4624() -> None:
+    sid = "S-1-5-21-1-2-3-1001"
+    created = mapped(
+        entry(
+            data(TargetUserName="bob", TargetDomainName="CORP", TargetSid=sid.lower()),
+            "Microsoft-Windows-Security-Auditing",
+            4720,
+        )
+    )
+    added = mapped(
+        entry(
+            data(MemberSid=sid, TargetUserName="Admins", TargetDomainName="CORP"),
+            "Microsoft-Windows-Security-Auditing",
+            4732,
+        )
+    )
+    logon = mapped(
+        entry(
+            data(TargetUserName="bob", TargetDomainName="CORP", TargetUserSid=sid),
+            "Microsoft-Windows-Security-Auditing",
+            4624,
+        )
+    )
+
+    assert [u["user_id"] for u in users(created) if u["login"] == "CORP\\bob"] == [sid]
+    assert [u["user_id"] for u in users(added) if u["account_type"] == "windows"] == [sid]
+    assert [u["user_id"] for u in users(logon)] == [sid]
+
+
+def test_a_missing_or_placeholder_sid_leaves_user_id_out() -> None:
+    logon = mapped(
+        entry(
+            data(TargetUserName="bob", TargetDomainName="CORP", TargetUserSid="-"),
+            "Microsoft-Windows-Security-Auditing",
+            4624,
+        )
+    )
+
+    assert "user_id" not in users(logon)[0]
+
+
+def test_sysmon_process_imphash_is_stored_on_the_file() -> None:
+    result = mapped(
+        entry(
+            data(
+                Image="C:\\x\\a.exe",
+                Hashes=f"SHA256={'AB' * 32},IMPHASH={'CD' * 16}",
+            ),
+            "Microsoft-Windows-Sysmon",
+            1,
+        )
+    )
+    empty = mapped(
+        entry(
+            data(Image="C:\\x\\b.dll", Hashes=f"SHA256={'AB' * 32},IMPHASH={'0' * 32}"),
+            "Microsoft-Windows-Sysmon",
+            1,
+        )
+    )
+
+    files = [o["data"] for o in result["obs"].values() if o["data"]["kind"] == "file"]
+    assert files[0]["imphash"] == "cd" * 16
+    assert all(
+        "imphash" not in o["data"] for o in empty["obs"].values() if o["data"]["kind"] == "file"
+    )

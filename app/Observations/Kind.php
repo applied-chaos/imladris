@@ -11,10 +11,12 @@ use App\Observations\Kinds\HostKind;
 use App\Observations\Kinds\IdentityKind;
 use App\Observations\Kinds\IpAddressKind;
 use App\Observations\Kinds\KindDefinition;
+use App\Observations\Kinds\MutexKind;
 use App\Observations\Kinds\NetworkKind;
 use App\Observations\Kinds\ServiceKind;
 use App\Observations\Kinds\ThreatActorKind;
 use App\Observations\Kinds\UserAccountKind;
+use App\Observations\Kinds\X509CertificateKind;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /** What an Observation describes. Each kind's fields and rules live in its `KindDefinition`. */
@@ -31,6 +33,8 @@ enum Kind: string
     case Identity = 'identity';
     case ThreatActor = 'threat_actor';
     case Exposure = 'exposure';
+    case Mutex = 'mutex';
+    case X509Certificate = 'x509_certificate';
 
     /** The two-letter code prefix: HO-001. */
     public function prefix(): string
@@ -46,6 +50,8 @@ enum Kind: string
             self::Identity => 'ID',
             self::ThreatActor => 'TA',
             self::Exposure => 'EX',
+            self::Mutex => 'MX',
+            self::X509Certificate => 'XC',
         };
     }
 
@@ -62,6 +68,8 @@ enum Kind: string
             self::Identity => new IdentityKind,
             self::ThreatActor => new ThreatActorKind,
             self::Exposure => new ExposureKind,
+            self::Mutex => new MutexKind,
+            self::X509Certificate => new X509CertificateKind,
         };
     }
 }
