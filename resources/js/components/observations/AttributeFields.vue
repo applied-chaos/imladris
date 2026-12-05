@@ -28,7 +28,7 @@ const error = (name: string): string | undefined => props.errors?.[name]?.[0] ??
 function check(spec: FieldSpec): void {
     const value = text(spec.name).trim();
     if (spec.required && value === '') {
-        blurred[spec.name] = `The ${spec.name} field is required.`;
+        blurred[spec.name] = `The ${spec.label.toLowerCase()} field is required.`;
     } else if (spec.name === 'sha256' && spec.required && !/^[0-9a-fA-F]{64}$/.test(value)) {
         blurred[spec.name] = `The ${spec.name} field format is invalid.`;
     } else {
@@ -84,7 +84,7 @@ const has = (name: string, option: string): boolean => {
                         <option value="true">Yes</option>
                         <option value="false">No</option>
                     </select>
-                    <textarea v-else-if="spec.type === 'textarea' || spec.type === 'lines'" :id="id" class="textarea" :rows="spec.type === 'lines' ? 2 : 3" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLTextAreaElement).value)"></textarea>
+                    <textarea v-else-if="spec.type === 'textarea' || spec.type === 'lines'" :id="id" class="textarea" :rows="spec.type === 'lines' ? 2 : 3" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLTextAreaElement).value)" @blur="check(spec)"></textarea>
                     <input v-else :id="id" class="input" :class="{ 'is-invalid': invalid, mono: spec.type === 'instant' || MONO_FIELDS.has(spec.name), 'input--time': spec.type === 'instant', 'input--num': spec.type === 'number' }" :type="spec.type === 'number' ? 'number' : 'text'" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLInputElement).value)" @blur="check(spec)" />
                 </Field>
             </div>
