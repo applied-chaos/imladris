@@ -14,6 +14,9 @@ use App\Observations\Observation;
  */
 final class Observables
 {
+    /** The language tag shape STIX 2.1 accepts; free text such as "C" is not a language and is left out. */
+    private const string LANGUAGE = '/^([a-z]{2}(-[A-Z]{2})?(-[a-z]{4})?(-[A-Z]{2}|[0-9]{3})?(-[a-z0-9]{5,8}|[0-9][a-z0-9]{3})*(-[a-z0-9]{1,8})*|[a-z]{3})$/';
+
     /** @var array<string, string> Observation id to the STIX id of the object standing for it (a Service stands as its Host) */
     public array $refs = [];
 
@@ -87,7 +90,8 @@ final class Observables
             Kind::Host => $this->host($o),
             Kind::Identity => $this->identity($o),
             Kind::ThreatActor => $this->threatActor($o),
-            Kind::Service, Kind::Exposure, Kind::Software => null,
+            Kind::Software => $this->software($o),
+            Kind::Service, Kind::Exposure => null,
         };
         if ($object === null) {
             return;
@@ -137,6 +141,23 @@ final class Observables
         }
 
         return $object;
+    }
+
+    /** @return array<string, mixed> */
+    private function software(Observation $o): array
+    {
+        $d = $o->details;
+        $text = static fn (string $key): string => is_string($d[$key] ?? null) ? $d[$key] : '';
+        $languages = is_array($d['languages'] ?? null) ? array_values(array_filter($d['languages'], static fn (mixed $l): bool => is_string($l) && preg_match(self::LANGUAGE, $l) === 1)) : [];
+        $identifying = array_filter([
+            'name' => $text('name'),
+            'cpe' => $text('cpe'),
+            'swid' => $text('swid'),
+            'vendor' => $text('vendor'),
+            'version' => $text('product_version'),
+        ], static fn (string $v): bool => $v !== '');
+
+        return [...$this->sco('software', $identifying), ...($languages === [] ? [] : ['languages' => $languages])];
     }
 
     /** @return array<string, mixed> */
