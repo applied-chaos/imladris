@@ -28,7 +28,7 @@ final class Drafts
         }
 
         $valid = [];
-        foreach (Validator::make($definition->prepare($attributes), $definition->rules())->validate() as $field => $value) {
+        foreach (Validator::make($definition->prepare($attributes), $definition->rules(), $definition->messages())->validate() as $field => $value) {
             $valid[(string) $field] = $value;
         }
         $details = $definition->normalise($valid);

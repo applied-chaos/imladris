@@ -10,6 +10,7 @@ final class ObservationFields
     private const STRINGS = [
         'name', 'os', 'host_type', 'first_seen', 'last_seen', 'address', 'cidr', 'protocol', 'product', 'product_version', 'host',
         'path', 'sha256', 'sha1', 'md5', 'account_type', 'login', 'identity_class', 'target', 'vulnerability', 'weakness', 'status',
+        'vendor', 'cpe', 'swid',
     ];
 
     private const INTEGERS = ['port', 'size_bytes', 'confidence'];
@@ -26,6 +27,8 @@ final class ObservationFields
         }
         $rules['threat_actor_types'] = ['sometimes', 'nullable', 'array'];
         $rules['threat_actor_types.*'] = ['string'];
+        $rules['languages'] = ['sometimes', 'nullable', 'array'];
+        $rules['languages.*'] = ['string'];
 
         return $rules;
     }

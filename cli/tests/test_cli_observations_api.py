@@ -64,6 +64,25 @@ def test_add_sends_each_kind_in_the_api_shape() -> None:
         "name": "Heron",
         "threat_actor_types": ["criminal"],
     }
+    assert obs(
+        "software",
+        "OpenSSH",
+        "--vendor",
+        "OpenBSD",
+        "--product-version",
+        "9.2",
+        "--cpe",
+        "cpe:2.3:a:openbsd:openssh:9.2:*:*:*:*:*:*:*",
+        "--language",
+        "C",
+    )[0].sent() == {
+        "kind": "software",
+        "name": "OpenSSH",
+        "vendor": "OpenBSD",
+        "product_version": "9.2",
+        "cpe": "cpe:2.3:a:openbsd:openssh:9.2:*:*:*:*:*:*:*",
+        "languages": ["C"],
+    }
     assert obs("exposure", "HO-001", "--cve", "CVE-2020-0796", "--confidence", "high")[
         0
     ].sent() == {

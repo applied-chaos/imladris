@@ -6,13 +6,14 @@ What each record is, what it cites, and what the server refuses. Flags: `imladri
 
 An immutable item (file, log extract, command output, screenshot, written observation) identified by its SHA-256 and provenance. `evidence add` hashes locally and the server confirms the hash. Only registered Evidence can be cited; `pending` and `failed` never can. Never edited: `--supersedes EV-001` replaces an item, `evidence redact` makes a new item with sensitive content removed. Every download is an `accessed` entry in its Chain of Custody (`evidence custody`). `evidence cited-by` lists the claims resting on it.
 
-## Observations (`HO-`, `IP-`, `DN-`, `NW-`, `SV-`, `FI-`, `UA-`, `ID-`, `TA-`, `EX-`)
+## Observations (`HO-`, `IP-`, `DN-`, `NW-`, `SV-`, `FI-`, `UA-`, `ID-`, `TA-`, `EX-`, `SW-`)
 
 What was seen in this Incident; may be wrong. `observations add CODE KIND VALUE`; the kind names for `add` (`ip`, `domain`, `user-account`) differ from those for `list --kind` (`ip_address`, `domain_name`, `user_account`).
 
 - A Service or File belongs to a Host (`--host HO-001`); a Service's VALUE is `port/protocol` (`445/tcp`).
 - An IP Address is never a property of a Host: join them with a time-bound Relationship.
 - An Exposure's VALUE is the Host or Service code it affects, with `--cve` (a Vulnerability in Reference Data) or `--weakness`, and `--status` suspected, confirmed, exploited or remediated.
+- Software is a product at one version, not an installation: VALUE is its name, with `--vendor`, `--product-version`, `--cpe` (CPE 2.3, validated) and `--swid`, `--language` (repeatable). Its key is the CPE when given, else vendor, name and version. It has no `--host`.
 - A natural key is unique per Incident: an existing one is refused, so search first. Duplicates are resolved by a person's Merge (`observations merge`, reversible with `unmerge`).
 - `observations cite` backs the Observation itself (the Evidence an Exposure rests on).
 

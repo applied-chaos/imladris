@@ -1487,7 +1487,7 @@ namespace Models {
 export type PrincipalKind = 'human' | 'agent';
 }
 namespace Observations {
-export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure';
+export type Kind = 'host' | 'ip_address' | 'domain_name' | 'network' | 'service' | 'file' | 'user_account' | 'identity' | 'threat_actor' | 'exposure' | 'software';
 export type RelationshipType = 'resolves-to' | 'belongs-to' | 'communicates-with' | 'assigned-to' | 'found-on' | 'owns' | 'logged-on-to' | 'authenticated-as' | 'member-of' | 'affects' | 'attributed-to' | 'uses' | 'targets' | 'exploits' | 'compromises' | 'derived-from' | 'duplicate-of' | 'related-to';
 export type VerdictValue = 'malicious' | 'suspicious' | 'benign' | 'unknown';
 namespace Merge {

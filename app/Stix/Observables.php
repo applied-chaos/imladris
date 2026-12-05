@@ -87,7 +87,7 @@ final class Observables
             Kind::Host => $this->host($o),
             Kind::Identity => $this->identity($o),
             Kind::ThreatActor => $this->threatActor($o),
-            Kind::Service, Kind::Exposure => null,
+            Kind::Service, Kind::Exposure, Kind::Software => null,
         };
         if ($object === null) {
             return;

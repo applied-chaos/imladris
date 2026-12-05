@@ -19,7 +19,7 @@ from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
     name="observations",
-    help="Observations: Hosts, IP Addresses, Domain Names, Networks, Services and Files",
+    help="Observations: Hosts, IP Addresses, Domain Names, Networks, Services, Files and Software",
     no_args_is_help=True,
 )
 
@@ -35,6 +35,7 @@ class Kind(StrEnum):
     IDENTITY = "identity"
     THREAT_ACTOR = "threat-actor"
     EXPOSURE = "exposure"
+    SOFTWARE = "software"
 
 
 class ApiKind(StrEnum):
@@ -48,6 +49,7 @@ class ApiKind(StrEnum):
     IDENTITY = "identity"
     THREAT_ACTOR = "threat_actor"
     EXPOSURE = "exposure"
+    SOFTWARE = "software"
 
 
 _API_KIND = {
@@ -61,6 +63,7 @@ _API_KIND = {
     Kind.IDENTITY: "identity",
     Kind.THREAT_ACTOR: "threat_actor",
     Kind.EXPOSURE: "exposure",
+    Kind.SOFTWARE: "software",
 }
 _VALUE_FIELD = {
     Kind.HOST: "name",
@@ -72,14 +75,21 @@ _VALUE_FIELD = {
     Kind.IDENTITY: "name",
     Kind.THREAT_ACTOR: "name",
     Kind.EXPOSURE: "target",
+    Kind.SOFTWARE: "name",
 }
 
+Vendor = Annotated[str | None, typer.Option(help="Software: vendor")]
+Cpe = Annotated[str | None, typer.Option(help="Software: CPE 2.3 formatted string")]
+Swid = Annotated[str | None, typer.Option(help="Software: SWID tag")]
+Languages = Annotated[
+    list[str] | None, typer.Option("--language", help="Software: programming language; repeatable")
+]
 OS = Annotated[str | None, typer.Option("--os", help="Host: operating system")]
 HostType = Annotated[str | None, typer.Option(help="Host: physical, virtual, container or cloud")]
 OnHost = Annotated[str | None, typer.Option("--host", help="Service or File: code of its Host")]
 Product = Annotated[str | None, typer.Option(help="Service: product")]
 ProductVersion = Annotated[
-    str | None, typer.Option("--product-version", help="Service: product version")
+    str | None, typer.Option("--product-version", help="Service or Software: version")
 ]
 RecordVersion = Annotated[
     int, typer.Option("--version", help="Version of the record you read (see `show`)")
@@ -223,6 +233,10 @@ def add(
     account_type: AccountType = None,
     identity_class: IdentityClass = None,
     threat_actor_types: ActorTypes = None,
+    vendor: Vendor = None,
+    cpe: Cpe = None,
+    swid: Swid = None,
+    languages: Languages = None,
     cve: Cve = None,
     weakness: Weakness = None,
     exposure_status: ExposureStatus = None,
@@ -230,7 +244,7 @@ def add(
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
 
-    VALUE is the login of a User Account, the name of an Identity or Threat Actor, or the
+    VALUE is the login of a User Account, the name of an Identity, Threat Actor or Software, or the
     code of the Host or Service an Exposure affects."""
     st = state(ctx)
     if kind is Kind.USER_ACCOUNT and not account_type:
@@ -255,6 +269,10 @@ def add(
         account_type=account_type,
         identity_class=identity_class,
         threat_actor_types=threat_actor_types,
+        vendor=vendor,
+        cpe=cpe,
+        swid=swid,
+        languages=languages,
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
@@ -270,7 +288,9 @@ def edit(
     code: str,
     observation: str,
     version: RecordVersion,
-    name: Annotated[str | None, typer.Option(help="Host, Domain Name or File name")] = None,
+    name: Annotated[
+        str | None, typer.Option(help="Host, Domain Name, File or Software name")
+    ] = None,
     os: OS = None,
     host_type: HostType = None,
     on_host: OnHost = None,
@@ -284,6 +304,10 @@ def edit(
     identity_class: IdentityClass = None,
     threat_actor_types: ActorTypes = None,
     target: Annotated[str | None, typer.Option(help="Exposure: Host or Service code")] = None,
+    vendor: Vendor = None,
+    cpe: Cpe = None,
+    swid: Swid = None,
+    languages: Languages = None,
     cve: Cve = None,
     weakness: Weakness = None,
     exposure_status: ExposureStatus = None,
@@ -306,6 +330,10 @@ def edit(
         identity_class=identity_class,
         threat_actor_types=threat_actor_types,
         target=target,
+        vendor=vendor,
+        cpe=cpe,
+        swid=swid,
+        languages=languages,
         vulnerability=cve,
         weakness=weakness,
         status=exposure_status,
