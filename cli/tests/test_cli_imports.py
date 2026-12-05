@@ -54,7 +54,7 @@ def test_nmap_xml_becomes_a_bundle_of_hosts_addresses_and_services(tmp_path: Pat
         ("tcp", 22),
     }
     smb = next(s for s in services if s["port"] == 445)
-    assert (smb["product"], smb["version"], smb["host"]) == ("Windows SMB", "3.1", "host-1")
+    assert (smb["product"], smb["product_version"], smb["host"]) == ("Windows SMB", "3.1", "host-1")
     fs = next(d for d in data if d["kind"] == "host")
     assert fs["os"] == "Windows Server 2019"
     assert fs["first_seen"] == "2025-11-28T03:20:01Z"

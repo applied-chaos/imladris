@@ -191,7 +191,7 @@ def _host_records(
         }
         if service is not None:
             svc["product"] = service.get("product", "")[:_FREE_TEXT]
-            svc["version"] = service.get("version", "")[:_FREE_TEXT]
+            svc["product_version"] = service.get("version", "")[:_FREE_TEXT]
         installs, software_id = _software(host_id, addresses[0], service, evidence)
         if software_id:
             svc["software"] = software_id

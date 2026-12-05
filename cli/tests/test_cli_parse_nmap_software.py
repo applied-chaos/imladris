@@ -71,7 +71,10 @@ def test_service_cpe_yields_one_software_installed_on_each_host() -> None:
     assert services[("host-1", 22)]["software"] == sw_id
     assert services[("host-2", 22)]["software"] == sw_id
     assert "software" not in services[("host-1", 8080)]
-    assert (services[("host-1", 8080)]["product"], services[("host-1", 8080)]["version"]) == (
+    assert (
+        services[("host-1", 8080)]["product"],
+        services[("host-1", 8080)]["product_version"],
+    ) == (
         "Custom",
         "1",
     )
