@@ -76,7 +76,6 @@ final class RegistryKeyKind extends KindDefinition
         return $value === '' ? $key : "{$key}\\{$value}";
     }
 
-    /** Hive aliases (including the kernel's \REGISTRY\MACHINE and \REGISTRY\USER) become full names; the rest of the path is kept as written. */
     private static function canonicalKey(string $key): string
     {
         $parts = array_values(array_filter(explode('\\', $key), static fn (string $part): bool => $part !== ''));
