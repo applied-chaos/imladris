@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Combobox, { type ComboOption } from '@/components/ui/Combobox.vue';
 import Field from '@/components/ui/Field.vue';
 import { type FieldSpec, kindFields } from './kinds';
 
@@ -18,6 +19,13 @@ const more = (): FieldSpec[] => fields().filter((field) => field.more);
 const moreHasValue = (): boolean => more().some((field) => text(field.name) !== '' || error(field.name) !== undefined);
 const error = (name: string): string | undefined => props.errors?.[name]?.[0];
 const refs = (spec: FieldSpec): App.Data.ObservationChoiceData[] => props.choices.filter((choice) => spec.ref?.includes(choice.kind));
+const refOptions = (spec: FieldSpec): ComboOption[] => {
+    const needle = text(spec.name).trim().toLowerCase();
+    return refs(spec)
+        .filter((choice) => needle === '' || `${choice.code} ${choice.name}`.toLowerCase().includes(needle))
+        .slice(0, 10)
+        .map((choice) => ({ value: choice.code, label: choice.name }));
+};
 const text = (name: string): string => {
     const value = values.value[name];
     return Array.isArray(value) ? value.join(', ') : (value ?? '');
@@ -54,10 +62,7 @@ const has = (name: string, option: string): boolean => {
                         <option value="">{{ spec.required ? 'Choose' : 'None' }}</option>
                         <option v-for="option in spec.options" :key="option" :value="option">{{ option }}</option>
                     </select>
-                    <select v-else-if="spec.type === 'ref'" :id="id" class="select" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @change="set(spec.name, ($event.target as HTMLSelectElement).value)">
-                        <option value="">{{ spec.required ? 'Choose' : 'None' }}</option>
-                        <option v-for="choice in refs(spec)" :key="choice.code" :value="choice.code">{{ choice.code }} {{ choice.name }}</option>
-                    </select>
+                    <Combobox v-else-if="spec.type === 'ref'" :id="id" :model-value="text(spec.name)" :options="refOptions(spec)" :label="spec.label" :described-by="describedBy" :invalid="invalid" placeholder="Search by code or name" @update:model-value="set(spec.name, $event)" />
                     <textarea v-else-if="spec.type === 'textarea'" :id="id" class="textarea" rows="3" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLTextAreaElement).value)"></textarea>
                     <input v-else :id="id" class="input" :class="{ 'is-invalid': invalid, mono: spec.type === 'instant', 'input--time': spec.type === 'instant', 'input--num': spec.type === 'number' }" :type="spec.type === 'number' ? 'number' : 'text'" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLInputElement).value)" />
                 </Field>
@@ -82,10 +87,7 @@ const has = (name: string, option: string): boolean => {
                         <option value="">{{ spec.required ? 'Choose' : 'None' }}</option>
                         <option v-for="option in spec.options" :key="option" :value="option">{{ option }}</option>
                     </select>
-                    <select v-else-if="spec.type === 'ref'" :id="id" class="select" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @change="set(spec.name, ($event.target as HTMLSelectElement).value)">
-                        <option value="">{{ spec.required ? 'Choose' : 'None' }}</option>
-                        <option v-for="choice in refs(spec)" :key="choice.code" :value="choice.code">{{ choice.code }} {{ choice.name }}</option>
-                    </select>
+                    <Combobox v-else-if="spec.type === 'ref'" :id="id" :model-value="text(spec.name)" :options="refOptions(spec)" :label="spec.label" :described-by="describedBy" :invalid="invalid" placeholder="Search by code or name" @update:model-value="set(spec.name, $event)" />
                     <textarea v-else-if="spec.type === 'textarea'" :id="id" class="textarea" rows="3" :class="{ 'is-invalid': invalid }" :value="text(spec.name)" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLTextAreaElement).value)"></textarea>
                     <input v-else :id="id" class="input" :class="{ 'is-invalid': invalid, mono: spec.type === 'instant', 'input--time': spec.type === 'instant', 'input--num': spec.type === 'number' }" :type="spec.type === 'number' ? 'number' : 'text'" :value="text(spec.name)" :required="spec.required" :aria-describedby="describedBy" :aria-invalid="invalid" @input="set(spec.name, ($event.target as HTMLInputElement).value)" />
                 </Field>

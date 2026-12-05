@@ -103,11 +103,7 @@ final class ObservationPages
         );
     }
 
-    /**
-     * Services and Files recorded on a Host, or the Services naming a Software product.
-     *
-     * @return list<Observation>
-     */
+    /** @return list<Observation> */
     private function children(IncidentAccess $access, Observation $observation): array
     {
         $query = Observation::query()->live()->where('incident_id', $access->incident->id)->orderBy('position');
@@ -120,11 +116,7 @@ final class ObservationPages
         return array_values($query->where('host_id', $observation->id)->get()->all());
     }
 
-    /**
-     * Software installed on a Host, or the Hosts a Software product is installed on, by live installed-on Relationships.
-     *
-     * @return list<Observation>
-     */
+    /** @return list<Observation> */
     private function installs(IncidentAccess $access, Observation $observation): array
     {
         [$own, $other] = match ($observation->kind) {
