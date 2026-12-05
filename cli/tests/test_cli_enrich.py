@@ -88,6 +88,7 @@ class World:
         self.fail_imports = False
         self.multipart = False
         self.begun: list[dict[str, Any]] = []
+        self.sleeps: list[float] = []
 
     def lookup(self, request: httpx.Request) -> httpx.Response:
         self.lookups.append(request)
@@ -164,7 +165,9 @@ class World:
             )
         return httpx.Response(404, json={"message": f"unexpected {method} {path}"})
 
-    def run(self, tmp_path: Path, *args: str, config: str = "") -> tuple[int, str]:
+    def run(
+        self, tmp_path: Path, *args: str, config: str = "", command: str = "run"
+    ) -> tuple[int, str]:
         cfg = tmp_path / "enrichment.yaml"
         cfg.write_text(config)
         state = State(
@@ -174,10 +177,10 @@ class World:
             ),
             lookup_factory=lambda: httpx.Client(transport=httpx.MockTransport(self.lookup)),
             now=lambda: NOW,
-            sleep=lambda _: None,
+            sleep=self.sleeps.append,
         )
         result = CliRunner().invoke(
-            app, ["enrich", "run", "INC-0001", "--config", str(cfg), *args], obj=state
+            app, ["enrich", command, "INC-0001", "--config", str(cfg), *args], obj=state
         )
         return result.exit_code, result.output
 

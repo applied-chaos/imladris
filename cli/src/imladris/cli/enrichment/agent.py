@@ -46,6 +46,7 @@ class Report:
     failed: bool = False
     verdicts: list[dict[str, Any]] = field(default_factory=list)
     evidence: list[str] = field(default_factory=list)
+    exposures: list[dict[str, Any]] = field(default_factory=list)
     import_code: str | None = None
 
     def note(self, line: str) -> None:
@@ -103,6 +104,46 @@ def _decision(source: Source, obs: dict[str, Any], config: Config) -> str | None
     if source.needs_key and not config.sources[source.name].key:
         return "no key configured"
     return None
+
+
+def keep_evidence(
+    st: State,
+    incident: str,
+    timeout: int,
+    *,
+    title: str,
+    url: str,
+    label: str,
+    filename: str,
+    obs: dict[str, Any],
+    passive: bool,
+    content: bytes,
+) -> str:
+    """Upload a response as Evidence by whichever path the server names, and wait for it."""
+    pap = obs["pap"]
+    fields = {
+        "title": title,
+        "type": "command_output",
+        "description": f"Response of {url} to the Enrichment Agent",
+        "source_system": label,
+        "collection_method": f"HTTP lookup by imladris enrich under PAP {pap}",
+        "collected_at": st.now().isoformat(),
+        "custody_note": (
+            f"Looked up for {obs['code']} under PAP {pap} "
+            f"({'passive' if passive else 'active'} source)."
+        ),
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / filename
+        path.write_bytes(content)
+        item = _upload(st, incident, path, fields)
+    deadline = time.monotonic() + timeout
+    while item["status"] != "registered":
+        if item["status"] == "failed" or time.monotonic() >= deadline:
+            fail(f"{item['code']} is {item['status']} and cannot be cited")
+        st.sleep(1)
+        item = st.api.get(f"/incidents/{incident}/evidence/{item['code']}")
+    return str(item["code"])
 
 
 def run(
@@ -216,31 +257,18 @@ class _Job:
         self._propose(source, obs, evidence, response.content)
 
     def _keep(self, source: Source, obs: dict[str, Any], url: str, content: bytes) -> str:
-        """Upload the response as Evidence by whichever path the server names, and wait for it."""
-        pap = obs["pap"]
-        fields = {
-            "title": title_of(source, obs),
-            "type": "command_output",
-            "description": f"Response of {url} to the Enrichment Agent",
-            "source_system": source.label,
-            "collection_method": f"HTTP lookup by imladris enrich under PAP {pap}",
-            "collected_at": self.st.now().isoformat(),
-            "custody_note": (
-                f"Looked up for {obs['code']} under PAP {pap} "
-                f"({'passive' if source.passive else 'active'} source)."
-            ),
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / f"{source.name}-{obs['code']}.json"
-            path.write_bytes(content)
-            item = _upload(self.st, self.incident, path, fields)
-        deadline = time.monotonic() + self.timeout
-        while item["status"] != "registered":
-            if item["status"] == "failed" or time.monotonic() >= deadline:
-                fail(f"{item['code']} is {item['status']} and cannot be cited")
-            self.st.sleep(1)
-            item = self.st.api.get(f"/incidents/{self.incident}/evidence/{item['code']}")
-        return str(item["code"])
+        return keep_evidence(
+            self.st,
+            self.incident,
+            self.timeout,
+            title=title_of(source, obs),
+            url=url,
+            label=source.label,
+            filename=f"{source.name}-{obs['code']}.json",
+            obs=obs,
+            passive=source.passive,
+            content=content,
+        )
 
     def _propose(self, source: Source, obs: dict[str, Any], evidence: str, content: bytes) -> None:
         code = obs["code"]

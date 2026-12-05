@@ -816,6 +816,30 @@ upload_id: string,
 part_bytes: number,
 parts: App.Evidence.UploadPart[],
 };
+export type NvdFeedData = {
+name: string,
+sha256: string,
+last_modified: string | null,
+cve_count: number,
+fetched_at: string,
+};
+export type NvdImportedData = {
+items: App.Data.ReferenceItemData[],
+};
+export type NvdRunData = {
+id: string,
+status: App.ReferenceData.ImportStatus,
+started_at: string | null,
+finished_at: string | null,
+message: string | null,
+};
+export type NvdStatusData = {
+cve_count: number,
+feeds: App.Data.NvdFeedData[],
+last_run: App.Data.NvdRunData | null,
+items_created: number,
+items_updated: number,
+};
 export type ObservationChoiceData = {
 code: string,
 kind: App.Observations.Kind,

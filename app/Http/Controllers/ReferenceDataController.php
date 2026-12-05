@@ -15,6 +15,7 @@ use App\Http\Requests\ReferenceListRequest;
 use App\Http\Requests\RelateReferenceRequest;
 use App\Http\Requests\StoreReferenceRequest;
 use App\Http\Requests\UpdateReferenceRequest;
+use App\Nvd\NvdVulnerabilities;
 use App\ReferenceData\ImportStatus;
 use App\ReferenceData\NewReference;
 use App\ReferenceData\ReferenceAccess;
@@ -28,10 +29,11 @@ use App\ReferenceData\RelationType;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 final class ReferenceDataController extends Controller
 {
-    public function __construct(private readonly ReferenceItems $items, private readonly ReferencePresenter $presenter) {}
+    public function __construct(private readonly ReferenceItems $items, private readonly ReferencePresenter $presenter, private readonly NvdVulnerabilities $nvd) {}
 
     /**
      * Shared Reference Data of one kind, with the size of every kind for the tabs.
@@ -43,7 +45,29 @@ final class ReferenceDataController extends Controller
         $kind = $request->enum('kind', RefKind::class) ?? RefKind::IntrusionSet;
         $search = trim($request->string('q')->toString());
 
-        $matches = ReferenceItem::query()->where('kind', $kind)->when($search !== '', static function ($q) use ($search): void {
+        if ($kind === RefKind::Vulnerability && NvdVulnerabilities::isCve($search)) {
+            // Typing a whole CVE id imports it; one NVD does not know simply finds nothing.
+            try {
+                $this->nvd->ensure([$search], $principal, 'q');
+            } catch (ValidationException) {
+                // Deliberately silent: the search below answers with whatever is already stored.
+            }
+        }
+        $matches = ReferenceItem::query()->where('kind', $kind)->when($kind === RefKind::Vulnerability, static function ($q) use ($request): void {
+            if ($request->has('cvss_min')) {
+                $q->whereRaw("(details->>'cvss_score')::numeric >= ?", [$request->float('cvss_min')]);
+            }
+            if ($request->has('cvss_max')) {
+                $q->whereRaw("(details->>'cvss_score')::numeric <= ?", [$request->float('cvss_max')]);
+            }
+            if ($request->has('kev')) {
+                $in = $request->boolean('kev');
+                $q->whereRaw(($in ? '' : 'not ').'coalesce(details->\'external_references\' @> ?::jsonb, false)', ['[{"source":"cisa-kev"}]']);
+            }
+            if ($request->filled('vuln_status')) {
+                $q->whereRaw("lower(details->>'vuln_status') = ?", [mb_strtolower($request->string('vuln_status')->toString())]);
+            }
+        })->when($search !== '', static function ($q) use ($search): void {
             $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
             $q->where(static fn ($w) => $w->whereRaw('lower(code) like ?', [$like])
                 ->orWhereRaw('lower(name) like ?', [$like])

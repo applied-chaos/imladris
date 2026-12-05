@@ -9,6 +9,7 @@
         "php": "^8.5",
         "dedoc/scramble": "^0.13.55",
         "dompdf/dompdf": "^3.1",
+        "halaxa/json-machine": "^1.2",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^13.17",
         "laravel/horizon": "^5.52",

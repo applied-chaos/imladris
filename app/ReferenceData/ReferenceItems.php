@@ -37,6 +37,7 @@ final class ReferenceItems
                     'code' => $this->nextCode($new->kind),
                     'natural_key' => $key,
                     'external_id' => $new->externalId,
+                    'stix_id' => $new->stixId,
                     'name' => $new->name,
                     'description' => $new->description,
                     'details' => $new->attributes,
@@ -73,8 +74,8 @@ final class ReferenceItems
         if ($patch->description !== null) {
             $changes['description'] = $patch->description;
         }
-        if ($patch->attributes !== []) {
-            $changes['details'] = [...$item->details, ...$patch->attributes];
+        if ($patch->attributes !== [] || $patch->removeAttributes !== []) {
+            $changes['details'] = [...array_diff_key($item->details, array_flip($patch->removeAttributes)), ...$patch->attributes];
         }
 
         try {

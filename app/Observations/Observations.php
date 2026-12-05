@@ -7,6 +7,7 @@ namespace App\Observations;
 use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
+use App\Nvd\NvdVulnerabilities;
 use App\Records\Codes;
 use App\Records\ReviewState;
 use App\Records\StaleRecord;
@@ -19,7 +20,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Recording and editing Observations. */
 final class Observations
 {
-    public function __construct(private readonly Drafts $drafts) {}
+    public function __construct(private readonly Drafts $drafts, private readonly NvdVulnerabilities $nvd) {}
 
     /** @throws NotFoundHttpException */
     public function find(Incident $incident, string $code, bool $tombstones = false): Observation
@@ -37,6 +38,7 @@ final class Observations
      */
     public function record(Incident $incident, Kind $kind, array $attributes, Principal $author): Observation
     {
+        $this->ensureCve($kind, $attributes, $author);
         try {
             return DB::transaction(function () use ($incident, $kind, $attributes, $author): Observation {
                 $draft = $this->drafts->make($incident, $kind, $attributes);
@@ -71,6 +73,7 @@ final class Observations
         if ($observation->version !== $version) {
             throw new StaleRecord($observation);
         }
+        $this->ensureCve($observation->kind, $changes, $author);
 
         try {
             return DB::transaction(function () use ($incident, $observation, $version, $changes, $author): Observation {
@@ -81,6 +84,21 @@ final class Observations
             });
         } catch (UniqueConstraintViolationException) {
             throw new ConflictHttpException('Already recorded in this Incident.');
+        }
+    }
+
+    /**
+     * An Exposure naming a CVE needs its Vulnerability item (ADR 0035); fetched before the transaction so no outside call happens inside it.
+     *
+     * @param  array<string, mixed>  $attributes
+     *
+     * @throws ValidationException
+     */
+    private function ensureCve(Kind $kind, array $attributes, Principal $author): void
+    {
+        $cve = $attributes['vulnerability'] ?? null;
+        if ($kind === Kind::Exposure && is_string($cve) && $cve !== '') {
+            $this->nvd->ensureIfCve($cve, $author, 'vulnerability');
         }
     }
 

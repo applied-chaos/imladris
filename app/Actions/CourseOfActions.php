@@ -15,6 +15,7 @@ use App\Incidents\Incident;
 use App\Incidents\IncidentMember;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
+use App\Nvd\NvdVulnerabilities;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Records\Codes;
@@ -31,7 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Recording Courses of Action, their targets and Citations (ADR 0032). */
 final class CourseOfActions
 {
-    public function __construct(private readonly Citations $citations, private readonly ReferenceItems $items) {}
+    public function __construct(private readonly Citations $citations, private readonly ReferenceItems $items, private readonly NvdVulnerabilities $nvd) {}
 
     /** @throws NotFoundHttpException */
     public function find(Incident $incident, string $code): CourseOfAction
@@ -43,6 +44,8 @@ final class CourseOfActions
     /** @throws ValidationException */
     public function record(Incident $incident, NewCourseOfAction $new, Principal $author): CourseOfAction
     {
+        $this->ensureCves($new->targets, $author);
+
         return DB::transaction(function () use ($incident, $new, $author): CourseOfAction {
             $settled = $this->settle(null, $new->status, $new->doneAt, null, $author);
             $action = CourseOfAction::query()->create([
@@ -79,6 +82,7 @@ final class CourseOfActions
     public function edit(CourseOfAction $action, int $version, array $columns, ?array $targets, Principal $author): CourseOfAction
     {
         $incident = Incident::query()->findOrFail($action->incident_id);
+        $this->ensureCves($targets ?? [], $author);
 
         return DB::transaction(function () use ($incident, $action, $version, $columns, $targets, $author): CourseOfAction {
             $stored = CourseOfAction::query()->whereKey($action->id)->lockForUpdate()->firstOrFail();
@@ -176,6 +180,20 @@ final class CourseOfActions
         }
 
         return $person->id;
+    }
+
+    /**
+     * A target naming a CVE becomes a Vulnerability item first (ADR 0035), outside the transaction.
+     *
+     * @param  list<NewActionTarget>  $targets
+     *
+     * @throws ValidationException
+     */
+    private function ensureCves(array $targets, Principal $author): void
+    {
+        foreach ($targets as $i => $target) {
+            $this->nvd->ensureIfCve($target->code, $author, "targets.{$i}.code");
+        }
     }
 
     /**

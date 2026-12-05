@@ -7,11 +7,15 @@ namespace App\ReferenceData;
 /** The fields of a change that were actually given. */
 final readonly class ReferencePatch
 {
-    /** @param array<string, mixed> $attributes replace the stored values key by key */
+    /**
+     * @param  array<string, mixed>  $attributes  replace the stored values key by key
+     * @param  list<string>  $removeAttributes  keys to delete from the stored values
+     */
     public function __construct(
         public ?string $name = null,
         public ?string $description = null,
         public array $attributes = [],
+        public array $removeAttributes = [],
     ) {}
 
     /** @param array<array-key, mixed> $input */
@@ -29,7 +33,7 @@ final readonly class ReferencePatch
 
     public function isEmpty(): bool
     {
-        return $this->name === null && $this->description === null && $this->attributes === [];
+        return $this->name === null && $this->description === null && $this->attributes === [] && $this->removeAttributes === [];
     }
 
     /** @return array<string, mixed> */

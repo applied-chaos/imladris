@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use App\Models\Principal;
+use Illuminate\Support\Facades\Http;
 use Tests\Support\Api;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
+
+// A CVE outside Reference Data and the Mirror is looked up at NVD (ADR 0035); here NVD is down.
+beforeEach(fn () => Http::fake(['*' => Http::response('', 503)]));
 
 it('records every kind with a gap-free code and its canonical natural key', function (): void {
     $s = ObservationScene::make();
