@@ -87,9 +87,11 @@ function remove(): void {
                 <td class="num">{{ snapshot.tables }}</td>
                 <td class="num">{{ snapshot.rows }}</td>
                 <td class="num">
-                    <Btn size="sm" :disabled="busy" @click="restoring = snapshot">Restore<span class="sr"> snapshot {{ snapshot.id }}</span></Btn>
-                    <Btn size="sm" :disabled="busy" @click="pin(snapshot)">{{ snapshot.pinned ? 'Unpin' : 'Pin' }}<span class="sr"> snapshot {{ snapshot.id }}</span></Btn>
-                    <Btn size="sm" variant="danger-outline" icon="trash" :disabled="busy" @click="deleting = snapshot">Delete<span class="sr"> snapshot {{ snapshot.id }}</span></Btn>
+                    <div class="row justify-end">
+                        <Btn size="sm" :disabled="busy" @click="restoring = snapshot">Restore<span class="sr"> snapshot {{ snapshot.id }}</span></Btn>
+                        <Btn size="sm" :disabled="busy" @click="pin(snapshot)">{{ snapshot.pinned ? 'Unpin' : 'Pin' }}<span class="sr"> snapshot {{ snapshot.id }}</span></Btn>
+                        <Btn size="sm" variant="danger-outline" icon="trash" :disabled="busy" @click="deleting = snapshot">Delete<span class="sr"> snapshot {{ snapshot.id }}</span></Btn>
+                    </div>
                 </td>
             </tr>
         </DataTable>

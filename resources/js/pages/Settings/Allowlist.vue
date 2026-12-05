@@ -160,10 +160,10 @@ async function remove(): Promise<void> {
                 <td><Author v-if="entry.added_by" :username="entry.added_by" /><span v-else class="muted">Environment</span></td>
                 <td class="nowrap"><Time v-if="entry.added_at" :at="entry.added_at" /><span v-else class="muted">Environment</span></td>
                 <td class="num">
-                    <template v-if="entry.source === 'settings'">
+                    <div v-if="entry.source === 'settings'" class="row justify-end">
                         <Btn size="sm" :disabled="acting" @click="setAdmin(entry)">{{ entry.is_admin ? 'Remove Admin' : 'Make Admin' }}<span class="sr"> for {{ entry.value }}</span></Btn>
                         <Btn size="sm" variant="danger-outline" icon="trash" :disabled="acting" @click="removing = entry">Remove<span class="sr"> {{ entry.value }}</span></Btn>
-                    </template>
+                    </div>
                 </td>
             </tr>
         </DataTable>
