@@ -1,6 +1,6 @@
 # Decision: Evidence is immutable and every change is audited
 
-Status: accepted
+Status: accepted (local-development restore exception in 0027)
 Date: 2026-12-03
 
 ## Context

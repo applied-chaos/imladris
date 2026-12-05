@@ -1,6 +1,6 @@
 # Decision: Development database snapshots restore through session_replication_role, in the local environment only
 
-Status: proposed
+Status: accepted
 Date: 2026-12-05
 
 ## Context
