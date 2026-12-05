@@ -161,7 +161,7 @@ async function save(): Promise<void> {
             <Panel>
                 <div class="stack">
                     <template v-if="existing">
-                        <dl class="dl dl--wide">
+                        <dl class="dl dl--wide fixed-rule">
                             <dt>Pattern type</dt><dd>{{ patternLabel[existing.pattern_type] }}</dd>
                             <dt>Pattern</dt><dd><pre class="pattern">{{ existing.pattern }}</pre></dd>
                         </dl>
@@ -178,7 +178,7 @@ async function save(): Promise<void> {
                         </Field>
                     </template>
 
-                    <Field v-slot="{ id, describedBy }" label="Based on" optional hint="The Observations this rule was built from. Pick from the Incident's Observations." :error="errors.links?.[0]">
+                    <Field v-slot="{ id, describedBy }" label="Based on" optional :error="errors.links?.[0]">
                         <IndicatorLinkPicker v-model="links" :incident="code" :id="id" :relations="['based-on']" label="Based on" :errors="problems" :described-by="describedBy" placeholder="Search Observations by code or name" />
                     </Field>
                 </div>
@@ -231,7 +231,7 @@ async function save(): Promise<void> {
                         </fieldset>
                     </div>
 
-                    <Field v-if="open.indicates" v-slot="{ id, describedBy }" label="Indicates" optional hint="What the rule detects." :error="errors.links?.[0]">
+                    <Field v-if="open.indicates" v-slot="{ id, describedBy }" label="Indicates" optional :error="errors.links?.[0]">
                         <IndicatorLinkPicker v-model="links" :incident="code" :id="id" :relations="['indicates']" label="Indicates" :errors="problems" :described-by="describedBy" placeholder="Search Threat Actors, Attack Patterns, Intrusion Sets, Malware, Tools" />
                     </Field>
 
@@ -273,4 +273,5 @@ async function save(): Promise<void> {
 .pattern { margin: 0; padding: 8px 12px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-sm); font-family: var(--mono, monospace); font-size: var(--t-sm); }
 .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 12px; }
 .mono { font-family: var(--mono, monospace); }
+@media (max-width: 560px) { .fixed-rule { grid-template-columns: 1fr; gap: 4px; } }
 </style>
