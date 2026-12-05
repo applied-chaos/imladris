@@ -8,6 +8,7 @@ use App\Actions\CourseOfAction;
 use App\Citations\ClaimType;
 use App\Findings\Finding;
 use App\Findings\Support\NodeKind;
+use App\Indicators\Indicator;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\Relationship;
@@ -30,6 +31,7 @@ enum ReviewKind: string
     case Event = 'event';
     case ClockSkew = 'clock_skew';
     case CourseOfAction = 'course_of_action';
+    case Indicator = 'indicator';
 
     /** @return class-string<Record> */
     public function model(): string
@@ -43,6 +45,7 @@ enum ReviewKind: string
             self::Event => Event::class,
             self::ClockSkew => ClockSkew::class,
             self::CourseOfAction => CourseOfAction::class,
+            self::Indicator => Indicator::class,
         };
     }
 
@@ -58,6 +61,7 @@ enum ReviewKind: string
             self::Event => 'Event',
             self::ClockSkew => 'Clock Skew',
             self::CourseOfAction => 'Course of Action',
+            self::Indicator => 'Indicator',
         };
     }
 
@@ -70,6 +74,7 @@ enum ReviewKind: string
             $record instanceof Event => $record->description,
             $record instanceof ClockSkew => $record->label(),
             $record instanceof CourseOfAction => $record->name,
+            $record instanceof Indicator => $record->name,
             default => null,
         };
     }
@@ -85,6 +90,7 @@ enum ReviewKind: string
             self::Event => NodeKind::Event,
             self::ClockSkew => NodeKind::ClockSkew,
             self::CourseOfAction => NodeKind::CourseOfAction,
+            self::Indicator => NodeKind::Indicator,
         };
     }
 
@@ -99,6 +105,7 @@ enum ReviewKind: string
             self::Event => ClaimType::Event,
             self::ClockSkew => ClaimType::ClockSkew,
             self::CourseOfAction => ClaimType::CourseOfAction,
+            self::Indicator => ClaimType::Indicator,
         };
     }
 
@@ -129,6 +136,7 @@ enum ReviewKind: string
             $prefix === 'EVT' => self::Event,
             $prefix === 'CS' => self::ClockSkew,
             $prefix === 'CA' => self::CourseOfAction,
+            $prefix === 'IN' => self::Indicator,
             in_array($prefix, $observationPrefixes, true) => self::Observation,
             default => null,
         };

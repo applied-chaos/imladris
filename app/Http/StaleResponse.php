@@ -25,6 +25,7 @@ use App\Data\StaleEvent;
 use App\Data\StaleFinding;
 use App\Data\StaleFindingCitation;
 use App\Data\StaleIncident;
+use App\Data\StaleIndicator;
 use App\Data\StaleMarkings;
 use App\Data\StaleMember;
 use App\Data\StaleObservation;
@@ -47,6 +48,8 @@ use App\Incidents\IncidentAccess;
 use App\Incidents\IncidentMember;
 use App\Incidents\IncidentPresenter;
 use App\Incidents\Role;
+use App\Indicators\Indicator;
+use App\Indicators\IndicatorViews;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\ObservationPresenter;
@@ -88,6 +91,7 @@ final class StaleResponse
         private readonly ReferencePresenter $references,
         private readonly EventViews $events,
         private readonly CourseOfActionViews $actions,
+        private readonly IndicatorViews $indicators,
         private readonly SavedFilters $filters,
         private readonly RetentionOverviewPresenter $retention,
     ) {}
@@ -144,6 +148,7 @@ final class StaleResponse
             $current instanceof ReferenceLink => new StaleReferenceLink($message, $this->links->links([$current], $principal)[0]),
             $current instanceof Event => new StaleEvent($message, $this->events->summary($access->incident, $current)),
             $current instanceof CourseOfAction => new StaleCourseOfAction($message, $this->actions->summary($access->incident, $current)),
+            $current instanceof Indicator => new StaleIndicator($message, $this->indicators->summary($access->incident, $current)),
             $current instanceof Finding => new StaleFinding($message, $this->findings->summary($access->incident, $current, $principal)),
             $current instanceof FindingCitation => $this->findingCitation($stale, $current->finding_id, $access->incident, $principal),
             $current instanceof Citation && $current->claim_type === ClaimType::Finding => $this->findingCitation($stale, $current->claim_id, $access->incident, $principal),

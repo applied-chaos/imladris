@@ -15,6 +15,7 @@ enum CitationTarget: string
     case ReferenceLink = 'reference_link';
     case Event = 'event';
     case CourseOfAction = 'course_of_action';
+    case Indicator = 'indicator';
 
     public function prefix(): string
     {
@@ -25,6 +26,7 @@ enum CitationTarget: string
             self::ReferenceLink => 'LK',
             self::Event => 'EVT',
             self::CourseOfAction => 'CA',
+            self::Indicator => 'IN',
         };
     }
 
@@ -37,6 +39,7 @@ enum CitationTarget: string
             self::ReferenceLink => NodeKind::ReferenceLink,
             self::Event => NodeKind::Event,
             self::CourseOfAction => NodeKind::CourseOfAction,
+            self::Indicator => NodeKind::Indicator,
         };
     }
 }

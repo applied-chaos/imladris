@@ -19,4 +19,5 @@ enum NodeKind: string
     case Event = 'event';
     case ClockSkew = 'clock_skew';
     case CourseOfAction = 'course_of_action';
+    case Indicator = 'indicator';
 }

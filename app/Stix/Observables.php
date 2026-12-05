@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Stix;
 
 use App\Citations\ClaimType;
+use App\Indicators\StixPattern;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use Carbon\CarbonImmutable;
@@ -71,7 +72,15 @@ final class Observables
         }
     }
 
+    /** The STIX pattern a Malicious Verdict on this Observation yields, in canonical form (ADR 0033). */
     public function pattern(Observation $o): ?string
+    {
+        $raw = $this->rawPattern($o);
+
+        return $raw === null ? null : StixPattern::canonical($raw);
+    }
+
+    private function rawPattern(Observation $o): ?string
     {
         $d = $o->details;
         $text = static fn (string $key): string => is_string($d[$key] ?? null) ? $d[$key] : '';
@@ -81,21 +90,39 @@ final class Observables
             Kind::IpAddress => '['.(str_contains($text('address'), ':') ? 'ipv6-addr' : 'ipv4-addr').':value = '.$quote($text('address')).']',
             Kind::Network => '['.(str_contains($text('cidr'), ':') ? 'ipv6-addr' : 'ipv4-addr').':value = '.$quote($text('cidr')).']',
             Kind::DomainName => '[domain-name:value = '.$quote($text('name')).']',
-            Kind::File => match (true) {
-                $text('sha256') !== '' => "[file:hashes.'SHA-256' = ".$quote($text('sha256')).']',
-                $text('name') !== '' => '[file:name = '.$quote($text('name')).']',
-                default => null,
-            },
+            Kind::File => $this->filePattern($d, $quote),
             Kind::UserAccount => '[user-account:account_login = '.$quote($text('login')).']',
             Kind::AutonomousSystem => '[autonomous-system:number = '.(is_int($d['number'] ?? null) ? $d['number'] : 0).']',
             Kind::Host => '['.Extensions::HOST.':name = '.$quote($text('name')).']',
             Kind::Url => '[url:value = '.$quote($text('value')).']',
             Kind::Mutex => '[mutex:name = '.$quote($text('name')).']',
             Kind::EmailAddress => '[email-addr:value = '.$quote($text('value')).']',
-            Kind::RegistryKey => '[windows-registry-key:key = '.$quote($text('key')).']',
+            Kind::RegistryKey => '[windows-registry-key:key = '.$quote($text('key')).($text('value_name') === '' ? '' : ' AND windows-registry-key:values[*].name = '.$quote($text('value_name'))).']',
+            Kind::Process => $text('command_line') === '' ? null : '[process:command_line = '.$quote($text('command_line')).']',
             Kind::X509Certificate => "[x509-certificate:hashes.'SHA-256' = ".$quote($text('sha256')).']',
             default => null,
         };
+    }
+
+    /**
+     * Every hash held, as an OR group (any one identifies the file); a name only when there is no hash.
+     *
+     * @param  array<string, mixed>  $d
+     * @param  callable(string): string  $quote
+     */
+    private function filePattern(array $d, callable $quote): ?string
+    {
+        $terms = [];
+        foreach (['sha256' => "'SHA-256'", 'sha1' => "'SHA-1'", 'md5' => 'MD5'] as $key => $path) {
+            if (is_string($d[$key] ?? null) && $d[$key] !== '') {
+                $terms[] = "file:hashes.{$path} = ".$quote($d[$key]);
+            }
+        }
+        if ($terms === [] && is_string($d['name'] ?? null) && $d['name'] !== '') {
+            $terms[] = 'file:name = '.$quote($d['name']);
+        }
+
+        return $terms === [] ? null : '['.implode(' OR ', $terms).']';
     }
 
     private function one(Observation $o): void

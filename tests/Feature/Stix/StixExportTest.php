@@ -6,20 +6,24 @@ use App\Actions\CourseOfAction;
 use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
 use App\Jobs\GenerateStixExport;
 use App\Jobs\GenerateTimelineExport;
 use App\Models\Principal;
+use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Records\ReviewState;
 use App\ReferenceData\ReferenceItem;
 use App\Stix\Extensions;
 use App\Stix\Ids;
+use App\Stix\Observables;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\ActionScene;
 use Tests\Support\Api;
+use Tests\Support\IndicatorScene;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 use Tests\Support\Parsed;
@@ -707,7 +711,7 @@ it('exports a Registry Key as a valid windows-registry-key with one value, found
         ->and($valued[0]['modified_time'])->toBe('2026-11-28T02:00:00.000Z')
         ->and($keys[0]['id'])->not->toBe($keys[1]['id'])
         ->and($found)->toHaveCount(2)
-        ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[windows-registry-key:key = 'HKEY_LOCAL_MACHINE\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run']");
+        ->and(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->toContain("[windows-registry-key:key = 'HKEY_LOCAL_MACHINE\\\\Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Run' AND windows-registry-key:values[*].name = 'Updater']");
 });
 
 it('exports Malware and Tools only when an exported claim links to them, keeping their stix_id, with sample-of, uses and indicates relationships', function (): void {
@@ -900,4 +904,81 @@ it('exports Processes as process SCOs whose references resolve, dropping those t
         ->and(json_encode($process))->toContain('"process_guid":"P1"', '"integrity_level":"High"');
     $found = array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['relationship_type'] === 'found-on' && $r['source_ref'] === $process['id']);
     expect($found)->toHaveCount(1);
+});
+
+it('synthesises canonical patterns for the ADR 0029 kinds and a hash OR group for Files', function (): void {
+    $observables = (new ReflectionClass(Observables::class))->newInstanceWithoutConstructor();
+    $make = static fn (Kind $kind, array $details): Observation => (new Observation)->forceFill(['kind' => $kind, 'details' => $details]);
+    $pattern = static fn (Kind $kind, array $details): ?string => $observables->pattern($make($kind, $details));
+
+    expect($pattern(Kind::Process, ['command_line' => 'powershell -enc AAA']))->toBe("[process:command_line = 'powershell -enc AAA']")
+        ->and($pattern(Kind::Process, ['pid' => 4]))->toBeNull()
+        ->and($pattern(Kind::RegistryKey, ['key' => 'HKEY_LOCAL_MACHINE\Run', 'value_name' => '']))->toBe("[windows-registry-key:key = 'HKEY_LOCAL_MACHINE\\\\Run']")
+        ->and($pattern(Kind::RegistryKey, ['key' => 'HKEY_LOCAL_MACHINE\Run', 'value_name' => 'Updater']))->toBe("[windows-registry-key:key = 'HKEY_LOCAL_MACHINE\\\\Run' AND windows-registry-key:values[*].name = 'Updater']")
+        ->and($pattern(Kind::Url, ['value' => "http://e.example/a'b"]))->toBe("[url:value = 'http://e.example/a\\'b']")
+        ->and($pattern(Kind::EmailAddress, ['value' => 'a@e.example']))->toBe("[email-addr:value = 'a@e.example']")
+        ->and($pattern(Kind::File, ['sha256' => str_repeat('a', 64), 'sha1' => str_repeat('b', 40), 'md5' => str_repeat('c', 32), 'name' => 'x.exe']))
+        ->toBe("[file:hashes.'SHA-256' = '".str_repeat('a', 64)."' OR file:hashes.'SHA-1' = '".str_repeat('b', 40)."' OR file:hashes.MD5 = '".str_repeat('c', 32)."']")
+        ->and($pattern(Kind::File, ['name' => 'x.exe']))->toBe("[file:name = 'x.exe']");
+});
+
+it('exports an accepted, Supported Indicator once, with based-on and indicates to exported objects, in place of the synthesised one', function (): void {
+    $s = stixScene();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 9']];
+    IndicatorScene::indicator($s, [
+        'name' => 'C2 address', 'pattern' => "[ ipv4-addr:value = '198.51.100.7' ]", 'valid_until' => '2999-01-01T00:00:00Z', 'indicator_types' => ['malicious-activity', 'attribution'],
+        'kill_chain_phases' => ['command-and-control'], 'citations' => $cite,
+        'links' => [['relation' => 'based-on', 'code' => 'IP-001'], ['relation' => 'indicates', 'code' => 'TA-001'], ['relation' => 'indicates', 'code' => 'T1566'], ['relation' => 'based-on', 'code' => 'IP-002']],
+    ]);
+    IndicatorScene::indicator($s, ['name' => 'Rule', 'pattern_type' => 'sigma', 'pattern' => 'title: x', 'citations' => $cite]);
+    IndicatorScene::indicator($s, ['name' => 'No evidence', 'pattern' => "[domain-name:value = 'none.example']"]);
+    IndicatorScene::indicator($s, ['name' => 'Agent rule', 'pattern' => "[domain-name:value = 'agent.example']", 'citations' => $cite], $s->agent);
+
+    ['bundle' => $bundle, 'raw' => $raw] = exportStix($s->lead);
+
+    expect(StixSchema::violations($raw))->toBe([]);
+    $indicators = stixObjects($bundle, 'indicator');
+    $byName = array_column($indicators, null, 'name');
+    expect(array_column($indicators, 'name'))->toEqualCanonicalizing(['C2 address', 'Rule'])
+        ->and(array_column($indicators, 'pattern'))->toContain("[ipv4-addr:value = '198.51.100.7']")
+        ->and($byName['C2 address']['id'])->toBe(Ids::own('indicator', "[ipv4-addr:value = '198.51.100.7']"))
+        ->and($byName['C2 address']['valid_until'])->toBe('2999-01-01T00:00:00.000Z')
+        ->and($byName['C2 address']['indicator_types'])->toBe(['malicious-activity', 'attribution'])
+        ->and($byName['C2 address']['kill_chain_phases'])->toBe([['kill_chain_name' => 'mitre-attack', 'phase_name' => 'command-and-control']])
+        ->and(Parsed::map(Parsed::map($byName['C2 address'], 'extensions'), Extensions::id(Extensions::CLAIM))['code'])->toBe('IN-001')
+        ->and($byName['Rule']['pattern_type'])->toBe('sigma')
+        ->and($byName['Rule']['id'])->toBe(Ids::own('indicator', 'sigma|title: x'));
+
+    $targets = array_column(stixObjects($bundle), 'type', 'id');
+    $rels = array_values(array_filter(stixObjects($bundle, 'relationship'), static fn (array $r): bool => $r['source_ref'] === $byName['C2 address']['id']));
+    $kinds = array_map(static fn (array $r): string => Parsed::str($r, 'relationship_type').'>'.Parsed::str($targets, Parsed::str($r, 'target_ref')), $rels);
+    sort($kinds);
+    expect($kinds)->toBe(['based-on>ipv4-addr', 'indicates>attack-pattern', 'indicates>threat-actor']);
+});
+
+it('leaves out an Indicator above the ceiling or based on an Observation above it, and counts it', function (): void {
+    $s = stixScene();
+    $cite = [['evidence' => 'EV-001', 'locator' => 'line 9']];
+    IndicatorScene::indicator($s, ['name' => 'Based on red', 'pattern' => "[domain-name:value = 'evil.example']", 'citations' => $cite, 'links' => [['relation' => 'based-on', 'code' => 'DN-001']]]);
+    IndicatorScene::indicator($s, ['name' => 'Red itself', 'pattern' => "[domain-name:value = 'x.example']", 'citations' => $cite]);
+    IndicatorScene::indicator($s, ['name' => 'Fine', 'pattern' => "[domain-name:value = 'ok.example']", 'citations' => $cite]);
+    Observation::query()->where('code', 'DN-001')->update(['tlp' => 'RED']);
+    Indicator::query()->where('name', 'Red itself')->update(['tlp' => 'RED']);
+
+    ['bundle' => $bundle, 'raw' => $raw, 'export' => $export] = exportStix($s->lead);
+
+    $names = array_values(array_filter(array_column(stixObjects($bundle, 'indicator'), 'name'), static fn (mixed $n): bool => ! str_starts_with(Parsed::str(['n' => $n], 'n'), 'Malicious:')));
+    expect(StixSchema::violations($raw))->toBe([])
+        ->and($names)->toBe(['Fine'])
+        ->and($export['omitted_above_ceiling'])->toBeGreaterThanOrEqual(3);
+});
+
+it('does not synthesise an indicator from a Verdict when the stored Indicator with the same pattern was withheld by the ceiling', function (): void {
+    $s = stixScene();
+    IndicatorScene::indicator($s, ['name' => 'Held back', 'pattern' => "[ipv4-addr:value = '198.51.100.7']", 'citations' => [['evidence' => 'EV-001', 'locator' => 'line 9']], 'links' => [['relation' => 'based-on', 'code' => 'DN-001']]]);
+    Observation::query()->where('code', 'DN-001')->update(['tlp' => 'RED']);
+
+    ['bundle' => $bundle] = exportStix($s->lead);
+
+    expect(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->not->toContain("[ipv4-addr:value = '198.51.100.7']");
 });

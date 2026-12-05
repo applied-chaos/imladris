@@ -12,6 +12,7 @@ use App\Findings\Finding;
 use App\Findings\FindingCitation;
 use App\Http\CodedConflict;
 use App\Incidents\Incident;
+use App\Indicators\IndicatorLink;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Observations;
@@ -212,6 +213,9 @@ final class RollbackImport
             }
             foreach (CourseOfActionTarget::query()->with('action')->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('course_of_action_id', $mine('course_of_action'))->get() as $target) {
                 $add($target->action->code, 'course_of_action', $target->action->author_id, $codes[(string) $target->observation_id]);
+            }
+            foreach (IndicatorLink::query()->with('indicator')->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('indicator_id', $mine('indicator'))->get() as $link) {
+                $add($link->indicator->code, 'indicator', $link->indicator->author_id, $codes[(string) $link->observation_id]);
             }
         }
         foreach (CitationTarget::cases() as $target) {

@@ -25,5 +25,7 @@ final class ReportOmittedData extends Data
         public int $actions_not_supported = 0,
         public int $actions_abandoned = 0,
         public int $actions_unreviewed = 0,
+        public int $indicators_not_supported = 0,
+        public int $indicators_unreviewed = 0,
     ) {}
 }

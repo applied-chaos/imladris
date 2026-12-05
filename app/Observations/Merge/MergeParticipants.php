@@ -23,6 +23,7 @@ final class MergeParticipants
             new EventLinksParticipant,
             new ClockSkewParticipant,
             new CourseOfActionTargetsParticipant,
+            new IndicatorLinksParticipant,
         ];
         usort($participants, static fn (MergeParticipant $a, MergeParticipant $b): int => $a->order() <=> $b->order());
 

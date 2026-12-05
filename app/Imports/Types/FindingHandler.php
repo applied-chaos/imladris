@@ -18,6 +18,7 @@ use App\Imports\ApplyContext;
 use App\Imports\BundleRecord;
 use App\Imports\Outcome;
 use App\Imports\RecordType;
+use App\Indicators\Indicator;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
 use App\Records\Record;
@@ -80,7 +81,7 @@ final class FindingHandler extends RecordHandler
         $have = $matched ? $this->cited($finding) : [];
         $added = [];
         foreach ($record->maps('citations') as $input) {
-            $target = $ctx->ref(is_string($input['target'] ?? null) ? $input['target'] : '', RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding, RecordType::Event, RecordType::CourseOfAction);
+            $target = $ctx->ref(is_string($input['target'] ?? null) ? $input['target'] : '', RecordType::Relationship, RecordType::Verdict, RecordType::ReferenceLink, RecordType::Finding, RecordType::Event, RecordType::CourseOfAction, RecordType::Indicator);
             $cite = NewFindingCitation::fromInput([...$input, 'target' => $target]);
             $key = $this->citationKey($cite, $ctx);
             if (in_array($key, $have, true)) {
@@ -147,6 +148,7 @@ final class FindingHandler extends RecordHandler
                 CitationTarget::ReferenceLink => ReferenceLink::class,
                 CitationTarget::Event => Event::class,
                 CitationTarget::CourseOfAction => CourseOfAction::class,
+                CitationTarget::Indicator => Indicator::class,
             };
             $code = $class::query()->whereKey($link->target_id)->value('code');
             if (is_string($code)) {

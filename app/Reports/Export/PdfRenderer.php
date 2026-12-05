@@ -6,6 +6,7 @@ namespace App\Reports\Export;
 
 use App\Data\ReportActionData;
 use App\Data\ReportContentData;
+use App\Data\ReportIndicatorData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
 use Dompdf\Dompdf;
@@ -60,8 +61,9 @@ final class PdfRenderer implements Renderer
             .'<h2>Timeline</h2>'.$this->statements($content->timeline, $h)
             .'<h2>Actions taken</h2>'.$this->actions($content->actions_taken, $h)
             .'<h2>Outstanding actions</h2>'.$this->actions($content->outstanding_actions, $h)
+            .'<h2>Appendix: Indicators</h2>'.$this->indicators($content->indicators, $h)
             .'<h2>Left out</h2><p class="meta">A statement appears only when it is accepted and Supported. Left out: '
-            ."{$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review, {$o->actions_not_supported} done actions not Supported, {$o->actions_abandoned} actions abandoned, {$o->actions_unreviewed} actions awaiting review.</p>"
+            ."{$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review, {$o->actions_not_supported} done actions not Supported, {$o->actions_abandoned} actions abandoned, {$o->actions_unreviewed} actions awaiting review, {$o->indicators_not_supported} Indicators not Supported, {$o->indicators_unreviewed} Indicators awaiting review.</p>"
             .'<p class="meta">Export Ceiling TLP:'.$h($content->ceiling->value).". Left out above it or as Restricted Evidence: statements {$o->above_ceiling}, cited records {$o->citations_withheld}.</p>"
             .'<h2>Sources</h2><ol class="sources">'.$notes.'</ol>'
             .'</body></html>';
@@ -109,6 +111,25 @@ final class PdfRenderer implements Renderer
             if (trim($a->description) !== '') {
                 $out .= '<p class="detail">'.nl2br($h(trim($a->description))).self::sup($a->footnotes).'</p>';
             }
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<ReportIndicatorData>  $indicators
+     * @param  callable(string): string  $h
+     */
+    private function indicators(array $indicators, callable $h): string
+    {
+        if ($indicators === []) {
+            return '<p>None.</p>';
+        }
+        $out = '';
+        foreach ($indicators as $i) {
+            $valid = "valid from {$i->valid_from}".($i->valid_until === null ? '' : " until {$i->valid_until}");
+            $out .= '<p><b>'.$h($i->code).'</b> '.$h($i->name).self::sup($i->footnotes).' ('.$h($i->pattern_type->value.', '.$valid).($i->confidence === null ? '' : ', confidence '.$i->confidence.'%').')</p>'
+                .'<p class="detail">'.$h(mb_strimwidth(trim($i->pattern), 0, 400, '...')).'</p>';
         }
 
         return $out;

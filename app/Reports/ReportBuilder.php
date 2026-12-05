@@ -14,6 +14,7 @@ use App\Data\ObservationRefData;
 use App\Data\ReportActionData;
 use App\Data\ReportContentData;
 use App\Data\ReportFootnoteData;
+use App\Data\ReportIndicatorData;
 use App\Data\ReportOmittedData;
 use App\Data\ReportStatementData;
 use App\Evidence\Evidence;
@@ -27,12 +28,16 @@ use App\Findings\Support\SupportGraph;
 use App\Findings\Support\SupportGraphLoader;
 use App\Findings\Support\SupportState;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
+use App\Indicators\IndicatorLink;
+use App\Indicators\IndicatorRelation;
 use App\Observations\Observation;
 use App\Records\Markings;
 use App\Records\Record;
 use App\Records\ReviewState;
 use App\Records\Tlp;
 use App\Review\ReviewKind;
+use App\Stix\Run;
 use App\Timeline\Event;
 use App\Timeline\Timeline;
 use App\Timeline\TimelineFilter;
@@ -94,7 +99,7 @@ final class ReportBuilder
 
         $findings = [];
         $summaryNotes = [];
-        $omitted = ['findings_not_supported' => 0, 'findings_refuted' => 0, 'findings_unreviewed' => 0, 'events_not_supported' => 0, 'events_unreviewed' => 0, 'above_ceiling' => 0, 'citations_withheld' => 0, 'actions_not_supported' => 0, 'actions_abandoned' => 0, 'actions_unreviewed' => 0];
+        $omitted = ['findings_not_supported' => 0, 'findings_refuted' => 0, 'findings_unreviewed' => 0, 'events_not_supported' => 0, 'events_unreviewed' => 0, 'above_ceiling' => 0, 'citations_withheld' => 0, 'actions_not_supported' => 0, 'actions_abandoned' => 0, 'actions_unreviewed' => 0, 'indicators_not_supported' => 0, 'indicators_unreviewed' => 0];
         foreach (Finding::query()->where('incident_id', $incident->id)->orderBy('code')->get() as $finding) {
             if ($finding->review_state !== ReviewState::Accepted) {
                 $finding->review_state === ReviewState::Proposed && $omitted['findings_unreviewed']++;
@@ -153,6 +158,8 @@ final class ReportBuilder
 
         [$taken, $outstanding] = $this->actions($incident, $graph, $omitted, $strictest);
 
+        $indicators = $this->indicators($incident, $graph, $omitted, $strictest);
+
         $omitted['citations_withheld'] = count($this->withheld);
 
         return new ReportContentData(
@@ -169,7 +176,44 @@ final class ReportBuilder
             array_values(array_unique($summaryNotes)),
             $taken,
             $outstanding,
+            $indicators,
         );
+    }
+
+    /**
+     * Left out too when a `based-on` Observation is above the ceiling, as in the STIX export (its pattern embeds the values).
+     *
+     * @param  array<string, int>  $omitted
+     * @return list<ReportIndicatorData>
+     */
+    private function indicators(Incident $incident, SupportGraph $graph, array &$omitted, ?Tlp &$strictest): array
+    {
+        $out = [];
+        foreach (Indicator::query()->with('links.observation')->where('incident_id', $incident->id)->orderBy('code')->get() as $indicator) {
+            if ($indicator->review_state !== ReviewState::Accepted) {
+                $indicator->review_state === ReviewState::Proposed && $omitted['indicators_unreviewed']++;
+
+                continue;
+            }
+            $node = new Node(NodeKind::Indicator, $indicator->id);
+            if ($this->supporter->evaluate($graph, $node)->state !== SupportState::Supported) {
+                $omitted['indicators_not_supported']++;
+
+                continue;
+            }
+            $based = $indicator->links->filter(static fn (IndicatorLink $l): bool => $l->relation === IndicatorRelation::BasedOn && $l->observation !== null);
+            if (! $this->ceiling->admits($indicator) || $based->contains(fn (IndicatorLink $l): bool => $l->observation !== null && ! $this->ceiling->admits($l->observation))) {
+                $omitted['above_ceiling']++;
+
+                continue;
+            }
+            $out[] = new ReportIndicatorData($indicator->code, $indicator->name, $indicator->pattern_type, $indicator->pattern, Run::time($indicator->valid_from),
+                $indicator->valid_until === null ? null : Run::time($indicator->valid_until), $indicator->indicator_types, $indicator->confidence,
+                $this->footnoteNumbersIncludingSupport($graph, $node, []));
+            $strictest = $this->stricter($strictest, $indicator, $incident);
+        }
+
+        return $out;
     }
 
     /**

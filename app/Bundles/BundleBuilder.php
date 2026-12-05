@@ -13,6 +13,7 @@ use App\Evidence\EvidenceAccess;
 use App\Findings\Finding;
 use App\Findings\FindingCitation;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
 use App\Observations\Kind;
 use App\Observations\Observation;
 use App\Observations\Relationship;
@@ -69,9 +70,10 @@ final class BundleBuilder
         $verdicts = Verdict::query()->where('incident_id', $incident->id)->orderBy('code')->get();
         $links = ReferenceLink::query()->with('reference')->where('incident_id', $incident->id)->orderBy('code')->get();
         $actions = CourseOfAction::query()->with(['targets.observation', 'targets.reference'])->where('incident_id', $incident->id)->orderBy('code')->get();
+        $indicators = Indicator::query()->with(['links.observation', 'links.reference'])->where('incident_id', $incident->id)->orderBy('code')->get();
         $findings = Finding::query()->where('incident_id', $incident->id)->orderBy('code')->get();
 
-        foreach ([$observations, $skews, $events, $relationships, $verdicts, $links, $actions, $findings] as $group) {
+        foreach ([$observations, $skews, $events, $relationships, $verdicts, $links, $actions, $indicators, $findings] as $group) {
             foreach ($group as $record) {
                 $this->ids[$record->id] = self::bundleId($record);
             }
@@ -178,6 +180,32 @@ final class BundleBuilder
                 'confidence' => $a->confidence,
                 'targets' => $targets,
                 ...$this->claim($a, $a->review_state, $incident, $cites[$a->id] ?? []),
+            ];
+        }
+
+        $cites = $this->citationsFor(ClaimType::Indicator, $indicators);
+        foreach ($indicators as $i) {
+            $links = ['based-on' => [], 'indicates' => []];
+            foreach ($i->links->sortBy(['created_at', 'id']) as $l) {
+                $code = $l->observation !== null ? (isset($live[$l->observation->id]) ? $this->ids[$l->observation->id] : null) : ($l->reference === null ? null : ($l->reference->external_id ?? $l->reference->code));
+                $code === null || $links[$l->relation->value][] = $code;
+            }
+            $records[] = [
+                'type' => 'indicator',
+                'id' => $this->ids[$i->id],
+                'name' => $i->name,
+                'description' => $i->description,
+                'pattern_type' => $i->pattern_type->value,
+                'pattern' => $i->pattern,
+                'pattern_version' => $i->pattern_version,
+                'valid_from' => $i->valid_from->toIso8601ZuluString(),
+                'valid_until' => $i->valid_until?->toIso8601ZuluString(),
+                'indicator_types' => $i->indicator_types,
+                'kill_chain_phases' => $i->kill_chain_phases,
+                'confidence' => $i->confidence,
+                'based_on' => $links['based-on'],
+                'indicates' => $links['indicates'],
+                ...$this->claim($i, $i->review_state, $incident, $cites[$i->id] ?? []),
             ];
         }
 

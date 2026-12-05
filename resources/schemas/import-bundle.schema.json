@@ -595,6 +595,225 @@
       "title": "FindingRecord",
       "type": "object"
     },
+    "IndicatorRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "based_on": {
+          "default": [],
+          "description": "Observations the pattern was built from: bundle ids or codes in the same Incident. An export leaves the Indicator out when any of them is above the Export Ceiling.",
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Based On",
+          "type": "array"
+        },
+        "citations": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CitationIn"
+          },
+          "title": "Citations",
+          "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0-100",
+          "title": "Confidence"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 5000,
+          "title": "Description",
+          "type": "string"
+        },
+        "id": {
+          "description": "Bundle-local id; letters, digits and _ . : -, not shaped like a code",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "indicates": {
+          "default": [],
+          "description": "What it detects: a Threat Actor Observation (bundle id or code) or an Attack Pattern, Intrusion Set, Malware or Tool Reference Data code or ATT&CK id.",
+          "items": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Indicates",
+          "type": "array"
+        },
+        "indicator_types": {
+          "default": [],
+          "description": "STIX indicator-type-ov.",
+          "items": {
+            "enum": [
+              "anomalous-activity",
+              "anonymization",
+              "benign",
+              "compromised",
+              "malicious-activity",
+              "attribution",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "title": "Indicator Types",
+          "type": "array"
+        },
+        "kill_chain_phases": {
+          "default": [],
+          "description": "ATT&CK enterprise tactic names (kill chain mitre-attack).",
+          "items": {
+            "enum": [
+              "reconnaissance",
+              "resource-development",
+              "initial-access",
+              "execution",
+              "persistence",
+              "privilege-escalation",
+              "defense-evasion",
+              "credential-access",
+              "discovery",
+              "lateral-movement",
+              "collection",
+              "command-and-control",
+              "exfiltration",
+              "impact"
+            ],
+            "type": "string"
+          },
+          "title": "Kill Chain Phases",
+          "type": "array"
+        },
+        "name": {
+          "description": "Required.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "pap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Pap"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "As `tlp`, for the Permissible Actions Protocol.",
+          "title": "Pap"
+        },
+        "pattern": {
+          "description": "Required. With `pattern_type` it is how an existing Indicator is matched (STIX patterns by canonical form). Cannot change later.",
+          "maxLength": 65536,
+          "minLength": 1,
+          "title": "Pattern",
+          "type": "string"
+        },
+        "pattern_type": {
+          "enum": [
+            "stix",
+            "pcre",
+            "sigma",
+            "yara",
+            "snort",
+            "suricata"
+          ],
+          "title": "Pattern Type",
+          "type": "string"
+        },
+        "pattern_version": {
+          "anyOf": [
+            {
+              "maxLength": 20,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Defaults to 2.1 for stix.",
+          "title": "Pattern Version"
+        },
+        "review_state": {
+          "$ref": "#/$defs/ReviewState",
+          "default": "accepted",
+          "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
+        },
+        "tlp": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Tlp"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Bundle version 2.0. Absent or null means the Incident default. Agents and Analysts may only set a marking stricter than the default; a Lead may loosen it.",
+          "title": "Tlp"
+        },
+        "type": {
+          "const": "indicator",
+          "title": "Type",
+          "type": "string"
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Defaults to the time of the Import.",
+          "title": "Valid From"
+        },
+        "valid_until": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "After valid_from; an expired Indicator is still exported with its window.",
+          "title": "Valid Until"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "name",
+        "pattern_type",
+        "pattern"
+      ],
+      "title": "IndicatorRecord",
+      "type": "object"
+    },
     "LinkType": {
       "enum": [
         "uses",
@@ -1128,6 +1347,9 @@
           },
           {
             "$ref": "#/$defs/CourseOfActionRecord"
+          },
+          {
+            "$ref": "#/$defs/IndicatorRecord"
           }
         ]
       },
