@@ -17,7 +17,6 @@ export const kindLabel: Record<Kind, string> = {
     x509_certificate: 'X.509 Certificate',
     registry_key: 'Registry Key',
     url: 'URL',
-    ],
     network_traffic: 'Network Traffic',
     autonomous_system: 'Autonomous System',
 };
@@ -37,7 +36,6 @@ export const kindPrefix: Record<Kind, string> = {
     x509_certificate: 'XC',
     registry_key: 'RK',
     url: 'UR',
-    ],
     network_traffic: 'NT',
     autonomous_system: 'AS',
 };
@@ -57,7 +55,6 @@ export const kindIcon: Record<Kind, IconId> = {
     x509_certificate: 'shield',
     registry_key: 'file',
     url: 'link',
-    ],
     network_traffic: 'globe',
     autonomous_system: 'globe',
 };
