@@ -47,7 +47,7 @@ const has = (name: string, option: string): boolean => {
 
 <template>
     <div class="stack stack--sm">
-      <component :is="group.more ? 'details' : 'div'" v-for="group in groups()" :key="group.more ? 'more' : 'main'" :open="group.more ? group.open : undefined" :class="group.more ? 'more' : ''">
+      <component :is="group.more ? 'details' : 'div'" v-for="group in groups()" :key="group.more ? `${kind}-more` : 'main'" :open="group.more ? group.open : undefined" :class="group.more ? 'more' : ''">
         <summary v-if="group.more" class="small muted more-summary">More fields</summary>
         <div class="form-grid" :class="{ 'mt-8': group.more }">
         <template v-for="spec in group.specs" :key="spec.name">
