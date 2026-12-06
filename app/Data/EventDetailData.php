@@ -27,6 +27,7 @@ final class EventDetailData extends Data
      * @param  list<ObservationRefData>  $observations
      * @param  list<string>  $threat_actors
      * @param  list<string>  $attack_patterns
+     * @param  list<AttackPatternRefData>  $attack_pattern_names  the same Attack Patterns with their names
      * @param  list<string>  $software
      * @param  list<CitationData>  $citations  oldest first
      * @param  list<string>  $cited_by  codes of the Findings citing this Event
@@ -57,6 +58,8 @@ final class EventDetailData extends Data
         public array $threat_actors,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $attack_patterns,
+        #[DataCollectionOf(AttackPatternRefData::class)]
+        public array $attack_pattern_names,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $software,
         public string $author,
@@ -81,12 +84,13 @@ final class EventDetailData extends Data
     /**
      * @param  list<CitationData>  $citations
      * @param  list<string>  $citedBy
+     * @param  list<AttackPatternRefData>  $attackPatternNames
      */
-    public static function fromEvent(EventData $e, array $citations, array $citedBy): self
+    public static function fromEvent(EventData $e, array $citations, array $citedBy, array $attackPatternNames): self
     {
         return new self(
             $e->code, $e->kind, $e->title, $e->description, $e->description_html, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
-            $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors, $e->attack_patterns, $e->software,
+            $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors, $e->attack_patterns, $attackPatternNames, $e->software,
             $e->author, $e->author_kind, $e->recorded_at, $e->citation_count, $e->uncited, $e->review_state, $e->version, $e->tlp, $e->pap, $e->tlp_inherited, $e->pap_inherited,
             $citations, $citedBy, $e->tags,
         );

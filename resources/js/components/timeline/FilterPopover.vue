@@ -1,25 +1,41 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue';
+import { nextTick, onMounted, ref, watch } from 'vue';
 import Btn from '@/components/ui/Btn.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { useDismiss } from '@/lib/dismiss';
 
 /** A filter chip that opens a small form. `summary` is null while the filter is unset. */
-const props = withDefaults(defineProps<{ label: string; summary: string | null; valid?: boolean }>(), { valid: true });
-const emit = defineEmits<{ open: []; apply: []; clear: [] }>();
+const props = withDefaults(defineProps<{ label: string; summary: string | null; valid?: boolean; startOpen?: boolean }>(), { valid: true, startOpen: false });
+const emit = defineEmits<{ open: []; apply: []; clear: []; closed: [] }>();
 
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLButtonElement | null>(null);
 
+async function reveal(): Promise<void> {
+    emit('open');
+    await nextTick();
+    root.value?.querySelector<HTMLElement>('.pop input, .pop select')?.focus();
+}
+
 async function toggle(): Promise<void> {
     open.value = !open.value;
     if (open.value) {
-        emit('open');
-        await nextTick();
-        root.value?.querySelector<HTMLElement>('.pop input, .pop select')?.focus();
+        await reveal();
     }
 }
+
+onMounted(async () => {
+    if (props.startOpen === true) {
+        open.value = true;
+        await reveal();
+    }
+});
+watch(open, (isOpen) => {
+    if (!isOpen) {
+        emit('closed');
+    }
+});
 
 function submit(): void {
     if (!props.valid) {

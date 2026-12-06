@@ -9720,6 +9720,22 @@
                 ],
                 "title": "ApproveReportRequest"
             },
+            "AttackPatternRefData": {
+                "type": "object",
+                "properties": {
+                    "attack_id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "attack_id",
+                    "name"
+                ],
+                "title": "AttackPatternRefData"
+            },
             "AuditEntryData": {
                 "type": "object",
                 "properties": {
@@ -10849,6 +10865,12 @@
                             "type": "string"
                         }
                     },
+                    "attack_pattern_names": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AttackPatternRefData"
+                        }
+                    },
                     "software": {
                         "type": "array",
                         "items": {
@@ -10926,6 +10948,7 @@
                     "observations",
                     "threat_actors",
                     "attack_patterns",
+                    "attack_pattern_names",
                     "software",
                     "author",
                     "author_kind",

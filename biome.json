@@ -43,7 +43,10 @@
             "linter": { "rules": { "a11y": { "noLabelWithoutControl": "off" } } }
         },
         {
-            "includes": ["resources/js/pages/Observations/Graph.vue"],
+            "includes": [
+                "resources/js/pages/Observations/Graph.vue",
+                "resources/js/pages/Timeline/Index.vue"
+            ],
             "linter": { "rules": { "a11y": { "useSemanticElements": "off" } } }
         },
         {

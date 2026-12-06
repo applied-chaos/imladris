@@ -40,6 +40,7 @@ const event: App.Data.EventDetailData = {
     observations: [{ code: 'HO-001', kind: 'host', name: 'fs-fin-01' }],
     threat_actors: [],
     attack_patterns: ['T1078'],
+    attack_pattern_names: [{ attack_id: 'T1078', name: 'Valid Accounts' }],
     software: ['S0002'],
     author: 'analyst',
     author_kind: 'human',
@@ -124,11 +125,11 @@ describe('EventPanel', () => {
         const text = wrapper.text();
         expect(wrapper.attributes('role')).toBe('dialog');
         for (const part of [
-            'Logon to fs-fin-01',
-            'Precision second',
-            '+1 m 34 s',
+            '02:27:22 to 02:40:00, second',
+            'recorded 02:25:48',
+            'skew +1 m 34 s, CS-001',
             'fs-fin-01',
-            'T1078',
+            'T1078 Valid Accounts',
             'S0002',
             'visible excerpt',
             'FD-001',
@@ -153,9 +154,36 @@ describe('EventPanel', () => {
         const writer = mount(EventPanel, { props });
         const viewer = mount(EventPanel, { props: { ...props, canWrite: false } });
         const labels = (w: typeof writer): string[] => w.findAll('button').map((b) => b.text());
-        expect(labels(writer)).toEqual(expect.arrayContaining(['Edit', 'Add Citation']));
+        expect(labels(writer)).toEqual(expect.arrayContaining(['Edit', 'Cite Evidence']));
         expect(labels(viewer)).not.toContain('Edit');
-        expect(labels(viewer)).not.toContain('Add Citation');
+        expect(labels(viewer)).not.toContain('Cite Evidence');
+    });
+
+    it('hides Edit and Cite Evidence on a closed Incident', () => {
+        stubFetch();
+        const labels = mount(EventPanel, { props: { ...props, closed: true } })
+            .findAll('button')
+            .map((b) => b.text());
+        expect(labels).not.toContain('Edit');
+        expect(labels).not.toContain('Cite Evidence');
+    });
+
+    it('has an accessible name and says why an uncited Event matters', () => {
+        stubFetch();
+        const wrapper = mount(EventPanel, {
+            props: {
+                ...props,
+                event: { ...event, citations: [], citation_count: 0, uncited: true },
+            },
+        });
+        expect(wrapper.attributes('aria-label')).toBe('EVT-001 details');
+        expect(wrapper.text()).toContain('Uncited');
+        expect(wrapper.text()).toContain('cannot support a Finding until Evidence is cited');
+    });
+
+    it('always shows the TLP, inherited or not', () => {
+        stubFetch();
+        expect(mount(EventPanel, { props }).text()).toContain('TLP:AMBER');
     });
 
     it('closes on Escape and from the close button', async () => {
