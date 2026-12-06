@@ -5,6 +5,7 @@ import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import ObservationPicker from '@/components/observations/ObservationPicker.vue';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
     clock,
@@ -45,6 +46,7 @@ import { useDismiss } from '@/lib/dismiss';
 import { errorMessage, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
+import { highlightClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -58,6 +60,7 @@ const filter = computed(() => props.page.filter);
 const columns = computed(() => props.page.timeline.columns);
 const columnKeys = computed(() => columns.value.map((c) => c.key));
 const events = computed(() => props.page.timeline.events);
+const closed = computed(() => incident.value.status === 'closed');
 
 function go(next: Filter, nextColumns: readonly string[] = columnKeys.value): void {
     router.get(base.value, filterQuery(next, nextColumns), { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
@@ -372,12 +375,14 @@ function note(e: App.Data.EventData): string | null {
                 <th scope="col">Markings</th>
             </tr>
         </template>
-        <tr v-for="e in events" :key="e.code" :class="{ 'is-status': isStatus(e) }">
+        <tr v-for="e in events" :key="e.code" :class="[{ 'is-status': isStatus(e) }, highlightClass(e.tags)]">
             <template v-for="col in columns" :key="col.key">
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
-                <td v-else-if="col.key === 'description'" class="wrap">{{ e.description }}<span v-if="note(e)" class="sub">{{ note(e) }}</span></td>
+                <td v-else-if="col.key === 'description'" class="wrap">{{ e.description }}<span v-if="note(e)" class="sub">{{ note(e) }}</span>
+                    <TagEditor :incident="code" :url="`/api/incidents/${code}/events/${e.code}/tags`" :tags="e.tags" :can-write="page.can_write && !closed && !isStatus(e)" @changed="router.reload({ only: ['page'] })" />
+                </td>
                 <td v-else-if="linkColumns.includes(col.key)" class="nowrap" :class="{ 'hide-narrow': narrowHidden.includes(col.key) }">
                     <template v-if="linksOf(e, col.key).length > 0"><span v-for="link in linksOf(e, col.key)" :key="link.text" class="code" :title="link.title">{{ link.text }} </span></template>
                     <span v-else class="muted">none</span>

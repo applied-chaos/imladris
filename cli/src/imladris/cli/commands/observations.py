@@ -9,6 +9,9 @@ from imladris.cli.options import (
     Locator,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     citation_body,
     cite_record,
     incident_path,
@@ -253,6 +256,8 @@ def _render_one(o: dict[str, Any]) -> str:
     lines += [(k, str(v)) for k, v in o["attributes"].items() if v not in (None, "")]
     lines += [("Recorded", f"{utc(o['created_at'])} by {o['created_by']}")]
     lines += [("Review State", o["review_state"])]
+    if o.get("tags"):
+        lines.append(("Tags", ", ".join(t["name"] for t in o["tags"])))
     text = "\n".join(f"{k:<14}{v}" for k, v in lines)
     rows = _relationship_rows(o["outgoing"], "outgoing") + _relationship_rows(
         o["incoming"], "incoming"
@@ -370,6 +375,8 @@ def add(
     cwd: Cwd = None,
     integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Record an Observation. Natural keys are unique within the Incident.
 
@@ -438,6 +445,7 @@ def add(
         confidence=confidence,
     )
     created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(st, created, lambda o: f"Recorded {o['code']} {o['name']}")
 
 
@@ -502,6 +510,8 @@ def edit(
     cwd: Cwd = None,
     integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Change attributes; earlier values stay in the audit log."""
     st = state(ctx)
@@ -560,9 +570,14 @@ def edit(
         integrity_level=integrity_level,
         confidence=confidence,
     )
-    if not body:
+    if not body and not tag:
         fail("Nothing to change")
-    updated = st.api.patch(f"{_base(code)}/{observation}", {**body, "version": version})
+    updated = (
+        st.api.patch(f"{_base(code)}/{observation}", {**body, "version": version})
+        if body
+        else st.api.get(f"{_base(code)}/{observation}")
+    )
+    apply_tags(st, f"{_base(code)}/{observation}", tag, tag_colour)
     emit(st, updated, lambda o: f"Updated {o['code']} {o['name']}")
 
 

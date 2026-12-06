@@ -43,6 +43,8 @@ function purgeScene(): ObservationScene
     $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Backup account used', 'narrative' => 'n', 'confidence' => 80, 'citations' => [['target' => 'EV-001']]])->assertCreated();
     TimelineScene::event($s, ['observations' => [$host], 'citations' => $cite]);
     IndicatorScene::indicator($s, ['citations' => $cite, 'links' => [['relation' => 'based-on', 'code' => 'HO-001']]]);
+    $s->analyst->post(TimelineScene::BASE.'/observations/HO-001/tags', ['name' => 'key'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE.'/observations/HO-001/tags', ['name' => 'needs-legal'])->assertOk();
 
     $s->lead->post('/api/incidents', ['title' => 'Other'])->assertCreated();
     $s->lead->post('/api/incidents/INC-0002/observations', ['kind' => 'host', 'name' => 'other-01'])->assertCreated();
@@ -96,10 +98,11 @@ it('purges an expired closed Incident: rows, audit, custody and stored bytes go;
 
     runPurge();
 
-    foreach (['observations', 'relationships', 'findings', 'events', 'indicators', 'indicator_links', 'citations', 'audit_log', 'evidence', 'incident_members', 'retention_periods', 'agent_tokens'] as $table) {
+    foreach (['observations', 'relationships', 'findings', 'events', 'indicators', 'indicator_links', 'tag_uses', 'tags', 'citations', 'audit_log', 'evidence', 'incident_members', 'retention_periods', 'agent_tokens'] as $table) {
         expect(rowsFor($table, $incidentId))->toBe(0, $table);
     }
     expect(DB::table('incidents')->where('code', 'INC-0001')->exists())->toBeFalse()
+        ->and(DB::table('tags')->pluck('name')->all())->toBe(['key'])
         ->and(DB::table('custody_entries')->count())->toBe(0)
         ->and(rowsFor('audit_log', $otherId))->toBe($otherAudit)
         ->and(DB::table('observations')->where('incident_id', $otherId)->count())->toBe(1);

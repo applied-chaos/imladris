@@ -25,12 +25,15 @@ use App\Observations\Merge\MergeMove;
 use App\Observations\Merge\MergePreview;
 use App\Records\Confidence;
 use App\Records\Markings;
+use App\Tags\Tags;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** Observations, Relationships, Citations and Merges as the API shows them. */
 final class ObservationPresenter
 {
+    public function __construct(private readonly Tags $tags) {}
+
     /**
      * @param  iterable<Observation>  $observations
      * @return list<ObservationData>
@@ -41,6 +44,7 @@ final class ObservationPresenter
         $counts = $this->relationshipCounts(array_values(array_map(static fn (Observation $o): string => $o->id, $items->all())));
         $marks = Markings::of($items);
         $domains = $this->urlDomains($items->all());
+        $tags = $this->tags->forRecords($items);
 
         return array_values($items->map(static fn (Observation $o): ObservationData => new ObservationData(
             $o->code,
@@ -59,6 +63,7 @@ final class ObservationPresenter
             $marks[$o->id]->pap,
             $marks[$o->id]->tlpInherited,
             $marks[$o->id]->papInherited,
+            $tags[$o->id] ?? [],
         ))->all());
     }
 

@@ -31,6 +31,7 @@ final class EventData extends Data
      * @param  list<string>  $attack_patterns  ATT&CK ids of the Attack Patterns it uses (links not rejected)
      * @param  list<string>  $software  ATT&CK ids (else codes) of the Malware and Tools it uses (links not rejected)
      * @param  bool  $uncited  no Evidence cited
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,
@@ -68,5 +69,7 @@ final class EventData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 }
