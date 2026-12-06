@@ -9,7 +9,8 @@ TAGS: list[dict[str, Any]] = [{"name": "lateral", "color": "teal", "scope": "inc
 EVENT: dict[str, Any] = {
     "code": "EVT-001",
     "kind": "other",
-    "description": "Logon",
+    "title": "Logon",
+    "description": "",
     "time": "2026-11-28T02:29:00Z",
     "end_time": None,
     "recorded_time": "2026-11-28T02:29:00Z",
@@ -70,7 +71,7 @@ def test_remove_and_list() -> None:
 def test_event_add_and_edit_apply_each_tag_after_saving() -> None:
     server = Server((201, EVENT), (200, TAGS), (200, TAGS))
     server.ok(
-        "events", "add", "INC-0001", "2026-11-28T02:29:00Z", "Logon",
+        "events", "add", "INC-0001", "2026-11-28T02:29:00Z", "--title", "Logon",
         "--tag", "a", "--tag", "b", "--tag-colour", "red",
     )  # fmt: skip
     assert [r.method for r in server.requests] == ["POST"] * 3

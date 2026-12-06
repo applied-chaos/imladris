@@ -18,7 +18,7 @@ from xml.etree.ElementTree import Element
 from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
 
-BUNDLE_VERSION = "1.0"
+BUNDLE_VERSION = "2.1"
 _PROTOCOLS = {"tcp", "udp"}
 _FREE_TEXT = 255
 

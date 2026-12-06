@@ -42,7 +42,7 @@ A typed, directed link between two Observations (`DN-001 resolves-to IP-002`). `
 
 ## Events (`EVT-001`)
 
-Something that happened at a time or span. Record the time as the source gave it, with a timezone; `--precision` second, minute, hour or day; `--original` keeps the raw string and `--zone` its zone. Link what it involves with `--observation`, `--threat-actor`, `--attack-pattern`, `--software` (Malware or Tool by REF- code or ATT&CK software id such as `S0154`; each repeatable; on `edit` a given list replaces the old one). An Event without Citations is flagged on the Timeline. Status-change Events (written when a Lead changes Incident Status) cannot be cited or edited. Deleting an Event a Finding cites is refused.
+Something that happened at a time or span. `events add INC-0001 TIME --title "One line, plain text"` (required, 1 to 200 characters; Timeline rows lead with it); `--description` is optional markdown detail (up to 20000 characters; `--description @notes.md` reads it from a file); `edit` takes `--title` and `--description`. Record the time as the source gave it, with a timezone; `--precision` second, minute, hour or day; `--original` keeps the raw string and `--zone` its zone. Link what it involves with `--observation`, `--threat-actor`, `--attack-pattern`, `--software` (Malware or Tool by REF- code or ATT&CK software id such as `S0154`; each repeatable; on `edit` a given list replaces the old one). An Event without Citations is flagged on the Timeline. Status-change Events (written when a Lead changes Incident Status) cannot be cited or edited. Deleting an Event a Finding cites is refused.
 
 ## Tags
 

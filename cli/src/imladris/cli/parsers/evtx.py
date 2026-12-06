@@ -21,7 +21,9 @@ from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
 from evtx import PyEvtxParser
 
-BUNDLE_VERSION = "2.0"
+from imladris.cli.parsers.titles import clip_title, leaf
+
+BUNDLE_VERSION = "2.1"
 SOURCE = "Windows event log"
 SYSMON = "Microsoft-Windows-Sysmon"
 _FREE_TEXT = 255
@@ -320,11 +322,17 @@ class Builder:
 @dataclass(frozen=True)
 class Mapped:
     kind: str
+    title: str
     description: str
     observations: list[str | None]
 
 
 Mapper = Callable[[Builder, Entry, str], Mapped]
+
+
+def _who(entry: Entry, prefix: str) -> str:
+    """The account name alone, for titles."""
+    return _present(entry.data.get(f"{prefix}UserName")) or "unknown account"
 
 
 def _account(entry: Entry, prefix: str) -> str:
@@ -350,7 +358,8 @@ def _logon(b: Builder, e: Entry, host: str) -> Mapped:
         f"Logon of {_account(e, 'Target')} (type {d.get('LogonType', '?')}) "
         f"on {e.computer} from {origin}"
     )
-    return Mapped("authentication", description, [host, user, ip])
+    title = f"Logon (type {d.get('LogonType', '?')}) by {_account(e, 'Target')} from {origin}"
+    return Mapped("authentication", title, description, [host, user, ip])
 
 
 def _failed_logon(b: Builder, e: Entry, host: str) -> Mapped:
@@ -362,13 +371,17 @@ def _failed_logon(b: Builder, e: Entry, host: str) -> Mapped:
         f"Failed logon for {_account(e, 'Target')} (type {d.get('LogonType', '?')}) "
         f"on {e.computer} from {origin}, status {d.get('Status', '?')}"
     )
-    return Mapped("authentication", description, [host, user, ip])
+    title = (
+        f"Failed logon (type {d.get('LogonType', '?')}) for {_account(e, 'Target')} from {origin}"
+    )
+    return Mapped("authentication", title, description, [host, user, ip])
 
 
 def _privileges(b: Builder, e: Entry, host: str) -> Mapped:
     user = b.user(e.data.get("SubjectDomainName", ""), e.data.get("SubjectUserName", ""))
     description = f"Special privileges assigned to {_account(e, 'Subject')} on {e.computer}"
-    return Mapped("authentication", description, [host, user])
+    title = f"Special privileges assigned to {_who(e, 'Subject')}"
+    return Mapped("authentication", title, description, [host, user])
 
 
 def _process_4688(b: Builder, e: Entry, host: str) -> Mapped:
@@ -389,7 +402,8 @@ def _process_4688(b: Builder, e: Entry, host: str) -> Mapped:
     description = f"Process {_present(d.get('NewProcessName'))} started by {_account(e, 'Subject')}"
     if command:
         description += f": {command}"
-    return Mapped("execution", description, [host, user, image, process])
+    title = f"Process created: {leaf(_present(d.get('NewProcessName')))} (by {_who(e, 'Subject')})"
+    return Mapped("execution", title, description, [host, user, image, process])
 
 
 def _account_created(b: Builder, e: Entry, host: str) -> Mapped:
@@ -399,7 +413,8 @@ def _account_created(b: Builder, e: Entry, host: str) -> Mapped:
     )
     actor = b.user(d.get("SubjectDomainName", ""), d.get("SubjectUserName", ""))
     description = f"User account {_account(e, 'Target')} created by {_account(e, 'Subject')}"
-    return Mapped("other", description, [host, created, actor])
+    title = f"User account created: {_who(e, 'Target')}"
+    return Mapped("other", title, description, [host, created, actor])
 
 
 def _group_member_added(b: Builder, e: Entry, host: str) -> Mapped:
@@ -413,7 +428,8 @@ def _group_member_added(b: Builder, e: Entry, host: str) -> Mapped:
         f"{member_name or 'unknown member'} added to group {_account(e, 'Target')} "
         f"by {_account(e, 'Subject')}"
     )
-    return Mapped("other", description, [host, member, group, actor])
+    title = f"Member added to group {_who(e, 'Target')}"
+    return Mapped("other", title, description, [host, member, group, actor])
 
 
 def _service_installed(b: Builder, e: Entry, host: str) -> Mapped:
@@ -424,13 +440,14 @@ def _service_installed(b: Builder, e: Entry, host: str) -> Mapped:
         f"Service {d.get('ServiceName', '?')} installed on {e.computer} "
         f"with image {_present(d.get('ImagePath'))}"
     )
-    return Mapped("execution", description, [host, image])
+    title = f"Service installed: {d.get('ServiceName', '?')}"
+    return Mapped("execution", title, description, [host, image])
 
 
 def _log_cleared(b: Builder, e: Entry, host: str) -> Mapped:
     user = b.user(e.data.get("SubjectDomainName", ""), e.data.get("SubjectUserName", ""))
     description = f"Audit log cleared on {e.computer} by {_account(e, 'Subject')}"
-    return Mapped("other", description, [host, user])
+    return Mapped("other", "Security log cleared", description, [host, user])
 
 
 def _sysmon_image(b: Builder, e: Entry, host: str, path_field: str = "Image") -> str | None:
@@ -486,7 +503,9 @@ def _sysmon_process(b: Builder, e: Entry, host: str) -> Mapped:
     description = f"Process {d.get('Image', '?')} started: {d.get('CommandLine', '')}".rstrip(": ")
     if _present(d.get("ParentImage")):
         description += f" (parent {d['ParentImage']})"
-    return Mapped("execution", description, [host, image, user, process])
+    who = leaf(d.get("User", "")) if _present(d.get("User")) else ""
+    title = f"Process created: {leaf(d.get('Image', '?'))}" + (f" (by {who})" if who else "")
+    return Mapped("execution", title, description, [host, image, user, process])
 
 
 def _sysmon_connection(b: Builder, e: Entry, host: str) -> Mapped:
@@ -515,7 +534,9 @@ def _sysmon_connection(b: Builder, e: Entry, host: str) -> Mapped:
         f"{d.get('SourceIp', '?')}:{d.get('SourcePort', '?')} to "
         f"{d.get('DestinationIp', '?')}:{d.get('DestinationPort', '?')}"
     )
-    return Mapped("network", description, [host, image, destination, source, process, flow])
+    target = f"{d.get('DestinationIp', '?')}:{d.get('DestinationPort', '?')}"
+    title = f"Network connection: {leaf(d.get('Image', '?'))} to {target}"
+    return Mapped("network", title, description, [host, image, destination, source, process, flow])
 
 
 def _sysmon_file_created(b: Builder, e: Entry, host: str) -> Mapped:
@@ -526,7 +547,8 @@ def _sysmon_file_created(b: Builder, e: Entry, host: str) -> Mapped:
     b.relate("found-on", created, host)
     b.relate("drops", process, created)
     description = f"{d.get('Image', '?')} created file {d.get('TargetFilename', '?')}"
-    return Mapped("file", description, [host, image, created, process])
+    title = f"File created: {d.get('TargetFilename', '?')}"
+    return Mapped("file", title, description, [host, image, created, process])
 
 
 def _sysmon_registry(b: Builder, e: Entry, host: str) -> Mapped:
@@ -552,7 +574,9 @@ def _sysmon_registry(b: Builder, e: Entry, host: str) -> Mapped:
         if event_type != "SetValue"
         else f"{d.get('Image', '?')} set registry value {target or '?'} to {details}".rstrip()
     )
-    return Mapped("other", description, [host, image, process, registry])
+    verb = "value set" if event_type == "SetValue" else (event_type or "changed")
+    title = f"Registry {verb}: {target or '?'}"
+    return Mapped("other", title, description, [host, image, process, registry])
 
 
 def _registry_4657(b: Builder, e: Entry, host: str) -> Mapped:
@@ -574,7 +598,8 @@ def _registry_4657(b: Builder, e: Entry, host: str) -> Mapped:
         f"{_present(d.get('ProcessName')) or 'A process'} changed registry {target or '?'} "
         f"as {_account(e, 'Subject')}"
     )
-    return Mapped("other", description, [host, user, registry])
+    title = f"Registry value changed: {target or '?'}"
+    return Mapped("other", title, description, [host, user, registry])
 
 
 def _sysmon_dns(b: Builder, e: Entry, host: str) -> Mapped:
@@ -590,13 +615,19 @@ def _sysmon_dns(b: Builder, e: Entry, host: str) -> Mapped:
     description = f"{d.get('Image', '?')} queried {d.get('QueryName', '?')}"
     if d.get("QueryResults"):
         description += f": {d['QueryResults']}"
-    return Mapped("network", description, [host, image, name, process, *answers[:10]])
+    title = f"DNS query: {d.get('QueryName', '?')}"
+    return Mapped("network", title, description, [host, image, name, process, *answers[:10]])
 
 
 def _other(b: Builder, e: Entry, host: str) -> Mapped:
     fields = "; ".join(f"{k}={v}" for k, v in e.data.items() if _present(v))
     description = f"{e.provider} event {e.event_id} on {e.computer}"
-    return Mapped("other", f"{description}: {fields}" if fields else description, [host])
+    return Mapped(
+        "other",
+        f"{e.provider} event {e.event_id}",
+        f"{description}: {fields}" if fields else description,
+        [host],
+    )
 
 
 # (is Sysmon, Event ID) to its mapper; these are read by default.
@@ -683,6 +714,7 @@ def _add_event(builder: Builder, entry: Entry, mapper: Mapper, evidence: str, sh
             "type": "event",
             "id": f"evt-{sha[:8]}-{entry.record_id}",
             "kind": mapped.kind,
+            "title": clip_title(mapped.title),
             "description": _clip(mapped.description, _DESCRIPTION),
             "time": _utc(entry.system_time),
             "original_timestamp": entry.system_time,

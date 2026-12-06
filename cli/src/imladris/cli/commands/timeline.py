@@ -134,6 +134,7 @@ _CELLS: dict[str, Callable[[dict[str, Any]], str]] = {
     "author": _plain("author"),
     "review_state": _plain("review_state"),
     "event": _plain("code"),
+    "title": _plain("title"),
     "description": _plain("description"),
     "host": _names("host"),
     "user_account": _names("user_account"),

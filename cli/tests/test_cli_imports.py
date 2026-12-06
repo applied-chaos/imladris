@@ -43,7 +43,7 @@ def parse(tmp_path: Path, xml: str = NMAP, *flags: str) -> Path:
 def test_nmap_xml_becomes_a_bundle_of_hosts_addresses_and_services(tmp_path: Path) -> None:
     bundle = json.loads(parse(tmp_path).read_text())
 
-    assert (bundle["bundle_version"], bundle["source"]) == ("1.0", "nmap scan")
+    assert (bundle["bundle_version"], bundle["source"]) == ("2.1", "nmap scan")
     data = [r["data"] for r in bundle["records"] if r["type"] == "observation"]
     assert [d["name"] for d in data if d["kind"] == "host"] == ["fs-fin-01", "10.20.4.12"]
     assert [d["address"] for d in data if d["kind"] == "ip_address"] == ["10.20.4.11", "10.20.4.12"]
