@@ -3687,7 +3687,7 @@
         "/incidents/{code}/imports/{import}/rollback-preview": {
             "get": {
                 "operationId": "imports.rollback-preview",
-                "summary": "What a rollback would tombstone, and the claims by others that depend on it",
+                "summary": "What a rollback would tombstone, and the claims by others that depend on it. With `with_dependents=1`, the Imports that depend\non this one as well, newest first with their counts, and the claims that block rolling them back together (ADR 0039)",
                 "tags": [
                     "Import"
                 ],
@@ -3711,11 +3711,18 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The preview",
+                        "description": "The preview; with `with_dependents=1`, the preview of the Import with its dependent Imports",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/RollbackPreviewData"
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/RollbackPreviewData"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/DependentRollbackPreviewData"
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -3729,6 +3736,7 @@
         "/incidents/{code}/imports/{import}/rollback": {
             "post": {
                 "operationId": "imports.rollback",
+                "description": "With `with_dependents: true` (a Lead only), the Imports that depend on it are rolled back too, newest first, at one time, as one audited operation (ADR 0039); 409 names the claims by others that still rest on them.",
                 "summary": "Tombstone every record the Import created, in one step; type the Import code in `confirm`. Nothing is deleted and each record can be restored on its own. Evidence is left in place (ADR 0020). A Lead or the person who made the Import may do this",
                 "tags": [
                     "Import"
@@ -3763,11 +3771,18 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "The rolled-back Import",
+                        "description": "The rolled-back Import; with `with_dependents`, every Import rolled back, newest first",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/ImportData"
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/ImportData"
+                                        },
+                                        {
+                                            "$ref": "#/components/schemas/ImportRollbackData"
+                                        }
+                                    ]
                                 }
                             }
                         }
@@ -3792,20 +3807,11 @@
                         }
                     },
                     "409": {
-                        "description": "Conflict",
+                        "description": "Already rolled back, or claims no Import in the set created rest on it (`codes` names them)",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
+                                    "$ref": "#/components/schemas/ConflictData"
                                 }
                             }
                         }
@@ -12478,12 +12484,31 @@
                         "enum": [
                             ""
                         ]
+                    },
+                    "with_dependents": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "confirm"
                 ],
                 "title": "ConfirmImportRequest"
+            },
+            "ConflictData": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "codes": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "message",
+                    "codes"
+                ],
+                "title": "ConflictData"
             },
             "CountData": {
                 "type": "object",
@@ -12731,6 +12756,36 @@
                     "years"
                 ],
                 "title": "DefaultRetentionRequest"
+            },
+            "DependentRollbackPreviewData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "imports": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RollbackPlanImportData"
+                        }
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "blockers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportDependentData"
+                        }
+                    }
+                },
+                "required": [
+                    "code",
+                    "imports",
+                    "total",
+                    "blockers"
+                ],
+                "title": "DependentRollbackPreviewData"
             },
             "EventData": {
                 "type": "object",
@@ -14697,6 +14752,33 @@
                     "rejected"
                 ],
                 "title": "ImportReviewCountsData"
+            },
+            "ImportRollbackData": {
+                "type": "object",
+                "properties": {
+                    "root": {
+                        "type": "string"
+                    },
+                    "rolled_back_at": {
+                        "type": "string"
+                    },
+                    "rolled_back_by": {
+                        "type": "string"
+                    },
+                    "imports": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ImportData"
+                        }
+                    }
+                },
+                "required": [
+                    "root",
+                    "rolled_back_at",
+                    "rolled_back_by",
+                    "imports"
+                ],
+                "title": "ImportRollbackData"
             },
             "ImportRunStatus": {
                 "type": "string",
@@ -18915,6 +18997,41 @@
                     "lead"
                 ],
                 "title": "Role"
+            },
+            "RollbackPlanImportData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "author": {
+                        "type": "string"
+                    },
+                    "author_kind": {
+                        "type": "string"
+                    },
+                    "counts": {
+                        "type": "object"
+                    },
+                    "total": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "code",
+                    "source",
+                    "author",
+                    "author_kind",
+                    "counts",
+                    "total"
+                ],
+                "title": "RollbackPlanImportData"
             },
             "RollbackPreviewData": {
                 "type": "object",

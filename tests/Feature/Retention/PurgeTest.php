@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\Support\Api;
+use Tests\Support\Bundles;
 use Tests\Support\IndicatorScene;
 use Tests\Support\ObservationScene;
 use Tests\Support\Parsed;
@@ -45,6 +46,8 @@ function purgeScene(): ObservationScene
     IndicatorScene::indicator($s, ['citations' => $cite, 'links' => [['relation' => 'based-on', 'code' => 'HO-001']]]);
     $s->analyst->post(TimelineScene::BASE.'/observations/HO-001/tags', ['name' => 'key'])->assertOk();
     $s->analyst->post(TimelineScene::BASE.'/observations/HO-001/tags', ['name' => 'needs-legal'])->assertOk();
+    Bundles::push($s->analyst, Bundles::make([Bundles::host('h9', 'imported-01')]))->assertCreated();
+    $s->lead->post(TimelineScene::BASE.'/imports/IM-001/rollback', ['confirm' => 'IM-001', 'with_dependents' => true])->assertOk();
 
     $s->lead->post('/api/incidents', ['title' => 'Other'])->assertCreated();
     $s->lead->post('/api/incidents/INC-0002/observations', ['kind' => 'host', 'name' => 'other-01'])->assertCreated();
@@ -98,7 +101,7 @@ it('purges an expired closed Incident: rows, audit, custody and stored bytes go;
 
     runPurge();
 
-    foreach (['observations', 'relationships', 'findings', 'events', 'indicators', 'indicator_links', 'tag_uses', 'tags', 'citations', 'audit_log', 'evidence', 'incident_members', 'retention_periods', 'agent_tokens'] as $table) {
+    foreach (['observations', 'relationships', 'findings', 'events', 'indicators', 'indicator_links', 'tag_uses', 'tags', 'citations', 'audit_log', 'evidence', 'incident_members', 'retention_periods', 'agent_tokens', 'imports', 'import_rollbacks'] as $table) {
         expect(rowsFor($table, $incidentId))->toBe(0, $table);
     }
     expect(DB::table('incidents')->where('code', 'INC-0001')->exists())->toBeFalse()

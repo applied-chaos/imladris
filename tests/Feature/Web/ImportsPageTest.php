@@ -47,12 +47,12 @@ it('lists the Imports and offers actions by role', function (): void {
         ->where('list.can_push', false));
     Web::as($viewer)->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Imports/Show')
-        ->where('page.can_accept', false)->where('page.can_rollback', false)->where('page.can_restore', false));
+        ->where('page.can_accept', false)->where('page.can_rollback', false)->where('page.can_rollback_dependents', false)->where('page.can_restore', false));
     Web::as($analyst)->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('page.import.code', 'IM-001')
-        ->where('page.can_accept', true)->where('page.can_rollback', true)->where('page.can_restore', true));
+        ->where('page.can_accept', true)->where('page.can_rollback', true)->where('page.can_rollback_dependents', false)->where('page.can_restore', true));
     Web::as($lead)->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('page.can_rollback', true));
+        ->where('page.can_rollback', true)->where('page.can_rollback_dependents', true));
     Web::as($analyst)->get('/incidents/INC-0001/imports')->assertInertia(fn (AssertableInertia $page) => $page
         ->where('list.can_push', true));
 });

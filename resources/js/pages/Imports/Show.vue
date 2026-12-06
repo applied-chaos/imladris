@@ -238,5 +238,5 @@ function rolledBack(): void {
         </DataTable>
     </template>
 
-    <ImportRollbackDialog :open="rolling" :base="base" :code="batch.code" :incident="incident" @close="rolling = false" @done="rolledBack" />
+    <ImportRollbackDialog :open="rolling" :base="base" :code="batch.code" :incident="incident" :can-dependents="page.can_rollback_dependents" @close="rolling = false" @done="rolledBack" />
 </template>

@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property list<string> $problems
  * @property CarbonImmutable|null $finished_at
  * @property CarbonImmutable|null $rolled_back_at
+ * @property string|null $rollback_id
  * @property string|null $rolled_back_by
  * @property-read Principal $author
  * @property-read Principal|null $rolledBackBy

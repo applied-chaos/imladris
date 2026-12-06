@@ -32,6 +32,7 @@ final class ImportShowController extends Controller
             $this->presenter->imports([$record])[0],
             $person,
             $person && ($access->role === Role::Lead || $record->author_id === $principal->id),
+            $caps->manage(),
             $person,
         )]);
     }

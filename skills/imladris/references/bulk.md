@@ -32,7 +32,7 @@ Event records take a `title` (plain text, one line, 1 to 200 characters; bundles
 
 ## Review and undo
 
-An Agent's Import lands `proposed`: `review list INC-0001 --import IM-001`. A person can accept every Supported claim of it with `imports accept INC-0001 IM-001`; a large Import is accepted by a worker, so it shows progress and waits (`--no-wait` returns at once, `imports accept-status` reads the run; a second accept while one runs returns that run). `imports rollback INC-0001 IM-001` previews what would go and which claims of others depend on it; adding `--confirm IM-001` tombstones what the Import created, keeping its Evidence. `imports restore` brings one record back.
+An Agent's Import lands `proposed`: `review list INC-0001 --import IM-001`. A person can accept every Supported claim of it with `imports accept INC-0001 IM-001`; a large Import is accepted by a worker, so it shows progress and waits (`--no-wait` returns at once, `imports accept-status` reads the run; a second accept while one runs returns that run). `imports rollback INC-0001 IM-001` previews what would go and which claims of others depend on it; adding `--confirm IM-001` tombstones what the Import created, keeping its Evidence. A Lead can add `--with-dependents` to take the later Imports that rest on it as well: the preview lists them newest first with counts, plus any claims made outside those Imports that block it (withdraw or re-point them first); `--with-dependents --confirm IM-001` rolls the set back as one operation. `imports restore` brings one record back, restoring Observations before the claims (from any Import) that use them.
 
 ## Enrichment
 
