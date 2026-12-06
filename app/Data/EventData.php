@@ -71,5 +71,7 @@ final class EventData extends Data
         public bool $pap_inherited,
         #[DataCollectionOf(TagData::class)]
         public array $tags,
+        public ?string $category,
+        public bool $category_retired,
     ) {}
 }

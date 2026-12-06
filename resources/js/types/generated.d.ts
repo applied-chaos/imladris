@@ -16,6 +16,9 @@ export type AllowlistKind = 'email' | 'username';
 export type AllowlistSource = 'settings' | 'environment';
 }
 }
+namespace Categories {
+export type CategorySubject = 'event' | 'observation';
+}
 namespace Citations {
 export type ClaimType = 'observation' | 'relationship' | 'verdict' | 'reference_link' | 'finding' | 'event' | 'clock_skew' | 'course_of_action' | 'indicator';
 export type Stance = 'supports' | 'refutes';
@@ -153,6 +156,17 @@ requested_at: string,
 finished_at: string | null,
 version: number,
 };
+export type CategoryData = {
+id: string,
+subject: App.Categories.CategorySubject,
+kind: string | null,
+name: string,
+retired: boolean,
+version: number,
+};
+export type CategorySettingsData = {
+categories: App.Data.CategoryData[],
+};
 export type CitationData = {
 id: string,
 evidence: string,
@@ -274,6 +288,8 @@ pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
 tags: App.Data.TagData[],
+category: string | null,
+category_retired: boolean,
 };
 export type EventDetailData = {
 code: string,
@@ -303,6 +319,8 @@ version: number,
 citations: App.Data.CitationData[],
 cited_by: string[],
 tags: App.Data.TagData[],
+category: string | null,
+category_retired: boolean,
 };
 export type EvidenceChoiceData = {
 code: string,
@@ -865,6 +883,8 @@ pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
 tags: App.Data.TagData[],
+category: string | null,
+category_retired: boolean,
 };
 export type ObservationDetailData = {
 code: string,
@@ -887,6 +907,8 @@ pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
 tags: App.Data.TagData[],
+category: string | null,
+category_retired: boolean,
 };
 export type ObservationFormData = {
 observations: App.Data.ObservationChoiceData[],
@@ -1433,6 +1455,10 @@ current: App.Data.AgentTokenData,
 export type StaleAllowlistEntry = {
 message: string,
 current: App.Data.AllowlistEntryData,
+};
+export type StaleCategory = {
+message: string,
+current: App.Data.CategoryData,
 };
 export type StaleCitation = {
 message: string,

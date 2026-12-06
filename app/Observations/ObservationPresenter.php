@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
+use App\Categories\Categories;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Data\CitationData;
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\DB;
 /** Observations, Relationships, Citations and Merges as the API shows them. */
 final class ObservationPresenter
 {
-    public function __construct(private readonly Tags $tags) {}
+    public function __construct(private readonly Tags $tags, private readonly Categories $categories) {}
 
     /**
      * @param  iterable<Observation>  $observations
@@ -45,6 +46,7 @@ final class ObservationPresenter
         $marks = Markings::of($items);
         $domains = $this->urlDomains($items->all());
         $tags = $this->tags->forRecords($items);
+        $categories = $this->categories->forRecords($items);
 
         return array_values($items->map(static fn (Observation $o): ObservationData => new ObservationData(
             $o->code,
@@ -64,6 +66,8 @@ final class ObservationPresenter
             $marks[$o->id]->tlpInherited,
             $marks[$o->id]->papInherited,
             $tags[$o->id] ?? [],
+            $categories[$o->id]['name'] ?? null,
+            $categories[$o->id]['retired'] ?? false,
         ))->all());
     }
 
