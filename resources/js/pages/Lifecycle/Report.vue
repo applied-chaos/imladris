@@ -81,7 +81,7 @@ function fail(error: unknown): void {
 
 const selecting = ref(false);
 
-async function generate(body: { ceiling: string; exclude: string[]; events: App.Reports.Selection.EventsMode }): Promise<void> {
+async function generate(body: { ceiling: string; exclude: string[]; events: App.Reports.Selection.EventsMode; finding_order: string[]; layout: App.Reports.Selection.EventsLayout }): Promise<void> {
     busy.value = true;
     failure.value = '';
     try {

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Reports\Selection\EventsLayout;
 use App\Reports\Selection\EventsMode;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
@@ -25,5 +26,6 @@ final class ReportSelectionPreviewData extends Data
         public int $events_selected,
         #[DataCollectionOf(ReportCitedExcludedData::class)]
         public array $cited_but_excluded,
+        public EventsLayout $events_layout = EventsLayout::Table,
     ) {}
 }

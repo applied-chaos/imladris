@@ -1297,6 +1297,7 @@ export type ReportEligibleSectionData = {
 section: App.Reports.Selection.ReportSection,
 label: string,
 items: App.Data.ReportEligibleItemData[],
+quick: App.Data.ReportQuickSelectData[],
 };
 export type ReportExportData = {
 id: string,
@@ -1355,11 +1356,18 @@ indicators_not_supported: number,
 indicators_unreviewed: number,
 excluded_by_selection: number,
 };
+export type ReportQuickSelectData = {
+kind: App.Reports.Selection.QuickSelectKind,
+name: string,
+codes: string[],
+};
 export type ReportSelectionData = {
 events_mode: App.Reports.Selection.EventsMode,
 excluded: string[],
 chosen: string[],
 cited_but_excluded: App.Data.ReportCitedExcludedData[],
+events_layout: App.Reports.Selection.EventsLayout,
+finding_order: string[],
 };
 export type ReportSelectionPreviewData = {
 sections: App.Data.ReportEligibleSectionData[],
@@ -1368,6 +1376,7 @@ events_total: number,
 events_highlighted: number,
 events_selected: number,
 cited_but_excluded: App.Data.ReportCitedExcludedData[],
+events_layout: App.Reports.Selection.EventsLayout,
 };
 export type ReportStatementData = {
 code: string,
@@ -1378,6 +1387,7 @@ confidence: number | null,
 footnotes: number[],
 title: string,
 context: string,
+category: string | null,
 };
 export type ReportStatementHtmlData = {
 code: string,
@@ -1912,7 +1922,9 @@ namespace Reports {
 export type ReportFormat = 'markdown' | 'pdf';
 export type ReportStatus = 'draft' | 'approved';
 namespace Selection {
+export type EventsLayout = 'table' | 'grouped';
 export type EventsMode = 'highlighted' | 'all';
+export type QuickSelectKind = 'tag' | 'saved_filter';
 export type ReportSection = 'findings' | 'events' | 'indicators' | 'actions_taken' | 'outstanding_actions';
 }
 }

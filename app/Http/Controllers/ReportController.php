@@ -38,7 +38,7 @@ final class ReportController extends Controller
     }
 
     /**
-     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. `exclude` lists eligible codes to leave out (422 otherwise), `events` is `highlighted` (default when any exist) or `all`; the choice is stored as `selection`.
+     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. `exclude` lists eligible codes to leave out (422 otherwise), `events` is `highlighted` (default when any exist) or `all`; `finding_order` lists Finding codes in print order (422 for one that is not eligible), `layout` is `table` (default; one chronological table with a Category column) or `grouped` (under Category headings); the choice is stored as `selection`.
      */
     #[Response(201, 'The draft Report', type: 'ReportData')]
     #[RequiresRole(Role::Analyst, human: true)]
@@ -51,7 +51,7 @@ final class ReportController extends Controller
     }
 
     /**
-     * Eligible items by section with what is ticked; without `exclude` and `events` it starts from the latest Report's choices.
+     * Eligible items by section with what is ticked; without `exclude`, `events`, `finding_order` and `layout` it starts from the latest Report's choices.
      */
     #[Response(200, 'The eligible items', type: 'ReportSelectionPreviewData')]
     #[RequiresRole(Role::Analyst, human: true)]

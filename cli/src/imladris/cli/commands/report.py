@@ -16,6 +16,11 @@ app = typer.Typer(
 _EXTENSIONS = {"markdown": "md", "pdf": "pdf"}
 
 
+class EventsLayout(StrEnum):
+    table = "table"
+    grouped = "grouped"
+
+
 class EventsMode(StrEnum):
     highlighted = "highlighted"
     all = "all"
@@ -62,7 +67,9 @@ def _render(r: dict[str, Any]) -> str:
 def _selection_line(c: dict[str, Any]) -> str:
     sel = c.get("selection")
     n = c["omitted"].get("excluded_by_selection", 0)
-    mode = f", Events: {sel['events_mode']}" if sel else ""
+    mode = (
+        f", Events: {sel['events_mode']}, {sel.get('events_layout', 'table')} layout" if sel else ""
+    )
     line = f"Left out by selection: {n}{mode}"
     for w in (sel or {}).get("cited_but_excluded", []):
         line += f"\nWarning: {w['code']} is excluded but cited by {', '.join(w['cited_by'])}"
@@ -85,6 +92,20 @@ def generate(
         EventsMode | None,
         typer.Option(help="Events to include: highlighted (default when any exist) or all"),
     ] = None,
+    finding_order: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--finding-order",
+            help="Eligible Finding code, in print order (repeatable); unlisted ones follow",
+        ),
+    ] = None,
+    layout: Annotated[
+        EventsLayout | None,
+        typer.Option(
+            help="Events as one chronological table with a Category column (default) or grouped"
+            " under Category headings",
+        ),
+    ] = None,
 ) -> None:
     """Generate a draft Report from the Incident as it stands (Analyst or Lead). Records marked
     above the Export Ceiling, and Restricted Evidence, are left out and counted."""
@@ -96,6 +117,10 @@ def generate(
         body["exclude"] = exclude
     if events is not None:
         body["events"] = events.value
+    if finding_order:
+        body["finding_order"] = finding_order
+    if layout is not None:
+        body["layout"] = layout.value
     emit(st, st.api.post(f"/incidents/{code}/reports", body), _render)
 
 

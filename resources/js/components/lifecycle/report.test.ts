@@ -48,6 +48,7 @@ describe('splitTimeline', () => {
             text: code,
             title: code,
             context: '',
+            category: null,
             detail: '',
             time: null,
             confidence: null,

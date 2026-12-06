@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Incidents\IncidentStatus;
 use App\Records\Tlp;
+use App\Reports\Selection\EventsLayout;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -49,10 +50,30 @@ final class ReportContentData extends Data
         public ?ReportSelectionData $selection = null,
     ) {}
 
+    /**
+     * The Timeline as the layout stored with the Report prints it: one group with no heading (table), or one per Category
+     * in name order with uncategorised Events last, each chronological.
+     *
+     * @return list<array{heading: string|null, events: list<ReportStatementData>}>
+     */
+    public function eventGroups(): array
+    {
+        if ($this->selection?->events_layout !== EventsLayout::Grouped) {
+            return [['heading' => null, 'events' => $this->timeline]];
+        }
+        $byCategory = [];
+        foreach ($this->timeline as $event) {
+            $byCategory[$event->category ?? ''][] = $event;
+        }
+        uksort($byCategory, static fn (string|int $a, string|int $b): int => ($a === '') <=> ($b === '') ?: strcmp((string) $a, (string) $b));
+
+        return array_map(static fn (string|int $name, array $events): array => ['heading' => $name === '' ? 'No category' : (string) $name, 'events' => $events], array_keys($byCategory), array_values($byCategory));
+    }
+
     public function selectionNote(): string
     {
         $count = $this->omitted->excluded_by_selection;
-        $events = $this->selection === null ? '' : " Events: {$this->selection->events_mode->value}.";
+        $events = $this->selection === null ? '' : " Events: {$this->selection->events_mode->value}, {$this->selection->events_layout->value} layout.";
 
         return "Left out by the Lead's selection: {$count}.{$events}";
     }

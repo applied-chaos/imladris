@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports;
 
+use App\Actions\ActionFilters;
 use App\Actions\ActionStatus;
 use App\Actions\CourseOfAction;
 use App\Actions\CourseOfActionViews;
@@ -19,21 +20,27 @@ use App\Data\ReportEligibleSectionData;
 use App\Data\ReportFootnoteData;
 use App\Data\ReportIndicatorData;
 use App\Data\ReportOmittedData;
+use App\Data\ReportQuickSelectData;
 use App\Data\ReportSelectionData;
 use App\Data\ReportSelectionPreviewData;
 use App\Data\ReportStatementData;
+use App\Data\TagData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
 use App\Exports\ExportCeiling;
+use App\Filters\FilterException;
 use App\Findings\Finding;
+use App\Findings\FindingFilters;
 use App\Findings\Support\Node;
 use App\Findings\Support\NodeKind;
 use App\Findings\Support\Supporter;
 use App\Findings\Support\SupportGraph;
 use App\Findings\Support\SupportGraphLoader;
 use App\Findings\Support\SupportState;
+use App\Findings\SupportFilter;
 use App\Incidents\Incident;
 use App\Indicators\Indicator;
+use App\Indicators\IndicatorFilters;
 use App\Indicators\IndicatorLink;
 use App\Indicators\IndicatorRelation;
 use App\Observations\Observation;
@@ -41,13 +48,16 @@ use App\Records\Markings;
 use App\Records\Record;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use App\Reports\Selection\EventsLayout;
 use App\Reports\Selection\EventsMode;
+use App\Reports\Selection\QuickSelectKind;
 use App\Reports\Selection\ReportSection;
 use App\Reports\Selection\ReportSelection;
 use App\Review\ReviewKind;
 use App\Stix\Run;
 use App\Tags\Tags;
 use App\Timeline\Event;
+use App\Timeline\SavedFilter;
 use App\Timeline\Timeline;
 use App\Timeline\TimelineFilter;
 use Illuminate\Support\Collection;
@@ -96,6 +106,13 @@ final class ReportBuilder
 
     private EventsMode $eventsMode = EventsMode::All;
 
+    private EventsLayout $layout = EventsLayout::Table;
+
+    private ?Incident $incident = null;
+
+    /** @var array<string, Record> eligible records by code, for Tag quick-selects */
+    private array $records = [];
+
     public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Timeline $timeline, private readonly CourseOfActionViews $actionViews, private readonly Tags $tags) {}
 
     /**
@@ -109,6 +126,9 @@ final class ReportBuilder
         $this->eligible = [];
         $this->cited = [];
         $this->eventsMode = EventsMode::All;
+        $this->layout = $this->selection->layout ?? EventsLayout::Table;
+        $this->incident = $incident;
+        $this->records = [];
         $this->excluded = array_fill_keys($this->selection->exclude ?? [], true);
         $this->footnotes = [];
         $this->numbers = [];
@@ -151,7 +171,7 @@ final class ReportBuilder
 
                 continue;
             }
-            if (! $this->take(ReportSection::Findings, $finding->code, $finding->statement)) {
+            if (! $this->take(ReportSection::Findings, $finding->code, $finding->statement, record: $finding)) {
                 $omitted['excluded_by_selection']++;
 
                 continue;
@@ -161,6 +181,7 @@ final class ReportBuilder
             $findings[] = new ReportStatementData($finding->code, $finding->statement, $finding->narrative, null, $finding->confidence, $notes, $finding->statement);
             $strictest = $this->stricter($strictest, $finding, $incident);
         }
+        $findings = $this->inFindingOrder($findings);
 
         $events = [];
         $models = Event::query()->where('incident_id', $incident->id)->get()->keyBy('code');
@@ -191,7 +212,7 @@ final class ReportBuilder
             $node = new Node(NodeKind::Event, $event->id);
             $hosts = implode(', ', array_map(static fn (ObservationRefData $h): string => $h->name, $view->hosts));
             $notes = $event->isStatusChange() ? [$this->auditNote($event, $view)] : $this->footnoteNumbersIncludingSupport($graph, $node, []);
-            $events[] = new ReportStatementData($event->code, $event->title, $event->description, $view->time, null, $notes, $event->title, $hosts === '' ? '' : "Hosts: {$hosts}");
+            $events[] = new ReportStatementData($event->code, $event->title, $event->description, $view->time, null, $notes, $event->title, $hosts === '' ? '' : "Hosts: {$hosts}", $view->category);
             $strictest = $this->stricter($strictest, $event, $incident);
         }
 
@@ -200,7 +221,7 @@ final class ReportBuilder
         $indicators = $this->indicators($incident, $graph, $omitted, $strictest);
 
         $omitted['citations_withheld'] = count($this->withheld);
-        $selectionData = $this->settleSelection();
+        $selectionData = $this->settleSelection(array_map(static fn (ReportStatementData $f): string => $f->code, $findings));
 
         return new ReportContentData(
             $incident->code,
@@ -224,19 +245,108 @@ final class ReportBuilder
     public function preview(): ReportSelectionPreviewData
     {
         $sections = [];
+        $tags = $this->tags->forRecords(array_values($this->records));
         foreach (ReportSection::cases() as $section) {
-            $items = array_map(fn (array $i): ReportEligibleItemData => new ReportEligibleItemData($i[0], $i[1], ! isset($this->excluded[$i[0]]), $i[2]), $this->eligible[$section->value] ?? []);
-            $sections[] = new ReportEligibleSectionData($section, $section->label(), $items);
+            $rows = $this->eligible[$section->value] ?? [];
+            if ($section === ReportSection::Findings) {
+                $rows = $this->inEligibleOrder($rows);
+            }
+            $items = array_map(fn (array $i): ReportEligibleItemData => new ReportEligibleItemData($i[0], $i[1], ! isset($this->excluded[$i[0]]), $i[2]), $rows);
+            $sections[] = new ReportEligibleSectionData($section, $section->label(), $items, $this->quickSelects($section, array_map(static fn (array $i): string => $i[0], $rows), $tags));
         }
         $events = $this->eligible[ReportSection::Events->value] ?? [];
         $selected = count(array_filter($events, fn (array $i): bool => ! isset($this->excluded[$i[0]])));
 
-        return new ReportSelectionPreviewData($sections, $this->eventsMode, count($events), count(array_filter($events, static fn (array $i): bool => $i[2])), $selected, $this->citedButExcluded());
+        return new ReportSelectionPreviewData($sections, $this->eventsMode, count($events), count(array_filter($events, static fn (array $i): bool => $i[2])), $selected, $this->citedButExcluded(), $this->layout);
     }
 
-    private function take(ReportSection $section, string $code, string $label, bool $highlighted = false): bool
+    /**
+     * Tag and saved-filter sets over the section's eligible codes, empty ones left out.
+     *
+     * @param  list<string>  $codes
+     * @param  array<string, list<TagData>>  $tags  by record id
+     * @return list<ReportQuickSelectData>
+     */
+    private function quickSelects(ReportSection $section, array $codes, array $tags): array
+    {
+        if ($codes === [] || $this->incident === null) {
+            return [];
+        }
+        $inSection = array_flip($codes);
+        $byTag = [];
+        foreach ($codes as $code) {
+            $record = $this->records[$code] ?? null;
+            foreach ($record === null ? [] : ($tags[$record->id] ?? []) as $tag) {
+                $byTag[$tag->name][] = $code;
+            }
+        }
+        ksort($byTag);
+        $out = array_map(static fn (string $name, array $c): ReportQuickSelectData => new ReportQuickSelectData(QuickSelectKind::Tag, $name, $c), array_keys($byTag), array_values($byTag));
+        foreach (SavedFilter::query()->where('incident_id', $this->incident->id)->where('list', $section->filterList()->value)->orderByRaw('lower(name)')->get() as $saved) {
+            $matched = array_values(array_filter($this->filterCodes($this->incident, $saved, $section, $codes), static fn (string $c): bool => isset($inSection[$c])));
+            $matched === [] || $out[] = new ReportQuickSelectData(QuickSelectKind::SavedFilter, $saved->name, $matched);
+        }
+
+        return $out;
+    }
+
+    /**
+     * @param  list<string>  $eligibleCodes
+     * @return list<string>
+     */
+    private function filterCodes(Incident $incident, SavedFilter $saved, ReportSection $section, array $eligibleCodes): array
+    {
+        try {
+            if ($section === ReportSection::Events) {
+                return array_map(static fn (EventData $e): string => $e->code, $this->timeline->matching($incident, TimelineFilter::fromInput($saved->filters ?? []))['events']);
+            }
+            $query = match ($section) {
+                ReportSection::Findings => Finding::query(),
+                ReportSection::Indicators => Indicator::query(),
+                default => CourseOfAction::query(),
+            };
+            $query->where('incident_id', $incident->id);
+            $registry = match ($section) {
+                ReportSection::Findings => FindingFilters::registry(static fn (SupportFilter $f): array => in_array($f, [SupportFilter::All, SupportFilter::Supported], true) ? $eligibleCodes : []),
+                ReportSection::Indicators => IndicatorFilters::registry(),
+                default => ActionFilters::registry(),
+            };
+            $registry->apply($query, $saved->query ?? '');
+
+            return array_values(array_filter(array_map(static fn (mixed $c): string => is_string($c) ? $c : '', $query->pluck('code')->all()), static fn (string $c): bool => $c !== ''));
+        } catch (FilterException) {
+            return [];
+        }
+    }
+
+    /**
+     * @param  list<ReportStatementData>  $findings
+     * @return list<ReportStatementData>
+     */
+    private function inFindingOrder(array $findings): array
+    {
+        $rank = array_flip($this->selection->findingOrder ?? []);
+        usort($findings, static fn (ReportStatementData $a, ReportStatementData $b): int => ($rank[$a->code] ?? PHP_INT_MAX) <=> ($rank[$b->code] ?? PHP_INT_MAX));
+
+        return $findings;
+    }
+
+    /**
+     * @param  list<array{string, string, bool}>  $rows
+     * @return list<array{string, string, bool}>
+     */
+    private function inEligibleOrder(array $rows): array
+    {
+        $rank = array_flip($this->selection->findingOrder ?? []);
+        usort($rows, static fn (array $a, array $b): int => ($rank[$a[0]] ?? PHP_INT_MAX) <=> ($rank[$b[0]] ?? PHP_INT_MAX));
+
+        return $rows;
+    }
+
+    private function take(ReportSection $section, string $code, string $label, bool $highlighted = false, ?Record $record = null): bool
     {
         $this->eligible[$section->value][] = [$code, $label, $highlighted];
+        $record === null || $this->records[$code] = $record;
 
         return ! isset($this->excluded[$code]);
     }
@@ -264,6 +374,8 @@ final class ReportBuilder
         foreach ($views as $view) {
             $isHighlighted = isset($highlighted[$view->code]);
             $this->eligible[ReportSection::Events->value][] = [$view->code, $view->description, $isHighlighted];
+            $model = $models->get($view->code);
+            $model === null || $this->records[$view->code] = $model;
             if ($this->eventsMode === EventsMode::Highlighted && ! $isHighlighted) {
                 $this->excluded[$view->code] = true;
             }
@@ -278,8 +390,12 @@ final class ReportBuilder
         return $kept;
     }
 
-    /** @throws ValidationException */
-    private function settleSelection(): ReportSelectionData
+    /**
+     * @param  list<string>  $printed  the included Findings in print order
+     *
+     * @throws ValidationException
+     */
+    private function settleSelection(array $printed): ReportSelectionData
     {
         $known = [];
         foreach ($this->eligible as $items) {
@@ -297,7 +413,13 @@ final class ReportBuilder
         $chosen = array_values(array_unique(array_filter($chosen, static fn (string $c): bool => isset($known[$c]))));
         sort($chosen);
 
-        return new ReportSelectionData($this->eventsMode, $excluded, $chosen, $this->citedButExcluded());
+        $order = $this->selection->findingOrder ?? [];
+        $badOrder = array_values(array_filter($order, fn (string $c): bool => ! in_array($c, array_column($this->eligible[ReportSection::Findings->value] ?? [], 0), true)));
+        if ($badOrder !== [] && ! $this->selection->lenient) {
+            throw ValidationException::withMessages(['finding_order' => ['Not an eligible Finding: '.implode(', ', $badOrder)]]);
+        }
+
+        return new ReportSelectionData($this->eventsMode, $excluded, $chosen, $this->citedButExcluded(), $this->layout, $printed);
     }
 
     /** @return list<ReportCitedExcludedData> */
@@ -343,7 +465,7 @@ final class ReportBuilder
 
                 continue;
             }
-            if (! $this->take(ReportSection::Indicators, $indicator->code, $indicator->name)) {
+            if (! $this->take(ReportSection::Indicators, $indicator->code, $indicator->name, record: $indicator)) {
                 $omitted['excluded_by_selection']++;
 
                 continue;
@@ -397,7 +519,7 @@ final class ReportBuilder
                 continue;
             }
             $section = $done ? ReportSection::ActionsTaken : ReportSection::OutstandingActions;
-            if (! $this->take($section, $action->code, $action->name)) {
+            if (! $this->take($section, $action->code, $action->name, record: $action)) {
                 $omitted['excluded_by_selection']++;
 
                 continue;

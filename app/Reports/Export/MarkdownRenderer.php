@@ -30,7 +30,7 @@ final class MarkdownRenderer implements Renderer
         array_push($out, ...($content->findings === [] ? ['None.', ''] : $this->statements($content->findings, $line, ordered: true)));
         $out[] = '## Timeline';
         $out[] = '';
-        array_push($out, ...($content->timeline === [] ? ['None.', ''] : $this->statements($content->timeline, $line, ordered: false)));
+        array_push($out, ...($content->timeline === [] ? ['None.', ''] : $this->timeline($content, $line)));
 
         $out[] = '## Actions taken';
         $out[] = '';
@@ -59,6 +59,35 @@ final class MarkdownRenderer implements Renderer
         }
 
         return implode("\n", $out)."\n";
+    }
+
+    /**
+     * @param  callable(string): string  $line
+     * @return list<string>
+     */
+    private function timeline(ReportContentData $content, callable $line): array
+    {
+        $out = [];
+        foreach ($content->eventGroups() as $group) {
+            if ($group['heading'] !== null) {
+                $out[] = '### '.$line($group['heading']);
+                $out[] = '';
+                array_push($out, ...$this->statements($group['events'], $line, ordered: false));
+
+                continue;
+            }
+            $out[] = '| Time | Event | Category | Hosts |';
+            $out[] = '| --- | --- | --- | --- |';
+            foreach ($group['events'] as $e) {
+                $text = '**'.$line($e->code).'** '.$line($e->title).$this->marks($e->footnotes);
+                trim($e->detail) === '' || $text .= ' '.self::escape(trim((string) preg_replace('/\s+/u', ' ', $e->detail)));
+                $hosts = preg_replace('/^Hosts: /', '', $e->context);
+                $out[] = '| '.$line($e->time ?? '').' | '.$text.' | '.$line($e->category ?? '').' | '.$line((string) $hosts).' |';
+            }
+            $out[] = '';
+        }
+
+        return $out;
     }
 
     /**
