@@ -9,7 +9,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** The records a bulk change targets: a list of codes, or a filter (Observations) matching them. */
 abstract class BulkSelectionRequest extends FormRequest
 {
     /** @return array<string, array<int, mixed>> */
@@ -44,7 +43,6 @@ abstract class BulkSelectionRequest extends FormRequest
         }];
     }
 
-    /** Null when codes alone say what each record is. */
     public function taggable(): ?Taggable
     {
         $type = $this->input('type');

@@ -7,7 +7,6 @@ namespace App\Data;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** What a bulk change did: records selected, changed, and skipped because they were already in the target state. */
 #[TypeScript]
 final class BulkResultData extends Data
 {

@@ -13,7 +13,6 @@ export interface ListScope {
     show_merged: boolean;
 }
 
-/** The page's separate controls folded into the one filter string the bulk API reads, so "all matching" means what the list shows. */
 export function scopeFilter(scope: ListScope): string {
     const has = (field: string): boolean =>
         parseFilter(scope.filter).terms.some((t) => t.field === field);
@@ -60,7 +59,6 @@ export function pageSelected(selection: Selection, pageCodes: readonly string[])
     return pageCodes.length > 0 && pageCodes.every((c) => selection.codes.has(c));
 }
 
-/** Offer "all matching" once the whole page is ticked and more rows match than the page shows. */
 export function canOfferAll(
     selection: Selection,
     pageCodes: readonly string[],
@@ -87,7 +85,6 @@ export interface CodesTarget {
     codes: string[];
 }
 
-/** Mixed-type selections send codes only; the server derives each record's type from its code. */
 export function codesTarget(selection: Selection): CodesTarget {
     return { codes: [...selection.codes] };
 }
@@ -109,7 +106,6 @@ export function resultMessage(result: App.Data.BulkResultData): string {
     return `${result.changed} changed, ${result.skipped} skipped`;
 }
 
-/** Kinds of the selected rows (null when the selection is every match, whose kinds are unknown unless one kind is filtered). */
 export function commonKind(
     rows: readonly { code: string; kind: string }[],
     selection: Selection,
@@ -118,7 +114,6 @@ export function commonKind(
     return kinds.size === 1 ? ([...kinds][0] ?? null) : null;
 }
 
-/** The first validation message the bulk API gave (the 500-record limit is on `codes`), else the error text. */
 export function bulkFailure(error: unknown): string {
     if (error instanceof ApiError && error.status === 422) {
         const errors = error.errors;

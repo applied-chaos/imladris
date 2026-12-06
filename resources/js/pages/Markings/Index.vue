@@ -29,7 +29,6 @@ const props = defineProps<{ markings: App.Data.MarkingsPageData }>();
 const incident = useIncident();
 const code = computed(() => incident.value.code);
 const selection = ref<Selection>(emptySelection);
-// Restricted Evidence shows no label; bulk Tag changes on it need read access the page cannot vouch for.
 const selectable = computed(() => props.markings.rows.filter((row) => row.label !== null).map((row) => row.code));
 const editing = ref<App.Data.MarkingRowData | null>(null);
 

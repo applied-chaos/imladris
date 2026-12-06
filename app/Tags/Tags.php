@@ -72,8 +72,6 @@ final class Tags
     }
 
     /**
-     * Tags every record in one transaction; those already carrying it are skipped.
-     *
      * @param  list<Record>  $records
      * @return int the records that gained the Tag
      *
@@ -107,8 +105,6 @@ final class Tags
     }
 
     /**
-     * Removes the Tag from every record in one transaction; those without it are skipped.
-     *
      * @param  list<Record>  $records
      * @return int the records that lost the Tag
      */

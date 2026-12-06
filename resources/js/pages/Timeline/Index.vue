@@ -7,9 +7,9 @@ import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import ObservationPicker from '@/components/observations/ObservationPicker.vue';
-import TagChips from '@/components/tags/TagChips.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {

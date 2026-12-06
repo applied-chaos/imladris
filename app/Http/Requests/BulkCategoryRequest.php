@@ -14,7 +14,6 @@ final class BulkCategoryRequest extends BulkSelectionRequest
         return [...parent::rules(), 'type' => ['nullable', 'string', Rule::in(['events', 'observations'])], 'category' => ['present', 'nullable', 'string', 'max:50']];
     }
 
-    /** Null clears. */
     public function category(): ?string
     {
         $name = $this->input('category');

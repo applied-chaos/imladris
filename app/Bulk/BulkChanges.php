@@ -25,7 +25,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/** Tag or Category changes over many records at once: all or none, at most `bulk.max` records, no-ops skipped (ADR 0036). */
 final class BulkChanges
 {
     public function __construct(private readonly Tags $tags, private readonly Categories $categories, private readonly TaggableFinder $finder) {}
@@ -71,8 +70,6 @@ final class BulkChanges
     }
 
     /**
-     * Only Events and Observations carry a Category; every record must be able to take it or none changes.
-     *
      * @param  list<Record>  $records
      *
      * @throws ValidationException
