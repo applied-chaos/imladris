@@ -7,6 +7,9 @@ namespace App\Imports;
 use App\Models\Principal;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -16,11 +19,24 @@ final class RunImport implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public const QUEUE = 'imports';
 
+    // One attempt: a rerun after a half-way crash would race the worker that may still be writing. The author sends the bundle again.
+    public int $tries = 1;
+
+    // Must stay below the Redis connection's retry_after (config/queue.php), or the job is handed to a second worker while still running.
     public int $timeout = 3600;
 
-    public function __construct(public readonly string $importId) {}
+    public function __construct(public readonly string $importId)
+    {
+        $this->onQueue(self::QUEUE);
+    }
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [(new WithoutOverlapping($this->importId))->dontRelease()->expireAfter($this->timeout + 60)];
+    }
 
     public function handle(ImportRunner $runner): void
     {
@@ -51,7 +67,16 @@ final class RunImport implements ShouldQueue
 
     public function failed(Throwable $exception): void
     {
-        $this->refuse(['The import stopped unexpectedly; send the bundle again']);
+        $this->refuse([self::reason($exception, $this->timeout)]);
+    }
+
+    public static function reason(Throwable $exception, int $timeout): string
+    {
+        return match (true) {
+            $exception instanceof TimeoutExceededException => "The import took longer than {$timeout} seconds and was stopped; split the bundle and send the parts",
+            $exception instanceof MaxAttemptsExceededException => 'The worker ended while running the import (most likely out of memory); split the bundle and send the parts',
+            default => 'The import failed: '.$exception->getMessage(),
+        };
     }
 
     /** @param list<string> $problems */
