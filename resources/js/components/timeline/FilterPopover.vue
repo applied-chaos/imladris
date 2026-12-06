@@ -5,7 +5,7 @@ import Icon from '@/components/ui/Icon.vue';
 import { useDismiss } from '@/lib/dismiss';
 
 /** A filter chip that opens a small form. `summary` is null while the filter is unset. */
-defineProps<{ label: string; summary: string | null }>();
+const props = withDefaults(defineProps<{ label: string; summary: string | null; valid?: boolean }>(), { valid: true });
 const emit = defineEmits<{ open: []; apply: []; clear: [] }>();
 
 const open = ref(false);
@@ -22,6 +22,9 @@ async function toggle(): Promise<void> {
 }
 
 function submit(): void {
+    if (!props.valid) {
+        return;
+    }
     emit('apply');
     open.value = false;
 }
@@ -41,7 +44,7 @@ useDismiss(root, open, () => trigger.value);
         <form v-if="open" class="menu pop" role="dialog" :aria-label="`${label} filter`" @submit.prevent="submit">
             <div class="stack stack--sm"><slot /></div>
             <div class="row pop-foot">
-                <Btn size="sm" variant="primary" type="submit">Apply</Btn>
+                <Btn size="sm" variant="primary" type="submit" :disabled="!valid">Apply</Btn>
                 <Btn size="sm" @click="emit('clear'); open = false">Clear</Btn>
             </div>
         </form>

@@ -119,6 +119,82 @@ export function fromInputTime(value: string): string | null {
     return match === null ? text : `${match[1]}T${match[2]}${match[3] ?? ':00'}Z`;
 }
 
+/** A message for text that is not a real UTC instant; null when empty or valid. */
+export function timeError(value: string): string | null {
+    const text = fromInputTime(value);
+    if (text === null) {
+        return null;
+    }
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/.exec(text);
+    if (match === null) {
+        return 'Use a UTC time like 2026-12-04 09:00 or 2026-12-04T09:00:00Z.';
+    }
+    const [year, month, day, hour, minute, second] = match.slice(1).map(Number) as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+    ];
+    const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+    const real =
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day &&
+        hour < 24 &&
+        minute < 60 &&
+        second < 60;
+    return real ? null : 'That date or time does not exist.';
+}
+
+/** Both ends of the range, or an error per end; the range must not run backwards. */
+export function rangeErrors(from: string, to: string): { from: string | null; to: string | null } {
+    const errors = { from: timeError(from), to: timeError(to) };
+    const start = fromInputTime(from);
+    const end = fromInputTime(to);
+    if (
+        errors.from === null &&
+        errors.to === null &&
+        start !== null &&
+        end !== null &&
+        start > end
+    ) {
+        errors.to = 'To must not be before From.';
+    }
+    return errors;
+}
+
+export type RangePreset = 'last_24_hours' | 'last_7_days' | 'whole_incident' | 'event_day';
+
+const isoSeconds = (date: Date): string => `${date.toISOString().slice(0, 19)}Z`;
+
+/** UTC range text for a preset; `eventTime` is the open Event's time (null when none), `whole_incident` leaves the range unset. */
+export function presetRange(
+    preset: RangePreset,
+    now: Date,
+    eventTime: string | null,
+): { from: string; to: string } | null {
+    switch (preset) {
+        case 'last_24_hours':
+            return { from: isoSeconds(new Date(now.getTime() - 86_400_000)), to: isoSeconds(now) };
+        case 'last_7_days':
+            return {
+                from: isoSeconds(new Date(now.getTime() - 7 * 86_400_000)),
+                to: isoSeconds(now),
+            };
+        case 'whole_incident':
+            return { from: '', to: '' };
+        case 'event_day': {
+            if (eventTime === null) {
+                return null;
+            }
+            const day = eventTime.slice(0, 10);
+            return { from: `${day}T00:00:00Z`, to: `${day}T23:59:59Z` };
+        }
+    }
+}
+
 export function parseCodes(text: string): string[] {
     return text
         .split(/[\s,]+/)
