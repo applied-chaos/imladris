@@ -11650,6 +11650,12 @@
                                 "type": "null"
                             }
                         ]
+                    },
+                    "review": {
+                        "$ref": "#/components/schemas/ImportReviewCountsData"
+                    },
+                    "rolled_back": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -11675,7 +11681,9 @@
                     "validation_warnings",
                     "duplicates",
                     "version",
-                    "parser"
+                    "parser",
+                    "review",
+                    "rolled_back"
                 ],
                 "title": "ImportData"
             },

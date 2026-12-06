@@ -564,6 +564,8 @@ validation_warnings: App.Data.ImportWarningData[],
 duplicates: App.Data.ImportDuplicateData[],
 version: number,
 parser: App.Data.ImportParserData | null,
+review: App.Data.ImportReviewCountsData,
+rolled_back: number,
 };
 export type ImportDependentData = {
 claim: string,
