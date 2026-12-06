@@ -221,7 +221,14 @@ def test_restore_and_accept_post_to_their_routes() -> None:
         "review_state": "accepted",
         "tombstoned": False,
     }
-    accepted = {"accepted": ["HO-001"], "skipped": [{"code": "FD-002", "reason": "no evidence"}]}
+    accepted = {
+        "status": "succeeded",
+        "total": 2,
+        "done": 1,
+        "accepted": ["HO-001"],
+        "skipped": [{"code": "FD-002", "reason": "no evidence"}],
+        "problems": [],
+    }
     server = Server((200, restored), (200, accepted))
 
     code, out = server.run("restore", "INC-0001", "IM-001", "HO-001")
@@ -234,6 +241,52 @@ def test_restore_and_accept_post_to_their_routes() -> None:
     assert server.requests[1].url.path == f"{BASE}/IM-001/accept"
     assert "Accepted 1: HO-001" in out
     assert "Left proposed FD-002: no evidence" in out
+
+
+def _run(status: str, done: int, **more: Any) -> dict[str, Any]:
+    return {
+        "status": status,
+        "total": 5000,
+        "done": done,
+        "accepted": [],
+        "skipped": [],
+        "problems": [],
+        **more,
+    }
+
+
+def test_accept_waits_for_a_queued_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(imports_command, "POLL_SECONDS", 0)
+    finished = _run("succeeded", 2, accepted=["HO-001", "HO-002"])
+    server = Server((202, _run("queued", 0)), (200, _run("running", 1)), (200, finished))
+
+    code, out = server.run("accept", "INC-0001", "IM-001")
+
+    assert code == 0, out
+    assert [r.method for r in server.requests] == ["POST", "GET", "GET"]
+    assert server.requests[1].url.path == f"{BASE}/IM-001/accept"
+    assert "Accepted 2: HO-001, HO-002" in out
+
+
+def test_accept_reports_a_stopped_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(imports_command, "POLL_SECONDS", 0)
+    server = Server((202, _run("queued", 0)), (200, _run("failed", 40, problems=["worker died"])))
+
+    code, out = server.run("accept", "INC-0001", "IM-001")
+
+    assert code != 0
+    assert "stopped after 40 of 5000" in out
+    assert "worker died" in out
+
+
+def test_accept_no_wait_returns_the_queued_run() -> None:
+    server = Server((202, _run("queued", 0)))
+
+    code, out = server.run("accept", "INC-0001", "IM-001", "--no-wait")
+
+    assert code == 0, out
+    assert len(server.requests) == 1
+    assert "Accept queued: 0 of 5000" in out
 
 
 def test_schema_reads_the_published_schema() -> None:

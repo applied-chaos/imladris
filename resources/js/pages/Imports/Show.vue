@@ -49,6 +49,7 @@ const recordsError = ref<string | null>(null);
 const loading = ref(false);
 const rolling = ref(false);
 const accepting = ref(false);
+const acceptProgress = ref<string | null>(null);
 const skipped = ref<App.Data.AcceptSkippedData[]>([]);
 
 const typeOptions = computed(() => [
@@ -107,17 +108,30 @@ const poll = usePolling(
 watch(live, (running) => (running ? poll.start() : poll.stop()), { immediate: true });
 onMounted(() => void loadRecords());
 
+const ACCEPT_POLL_MS = 1500;
+
 async function accept(): Promise<void> {
     accepting.value = true;
     skipped.value = [];
+    acceptProgress.value = null;
     try {
-        const result = await api.post<App.Data.AcceptImportData>(`${base.value}/${batch.value.code}/accept`);
-        skipped.value = result.skipped;
-        toast(`${plural(result.accepted.length, 'claim')} accepted.`);
+        let run = await api.post<App.Data.AcceptImportData>(`${base.value}/${batch.value.code}/accept`);
+        while (run.status === 'queued' || run.status === 'running') {
+            acceptProgress.value = `${run.done} of ${run.total}`;
+            await new Promise((resolve) => setTimeout(resolve, ACCEPT_POLL_MS));
+            run = await api.get<App.Data.AcceptImportData>(`${base.value}/${batch.value.code}/accept`);
+        }
+        skipped.value = run.skipped;
+        if (run.status === 'failed') {
+            toast(`The accept stopped after ${run.done} of ${run.total} claims: ${run.problems.join(' ')}`, 'bad');
+        } else {
+            toast(`${plural(run.accepted.length, 'claim')} accepted.`);
+        }
     } catch (error) {
         toast(errorMessage(error), 'bad');
     } finally {
         accepting.value = false;
+        acceptProgress.value = null;
     }
     reload();
 }
@@ -152,7 +166,7 @@ function rolledBack(): void {
         </template>
         <template #actions>
             <Btn v-if="page.can_rollback && open" variant="danger-outline" icon="undo" @click="rolling = true">Roll back</Btn>
-            <Btn v-if="page.can_accept && open && proposed > 0" variant="primary" icon="s-accepted" :disabled="accepting" @click="accept">Accept proposed claims</Btn>
+            <Btn v-if="page.can_accept && open && proposed > 0" variant="primary" icon="s-accepted" :disabled="accepting" @click="accept">{{ acceptProgress === null ? 'Accept proposed claims' : `Accepting ${acceptProgress}` }}</Btn>
         </template>
     </PageHeader>
 

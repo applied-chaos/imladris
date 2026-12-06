@@ -14,9 +14,10 @@ use App\Data\RollbackPreviewData;
 use App\Http\Access\RequiresRole;
 use App\Http\Requests\ConfirmImportRequest;
 use App\Http\Requests\ImportRecordsRequest;
-use App\Imports\AcceptImport;
+use App\Imports\AcceptRuns;
 use App\Imports\BundleReader;
 use App\Imports\Import;
+use App\Imports\ImportAcceptRun;
 use App\Imports\ImportLedger;
 use App\Imports\ImportPresenter;
 use App\Imports\ImportRecord;
@@ -35,6 +36,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class ImportController extends Controller
 {
@@ -43,7 +45,7 @@ final class ImportController extends Controller
         private readonly ImportPresenter $presenter,
         private readonly ImportLedger $ledger,
         private readonly RollbackImport $rollbacks,
-        private readonly AcceptImport $accepting,
+        private readonly AcceptRuns $accepting,
     ) {}
 
     /**
@@ -191,15 +193,45 @@ final class ImportController extends Controller
     }
 
     /**
-     * Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why.
+     * Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why. A large Import is queued: poll `GET .../accept`. A second request while one runs returns it.
      */
     #[Response(200, 'What was accepted and what was left', type: 'AcceptImportData')]
+    #[Response(202, 'The accept is queued or running; poll for the outcome', type: 'AcceptImportData')]
     public function accept(Request $request, string $code, string $import): JsonResponse
     {
         $principal = $this->principal($request);
         $access = IncidentAccess::requireReviewer($principal, $code);
-        $result = ($this->accepting)($access->incident, $this->imports->find($access->incident, $import), $principal);
+        $run = $this->accepting->start($access->incident, $this->imports->find($access->incident, $import), $principal);
 
-        return response()->json(new AcceptImportData($result['accepted'], array_map(static fn (array $s): AcceptSkippedData => new AcceptSkippedData($s['code'], $s['reason']), $result['skipped'])));
+        return $this->acceptRun($run);
+    }
+
+    /**
+     * The latest accept of the Import: status, claims accepted so far and, once finished, what was left.
+     */
+    #[Response(200, 'The latest accept run', type: 'AcceptImportData')]
+    public function acceptStatus(Request $request, string $code, string $import): JsonResponse
+    {
+        $access = IncidentAccess::requireReviewer($this->principal($request), $code);
+        $run = $this->accepting->latest($this->imports->find($access->incident, $import)) ?? throw new NotFoundHttpException('No accept has been requested');
+
+        return response()->json($this->acceptData($run));
+    }
+
+    private function acceptRun(ImportAcceptRun $run): JsonResponse
+    {
+        return response()->json($this->acceptData($run), $run->status->finished() ? 200 : 202);
+    }
+
+    private function acceptData(ImportAcceptRun $run): AcceptImportData
+    {
+        return new AcceptImportData(
+            $run->status,
+            $run->total,
+            $run->done,
+            $run->accepted,
+            array_map(static fn (array $s): AcceptSkippedData => new AcceptSkippedData($s['code'], $s['reason']), $run->skipped),
+            $run->problems,
+        );
     }
 }

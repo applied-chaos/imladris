@@ -219,16 +219,58 @@ def restore(ctx: typer.Context, code: str, import_code: str, record: str) -> Non
 
 
 @app.command()
-def accept(ctx: typer.Context, code: str, import_code: str) -> None:
-    """Accept every proposed claim of the Import that is Supported (Analyst or Lead)."""
+def accept(
+    ctx: typer.Context,
+    code: str,
+    import_code: str,
+    wait: Annotated[bool, typer.Option(help="Wait for a queued accept to finish")] = True,
+    timeout: Annotated[int, typer.Option(help="Seconds to wait")] = 3600,
+) -> None:
+    """Accept every proposed claim of the Import that is Supported (Analyst or Lead). A large Import
+    is accepted by a worker; this shows progress and waits for the outcome unless --no-wait."""
     st = state(ctx)
+    path = f"/incidents/{code}/imports/{import_code}/accept"
+    run = st.api.post(path, {})
+    if wait:
+        run = await_accept(st, path, run, timeout)
 
     def render(r: dict[str, Any]) -> str:
+        if r["status"] in ("queued", "running"):
+            return (
+                f"Accept {r['status']}: {r['done']} of {r['total']} claims; "
+                "check with `imports accept-status`."
+            )
         lines = [f"Accepted {len(r['accepted'])}: {', '.join(r['accepted']) or '-'}"]
         lines += [f"Left proposed {s['code']}: {s['reason']}" for s in r["skipped"]]
         return "\n".join(lines)
 
-    emit(st, st.api.post(f"/incidents/{code}/imports/{import_code}/accept", {}), render)
+    emit(st, run, render)
+
+
+@app.command("accept-status")
+def accept_status(ctx: typer.Context, code: str, import_code: str) -> None:
+    """Show the latest accept of the Import: status, progress and what was left proposed."""
+    st = state(ctx)
+    run = st.api.get(f"/incidents/{code}/imports/{import_code}/accept")
+    emit(st, run, lambda r: f"{r['status']}: {r['done']} of {r['total']} claims accepted")
+
+
+def await_accept(st: Any, path: str, run: dict[str, Any], timeout: int) -> dict[str, Any]:
+    """Poll a queued accept, printing progress to stderr, until it succeeds or stops."""
+    deadline = time.monotonic() + timeout
+    last = -1
+    while run["status"] in ("queued", "running"):
+        if run["done"] != last:
+            last = run["done"]
+            typer.echo(f"Accepting: {run['done']} of {run['total']}", err=True)
+        if time.monotonic() >= deadline:
+            fail(f"The accept is still {run['status']}; check it with `imports accept-status`")
+        time.sleep(POLL_SECONDS)
+        run = st.api.get(path)
+    if run["status"] == "failed":
+        problems = "\n".join(f"  {p}" for p in run["problems"])
+        fail(f"The accept stopped after {run['done']} of {run['total']} claims:\n{problems}")
+    return run
 
 
 @app.command()
