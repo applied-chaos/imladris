@@ -54,8 +54,6 @@ x-app: &app
 services:
   postgres:
     image: postgres:17-alpine
-    # Every record of an Import runs in savepoints, each holding a lock until the Import commits; 5,000 records need far more than the default 64 per connection slot.
-    command: ["postgres", "-c", "max_locks_per_transaction=4096"]
     environment:
       POSTGRES_USER: imladris
       POSTGRES_PASSWORD: imladris

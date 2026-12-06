@@ -103,14 +103,6 @@ it('refuses a bundle over the size limit', function (): void {
     $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01')]), JSON_THROW_ON_ERROR))->assertStatus(413);
 });
 
-/** Every record's nested savepoints hold a lock until commit, so a big bundle needs a roomy lock table. */
-function maxLocksPerTransaction(): int
-{
-    $value = DB::scalar("select current_setting('max_locks_per_transaction')");
-
-    return is_numeric($value) ? (int) $value : 0;
-}
-
 it('runs on the imports queue, once, and never overlaps itself', function (): void {
     $job = new RunImport('abc');
 
@@ -145,4 +137,4 @@ it('imports a 5,000 record bundle in one Import', function (): void {
     runQueued(Bundles::firstImportId());
 
     $s->viewer->get(Bundles::IMPORTS.'/IM-001')->assertJsonPath('status', 'succeeded')->assertJsonPath('created', 5000);
-})->skip(fn (): bool => maxLocksPerTransaction() < 4096, 'needs max_locks_per_transaction >= 4096 (compose postgres sets it; shared test services may not)');
+});

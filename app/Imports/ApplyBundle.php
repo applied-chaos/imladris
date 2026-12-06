@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
- * Applies a validated bundle to an Incident inside the caller's transaction. Each record runs in a savepoint and matches
+ * Applies a validated bundle to an Incident inside the caller's transaction. Each record matches
  * an existing record by natural key first; any refused record fails the whole bundle, with every problem reported.
  */
 final class ApplyBundle
@@ -21,9 +21,8 @@ final class ApplyBundle
     public function __construct(private readonly RecordHandlers $handlers, private readonly MarkingPolicy $markings) {}
 
     /**
-     * A bundle that applies cleanly is written without per-record savepoints: every savepoint holds a lock and a
-     * subtransaction id until commit, which makes large bundles slow and exhausts the lock table. The first refused
-     * record abandons that pass, and the bundle is applied again with a savepoint per record to collect every problem.
+     * A clean bundle is written without per-record savepoints (they make large bundles slow); a refused record
+     * restarts it with savepoints to collect every problem.
      *
      * @throws InvalidBundle
      */
