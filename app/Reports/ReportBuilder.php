@@ -110,7 +110,7 @@ final class ReportBuilder
 
     private ?Incident $incident = null;
 
-    /** @var array<string, Record> eligible records by code, for Tag quick-selects */
+    /** @var array<string, Record> */
     private array $records = [];
 
     public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Timeline $timeline, private readonly CourseOfActionViews $actionViews, private readonly Tags $tags) {}
@@ -261,8 +261,6 @@ final class ReportBuilder
     }
 
     /**
-     * Tag and saved-filter sets over the section's eligible codes, empty ones left out.
-     *
      * @param  list<string>  $codes
      * @param  array<string, list<TagData>>  $tags  by record id
      * @return list<ReportQuickSelectData>

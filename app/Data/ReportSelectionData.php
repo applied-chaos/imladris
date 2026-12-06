@@ -17,7 +17,7 @@ final class ReportSelectionData extends Data
      * @param  list<string>  $excluded
      * @param  list<string>  $chosen
      * @param  list<ReportCitedExcludedData>  $cited_but_excluded
-     * @param  list<string>  $finding_order  the included Findings in the order the Report prints them
+     * @param  list<string>  $finding_order
      */
     public function __construct(
         public EventsMode $events_mode,

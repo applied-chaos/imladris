@@ -9,7 +9,7 @@ final readonly class ReportSelection
 {
     /**
      * @param  list<string>|null  $exclude
-     * @param  list<string>|null  $findingOrder  eligible Finding codes in the Lead's order; unlisted ones follow by code
+     * @param  list<string>|null  $findingOrder
      */
     public function __construct(public ?array $exclude = null, public ?EventsMode $events = null, public bool $lenient = false, public ?array $findingOrder = null, public ?EventsLayout $layout = null) {}
 }

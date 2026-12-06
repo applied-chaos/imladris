@@ -51,9 +51,6 @@ final class ReportContentData extends Data
     ) {}
 
     /**
-     * The Timeline as the layout stored with the Report prints it: one group with no heading (table), or one per Category
-     * in name order with uncategorised Events last, each chronological.
-     *
      * @return list<array{heading: string|null, events: list<ReportStatementData>}>
      */
     public function eventGroups(): array

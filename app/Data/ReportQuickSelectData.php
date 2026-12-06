@@ -8,7 +8,6 @@ use App\Reports\Selection\QuickSelectKind;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** A named set of eligible codes in one Report section: the items carrying a Tag, or those a saved filter matches. */
 #[TypeScript]
 final class ReportQuickSelectData extends Data
 {
