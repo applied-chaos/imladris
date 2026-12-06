@@ -301,3 +301,17 @@ it('imports Email Addresses, Files and a Message that refers to them by bundle i
 
     pushBundle($s, Bundles::make([...$records, Bundles::host('h1', 'ws-07')]))->assertCreated()->assertJsonPath('batch.created', 1)->assertJsonPath('batch.matched', 5);
 });
+
+it('accepts warnings_only as true, 1, false or 0 and refuses anything else', function (): void {
+    $s = ObservationScene::make();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'fs-01'), Bundles::ip('ip1', '203.0.113.9')]))->assertCreated();
+    $records = Bundles::IMPORTS.'/IM-001/records';
+
+    foreach (['true', '1'] as $on) {
+        $s->analyst->get("{$records}?warnings_only={$on}")->assertOk()->assertJsonPath('total', 0);
+    }
+    foreach (['false', '0'] as $off) {
+        $s->analyst->get("{$records}?warnings_only={$off}")->assertOk()->assertJsonPath('total', 2);
+    }
+    $s->analyst->get("{$records}?warnings_only=maybe")->assertUnprocessable();
+});

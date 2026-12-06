@@ -676,7 +676,7 @@ def test_import_records_can_filter_to_warnings() -> None:
 
     server.run("imports", "records", "INC-0001", "IM-001", "--warnings-only", "--type", "event")
 
-    assert server.requests[0].url.query.decode().endswith("warnings_only=true")
+    assert server.requests[0].url.query.decode().endswith("warnings_only=1")
     assert "type=event" in server.requests[0].url.query.decode()
 
 

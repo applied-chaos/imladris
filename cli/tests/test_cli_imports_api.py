@@ -170,7 +170,7 @@ def test_records_passes_its_filters() -> None:
     )
     assert code == 0, out
     params = server.requests[0].url.params
-    assert (params["type"], params["warnings_only"]) == ("observation", "true")
+    assert (params["type"], params["warnings_only"]) == ("observation", "1")
     assert "HO-001" in out
     assert "duplicates HO-009" in out
 
