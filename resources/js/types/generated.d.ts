@@ -1360,6 +1360,14 @@ indicator_types: string[],
 confidence: number | null,
 footnotes: number[],
 };
+export type ReportListPageData = {
+reports: App.Data.ReportSummaryData[],
+status: string,
+counts: Record<string, number>,
+can_generate: boolean,
+default_ceiling: App.Records.Tlp,
+ceilings: App.Records.Tlp[],
+};
 export type ReportOmittedData = {
 findings_not_supported: number,
 findings_refuted: number,
@@ -1374,6 +1382,16 @@ actions_unreviewed: number,
 indicators_not_supported: number,
 indicators_unreviewed: number,
 excluded_by_selection: number,
+};
+export type ReportPageData = {
+report: App.Data.ReportData,
+html: App.Data.ReportHtmlData,
+exports: App.Data.ReportExportData[],
+can_generate: boolean,
+can_approve: boolean,
+can_export: boolean,
+default_ceiling: App.Records.Tlp,
+ceilings: App.Records.Tlp[],
 };
 export type ReportQuickSelectData = {
 kind: App.Reports.Selection.QuickSelectKind,
@@ -1423,17 +1441,6 @@ generated_at: string,
 approved_by: string | null,
 approved_at: string | null,
 version: number,
-};
-export type ReportsPageData = {
-reports: App.Data.ReportSummaryData[],
-report: App.Data.ReportData | null,
-exports: App.Data.ReportExportData[],
-can_generate: boolean,
-can_approve: boolean,
-can_export: boolean,
-default_ceiling: App.Records.Tlp,
-ceilings: App.Records.Tlp[],
-html: App.Data.ReportHtmlData | null,
 };
 export type RestrictedEvidenceData = {
 view: 'restricted',

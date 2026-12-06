@@ -48,7 +48,9 @@ it('drops every write flag once the Incident is closed but keeps exports, Report
     Web::asNamed('lead')->get('/incidents/INC-0001/members')->assertInertia(fn (AssertableInertia $p) => $p->where('members.can_manage', false)->where('members.can_mint_tokens', false)->where('members.can_tokens', true));
 
     Web::asNamed('lead')->get('/incidents/INC-0001/exports')->assertInertia(fn (AssertableInertia $p) => $p->where('exports.can_bundle', true)->where('exports.closed', true));
-    Web::asNamed('lead')->get('/incidents/INC-0001/reports')->assertInertia(fn (AssertableInertia $p) => $p->where('reports.can_generate', true)->where('reports.can_approve', true));
+    Web::asNamed('lead')->get('/incidents/INC-0001/reports')->assertInertia(fn (AssertableInertia $p) => $p->where('list.can_generate', true));
+    $scene->lead->post('/api/incidents/INC-0001/reports', [])->assertCreated();
+    Web::asNamed('lead')->get('/incidents/INC-0001/reports/RP-001')->assertInertia(fn (AssertableInertia $p) => $p->where('page.can_generate', true)->where('page.can_approve', true));
     Web::asNamed('lead')->get('/incidents/INC-0001/status')->assertInertia(fn (AssertableInertia $p) => $p->where('status.can_change', true));
 });
 

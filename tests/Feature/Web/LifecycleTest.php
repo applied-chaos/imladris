@@ -57,27 +57,57 @@ it('lists Reports with what the caller may do', function (): void {
     ['lead' => $lead, 'analyst' => $analyst, 'viewer' => $viewer] = lifecycleScene();
 
     Web::as($lead)->get('/incidents/INC-0001/reports')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-        ->component('Lifecycle/Report')
-        ->where('reports.report', null)
-        ->has('reports.reports', 0)
-        ->where('reports.can_generate', true)
-        ->where('reports.can_approve', true)
-        ->where('reports.default_ceiling', 'AMBER')
-        ->where('reports.ceilings', ['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED']));
+        ->component('Reports/Index')
+        ->has('list.reports', 0)
+        ->where('list.status', 'all')
+        ->where('list.can_generate', true)
+        ->where('list.default_ceiling', 'AMBER')
+        ->where('list.ceilings', ['CLEAR', 'GREEN', 'AMBER', 'AMBER+STRICT', 'RED']));
 
     Api::as($lead)->post('/api/incidents/INC-0001/reports', [])->assertCreated();
     Api::as($lead)->post('/api/incidents/INC-0001/reports', [])->assertCreated();
+    $version = Api::as($lead)->get('/api/incidents/INC-0001/reports/RP-001')->json('version');
+    Api::as($lead)->post('/api/incidents/INC-0001/reports/RP-001/approve', ['version' => $version])->assertOk();
 
     Web::as($analyst)->get('/incidents/INC-0001/reports')->assertInertia(fn (AssertableInertia $page) => $page
-        ->has('reports.reports', 2)
-        ->where('reports.report.code', 'RP-002')
-        ->where('reports.can_generate', true)
-        ->where('reports.can_approve', false));
+        ->component('Reports/Index')
+        ->has('list.reports', 2)
+        ->where('list.reports.0.code', 'RP-002')
+        ->where('list.counts', ['draft' => 1, 'approved' => 1])
+        ->where('list.can_generate', true)
+        ->missing('list.report'));
+    Web::as($viewer)->get('/incidents/INC-0001/reports?status=approved')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('list.status', 'approved')
+        ->has('list.reports', 1)
+        ->where('list.reports.0.code', 'RP-001')
+        ->where('list.counts', ['draft' => 1, 'approved' => 1])
+        ->where('list.can_generate', false));
+    Web::as($viewer)->get('/incidents/INC-0001/reports?status=bogus')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('list.status', 'all')
+        ->has('list.reports', 2));
+});
+
+it('shows one Report on its own page with what the caller may do', function (): void {
+    ['lead' => $lead, 'analyst' => $analyst, 'viewer' => $viewer, 'outsider' => $outsider] = lifecycleScene();
+    Api::as($lead)->post('/api/incidents/INC-0001/reports', [])->assertCreated();
+
+    Web::as($lead)->get('/incidents/INC-0001/reports/RP-001')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Reports/Show')
+        ->where('page.report.code', 'RP-001')
+        ->has('page.exports', 0)
+        ->where('page.can_generate', true)
+        ->where('page.can_approve', true)
+        ->where('page.can_export', true)
+        ->where('page.default_ceiling', 'AMBER')
+        ->missing('page.reports'));
+    Web::as($analyst)->get('/incidents/INC-0001/reports/RP-001')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('page.can_generate', true)
+        ->where('page.can_approve', false));
     Web::as($viewer)->get('/incidents/INC-0001/reports/RP-001')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('reports.report.code', 'RP-001')
-        ->where('reports.can_generate', false)
-        ->where('reports.can_export', true));
+        ->where('page.can_generate', false)
+        ->where('page.can_export', true));
     Web::as($viewer)->get('/incidents/INC-0001/reports/RP-009')->assertNotFound();
+    Web::as($outsider)->get('/incidents/INC-0001/reports/RP-001')->assertNotFound();
 });
 
 it('shows the retention console to Admins only, with Evidence bytes', function (): void {
@@ -95,9 +125,9 @@ it('renders Report markdown on the server and escapes raw HTML', function (): vo
     Incident::query()->where('code', 'INC-0001')->update(['summary' => 'Found **bad** <script>alert(1)</script>']);
     Api::as($lead)->post('/api/incidents/INC-0001/reports', [])->assertCreated();
 
-    Web::as($lead)->get('/incidents/INC-0001/reports')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('reports.report.content.summary', fn (string $raw): bool => str_contains($raw, '<script>'))
-        ->where('reports.html.summary_html', fn (string $html): bool => str_contains($html, '<strong>bad</strong>')
+    Web::as($lead)->get('/incidents/INC-0001/reports/RP-001')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('page.report.content.summary', fn (string $raw): bool => str_contains($raw, '<script>'))
+        ->where('page.html.summary_html', fn (string $html): bool => str_contains($html, '<strong>bad</strong>')
             && str_contains($html, '&lt;script&gt;') && ! str_contains($html, '<script>'))
-        ->has('reports.html.statements'));
+        ->has('page.html.statements'));
 });

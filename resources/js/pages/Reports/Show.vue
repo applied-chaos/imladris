@@ -12,7 +12,6 @@ import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
-import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
@@ -27,6 +26,7 @@ import { api, isStale } from '@/lib/api';
 import { pathFor } from '@/lib/codes';
 import type { ConflictField } from '@/lib/conflict';
 import { capitalise, errorMessage, formatBytes, plural } from '@/lib/format';
+import { recallList } from '@/lib/listMemory';
 import { usePolling } from '@/lib/polling';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -34,24 +34,25 @@ import { incidentStatus } from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
-const props = defineProps<{ reports: App.Data.ReportsPageData }>();
+const props = defineProps<{ page: App.Data.ReportPageData }>();
 
 const incident = useIncident();
 const base = computed(() => `/api/incidents/${incident.value.code}/reports`);
-const report = computed(() => props.reports.report);
-const content = computed(() => report.value?.content ?? null);
-const approved = computed(() => report.value?.status === 'approved');
-const html = computed(() => props.reports.html ?? { summary_html: '', statements: [] });
+const backHref = computed(() => recallList(`reports:${incident.value.code}`)?.url ?? `/incidents/${incident.value.code}/reports`);
+const report = computed(() => props.page.report);
+const content = computed(() => report.value.content);
+const approved = computed(() => report.value.status === 'approved');
+const html = computed(() => props.page.html);
 const detailHtml = (code: string): string => html.value.statements.find((s) => s.code === code)?.detail_html ?? '';
-const split = computed(() => (content.value === null ? { events: [], statusChanges: [] } : splitTimeline(content.value)));
-const left = computed(() => (content.value === null ? [] : omittedLines(content.value.omitted)));
-const refutes = computed(() => (content.value?.footnotes ?? []).filter((note) => note.stance === 'refutes').length);
-const evidenceNotes = computed(() => (content.value?.footnotes ?? []).filter((note) => note.kind === 'evidence').length);
+const split = computed(() => splitTimeline(content.value));
+const left = computed(() => omittedLines(content.value.omitted));
+const refutes = computed(() => content.value.footnotes.filter((note) => note.stance === 'refutes').length);
+const evidenceNotes = computed(() => content.value.footnotes.filter((note) => note.kind === 'evidence').length);
 
-const ceiling = ref<Tlp>(props.reports.default_ceiling);
+const ceiling = ref<Tlp>(props.page.default_ceiling);
 const busy = ref(false);
 const failure = ref('');
-const exports = ref<App.Data.ReportExportData[]>(props.reports.exports);
+const exports = ref<App.Data.ReportExportData[]>(props.page.exports);
 const exportPolling = usePolling(
     async () => {
         const pending = exports.value.filter((row) => !isSettled(row.status));
@@ -96,9 +97,6 @@ async function generate(body: { ceiling: string; exclude: string[]; events: App.
 }
 
 async function approve(version?: number): Promise<void> {
-    if (report.value === null) {
-        return;
-    }
     busy.value = true;
     failure.value = '';
     try {
@@ -124,9 +122,6 @@ function follow(row: App.Data.ReportExportData): void {
 }
 
 async function exportAs(format: App.Reports.ReportFormat): Promise<void> {
-    if (report.value === null) {
-        return;
-    }
     busy.value = true;
     failure.value = '';
     try {
@@ -142,36 +137,15 @@ const downloadUrl = (row: App.Data.ReportExportData): string => `${base.value}/$
 function print(): void {
     window.print();
 }
-const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code, status: row.status })));
 </script>
 
 <template>
-    <div v-if="report === null || content === null" class="main--narrow">
+    <div class="split">
         <div>
-            <PageHeader title="Incident Report" />
-            <Alert v-if="failure || exportPolling.failed.value" tone="bad" role="alert" class="mb-16"><p>{{ failure || exportPolling.failed.value }}</p></Alert>
-            <ReportSelection v-if="selecting" :base="base" :ceiling="ceiling" :busy="busy" @generate="generate" @cancel="selecting = false" />
-            <Panel>
-                <EmptyState title="No Report yet" icon="report">
-                    A Report is built from the accepted, Supported Findings and Events. Generate a draft, then a Lead approves it so it can be exported.
-                    <template v-if="reports.can_generate" #action>
-                        <div class="row gen">
-                            <Field v-slot="{ id }" label="Export Ceiling">
-                                <select :id="id" v-model="ceiling" class="select w-auto">
-                                    <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
-                                </select>
-                            </Field>
-                            <Btn variant="primary" icon="plus" :disabled="busy" @click="selecting = true">Generate draft</Btn>
-                        </div>
-                    </template>
-                </EmptyState>
-            </Panel>
-        </div>
-    </div>
-    <div v-else class="split">
-        <div>
-            <PageHeader :crumbs="[{ label: 'Report', href: `/incidents/${incident.code}/reports` }, { label: report.code }]" :code="report.code" title="Incident Report">
+            <PageHeader :code="report.code" title="Incident Report">
                 <template #meta>
+                    <Link :href="backHref">All Reports</Link>
+                    <span class="sep"></span>
                     <Badge :tone="approved ? 'ok' : 'warn'" :icon="approved ? 'check' : 'pencil'">{{ approved ? 'Approved' : 'Draft' }}</Badge>
                     <span>Export Ceiling <Icon name="ceiling" size="sm" /> <span class="markings"><MarkingBadge kind="TLP" :value="content.ceiling" /></span></span>
                     <span>Generated <Time :at="report.generated_at" suffix /></span>
@@ -179,14 +153,9 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                 </template>
                 <template #actions>
                     <Btn icon="printer" @click="print">Print</Btn>
-                    <Btn v-if="reports.can_approve && !approved" variant="primary" icon="check" :disabled="busy" @click="approve()">Approve {{ report.code }}</Btn>
+                    <Btn v-if="page.can_approve && !approved" variant="primary" icon="check" :disabled="busy" @click="approve()">Approve {{ report.code }}</Btn>
                 </template>
             </PageHeader>
-            <nav v-if="tabs.length > 1" class="tabs no-print" aria-label="Reports">
-                <Link v-for="tab in tabs" :key="tab.code" :href="reportUrl(tab.code)" :aria-current="tab.code === report.code ? 'page' : undefined">
-                    {{ tab.code }} <span class="count">{{ capitalise(tab.status) }}</span>
-                </Link>
-            </nav>
             <Alert v-if="failure || exportPolling.failed.value" tone="bad" role="alert" class="mb-16"><p>{{ failure || exportPolling.failed.value }}</p></Alert>
             <Alert tone="warn" icon="lock" role="note" class="mb-16">
                 <p><b>Highest TLP included: TLP:{{ content.banner }}.</b> Handle the exported file as TLP:{{ content.banner }}. The banner follows the most restricted record in the Report.</p>
@@ -197,9 +166,9 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
             </Panel>
             <Panel title="Actions" class="mb-16 no-print">
                 <div class="row row--wrap">
-                    <Btn icon="download" :disabled="!approved || !reports.can_export || busy" @click="exportAs('markdown')">Export Markdown</Btn>
-                    <Btn icon="download" :disabled="!approved || !reports.can_export || busy" @click="exportAs('pdf')">Export PDF</Btn>
-                    <span v-if="!approved" class="small muted"><Icon name="info" size="sm" /> Exports need an approved Report.<template v-if="reports.can_approve"> Approve {{ report.code }} first (Lead).</template></span>
+                    <Btn icon="download" :disabled="!approved || !page.can_export || busy" @click="exportAs('markdown')">Export Markdown</Btn>
+                    <Btn icon="download" :disabled="!approved || !page.can_export || busy" @click="exportAs('pdf')">Export PDF</Btn>
+                    <span v-if="!approved" class="small muted"><Icon name="info" size="sm" /> Exports need an approved Report.<template v-if="page.can_approve"> Approve {{ report.code }} first (Lead).</template></span>
                 </div>
                 <ul v-if="exports.length > 0" class="exports" aria-label="Exports of this Report">
                     <li v-for="row in exports" :key="row.id" class="row row--wrap">
@@ -215,12 +184,12 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                         <span class="small muted grow"><Time :at="row.requested_at" suffix /> · <Author :username="row.exported_by" /></span>
                     </li>
                 </ul>
-                <template v-if="reports.can_generate">
+                <template v-if="page.can_generate">
                     <hr class="divider" />
                     <div class="row row--wrap gen-row">
                         <Field v-slot="{ id }" label="Export Ceiling">
                             <select :id="id" v-model="ceiling" class="select w-auto">
-                                <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
+                                <option v-for="tlp in page.ceilings" :key="tlp" :value="tlp">TLP:{{ tlp }}{{ tlp === page.default_ceiling ? ' (Incident default)' : '' }}</option>
                             </select>
                         </Field>
                         <Btn icon="plus" :disabled="busy" @click="selecting = true">Generate new draft</Btn>
@@ -275,18 +244,6 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
             </article>
         </div>
         <aside class="aside no-print" aria-label="Report details">
-            <Panel title="Reports" bare>
-                <DataTable :caption="`Reports for ${incident.code}`">
-                    <template #head><tr><th scope="col">Report</th><th scope="col">Status</th></tr></template>
-                    <tr v-for="row in reports.reports" :key="row.code" :class="{ 'is-selected': row.code === report.code }">
-                        <td><a class="code" :href="reportUrl(row.code)" @click.prevent="router.visit(reportUrl(row.code))">{{ row.code }}</a><span class="sub"><Time :at="row.generated_at" /></span></td>
-                        <td>
-                            <Badge :tone="row.status === 'approved' ? 'ok' : 'warn'" :icon="row.status === 'approved' ? 'check' : 'pencil'">{{ capitalise(row.status) }}</Badge>
-                            <span v-if="row.approved_by" class="sub">{{ row.approved_by }}</span>
-                        </td>
-                    </tr>
-                </DataTable>
-            </Panel>
             <Panel title="Details">
                 <dl class="dl">
                     <dt>Export Ceiling</dt><dd><MarkingBadge kind="TLP" :value="content.ceiling" /></dd>
@@ -301,7 +258,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
         </aside>
     </div>
     <ConflictDialog
-        v-if="approveConflict && report"
+        v-if="approveConflict"
         open
         noun="Report"
         :code="report.code"
@@ -322,9 +279,8 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
 <style scoped>
 .split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
 .aside { position: sticky; top: 76px; display: flex; flex-direction: column; gap: 16px; }
-.gen { justify-content: center; align-items: flex-end; margin-top: 12px; text-align: left; }
 .gen-row { align-items: flex-end; }
-.gen :deep(.btn .icon), .gen-row :deep(.btn .icon) { width: 16px; height: 16px; color: inherit; }
+.gen-row :deep(.btn .icon) { width: 16px; height: 16px; color: inherit; }
 .exports { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sub { display: block; }
 .statement + .statement { margin-top: 8px; }
@@ -334,7 +290,6 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
 .fn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .fn-list li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: var(--t-sm); }
 sup + sup::before { content: ","; }
-.aside :deep(.table-wrap) { border: 0; }
 @media (max-width: 1100px) { .split { grid-template-columns: 1fr; } .aside { position: static; } }
 @media print {
     .split { display: block; }

@@ -9,25 +9,22 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
+/** `status` is the applied filter (`all` or a `ReportStatus` value); `counts` ignore it so the chips stay stable. */
 #[TypeScript]
-final class ReportsPageData extends Data
+final class ReportListPageData extends Data
 {
     /**
      * @param  list<ReportSummaryData>  $reports  newest first
-     * @param  list<ReportExportData>  $exports  of the shown Report, newest first
+     * @param  array<string, int>  $counts
      * @param  list<Tlp>  $ceilings  loosest first
      */
     public function __construct(
         #[DataCollectionOf(ReportSummaryData::class)]
         public array $reports,
-        public ?ReportData $report,
-        #[DataCollectionOf(ReportExportData::class)]
-        public array $exports,
+        public string $status,
+        public array $counts,
         public bool $can_generate,
-        public bool $can_approve,
-        public bool $can_export,
         public Tlp $default_ceiling,
         public array $ceilings,
-        public ?ReportHtmlData $html = null,
     ) {}
 }
