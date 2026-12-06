@@ -269,7 +269,6 @@ export function authorSummary(author: string, options: readonly AuthorOption[]):
     return author === '' ? null : (options.find((o) => o.value === author)?.label ?? author);
 }
 
-/** Names only, falling back to the code for one the Incident does not list; null when empty. */
 export function nameSummary(
     codes: readonly string[],
     names: ReadonlyMap<string, string>,
@@ -277,7 +276,6 @@ export function nameSummary(
     return codes.length === 0 ? null : codes.map((c) => names.get(c) ?? c).join(', ');
 }
 
-/** Host code to the IP Addresses `assigned-to` it, as searchable text for the Host picker. */
 export function addressesByHost(
     relationships: readonly App.Data.RelationshipData[],
 ): ReadonlyMap<string, string> {

@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import Combobox, { type ComboOption } from '@/components/ui/Combobox.vue';
 import { api } from '@/lib/api';
 
-/** Picks Observations of one Incident as removable chips; the codes go to the model, so a typo cannot reach the server. `aliases` adds searchable text per code. */
+/** Picks Observations of one Incident as removable chips; the codes go to the model, so a typo cannot reach the server. */
 const props = defineProps<{ incident: string; id: string; describedBy?: string | undefined; invalid?: boolean | undefined; kinds?: readonly App.Observations.Kind[] | undefined; max?: number | undefined; aliases?: ReadonlyMap<string, string> | undefined }>();
 const codes = defineModel<string[]>({ required: true });
 

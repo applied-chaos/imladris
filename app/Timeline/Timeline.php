@@ -106,11 +106,7 @@ final class Timeline
         return ['events' => $out, 'omitted' => count($hiddenObservations) + count($hiddenSkews), 'evidence' => array_values($hiddenEvidence)];
     }
 
-    /**
-     * IP Address codes with a live `assigned-to` Relationship to a filtered Host; an address held by two Hosts is listed for both.
-     *
-     * @return list<string>
-     */
+    /** @return list<string> */
     private function assignedAddresses(Incident $incident, TimelineFilter $filter): array
     {
         if ($filter->hosts === [] || ! $filter->hostIps) {

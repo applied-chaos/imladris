@@ -13,7 +13,7 @@ use Tests\Support\TimelineScene;
 
 const HOST_TIMELINE = TimelineScene::BASE.'/timeline';
 
-/** @return array{ObservationScene, string, string, string, string} scene, Host A, Host B, IP on A only, IP on both */
+/** @return array{ObservationScene, string, string, string, string} */
 function hostFilterScene(): array
 {
     $s = ObservationScene::make();
