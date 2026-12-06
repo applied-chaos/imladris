@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Timeline;
 
+use App\Categories\Categories;
+use App\Categories\CategorySubject;
 use App\Citations\Citation;
 use App\Citations\Citations;
 use App\Citations\ClaimType;
@@ -35,7 +37,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Recording Events, linking them to Observations and citing Evidence for them. */
 final class Events
 {
-    public function __construct(private readonly Citations $citations, private readonly ReferenceLinks $links, private readonly ReferenceItems $items) {}
+    public function __construct(private readonly Citations $citations, private readonly ReferenceLinks $links, private readonly ReferenceItems $items, private readonly Categories $categories) {}
 
     /** @throws NotFoundHttpException */
     public function find(Incident $incident, string $code): Event
@@ -53,6 +55,7 @@ final class Events
 
         return DB::transaction(function () use ($incident, $new, $author): Event {
             $event = Event::query()->create([
+                'category_id' => $this->categories->resolve(CategorySubject::Event, null, $new->category, null),
                 'incident_id' => $incident->id,
                 'code' => Codes::next($incident, 'EVT', 'events'),
                 'kind' => $new->kind,
@@ -78,7 +81,7 @@ final class Events
     }
 
     /**
-     * @param  array<string, mixed>  $columns  Event columns being changed
+     * @param  array<string, mixed>  $columns  Event columns being changed; `category` is a name (null clears)
      * @param  list<string>|null  $observations  replaces the plain Observation links when given
      * @param  list<string>|null  $threatActors  replaces the Threat Actor links when given
      * @param  list<string>|null  $attackPatterns  replaces the Attack Pattern links when given
@@ -114,6 +117,11 @@ final class Events
             }
             if ($changed) {
                 $columns['link_revision'] = $stored->link_revision + 1;
+            }
+            if (array_key_exists('category', $columns)) {
+                $name = $columns['category'];
+                unset($columns['category']);
+                $columns['category_id'] = $this->categories->resolve(CategorySubject::Event, null, is_string($name) ? $name : null, $stored->category_id);
             }
 
             return $stored->change($version, $columns, $author);

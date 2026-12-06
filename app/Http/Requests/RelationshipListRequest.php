@@ -11,6 +11,9 @@ final class RelationshipListRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['observation' => ['sometimes', 'string', 'regex:/^[A-Z]{2}-\d+$/']];
+        return [
+            'observation' => ['sometimes', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
+            'filter' => ['sometimes', 'string', 'max:500'],
+        ];
     }
 }

@@ -89,6 +89,18 @@ def test_evidence_list_filters_and_renders_sizes_and_restricted_rows() -> None:
     assert "Restricted, content hidden" in out
 
 
+def test_evidence_list_sends_filter_and_shows_tags() -> None:
+    tagged = {**EVIDENCE, "tags": [{"name": "key", "color": None, "scope": "incident"}]}
+    hidden = {**RESTRICTED, "code": "EV-003"}
+    server = Server((200, [tagged, hidden]))
+
+    out = server.ok("evidence", "list", "INC-0001", "--filter", "status:registered restricted:no")
+
+    assert server.params() == {"filter": "status:registered restricted:no"}
+    assert "TAGS" in out
+    assert "key" in out
+
+
 def test_evidence_show_prints_supersession_links_and_access() -> None:
     out = Server((200, EVIDENCE)).ok("evidence", "show", "INC-0001", "EV-001")
 
@@ -508,8 +520,8 @@ def test_timeline_show_resolves_a_saved_filter_and_refuses_an_unknown_one() -> N
     }
     server = Server((200, [saved]), (200, shown), (200, [saved]))
 
-    server.ok("timeline", "show", "INC-0001", "--filter", "hosts", "--columns", "time")
-    code, out = server.run("timeline", "show", "INC-0001", "--filter", "missing")
+    server.ok("timeline", "show", "INC-0001", "--saved", "hosts", "--columns", "time")
+    code, out = server.run("timeline", "show", "INC-0001", "--saved", "missing")
 
     assert server.params(1)["host"] == "HO-001"
     assert code == 1

@@ -5,17 +5,22 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.options import (
+    CategoryName,
     Excerpt,
     Locator,
+    NoCategory,
+    SavedOption,
     Stance,
     StanceOption,
     TagColour,
     TagNames,
     apply_tags,
+    category_change,
     citation_body,
     cite_record,
     incident_path,
     parse_confidence,
+    resolve_filter,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -256,6 +261,10 @@ def _render_one(o: dict[str, Any]) -> str:
     lines += [(k, str(v)) for k, v in o["attributes"].items() if v not in (None, "")]
     lines += [("Recorded", f"{utc(o['created_at'])} by {o['created_by']}")]
     lines += [("Review State", o["review_state"])]
+    if o.get("category"):
+        lines.append(
+            ("Category", o["category"] + (" (retired)" if o.get("category_retired") else ""))
+        )
     if o.get("tags"):
         lines.append(("Tags", ", ".join(t["name"] for t in o["tags"])))
     text = "\n".join(f"{k:<14}{v}" for k, v in lines)
@@ -291,13 +300,20 @@ def list_(
     q: Annotated[str | None, typer.Option(help="Match code, name or key")] = None,
     filter_: Annotated[
         str | None,
-        typer.Option("--filter", help="Filter terms, e.g. 'kind:host -state:rejected \"web 01\"'"),
+        typer.Option(
+            "--filter",
+            help="field:value terms (kind, state, author, import, tlp, pap, created, updated, "
+            "cited, attr, ip, verdict, related, on, seen, merged, cve, cvss, kev), "
+            "e.g. 'kind:host -state:rejected \"web 01\"'",
+        ),
     ] = None,
     limit: Annotated[int | None, typer.Option(min=1, help="Page size")] = None,
     offset: Annotated[int | None, typer.Option(min=0, help="Rows to skip")] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Observations in the order they were recorded."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "observations", filter_, saved)
     raw = {"kind": kind, "q": q, "filter": filter_, "limit": limit, "offset": offset}
     params = {k: v for k, v in raw.items() if v is not None and v != ""}
     emit(st, st.api.get(_base(code), params=params), _render_list)
@@ -375,6 +391,7 @@ def add(
     cwd: Cwd = None,
     integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
+    category: CategoryName = None,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -444,7 +461,7 @@ def add(
         integrity_level=integrity_level,
         confidence=confidence,
     )
-    created = st.api.post(_base(code), body)
+    created = st.api.post(_base(code), {**body, **category_change(category, False)})
     apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(st, created, lambda o: f"Recorded {o['code']} {o['name']}")
 
@@ -510,6 +527,8 @@ def edit(
     cwd: Cwd = None,
     integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
+    category: CategoryName = None,
+    no_category: NoCategory = False,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -570,6 +589,7 @@ def edit(
         integrity_level=integrity_level,
         confidence=confidence,
     )
+    body = {**body, **category_change(category, no_category)}
     if not body and not tag:
         fail("Nothing to change")
     updated = (

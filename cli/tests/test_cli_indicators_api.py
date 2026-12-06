@@ -69,6 +69,13 @@ def test_list_filters_and_shows_expiry() -> None:
     assert "1 indicators: 0 current, 1 expired" in out
 
 
+def test_list_sends_the_filter_string_untouched() -> None:
+    server = Indicators((200, LIST))
+    flt = 'valid:current -pattern_type:sigma tag:c2 "203.0.113"'
+    server.ok("list", "INC-0001", "--filter", flt)
+    assert server.params() == {"filter": flt}
+
+
 def test_show_prints_pattern_links_version_and_citation_ids() -> None:
     out = Indicators((200, DETAIL)).ok("show", "INC-0001", "IN-001")
     assert "Pattern      [ipv4-addr:value = '203.0.113.9']" in out

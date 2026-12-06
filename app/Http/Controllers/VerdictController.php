@@ -9,6 +9,7 @@ use App\Citations\ClaimCitations;
 use App\Citations\ClaimType;
 use App\Data\StaleVerdict;
 use App\Data\VerdictData;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\StoreVerdictRequest;
@@ -20,6 +21,7 @@ use App\Incidents\Role;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
 use App\Observations\Verdict;
+use App\Observations\VerdictFilters;
 use App\Observations\VerdictPresenter;
 use App\Observations\Verdicts;
 use Dedoc\Scramble\Attributes\Response;
@@ -55,7 +57,8 @@ final class VerdictController extends Controller
     }
 
     /**
-     * An Incident's Verdicts in code order, optionally for one Observation, value or Review State.
+     * An Incident's Verdicts in code order, optionally for one Observation, value or Review State. `filter` takes the shared
+     * `field:value` grammar (verdict, observation, state, author, tag, category, highlighted; `-` negates; bare words are text).
      *
      * @return list<VerdictData>
      */
@@ -67,13 +70,18 @@ final class VerdictController extends Controller
         $access = $this->access($request);
         $observation = $request->has('observation') ? $this->observations->find($access->incident, $request->string('observation')->toString(), tombstones: true) : null;
 
-        $items = Verdict::query()->where('incident_id', $access->incident->id)
+        $query = Verdict::query()->where('incident_id', $access->incident->id)
             ->when($observation !== null, static fn ($q) => $q->where('observation_id', $observation?->id))
             ->when($request->has('verdict'), static fn ($q) => $q->where('verdict', $request->string('verdict')->toString()))
             ->when($request->has('review_state'), static fn ($q) => $q->where('review_state', $request->string('review_state')->toString()))
-            ->orderBy('code')->get();
+            ->orderBy('code');
+        try {
+            VerdictFilters::registry()->apply($query, $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
 
-        return $this->views->verdicts(array_values($items->all()), $principal);
+        return $this->views->verdicts(array_values($query->get()->all()), $principal);
     }
 
     /**

@@ -94,6 +94,8 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
             <a href="#markings" aria-current="page"><Icon name="tag" />Markings</a>
             <a href="#evidence-uploads"><Icon name="upload" />Evidence uploads</a>
             <a href="/settings/allowlist"><Icon name="key" />Sign-in allowlist</a>
+            <a href="/settings/categories"><Icon name="tag" />Categories</a>
+            <a href="/settings/tags"><Icon name="tag" />Tags</a>
             <a href="/admin/retention"><Icon name="archive" />Retention and Purge</a>
         </nav>
         <div class="stack">
@@ -144,6 +146,10 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
             <Panel id="sign-in" title="Sign-in allowlist">
                 <p class="measure">Choose who may sign in and who is an Admin. Sign-in is denied by default.</p>
                 <Btn class="mt-12" href="/settings/allowlist" icon="key">Manage sign-in allowlist</Btn>
+            </Panel>
+            <Panel id="categories" title="Categories">
+                <p class="measure">Manage the lists of Categories that Events and each Observation kind can take.</p>
+                <Btn class="mt-12" href="/settings/categories" icon="tag">Manage Categories</Btn>
             </Panel>
         </div>
     </div>

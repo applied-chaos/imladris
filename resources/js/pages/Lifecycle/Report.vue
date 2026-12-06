@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { isSettled } from '@/components/exports/rows';
+import ReportSelection from '@/components/lifecycle/ReportSelection.vue';
 import { omittedLines, splitTimeline } from '@/components/lifecycle/report';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import type { Tlp } from '@/components/markings/markings';
@@ -78,11 +79,13 @@ function fail(error: unknown): void {
     failure.value = errorMessage(error);
 }
 
-async function generate(): Promise<void> {
+const selecting = ref(false);
+
+async function generate(body: { ceiling: string; exclude: string[]; events: App.Reports.Selection.EventsMode; finding_order: string[]; layout: App.Reports.Selection.EventsLayout }): Promise<void> {
     busy.value = true;
     failure.value = '';
     try {
-        const created = await api.post<App.Data.ReportData>(base.value, { ceiling: ceiling.value });
+        const created = await api.post<App.Data.ReportData>(base.value, body);
         toast(`${created.code} generated as a draft.`);
         router.visit(reportUrl(created.code));
     } catch (error) {
@@ -147,6 +150,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
         <div>
             <PageHeader title="Incident Report" />
             <Alert v-if="failure || exportPolling.failed.value" tone="bad" role="alert" class="mb-16"><p>{{ failure || exportPolling.failed.value }}</p></Alert>
+            <ReportSelection v-if="selecting" :base="base" :ceiling="ceiling" :busy="busy" @generate="generate" @cancel="selecting = false" />
             <Panel>
                 <EmptyState title="No Report yet" icon="report">
                     A Report is built from the accepted, Supported Findings and Events. Generate a draft, then a Lead approves it so it can be exported.
@@ -157,7 +161,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                                     <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
                                 </select>
                             </Field>
-                            <Btn variant="primary" icon="plus" :disabled="busy" @click="generate">Generate draft</Btn>
+                            <Btn variant="primary" icon="plus" :disabled="busy" @click="selecting = true">Generate draft</Btn>
                         </div>
                     </template>
                 </EmptyState>
@@ -219,11 +223,12 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                                 <option v-for="tlp in reports.ceilings" :key="tlp" :value="tlp">TLP:{{ tlp }}{{ tlp === reports.default_ceiling ? ' (Incident default)' : '' }}</option>
                             </select>
                         </Field>
-                        <Btn icon="plus" :disabled="busy" @click="generate">Generate new draft</Btn>
+                        <Btn icon="plus" :disabled="busy" @click="selecting = true">Generate new draft</Btn>
                         <span class="small muted">A new draft is built from the current records; records above the ceiling are left out and counted.</span>
                     </div>
                 </template>
             </Panel>
+            <ReportSelection v-if="selecting" :base="base" :ceiling="ceiling" :busy="busy" @generate="generate" @cancel="selecting = false" />
             <article class="panel" aria-label="Report body">
                 <div class="panel-head"><h2>Incident Report: {{ content.incident_title }}</h2><span class="markings"><MarkingBadge kind="TLP" :value="content.banner" /></span></div>
                 <div class="panel-body prose">

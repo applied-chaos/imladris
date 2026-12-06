@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import ActionCitationDialog from '@/components/actions/ActionCitationDialog.vue';
 import { patternLabel, relationLabel, tacticLabel, typeLabel } from '@/components/indicators/indicators';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import Markdown from '@/components/text/Markdown.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
@@ -109,6 +110,10 @@ function cited(): void {
                 </dl>
                 <pre class="pattern">{{ i.pattern }}</pre>
                 <p class="small muted pattern-note">Fixed once recorded. A different rule is a new Indicator.</p>
+            </Panel>
+
+            <Panel title="Tags">
+                <TagEditor :incident="code" :url="`${base}/tags`" :tags="i.tags" :can-write="page.can_write" />
             </Panel>
 
             <Panel title="Details">

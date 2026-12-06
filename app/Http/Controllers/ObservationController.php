@@ -31,8 +31,9 @@ final class ObservationController extends Controller
     public function __construct(private readonly Observations $observations, private readonly ObservationPresenter $presenter) {}
 
     /**
-     * An Incident's Observations in the order they were recorded; Merge tombstones are left out. `filter` takes the shared
-     * `field:value` grammar (kind, state, author, import, tlp, pap, created, updated, cited; `-` negates; bare words are text),
+     * An Incident's Observations in the order they were recorded; Merge tombstones are left out unless
+     * `merged:include|only`. `filter` takes the shared `field:value` grammar (kind, state, author, import, tlp, pap, created, updated,
+     * cited, attr, ip, verdict, related, on, seen, merged, cve, cvss, kev; `-` negates; bare words are text),
      * `limit` and `offset` page the result, and the `X-Total-Count` header gives the match count before paging.
      */
     #[Response(200, 'Observations, oldest first', type: 'list<ObservationData>')]
@@ -43,7 +44,8 @@ final class ObservationController extends Controller
         $search = trim($request->string('q')->toString());
         $registry = ObservationFilters::registry();
 
-        $query = Observation::query()->live()->where('incident_id', $access->incident->id)
+        $query = Observation::query()->where('incident_id', $access->incident->id)
+            ->when(ObservationFilters::hidesMerged($request->string('filter')->toString()), static fn ($q) => $q->live())
             ->when($request->enum('kind', Kind::class) !== null, static fn ($q) => $q->where('kind', $request->enum('kind', Kind::class)))
             ->when($search !== '', static fn ($q) => $registry->text($q, $search));
         try {

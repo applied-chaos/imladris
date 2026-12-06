@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Web\Timeline;
 use App\Data\SavedFilterData;
 use App\Data\TimelineFilterData;
 use App\Data\TimelinePageData;
+use App\Filters\FilterList;
 use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TimelineQueryRequest;
@@ -30,7 +31,7 @@ final class TimelineController extends Controller
         return Inertia::render('Timeline/Index', ['page' => new TimelinePageData(
             $this->timeline->build($access->incident, $filter, $request->columns()),
             TimelineFilterData::fromFilter($filter),
-            array_map(fn ($row): SavedFilterData => $this->saved->view($row), $this->saved->all($access->incident)),
+            array_map(fn ($row): SavedFilterData => $this->saved->view($row), $this->saved->all($access->incident, FilterList::Timeline)),
             Capabilities::of($access, $this->principal($request))->write(),
         )]);
     }

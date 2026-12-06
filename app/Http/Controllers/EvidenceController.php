@@ -22,7 +22,9 @@ use App\Evidence\StoredContent;
 use App\Evidence\StoreEvidence;
 use App\Evidence\UploadPath;
 use App\Evidence\VerifyContent;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
+use App\Http\Requests\EvidenceListRequest;
 use App\Http\Requests\EvidencePreviewRequest;
 use App\Http\Requests\RecordCustodyRequest;
 use App\Http\Requests\RedactEvidenceRequest;
@@ -47,18 +49,22 @@ final class EvidenceController extends Controller
     private const MAX_PREVIEW_BYTES = 50 * 1024 * 1024;
 
     /**
-     * An Incident's Evidence, newest first.
+     * An Incident's Evidence, newest first. `filter` takes the shared `field:value` grammar (status, type, author = collector,
+     * restricted, tlp, pap, created, updated, tag, highlighted; `-` negates; bare words match code, hash, title, description
+     * and filename). Restricted items the caller is not named on match only on code, hash, `restricted`, markings and dates.
      *
      * @return list<EvidenceData|RestrictedEvidenceData>
      */
     #[Response(200, 'Evidence in descending code order; items the caller is not named on are hash-only', type: 'list<EvidenceData|RestrictedEvidenceData>')]
-    public function index(Request $request, string $code): array
+    public function index(EvidenceListRequest $request, string $code): array
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
 
-        return EvidenceViews::for($access->incident, $this->principal($request), $access->role, Evidence::query()
-            ->where('incident_id', $access->incident->id)->with(EvidenceViews::RELATIONS)
-            ->orderByDesc('created_at')->orderByDesc('code')->get());
+        try {
+            return EvidenceViews::list($access->incident, $this->principal($request), $access->role, $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
     }
 
     /**

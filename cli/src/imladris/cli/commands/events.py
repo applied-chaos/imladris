@@ -3,13 +3,16 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.options import (
+    CategoryName,
     Excerpt,
     Locator,
+    NoCategory,
     Stance,
     StanceOption,
     TagColour,
     TagNames,
     apply_tags,
+    category_change,
     cite_record,
     incident_path,
     text_or_file_arg,
@@ -67,6 +70,9 @@ def _render_one(e: dict[str, Any]) -> str:
         )
     if e["original_timestamp"]:
         lines.append(f"Original     {e['original_timestamp']} ({e['source_zone']})")
+    if e.get("category"):
+        retired = " (retired)" if e.get("category_retired") else ""
+        lines.append(f"Category     {e['category']}{retired}")
     if e.get("tags"):
         lines.append("Tags         " + ", ".join(t["name"] for t in e["tags"]))
     if e["observations"]:
@@ -129,6 +135,7 @@ def add(
     ] = None,
     locator: Annotated[str, typer.Option(help="Line range, offset or record id")] = "",
     excerpt: Annotated[str, typer.Option(help="Quoted text from the Evidence")] = "",
+    category: CategoryName = None,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -146,6 +153,7 @@ def add(
         "threat_actors": threat_actor or [],
         "attack_patterns": attack_pattern or [],
         "software": software or [],
+        **category_change(category, False),
         "citations": [
             {"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite or []
         ],
@@ -184,6 +192,8 @@ def edit(
     threat_actor: Actors = None,
     attack_pattern: Patterns = None,
     software: Software = None,
+    category: CategoryName = None,
+    no_category: NoCategory = False,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -203,7 +213,10 @@ def edit(
         "attack_patterns": attack_pattern,
         "software": software,
     }
-    body = {k: v for k, v in given.items() if v is not None}
+    body = {
+        **{k: v for k, v in given.items() if v is not None},
+        **category_change(category, no_category),
+    }
     updated = st.api.patch(f"{_base(code)}/{event}", {**body, "version": version})
     apply_tags(st, f"{_base(code)}/{event}", tag, tag_colour)
     emit(st, updated, lambda e: f"Updated {e['code']}")

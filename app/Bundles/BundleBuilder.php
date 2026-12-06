@@ -6,6 +6,7 @@ namespace App\Bundles;
 
 use App\Actions\CourseOfAction;
 use App\Actions\CourseOfActionTarget;
+use App\Categories\Categories;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Evidence\Evidence;
@@ -23,6 +24,7 @@ use App\Records\Record;
 use App\Records\ReviewState;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
+use App\Tags\Tags;
 use App\Timeline\ClockSkew;
 use App\Timeline\Event;
 use App\Timeline\EventLink;
@@ -52,6 +54,14 @@ final class BundleBuilder
 
     public int $withheldCitations = 0;
 
+    /** @var array<string, list<string>> */
+    private array $tags = [];
+
+    /** @var array<string, string> */
+    private array $categories = [];
+
+    public function __construct(private readonly Tags $tagService, private readonly Categories $categoryService) {}
+
     /** @return array{bundle_version: string, source: string, records: list<array<string, mixed>>} */
     public function build(Incident $incident): array
     {
@@ -77,6 +87,15 @@ final class BundleBuilder
             foreach ($group as $record) {
                 $this->ids[$record->id] = self::bundleId($record);
             }
+        }
+        $this->tags = [];
+        $this->categories = [];
+        $all = [$observations, $skews, $events, $relationships, $verdicts, $links, $actions, $indicators, $findings];
+        foreach ($this->tagService->forRecords($this->flatten($all)) as $id => $uses) {
+            $this->tags[$id] = array_map(static fn ($t): string => $t->name, $uses);
+        }
+        foreach ($this->categoryService->forRecords([...$observations, ...$events]) as $id => $category) {
+            $this->categories[$id] = $category['name'];
         }
         $live = array_flip(array_map(static fn (Observation $o): string => $o->id, $observations->all()));
 
@@ -237,7 +256,25 @@ final class BundleBuilder
             'tlp' => ($record->tlp ?? $incident->default_tlp)->value,
             'pap' => ($record->pap ?? $incident->default_pap)->value,
             'citations' => $citations ?? $evidenceCitations,
+            ...(($this->tags[$record->id] ?? []) === [] ? [] : ['tags' => $this->tags[$record->id]]),
+            ...(isset($this->categories[$record->id]) ? ['category' => $this->categories[$record->id]] : []),
         ];
+    }
+
+    /**
+     * @param  list<Collection<int, covariant Record>>  $groups
+     * @return list<Record>
+     */
+    private function flatten(array $groups): array
+    {
+        $out = [];
+        foreach ($groups as $group) {
+            foreach ($group as $record) {
+                $out[] = $record;
+            }
+        }
+
+        return $out;
     }
 
     /**

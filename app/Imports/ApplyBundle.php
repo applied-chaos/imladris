@@ -18,7 +18,7 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  */
 final class ApplyBundle
 {
-    public function __construct(private readonly RecordHandlers $handlers, private readonly MarkingPolicy $markings) {}
+    public function __construct(private readonly RecordHandlers $handlers, private readonly MarkingPolicy $markings, private readonly ImportedTags $tags) {}
 
     /** @throws InvalidBundle */
     public function __invoke(Incident $incident, Import $import, Bundle $bundle, Principal $author): void
@@ -35,7 +35,8 @@ final class ApplyBundle
             foreach ($handler->order($mine) as $record) {
                 $id = $record->id();
                 $this->attempt($ctx, $id, $problems, function () use ($handler, $record, $ctx, $id): void {
-                    $ctx->note($id, $handler->type(), $handler->apply($record, $ctx));
+                    $applied = $handler->apply($record, $ctx);
+                    $ctx->note($id, $handler->type(), $this->tags->add($ctx, $record, $applied));
                 });
             }
         }

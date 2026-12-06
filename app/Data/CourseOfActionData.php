@@ -25,6 +25,7 @@ final class CourseOfActionData extends Data
      * @param  list<ActionTargetData>  $targets
      * @param  SupportState|null  $support  only a done action needs Support, so null for the other statuses
      * @param  bool  $overdue  due date passed and the action is planned or in progress
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,
@@ -51,5 +52,7 @@ final class CourseOfActionData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 }

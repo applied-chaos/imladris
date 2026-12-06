@@ -50,6 +50,8 @@ final class ObservationDetailData extends Data
         public bool $pap_inherited,
         #[DataCollectionOf(TagData::class)]
         public array $tags,
+        public ?string $category,
+        public bool $category_retired,
     ) {}
 
     /**
@@ -62,7 +64,7 @@ final class ObservationDetailData extends Data
         return new self(
             $o->code, $o->kind, $o->name, $o->attributes, $o->created_by, $o->author_kind, $o->review_state,
             $o->created_at, $o->updated_at, $o->relationships, $o->merged_into, $o->version, $outgoing, $incoming, $citations,
-            $o->tlp, $o->pap, $o->tlp_inherited, $o->pap_inherited, $o->tags,
+            $o->tlp, $o->pap, $o->tlp_inherited, $o->pap_inherited, $o->tags, $o->category, $o->category_retired,
         );
     }
 }

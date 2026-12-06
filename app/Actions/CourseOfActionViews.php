@@ -11,6 +11,7 @@ use App\Data\ActionTargetData;
 use App\Data\CourseOfActionData;
 use App\Data\CourseOfActionDetailData;
 use App\Data\CourseOfActionListData;
+use App\Filters\FilterException;
 use App\Findings\CitationTarget;
 use App\Findings\FindingCitation;
 use App\Findings\Support\Node;
@@ -21,6 +22,8 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Markings;
+use App\Support\Scalar;
+use App\Tags\Tags;
 use App\Text\Markdown;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Date;
@@ -31,17 +34,22 @@ final class CourseOfActionViews
         private readonly SupportGraphLoader $loader,
         private readonly Supporter $supporter,
         private readonly ObservationPresenter $citations,
+        private readonly Tags $tags,
     ) {}
 
-    public function list(Incident $incident, ?ActionStatus $status, ?string $owner): CourseOfActionListData
+    /** @throws FilterException when `$filter` is not valid */
+    public function list(Incident $incident, ?ActionStatus $status, ?string $owner, string $filter = ''): CourseOfActionListData
     {
-        $all = CourseOfAction::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all();
-        $rows = $this->summaries($incident, array_values($all));
-        $count = static fn (ActionStatus $s): int => count(array_filter($rows, static fn (CourseOfActionData $r): bool => $r->status === $s));
+        $query = CourseOfAction::query()->where('incident_id', $incident->id);
+        $counts = (clone $query)->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status');
+        $count = static fn (ActionStatus $s): int => Scalar::int($counts[$s->value] ?? 0);
+        $query->when($status !== null, static fn ($q) => $q->where('course_of_actions.status', $status))
+            ->when($owner !== null, static fn ($q) => ActionFilters::ownedBy($q, (string) $owner));
+        ActionFilters::registry()->apply($query, $filter);
 
         return new CourseOfActionListData(
-            array_values(array_filter($rows, static fn (CourseOfActionData $r): bool => ($status === null || $r->status === $status) && ($owner === null || $r->owner === $owner))),
-            new ActionCountsData(count($rows), $count(ActionStatus::Planned), $count(ActionStatus::InProgress), $count(ActionStatus::Done), $count(ActionStatus::Abandoned)),
+            $this->summaries($incident, array_values($query->orderBy('position')->get()->all())),
+            new ActionCountsData($count(ActionStatus::Planned) + $count(ActionStatus::InProgress) + $count(ActionStatus::Done) + $count(ActionStatus::Abandoned), $count(ActionStatus::Planned), $count(ActionStatus::InProgress), $count(ActionStatus::Done), $count(ActionStatus::Abandoned)),
         );
     }
 
@@ -84,6 +92,7 @@ final class CourseOfActionViews
             ->selectRaw('claim_id, count(*) as n')->groupBy('claim_id')->pluck('n', 'claim_id');
         $graph = array_filter($actions, static fn (CourseOfAction $a): bool => $a->claimsAFact()) === [] ? null : $this->loader->load($incident, []);
         $marks = Markings::of($actions);
+        $tags = $this->tags->forRecords($actions);
         $today = Date::now()->startOfDay();
 
         $rows = [];
@@ -115,6 +124,7 @@ final class CourseOfActionViews
                 $marks[$action->id]->pap,
                 $marks[$action->id]->tlpInherited,
                 $marks[$action->id]->papInherited,
+                $tags[$action->id] ?? [],
             );
         }
 

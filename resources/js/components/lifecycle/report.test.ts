@@ -9,6 +9,7 @@ const omitted = (over: Partial<App.Data.ReportOmittedData> = {}): App.Data.Repor
     events_unreviewed: 0,
     above_ceiling: 0,
     citations_withheld: 0,
+    excluded_by_selection: 0,
     actions_not_supported: 0,
     actions_abandoned: 0,
     actions_unreviewed: 0,
@@ -47,6 +48,7 @@ describe('splitTimeline', () => {
             text: code,
             title: code,
             context: '',
+            category: null,
             detail: '',
             time: null,
             confidence: null,
@@ -78,6 +80,7 @@ describe('splitTimeline', () => {
             actions_taken: [],
             outstanding_actions: [],
             indicators: [],
+            selection: null,
         };
 
         const split = splitTimeline(content);

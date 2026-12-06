@@ -33,14 +33,14 @@ To = Annotated[str | None, typer.Option("--to", help="UTC time with a timezone, 
 Columns = Annotated[
     str | None, typer.Option("--columns", help="Comma-separated, in order. Time is always first")
 ]
-Saved = Annotated[str | None, typer.Option("--filter", help="Start from a saved filter by name")]
+Saved = Annotated[str | None, typer.Option("--saved", help="Start from a saved filter by name")]
 
 
 def _base(code: str) -> str:
     return incident_path(code, "timeline")
 
 
-def _filter(
+def build_filter(
     review_state: list[str] | None,
     host: list[str] | None,
     user_account: list[str] | None,
@@ -140,6 +140,8 @@ _CELLS: dict[str, Callable[[dict[str, Any]], str]] = {
     "user_account": _names("user_account"),
     "threat_actor": lambda e: ", ".join(e["threat_actors"]),
     "attack_pattern": lambda e: ", ".join(e["attack_patterns"]),
+    "category": lambda e: e.get("category") or "",
+    "tags": lambda e: ", ".join(t["name"] for t in e.get("tags", [])),
     "recorded_at": lambda e: utc(e["recorded_at"]),
     "citations": lambda e: str(e["citation_count"]) if e["citation_count"] else "no Evidence",
 }
@@ -180,7 +182,7 @@ def show(
         st,
         code,
         saved,
-        _filter(
+        build_filter(
             review_state,
             host,
             user_account,
@@ -242,7 +244,7 @@ def export(
         st,
         code,
         saved,
-        _filter(
+        build_filter(
             review_state,
             host,
             user_account,
@@ -343,7 +345,7 @@ def filters_save(
     st = state(ctx)
     body: dict[str, Any] = {
         "name": name,
-        "filters": _filter(
+        "filters": build_filter(
             review_state,
             host,
             user_account,
@@ -390,7 +392,7 @@ def filters_update(
     body: dict[str, Any] = {
         "name": new_name or found["name"],
         "version": version,
-        "filters": _filter(
+        "filters": build_filter(
             review_state,
             host,
             user_account,

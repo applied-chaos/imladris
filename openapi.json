@@ -608,6 +608,94 @@
                 }
             }
         },
+        "/incidents/{code}/bulk/tags": {
+            "post": {
+                "operationId": "bulk.tags",
+                "summary": "Add or remove one Tag on up to 500 records, chosen by `codes` (any mix of record types; `type` is optional) or, for Observations, by a `filter` in the list grammar with `type: observations`.\nAll or none in one transaction with one audit row per changed record; records already in the target state are skipped.\nMore than 500 matches is a 422 asking to narrow the selection",
+                "tags": [
+                    "Bulk"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Counts of records selected, changed and skipped",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/bulk/category": {
+            "post": {
+                "operationId": "bulk.category",
+                "summary": "Set (or, with null, clear) the Category of up to 500 Events or Observations, selected as for Tags. Every record must\nbe able to take the Category or none changes; those already in it are skipped",
+                "tags": [
+                    "Bulk"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Counts of records selected, changed and skipped",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/bundle-exports": {
             "get": {
                 "operationId": "bundle-exports.index",
@@ -788,6 +876,225 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/categories": {
+            "get": {
+                "operationId": "categories.index",
+                "summary": "The Category lists, as pickers show them: retired entries are left out unless `include_retired` is true. Filter by `subject` (event, observation) and `kind` (an Observation kind)",
+                "tags": [
+                    "Category"
+                ],
+                "parameters": [
+                    {
+                        "name": "subject",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CategorySubject"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Kind"
+                        }
+                    },
+                    {
+                        "name": "include_retired",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Categories",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoryData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/settings/categories": {
+            "get": {
+                "operationId": "settings.categories.index",
+                "summary": "Every Category including retired ones (Admin only)",
+                "tags": [
+                    "Category"
+                ],
+                "parameters": [
+                    {
+                        "name": "subject",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CategorySubject"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Kind"
+                        }
+                    },
+                    {
+                        "name": "include_retired",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Categories",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoryData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "settings.categories.store",
+                "summary": "Add a Category to a list (Admin only). Events have one list; each Observation kind has its own and `kind` is required for it. A kind with no Category has no list",
+                "tags": [
+                    "Category"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Category",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoryData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/categories/{category}": {
+            "patch": {
+                "operationId": "settings.categories.update",
+                "summary": "Retire or reinstate a Category (Admin only). Send the `version` you read. A retired Category cannot be set but stays on records that hold it. Categories are never renamed or deleted",
+                "tags": [
+                    "Category"
+                ],
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Category",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoryData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Category",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCategory"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1005,7 +1312,7 @@
         "/incidents/{code}/actions": {
             "get": {
                 "operationId": "actions.index",
-                "summary": "An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username)",
+                "summary": "An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username), or `filter` in the shared `field:value` grammar (status, owner or `owner:none`, state, author, tag, category, highlighted; `-` negates; bare words search code and name)",
                 "tags": [
                     "CourseOfAction"
                 ],
@@ -1031,6 +1338,17 @@
                         "schema": {
                             "type": "string",
                             "maxLength": 200
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -1722,7 +2040,7 @@
         "/incidents/{code}/evidence": {
             "get": {
                 "operationId": "evidence.index",
-                "summary": "An Incident's Evidence, newest first",
+                "summary": "An Incident's Evidence, newest first. `filter` takes the shared `field:value` grammar (status, type, author = collector,\nrestricted, tlp, pap, created, updated, tag, highlighted; `-` negates; bare words match code, hash, title, description\nand filename). Restricted items the caller is not named on match only on code, hash, `restricted`, markings and dates",
                 "tags": [
                     "Evidence"
                 ],
@@ -1733,6 +2051,17 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -1756,6 +2085,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -2471,7 +2803,7 @@
         "/incidents/{code}/findings": {
             "get": {
                 "operationId": "findings.index",
-                "summary": "An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence",
+                "summary": "An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence. `filter` takes the shared `field:value` grammar (state, author, import, tlp, pap, created, updated, confidence, support, tag, highlighted; `-` negates; bare words match code and statement); counts cover every Finding",
                 "tags": [
                     "Finding"
                 ],
@@ -2489,6 +2821,17 @@
                         "in": "query",
                         "schema": {
                             "$ref": "#/components/schemas/SupportFilter"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -3733,7 +4076,7 @@
         "/incidents/{code}/indicators": {
             "get": {
                 "operationId": "indicators.index",
-                "summary": "An Incident's Indicators in code order, with counts of current and expired ones. Filter with `pattern_type` and `valid` (current or expired; expired means `valid_until` has passed)",
+                "summary": "An Incident's Indicators in code order, with counts of current and expired ones. Filter with `pattern_type` and `valid` (current or expired; expired means `valid_until` has passed), or `filter` in the shared `field:value` grammar (pattern_type, valid, state, author, tag, category, highlighted; `-` negates; bare words search code, name and pattern)",
                 "tags": [
                     "Indicator"
                 ],
@@ -3758,6 +4101,17 @@
                         "in": "query",
                         "schema": {
                             "$ref": "#/components/schemas/Validity"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -4755,7 +5109,7 @@
         "/incidents/{code}/observations": {
             "get": {
                 "operationId": "observations.index",
-                "summary": "An Incident's Observations in the order they were recorded; Merge tombstones are left out. `filter` takes the shared\n`field:value` grammar (kind, state, author, import, tlp, pap, created, updated, cited; `-` negates; bare words are text),\n`limit` and `offset` page the result, and the `X-Total-Count` header gives the match count before paging",
+                "summary": "An Incident's Observations in the order they were recorded; Merge tombstones are left out unless\n`merged:include|only`. `filter` takes the shared `field:value` grammar (kind, state, author, import, tlp, pap, created, updated,\ncited, attr, ip, verdict, related, on, seen, merged, cve, cvss, kev; `-` negates; bare words are text),\n`limit` and `offset` page the result, and the `X-Total-Count` header gives the match count before paging",
                 "tags": [
                     "Observation"
                 ],
@@ -5257,6 +5611,79 @@
                                     "required": [
                                         "message"
                                     ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/records": {
+            "get": {
+                "operationId": "records.index",
+                "summary": "Every record of this Incident (Events, Observations, Findings, Indicators, Actions, Relationships, Verdicts,\nReference Links, Evidence, Clock Skews), newest first. `filter` takes the shared `field:value` grammar (type, review\nor state, author, import, tlp, pap, created, updated, tag, highlighted; `-` negates; bare words match code and title);\n`limit` (default 50) and `offset` page the result and `X-Total-Count` gives the match count. Restricted Evidence the\nreader is not named on shows its code only",
+                "tags": [
+                    "RecordList"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of records, newest first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Total-Count": {
+                                "schema": {
+                                    "type": "integer",
+                                    "minimum": 0
                                 }
                             }
                         }
@@ -6154,7 +6581,7 @@
         "/incidents/{code}/relationships": {
             "get": {
                 "operationId": "relationships.index",
-                "summary": "An Incident's Relationships in code order, optionally only those touching one Observation",
+                "summary": "An Incident's Relationships in code order, optionally only those touching one Observation. `filter` takes the shared\n`field:value` grammar (type, observation, state, author, tag, category, highlighted; `-` negates; bare words are text)",
                 "tags": [
                     "Relationship"
                 ],
@@ -6173,6 +6600,14 @@
                         "schema": {
                             "type": "string",
                             "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
                         }
                     }
                 ],
@@ -6504,7 +6939,7 @@
             },
             "post": {
                 "operationId": "reports.store",
-                "summary": "Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident",
+                "summary": "Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. `exclude` lists eligible codes to leave out (422 otherwise), `events` is `highlighted` (default when any exist) or `all`; `finding_order` lists Finding codes in print order (422 for one that is not eligible), `layout` is `table` (default; one chronological table with a Category column) or `grouped` (under Category headings); the choice is stored as `selection`",
                 "tags": [
                     "Report"
                 ],
@@ -6534,6 +6969,49 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ReportData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reports/selection": {
+            "post": {
+                "operationId": "reports.selection",
+                "summary": "Eligible items by section with what is ticked; without `exclude`, `events`, `finding_order` and `layout` it starts from the latest Report's choices",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GenerateReportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The eligible items",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
                                 }
                             }
                         }
@@ -7136,7 +7614,7 @@
         "/incidents/{code}/review": {
             "get": {
                 "operationId": "review.index",
-                "summary": "Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). Counts ignore the filters",
+                "summary": "Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). `filter` takes the shared `field:value` grammar (kind, agent, author, import, state, tag, category, highlighted; `-` negates; bare words match code and text). Counts ignore the filters",
                 "tags": [
                     "Review"
                 ],
@@ -7161,6 +7639,14 @@
                         "in": "query",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
                         }
                     },
                     {
@@ -7466,10 +7952,10 @@
                 }
             }
         },
-        "/incidents/{code}/timeline/filters": {
+        "/incidents/{code}/filters": {
             "get": {
-                "operationId": "timeline.filters.index",
-                "summary": "Saved Timeline filters with their column sets, by name",
+                "operationId": "filters.index",
+                "summary": "Saved filters of one list, by name. `/filters` needs `?list=`; `/timeline/filters` is the Timeline's",
                 "tags": [
                     "SavedFilter"
                 ],
@@ -7500,8 +7986,8 @@
                 }
             },
             "post": {
-                "operationId": "timeline.filters.store",
-                "summary": "Save a filter and column set under a name; names are unique ignoring case (409 otherwise)",
+                "operationId": "filters.store",
+                "summary": "Save a filter under a name for a list: the Timeline takes `filters` and `columns`, every other list a `query` in the\nlist's filter grammar (422 on `query` when it does not parse). Names are unique ignoring case per list (409)",
                 "tags": [
                     "SavedFilter"
                 ],
@@ -7536,35 +8022,16 @@
                             }
                         }
                     },
-                    "409": {
-                        "description": "Conflict",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/timeline/filters/{filter}": {
+        "/incidents/{code}/filters/{filter}": {
             "put": {
-                "operationId": "timeline.filters.update",
-                "summary": "Replace a saved filter's name, filters and columns; send the `version` you read",
+                "operationId": "filters.update",
+                "summary": "Replace a saved filter's name, filters or query, and columns (its list stays); send the `version` you read",
                 "tags": [
                     "SavedFilter"
                 ],
@@ -7607,6 +8074,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version (body carries the current filter) or the name is taken",
                         "content": {
@@ -7616,12 +8089,209 @@
                                 }
                             }
                         }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "filters.destroy",
+                "summary": "Delete a saved filter; it stays in the history. Send `?version=`",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleSavedFilter"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/timeline/filters": {
+            "get": {
+                "operationId": "timeline.filters.index",
+                "summary": "Saved filters of one list, by name. `/filters` needs `?list=`; `/timeline/filters` is the Timeline's",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Saved filters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SavedFilterData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "timeline.filters.store",
+                "summary": "Save a filter under a name for a list: the Timeline takes `filters` and `columns`, every other list a `query` in the\nlist's filter grammar (422 on `query` when it does not parse). Names are unique ignoring case per list (409)",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SavedFilterRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The saved filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SavedFilterData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/timeline/filters/{filter}": {
+            "put": {
+                "operationId": "timeline.filters.update",
+                "summary": "Replace a saved filter's name, filters or query, and columns (its list stays); send the `version` you read",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SavedFilterRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The saved filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SavedFilterData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version (body carries the current filter) or the name is taken",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleSavedFilter"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -8058,12 +8728,212 @@
                         }
                     }
                 }
+            },
+            "post": {
+                "operationId": "tags.store",
+                "summary": "Create an Incident-local Tag. A name held by a system-wide or local Tag, or a Verdict value, is refused",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
             }
         },
-        "/incidents/{code}/events/{event}/tags": {
+        "/incidents/{code}/tags/{name}": {
+            "get": {
+                "operationId": "tags.show",
+                "summary": "One Tag by name: the system Tag, else the Incident's own",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tags.update",
+                "summary": "Rename or recolour (`color: null` clears) an Incident-local Tag (Lead). System-wide Tags are managed by Admins",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleTag"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tags.destroy",
+                "summary": "Delete an Incident-local Tag and remove it from every record carrying it (Lead). Send `?version=`",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TagRemovedData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleTag"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/events/{record}/tags": {
             "post": {
                 "operationId": "events.tags.store",
-                "summary": "Tag an Event; an unknown name creates an Incident-local Tag. Verdict-value names are refused",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
                 "tags": [
                     "Tag"
                 ],
@@ -8077,7 +8947,7 @@
                         }
                     },
                     {
-                        "name": "event",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8097,7 +8967,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "The Event's Tags",
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8109,19 +8979,16 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/events/{event}/tags/{name}": {
+        "/incidents/{code}/events/{record}/tags/{name}": {
             "delete": {
                 "operationId": "events.tags.destroy",
-                "summary": "Untag an Event",
+                "summary": "Untag a record",
                 "tags": [
                     "Tag"
                 ],
@@ -8135,7 +9002,7 @@
                         }
                     },
                     {
-                        "name": "event",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8153,7 +9020,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The Event's Tags",
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8164,17 +9031,14 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
         },
-        "/incidents/{code}/observations/{observation}/tags": {
+        "/incidents/{code}/observations/{record}/tags": {
             "post": {
                 "operationId": "observations.tags.store",
-                "summary": "Tag an Observation; an unknown name creates an Incident-local Tag. Verdict-value names are refused",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
                 "tags": [
                     "Tag"
                 ],
@@ -8188,7 +9052,7 @@
                         }
                     },
                     {
-                        "name": "observation",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8208,7 +9072,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "The Observation's Tags",
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8220,19 +9084,16 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/observations/{observation}/tags/{name}": {
+        "/incidents/{code}/observations/{record}/tags/{name}": {
             "delete": {
                 "operationId": "observations.tags.destroy",
-                "summary": "Untag an Observation",
+                "summary": "Untag a record",
                 "tags": [
                     "Tag"
                 ],
@@ -8246,7 +9107,7 @@
                         }
                     },
                     {
-                        "name": "observation",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8264,7 +9125,59 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The Observation's Tags",
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/findings/{record}/tags": {
+            "post": {
+                "operationId": "findings.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8276,8 +9189,933 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/findings/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "findings.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators/{record}/tags": {
+            "post": {
+                "operationId": "indicators.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "indicators.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{record}/tags": {
+            "post": {
+                "operationId": "actions.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "actions.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships/{record}/tags": {
+            "post": {
+                "operationId": "relationships.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "relationships.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts/{record}/tags": {
+            "post": {
+                "operationId": "verdicts.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "verdicts.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reference-links/{record}/tags": {
+            "post": {
+                "operationId": "reference-links.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reference-links/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "reference-links.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{record}/tags": {
+            "post": {
+                "operationId": "evidence.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "evidence.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/clock-skews/{record}/tags": {
+            "post": {
+                "operationId": "clock-skews.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/clock-skews/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "clock-skews.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/tags": {
+            "get": {
+                "operationId": "settings.tags.index",
+                "summary": "The system-wide Tags (Admin only), with how many records carry each",
+                "tags": [
+                    "TagAdmin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ManagedTagData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "settings.tags.store",
+                "summary": "Create a system-wide Tag (Admin only). No Incident-local Tag may hold the name",
+                "tags": [
+                    "TagAdmin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreSystemTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/tags/{name}": {
+            "patch": {
+                "operationId": "settings.tags.update",
+                "summary": "Rename, recolour (`color: null` clears) or flag a system-wide Tag as exportable (Admin only). The built-in `key` Tag cannot be renamed",
+                "tags": [
+                    "TagAdmin"
+                ],
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSystemTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleTag"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -8431,6 +10269,49 @@
                                     "type": "null"
                                 }
                             ]
+                        }
+                    },
+                    {
+                        "name": "tag[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "maxLength": 50
+                            }
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 50
+                        }
+                    },
+                    {
+                        "name": "highlighted",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 500
                         }
                     },
                     {
@@ -8763,7 +10644,7 @@
         "/incidents/{code}/verdicts": {
             "get": {
                 "operationId": "verdicts.index",
-                "summary": "An Incident's Verdicts in code order, optionally for one Observation, value or Review State",
+                "summary": "An Incident's Verdicts in code order, optionally for one Observation, value or Review State. `filter` takes the shared\n`field:value` grammar (verdict, observation, state, author, tag, category, highlighted; `-` negates; bare words are text)",
                 "tags": [
                     "Verdict"
                 ],
@@ -8774,6 +10655,14 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
                         }
                     },
                     {
@@ -9290,6 +11179,33 @@
                 ],
                 "title": "AddAllowlistEntryRequest"
             },
+            "AddCategoryRequest": {
+                "type": "object",
+                "properties": {
+                    "subject": {
+                        "$ref": "#/components/schemas/CategorySubject"
+                    },
+                    "kind": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Kind"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    }
+                },
+                "required": [
+                    "subject",
+                    "name"
+                ],
+                "title": "AddCategoryRequest"
+            },
             "AddMemberRequest": {
                 "type": "object",
                 "properties": {
@@ -9737,6 +11653,139 @@
                 ],
                 "title": "BulkAcceptRequest"
             },
+            "BulkCategoryRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "events",
+                            "observations",
+                            null
+                        ]
+                    },
+                    "codes": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 500
+                    },
+                    "filter": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
+                    }
+                },
+                "required": [
+                    "category"
+                ],
+                "title": "BulkCategoryRequest"
+            },
+            "BulkResultData": {
+                "type": "object",
+                "properties": {
+                    "matched": {
+                        "type": "integer"
+                    },
+                    "changed": {
+                        "type": "integer"
+                    },
+                    "skipped": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "matched",
+                    "changed",
+                    "skipped"
+                ],
+                "title": "BulkResultData"
+            },
+            "BulkTagRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "enum": [
+                            "events",
+                            "observations",
+                            "findings",
+                            "indicators",
+                            "actions",
+                            "relationships",
+                            "verdicts",
+                            "reference-links",
+                            "evidence",
+                            "clock-skews",
+                            null
+                        ]
+                    },
+                    "codes": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 500
+                    },
+                    "filter": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "add",
+                            "remove"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "action",
+                    "name"
+                ],
+                "title": "BulkTagRequest"
+            },
             "BundleExportData": {
                 "type": "object",
                 "properties": {
@@ -9813,6 +11862,49 @@
                     "version"
                 ],
                 "title": "BundleExportData"
+            },
+            "CategoryData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "$ref": "#/components/schemas/CategorySubject"
+                    },
+                    "kind": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "subject",
+                    "kind",
+                    "name",
+                    "retired",
+                    "version"
+                ],
+                "title": "CategoryData"
+            },
+            "CategorySubject": {
+                "type": "string",
+                "enum": [
+                    "event",
+                    "observation"
+                ],
+                "title": "CategorySubject"
             },
             "ChangeRetentionRequest": {
                 "type": "object",
@@ -10315,6 +12407,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -10340,7 +12438,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "CourseOfActionData"
             },
@@ -10575,6 +12674,25 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
+                    },
+                    "highlight": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -10608,7 +12726,10 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired",
+                    "highlight"
                 ],
                 "title": "EventData"
             },
@@ -10741,6 +12862,15 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -10772,7 +12902,9 @@
                     "version",
                     "citations",
                     "cited_by",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired"
                 ],
                 "title": "EventDetailData"
             },
@@ -10787,6 +12919,22 @@
                     "incident_status"
                 ],
                 "title": "EventKind"
+            },
+            "EventsLayout": {
+                "type": "string",
+                "enum": [
+                    "table",
+                    "grouped"
+                ],
+                "title": "EventsLayout"
+            },
+            "EventsMode": {
+                "type": "string",
+                "enum": [
+                    "highlighted",
+                    "all"
+                ],
+                "title": "EventsMode"
             },
             "EvidenceCitationData": {
                 "type": "object",
@@ -10934,6 +13082,22 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
+                    },
+                    "highlight": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -10963,7 +13127,9 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags",
+                    "highlight"
                 ],
                 "title": "EvidenceData"
             },
@@ -11127,6 +13293,33 @@
                                         "type": "null"
                                     }
                                 ]
+                            },
+                            "tag": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 50
+                                }
+                            },
+                            "category": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 50
+                            },
+                            "highlighted": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "filter": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 500
                             }
                         }
                     },
@@ -11163,6 +13356,23 @@
                     "conflict"
                 ],
                 "title": "FieldState"
+            },
+            "FilterList": {
+                "type": "string",
+                "description": "The lists a saved filter can belong to. Timeline keeps structured filters; every other list saves a grammar string.\n",
+                "enum": [
+                    "timeline",
+                    "observations",
+                    "findings",
+                    "evidence",
+                    "indicators",
+                    "actions",
+                    "relationships",
+                    "verdicts",
+                    "review",
+                    "records"
+                ],
+                "title": "FilterList"
             },
             "FindingCitationData": {
                 "type": "object",
@@ -11336,6 +13546,22 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
+                    },
+                    "highlight": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -11355,7 +13581,9 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags",
+                    "highlight"
                 ],
                 "title": "FindingData"
             },
@@ -11452,6 +13680,12 @@
                     },
                     "support": {
                         "$ref": "#/components/schemas/SupportData"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -11477,7 +13711,8 @@
                     "narrative_html",
                     "citations",
                     "cited_by",
-                    "support"
+                    "support",
+                    "tags"
                 ],
                 "title": "FindingDetailData"
             },
@@ -11492,6 +13727,15 @@
                     },
                     "counts": {
                         "$ref": "#/components/schemas/FindingCountsData"
+                    },
+                    "filter": {
+                        "type": "string"
+                    },
+                    "filter_error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -11505,6 +13749,29 @@
                 "properties": {
                     "ceiling": {
                         "$ref": "#/components/schemas/Tlp"
+                    },
+                    "exclude": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 2000
+                    },
+                    "events": {
+                        "$ref": "#/components/schemas/EventsMode"
+                    },
+                    "finding_order": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 2000,
+                        "uniqueItems": true
+                    },
+                    "layout": {
+                        "$ref": "#/components/schemas/EventsLayout"
                     }
                 },
                 "title": "GenerateReportRequest"
@@ -11894,7 +14161,10 @@
                     "evidence",
                     "import",
                     "reference_link",
-                    "clock_skew"
+                    "clock_skew",
+                    "indicator",
+                    "action",
+                    "tag"
                 ],
                 "title": "HitKind"
             },
@@ -12481,6 +14751,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -12509,7 +14785,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "IndicatorData"
             },
@@ -12675,6 +14952,45 @@
                     "sample-of"
                 ],
                 "title": "LinkType"
+            },
+            "ManagedTagData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "$ref": "#/components/schemas/TagScope"
+                    },
+                    "exportable": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "uses": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "name",
+                    "color",
+                    "scope",
+                    "exportable",
+                    "version",
+                    "uses"
+                ],
+                "title": "ManagedTagData"
             },
             "ManifestEntryData": {
                 "type": "object",
@@ -13328,6 +15644,15 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -13347,7 +15672,9 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired"
                 ],
                 "title": "ObservationData"
             },
@@ -13428,6 +15755,15 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -13450,7 +15786,9 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired"
                 ],
                 "title": "ObservationDetailData"
             },
@@ -14192,6 +16530,14 @@
                 ],
                 "title": "PurgeState"
             },
+            "QuickSelectKind": {
+                "type": "string",
+                "enum": [
+                    "tag",
+                    "saved_filter"
+                ],
+                "title": "QuickSelectKind"
+            },
             "ReachData": {
                 "type": "object",
                 "properties": {
@@ -14251,6 +16597,59 @@
                     "detail"
                 ],
                 "title": "RecordCustodyRequest"
+            },
+            "RecordRowData": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/Taggable"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "review_state": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReviewState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type",
+                    "code",
+                    "title",
+                    "review_state",
+                    "tlp",
+                    "pap",
+                    "tags",
+                    "path"
+                ],
+                "title": "RecordRowData"
             },
             "RecordType": {
                 "type": "string",
@@ -14676,6 +17075,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -14697,7 +17102,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "ReferenceLinkData"
             },
@@ -14931,6 +17337,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -14953,7 +17365,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "RelationshipData"
             },
@@ -15079,6 +17492,22 @@
                 ],
                 "title": "ReportActionData"
             },
+            "ReportCitedExcludedData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "cited_by": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "code",
+                    "cited_by"
+                ],
+                "title": "ReportCitedExcludedData"
+            },
             "ReportContentData": {
                 "type": "object",
                 "properties": {
@@ -15141,6 +17570,16 @@
                         "items": {
                             "$ref": "#/components/schemas/ReportIndicatorData"
                         }
+                    },
+                    "selection": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReportSelectionData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -15202,6 +17641,59 @@
                     "content"
                 ],
                 "title": "ReportData"
+            },
+            "ReportEligibleItemData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "selected": {
+                        "type": "boolean"
+                    },
+                    "highlighted": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "label",
+                    "selected",
+                    "highlighted"
+                ],
+                "title": "ReportEligibleItemData"
+            },
+            "ReportEligibleSectionData": {
+                "type": "object",
+                "properties": {
+                    "section": {
+                        "$ref": "#/components/schemas/ReportSection"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportEligibleItemData"
+                        }
+                    },
+                    "quick": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportQuickSelectData"
+                        }
+                    }
+                },
+                "required": [
+                    "section",
+                    "label",
+                    "items"
+                ],
+                "title": "ReportEligibleSectionData"
             },
             "ReportExportData": {
                 "type": "object",
@@ -15419,6 +17911,9 @@
                     },
                     "indicators_unreviewed": {
                         "type": "integer"
+                    },
+                    "excluded_by_selection": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -15431,6 +17926,111 @@
                     "citations_withheld"
                 ],
                 "title": "ReportOmittedData"
+            },
+            "ReportQuickSelectData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/QuickSelectKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "codes": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "codes"
+                ],
+                "title": "ReportQuickSelectData"
+            },
+            "ReportSection": {
+                "type": "string",
+                "enum": [
+                    "findings",
+                    "events",
+                    "indicators",
+                    "actions_taken",
+                    "outstanding_actions"
+                ],
+                "title": "ReportSection"
+            },
+            "ReportSelectionData": {
+                "type": "object",
+                "properties": {
+                    "events_mode": {
+                        "$ref": "#/components/schemas/EventsMode"
+                    },
+                    "excluded": {
+                        "type": "object"
+                    },
+                    "chosen": {
+                        "type": "object"
+                    },
+                    "cited_but_excluded": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportCitedExcludedData"
+                        }
+                    },
+                    "events_layout": {
+                        "$ref": "#/components/schemas/EventsLayout"
+                    },
+                    "finding_order": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "events_mode",
+                    "excluded",
+                    "chosen",
+                    "cited_but_excluded"
+                ],
+                "title": "ReportSelectionData"
+            },
+            "ReportSelectionPreviewData": {
+                "type": "object",
+                "properties": {
+                    "sections": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportEligibleSectionData"
+                        }
+                    },
+                    "events_mode": {
+                        "$ref": "#/components/schemas/EventsMode"
+                    },
+                    "events_total": {
+                        "type": "integer"
+                    },
+                    "events_highlighted": {
+                        "type": "integer"
+                    },
+                    "events_selected": {
+                        "type": "integer"
+                    },
+                    "cited_but_excluded": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportCitedExcludedData"
+                        }
+                    },
+                    "events_layout": {
+                        "$ref": "#/components/schemas/EventsLayout"
+                    }
+                },
+                "required": [
+                    "sections",
+                    "events_mode",
+                    "events_total",
+                    "events_highlighted",
+                    "events_selected",
+                    "cited_but_excluded"
+                ],
+                "title": "ReportSelectionPreviewData"
             },
             "ReportStatementData": {
                 "type": "object",
@@ -15464,6 +18064,12 @@
                     },
                     "context": {
                         "type": "string"
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [
@@ -15773,6 +18379,12 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -16117,8 +18729,24 @@
                     "name": {
                         "type": "string"
                     },
+                    "list": {
+                        "$ref": "#/components/schemas/FilterList"
+                    },
                     "filters": {
-                        "$ref": "#/components/schemas/TimelineFilterData"
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TimelineFilterData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "query": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "columns": {
                         "type": "array",
@@ -16139,7 +18767,9 @@
                 "required": [
                     "id",
                     "name",
+                    "list",
                     "filters",
+                    "query",
                     "columns",
                     "saved_by",
                     "saved_at",
@@ -16149,6 +18779,7 @@
             },
             "SavedFilterRequest": {
                 "type": "object",
+                "description": "The `/timeline/filters` routes are fixed to the Timeline; `/filters` takes `list` on create and keeps it on replace.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -16159,107 +18790,13 @@
                         "type": "integer",
                         "minimum": 1
                     },
-                    "filters": {
-                        "type": "object",
-                        "properties": {
-                            "review_state": {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/ReviewState"
-                                }
-                            },
-                            "host": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string",
-                                    "pattern": "^HO-\\d+$"
-                                }
-                            },
-                            "user_account": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string",
-                                    "pattern": "^UA-\\d+$"
-                                }
-                            },
-                            "observation": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string",
-                                    "pattern": "^[A-Z]{2}-\\d+$"
-                                }
-                            },
-                            "time_from": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "time_to": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "kind": {
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/components/schemas/EventKind"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            },
-                            "text": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "threat_actor": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "attack_pattern": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "author": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "citations": {
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CitationFilter"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            }
-                        }
-                    },
-                    "columns": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                    "list": {
+                        "$ref": "#/components/schemas/FilterList"
                     }
                 },
                 "required": [
-                    "name"
+                    "name",
+                    "list"
                 ],
                 "title": "SavedFilterRequest"
             },
@@ -16372,6 +18909,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -16388,7 +18931,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "SkewData"
             },
@@ -16423,6 +18967,22 @@
                     "current"
                 ],
                 "title": "StaleAllowlistEntry"
+            },
+            "StaleCategory": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/CategoryData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleCategory"
             },
             "StaleCitation": {
                 "type": "object",
@@ -16728,6 +19288,22 @@
                 ],
                 "title": "StaleSettings"
             },
+            "StaleTag": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ManagedTagData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleTag"
+            },
             "StaleVerdict": {
                 "type": "object",
                 "properties": {
@@ -16991,6 +19567,13 @@
                     },
                     "precision": {
                         "$ref": "#/components/schemas/Precision"
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     },
                     "original_timestamp": {
                         "type": [
@@ -17990,6 +20573,13 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     }
                 },
                 "required": [
@@ -18376,6 +20966,32 @@
                 ],
                 "title": "StoreRelationshipRequest"
             },
+            "StoreSystemTagRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "exportable": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreSystemTagRequest"
+            },
             "StoreVerdictRequest": {
                 "type": "object",
                 "properties": {
@@ -18631,6 +21247,18 @@
                 ],
                 "title": "TagData"
             },
+            "TagRemovedData": {
+                "type": "object",
+                "properties": {
+                    "uses_removed": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "uses_removed"
+                ],
+                "title": "TagRemovedData"
+            },
             "TagScope": {
                 "type": "string",
                 "enum": [
@@ -18638,6 +21266,23 @@
                     "incident"
                 ],
                 "title": "TagScope"
+            },
+            "Taggable": {
+                "type": "string",
+                "description": "The record types that can carry Tags; Reference Data items are system-wide and cannot.\n",
+                "enum": [
+                    "event",
+                    "observation",
+                    "finding",
+                    "indicator",
+                    "course_of_action",
+                    "relationship",
+                    "verdict",
+                    "reference_link",
+                    "evidence",
+                    "clock_skew"
+                ],
+                "title": "Taggable"
             },
             "TimelineColumnData": {
                 "type": "object",
@@ -18837,6 +21482,21 @@
                     },
                     "citations": {
                         "$ref": "#/components/schemas/CitationFilter"
+                    },
+                    "tag": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "highlighted": {
+                        "type": "boolean"
+                    },
+                    "filter": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -18851,7 +21511,11 @@
                     "threat_actor",
                     "attack_pattern",
                     "author",
-                    "citations"
+                    "citations",
+                    "tag",
+                    "category",
+                    "highlighted",
+                    "filter"
                 ],
                 "title": "TimelineFilterData"
             },
@@ -18959,6 +21623,23 @@
                     "is_admin"
                 ],
                 "title": "UpdateAllowlistEntryRequest"
+            },
+            "UpdateCategoryRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "version",
+                    "retired"
+                ],
+                "title": "UpdateCategoryRequest"
             },
             "UpdateCourseOfActionRequest": {
                 "type": "object",
@@ -19076,6 +21757,13 @@
                     },
                     "precision": {
                         "$ref": "#/components/schemas/Precision"
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     },
                     "original_timestamp": {
                         "type": [
@@ -19967,6 +22655,13 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     }
                 },
                 "required": [
@@ -20162,6 +22857,64 @@
                     "version"
                 ],
                 "title": "UpdateSettingsRequest"
+            },
+            "UpdateSystemTagRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "exportable": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateSystemTagRequest"
+            },
+            "UpdateTagRequest": {
+                "type": "object",
+                "description": "Sent by Leads for an Incident-local Tag; `UpdateSystemTagRequest` is the Admin version.",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateTagRequest"
             },
             "UploadAvatarRequest": {
                 "type": "object",
@@ -20374,6 +23127,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -20392,7 +23151,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "VerdictData"
             },

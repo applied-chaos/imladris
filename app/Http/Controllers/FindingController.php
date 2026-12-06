@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\FindingDetailData;
 use App\Data\FindingListData;
 use App\Data\StaleFinding;
+use App\Filters\FilterException;
 use App\Findings\Finding;
 use App\Findings\FindingPresenter;
 use App\Findings\Findings;
@@ -27,7 +28,7 @@ final class FindingController extends Controller
     public function __construct(private readonly Findings $findings, private readonly FindingPresenter $presenter) {}
 
     /**
-     * An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence.
+     * An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence. `filter` takes the shared `field:value` grammar (state, author, import, tlp, pap, created, updated, confidence, support, tag, highlighted; `-` negates; bare words match code and statement); counts cover every Finding.
      */
     #[Response(200, 'Findings and counts per support filter', type: 'FindingListData')]
     #[RequiresRole(Role::Viewer)]
@@ -36,7 +37,11 @@ final class FindingController extends Controller
         $principal = $this->principal($request);
         $access = $this->access($request);
 
-        return $this->presenter->list($access->incident, $principal, $request->enum('support', SupportFilter::class) ?? SupportFilter::All);
+        try {
+            return $this->presenter->list($access->incident, $principal, $request->enum('support', SupportFilter::class) ?? SupportFilter::All, $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
     }
 
     /**

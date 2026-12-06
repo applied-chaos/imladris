@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\IndicatorDetailData;
 use App\Data\IndicatorListData;
 use App\Data\StaleIndicator;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
 use App\Http\Requests\IndicatorListRequest;
 use App\Http\Requests\StoreIndicatorRequest;
@@ -27,7 +28,7 @@ final class IndicatorController extends Controller
     public function __construct(private readonly Indicators $indicators, private readonly IndicatorViews $views) {}
 
     /**
-     * An Incident's Indicators in code order, with counts of current and expired ones. Filter with `pattern_type` and `valid` (current or expired; expired means `valid_until` has passed).
+     * An Incident's Indicators in code order, with counts of current and expired ones. Filter with `pattern_type` and `valid` (current or expired; expired means `valid_until` has passed), or `filter` in the shared `field:value` grammar (pattern_type, valid, state, author, tag, category, highlighted; `-` negates; bare words search code, name and pattern).
      */
     #[Response(200, 'Indicators and counts', type: 'IndicatorListData')]
     #[RequiresRole(Role::Viewer)]
@@ -35,7 +36,11 @@ final class IndicatorController extends Controller
     {
         $access = $this->access($request);
 
-        return $this->views->list($access->incident, $request->enum('pattern_type', PatternType::class), $request->enum('valid', Validity::class));
+        try {
+            return $this->views->list($access->incident, $request->enum('pattern_type', PatternType::class), $request->enum('valid', Validity::class), $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
     }
 
     /**

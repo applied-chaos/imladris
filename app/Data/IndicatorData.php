@@ -30,6 +30,7 @@ final class IndicatorData extends Data
      * @param  list<Tactic>  $kill_chain_phases
      * @param  list<IndicatorLinkData>  $links
      * @param  SupportState  $support  an Indicator needs Support to be accepted or exported
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,
@@ -61,5 +62,7 @@ final class IndicatorData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 }

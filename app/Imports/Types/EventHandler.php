@@ -58,6 +58,7 @@ final class EventHandler extends RecordHandler
             'attack_patterns' => $record->strings('attack_patterns'),
             'software' => $record->strings('software'),
             'citations' => $record->maps('citations'),
+            'category' => $record->optionalString('category'),
         ]);
 
         $existing = $this->naturalKeyQuery($new, $ctx)->first();
