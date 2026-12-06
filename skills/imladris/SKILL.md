@@ -27,7 +27,7 @@ Imladris is an Incident Case Record: every conclusion traces back to the Evidenc
 
 ## Working an Incident
 
-1. **Orient.** `incidents show`, `observations list` (`--kind`, `--q`, `--filter`; grammar in [references/records.md](references/records.md)), `findings list --support unsupported`, `timeline show`, `review list`. Know what is already recorded before adding anything.
+1. **Orient.** `incidents show`, `observations list` (`--kind`, `--q`, `--filter` with `kind`, `attr`, `ip`, `verdict`, `related`, `seen`, `cve` and more; grammar in [references/records.md](references/records.md)), `findings list --support unsupported`, `timeline show`, `review list`. Know what is already recorded before adding anything.
 2. **Collect Evidence.** `evidence add CODE FILE --title --source --method` for every file, log extract or command output you rely on, with `--collected-at` and `--collected-by` saying when and by whom it was really collected (the defaults are now and you). Provenance you were not told (collection time, a log's year or timezone) is asked of the person who handed it over; if you must go on without it, write the assumption into the record's description and the hand-over. Large files stay `pending` until the server re-hashes them: wait until `imladris --json evidence show CODE EV-xxx` gives `"status": "registered"` before citing it.
 3. **Record what was seen**, citing as you go:
    - Observations: search with `observations list --q` first; natural keys are unique per Incident, so the same address twice is refused. Two records of one thing need a person's Merge.

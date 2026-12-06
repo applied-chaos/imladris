@@ -2,6 +2,7 @@
 
 from typing import Any
 
+import pytest
 from cli_server import Server
 
 OBS: dict[str, Any] = {
@@ -317,6 +318,34 @@ def test_list_sends_the_filter_string_untouched_with_paging() -> None:
     )
     assert server.params() == {"filter": flt, "limit": "20", "offset": "40"}
     assert "HO-001" in out
+
+
+@pytest.mark.parametrize(
+    "flt",
+    [
+        "kind:host,ip_address",
+        "attr:os=windows",
+        'attr:name~"web 01"',
+        "ip:10.0.0.0/8",
+        "ip:2001:db8::/32",
+        "verdict:malicious",
+        "-verdict:none",
+        "related:HO-001",
+        "related:HO-001/uses",
+        "on:HO-003",
+        "seen:2026-01-01",
+        "seen:>=2026-01-01",
+        "seen:2026-01-01..2026-02-01",
+        "merged:only",
+        "cve:CVE-2024-1234",
+        "cvss:>=7",
+        "kev:yes",
+    ],
+)
+def test_list_sends_each_observation_filter_form_verbatim(flt: str) -> None:
+    server = Server((200, [OBS]))
+    server.ok("observations", "list", "INC-0001", "--filter", flt)
+    assert server.params() == {"filter": flt}
 
 
 def test_list_filter_422_names_the_field_and_fails() -> None:

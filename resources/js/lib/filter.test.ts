@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { commitDraft, hasOpenQuote, parseFilter, serialiseFilter } from './filter';
+import {
+    addTerm,
+    commitDraft,
+    filterFields,
+    hasOpenQuote,
+    parseFilter,
+    serialiseFilter,
+} from './filter';
 
 describe('filter grammar', () => {
     it('splits text and field terms', () => {
@@ -46,5 +53,45 @@ describe('filter grammar', () => {
             terms: [{ field: 'kind', value: 'host', negated: false, quoted: false }],
             draft: 'web',
         });
+    });
+});
+
+describe('observation filter chips', () => {
+    it('round-trips every new field form through the string', () => {
+        const forms = [
+            'kind:host,ip_address',
+            'attr:os~windows',
+            'ip:10.0.0.0/8',
+            'verdict:none',
+            'related:HO-001/uses',
+            'on:HO-003',
+            'seen:>=2026-01-01',
+            'seen:2026-01-01..2026-02-01',
+            'merged:only',
+            'cve:CVE-2024-1234',
+            'cvss:>=7',
+            'kev:yes',
+        ];
+        for (const form of forms) {
+            const terms = addTerm(
+                [],
+                form.split(':')[0] ?? '',
+                form.slice(form.indexOf(':') + 1),
+                false,
+            );
+            const out = serialiseFilter({ text: [], terms });
+            expect(parseFilter(out).terms).toEqual(terms);
+        }
+    });
+
+    it('quotes a value with spaces and ignores blanks', () => {
+        const terms = addTerm([], 'attr', 'os=windows server', false);
+        expect(serialiseFilter({ text: [], terms })).toBe('attr:"os=windows server"');
+        expect(addTerm(terms, 'kev', '  ', false)).toBe(terms);
+    });
+
+    it('offers every field once', () => {
+        const names = filterFields.map((f) => f.field);
+        expect(new Set(names).size).toBe(names.length);
     });
 });

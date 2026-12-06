@@ -6,6 +6,8 @@ namespace App\Filters;
 
 use BackedEnum;
 use Carbon\CarbonImmutable;
+use Carbon\Exceptions\InvalidFormatException;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -75,34 +77,53 @@ final class Fields
     {
         return new FilterField(
             $name,
-            static function (string $v): ?CarbonImmutable {
-                $day = CarbonImmutable::createFromFormat('!Y-m-d', $v, 'UTC');
-                $errors = CarbonImmutable::getLastErrors();
-
-                return $day === null || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) ? null : $day;
-            },
+            self::parseDay(...),
             static function (Builder $q, Comparator $c, mixed $day, mixed $upper) use ($column): void {
-                assert($day instanceof CarbonImmutable);
-                $stamp = static fn (CarbonImmutable $d): string => $d->format('Y-m-d H:i:s');
-                $next = $day->addDay();
-                match ($c) {
-                    Comparator::Gte => $q->where($column, '>=', $stamp($day)),
-                    Comparator::Gt => $q->where($column, '>=', $stamp($next)),
-                    Comparator::Lte => $q->where($column, '<', $stamp($next)),
-                    Comparator::Lt => $q->where($column, '<', $stamp($day)),
-                    Comparator::Eq => $q->where($column, '>=', $stamp($day))->where($column, '<', $stamp($next)),
-                    Comparator::Range => self::within($q, $column, $day, $upper, $stamp),
-                };
+                self::inDays($q, $column, $c, $day, $upper);
             },
-            [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt, Comparator::Range],
+            self::DATE_COMPARATORS,
         );
     }
 
+    public const array DATE_COMPARATORS = [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt, Comparator::Range];
+
+    public static function parseDay(string $v): ?CarbonImmutable
+    {
+        try {
+            $day = CarbonImmutable::createFromFormat('!Y-m-d', $v, 'UTC');
+        } catch (InvalidFormatException) {
+            return null;
+        }
+        $errors = CarbonImmutable::getLastErrors();
+
+        return $day === null || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) ? null : $day;
+    }
+
     /**
-     * @param  Builder<Model>  $q
+     * Constrains a timestamp column or SQL expression to UTC days by the term's comparator.
+     *
+     * @param  Builder<covariant Model>  $q
+     */
+    public static function inDays(Builder $q, string|Expression $column, Comparator $c, mixed $day, mixed $upper): void
+    {
+        assert($day instanceof CarbonImmutable);
+        $stamp = static fn (CarbonImmutable $d): string => $d->format('Y-m-d H:i:s');
+        $next = $day->addDay();
+        match ($c) {
+            Comparator::Gte => $q->where($column, '>=', $stamp($day)),
+            Comparator::Gt => $q->where($column, '>=', $stamp($next)),
+            Comparator::Lte => $q->where($column, '<', $stamp($next)),
+            Comparator::Lt => $q->where($column, '<', $stamp($day)),
+            Comparator::Eq => $q->where($column, '>=', $stamp($day))->where($column, '<', $stamp($next)),
+            Comparator::Range => self::within($q, $column, $day, $upper, $stamp),
+        };
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $q
      * @param  callable(CarbonImmutable): string  $stamp
      */
-    private static function within(Builder $q, string $column, CarbonImmutable $low, mixed $high, callable $stamp): void
+    private static function within(Builder $q, string|Expression $column, CarbonImmutable $low, mixed $high, callable $stamp): void
     {
         assert($high instanceof CarbonImmutable);
         $q->where($column, '>=', $stamp($low))->where($column, '<', $stamp($high->addDay()));

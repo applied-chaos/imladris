@@ -291,7 +291,12 @@ def list_(
     q: Annotated[str | None, typer.Option(help="Match code, name or key")] = None,
     filter_: Annotated[
         str | None,
-        typer.Option("--filter", help="Filter terms, e.g. 'kind:host -state:rejected \"web 01\"'"),
+        typer.Option(
+            "--filter",
+            help="field:value terms (kind, state, author, import, tlp, pap, created, updated, "
+            "cited, attr, ip, verdict, related, on, seen, merged, cve, cvss, kev), "
+            "e.g. 'kind:host -state:rejected \"web 01\"'",
+        ),
     ] = None,
     limit: Annotated[int | None, typer.Option(min=1, help="Page size")] = None,
     offset: Annotated[int | None, typer.Option(min=0, help="Rows to skip")] = None,
