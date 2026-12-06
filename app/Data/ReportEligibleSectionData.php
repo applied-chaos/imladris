@@ -12,11 +12,16 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class ReportEligibleSectionData extends Data
 {
-    /** @param  list<ReportEligibleItemData>  $items */
+    /**
+     * @param  list<ReportEligibleItemData>  $items
+     * @param  list<ReportQuickSelectData>  $quick
+     */
     public function __construct(
         public ReportSection $section,
         public string $label,
         #[DataCollectionOf(ReportEligibleItemData::class)]
         public array $items,
+        #[DataCollectionOf(ReportQuickSelectData::class)]
+        public array $quick = [],
     ) {}
 }

@@ -59,7 +59,7 @@ final class PdfRenderer implements Renderer
             .'<p class="meta">Status: '.$h($content->incident_status->value).'. Generated '.$report->created_at->utc()->format('Y-m-d H:i').' UTC by '.$h($report->author->username).'. '.$approved.'.</p>'
             .'<h2>Summary</h2>'.(trim($content->summary) === '' ? '<p>No summary.</p>' : '<div>'.Markdown::toHtml($content->summary).self::sup($content->summary_footnotes).'</div>')
             .'<h2>Findings</h2>'.$this->statements($content->findings, $h, narrativeFootnoted: true)
-            .'<h2>Timeline</h2>'.$this->statements($content->timeline, $h)
+            .'<h2>Timeline</h2>'.$this->timeline($content, $h)
             .'<h2>Actions taken</h2>'.$this->actions($content->actions_taken, $h)
             .'<h2>Outstanding actions</h2>'.$this->actions($content->outstanding_actions, $h)
             .'<h2>Appendix: Indicators</h2>'.$this->indicators($content->indicators, $h)
@@ -69,6 +69,31 @@ final class PdfRenderer implements Renderer
             .'<p class="meta">'.$h($content->selectionNote()).'</p>'
             .'<h2>Sources</h2><ol class="sources">'.$notes.'</ol>'
             .'</body></html>';
+    }
+
+    /** @param  callable(string): string  $h */
+    private function timeline(ReportContentData $content, callable $h): string
+    {
+        if ($content->timeline === []) {
+            return '<p>None.</p>';
+        }
+        $out = '';
+        foreach ($content->eventGroups() as $group) {
+            if ($group['heading'] !== null) {
+                $out .= '<h3>'.$h($group['heading']).'</h3>'.$this->statements($group['events'], $h);
+
+                continue;
+            }
+            $out .= '<table style="width:100%; border-collapse: collapse"><tr><th align="left">Time</th><th align="left">Event</th><th align="left">Category</th><th align="left">Hosts</th></tr>';
+            foreach ($group['events'] as $e) {
+                $out .= '<tr><td valign="top">'.$h($e->time ?? '').'</td><td valign="top"><b>'.$h($e->code).'</b> '.$h($e->title).self::sup($e->footnotes)
+                    .(trim($e->detail) === '' ? '' : '<div class="detail">'.Markdown::toHtml($e->detail).'</div>').'</td><td valign="top">'.$h($e->category ?? '')
+                    .'</td><td valign="top">'.$h((string) preg_replace('/^Hosts: /', '', $e->context)).'</td></tr>';
+            }
+            $out .= '</table>';
+        }
+
+        return $out;
     }
 
     /**

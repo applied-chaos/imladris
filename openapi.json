@@ -6939,7 +6939,7 @@
             },
             "post": {
                 "operationId": "reports.store",
-                "summary": "Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. `exclude` lists eligible codes to leave out (422 otherwise), `events` is `highlighted` (default when any exist) or `all`; the choice is stored as `selection`",
+                "summary": "Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. `exclude` lists eligible codes to leave out (422 otherwise), `events` is `highlighted` (default when any exist) or `all`; `finding_order` lists Finding codes in print order (422 for one that is not eligible), `layout` is `table` (default; one chronological table with a Category column) or `grouped` (under Category headings); the choice is stored as `selection`",
                 "tags": [
                     "Report"
                 ],
@@ -6982,7 +6982,7 @@
         "/incidents/{code}/reports/selection": {
             "post": {
                 "operationId": "reports.selection",
-                "summary": "Eligible items by section with what is ticked; without `exclude` and `events` it starts from the latest Report's choices",
+                "summary": "Eligible items by section with what is ticked; without `exclude`, `events`, `finding_order` and `layout` it starts from the latest Report's choices",
                 "tags": [
                     "Report"
                 ],
@@ -12920,6 +12920,14 @@
                 ],
                 "title": "EventKind"
             },
+            "EventsLayout": {
+                "type": "string",
+                "enum": [
+                    "table",
+                    "grouped"
+                ],
+                "title": "EventsLayout"
+            },
             "EventsMode": {
                 "type": "string",
                 "enum": [
@@ -13752,6 +13760,18 @@
                     },
                     "events": {
                         "$ref": "#/components/schemas/EventsMode"
+                    },
+                    "finding_order": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 2000,
+                        "uniqueItems": true
+                    },
+                    "layout": {
+                        "$ref": "#/components/schemas/EventsLayout"
                     }
                 },
                 "title": "GenerateReportRequest"
@@ -16510,6 +16530,14 @@
                 ],
                 "title": "PurgeState"
             },
+            "QuickSelectKind": {
+                "type": "string",
+                "enum": [
+                    "tag",
+                    "saved_filter"
+                ],
+                "title": "QuickSelectKind"
+            },
             "ReachData": {
                 "type": "object",
                 "properties": {
@@ -17652,6 +17680,12 @@
                         "items": {
                             "$ref": "#/components/schemas/ReportEligibleItemData"
                         }
+                    },
+                    "quick": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportQuickSelectData"
+                        }
                     }
                 },
                 "required": [
@@ -17893,6 +17927,26 @@
                 ],
                 "title": "ReportOmittedData"
             },
+            "ReportQuickSelectData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/QuickSelectKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "codes": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "codes"
+                ],
+                "title": "ReportQuickSelectData"
+            },
             "ReportSection": {
                 "type": "string",
                 "enum": [
@@ -17921,6 +17975,12 @@
                         "items": {
                             "$ref": "#/components/schemas/ReportCitedExcludedData"
                         }
+                    },
+                    "events_layout": {
+                        "$ref": "#/components/schemas/EventsLayout"
+                    },
+                    "finding_order": {
+                        "type": "object"
                     }
                 },
                 "required": [
@@ -17957,6 +18017,9 @@
                         "items": {
                             "$ref": "#/components/schemas/ReportCitedExcludedData"
                         }
+                    },
+                    "events_layout": {
+                        "$ref": "#/components/schemas/EventsLayout"
                     }
                 },
                 "required": [
@@ -18001,6 +18064,12 @@
                     },
                     "context": {
                         "type": "string"
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [

@@ -456,3 +456,85 @@ it('prefills the step from the previous Report', function (): void {
     $items = previewItems($s->analyst->post(REPORTS.'/selection')->assertOk(), 0);
     expect(array_column($items, 'selected', 'code')['FD-001'])->toBeFalse();
 });
+
+/** @param  TestResponse<Response>  $report */
+function renderedMarkdown(TestResponse $report): string
+{
+    $stored = IncidentReport::query()->where('code', Json::string($report, 'code'))->firstOrFail();
+
+    return (new MarkdownRenderer)->render($stored->load(['author', 'approver']), ReportContentData::from($stored->content));
+}
+
+/**
+ * @param  TestResponse<Response>  $preview
+ * @return list<string>
+ */
+function quickSelects(TestResponse $preview, int $section): array
+{
+    $out = [];
+    foreach (Json::rows($preview, "sections.{$section}.quick") as $q) {
+        $codes = is_array($q['codes']) ? implode(',', array_map(static fn (mixed $c): string => is_string($c) ? $c : '', $q['codes'])) : '';
+        $out[] = (is_string($q['kind']) ? $q['kind'] : '').':'.(is_string($q['name']) ? $q['name'] : '').'='.$codes;
+    }
+
+    return $out;
+}
+
+it('prints Findings in the stored order, previews them in it and prefills it', function (): void {
+    $s = reportScene();
+    expect(Json::column($s->analyst->post(REPORTS)->assertCreated(), 'code', 'content.findings'))->toBe(['FD-001', 'FD-004']);
+    $report = $s->analyst->post(REPORTS, ['finding_order' => ['FD-004', 'FD-001']])->assertCreated();
+    expect(Json::column($report, 'code', 'content.findings'))->toBe(['FD-004', 'FD-001'])
+        ->and($report->json('content.selection.finding_order'))->toBe(['FD-004', 'FD-001']);
+    expect(array_column(previewItems($s->analyst->post(REPORTS.'/selection')->assertOk(), 0), 'code'))->toBe(['FD-004', 'FD-001']);
+    $stored = IncidentReport::query()->orderByDesc('code')->firstOrFail();
+    $md = (new MarkdownRenderer)->render($stored->load(['author', 'approver']), ReportContentData::from($stored->content));
+    expect(strpos($md, 'FD-004'))->toBeLessThan((int) strpos($md, 'FD-001'));
+});
+
+it('keeps unlisted Findings after the listed ones, and refuses an ineligible code in the order', function (): void {
+    $s = reportScene();
+    $report = $s->analyst->post(REPORTS, ['finding_order' => ['FD-004']])->assertCreated();
+    expect(Json::column($report, 'code', 'content.findings'))->toBe(['FD-004', 'FD-001']);
+    $s->analyst->post(REPORTS, ['finding_order' => ['FD-002']])->assertUnprocessable()->assertJsonValidationErrors('finding_order');
+});
+
+it('lays Events out as a table with a Category column by default and under Category headings on request', function (): void {
+    $s = reportScene();
+    TimelineScene::event($s, ['description' => 'Contained', 'time' => '2026-11-28T04:00:00Z', 'category' => 'containment', 'citations' => [['evidence' => 'EV-001', 'locator' => 'line 5']]]);
+    TimelineScene::event($s, ['description' => 'Early detection', 'time' => '2026-11-28T01:00:00Z', 'category' => 'detection', 'citations' => [['evidence' => 'EV-001', 'locator' => 'line 6']]]);
+    TimelineScene::event($s, ['description' => 'Later detection', 'time' => '2026-11-28T05:00:00Z', 'category' => 'detection', 'citations' => [['evidence' => 'EV-001', 'locator' => 'line 7']]]);
+    $table = $s->analyst->post(REPORTS, ['events' => 'all'])->assertCreated();
+    expect($table->json('content.selection.events_layout'))->toBe('table')
+        ->and(Json::column($table, 'category', 'content.timeline'))->toContain('detection', 'containment');
+    $md = renderedMarkdown($table);
+    expect($md)->toContain('| Time | Event | Category | Hosts |')->and($md)->not->toContain('### detection')
+        ->and(strpos($md, 'Early detection'))->toBeLessThan((int) strpos($md, 'Contained'));
+
+    $grouped = $s->analyst->post(REPORTS, ['events' => 'all', 'layout' => 'grouped'])->assertCreated();
+    $md = renderedMarkdown($grouped);
+    expect($grouped->json('content.selection.events_layout'))->toBe('grouped')
+        ->and(str_contains($md, '| Time | Event |'))->toBeFalse()
+        ->and(str_contains($md, '### containment') && str_contains($md, '### detection') && str_contains($md, '### No category'))->toBeTrue()
+        ->and((int) strpos($md, 'Early detection') < (int) strpos($md, 'Later detection'))->toBeTrue()
+        ->and((int) strpos($md, '### detection') < (int) strpos($md, 'Early detection'))->toBeTrue()
+        ->and((int) strpos($md, '### No category') > (int) strpos($md, '### detection'))->toBeTrue();
+    $stored = IncidentReport::query()->where('code', Json::string($grouped, 'code'))->firstOrFail();
+    $pdf = (new PdfRenderer)->document($stored->load(['author', 'approver']), ReportContentData::from($stored->content));
+    expect($pdf)->toContain('<h3>detection</h3>');
+    expect(array_column(previewItems($s->analyst->post(REPORTS.'/selection')->assertOk(), 1), 'code'))->not->toBe([]);
+    expect($s->analyst->post(REPORTS.'/selection')->assertOk()->json('events_layout'))->toBe('grouped');
+    $s->analyst->post(REPORTS, ['layout' => 'wide'])->assertUnprocessable()->assertJsonValidationErrors('layout');
+});
+
+it('offers quick-selects by Tag and by saved filter within each section', function (): void {
+    $s = reportScene();
+    $s->analyst->post(TimelineScene::BASE.'/findings/FD-004/tags', ['name' => 'lateral'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE.'/filters', ['list' => 'findings', 'name' => 'Backups', 'query' => 'backup'])->assertCreated();
+    $s->analyst->post(TimelineScene::BASE.'/filters', ['list' => 'findings', 'name' => 'Nothing', 'query' => 'zzzz'])->assertCreated();
+    $s->analyst->post(TimelineScene::BASE.'/filters', ['list' => 'timeline', 'name' => 'Logons', 'filters' => ['filter' => 'logon']])->assertCreated();
+    $preview = $s->analyst->post(REPORTS.'/selection')->assertOk();
+    expect(quickSelects($preview, 0))->toBe(['tag:lateral=FD-004', 'saved_filter:Backups=FD-001'])
+        ->and(quickSelects($preview, 1))->toBe(['saved_filter:Logons=EVT-001'])
+        ->and(quickSelects($preview, 2))->toBe([]);
+});

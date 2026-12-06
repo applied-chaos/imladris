@@ -1,10 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { citedWarning, eventsHeading, setSection, toggleItem, unticked } from './selection';
+import {
+    applyQuick,
+    citedWarning,
+    eventsHeading,
+    findingOrder,
+    moveFinding,
+    setSection,
+    toggleItem,
+    unticked,
+} from './selection';
 
 const sections: App.Data.ReportEligibleSectionData[] = [
     {
         section: 'findings',
         label: 'Findings',
+        quick: [],
         items: [
             { code: 'FD-001', label: 'a', selected: true, highlighted: false },
             { code: 'FD-002', label: 'b', selected: false, highlighted: false },
@@ -13,11 +23,29 @@ const sections: App.Data.ReportEligibleSectionData[] = [
     {
         section: 'events',
         label: 'Events',
+        quick: [],
         items: [{ code: 'EVT-001', label: 'c', selected: true, highlighted: true }],
     },
 ];
 
 describe('selection', () => {
+    it('moves a Finding and reports the order', () => {
+        const moved = moveFinding(sections, 'FD-002', -1);
+        expect(findingOrder(moved)).toEqual(['FD-002', 'FD-001']);
+        expect(findingOrder(moveFinding(moved, 'FD-002', -1))).toEqual(['FD-002', 'FD-001']);
+        expect(moveFinding(sections, 'EVT-001', 1)).toEqual(sections);
+    });
+
+    it('ticks exactly the codes of a quick-select in one section', () => {
+        const next = applyQuick(sections, 'findings', {
+            kind: 'tag',
+            name: 'x',
+            codes: ['FD-002'],
+        });
+        expect(unticked(next)).toEqual(['FD-001']);
+        expect(next[1]).toEqual(sections[1]);
+    });
+
     it('lists unticked codes', () => {
         expect(unticked(sections)).toEqual(['FD-002']);
     });

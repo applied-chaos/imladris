@@ -58,7 +58,7 @@ final class Reports
         $latest = IncidentReport::query()->where('incident_id', $incident->id)->orderByDesc('code')->first();
         $previous = $latest === null ? null : ReportContentData::from($latest->content)->selection;
 
-        return $previous === null ? new ReportSelection : new ReportSelection($previous->chosen, $previous->events_mode, lenient: true);
+        return $previous === null ? new ReportSelection : new ReportSelection($previous->chosen, $previous->events_mode, lenient: true, findingOrder: $previous->finding_order, layout: $previous->events_layout);
     }
 
     /**

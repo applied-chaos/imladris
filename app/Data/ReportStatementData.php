@@ -27,6 +27,7 @@ final class ReportStatementData extends Data
         public array $footnotes,
         public string $title = '',
         public string $context = '',
+        public ?string $category = null,
     ) {
         $this->title = $title === '' ? EventTitle::derive($text) : $title;
     }
