@@ -34,6 +34,7 @@ function action(over: Partial<App.Data.CourseOfActionData>): App.Data.CourseOfAc
         pap: 'AMBER',
         tlp_inherited: true,
         pap_inherited: true,
+        tags: [],
         ...over,
     };
 }

@@ -227,6 +227,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type CourseOfActionDetailData = {
 action: App.Data.CourseOfActionData,
@@ -365,6 +366,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type EvidenceDetailPageData = {
 evidence: App.Data.EvidenceData | App.Data.RestrictedEvidenceData,
@@ -441,6 +443,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type FindingDetailData = {
 code: string,
@@ -465,6 +468,7 @@ narrative: string,
 citations: App.Data.FindingCitationData[],
 cited_by: App.Data.CitedByData[],
 support: App.Data.SupportData,
+tags: App.Data.TagData[],
 };
 export type FindingHistoryEntryData = {
 sequence: number,
@@ -703,6 +707,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type IndicatorDetailData = {
 indicator: App.Data.IndicatorData,
@@ -1126,6 +1131,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type ReferenceListData = {
 can_edit: boolean,
@@ -1171,6 +1177,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type RelationshipRefData = {
 code: string,
@@ -1455,6 +1462,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type StaleAgentToken = {
 message: string,
@@ -1707,6 +1715,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type VerdictTargetData = {
 code: string,
@@ -1813,7 +1822,7 @@ export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 've
 namespace Tags {
 export type TagColour = 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'purple' | 'pink';
 export type TagScope = 'system' | 'incident';
-export type Taggable = 'event' | 'observation';
+export type Taggable = 'event' | 'observation' | 'finding' | 'indicator' | 'course_of_action' | 'relationship' | 'verdict' | 'reference_link' | 'evidence' | 'clock_skew';
 }
 namespace Timeline {
 export type CitationFilter = 'all' | 'cites' | 'without';

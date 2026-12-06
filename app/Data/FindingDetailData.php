@@ -25,6 +25,7 @@ final class FindingDetailData extends Data
      * @param  list<Problem>  $problems
      * @param  list<FindingCitationData>  $citations  oldest first
      * @param  list<CitedByData>  $cited_by
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,
@@ -52,6 +53,8 @@ final class FindingDetailData extends Data
         #[DataCollectionOf(CitedByData::class)]
         public array $cited_by,
         public SupportData $support,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 
     /**
@@ -63,7 +66,7 @@ final class FindingDetailData extends Data
         return new self(
             $f->code, $f->statement, $f->confidence, $f->confidence_label, $f->state, $f->supported, $f->problems, $f->why,
             $f->created_by, $f->author_kind, $f->review_state, $f->updated_at, $f->version, $f->tlp, $f->pap, $f->tlp_inherited, $f->pap_inherited, $createdAt,
-            $narrative, $citations, $citedBy, $support,
+            $narrative, $citations, $citedBy, $support, $f->tags,
         );
     }
 }

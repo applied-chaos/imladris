@@ -16,7 +16,10 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class VerdictData extends Data
 {
-    /** @param list<CitationData> $citations */
+    /**
+     * @param  list<CitationData>  $citations
+     * @param  list<TagData>  $tags
+     */
     public function __construct(
         public string $code,
         public string $observation,
@@ -35,5 +38,7 @@ final class VerdictData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 }

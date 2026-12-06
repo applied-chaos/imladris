@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
 import { type IndicatorFilter, listUrl, narrowPattern, narrowValidity, patternExcerpt, patternLabel, patternTypes } from '@/components/indicators/indicators';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -78,6 +79,7 @@ const typeFilter = computed({
             <td class="wrap">
                 {{ i.name }}
                 <span class="sub mono">{{ patternExcerpt(i.pattern) }}</span>
+                <TagChips :tags="i.tags" />
             </td>
             <td class="nowrap">{{ patternLabel[i.pattern_type] }}</td>
             <td class="hide-narrow nowrap"><Badge v-if="i.expired" tone="warn" icon="clock">Expired</Badge><span v-else class="muted">Current</span></td>

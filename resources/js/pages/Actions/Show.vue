@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import ActionCitationDialog from '@/components/actions/ActionCitationDialog.vue';
 import { dueText, relationLabel } from '@/components/actions/actions';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -113,6 +114,10 @@ function cited(): void {
         </Alert>
 
         <div class="stack stack--lg">
+            <Panel title="Tags">
+                <TagEditor :incident="code" :url="`${base}/tags`" :tags="a.tags" :can-write="page.can_write" />
+            </Panel>
+
             <Panel title="Details">
                 <dl class="dl dl--wide">
                     <dt>Owner</dt><dd><Author v-if="a.owner" :username="a.owner" /><span v-else class="muted">No owner</span></dd>

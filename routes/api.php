@@ -54,6 +54,7 @@ use App\Http\Controllers\VerdictController;
 use App\Http\Controllers\WhoAmIController;
 use App\Http\Middleware\RejectWritesToClosedIncident;
 use App\Http\Requests\ReferenceRef;
+use App\Tags\Taggable;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['principal', 'authorise'])->group(function (): void {
@@ -124,10 +125,12 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         Route::get('/tags/{name}', [TagController::class, 'show'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.show');
         Route::patch('/tags/{name}', [TagController::class, 'update'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.update');
         Route::delete('/tags/{name}', [TagController::class, 'destroy'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.destroy');
-        Route::post('/events/{event}/tags', [TagController::class, 'tagEvent'])->where('event', 'EVT-\d+')->name('api.events.tags.store');
-        Route::delete('/events/{event}/tags/{name}', [TagController::class, 'untagEvent'])->where(['event' => 'EVT-\d+', 'name' => '[a-z0-9:-]{1,50}'])->name('api.events.tags.destroy');
-        Route::post('/observations/{observation}/tags', [TagController::class, 'tagObservation'])->where('observation', '[A-Z]{2}-\d+')->name('api.observations.tags.store');
-        Route::delete('/observations/{observation}/tags/{name}', [TagController::class, 'untagObservation'])->where(['observation' => '[A-Z]{2}-\d+', 'name' => '[a-z0-9:-]{1,50}'])->name('api.observations.tags.destroy');
+        foreach (Taggable::cases() as $taggable) {
+            $segment = $taggable->segment();
+            $name = 'api.'.str_replace('_', '-', $taggable->segment()).'.tags';
+            Route::post("/{$segment}/{record}/tags", [TagController::class, 'tag'])->defaults('taggable', $taggable->value)->where('record', $taggable->codePattern())->name("{$name}.store");
+            Route::delete("/{$segment}/{record}/tags/{name}", [TagController::class, 'untag'])->defaults('taggable', $taggable->value)->where(['record' => $taggable->codePattern(), 'name' => '[a-z0-9:-]{1,50}'])->name("{$name}.destroy");
+        }
         Route::get('/members', [MemberController::class, 'index'])->name('api.members.index');
         Route::post('/members', [MemberController::class, 'store'])->name('api.members.store');
         Route::patch('/members/{username}', [MemberController::class, 'update'])->name('api.members.update');

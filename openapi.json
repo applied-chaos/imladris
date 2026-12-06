@@ -8445,10 +8445,10 @@
                 }
             }
         },
-        "/incidents/{code}/events/{event}/tags": {
+        "/incidents/{code}/events/{record}/tags": {
             "post": {
                 "operationId": "events.tags.store",
-                "summary": "Tag an Event; an unknown name creates an Incident-local Tag. Verdict-value names are refused",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
                 "tags": [
                     "Tag"
                 ],
@@ -8462,7 +8462,7 @@
                         }
                     },
                     {
-                        "name": "event",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8482,7 +8482,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "The Event's Tags",
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8494,19 +8494,16 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/events/{event}/tags/{name}": {
+        "/incidents/{code}/events/{record}/tags/{name}": {
             "delete": {
                 "operationId": "events.tags.destroy",
-                "summary": "Untag an Event",
+                "summary": "Untag a record",
                 "tags": [
                     "Tag"
                 ],
@@ -8520,7 +8517,7 @@
                         }
                     },
                     {
-                        "name": "event",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8538,7 +8535,7 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The Event's Tags",
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8549,17 +8546,14 @@
                                 }
                             }
                         }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
                     }
                 }
             }
         },
-        "/incidents/{code}/observations/{observation}/tags": {
+        "/incidents/{code}/observations/{record}/tags": {
             "post": {
                 "operationId": "observations.tags.store",
-                "summary": "Tag an Observation; an unknown name creates an Incident-local Tag. Verdict-value names are refused",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
                 "tags": [
                     "Tag"
                 ],
@@ -8573,7 +8567,7 @@
                         }
                     },
                     {
-                        "name": "observation",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8593,7 +8587,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "The Observation's Tags",
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8605,19 +8599,16 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/observations/{observation}/tags/{name}": {
+        "/incidents/{code}/observations/{record}/tags/{name}": {
             "delete": {
                 "operationId": "observations.tags.destroy",
-                "summary": "Untag an Observation",
+                "summary": "Untag a record",
                 "tags": [
                     "Tag"
                 ],
@@ -8631,7 +8622,7 @@
                         }
                     },
                     {
-                        "name": "observation",
+                        "name": "record",
                         "in": "path",
                         "required": true,
                         "schema": {
@@ -8649,7 +8640,59 @@
                 ],
                 "responses": {
                     "200": {
-                        "description": "The Observation's Tags",
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/findings/{record}/tags": {
+            "post": {
+                "operationId": "findings.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -8661,8 +8704,793 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/NotFoundHttpException"
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/findings/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "findings.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators/{record}/tags": {
+            "post": {
+                "operationId": "indicators.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/indicators/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "indicators.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{record}/tags": {
+            "post": {
+                "operationId": "actions.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/actions/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "actions.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships/{record}/tags": {
+            "post": {
+                "operationId": "relationships.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/relationships/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "relationships.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts/{record}/tags": {
+            "post": {
+                "operationId": "verdicts.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/verdicts/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "verdicts.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reference-links/{record}/tags": {
+            "post": {
+                "operationId": "reference-links.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reference-links/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "reference-links.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{record}/tags": {
+            "post": {
+                "operationId": "evidence.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/evidence/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "evidence.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/clock-skews/{record}/tags": {
+            "post": {
+                "operationId": "clock-skews.tags.store",
+                "summary": "Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,\nEvidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are\nrefused, and Restricted Evidence needs the access its content does",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/clock-skews/{record}/tags/{name}": {
+            "delete": {
+                "operationId": "clock-skews.tags.destroy",
+                "summary": "Untag a record",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "record",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The record's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -10907,6 +11735,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -10931,7 +11765,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "CourseOfActionData"
             },
@@ -11528,6 +12363,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -11556,7 +12397,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "EvidenceData"
             },
@@ -11929,6 +12771,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -11948,7 +12796,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "FindingData"
             },
@@ -12042,6 +12891,12 @@
                     },
                     "support": {
                         "$ref": "#/components/schemas/SupportData"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -12066,7 +12921,8 @@
                     "narrative",
                     "citations",
                     "cited_by",
-                    "support"
+                    "support",
+                    "tags"
                 ],
                 "title": "FindingDetailData"
             },
@@ -13059,6 +13915,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -13086,7 +13948,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "IndicatorData"
             },
@@ -15275,6 +16138,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -15295,7 +16164,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "ReferenceLinkData"
             },
@@ -15526,6 +16396,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -15547,7 +16423,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "RelationshipData"
             },
@@ -16960,6 +17837,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -16976,7 +17859,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "SkewData"
             },
@@ -21118,6 +22002,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -21136,7 +22026,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "VerdictData"
             },

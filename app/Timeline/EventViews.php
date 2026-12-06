@@ -181,6 +181,7 @@ final class EventViews
         }
         EloquentCollection::make($skews)->load(['host', 'author']);
         $marks = Markings::of($skews);
+        $tags = $this->tags->forRecords($skews);
 
         return array_map(fn (ClockSkew $s): SkewData => new SkewData(
             $s->code,
@@ -197,6 +198,7 @@ final class EventViews
             $marks[$s->id]->pap,
             $marks[$s->id]->tlpInherited,
             $marks[$s->id]->papInherited,
+            $tags[$s->id] ?? [],
         ), $skews);
     }
 

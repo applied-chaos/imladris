@@ -27,6 +27,7 @@ use App\Models\PrincipalKind;
 use App\Records\Confidence;
 use App\Records\Markings;
 use App\Records\ReviewState;
+use App\Tags\Tags;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Findings as the API shows them. Restricted Evidence the reader is not named on shows its code only. */
 final class FindingPresenter
 {
-    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter) {}
+    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Tags $tags) {}
 
     public function list(Incident $incident, Principal $viewer, SupportFilter $filter): FindingListData
     {
@@ -100,6 +101,7 @@ final class FindingPresenter
     private function summaries(Incident $incident, array $findings, SupportGraph $graph): array
     {
         $activity = $this->activity($incident, array_map(static fn (Finding $f): string => $f->id, $findings));
+        $tags = $this->tags->forRecords($findings);
         $rows = [];
         foreach ($findings as $finding) {
             $support = $this->supporter->evaluate($graph, new Node(NodeKind::Finding, $finding->id));
@@ -123,6 +125,7 @@ final class FindingPresenter
                 Markings::pap($finding, $incident),
                 $finding->tlp === null,
                 $finding->pap === null,
+                $tags[$finding->id] ?? [],
             );
         }
 

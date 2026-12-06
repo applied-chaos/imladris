@@ -383,7 +383,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
         </nav>
 
         <div id="relationships">
-            <RelationshipsPanel :incident="code" :observation="o.code" :outgoing="o.outgoing" :incoming="o.incoming">
+            <RelationshipsPanel :incident="code" :observation="o.code" :outgoing="o.outgoing" :incoming="o.incoming" :can-write="canWrite && o.merged_into === null">
                 <template #actions>
                     <Btn size="sm" icon="graph" :href="`${incidentPath(code, 'graph')}?root=${o.code}`">Open in graph</Btn>
                 </template>

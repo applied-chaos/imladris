@@ -3,6 +3,7 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.client import fail
+from imladris.cli.options import TagColour, TagNames, apply_tags, tags_text
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -39,7 +40,8 @@ def _line(s: dict[str, Any]) -> str:
     backed = ", ".join(s["evidence"])
     state = s["review_state"]
     version = f"  v{s['version']}" if "version" in s else ""
-    return f"{s['code']}  {host}  {s['label']}  {state}  backed by {backed}{version}"
+    tagged = f"  tagged {tags_text(s)}" if tags_text(s) else ""
+    return f"{s['code']}  {host}  {s['label']}  {state}  backed by {backed}{version}{tagged}"
 
 
 @app.command("set")
@@ -52,6 +54,8 @@ def set_(
     locator: Annotated[str, typer.Option(help="Where in the Evidence")] = "",
     excerpt: Annotated[str, typer.Option()] = "",
     note: Annotated[str, typer.Option()] = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Record a Host's Clock Skew, replacing its earlier one."""
     st = state(ctx)
@@ -61,6 +65,7 @@ def set_(
         "citations": [{"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite],
     }
     done = st.api.put(f"/incidents/{code}/hosts/{host}/clock-skew", body)
+    apply_tags(st, f"/incidents/{code}/clock-skews/{done['code']}", tag, tag_colour)
     emit(st, done, lambda s: f"Recorded Clock Skew {_line(s)}")
 
 

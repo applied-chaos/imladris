@@ -10,6 +10,9 @@ from imladris.cli.options import (
     RecordVersion,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     citations,
     cite_record,
     incident_path,
@@ -63,6 +66,8 @@ def add(
     cite: Annotated[
         list[str] | None, typer.Option(help="Evidence code, or CODE:locator; repeatable")
     ] = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Record that SOURCE is attributed-to an Intrusion Set, uses an Attack Pattern, Malware or
     Tool, targets a Vulnerability, or (a File) is a sample-of Malware or a Tool."""
@@ -76,6 +81,7 @@ def add(
         "citations": citations(cite),
     }
     made = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{made['code']}", tag, tag_colour)
     emit(
         st,
         made,

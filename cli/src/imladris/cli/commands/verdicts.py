@@ -11,10 +11,14 @@ from imladris.cli.options import (
     RecordVersion,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     citations,
     cite_record,
     incident_path,
     remove_record,
+    tags_text,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -57,6 +61,8 @@ def _render_one(v: dict[str, Any]) -> str:
         f"Author        {v['created_by']}{' (agent)' if v['created_by_agent'] else ''} "
         f"{utc(v['created_at'])}"
     )
+    if tags_text(v):
+        head += f"\nTags          {tags_text(v)}"
     if not v["citations"]:
         return head
     rows = [
@@ -82,6 +88,8 @@ def add(
         list[str] | None,
         typer.Option(help="Evidence code, or CODE:locator; repeatable, at least one"),
     ] = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Add a Verdict to an Observation. It needs at least one supporting Citation."""
     st = state(ctx)
@@ -93,6 +101,7 @@ def add(
         "citations": citations(cite),
     }
     made = st.api.post(f"/incidents/{code}/observations/{observation}/verdicts", body)
+    apply_tags(st, f"{_base(code)}/{made['code']}", tag, tag_colour)
     emit(
         st,
         made,

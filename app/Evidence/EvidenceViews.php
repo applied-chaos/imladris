@@ -12,6 +12,7 @@ use App\Incidents\IncidentMember;
 use App\Incidents\Role;
 use App\Models\Principal;
 use App\Records\Markings;
+use App\Tags\Tags;
 
 /** Presents items to one member: in full when they may see the content, as a hash-only stub when not. */
 final class EvidenceViews
@@ -28,6 +29,7 @@ final class EvidenceViews
         $named = EvidenceAccess::named(array_values(array_map(static fn (Evidence $e): string => $e->id, $items)));
         $leads = $named === [] ? [] : self::leads($incident);
         $marks = Markings::of($items);
+        $tags = (new Tags)->forRecords($items);
         $views = [];
         foreach ($items as $item) {
             $rows = $named[$item->id] ?? [];
@@ -35,7 +37,7 @@ final class EvidenceViews
             sort($names);
             $mayRead = $rows === [] || in_array($viewer->id, array_map(static fn (NamedMember $m): string => $m->principal_id, $rows), true);
             $views[] = $mayRead
-                ? EvidenceData::fromEvidence($item, $names, $marks[$item->id])
+                ? EvidenceData::fromEvidence($item, $names, $marks[$item->id], $tags[$item->id] ?? [])
                 : RestrictedEvidenceData::fromEvidence($item, $leads, $role === Role::Lead ? $names : []);
         }
 

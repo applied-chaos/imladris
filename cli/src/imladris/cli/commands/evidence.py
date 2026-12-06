@@ -8,7 +8,11 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.options import (
+    TagColour,
+    TagNames,
+    apply_tags,
     incident_path,
+    tags_text,
 )
 from imladris.cli.output import State, emit, state, table, utc
 
@@ -212,6 +216,7 @@ def _render_one(e: dict[str, Any]) -> str:
             else "All members",
         ),
         ("Custody entries", str(e["custody_entries"])),
+        *([("Tags", tags_text(e))] if tags_text(e) else []),
     ]
     return "\n".join(f"{k:<16}{v}" for k, v in lines)
 
@@ -268,6 +273,8 @@ def add(
     collected_by: CollectedBy = None,
     supersedes: Supersedes = None,
     restrict_to: RestrictTo = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Upload a file. It is hashed here first and the server confirms the hash.
 
@@ -285,7 +292,9 @@ def add(
         supersedes,
         restrict_to,
     )
-    emit(st, _upload(st, code, file, fields), _render_one)
+    created = _upload(st, code, file, fields)
+    apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
+    emit(st, created, _render_one)
 
 
 @app.command()
@@ -325,6 +334,8 @@ def redact(
     collected_at: CollectedAt = None,
     collected_by: CollectedBy = None,
     restrict_to: RestrictTo = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Upload a copy with sensitive content removed as a new item, redacted from the original."""
     st = state(ctx)
@@ -341,6 +352,7 @@ def redact(
     )
     with file.open("rb") as fh:
         created = st.api.upload(f"{_base(code)}/{evidence}/redactions", fields, file.name, fh)
+    apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(st, created, _render_one)
 
 

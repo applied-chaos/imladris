@@ -11,10 +11,14 @@ from imladris.cli.options import (
     RecordVersion,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     citation_body,
     cite_record,
     incident_path,
     remove_record,
+    tags_text,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -59,6 +63,8 @@ def _render_one(r: dict[str, Any]) -> str:
     ]
     if r["description"]:
         lines.append(f"Description  {r['description']}")
+    if tags_text(r):
+        lines.append(f"Tags         {tags_text(r)}")
     if r["citations"]:
         rows = [
             (c["evidence"], c["stance"], c["locator"] or "-", c["excerpt"] or "-")
@@ -122,6 +128,8 @@ def add(
     stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Link two Observations. Any --cite applies the same stance, locator and excerpt."""
     st = state(ctx)
@@ -136,6 +144,7 @@ def add(
         "citations": [citation_body("evidence", ev, stance, locator, excerpt) for ev in cite or []],
     }
     created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(
         st,
         created,

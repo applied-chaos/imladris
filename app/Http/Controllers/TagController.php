@@ -7,23 +7,29 @@ namespace App\Http\Controllers;
 use App\Data\ManagedTagData;
 use App\Data\StaleTag;
 use App\Data\TagRemovedData;
+use App\Evidence\Evidence;
+use App\Evidence\EvidenceAccess;
 use App\Http\Access\RequiresRole;
 use App\Http\Requests\ApplyTagRequest;
 use App\Http\Requests\UpdateTagRequest;
 use App\Http\Requests\VersionRequest;
+use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
-use App\Observations\Observations;
+use App\Models\Principal;
+use App\Records\Record;
+use App\Tags\Taggable;
+use App\Tags\TaggableFinder;
 use App\Tags\TagCatalogue;
 use App\Tags\Tags;
-use App\Timeline\Events;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 final class TagController extends Controller
 {
-    public function __construct(private readonly Tags $tags, private readonly TagCatalogue $catalogue, private readonly Events $events, private readonly Observations $observations) {}
+    public function __construct(private readonly Tags $tags, private readonly TagCatalogue $catalogue, private readonly TaggableFinder $finder) {}
 
     /**
      * List the Tags available in the Incident.
@@ -37,51 +43,46 @@ final class TagController extends Controller
     }
 
     /**
-     * Tag an Event; an unknown name creates an Incident-local Tag. Verdict-value names are refused.
+     * Tag a record (Event, Observation, Finding, Indicator, Course of Action, Relationship, Verdict, Reference Link,
+     * Evidence or Clock Skew by its code); an unknown name creates an Incident-local Tag. Verdict-value names are
+     * refused, and Restricted Evidence needs the access its content does.
      */
-    #[Response(200, 'The Event\'s Tags', type: 'list<TagData>')]
+    #[Response(200, 'The record\'s Tags', type: 'list<TagData>')]
     #[RequiresRole(Role::Analyst)]
-    public function tagEvent(ApplyTagRequest $request, string $code, string $event): JsonResponse
+    public function tag(ApplyTagRequest $request, string $code, string $record): JsonResponse
     {
         $access = $this->access($request);
+        $principal = $this->principal($request);
+        $item = $this->resolve($request, $access->incident, $record, $principal);
 
-        return response()->json($this->tags->apply($access->incident, $this->events->find($access->incident, $event), $request->name(), $request->colour(), $this->principal($request)));
+        return response()->json($this->tags->apply($access->incident, $item, $request->name(), $request->colour(), $principal));
     }
 
     /**
-     * Untag an Event.
+     * Untag a record.
      */
-    #[Response(200, 'The Event\'s Tags', type: 'list<TagData>')]
+    #[Response(200, 'The record\'s Tags', type: 'list<TagData>')]
     #[RequiresRole(Role::Analyst)]
-    public function untagEvent(Request $request, string $code, string $event, string $name): JsonResponse
+    public function untag(Request $request, string $code, string $record, string $name): JsonResponse
     {
         $access = $this->access($request);
+        $principal = $this->principal($request);
+        $item = $this->resolve($request, $access->incident, $record, $principal);
 
-        return response()->json($this->tags->remove($access->incident, $this->events->find($access->incident, $event), $name, $this->principal($request)));
+        return response()->json($this->tags->remove($access->incident, $item, $name, $principal));
     }
 
-    /**
-     * Tag an Observation; an unknown name creates an Incident-local Tag. Verdict-value names are refused.
-     */
-    #[Response(200, 'The Observation\'s Tags', type: 'list<TagData>')]
-    #[RequiresRole(Role::Analyst)]
-    public function tagObservation(ApplyTagRequest $request, string $code, string $observation): JsonResponse
+    private function resolve(Request $request, Incident $incident, string $code, Principal $principal): Record
     {
-        $access = $this->access($request);
+        $default = $request->route()?->defaults['taggable'] ?? null;
+        $type = is_string($default) ? Taggable::tryFrom($default) : null;
+        $type ?? throw new NotFoundHttpException('Unknown taggable type');
+        $item = $this->finder->find($type, $incident, $code);
+        if ($item instanceof Evidence) {
+            EvidenceAccess::requireRead($item, $principal);
+        }
 
-        return response()->json($this->tags->apply($access->incident, $this->observations->find($access->incident, $observation), $request->name(), $request->colour(), $this->principal($request)));
-    }
-
-    /**
-     * Untag an Observation.
-     */
-    #[Response(200, 'The Observation\'s Tags', type: 'list<TagData>')]
-    #[RequiresRole(Role::Analyst)]
-    public function untagObservation(Request $request, string $code, string $observation, string $name): JsonResponse
-    {
-        $access = $this->access($request);
-
-        return response()->json($this->tags->remove($access->incident, $this->observations->find($access->incident, $observation), $name, $this->principal($request)));
+        return $item;
     }
 
     /**

@@ -134,6 +134,7 @@ final class ObservationPresenter
         $items = (new Collection($relationships))->load(['author', 'source', 'target']);
         $citations = $this->citations(ClaimType::Relationship, array_map(static fn (Relationship $r): string => $r->id, $relationships), $viewer);
         $marks = Markings::of($items);
+        $tags = $this->tags->forRecords($items);
 
         return array_values($items->map(static fn (Relationship $r): RelationshipData => new RelationshipData(
             $r->code,
@@ -155,6 +156,7 @@ final class ObservationPresenter
             $marks[$r->id]->pap,
             $marks[$r->id]->tlpInherited,
             $marks[$r->id]->papInherited,
+            $tags[$r->id] ?? [],
         ))->all());
     }
 

@@ -9,9 +9,13 @@ from imladris.cli.options import (
     Locator,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     cite_record,
     incident_path,
     remove_record,
+    tags_text,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -109,6 +113,8 @@ def _render_one(d: dict[str, Any]) -> str:
         lines.append(f"{link['relation'].capitalize():<12} {link['code']} {link['name']}")
     lines.append(f"Recorded     {utc(i['recorded_at'])} by {i['author']}")
     lines.append(f"Version      {i['version']}")
+    if tags_text(i):
+        lines.append(f"Tags         {tags_text(i)}")
     if d.get("cited_by"):
         lines.append("Cited by     " + ", ".join(d["cited_by"]))
     rows = [
@@ -151,6 +157,8 @@ def add(
     ] = None,
     locator: Locator = "",
     excerpt: Excerpt = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Record an Indicator. The pattern cannot change later; a new rule is a new Indicator."""
     st = state(ctx)
@@ -169,9 +177,11 @@ def add(
         or None,
     }
     body = {k: v for k, v in given.items() if v is not None}
+    created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['indicator']['code']}", tag, tag_colour)
     emit(
         st,
-        st.api.post(_base(code), body),
+        created,
         lambda d: f"Recorded {d['indicator']['code']} ({d['indicator']['support']})",
     )
 
@@ -213,8 +223,12 @@ def edit(
     confidence: Confidence = None,
     based_on: BasedOn = None,
     indicates: Indicates = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
-    """Change an Indicator. Given --based-on, --indicates, --type or --phase replace their lists."""
+    """Change an Indicator. Given --based-on, --indicates, --type or --phase replace their lists.
+
+    --tag only adds."""
     st = state(ctx)
     given: dict[str, Any] = {
         "name": name,
@@ -231,11 +245,13 @@ def edit(
         for k, v in given.items()
         if v is not None or (k == "valid_until" and valid_until == "")
     }
-    emit(
-        st,
-        st.api.patch(f"{_base(code)}/{indicator}", {**body, "version": version}),
-        lambda d: f"Updated {d['indicator']['code']}",
+    updated = (
+        st.api.patch(f"{_base(code)}/{indicator}", {**body, "version": version})
+        if body or not tag
+        else {"indicator": {"code": indicator}}
     )
+    apply_tags(st, f"{_base(code)}/{indicator}", tag, tag_colour)
+    emit(st, updated, lambda d: f"Updated {d['indicator']['code']}")
 
 
 @app.command()

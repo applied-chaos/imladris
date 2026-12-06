@@ -21,6 +21,7 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Markings;
+use App\Tags\Tags;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Date;
 
@@ -30,6 +31,7 @@ final class CourseOfActionViews
         private readonly SupportGraphLoader $loader,
         private readonly Supporter $supporter,
         private readonly ObservationPresenter $citations,
+        private readonly Tags $tags,
     ) {}
 
     public function list(Incident $incident, ?ActionStatus $status, ?string $owner): CourseOfActionListData
@@ -83,6 +85,7 @@ final class CourseOfActionViews
             ->selectRaw('claim_id, count(*) as n')->groupBy('claim_id')->pluck('n', 'claim_id');
         $graph = array_filter($actions, static fn (CourseOfAction $a): bool => $a->claimsAFact()) === [] ? null : $this->loader->load($incident, []);
         $marks = Markings::of($actions);
+        $tags = $this->tags->forRecords($actions);
         $today = Date::now()->startOfDay();
 
         $rows = [];
@@ -113,6 +116,7 @@ final class CourseOfActionViews
                 $marks[$action->id]->pap,
                 $marks[$action->id]->tlpInherited,
                 $marks[$action->id]->papInherited,
+                $tags[$action->id] ?? [],
             );
         }
 

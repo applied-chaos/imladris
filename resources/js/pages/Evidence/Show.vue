@@ -6,6 +6,7 @@ import { custodyIcons, type EvidenceView, hiddenNumbers, isFull, typeLabel } fro
 import NamedMembersEditor from '@/components/evidence/NamedMembersEditor.vue';
 import MarkingsDialog from '@/components/markings/MarkingsDialog.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -278,6 +279,10 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             <Alert v-if="full.status === 'pending'" tone="info" icon="clock" role="status" class="mb-20"><p><b>Pending.</b> Not citable until the server has re-hashed the stored object and the hash is verified. Content, preview and verify open once it is registered.</p></Alert>
             <Alert v-else-if="full.status === 'failed'" tone="bad" role="alert" class="mb-20"><p><b>Failed.</b> The stored object did not match the declared SHA-256 and is never citable. Add the Evidence again.</p></Alert>
         </template>
+
+        <Panel v-if="full" title="Tags" class="mb-20">
+            <TagEditor :incident="code" :url="`${base}/tags`" :tags="full.tags" :can-write="page.can_write" />
+        </Panel>
 
         <Panel v-if="page.can_manage && ((isRestricted && registered) || full === null)" title="Named members" class="mb-20">
             <template #head><span class="small muted">{{ named.length }} named</span></template>

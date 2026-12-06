@@ -21,6 +21,7 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Markings;
+use App\Tags\Tags;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 final class IndicatorViews
@@ -29,6 +30,7 @@ final class IndicatorViews
         private readonly SupportGraphLoader $loader,
         private readonly Supporter $supporter,
         private readonly ObservationPresenter $citations,
+        private readonly Tags $tags,
     ) {}
 
     public function list(Incident $incident, ?PatternType $type, ?Validity $validity): IndicatorListData
@@ -82,6 +84,7 @@ final class IndicatorViews
             ->selectRaw('claim_id, count(*) as n')->groupBy('claim_id')->pluck('n', 'claim_id');
         $graph = $this->loader->load($incident, []);
         $marks = Markings::of($indicators);
+        $tags = $this->tags->forRecords($indicators);
 
         $rows = [];
         foreach ($indicators as $indicator) {
@@ -113,6 +116,7 @@ final class IndicatorViews
                 $marks[$indicator->id]->pap,
                 $marks[$indicator->id]->tlpInherited,
                 $marks[$indicator->id]->papInherited,
+                $tags[$indicator->id] ?? [],
             );
         }
 

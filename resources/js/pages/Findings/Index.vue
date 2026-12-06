@@ -6,6 +6,7 @@ import ConfidenceBar from '@/components/claims/ConfidenceBar.vue';
 import { findingSupportKey, isSupportFilter, type SupportFilter, supportFilterLabel, supportFilters } from '@/components/claims/claims';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -110,7 +111,7 @@ function created(code: string): void {
         </template>
         <tr v-for="f in rows" :key="f.code">
             <td><Link class="code" :href="`/incidents/${incident.code}/findings/${f.code}`">{{ f.code }}</Link></td>
-            <td class="wrap">{{ f.statement }}<span v-if="f.why" class="sub">{{ f.why }}</span></td>
+            <td class="wrap">{{ f.statement }}<span v-if="f.why" class="sub">{{ f.why }}</span><TagChips :tags="f.tags" /></td>
             <td><StateBadge :table="states.supportState" :state="findingSupportKey(f)" /></td>
             <td><ConfidenceBar :value="f.confidence" /></td>
             <td><StateBadge :table="states.reviewState" :state="f.review_state" /></td>
