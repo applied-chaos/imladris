@@ -4,7 +4,7 @@ What only people may do. Your role in the Incident (`members list`) sets the lim
 
 ## Reviewing proposed claims
 
-`review list` (filter `--kind`, `--agent`, `--import`), `review show` for the claim, its Citations and the Findings relying on it. Accept only what is Supported: several codes at once are all accepted or none. Reject with `--reason`, which the Author sees; Findings relying on a rejected claim become Unsupported. Your name goes on the decision; the claim keeps its Author.
+`review list` (filter `--kind`, `--agent`, `--import`, or `--filter` with `kind`, `agent`, `author`, `import`, `state`, `tag`, `category`, `highlighted`; counts ignore it; `verdicts list` and `relationships list` take `--filter` too, grammar in [records.md](records.md)), `review show` for the claim, its Citations and the Findings relying on it. Accept only what is Supported: several codes at once are all accepted or none. Reject with `--reason`, which the Author sees; Findings relying on a rejected claim become Unsupported. Your name goes on the decision; the claim keeps its Author.
 
 ## Agents
 

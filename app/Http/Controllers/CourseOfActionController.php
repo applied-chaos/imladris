@@ -10,6 +10,7 @@ use App\Actions\CourseOfActionViews;
 use App\Data\CourseOfActionDetailData;
 use App\Data\CourseOfActionListData;
 use App\Data\StaleCourseOfAction;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
 use App\Http\Requests\CourseOfActionListRequest;
 use App\Http\Requests\StoreCourseOfActionRequest;
@@ -26,7 +27,7 @@ final class CourseOfActionController extends Controller
     public function __construct(private readonly CourseOfActions $actions, private readonly CourseOfActionViews $views) {}
 
     /**
-     * An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username).
+     * An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username), or `filter` in the shared `field:value` grammar (status, owner or `owner:none`, state, author, tag, category, highlighted; `-` negates; bare words search code and name).
      */
     #[Response(200, 'Courses of Action and counts per status', type: 'CourseOfActionListData')]
     #[RequiresRole(Role::Viewer)]
@@ -34,7 +35,11 @@ final class CourseOfActionController extends Controller
     {
         $access = $this->access($request);
 
-        return $this->views->list($access->incident, $request->enum('status', ActionStatus::class), $request->owner());
+        try {
+            return $this->views->list($access->incident, $request->enum('status', ActionStatus::class), $request->owner(), $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
     }
 
     /**

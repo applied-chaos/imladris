@@ -23,7 +23,7 @@ final class VerdictPresenter
      */
     public function verdicts(array $verdicts, Principal $viewer): array
     {
-        $items = (new Collection($verdicts))->load(['author', 'observation']);
+        $items = (new Collection($verdicts))->load(['author', 'observation' => static fn ($q) => $q->withTrashed()]);
         $citations = $this->presenter->citations(ClaimType::Verdict, array_map(static fn (Verdict $v): string => $v->id, $verdicts), $viewer);
 
         $marks = Markings::of($items);

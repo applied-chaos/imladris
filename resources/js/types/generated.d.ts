@@ -62,6 +62,8 @@ agent: boolean,
 };
 export type ActionListPageData = {
 list: App.Data.CourseOfActionListData,
+filter: string,
+filter_error: string | null,
 can_write: boolean,
 };
 export type ActionPageData = {
@@ -749,6 +751,8 @@ export type IndicatorListPageData = {
 list: App.Data.IndicatorListData,
 pattern_type: App.Indicators.PatternType | null,
 valid: App.Indicators.Validity | null,
+filter: string,
+filter_error: string | null,
 can_write: boolean,
 };
 export type IndicatorPageData = {
@@ -1420,6 +1424,7 @@ confidence: number | null,
 confidence_label: App.Records.Confidence | null,
 proposed_at: string,
 import_code: string | null,
+tags: App.Data.TagData[],
 };
 export type ReviewCountsData = {
 all: number,

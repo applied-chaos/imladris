@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\ReviewDetailData;
 use App\Data\ReviewQueueData;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
 use App\Http\Requests\BulkAcceptRequest;
 use App\Http\Requests\ReviewQueueRequest;
@@ -25,7 +26,7 @@ final class ReviewController extends Controller
     public function __construct(private readonly Reviews $reviews, private readonly ReviewPresenter $presenter) {}
 
     /**
-     * Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). Counts ignore the filters.
+     * Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). `filter` takes the shared `field:value` grammar (kind, agent, author, import, state, tag, category, highlighted; `-` negates; bare words match code and text). Counts ignore the filters.
      */
     #[Response(200, 'The queue with counts per kind and Agent', type: 'ReviewQueueData')]
     #[RequiresRole(Role::Viewer)]
@@ -36,7 +37,11 @@ final class ReviewController extends Controller
         $agent = $request->query('agent');
         $import = $request->query('import');
 
-        return $this->presenter->queue($access->incident, $principal, $request->enum('kind', ReviewKind::class), is_string($agent) ? $agent : null, is_string($import) ? $import : null);
+        try {
+            return $this->presenter->queue($access->incident, $principal, $request->enum('kind', ReviewKind::class), is_string($agent) ? $agent : null, is_string($import) ? $import : null, $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
     }
 
     /**

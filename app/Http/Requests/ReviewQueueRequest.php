@@ -16,6 +16,7 @@ final class ReviewQueueRequest extends FormRequest
         return [
             'kind' => ['sometimes', Rule::enum(ReviewKind::class)],
             'agent' => ['sometimes', 'string'],
+            'filter' => ['sometimes', 'string', 'max:500'],
             'import' => ['sometimes', 'string', 'regex:/^IM-\d+$/'],
         ];
     }

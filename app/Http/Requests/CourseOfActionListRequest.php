@@ -13,7 +13,7 @@ final class CourseOfActionListRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['status' => ['sometimes', Rule::enum(ActionStatus::class)], 'owner' => ['sometimes', 'string', 'max:200']];
+        return ['status' => ['sometimes', Rule::enum(ActionStatus::class)], 'owner' => ['sometimes', 'string', 'max:200'], 'filter' => ['sometimes', 'nullable', 'string', 'max:1000']];
     }
 
     public function owner(): ?string

@@ -118,6 +118,14 @@ def list_(
     observation: Annotated[str | None, typer.Option()] = None,
     verdict: Annotated[str | None, typer.Option()] = None,
     review_state: Annotated[str | None, typer.Option(help="proposed, accepted or rejected")] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (verdict, observation, state, author, tag, category, "
+            "highlighted), e.g. 'verdict:malicious -state:rejected tag:c2'",
+        ),
+    ] = None,
 ) -> None:
     """List an Incident's Verdicts."""
     st = state(ctx)
@@ -127,6 +135,7 @@ def list_(
             "observation": observation,
             "verdict": verdict,
             "review_state": review_state,
+            "filter": filter_,
         }.items()
         if v
     }
