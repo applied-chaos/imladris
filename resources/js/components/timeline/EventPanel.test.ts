@@ -79,6 +79,7 @@ const event: App.Data.EventDetailData = {
         },
     ],
     cited_by: ['FD-001'],
+    tags: [],
 };
 
 const history: App.Data.ObservationHistoryData = {
