@@ -17,7 +17,7 @@ final class BulkController extends Controller
     public function __construct(private readonly BulkChanges $bulk) {}
 
     /**
-     * Add or remove one Tag on up to 500 records, chosen by `codes` or, for Observations, by a `filter` in the list grammar.
+     * Add or remove one Tag on up to 500 records, chosen by `codes` (any mix of record types; `type` is optional) or, for Observations, by a `filter` in the list grammar with `type: observations`.
      * All or none in one transaction with one audit row per changed record; records already in the target state are skipped.
      * More than 500 matches is a 422 asking to narrow the selection.
      */
@@ -44,6 +44,6 @@ final class BulkController extends Controller
         $principal = $this->principal($request);
         $records = $this->bulk->select($incident, $request->taggable(), $request->codes(), $request->filter(), $principal);
 
-        return response()->json($this->bulk->categorise($request->taggable(), $records, $request->category(), $principal));
+        return response()->json($this->bulk->categorise($records, $request->category(), $principal));
     }
 }

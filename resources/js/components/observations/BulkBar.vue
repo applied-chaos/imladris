@@ -3,11 +3,11 @@ import { router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import Btn from '@/components/ui/Btn.vue';
 import { toast } from '@/components/ui/toast';
-import { ApiError, api } from '@/lib/api';
-import { categoryBody, commonKind, emptySelection, resultMessage, type Selection, scopeFilter, selectionCount, tagBody, target } from '@/lib/bulk';
+import { api } from '@/lib/api';
+import { bulkFailure, categoryBody, commonKind, emptySelection, resultMessage, type Selection, scopeFilter, selectionCount, tagBody, target } from '@/lib/bulk';
 import { categoryUrl } from '@/lib/categories';
-import { errorMessage } from '@/lib/format';
-import { TAG_COLOURS, tagNameError } from '@/lib/tags';
+import { TAG_COLOURS } from '@/lib/tags';
+import { useBulkTags } from '@/lib/useBulkTags';
 
 const props = defineProps<{ incident: string; list: App.Data.ObservationListPageData; selection: Selection }>();
 const emit = defineEmits<{ 'update:selection': [selection: Selection] }>();
@@ -17,20 +17,11 @@ const filter = computed(() => scopeFilter(props.list));
 const rows = computed(() => props.list.rows.map((r) => ({ code: r.observation.code, kind: r.observation.kind })));
 const kind = computed(() => (props.selection.allMatching ? props.list.kind : commonKind(rows.value, props.selection)));
 
-const tag = ref('');
-const colour = ref<App.Tags.TagColour | null>(null);
-const available = ref<App.Data.TagData[]>([]);
+const { tag, colour, available, listId, known, validName } = useBulkTags(props.incident);
 const categories = ref<App.Data.CategoryData[]>([]);
 const category = ref('');
 const busy = ref(false);
-const listId = `bulk-tags-${Math.random().toString(36).slice(2, 8)}`;
 const base = computed(() => `/api/incidents/${props.incident}/bulk`);
-
-api.get<App.Data.TagData[]>(`/api/incidents/${props.incident}/tags`)
-    .then((tags) => {
-        available.value = tags;
-    })
-    .catch(() => undefined);
 
 watch(
     kind,
@@ -49,16 +40,6 @@ watch(
     { immediate: true },
 );
 
-const known = computed(() => available.value.some((t) => t.name === tag.value.trim()));
-
-function failure(error: unknown): string {
-    if (error instanceof ApiError && error.status === 422) {
-        const errors = error.errors;
-        return errors.codes?.[0] ?? errors.filter?.[0] ?? Object.values(errors)[0]?.[0] ?? error.message;
-    }
-    return errorMessage(error);
-}
-
 async function run(path: string, body: unknown): Promise<void> {
     busy.value = true;
     try {
@@ -68,17 +49,15 @@ async function run(path: string, body: unknown): Promise<void> {
         tag.value = '';
         router.reload();
     } catch (error) {
-        toast(failure(error), 'bad');
+        toast(bulkFailure(error), 'bad');
     } finally {
         busy.value = false;
     }
 }
 
 function tagAction(action: 'add' | 'remove'): void {
-    const name = tag.value.trim();
-    const problem = tagNameError(name);
-    if (problem !== null) {
-        toast(problem, 'bad');
+    const name = validName();
+    if (name === null) {
         return;
     }
     void run('tags', tagBody(target(props.selection, filter.value), action, name, known.value ? null : colour.value));

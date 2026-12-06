@@ -11,7 +11,7 @@ final class BulkCategoryRequest extends BulkSelectionRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return [...parent::rules(), 'type' => ['required', 'string', Rule::in(['events', 'observations'])], 'category' => ['present', 'nullable', 'string', 'max:50']];
+        return [...parent::rules(), 'type' => ['nullable', 'string', Rule::in(['events', 'observations'])], 'category' => ['present', 'nullable', 'string', 'max:50']];
     }
 
     /** Null clears. */

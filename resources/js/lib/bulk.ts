@@ -1,4 +1,6 @@
+import { ApiError } from '@/lib/api';
 import { parseFilter, serialiseText } from '@/lib/filter';
+import { errorMessage } from '@/lib/format';
 
 export const BULK_MAX = 500;
 
@@ -81,8 +83,17 @@ export function target(selection: Selection, filter: string): BulkTarget {
         : { type: 'observations', codes: [...selection.codes] };
 }
 
+export interface CodesTarget {
+    codes: string[];
+}
+
+/** Mixed-type selections send codes only; the server derives each record's type from its code. */
+export function codesTarget(selection: Selection): CodesTarget {
+    return { codes: [...selection.codes] };
+}
+
 export function tagBody(
-    t: BulkTarget,
+    t: BulkTarget | CodesTarget,
     action: 'add' | 'remove',
     name: string,
     color: App.Tags.TagColour | null,
@@ -90,7 +101,7 @@ export function tagBody(
     return { ...t, action, name, ...(action === 'add' && color !== null ? { color } : {}) };
 }
 
-export function categoryBody(t: BulkTarget, category: string | null) {
+export function categoryBody(t: BulkTarget | CodesTarget, category: string | null) {
     return { ...t, category };
 }
 
@@ -105,4 +116,19 @@ export function commonKind(
 ): string | null {
     const kinds = new Set(rows.filter((r) => selection.codes.has(r.code)).map((r) => r.kind));
     return kinds.size === 1 ? ([...kinds][0] ?? null) : null;
+}
+
+/** The first validation message the bulk API gave (the 500-record limit is on `codes`), else the error text. */
+export function bulkFailure(error: unknown): string {
+    if (error instanceof ApiError && error.status === 422) {
+        const errors = error.errors;
+        return (
+            errors.codes?.[0] ??
+            errors.filter?.[0] ??
+            errors.type?.[0] ??
+            Object.values(errors)[0]?.[0] ??
+            error.message
+        );
+    }
+    return errorMessage(error);
 }

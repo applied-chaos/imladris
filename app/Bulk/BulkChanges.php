@@ -20,8 +20,10 @@ use App\Tags\TagColour;
 use App\Tags\Taggable;
 use App\Tags\TaggableFinder;
 use App\Tags\Tags;
+use App\Timeline\Event;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /** Tag or Category changes over many records at once: all or none, at most `bulk.max` records, no-ops skipped (ADR 0036). */
 final class BulkChanges
@@ -34,16 +36,16 @@ final class BulkChanges
      *
      * @throws ValidationException
      */
-    public function select(Incident $incident, Taggable $type, ?array $codes, ?string $filter, Principal $principal): array
+    public function select(Incident $incident, ?Taggable $type, ?array $codes, ?string $filter, Principal $principal): array
     {
         $max = BulkSelectionRequest::max();
         if ($codes !== null) {
             if (count($codes) > $max) {
                 throw ValidationException::withMessages(['codes' => ["Select at most {$max} records at once; narrow the selection."]]);
             }
-            $records = array_map(fn (string $code): Record => $this->finder->find($type, $incident, $code), $codes);
+            $records = array_map(fn (string $code): Record => $this->finder->find($type ?? Taggable::forCode($code) ?? throw new NotFoundHttpException("No record {$code}"), $incident, $code), $codes);
         } else {
-            $records = $this->matching($incident, $type, (string) $filter, $max);
+            $records = $this->matching($incident, $type ?? Taggable::Observation, (string) $filter, $max);
         }
         foreach ($records as $record) {
             if ($record instanceof Evidence) {
@@ -75,18 +77,19 @@ final class BulkChanges
      *
      * @throws ValidationException
      */
-    public function categorise(Taggable $type, array $records, ?string $name, Principal $author): BulkResultData
+    public function categorise(array $records, ?string $name, Principal $author): BulkResultData
     {
-        $subject = match ($type) {
-            Taggable::Event => CategorySubject::Event,
-            Taggable::Observation => CategorySubject::Observation,
-            default => throw ValidationException::withMessages(['type' => ['Only Events and Observations have a Category.']]),
-        };
+        foreach ($records as $record) {
+            if (! $record instanceof Event && ! $record instanceof Observation) {
+                throw ValidationException::withMessages(['type' => ['Only Events and Observations have a Category.']]);
+            }
+        }
 
-        $changed = DB::transaction(function () use ($subject, $records, $name, $author): int {
+        $changed = DB::transaction(function () use ($records, $name, $author): int {
             $changed = 0;
             foreach ($records as $record) {
                 $current = $record->getAttribute('category_id');
+                $subject = $record instanceof Observation ? CategorySubject::Observation : CategorySubject::Event;
                 $kind = $record instanceof Observation ? $record->kind : null;
                 $target = $this->categories->resolve($subject, $kind, $name, is_string($current) ? $current : null);
                 if ($target === $current) {

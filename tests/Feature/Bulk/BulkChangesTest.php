@@ -111,3 +111,14 @@ it('needs Analyst and refuses a closed Incident', function (): void {
     $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'closed', 'version' => 1])->assertOk();
     $s->analyst->post(BULK.'/tags', [...$body, 'action' => 'remove'])->assertStatus(423);
 });
+
+it('tags a mix of record types by code alone, all or none', function (): void {
+    $s = ObservationScene::make();
+    [$a] = bulkHosts($s, 1);
+    $event = TimelineScene::event($s);
+
+    $s->analyst->post(BULK.'/tags', ['codes' => [$a, $event], 'action' => 'add', 'name' => 'legal'])
+        ->assertOk()->assertJson(['matched' => 2, 'changed' => 2]);
+    $s->analyst->post(BULK.'/category', ['codes' => [$a, $event], 'category' => null])->assertOk();
+    $s->analyst->post(BULK.'/tags', ['filter' => 'kind:host', 'action' => 'add', 'name' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('type');
+});

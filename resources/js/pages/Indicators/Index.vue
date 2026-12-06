@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
 import { type IndicatorFilter, listUrl, narrowPattern, narrowValidity, patternExcerpt, patternLabel, patternTypes } from '@/components/indicators/indicators';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
+import SelectionNote from '@/components/records/SelectionNote.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -15,6 +17,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -27,6 +30,8 @@ const incident = useIncident();
 const code = computed(() => incident.value.code);
 const counts = computed(() => props.page.list.counts);
 const filter = computed<IndicatorFilter>(() => ({ pattern_type: props.page.pattern_type ?? '', valid: props.page.valid ?? '' }));
+const selection = ref<Selection>(emptySelection);
+const selectable = computed(() => props.page.list.items.map((i) => i.code));
 const filtered = computed(() => filter.value.pattern_type !== '' || filter.value.valid !== '');
 
 function go(next: IndicatorFilter): void {
@@ -68,13 +73,18 @@ const typeFilter = computed({
         <ChipSelect v-model="typeFilter" label="Pattern type" :options="types" />
     </div>
 
+    <RecordBulkBar v-if="page.can_write" :incident="code" :category-subject="null" v-model:selection="selection" />
+    <SelectionNote v-if="page.can_write" v-model:selection="selection" :codes="selectable" />
+
     <DataTable :caption="`Indicators in ${code}`">
         <template #head>
             <tr>
+                <th v-if="page.can_write" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <th scope="col">Code</th><th scope="col">Indicator</th><th scope="col">Type</th><th scope="col" class="hide-narrow">Validity</th><th scope="col" class="hide-narrow">Review State</th><th scope="col" class="hide-narrow">Support</th><th scope="col" class="hide-narrow">Author</th>
             </tr>
         </template>
         <tr v-for="i in page.list.items" :key="i.code">
+            <td v-if="page.can_write" class="check"><input type="checkbox" :aria-label="`Select ${i.code}`" :checked="selection.codes.has(i.code)" @change="selection = toggleOne(selection, i.code)" /></td>
             <td><Link class="code" :href="`/incidents/${code}/indicators/${i.code}`">{{ i.code }}</Link></td>
             <td class="wrap">
                 {{ i.name }}
@@ -88,7 +98,7 @@ const typeFilter = computed({
             <td class="hide-narrow"><Author :username="i.author" /></td>
         </tr>
         <tr v-if="page.list.items.length === 0">
-            <td colspan="7">
+            <td :colspan="page.can_write ? 8 : 7">
                 <EmptyState :title="filtered ? 'No Indicators match' : 'No Indicators yet'" icon="fingerprint">
                     {{ filtered ? 'Change the filters.' : 'Record detection content built on what the Incident found, or let an Import or Agent propose it.' }}
                 </EmptyState>

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     canOfferAll,
     categoryBody,
+    codesTarget,
     commonKind,
     emptySelection,
     resultMessage,
@@ -80,5 +81,20 @@ describe('selection', () => {
     });
     it('words the result', () => {
         expect(resultMessage({ matched: 3, changed: 2, skipped: 1 })).toBe('2 changed, 1 skipped');
+    });
+});
+
+describe('code-only selections', () => {
+    it('sends codes without a type for mixed lists', () => {
+        const sel = togglePage(emptySelection, ['EVT-001', 'FD-002']);
+        expect(tagBody(codesTarget(sel), 'remove', 'x', 'red')).toEqual({
+            codes: ['EVT-001', 'FD-002'],
+            action: 'remove',
+            name: 'x',
+        });
+        expect(categoryBody(codesTarget(sel), null)).toEqual({
+            codes: ['EVT-001', 'FD-002'],
+            category: null,
+        });
     });
 });

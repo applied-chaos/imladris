@@ -6,6 +6,8 @@ import ConfidenceBar from '@/components/claims/ConfidenceBar.vue';
 import { findingSupportKey, isSupportFilter, type SupportFilter, supportFilterLabel, supportFilters } from '@/components/claims/claims';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
+import SelectionNote from '@/components/records/SelectionNote.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -17,6 +19,7 @@ import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { plural } from '@/lib/format';
 import { mayWrite, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -36,6 +39,9 @@ const filter = reactive<{ support: SupportFilter; review: string; author: string
     query: '',
 });
 const creating = ref(false);
+const code = computed(() => incident.value.code);
+const selection = ref<Selection>(emptySelection);
+const selectable = computed(() => rows.value.map((f) => f.code));
 
 const options = computed(() =>
     supportFilters.map((value) => ({
@@ -103,13 +109,18 @@ function created(code: string): void {
         <ChipSelect v-model="filter.author" label="Author" :options="authors" />
     </div>
 
+    <RecordBulkBar v-if="canWrite" :incident="code" :category-subject="null" v-model:selection="selection" />
+    <SelectionNote v-if="canWrite" v-model:selection="selection" :codes="selectable" />
+
     <DataTable :caption="`Findings in ${incident.code}, newest first`">
         <template #head>
             <tr>
+                <th v-if="canWrite" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <th scope="col">Code</th><th scope="col">Statement</th><th scope="col">Support</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col" class="hide-narrow">Author</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
         <tr v-for="f in rows" :key="f.code">
+            <td v-if="canWrite" class="check"><input type="checkbox" :aria-label="`Select ${f.code}`" :checked="selection.codes.has(f.code)" @change="selection = toggleOne(selection, f.code)" /></td>
             <td><Link class="code" :href="`/incidents/${incident.code}/findings/${f.code}`">{{ f.code }}</Link></td>
             <td class="wrap">{{ f.statement }}<span v-if="f.why" class="sub">{{ f.why }}</span><TagChips :tags="f.tags" /></td>
             <td><StateBadge :table="states.supportState" :state="findingSupportKey(f)" /></td>
@@ -119,7 +130,7 @@ function created(code: string): void {
             <td class="num"><Time :at="f.updated_at" /></td>
         </tr>
         <tr v-if="rows.length === 0">
-            <td colspan="7"><EmptyState title="No Findings match" icon="findings">Change the filters, or state a Finding with New Finding.</EmptyState></td>
+            <td :colspan="canWrite ? 8 : 7"><EmptyState title="No Findings match" icon="findings">Change the filters, or state a Finding with New Finding.</EmptyState></td>
         </tr>
         <template #foot>
             <Icon name="info" size="sm" />

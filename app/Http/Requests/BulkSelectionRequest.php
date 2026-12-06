@@ -18,7 +18,7 @@ abstract class BulkSelectionRequest extends FormRequest
         $max = self::max();
 
         return [
-            'type' => ['required', 'string', Rule::in(array_map(static fn (Taggable $t): string => $t->segment(), Taggable::cases()))],
+            'type' => ['nullable', 'string', Rule::in(array_map(static fn (Taggable $t): string => $t->segment(), Taggable::cases()))],
             'codes' => ['nullable', 'array', "max:{$max}"],
             'codes.*' => ['string', 'max:20'],
             'filter' => ['nullable', 'string', 'max:2000'],
@@ -38,12 +38,18 @@ abstract class BulkSelectionRequest extends FormRequest
             if ($this->has('codes') === $this->has('filter')) {
                 $validator->errors()->add('codes', 'Give either codes or a filter.');
             }
+            if ($this->has('filter') && ! is_string($this->input('type'))) {
+                $validator->errors()->add('type', 'A filter needs the type of record it selects.');
+            }
         }];
     }
 
-    public function taggable(): Taggable
+    /** Null when codes alone say what each record is. */
+    public function taggable(): ?Taggable
     {
-        return Taggable::fromSegment($this->string('type')->toString());
+        $type = $this->input('type');
+
+        return is_string($type) ? Taggable::fromSegment($type) : null;
     }
 
     /** @return list<string>|null */
