@@ -9830,6 +9830,49 @@
                         }
                     },
                     {
+                        "name": "tag[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "type": "string",
+                                "maxLength": 50
+                            }
+                        }
+                    },
+                    {
+                        "name": "category",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 50
+                        }
+                    },
+                    {
+                        "name": "highlighted",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 500
+                        }
+                    },
+                    {
                         "name": "columns[]",
                         "in": "query",
                         "schema": {
@@ -12047,6 +12090,16 @@
                     },
                     "category_retired": {
                         "type": "boolean"
+                    },
+                    "highlight": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -12080,7 +12133,8 @@
                     "pap_inherited",
                     "tags",
                     "category",
-                    "category_retired"
+                    "category_retired",
+                    "highlight"
                 ],
                 "title": "EventData"
             },
@@ -12613,6 +12667,33 @@
                                         "type": "null"
                                     }
                                 ]
+                            },
+                            "tag": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 50
+                                }
+                            },
+                            "category": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 50
+                            },
+                            "highlighted": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "filter": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 500
                             }
                         }
                     },
@@ -17927,6 +18008,33 @@
                                         "type": "null"
                                     }
                                 ]
+                            },
+                            "tag": {
+                                "type": "array",
+                                "items": {
+                                    "type": "string",
+                                    "maxLength": 50
+                                }
+                            },
+                            "category": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 50
+                            },
+                            "highlighted": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "filter": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 500
                             }
                         }
                     },
@@ -20599,6 +20707,21 @@
                     },
                     "citations": {
                         "$ref": "#/components/schemas/CitationFilter"
+                    },
+                    "tag": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "category": {
+                        "type": "string"
+                    },
+                    "highlighted": {
+                        "type": "boolean"
+                    },
+                    "filter": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -20613,7 +20736,11 @@
                     "threat_actor",
                     "attack_pattern",
                     "author",
-                    "citations"
+                    "citations",
+                    "tag",
+                    "category",
+                    "highlighted",
+                    "filter"
                 ],
                 "title": "TimelineFilterData"
             },

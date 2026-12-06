@@ -4,7 +4,9 @@ import {
     emptyFilter,
     filterQuery,
     fromInputTime,
+    normaliseFilter,
     parseCodes,
+    parseTags,
     queryString,
     rangeLabel,
     skewFor,
@@ -31,6 +33,28 @@ describe('filterQuery', () => {
             citations: 'without',
             columns: ['time', 'event'],
         });
+    });
+
+    it('sends tag, category and highlighted only when set', () => {
+        const filter = {
+            ...emptyFilter(),
+            tag: ['phish', 'c2'],
+            category: 'detection',
+            highlighted: true,
+        };
+        expect(filterQuery(filter)).toEqual({
+            tag: ['phish', 'c2'],
+            category: 'detection',
+            highlighted: '1',
+        });
+        expect(filterQuery({ ...emptyFilter(), highlighted: false })).toEqual({});
+    });
+
+    it('parses tag names and defaults older saved filters', () => {
+        expect(parseTags(' Phish, c2  phish ')).toEqual(['phish', 'c2']);
+        const { tag, category, highlighted, ...old } = emptyFilter();
+        expect(normaliseFilter(old)).toEqual(emptyFilter());
+        expect(normaliseFilter({ ...old, tag: ['a'] }).tag).toEqual(['a']);
     });
 
     it('prints lists in the bracket form the server reads', () => {

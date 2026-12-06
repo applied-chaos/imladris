@@ -11,6 +11,7 @@ use App\Data\EventData;
 use App\Data\EventDetailData;
 use App\Data\ObservationRefData;
 use App\Data\SkewData;
+use App\Data\TagData;
 use App\Findings\CitationTarget;
 use App\Findings\FindingCitation;
 use App\Incidents\Incident;
@@ -24,6 +25,7 @@ use App\ReferenceData\LinkSource;
 use App\ReferenceData\LinkType;
 use App\ReferenceData\ReferenceLink;
 use App\ReferenceData\RefKind;
+use App\Tags\TagColour;
 use App\Tags\Tags;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
@@ -112,6 +114,7 @@ final class EventViews
                 $tags[$event->id] ?? [],
                 $categories[$event->id]['name'] ?? null,
                 $categories[$event->id]['retired'] ?? false,
+                self::highlight($tags[$event->id] ?? []),
             );
         }
 
@@ -200,6 +203,18 @@ final class EventViews
             $marks[$s->id]->papInherited,
             $tags[$s->id] ?? [],
         ), $skews);
+    }
+
+    /** @param list<TagData> $tags in Tag order */
+    private static function highlight(array $tags): ?TagColour
+    {
+        foreach ($tags as $tag) {
+            if ($tag->color !== null) {
+                return $tag->color;
+            }
+        }
+
+        return null;
     }
 
     private static function ref(Observation $o): ObservationRefData
