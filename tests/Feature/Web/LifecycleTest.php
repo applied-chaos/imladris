@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Incidents\Incident;
 use App\Incidents\Role;
 use App\Models\Principal;
 use Inertia\Testing\AssertableInertia;
@@ -87,4 +88,16 @@ it('shows the retention console to Admins only, with Evidence bytes', function (
         ->component('Lifecycle/Retention')
         ->where('overview.default_years', 2)
         ->has('overview.closed', 0));
+});
+
+it('renders Report markdown on the server and escapes raw HTML', function (): void {
+    ['lead' => $lead] = lifecycleScene();
+    Incident::query()->where('code', 'INC-0001')->update(['summary' => 'Found **bad** <script>alert(1)</script>']);
+    Api::as($lead)->post('/api/incidents/INC-0001/reports', [])->assertCreated();
+
+    Web::as($lead)->get('/incidents/INC-0001/reports')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('reports.report.content.summary', fn (string $raw): bool => str_contains($raw, '<script>'))
+        ->where('reports.html.summary_html', fn (string $html): bool => str_contains($html, '<strong>bad</strong>')
+            && str_contains($html, '&lt;script&gt;') && ! str_contains($html, '<script>'))
+        ->has('reports.html.statements'));
 });

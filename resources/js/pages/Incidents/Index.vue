@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import { type Pap, papOptions, type Tlp, tlpOptions } from '@/components/markings/markings';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -125,9 +126,7 @@ async function create(): Promise<void> {
                 <Field v-slot="{ id, describedBy, invalid }" label="Title" :error="errors.title?.[0]">
                     <input :id="id" v-model="form.title" class="input" :class="{ 'is-invalid': invalid }" type="text" required :aria-describedby="describedBy" :aria-invalid="invalid" />
                 </Field>
-                <Field v-slot="{ id }" label="Summary" optional :error="errors.summary?.[0]">
-                    <textarea :id="id" v-model="form.summary" class="textarea" rows="3" placeholder="What was reported, and by whom"></textarea>
-                </Field>
+                <MarkdownField v-model="form.summary" label="Summary" optional :error="errors.summary?.[0]" :rows="3" placeholder="What was reported, and by whom" />
                 <div class="form-grid">
                     <Field v-slot="{ id }" label="Default TLP" :error="errors.default_tlp?.[0]">
                         <select :id="id" v-model="form.default_tlp" class="select"><option v-for="tlp in tlpOptions" :key="tlp.value" :value="tlp.value">TLP:{{ tlp.value }}</option></select>
