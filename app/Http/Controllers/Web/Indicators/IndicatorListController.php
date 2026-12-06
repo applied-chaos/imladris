@@ -24,6 +24,7 @@ final class IndicatorListController extends Controller
             $this->principal($request),
             $request->enum('pattern_type', PatternType::class),
             $request->enum('valid', Validity::class),
+            $request->string('filter')->toString(),
         )]);
     }
 }

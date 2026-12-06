@@ -6,11 +6,17 @@ from imladris.cli.options import (
     Confidence,
     Excerpt,
     Locator,
+    SavedOption,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     cite_record,
     incident_path,
     remove_record,
+    resolve_filter,
+    tags_text,
     text_or_file_arg,
     withdraw_citation,
 )
@@ -104,6 +110,8 @@ def _render_one(d: dict[str, Any]) -> str:
         lines.append(f"{link['relation'].capitalize():<12} {link['code']} {link['name']}")
     lines.append(f"Recorded     {utc(i['recorded_at'])} by {i['author']}")
     lines.append(f"Version      {i['version']}")
+    if tags_text(i):
+        lines.append(f"Tags         {tags_text(i)}")
     if d.get("cited_by"):
         lines.append("Cited by     " + ", ".join(d["cited_by"]))
     rows = [
@@ -146,6 +154,8 @@ def add(
     ] = None,
     locator: Locator = "",
     excerpt: Excerpt = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Record an Indicator. The pattern cannot change later; a new rule is a new Indicator."""
     st = state(ctx)
@@ -164,9 +174,11 @@ def add(
         or None,
     }
     body = {k: v for k, v in given.items() if v is not None}
+    created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['indicator']['code']}", tag, tag_colour)
     emit(
         st,
-        st.api.post(_base(code), body),
+        created,
         lambda d: f"Recorded {d['indicator']['code']} ({d['indicator']['support']})",
     )
 
@@ -177,10 +189,21 @@ def list_(
     code: str,
     pattern_type: Annotated[str | None, typer.Option("--pattern-type")] = None,
     valid: Annotated[str | None, typer.Option(help="current or expired")] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (pattern_type, valid, state, author, tag, category, "
+            "highlighted), e.g. 'valid:current -tag:fp stix'",
+        ),
+    ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Indicators with counts."""
     st = state(ctx)
-    params = {k: v for k, v in {"pattern_type": pattern_type, "valid": valid}.items() if v}
+    filter_ = resolve_filter(st, code, "indicators", filter_, saved)
+    raw = {"pattern_type": pattern_type, "valid": valid, "filter": filter_}
+    params = {k: v for k, v in raw.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 
@@ -208,8 +231,12 @@ def edit(
     confidence: Confidence = None,
     based_on: BasedOn = None,
     indicates: Indicates = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
-    """Change an Indicator. Given --based-on, --indicates, --type or --phase replace their lists."""
+    """Change an Indicator. Given --based-on, --indicates, --type or --phase replace their lists.
+
+    --tag only adds."""
     st = state(ctx)
     given: dict[str, Any] = {
         "name": name,
@@ -226,11 +253,13 @@ def edit(
         for k, v in given.items()
         if v is not None or (k == "valid_until" and valid_until == "")
     }
-    emit(
-        st,
-        st.api.patch(f"{_base(code)}/{indicator}", {**body, "version": version}),
-        lambda d: f"Updated {d['indicator']['code']}",
+    updated = (
+        st.api.patch(f"{_base(code)}/{indicator}", {**body, "version": version})
+        if body or not tag
+        else {"indicator": {"code": indicator}}
     )
+    apply_tags(st, f"{_base(code)}/{indicator}", tag, tag_colour)
+    emit(st, updated, lambda d: f"Updated {d['indicator']['code']}")
 
 
 @app.command()

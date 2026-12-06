@@ -2,6 +2,7 @@ from typing import Annotated, Any
 
 import typer
 
+from imladris.cli.options import SavedOption, resolve_filter
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -63,14 +64,22 @@ def list_(
     import_code: Annotated[
         str | None, typer.Option("--import", help="Only claims this Import created, e.g. IM-001")
     ] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (kind, agent, author, import, state, tag, category, "
+            "highlighted), e.g. 'kind:finding -agent:agent tag:urgent'; counts ignore it",
+        ),
+    ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List proposed claims awaiting review."""
     st = state(ctx)
-    params = {k: v for k, v in {"kind": kind, "agent": agent, "import": import_code}.items() if v}
-    path = f"/incidents/{code}/review"
-    if params:
-        path += "?" + "&".join(f"{k}={v}" for k, v in params.items())
-    emit(st, st.api.get(path), _render_list)
+    filter_ = resolve_filter(st, code, "review", filter_, saved)
+    raw = {"kind": kind, "agent": agent, "import": import_code, "filter": filter_}
+    params = {k: v for k, v in raw.items() if v}
+    emit(st, st.api.get(f"/incidents/{code}/review", params=params), _render_list)
 
 
 @app.command()

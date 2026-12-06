@@ -61,6 +61,13 @@ def test_list_filters_and_shows_overdue() -> None:
     assert "1 actions: 1 planned" in out
 
 
+def test_list_sends_the_filter_string_untouched() -> None:
+    server = Server((200, LIST))
+    flt = 'status:done -owner:none tag:contain "isolate fs"'
+    server.ok("actions", "list", "INC-0001", "--filter", flt)
+    assert server.params() == {"filter": flt}
+
+
 def test_show_prints_targets_version_and_citation_ids() -> None:
     out = Server((200, DETAIL)).ok("actions", "show", "INC-0001", "CA-001")
     assert "Remediates   HO-001 fs-01" in out

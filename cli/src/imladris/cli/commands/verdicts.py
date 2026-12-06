@@ -9,12 +9,18 @@ from imladris.cli.options import (
     Excerpt,
     Locator,
     RecordVersion,
+    SavedOption,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     citations,
     cite_record,
     incident_path,
     remove_record,
+    resolve_filter,
+    tags_text,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -57,6 +63,8 @@ def _render_one(v: dict[str, Any]) -> str:
         f"Author        {v['created_by']}{' (agent)' if v['created_by_agent'] else ''} "
         f"{utc(v['created_at'])}"
     )
+    if tags_text(v):
+        head += f"\nTags          {tags_text(v)}"
     if not v["citations"]:
         return head
     rows = [
@@ -82,6 +90,8 @@ def add(
         list[str] | None,
         typer.Option(help="Evidence code, or CODE:locator; repeatable, at least one"),
     ] = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Add a Verdict to an Observation. It needs at least one supporting Citation."""
     st = state(ctx)
@@ -93,6 +103,7 @@ def add(
         "citations": citations(cite),
     }
     made = st.api.post(f"/incidents/{code}/observations/{observation}/verdicts", body)
+    apply_tags(st, f"{_base(code)}/{made['code']}", tag, tag_colour)
     emit(
         st,
         made,
@@ -109,15 +120,26 @@ def list_(
     observation: Annotated[str | None, typer.Option()] = None,
     verdict: Annotated[str | None, typer.Option()] = None,
     review_state: Annotated[str | None, typer.Option(help="proposed, accepted or rejected")] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (verdict, observation, state, author, tag, category, "
+            "highlighted), e.g. 'verdict:malicious -state:rejected tag:c2'",
+        ),
+    ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Verdicts."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "verdicts", filter_, saved)
     params = {
         k: v
         for k, v in {
             "observation": observation,
             "verdict": verdict,
             "review_state": review_state,
+            "filter": filter_,
         }.items()
         if v
     }

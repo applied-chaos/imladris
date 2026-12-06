@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Review;
 
+use App\Filters\FilterException;
 use App\Findings\Support\Supporter;
 use App\Findings\Support\SupportGraphLoader;
 use App\Findings\Support\SupportState;
@@ -30,15 +31,21 @@ final class Reviews
     public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter) {}
 
     /**
-     * Live claims of the Incident, optionally of one kind; merged-away Observations and tombstones are not claims.
+     * Live claims of the Incident, optionally of one kind and narrowed by a `filter` (see `ReviewFilters`, compiled per
+     * kind in SQL); merged-away Observations and tombstones are not claims.
      *
      * @return list<Claim>
+     *
+     * @throws FilterException
      */
-    public function claims(Incident $incident, ?ReviewKind $only = null, bool $lock = false): array
+    public function claims(Incident $incident, ?ReviewKind $only = null, bool $lock = false, string $filter = ''): array
     {
         $claims = [];
         foreach ($only === null ? ReviewKind::cases() : [$only] as $kind) {
             $query = self::claimScope($kind, $kind->model()::query()->with('author')->where('incident_id', $incident->id))->orderBy('code');
+            if (trim($filter) !== '') {
+                ReviewFilters::registry($kind)->apply($query, $filter);
+            }
             if ($lock) {
                 $query->lockForUpdate();
             }

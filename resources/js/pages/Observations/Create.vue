@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
+import CategoryPicker from '@/components/categories/CategoryPicker.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
@@ -34,6 +35,7 @@ const base = computed(() => `/api/incidents/${code.value}`);
 const kind = ref<App.Observations.Kind>('host');
 const values = ref<Values>(valuesFrom('host', {}));
 const confidence = ref<ConfidenceLabel>('med');
+const category = ref<string | null>(null);
 const citations = ref<CitationDraft[]>([]);
 const relations = ref<{ type: App.Observations.RelationshipType; other: string }[]>([]);
 const errors = ref<Record<string, string[]>>({});
@@ -42,6 +44,7 @@ const duplicate = ref<string | undefined>(undefined);
 const saving = ref(false);
 
 watch(kind, (next) => {
+    category.value = null;
     values.value = valuesFrom(next, {});
     errors.value = {};
     problem.value = '';
@@ -63,6 +66,7 @@ async function save(): Promise<void> {
         kind: kind.value,
         ...payloadFrom(kind.value, values.value),
         ...(kind.value === 'exposure' ? { confidence: confidenceScore[confidence.value] } : {}),
+        ...(category.value === null ? {} : { category: category.value }),
     };
     let created: App.Data.ObservationData;
     try {
@@ -137,6 +141,7 @@ async function save(): Promise<void> {
                             <select :id="id" v-model="confidence" class="select"><option v-for="label in confidenceLabels" :key="label" :value="label">{{ label }}</option></select>
                         </Field>
                     </div>
+                    <div class="form-grid"><CategoryPicker v-model="category" subject="observation" :kind="kind" :error="errors.category?.[0]" /></div>
                     <div class="field marking-row">
                         <span class="label">Markings <span class="opt">optional</span></span>
                         <div class="row row--wrap">

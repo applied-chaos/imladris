@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string|null $host_id
  * @property string|null $target_id
  * @property string|null $merged_into_id
+ * @property string|null $category_id
  * @property int $reference_revision
  * @property-read Principal $author
  * @property-read self|null $host

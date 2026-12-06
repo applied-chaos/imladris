@@ -9,12 +9,18 @@ from imladris.cli.options import (
     Excerpt,
     Locator,
     RecordVersion,
+    SavedOption,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     citation_body,
     cite_record,
     incident_path,
     remove_record,
+    resolve_filter,
+    tags_text,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -59,6 +65,8 @@ def _render_one(r: dict[str, Any]) -> str:
     ]
     if r["description"]:
         lines.append(f"Description  {r['description']}")
+    if tags_text(r):
+        lines.append(f"Tags         {tags_text(r)}")
     if r["citations"]:
         rows = [
             (c["evidence"], c["stance"], c["locator"] or "-", c["excerpt"] or "-")
@@ -73,10 +81,20 @@ def list_(
     ctx: typer.Context,
     code: str,
     observation: Annotated[str | None, typer.Option(help="Only those touching this code")] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (type, observation, state, author, tag, category, "
+            "highlighted), e.g. 'type:resolves-to -state:rejected tag:c2'",
+        ),
+    ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Relationships."""
     st = state(ctx)
-    params = {"observation": observation} if observation else {}
+    filter_ = resolve_filter(st, code, "relationships", filter_, saved)
+    params = {k: v for k, v in {"observation": observation, "filter": filter_}.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 
@@ -122,6 +140,8 @@ def add(
     stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Link two Observations. Any --cite applies the same stance, locator and excerpt."""
     st = state(ctx)
@@ -136,6 +156,7 @@ def add(
         "citations": [citation_body("evidence", ev, stance, locator, excerpt) for ev in cite or []],
     }
     created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(
         st,
         created,

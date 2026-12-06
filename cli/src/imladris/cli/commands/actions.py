@@ -6,11 +6,17 @@ from imladris.cli.options import (
     Confidence,
     Excerpt,
     Locator,
+    SavedOption,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     cite_record,
     incident_path,
     remove_record,
+    resolve_filter,
+    tags_text,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -96,6 +102,8 @@ def _render_one(d: dict[str, Any]) -> str:
         lines.append(f"{t['relation'].capitalize():<12} {t['code']} {t['name']}")
     lines.append(f"Recorded     {utc(a['recorded_at'])} by {a['author']}")
     lines.append(f"Version      {a['version']}")
+    if tags_text(a):
+        lines.append(f"Tags         {tags_text(a)}")
     if d.get("cited_by"):
         lines.append("Cited by     " + ", ".join(d["cited_by"]))
     rows = [
@@ -134,6 +142,8 @@ def add(
     ] = None,
     locator: Locator = "",
     excerpt: Excerpt = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Record a Course of Action."""
     st = state(ctx)
@@ -150,9 +160,11 @@ def add(
         or None,
     }
     body = {k: v for k, v in given.items() if v is not None}
+    created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['action']['code']}", tag, tag_colour)
     emit(
         st,
-        st.api.post(_base(code), body),
+        created,
         lambda d: f"Recorded {d['action']['code']} ({d['action']['status']})",
     )
 
@@ -163,10 +175,20 @@ def list_(
     code: str,
     status: Status = None,
     owner: Owner = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (status, owner or owner:none, state, author, tag, category, "
+            "highlighted), e.g. 'status:done -owner:none isolate'",
+        ),
+    ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Courses of Action with counts per status."""
     st = state(ctx)
-    params = {k: v for k, v in {"status": status, "owner": owner}.items() if v}
+    filter_ = resolve_filter(st, code, "actions", filter_, saved)
+    params = {k: v for k, v in {"status": status, "owner": owner, "filter": filter_}.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 
@@ -192,8 +214,12 @@ def edit(
     confidence: Confidence = None,
     mitigates: Mitigates = None,
     remediates: Remediates = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
-    """Change a Course of Action. A --mitigates or --remediates option replaces all targets."""
+    """Change a Course of Action. A --mitigates or --remediates option replaces all targets.
+
+    --tag only adds."""
     st = state(ctx)
     given: dict[str, Any] = {
         "name": name,
@@ -207,11 +233,13 @@ def edit(
     }
     cleared = {k for k, raw in (("owner", owner), ("due", due)) if raw == ""}
     body = {k: v for k, v in given.items() if v is not None or k in cleared}
-    emit(
-        st,
-        st.api.patch(f"{_base(code)}/{action}", {**body, "version": version}),
-        lambda d: f"Updated {d['action']['code']}",
+    updated = (
+        st.api.patch(f"{_base(code)}/{action}", {**body, "version": version})
+        if body or not tag
+        else {"action": {"code": action}}
     )
+    apply_tags(st, f"{_base(code)}/{action}", tag, tag_colour)
+    emit(st, updated, lambda d: f"Updated {d['action']['code']}")
 
 
 @app.command()

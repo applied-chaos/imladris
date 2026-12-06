@@ -5,6 +5,8 @@ import LiveBanner from '@/components/live/LiveBanner.vue';
 import MarkingsDialog from '@/components/markings/MarkingsDialog.vue';
 import { rank } from '@/components/markings/markings';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
+import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
+import SelectionNote from '@/components/records/SelectionNote.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -16,6 +18,7 @@ import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 
@@ -25,6 +28,8 @@ const props = defineProps<{ markings: App.Data.MarkingsPageData }>();
 
 const incident = useIncident();
 const code = computed(() => incident.value.code);
+const selection = ref<Selection>(emptySelection);
+const selectable = computed(() => props.markings.rows.filter((row) => row.label !== null).map((row) => row.code));
 const editing = ref<App.Data.MarkingRowData | null>(null);
 
 // An export keeps a record only while its TLP is no stricter than the ceiling, which defaults to the Incident's TLP.
@@ -65,9 +70,12 @@ function saved(): void {
                 <template v-else>no record listed is stricter, so none is left out of Reports and Timeline exports.</template>
             </p>
         </Alert>
+        <RecordBulkBar v-if="markings.can_edit" :incident="code" :category-subject="null" v-model:selection="selection" />
+        <SelectionNote v-if="markings.can_edit" v-model:selection="selection" :codes="selectable" />
         <DataTable v-if="markings.rows.length > 0" :caption="`Markings of every record of ${code}`">
             <template #head>
                 <tr>
+                    <th v-if="markings.can_edit" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                     <th scope="col">Code</th>
                     <th scope="col">Record</th>
                     <th scope="col">Markings</th>
@@ -75,6 +83,7 @@ function saved(): void {
                 </tr>
             </template>
             <tr v-for="row in markings.rows" :key="row.code">
+                <td v-if="markings.can_edit" class="check"><input type="checkbox" :aria-label="`Select ${row.code}`" :checked="selection.codes.has(row.code)" :disabled="row.label === null" @change="selection = toggleOne(selection, row.code)" /></td>
                 <td><Code :code="row.code" :incident="code" /></td>
                 <td class="wrap">
                     <Badge square>{{ row.type_label }}</Badge> {{ row.label ?? 'Restricted' }}

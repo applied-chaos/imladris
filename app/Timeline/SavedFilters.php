@@ -6,6 +6,7 @@ namespace App\Timeline;
 
 use App\Data\SavedFilterData;
 use App\Data\TimelineFilterData;
+use App\Filters\FilterList;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Records\StaleRecord;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
-/** Named Timeline filters with their column sets, shared by the Incident's members. Names are unique ignoring case. */
+/** Named filters for every list, shared by the Incident's members. Names are unique ignoring case within a list. */
 final class SavedFilters
 {
     /** @throws NotFoundHttpException */
@@ -23,9 +24,9 @@ final class SavedFilters
     }
 
     /** @return list<SavedFilter> */
-    public function all(Incident $incident): array
+    public function all(Incident $incident, FilterList $list): array
     {
-        return array_values(SavedFilter::query()->with('author')->where('incident_id', $incident->id)->orderByRaw('lower(name)')->get()->all());
+        return array_values(SavedFilter::query()->with('author')->where('incident_id', $incident->id)->where('list', $list->value)->orderByRaw('lower(name)')->get()->all());
     }
 
     /**
@@ -33,15 +34,17 @@ final class SavedFilters
      *
      * @throws ConflictHttpException
      */
-    public function save(Incident $incident, string $name, TimelineFilter $filter, array $columns, Principal $author): SavedFilter
+    public function save(Incident $incident, FilterList $list, string $name, ?TimelineFilter $filter, ?string $query, array $columns, Principal $author): SavedFilter
     {
-        return DB::transaction(function () use ($incident, $name, $filter, $columns, $author): SavedFilter {
-            $this->ensureNameFree($incident, $name, null);
+        return DB::transaction(function () use ($incident, $list, $name, $filter, $query, $columns, $author): SavedFilter {
+            $this->ensureNameFree($incident, $list, $name, null);
 
             return SavedFilter::query()->create([
                 'incident_id' => $incident->id,
+                'list' => $list,
                 'name' => $name,
-                'filters' => $filter->toArray(),
+                'filters' => $filter?->toArray(),
+                'query' => $query,
                 'columns' => $columns,
                 'author_id' => $author->id,
             ]);
@@ -54,12 +57,12 @@ final class SavedFilters
      * @throws StaleRecord
      * @throws ConflictHttpException
      */
-    public function replace(SavedFilter $saved, int $version, string $name, TimelineFilter $filter, array $columns, Principal $author): SavedFilter
+    public function replace(SavedFilter $saved, int $version, string $name, ?TimelineFilter $filter, ?string $query, array $columns, Principal $author): SavedFilter
     {
-        return DB::transaction(function () use ($saved, $version, $name, $filter, $columns, $author): SavedFilter {
-            $this->ensureNameFree(Incident::query()->findOrFail($saved->incident_id), $name, $saved->id);
+        return DB::transaction(function () use ($saved, $version, $name, $filter, $query, $columns, $author): SavedFilter {
+            $this->ensureNameFree(Incident::query()->findOrFail($saved->incident_id), $saved->list, $name, $saved->id);
 
-            return $saved->change($version, ['name' => $name, 'filters' => $filter->toArray(), 'columns' => $columns], $author);
+            return $saved->change($version, ['name' => $name, 'filters' => $filter?->toArray(), 'query' => $query, 'columns' => $columns], $author);
         });
     }
 
@@ -76,7 +79,9 @@ final class SavedFilters
         return new SavedFilterData(
             $saved->id,
             $saved->name,
-            TimelineFilterData::fromFilter(TimelineFilter::fromInput($saved->filters)),
+            $saved->list,
+            $saved->filters === null ? null : TimelineFilterData::fromFilter(TimelineFilter::fromInput($saved->filters)),
+            $saved->query,
             $saved->columns,
             $saved->author->username,
             $saved->updated_at->toIso8601ZuluString(),
@@ -85,10 +90,10 @@ final class SavedFilters
     }
 
     /** @throws ConflictHttpException */
-    private function ensureNameFree(Incident $incident, string $name, ?string $except): void
+    private function ensureNameFree(Incident $incident, FilterList $list, string $name, ?string $except): void
     {
         Incident::query()->whereKey($incident->id)->lockForUpdate()->firstOrFail();
-        $taken = SavedFilter::query()->where('incident_id', $incident->id)->whereRaw('lower(name) = ?', [mb_strtolower($name)])
+        $taken = SavedFilter::query()->where('incident_id', $incident->id)->where('list', $list->value)->whereRaw('lower(name) = ?', [mb_strtolower($name)])
             ->when($except !== null, static fn ($q) => $q->where('id', '!=', $except))->exists();
         if ($taken) {
             throw new ConflictHttpException("A saved filter named {$name} already exists.");

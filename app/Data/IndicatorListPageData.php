@@ -9,9 +9,9 @@ use App\Indicators\Validity;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** The Indicator list; `pattern_type` and `valid` echo the filters the list was built with. */
+/** `filter_error` is set and the rows are empty when `filter` was refused. */
 #[TypeScript]
 final class IndicatorListPageData extends Data
 {
-    public function __construct(public IndicatorListData $list, public ?PatternType $pattern_type, public ?Validity $valid, public bool $can_write) {}
+    public function __construct(public IndicatorListData $list, public ?PatternType $pattern_type, public ?Validity $valid, public string $filter, public ?string $filter_error, public bool $can_write) {}
 }

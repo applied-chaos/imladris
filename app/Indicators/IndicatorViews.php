@@ -11,6 +11,7 @@ use App\Data\IndicatorData;
 use App\Data\IndicatorDetailData;
 use App\Data\IndicatorLinkData;
 use App\Data\IndicatorListData;
+use App\Filters\FilterException;
 use App\Findings\CitationTarget;
 use App\Findings\FindingCitation;
 use App\Findings\Support\Node;
@@ -21,6 +22,7 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Markings;
+use App\Tags\Tags;
 use App\Text\Markdown;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
@@ -30,18 +32,22 @@ final class IndicatorViews
         private readonly SupportGraphLoader $loader,
         private readonly Supporter $supporter,
         private readonly ObservationPresenter $citations,
+        private readonly Tags $tags,
     ) {}
 
-    public function list(Incident $incident, ?PatternType $type, ?Validity $validity): IndicatorListData
+    /** @throws FilterException when `$filter` is not valid */
+    public function list(Incident $incident, ?PatternType $type, ?Validity $validity, string $filter = ''): IndicatorListData
     {
-        $all = Indicator::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all();
-        $rows = $this->summaries($incident, array_values($all));
-        $expired = count(array_filter($rows, static fn (IndicatorData $r): bool => $r->expired));
+        $query = Indicator::query()->where('incident_id', $incident->id);
+        $all = (clone $query)->count();
+        $expired = IndicatorFilters::expired(clone $query, true)->count();
+        $query->when($type !== null, static fn ($q) => $q->where('indicators.pattern_type', $type))
+            ->when($validity !== null, static fn ($q) => IndicatorFilters::expired($q, $validity === Validity::Expired));
+        IndicatorFilters::registry()->apply($query, $filter);
 
         return new IndicatorListData(
-            array_values(array_filter($rows, static fn (IndicatorData $r): bool => ($type === null || $r->pattern_type === $type)
-                && ($validity === null || $r->expired === ($validity === Validity::Expired)))),
-            new IndicatorCountsData(count($rows), count($rows) - $expired, $expired),
+            $this->summaries($incident, array_values($query->orderBy('position')->get()->all())),
+            new IndicatorCountsData($all, $all - $expired, $expired),
         );
     }
 
@@ -83,6 +89,7 @@ final class IndicatorViews
             ->selectRaw('claim_id, count(*) as n')->groupBy('claim_id')->pluck('n', 'claim_id');
         $graph = $this->loader->load($incident, []);
         $marks = Markings::of($indicators);
+        $tags = $this->tags->forRecords($indicators);
 
         $rows = [];
         foreach ($indicators as $indicator) {
@@ -115,6 +122,7 @@ final class IndicatorViews
                 $marks[$indicator->id]->pap,
                 $marks[$indicator->id]->tlpInherited,
                 $marks[$indicator->id]->papInherited,
+                $tags[$indicator->id] ?? [],
             );
         }
 

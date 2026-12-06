@@ -11,6 +11,8 @@ use App\Data\ActionFormPageData;
 use App\Data\ActionListPageData;
 use App\Data\ActionPageData;
 use App\Data\ActionTargetData;
+use App\Data\CourseOfActionListData;
+use App\Filters\FilterException;
 use App\Incidents\IncidentAccess;
 use App\Incidents\IncidentMember;
 use App\Models\Principal;
@@ -22,9 +24,17 @@ final class ActionPages
 {
     public function __construct(private readonly CourseOfActions $actions, private readonly CourseOfActionViews $views) {}
 
-    public function list(IncidentAccess $access, Principal $viewer): ActionListPageData
+    public function list(IncidentAccess $access, Principal $viewer, string $filter): ActionListPageData
     {
-        return new ActionListPageData($this->views->list($access->incident, null, null), Capabilities::of($access, $viewer)->write());
+        $error = null;
+        try {
+            $list = $this->views->list($access->incident, null, null, $filter);
+        } catch (FilterException $e) {
+            $error = $e->getMessage();
+            $list = new CourseOfActionListData([], $this->views->list($access->incident, null, null)->counts);
+        }
+
+        return new ActionListPageData($list, $filter, $error, Capabilities::of($access, $viewer)->write());
     }
 
     public function show(IncidentAccess $access, Principal $viewer, string $code): ActionPageData

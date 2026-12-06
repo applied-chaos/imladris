@@ -2,16 +2,30 @@ from typing import Annotated, Any
 
 import typer
 
+from imladris.cli.commands.timeline import (
+    Accounts,
+    From,
+    Hosts,
+    States,
+    To,
+    _query,
+    build_filter,
+)
 from imladris.cli.options import (
+    CategoryName,
     Excerpt,
     Locator,
+    NoCategory,
+    SavedOption,
     Stance,
     StanceOption,
     TagColour,
     TagNames,
     apply_tags,
+    category_change,
     cite_record,
     incident_path,
+    resolve_filter,
     text_or_file_arg,
     withdraw_citation,
 )
@@ -67,6 +81,9 @@ def _render_one(e: dict[str, Any]) -> str:
         )
     if e["original_timestamp"]:
         lines.append(f"Original     {e['original_timestamp']} ({e['source_zone']})")
+    if e.get("category"):
+        retired = " (retired)" if e.get("category_retired") else ""
+        lines.append(f"Category     {e['category']}{retired}")
     if e.get("tags"):
         lines.append("Tags         " + ", ".join(t["name"] for t in e["tags"]))
     if e["observations"]:
@@ -102,6 +119,92 @@ def _render_one(e: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _render_list(page: dict[str, Any]) -> str:
+    rows = [
+        (
+            e["code"],
+            utc(e["time"]),
+            e["kind"],
+            e["review_state"],
+            e["title"],
+            ", ".join(h["name"] for h in e["hosts"]) or "-",
+            str(e["citation_count"]) if e["citation_count"] else "none",
+        )
+        for e in page["events"]
+    ]
+    first = page["offset"] + 1 if rows else 0
+    head = (
+        f"{first}-{page['offset'] + len(rows)} of {page['matched']} matching Events "
+        f"({page['total']} in the Incident)"
+    )
+    return head + "\n" + table(rows, ["EVENT", "TIME", "KIND", "REVIEW", "TITLE", "HOSTS", "CITES"])
+
+
+@app.command("list")
+def list_(
+    ctx: typer.Context,
+    code: str,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (state, kind, host, account, observation, from, to, time, "
+            "threat_actor, attack_pattern, author, cited, tag, category, highlighted), "
+            "e.g. 'kind:network -state:rejected host:HO-001 \"web 01\"'",
+        ),
+    ] = None,
+    review_state: States = None,
+    host: Hosts = None,
+    user_account: Accounts = None,
+    time_from: From = None,
+    time_to: To = None,
+    kind: Annotated[str | None, typer.Option(help="Event kind, e.g. authentication")] = None,
+    text: Annotated[str | None, typer.Option(help="Substring of title or description")] = None,
+    threat_actor: Annotated[str | None, typer.Option(help="Threat Actor code or name")] = None,
+    attack_pattern: Annotated[str | None, typer.Option(help="Substring of an ATT&CK id")] = None,
+    author: Annotated[str | None, typer.Option()] = None,
+    citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
+    limit: Annotated[int, typer.Option(min=1, max=500, help="Events per page")] = 50,
+    offset: Annotated[int, typer.Option(min=0, help="Events to skip")] = 0,
+    saved: SavedOption = None,
+) -> None:
+    """List Events in skew-applied time order, as the Timeline matches them.
+
+    The named options are shorthands for terms of --filter; both narrow the
+    same Timeline query. With --json the output is {total, matched, offset,
+    limit, events: [Event, ...]}: total counts the Incident's Events, matched
+    those passing the filters, and events is the requested page of them.
+    """
+    st = state(ctx)
+    flt = build_filter(
+        review_state,
+        host,
+        user_account,
+        time_from,
+        time_to,
+        kind,
+        text,
+        threat_actor,
+        attack_pattern,
+        author,
+        citations,
+    )
+    params = _query(flt, None)
+    grammar = resolve_filter(st, code, "timeline", filter_, saved)
+    if grammar:
+        params["filter"] = grammar
+    params |= {"limit": limit, "offset": offset}
+    tl = st.api.get(incident_path(code, "timeline"), params=params)
+    page = {
+        "total": tl["total"],
+        "matched": tl["matched"],
+        "offset": offset,
+        "limit": limit,
+        "events": tl["events"],
+    }
+    emit(st, page, _render_list)
+
+
 @app.command()
 def add(
     ctx: typer.Context,
@@ -129,6 +232,7 @@ def add(
     ] = None,
     locator: Annotated[str, typer.Option(help="Line range, offset or record id")] = "",
     excerpt: Annotated[str, typer.Option(help="Quoted text from the Evidence")] = "",
+    category: CategoryName = None,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -146,6 +250,7 @@ def add(
         "threat_actors": threat_actor or [],
         "attack_patterns": attack_pattern or [],
         "software": software or [],
+        **category_change(category, False),
         "citations": [
             {"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite or []
         ],
@@ -184,6 +289,8 @@ def edit(
     threat_actor: Actors = None,
     attack_pattern: Patterns = None,
     software: Software = None,
+    category: CategoryName = None,
+    no_category: NoCategory = False,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -203,7 +310,10 @@ def edit(
         "attack_patterns": attack_pattern,
         "software": software,
     }
-    body = {k: v for k, v in given.items() if v is not None}
+    body = {
+        **{k: v for k, v in given.items() if v is not None},
+        **category_change(category, no_category),
+    }
     updated = st.api.patch(f"{_base(code)}/{event}", {**body, "version": version})
     apply_tags(st, f"{_base(code)}/{event}", tag, tag_colour)
     emit(st, updated, lambda e: f"Updated {e['code']}")

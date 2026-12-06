@@ -15,6 +15,7 @@ use App\Data\FindingDetailData;
 use App\Data\FindingListData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
+use App\Filters\FilterException;
 use App\Findings\Support\Node;
 use App\Findings\Support\NodeKind;
 use App\Findings\Support\Problem;
@@ -27,6 +28,7 @@ use App\Models\PrincipalKind;
 use App\Records\Confidence;
 use App\Records\Markings;
 use App\Records\ReviewState;
+use App\Tags\Tags;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -35,9 +37,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Findings as the API shows them. Restricted Evidence the reader is not named on shows its code only. */
 final class FindingPresenter
 {
-    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter) {}
+    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Tags $tags) {}
 
-    public function list(Incident $incident, Principal $viewer, SupportFilter $filter): FindingListData
+    /** @throws FilterException when `$text` is not a valid filter */
+    public function list(Incident $incident, Principal $viewer, SupportFilter $filter, string $text = ''): FindingListData
     {
         $graph = $this->graph($incident, $viewer);
         $findings = Finding::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all();
@@ -45,11 +48,20 @@ final class FindingPresenter
         usort($rows, static fn (FindingData $a, FindingData $b): int => strcmp($b->updated_at, $a->updated_at));
 
         $count = static fn (SupportFilter $f): int => count(array_filter($rows, $f->matches(...)));
+        $counts = new FindingCountsData(count($rows), $count(SupportFilter::Supported), $count(SupportFilter::Unsupported), $count(SupportFilter::Refuted), $count(SupportFilter::Cycle));
 
-        return new FindingListData(
-            array_values(array_filter($rows, $filter->matches(...))),
-            new FindingCountsData(count($rows), $count(SupportFilter::Supported), $count(SupportFilter::Unsupported), $count(SupportFilter::Refuted), $count(SupportFilter::Cycle)),
-        );
+        $kept = array_values(array_filter($rows, $filter->matches(...)));
+        if (trim($text) !== '') {
+            $query = Finding::query()->where('incident_id', $incident->id);
+            FindingFilters::registry(static fn (SupportFilter $f): array => array_values(array_map(
+                static fn (FindingData $r): string => $r->code,
+                array_filter($rows, $f->matches(...)),
+            )))->apply($query, $text);
+            $codes = array_flip(array_map(static fn (mixed $c): string => is_string($c) ? $c : '', $query->pluck('code')->all()));
+            $kept = array_values(array_filter($kept, static fn (FindingData $r): bool => isset($codes[$r->code])));
+        }
+
+        return new FindingListData($kept, $counts, $text);
     }
 
     public function summary(Incident $incident, Finding $finding, Principal $viewer): FindingData
@@ -100,6 +112,7 @@ final class FindingPresenter
     private function summaries(Incident $incident, array $findings, SupportGraph $graph): array
     {
         $activity = $this->activity($incident, array_map(static fn (Finding $f): string => $f->id, $findings));
+        $tags = $this->tags->forRecords($findings);
         $rows = [];
         foreach ($findings as $finding) {
             $support = $this->supporter->evaluate($graph, new Node(NodeKind::Finding, $finding->id));
@@ -123,6 +136,8 @@ final class FindingPresenter
                 Markings::pap($finding, $incident),
                 $finding->tlp === null,
                 $finding->pap === null,
+                $tags[$finding->id] ?? [],
+                Tags::highlight($tags[$finding->id] ?? []),
             );
         }
 

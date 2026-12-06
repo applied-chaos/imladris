@@ -72,6 +72,80 @@ final class Tags
     }
 
     /**
+     * @param  list<Record>  $records
+     * @return int the records that gained the Tag
+     *
+     * @throws ValidationException
+     */
+    public function applyMany(Incident $incident, array $records, string $name, ?TagColour $colour, Principal $author): int
+    {
+        foreach ($records as $record) {
+            self::requireOwned($incident, $record);
+        }
+        self::refuseVerdictName($name);
+
+        return DB::transaction(function () use ($incident, $records, $name, $colour, $author): int {
+            DB::select('select pg_advisory_xact_lock(hashtextextended(?, 0))', ["tag:{$incident->id}:{$name}"]);
+            $tag = $this->resolve($incident, $name);
+            $held = $tag === null ? [] : TagUse::query()->where('tag_id', $tag->id)->whereIn('taggable_id', array_map(static fn (Record $r): string => $r->id, $records))
+                ->pluck('taggable_id')->all();
+            $missing = array_values(array_filter($records, static fn (Record $r): bool => ! in_array($r->id, $held, true)));
+            if ($missing === []) {
+                return 0;
+            }
+            $tag ??= Tag::query()->create(['incident_id' => $incident->id, 'name' => $name, 'color' => $colour, 'author_id' => $author->id]);
+            foreach ($missing as $record) {
+                $use = new TagUse(['incident_id' => $incident->id, 'tag_id' => $tag->id, 'taggable_type' => Taggable::of($record), 'taggable_id' => $record->id, 'author_id' => $author->id]);
+                $use->recordCode = self::codeOf($record);
+                $use->save();
+            }
+
+            return count($missing);
+        });
+    }
+
+    /**
+     * @param  list<Record>  $records
+     * @return int the records that lost the Tag
+     */
+    public function removeMany(Incident $incident, array $records, string $name, Principal $author): int
+    {
+        foreach ($records as $record) {
+            self::requireOwned($incident, $record);
+        }
+
+        return DB::transaction(function () use ($incident, $records, $name, $author): int {
+            $tag = $this->resolve($incident, $name);
+            if ($tag === null) {
+                return 0;
+            }
+            $byId = [];
+            foreach ($records as $record) {
+                $byId[$record->id] = $record;
+            }
+            $uses = TagUse::query()->where('tag_id', $tag->id)->whereIn('taggable_id', array_keys($byId))->lockForUpdate()->get();
+            foreach ($uses as $use) {
+                $use->recordCode = self::codeOf($byId[$use->taggable_id]);
+                $use->tombstone($use->version, $author);
+            }
+
+            return $uses->count();
+        });
+    }
+
+    /** @param list<TagData> $tags in Tag order */
+    public static function highlight(array $tags): ?TagColour
+    {
+        foreach ($tags as $tag) {
+            if ($tag->color !== null) {
+                return $tag->color;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param  iterable<Record>  $records
      * @return array<string, list<TagData>>
      */
@@ -106,7 +180,7 @@ final class Tags
             ?? Tag::query()->where('incident_id', $incident->id)->where('name', $name)->first();
     }
 
-    private static function refuseVerdictName(string $name): void
+    public static function refuseVerdictName(string $name): void
     {
         if (VerdictValue::tryFrom($name) !== null) {
             throw ValidationException::withMessages(['name' => ["\"{$name}\" is a Verdict value; record a Verdict instead of a Tag."]]);

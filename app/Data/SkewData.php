@@ -8,6 +8,7 @@ use App\OpenApi\StringList;
 use App\Records\Pap;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -19,6 +20,7 @@ final class SkewData extends Data
     /**
      * @param  string  $label  for example +3m12s
      * @param  list<string>  $evidence  codes of the Evidence backing it
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,
@@ -36,5 +38,7 @@ final class SkewData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 }

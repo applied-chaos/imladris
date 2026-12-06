@@ -15,6 +15,7 @@ final class VerdictListRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'filter' => ['sometimes', 'string', 'max:500'],
             'observation' => ['sometimes', 'string', 'regex:/^[A-Z]{2}-\d+$/'],
             'verdict' => ['sometimes', Rule::enum(VerdictValue::class)],
             'review_state' => ['sometimes', Rule::enum(ReviewState::class)],

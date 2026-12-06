@@ -79,6 +79,8 @@ final class EventDetailData extends Data
         public array $cited_by,
         #[DataCollectionOf(TagData::class)]
         public array $tags,
+        public ?string $category,
+        public bool $category_retired,
     ) {}
 
     /**
@@ -92,7 +94,7 @@ final class EventDetailData extends Data
             $e->code, $e->kind, $e->title, $e->description, $e->description_html, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
             $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors, $e->attack_patterns, $attackPatternNames, $e->software,
             $e->author, $e->author_kind, $e->recorded_at, $e->citation_count, $e->uncited, $e->review_state, $e->version, $e->tlp, $e->pap, $e->tlp_inherited, $e->pap_inherited,
-            $citations, $citedBy, $e->tags,
+            $citations, $citedBy, $e->tags, $e->category, $e->category_retired,
         );
     }
 }

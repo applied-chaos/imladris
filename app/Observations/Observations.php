@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Observations;
 
+use App\Categories\Categories;
+use App\Categories\CategorySubject;
 use App\Http\CodedConflict;
 use App\Incidents\Incident;
 use App\Models\Principal;
@@ -20,7 +22,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Recording and editing Observations. */
 final class Observations
 {
-    public function __construct(private readonly Drafts $drafts, private readonly NvdVulnerabilities $nvd) {}
+    public function __construct(private readonly Drafts $drafts, private readonly NvdVulnerabilities $nvd, private readonly Categories $categories) {}
 
     /** @throws NotFoundHttpException */
     public function find(Incident $incident, string $code, bool $tombstones = false): Observation
@@ -38,14 +40,17 @@ final class Observations
      */
     public function record(Incident $incident, Kind $kind, array $attributes, Principal $author): Observation
     {
+        $category = self::takeCategory($attributes);
         $this->ensureCve($kind, $attributes, $author);
         try {
-            return DB::transaction(function () use ($incident, $kind, $attributes, $author): Observation {
+            return DB::transaction(function () use ($incident, $kind, $attributes, $author, $category): Observation {
+                $categoryId = $category === false ? null : $this->categories->resolve(CategorySubject::Observation, $kind, $category, null);
                 $draft = $this->drafts->make($incident, $kind, $attributes);
                 $this->ensureKeyFree($incident, $kind, $draft->key, null);
 
                 return Observation::query()->create([
                     ...$draft->columns(),
+                    'category_id' => $categoryId,
                     'incident_id' => $incident->id,
                     'kind' => $kind,
                     'code' => Codes::next($incident, $kind->prefix(), 'observations'),
@@ -73,18 +78,36 @@ final class Observations
         if ($observation->version !== $version) {
             throw new StaleRecord($observation);
         }
+        $category = self::takeCategory($changes);
         $this->ensureCve($observation->kind, $changes, $author);
 
         try {
-            return DB::transaction(function () use ($incident, $observation, $version, $changes, $author): Observation {
+            return DB::transaction(function () use ($incident, $observation, $version, $changes, $author, $category): Observation {
+                $columns = $category === false ? [] : ['category_id' => $this->categories->resolve(CategorySubject::Observation, $observation->kind, $category, $observation->category_id)];
                 $draft = $this->drafts->make($incident, $observation->kind, [...$observation->facts(), ...$changes], $observation);
                 $this->ensureKeyFree($incident, $observation->kind, $draft->key, $observation->id);
 
-                return $observation->change($version, $draft->columns(), $author);
+                return $observation->change($version, [...$draft->columns(), ...$columns], $author);
             });
         } catch (UniqueConstraintViolationException) {
             throw new ConflictHttpException('Already recorded in this Incident.');
         }
+    }
+
+    /**
+     * Removes `category` from the submitted attributes: its name, null to clear, or false when it was not sent.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    private static function takeCategory(array &$attributes): string|false|null
+    {
+        if (! array_key_exists('category', $attributes)) {
+            return false;
+        }
+        $name = $attributes['category'];
+        unset($attributes['category']);
+
+        return is_string($name) ? $name : null;
     }
 
     /**

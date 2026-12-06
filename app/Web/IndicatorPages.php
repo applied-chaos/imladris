@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Web;
 
 use App\Data\IndicatorFormPageData;
+use App\Data\IndicatorListData;
 use App\Data\IndicatorListPageData;
 use App\Data\IndicatorPageData;
+use App\Filters\FilterException;
 use App\Incidents\IncidentAccess;
 use App\Indicators\Indicators;
 use App\Indicators\IndicatorViews;
@@ -20,9 +22,17 @@ final class IndicatorPages
 {
     public function __construct(private readonly Indicators $indicators, private readonly IndicatorViews $views) {}
 
-    public function list(IncidentAccess $access, Principal $viewer, ?PatternType $type, ?Validity $valid): IndicatorListPageData
+    public function list(IncidentAccess $access, Principal $viewer, ?PatternType $type, ?Validity $valid, string $filter): IndicatorListPageData
     {
-        return new IndicatorListPageData($this->views->list($access->incident, $type, $valid), $type, $valid, Capabilities::of($access, $viewer)->write());
+        $error = null;
+        try {
+            $list = $this->views->list($access->incident, $type, $valid, $filter);
+        } catch (FilterException $e) {
+            $error = $e->getMessage();
+            $list = new IndicatorListData([], $this->views->list($access->incident, null, null)->counts);
+        }
+
+        return new IndicatorListPageData($list, $type, $valid, $filter, $error, Capabilities::of($access, $viewer)->write());
     }
 
     public function show(IncidentAccess $access, Principal $viewer, string $code): IndicatorPageData

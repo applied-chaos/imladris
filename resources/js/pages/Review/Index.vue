@@ -5,12 +5,14 @@ import ChipSelect from '@/components/claims/ChipSelect.vue';
 import { kindLabel, reviewKinds } from '@/components/claims/claims';
 import ReviewDecision from '@/components/claims/ReviewDecision.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterChip from '@/components/ui/FilterChip.vue';
+import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import { toast } from '@/components/ui/toast';
@@ -19,10 +21,11 @@ import { ApiError, api, conflictCodes } from '@/lib/api';
 import { errorMessage, plural } from '@/lib/format';
 import { mayWrite, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
+import { highlightClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
-const props = defineProps<{ queue: App.Data.ReviewQueueData }>();
+const props = defineProps<{ queue: App.Data.ReviewQueueData; filter: string; filter_error: string | null }>();
 
 const incident = useIncident();
 const code = computed(() => incident.value.code);
@@ -30,6 +33,7 @@ const canDecide = computed(() => mayWrite(incident.value));
 const base = computed(() => `/api/incidents/${code.value}/review`);
 
 const query = new URLSearchParams(window.location.search);
+const draft = ref(props.filter);
 const kind = ref('');
 const agent = ref('');
 const importCode = ref(query.get('import') ?? '');
@@ -50,6 +54,11 @@ const rows = computed(() =>
 const byAgent = computed(() => props.queue.agents.map((a) => `${a.count} from ${a.name}`).join(', '));
 const selected = computed(() => picked.value.filter((c) => rows.value.some((r) => r.code === c)));
 const allPicked = computed(() => rows.value.length > 0 && rows.value.every((r) => picked.value.includes(r.code)));
+
+function search(): void {
+    const text = draft.value.trim();
+    router.get(`/incidents/${code.value}/review`, text === '' ? {} : { filter: text }, { preserveScroll: true, preserveState: true, only: ['queue', 'filter', 'filter_error'] });
+}
 
 function toggle(claim: string): void {
     picked.value = picked.value.includes(claim) ? picked.value.filter((c) => c !== claim) : [...picked.value, claim];
@@ -134,6 +143,14 @@ function decided(claim: string): void {
                 <template v-if="refusal.fix" #action><Btn size="sm" @click="selectFix(refusal.fix)">Select {{ refusal.fix }}</Btn></template>
             </Alert>
 
+            <form class="toolbar" @submit.prevent="search">
+                <label class="input-icon search">
+                    <Icon name="search" />
+                    <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (kind:finding, agent:agent, tag:x, import:IM-001)" aria-label="Filter the review queue" />
+                </label>
+                <Btn size="sm" type="submit">Filter</Btn>
+            </form>
+            <p v-if="filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ filter_error }}</p>
             <div class="toolbar" role="toolbar" aria-label="Filter the queue">
                 <ChipSelect v-model="kind" label="Kind" :options="kindOptions" any-label="any" />
                 <ChipSelect v-model="agent" label="Agent" :options="agentOptions" any-label="any" />
@@ -155,10 +172,10 @@ function decided(claim: string): void {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="c in rows" :key="c.code" :class="{ 'is-selected': active === c.code }" :aria-current="active === c.code ? 'true' : undefined">
+                        <tr v-for="c in rows" :key="c.code" :class="[highlightClass(c.tags), { 'is-selected': active === c.code }]" :aria-current="active === c.code ? 'true' : undefined">
                             <td v-if="canDecide" class="check"><input type="checkbox" :aria-label="`Select ${c.code}`" :checked="picked.includes(c.code)" @change="toggle(c.code)" /></td>
                             <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
-                            <td class="wrap">{{ c.claim }}<span v-if="c.import_code" class="sub">Import {{ c.import_code }}</span></td>
+                            <td class="wrap">{{ c.claim }}<span v-if="c.import_code" class="sub">Import {{ c.import_code }}</span><TagChips :tags="c.tags" /></td>
                             <td><Author :username="c.author" /></td>
                             <td><StateBadge :table="states.supportState" v-if="c.support !== null" :state="c.support" /><span v-else class="muted small">Not needed</span></td>
                             <td class="num"><Btn size="sm" :aria-label="`Review ${c.code}`" @click="active = c.code">Review</Btn></td>

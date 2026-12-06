@@ -290,3 +290,24 @@ it('lists exports newest first and shares them among members only', function ():
     $s->outsider->get(EXPORTS."/{$first}/download")->assertNotFound();
     $s->viewer->get(EXPORTS.'/'.Str::uuid()->toString())->assertNotFound();
 });
+
+it('offers Tags and Category columns in CSV and JSON', function (): void {
+    [$s] = exportableIncident();
+    $s->analyst->patch(TimelineScene::BASE.'/events/EVT-001', ['version' => 1, 'category' => 'detection'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE.'/events/EVT-001/tags', ['name' => 'legal'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE.'/events/EVT-001/tags', ['name' => 'key'])->assertOk();
+
+    $csv = requestExport($s, ['format' => 'csv', 'columns' => ['event', 'category', 'tags']]);
+    runExport($csv);
+    $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', '\\'), explode("\r\n", trim((string) download($s, $csv)->getContent())));
+    expect($rows[0])->toBe(['Time', 'Event', 'Category', 'Tags'])->and($rows[1])->toBe(['2026-11-28T02:01:00Z', 'EVT-001', 'detection', 'key; legal'])
+        ->and($rows[2][2])->toBe('')->and($rows[2][3])->toBe('');
+
+    $json = requestExport($s, ['format' => 'json']);
+    runExport($json);
+    expect(download($s, $json)->json('events.0.category'))->toBe('detection')->and(download($s, $json)->json('events.0.tags'))->toBe(['key', 'legal']);
+
+    $pdf = requestExport($s, ['format' => 'pdf', 'columns' => ['event', 'category', 'tags']]);
+    runExport($pdf);
+    expect(Str::startsWith((string) download($s, $pdf)->getContent(), '%PDF'))->toBeTrue();
+});

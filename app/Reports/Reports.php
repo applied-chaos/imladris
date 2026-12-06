@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace App\Reports;
 
+use App\Data\ReportContentData;
+use App\Data\ReportSelectionPreviewData;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Records\Codes;
 use App\Records\StaleRecord;
 use App\Records\Tlp;
+use App\Reports\Selection\ReportSelection;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -26,20 +29,36 @@ final class Reports
     }
 
     /** A draft reflecting the Incident as it stands; earlier Reports stay as they were. */
-    public function generate(Incident $incident, Principal $author, ?Tlp $ceiling = null): IncidentReport
+    public function generate(Incident $incident, Principal $author, ?Tlp $ceiling = null, ?ReportSelection $selection = null): IncidentReport
     {
-        return DB::transaction(function () use ($incident, $author, $ceiling): IncidentReport {
+        return DB::transaction(function () use ($incident, $author, $ceiling, $selection): IncidentReport {
             $code = Codes::next($incident, 'RP', 'incident_reports');
             $report = IncidentReport::query()->create([
                 'incident_id' => $incident->id,
                 'code' => $code,
                 'status' => ReportStatus::Draft,
-                'content' => $this->builder->build($incident, $ceiling)->toArray(),
+                'content' => $this->builder->build($incident, $ceiling, $selection)->toArray(),
                 'author_id' => $author->id,
             ]);
 
             return $report->load(['author', 'approver']);
         });
+    }
+
+    public function preview(Incident $incident, ?Tlp $ceiling = null, ?ReportSelection $selection = null): ReportSelectionPreviewData
+    {
+        $selection ??= $this->previousSelection($incident);
+        $this->builder->build($incident, $ceiling, $selection);
+
+        return $this->builder->preview();
+    }
+
+    private function previousSelection(Incident $incident): ReportSelection
+    {
+        $latest = IncidentReport::query()->where('incident_id', $incident->id)->orderByDesc('code')->first();
+        $previous = $latest === null ? null : ReportContentData::from($latest->content)->selection;
+
+        return $previous === null ? new ReportSelection : new ReportSelection($previous->chosen, $previous->events_mode, lenient: true, findingOrder: $previous->finding_order, layout: $previous->events_layout);
     }
 
     /**

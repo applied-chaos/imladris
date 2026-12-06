@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -101,6 +102,8 @@ async function clear(): Promise<void> {
             <template v-if="skew.note"><hr class="divider" /><p class="small">{{ skew.note }}</p></template>
             <hr class="divider" />
             <div class="row row--wrap"><span class="small muted">Cited by</span><span v-for="ev in skew.evidence" :key="ev" class="code">{{ ev }}</span></div>
+            <hr class="divider" />
+            <TagEditor :incident="incident" :url="`/api/incidents/${incident}/clock-skews/${skew.code}/tags`" :tags="skew.tags" :can-write="canWrite" />
         </Panel>
         <Alert v-else tone="info">No Clock Skew on {{ host }}. Its recorded times are used as logged.</Alert>
 

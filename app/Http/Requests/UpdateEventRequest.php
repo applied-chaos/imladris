@@ -25,6 +25,7 @@ final class UpdateEventRequest extends FormRequest
             'end_time' => ['sometimes', 'nullable', new AwareTimestamp],
             'kind' => ['sometimes', 'required', Rule::enum(EventKind::class)->except(EventKind::IncidentStatus)],
             'precision' => ['sometimes', 'required', Rule::enum(Precision::class)],
+            'category' => ['sometimes', 'nullable', 'string', 'max:50'],
             'original_timestamp' => ['sometimes', 'nullable', 'string', 'max:200'],
             'source_zone' => ['sometimes', 'required', new SourceZone],
             'observations' => ['sometimes', 'array', 'max:200'],
@@ -47,7 +48,7 @@ final class UpdateEventRequest extends FormRequest
     {
         $in = $this->validated();
         $columns = [];
-        foreach (['title', 'kind', 'precision', 'source_zone'] as $field) {
+        foreach (['title', 'kind', 'precision', 'source_zone', 'category'] as $field) {
             if (array_key_exists($field, $in)) {
                 $columns[$field] = $in[$field];
             }

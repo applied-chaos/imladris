@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
+import CategoryLabel from '@/components/categories/CategoryLabel.vue';
+import CategoryPicker from '@/components/categories/CategoryPicker.vue';
 import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import ObservationPicker from '@/components/observations/ObservationPicker.vue';
+import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
+import SelectionNote from '@/components/records/SelectionNote.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
 import Markdown from '@/components/text/Markdown.vue';
 import MarkdownField from '@/components/text/MarkdownField.vue';
@@ -25,6 +30,8 @@ import {
     kindLabel,
     kinds,
     nameSummary,
+    normaliseFilter,
+    parseTags,
     presetRange,
     queryString,
     type RangePreset,
@@ -54,12 +61,13 @@ import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
+import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import type { ConflictField } from '@/lib/conflict';
 import { useDismiss } from '@/lib/dismiss';
 import { errorMessage, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
-import { highlightClass } from '@/lib/tags';
+import { stripeClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -73,7 +81,10 @@ const filter = computed(() => props.page.filter);
 const columns = computed(() => props.page.timeline.columns);
 const columnKeys = computed(() => columns.value.map((c) => c.key));
 const events = computed(() => props.page.timeline.events);
+const selection = ref<Selection>(emptySelection);
 const closed = computed(() => incident.value.status === 'closed');
+const canBulk = computed(() => props.page.can_write && !closed.value);
+const selectable = computed(() => events.value.filter((e) => !isStatus(e)).map((e) => e.code));
 
 const openCode = computed(() => props.page.event?.code ?? null);
 
@@ -168,7 +179,7 @@ function searchNow(): void {
 }
 
 // Chip drafts, reset when a chip opens.
-const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: [] as App.Timeline.EventKind[], attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
+const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: [] as App.Timeline.EventKind[], attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter, tags: '', category: '', highlighted: false });
 function openDraft(): void {
     Object.assign(draft, {
         threatActor: filter.value.threat_actor === '' ? [] : [filter.value.threat_actor],
@@ -183,6 +194,9 @@ function openDraft(): void {
         from: toInputTime(filter.value.time_from),
         to: toInputTime(filter.value.time_to),
         citations: filter.value.citations,
+        tags: filter.value.tag.join(', '),
+        category: filter.value.category,
+        highlighted: filter.value.highlighted,
     });
 }
 const rangePresets: { value: RangePreset; label: string }[] = [
@@ -236,8 +250,11 @@ const summaries = computed(() => ({
     review: filter.value.review_state.length > 0 ? filter.value.review_state.map((s) => states.reviewState[s].label).join(', ') : null,
     range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
     citations: filter.value.citations === 'all' ? null : citationLabels[filter.value.citations],
+    tag: filter.value.tag.length > 0 ? filter.value.tag.join(', ') : null,
+    category: filter.value.category === '' ? null : filter.value.category,
+    highlighted: filter.value.highlighted ? 'Yes' : null,
 }));
-type FilterKey = 'host' | 'kind' | 'attack' | 'review' | 'citations' | 'threatActor' | 'userAccount' | 'observation' | 'author' | 'range';
+type FilterKey = 'host' | 'kind' | 'attack' | 'review' | 'citations' | 'threatActor' | 'userAccount' | 'observation' | 'author' | 'range' | 'tag' | 'category' | 'highlighted';
 const filterKeys: { key: FilterKey; label: string }[] = [
     { key: 'host', label: 'Host' },
     { key: 'kind', label: 'Kind' },
@@ -249,6 +266,9 @@ const filterKeys: { key: FilterKey; label: string }[] = [
     { key: 'observation', label: 'Observation' },
     { key: 'author', label: 'Author' },
     { key: 'range', label: 'Time range' },
+    { key: 'tag', label: 'Tag' },
+    { key: 'category', label: 'Category' },
+    { key: 'highlighted', label: 'Highlighted only' },
 ];
 const addingFilter = ref<FilterKey | null>(null);
 // chipClosed also fires after Apply/Clear; only a bare dismiss should remove the empty chip
@@ -309,7 +329,8 @@ function openSaved(): void {
 }
 function applySaved(saved: App.Data.SavedFilterData): void {
     savedOpen.value = false;
-    go(saved.filters, saved.columns);
+    if (saved.filters === null) return;
+    go(normaliseFilter(saved.filters), saved.columns);
 }
 async function saveFilter(): Promise<void> {
     saveError.value = undefined;
@@ -332,7 +353,7 @@ const savedFields: ConflictField<SavedKey>[] = [
     { key: 'columns', label: 'Columns' },
     { key: 'filters', label: 'Filter', kind: 'long' },
 ];
-const savedValues = (name: string, columns: readonly string[], filters: Filter) => ({ name, columns, filters: JSON.stringify(filterQuery(filters)) });
+const savedValues = (name: string, columns: readonly string[], filters: Filter | null) => ({ name, columns, filters: filters === null ? '' : JSON.stringify(filterQuery(filters)) });
 const savedConflict = ref<{ base: App.Data.SavedFilterData; current: App.Data.SavedFilterData } | null>(null);
 
 async function replaceSaved(saved: App.Data.SavedFilterData, version = saved.version): Promise<void> {
@@ -373,7 +394,7 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const add = reactive({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[] });
+const add = reactive({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null });
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
 interface EventBody {
@@ -385,6 +406,7 @@ interface EventBody {
     end_time?: string | null;
     observations?: string[];
     software?: string[];
+    category?: string;
 }
 async function addEvent(): Promise<void> {
     addErrors.value = {};
@@ -399,11 +421,14 @@ async function addEvent(): Promise<void> {
     if (add.software.length > 0) {
         body.software = add.software;
     }
+    if (add.category !== null) {
+        body.category = add.category;
+    }
     try {
         const created = await api.post<App.Data.EventData>(`${apiBase.value}/events`, body);
         toast(`${created.code} recorded.`);
         addOpen.value = false;
-        Object.assign(add, { title: '', description: '', time: '', end: '', observations: [], software: [] });
+        Object.assign(add, { title: '', description: '', time: '', end: '', observations: [], software: [], category: null });
         router.reload({ only: ['page'] });
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
@@ -499,6 +524,15 @@ function note(e: App.Data.EventData): string | null {
                 <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ states.reviewState[state].label }}<span class="count">{{ countOf(counts.review_state, state) }}</span></label>
             </fieldset>
         </FilterPopover>
+        <FilterPopover v-if="show('tag')" label="Tag" :summary="summaries.tag" :start-open="addingFilter === 'tag'" @closed="chipClosed" @open="openDraft" @apply="commit({ tag: parseTags(draft.tags) })" @clear="commit({ tag: [] })">
+            <Field label="Tag names" hint="Any of these, for example phishing, c2" v-slot="{ id }"><input :id="id" v-model="draft.tags" class="input" /></Field>
+        </FilterPopover>
+        <FilterPopover v-if="show('category')" label="Category" :summary="summaries.category" :start-open="addingFilter === 'category'" @closed="chipClosed" @open="openDraft" @apply="commit({ category: draft.category.trim().toLowerCase() })" @clear="commit({ category: '' })">
+            <Field label="Category name" v-slot="{ id }"><input :id="id" v-model="draft.category" class="input" /></Field>
+        </FilterPopover>
+        <FilterPopover v-if="show('highlighted')" label="Highlighted only" :summary="summaries.highlighted" :start-open="addingFilter === 'highlighted'" @closed="chipClosed" @open="openDraft" @apply="commit({ highlighted: draft.highlighted })" @clear="commit({ highlighted: false })">
+            <label class="row"><input v-model="draft.highlighted" type="checkbox" />Only Events with a coloured Tag</label>
+        </FilterPopover>
         <FilterPopover v-if="show('citations')" label="Citations" :summary="summaries.citations" :start-open="addingFilter === 'citations'" @closed="chipClosed" @open="openDraft" @apply="commit({ citations: draft.citations })" @clear="commit({ citations: 'all' })">
             <Field label="Citations" v-slot="{ id }">
                 <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited ({{ countOf(counts.citations, 'cites') }})</option><option value="without">Uncited ({{ countOf(counts.citations, 'without') }})</option></select>
@@ -556,10 +590,14 @@ function note(e: App.Data.EventData): string | null {
 
     <div class="tl-split" role="group" aria-label="Events and details" :class="{ 'has-panel': page.event }" @keydown="onNavKey">
     <div class="tl-main">
+    <RecordBulkBar v-if="canBulk" :incident="code" category-subject="event" v-model:selection="selection" />
+    <SelectionNote v-if="canBulk" v-model:selection="selection" :codes="selectable" />
+
     <NarrativeView v-if="events.length > 0 && view === narrativeView" :label="`Timeline of ${code}`" :events="events" :open-code="openCode" @open="openEvent" />
     <DataTable v-else-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
         <template #head>
             <tr>
+                <th v-if="canBulk" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <template v-for="col in columns" :key="col.key">
                     <th v-if="col.key === 'time'" scope="col">Time (UTC, skew applied)</th>
                     <th v-else scope="col" :class="{ num: col.key === 'citations', 'hide-narrow': narrowHidden.includes(col.key) }">{{ col.label }}</th>
@@ -567,12 +605,14 @@ function note(e: App.Data.EventData): string | null {
                 <th scope="col">Markings</th>
             </tr>
         </template>
-        <tr v-for="e in events" :key="e.code" :data-event="e.code" tabindex="0" class="event-row" :class="[{ 'is-status': isStatus(e), 'is-open': openCode === e.code }, highlightClass(e.tags)]" :aria-current="openCode === e.code ? 'true' : undefined" @click="onRowClick($event, e.code)" @keydown.enter.self.prevent="openEvent(e.code)">
+        <tr v-for="e in events" :key="e.code" :data-event="e.code" tabindex="0" class="event-row" :class="[{ 'is-status': isStatus(e), 'is-open': openCode === e.code }, stripeClass(e.highlight)]" :aria-current="openCode === e.code ? 'true' : undefined" @click="onRowClick($event, e.code)" @keydown.enter.self.prevent="openEvent(e.code)">
+            <td v-if="canBulk" class="check"><input type="checkbox" :aria-label="`Select ${e.code}`" :checked="selection.codes.has(e.code)" :disabled="isStatus(e)" @change="selection = toggleOne(selection, e.code)" /></td>
             <template v-for="col in columns" :key="col.key">
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span v-if="timeSub(e)" class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
                 <td v-else-if="col.key === 'title'" class="wrap"><b>{{ e.title }}</b><span v-if="note(e)" class="sub">{{ note(e) }}</span>
+                    <CategoryLabel v-if="e.category !== null" class="sub" :category="e.category" :retired="e.category_retired" />
                     <TagEditor :incident="code" :url="`/api/incidents/${code}/events/${e.code}/tags`" :tags="e.tags" :can-write="page.can_write && !closed && !isStatus(e)" @changed="router.reload({ only: ['page'] })" />
                 </td>
                 <td v-else-if="col.key === 'description'" class="wrap"><Markdown :html="e.description_html" clamp /></td>
@@ -580,6 +620,8 @@ function note(e: App.Data.EventData): string | null {
                     <template v-if="linksOf(e, col.key).length > 0"><span v-for="link in linksOf(e, col.key)" :key="link.text" class="code" :title="link.title">{{ link.text }} </span></template>
                     <span v-else class="muted">none</span>
                 </td>
+                <td v-else-if="col.key === 'tags'"><TagChips :tags="e.tags" /></td>
+                <td v-else-if="col.key === 'category'"><CategoryLabel v-if="e.category !== null" :category="e.category" :retired="e.category_retired" /></td>
                 <td v-else-if="col.key === 'author'"><Author :username="e.author" /></td>
                 <td v-else-if="col.key === 'recorded_at'" class="nowrap"><Time :at="e.recorded_at" /></td>
                 <td v-else-if="col.key === 'citations'" class="num">
@@ -635,6 +677,7 @@ function note(e: App.Data.EventData): string | null {
                     <Field label="Kind" v-slot="{ id }"><select :id="id" v-model="add.kind" class="select"><option v-for="k in recordableKinds" :key="k.value" :value="k.value">{{ k.label }}</option></select></Field>
                     <Field label="Precision" v-slot="{ id }"><select :id="id" v-model="add.precision" class="select"><option v-for="p in precisions" :key="p" :value="p">{{ p }}</option></select></Field>
                 </div>
+                <CategoryPicker v-model="add.category" subject="event" :kind="null" :error="addErrors.category?.[0]" />
                 <Field label="Linked Observations" optional hint="Hosts, accounts and anything else this Event is about" :error="addErrors['observations.0']?.[0] ?? addErrors.observations?.[0]" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.observations" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
                 <MoreFields :count="1" :open="addErrors.software !== undefined || Object.keys(addErrors).some((key) => key.startsWith('software.'))">
                     <Field label="Malware and Tools" hint="Software this Event shows in use" :error="addErrors.software?.[0] ?? Object.entries(addErrors).find(([key]) => key.startsWith('software.'))?.[1][0]" class="full" v-slot="{ id, describedBy, invalid }"><SoftwarePicker v-model="add.software" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>

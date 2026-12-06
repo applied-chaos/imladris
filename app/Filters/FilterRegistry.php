@@ -58,6 +58,14 @@ final readonly class FilterRegistry
         }
     }
 
+    /** @throws FilterException when the grammar, a field name or a value is wrong */
+    public function check(string $filter): void
+    {
+        foreach (FilterParser::parse($filter)->terms as $term) {
+            ($this->fields[$term->field] ?? throw FilterException::unknownField($term->field))->constraint($term);
+        }
+    }
+
     /**
      * @param  Builder<covariant Model>  $query
      */

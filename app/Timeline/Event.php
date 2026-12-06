@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $source_zone
  * @property ReviewState $review_state
  * @property int $link_revision
+ * @property string|null $category_id
  * @property-read Principal $author
  */
 final class Event extends Record

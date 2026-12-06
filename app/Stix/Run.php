@@ -42,8 +42,11 @@ final class Run
     /** @var array<string, string> principal id to identity ref */
     private array $authors = [];
 
+    private readonly Labels $labels;
+
     public function __construct(public readonly Incident $incident, public readonly StixSettings $settings)
     {
+        $this->labels = new Labels($incident);
         $this->ceiling = new ExportCeiling($incident, $settings->ceiling ?? $incident->default_tlp);
         $since = Incident::query()->min('created_at');
         $at = CarbonImmutable::parse(is_string($since) ? $since : 'now');
@@ -188,6 +191,8 @@ final class Run
      */
     public function common(Record $record, string $type, string $id): array
     {
+        $labels = $this->labels->for($record);
+
         return [
             'type' => $type,
             'spec_version' => '2.1',
@@ -196,6 +201,7 @@ final class Run
             'created' => self::time($record->created_at),
             'modified' => self::time($record->updated_at),
             'object_marking_refs' => $this->markings($record),
+            ...($labels === [] ? [] : ['labels' => $labels]),
         ];
     }
 

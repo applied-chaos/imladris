@@ -9,6 +9,7 @@ import { findingSupportKey } from '@/components/claims/claims';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
 import SupportTree from '@/components/claims/SupportTree.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import Markdown from '@/components/text/Markdown.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
@@ -141,6 +142,10 @@ function cited(): void {
 
         <Panel title="Narrative" class="mb-20">
             <Markdown v-if="f.narrative.trim() !== ''" :html="f.narrative_html" /><p v-else class="muted">No narrative yet.</p>
+        </Panel>
+
+        <Panel title="Tags" class="mb-20">
+            <TagEditor :incident="code" :url="`${base}/tags`" :tags="f.tags" :can-write="canWrite" />
         </Panel>
 
         <Tabs v-model="tab" :tabs="tabs" label="Finding sections" />

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { type EvidenceView, isFull, isRestricted, typeLabel } from '@/components/evidence/evidence';
+import { type EvidenceView, isFull, isRestricted, typeLabel, typeOptions } from '@/components/evidence/evidence';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
+import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
+import SelectionNote from '@/components/records/SelectionNote.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
@@ -19,10 +22,13 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { incidentPath } from '@/lib/codes';
+import { termValue, withTerm } from '@/lib/filter';
 import { formatBytes, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
+import { stripeClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -33,10 +39,24 @@ const code = computed(() => incident.value.code);
 const items = computed<EvidenceView[]>(() => props.page.items);
 const full = computed(() => items.value.filter(isFull));
 
-const status = ref('all');
-const type = ref('all');
-const restrictedOnly = ref(false);
-const query = ref('');
+const draft = ref(props.page.filter);
+
+function visit(filter: string): void {
+    draft.value = filter;
+    router.get(incidentPath(code.value, 'evidence'), filter === '' ? {} : { filter }, { preserveState: true, preserveScroll: true, replace: true });
+}
+function term(field: string, fallback: string) {
+    return computed({
+        get: () => termValue(props.page.filter, field) ?? fallback,
+        set: (value: string) => visit(withTerm(props.page.filter, field, value === fallback ? null : value)),
+    });
+}
+const status = term('status', 'all');
+const type = term('type', 'all');
+const restricted = computed({
+    get: () => termValue(props.page.filter, 'restricted') === 'yes',
+    set: (on: boolean) => visit(withTerm(props.page.filter, 'restricted', on ? 'yes' : null)),
+});
 
 const pending = computed(() => full.value.filter((e) => e.status === 'pending'));
 const counts = computed(() => ({
@@ -45,45 +65,27 @@ const counts = computed(() => ({
     failed: full.value.filter((e) => e.status === 'failed').length,
     restricted: items.value.filter(isRestricted).length,
 }));
-const options = computed(() => [
-    { value: 'all', label: 'All', count: items.value.length },
-    { value: 'registered', label: 'Registered', count: counts.value.registered },
-    { value: 'pending', label: 'Pending', count: counts.value.pending },
-    { value: 'failed', label: 'Failed', count: counts.value.failed },
-]);
-const types = computed(() => [...new Set(full.value.map((e) => e.type))].sort());
-
-const shown = computed(() => {
-    const needle = query.value.trim().toLowerCase();
-    return items.value.filter((e) => {
-        if (restrictedOnly.value && !isRestricted(e)) {
-            return false;
-        }
-        if (status.value !== 'all' && (!isFull(e) || e.status !== status.value)) {
-            return false;
-        }
-        if (type.value !== 'all' && (!isFull(e) || e.type !== type.value)) {
-            return false;
-        }
-        if (needle === '') {
-            return true;
-        }
-        const text = isFull(e) ? [e.code, e.title, e.filename ?? '', e.sha256] : [e.code, e.sha256];
-        return text.some((part) => part.toLowerCase().includes(needle));
-    });
-});
+const options = [
+    { value: 'all', label: 'All' },
+    { value: 'registered', label: 'Registered' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'failed', label: 'Failed' },
+];
+const shown = items;
+const selection = ref<Selection>(emptySelection);
+const selectable = computed(() => shown.value.filter(isFull).map((e) => e.code));
 const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e.code}`);
 </script>
 
 <template>
     <PageHeader title="Evidence">
-        <template #meta><span>{{ items.length }} items in {{ code }}</span><span>Immutable once registered</span></template>
+        <template #meta><span>{{ plural(items.length, 'item') }} shown in {{ code }}</span><span>Immutable once registered</span></template>
         <template v-if="page.can_add" #actions><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>
     </PageHeader>
 
     <LiveBanner />
 
-    <StatsStrip label="Evidence by status">
+    <StatsStrip label="Evidence in this view by status">
         <Stat label="Registered" :value="counts.registered" note="citable" />
         <Stat label="Pending" :value="counts.pending" note="not citable" />
         <Stat label="Failed" :value="counts.failed" note="never citable" />
@@ -109,27 +111,33 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
         </div>
     </Panel>
 
-    <div class="toolbar">
+    <form class="toolbar" @submit.prevent="visit(draft.trim())">
         <label class="input-icon search">
             <Icon name="search" />
-            <input v-model="query" class="input" type="search" placeholder="Search code, title, filename, hash" aria-label="Search Evidence" />
+            <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (status:registered type:file tag:key)" aria-label="Filter Evidence" />
         </label>
         <Segmented v-model="status" label="Filter by status" :options="options" />
         <select v-model="type" class="select w-auto" aria-label="Filter by type">
             <option value="all">All types</option>
-            <option v-for="t in types" :key="t" :value="t">{{ typeLabel(t) }}</option>
+            <option v-for="t in typeOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
         </select>
-        <button type="button" class="filter-chip" :class="{ 'is-set': restrictedOnly }" :aria-pressed="restrictedOnly" @click="restrictedOnly = !restrictedOnly">Restricted only</button>
-    </div>
+        <button type="button" class="filter-chip" :class="{ 'is-set': restricted }" :aria-pressed="restricted" @click="restricted = !restricted">Restricted only</button>
+    </form>
+    <p v-if="page.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ page.filter_error }}</p>
+
+    <RecordBulkBar v-if="page.can_add" :incident="code" :category-subject="null" v-model:selection="selection" />
+    <SelectionNote v-if="page.can_add" v-model:selection="selection" :codes="selectable" />
 
     <DataTable v-if="shown.length > 0" :caption="`Evidence in ${code}, newest code first`">
         <template #head>
             <tr>
+                <th v-if="page.can_add" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <th scope="col">Code</th><th scope="col">Title and filename</th><th scope="col">Type</th><th scope="col" class="num">Size</th><th scope="col">SHA-256</th>
                 <th scope="col">Collected by and at (UTC)</th><th scope="col">Status</th><th scope="col">Markings</th>
             </tr>
         </template>
-        <tr v-for="item in shown" :key="item.code">
+        <tr v-for="item in shown" :key="item.code" :class="isFull(item) ? stripeClass(item.highlight) : ''">
+            <td v-if="page.can_add" class="check"><input type="checkbox" :aria-label="`Select ${item.code}`" :checked="selection.codes.has(item.code)" :disabled="!isFull(item)" @change="selection = toggleOne(selection, item.code)" /></td>
             <td><Link class="code nowrap" :href="href(item)">{{ item.code }}</Link></td>
             <template v-if="isFull(item)">
                 <td class="wrap">
@@ -140,6 +148,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                     <span v-if="item.superseded_by.length > 0" class="sub">Superseded by {{ item.superseded_by.join(', ') }}</span>
                     <span v-if="item.redacted_from" class="sub">Redacted from {{ item.redacted_from }}</span>
                     <span v-if="item.restricted" class="sub">Named members only</span>
+                    <TagChips :tags="item.tags" />
                 </td>
                 <td>{{ typeLabel(item.type) }}</td>
                 <td class="num">{{ formatBytes(item.size_bytes) }}</td>
@@ -162,10 +171,10 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                 <td></td>
             </template>
         </tr>
-        <template #foot>Showing {{ shown.length }} of {{ items.length }}. Types: file, log extract, command output, screenshot, written observation.</template>
+        <template #foot>Showing {{ shown.length }} matching items. Types: file, log extract, command output, screenshot, written observation.</template>
     </DataTable>
     <EmptyState v-else title="No Evidence" icon="evidence">
-        {{ items.length === 0 ? 'Nothing has been added to this Incident yet.' : 'No Evidence matches these filters.' }}
-        <template v-if="items.length === 0 && page.can_add" #action><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>
+        {{ page.filter === '' ? 'Nothing has been added to this Incident yet.' : 'No Evidence matches this filter.' }}
+        <template v-if="page.filter === '' && page.can_add" #action><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>
     </EmptyState>
 </template>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -36,12 +37,13 @@ onMounted(async () => {
         <p v-else-if="links === null" class="muted small" role="status">Loading links</p>
         <DataTable v-else-if="links.length > 0" :caption="`Malware and Tools ${observation} is a sample of`">
             <template #head>
-                <tr><th scope="col">Code</th><th scope="col">Sample of</th><th scope="col">Review State</th><th scope="col" class="num">Citations</th></tr>
+                <tr><th scope="col">Code</th><th scope="col">Sample of</th><th scope="col">Review State</th><th scope="col">Tags</th><th scope="col" class="num">Citations</th></tr>
             </template>
             <tr v-for="link in links" :id="link.code" :key="link.code" :class="{ 'is-focus': focus === link.code }">
                 <td><Code :code="link.code" :incident="incident" /></td>
                 <td class="wrap"><b>{{ link.reference.name }}</b><span class="sub"><span class="code">{{ link.reference.code }}</span><template v-if="link.reference.external_id"> {{ link.reference.external_id }}</template></span></td>
                 <td><StateBadge :table="states.reviewState" :state="link.review_state" /></td>
+                <td><TagEditor :incident="incident" :url="`/api/incidents/${incident}/reference-links/${link.code}/tags`" :tags="link.tags" :can-write="canWrite" /></td>
                 <td class="num">{{ link.citations.length }}</td>
             </tr>
         </DataTable>

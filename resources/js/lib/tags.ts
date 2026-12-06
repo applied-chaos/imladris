@@ -31,7 +31,36 @@ export function highlightColour(tags: readonly App.Data.TagData[]): App.Tags.Tag
     return tags.find((tag) => tag.color !== null)?.color ?? null;
 }
 
-export function highlightClass(tags: readonly App.Data.TagData[]): string {
-    const colour = highlightColour(tags);
+/** Class for the left colour stripe of a row; the colour is the server's `highlight`. */
+export function stripeClass(colour: App.Tags.TagColour | null): string {
     return colour === null ? '' : `has-highlight ${tagClass(colour)}`;
+}
+
+export function highlightClass(tags: readonly App.Data.TagData[]): string {
+    return stripeClass(highlightColour(tags));
+}
+
+export interface TagForm {
+    name: string;
+    color: App.Tags.TagColour | null;
+    exportable: boolean;
+}
+
+/** Only the fields that differ from the stored Tag, so a save never rewrites what the user did not touch. */
+export function tagChanges(
+    tag: App.Data.ManagedTagData,
+    form: TagForm,
+    withExportable: boolean,
+): Record<string, unknown> {
+    const changes: Record<string, unknown> = {};
+    if (form.name !== tag.name) {
+        changes.name = form.name;
+    }
+    if (form.color !== tag.color) {
+        changes.color = form.color;
+    }
+    if (withExportable && form.exportable !== tag.exportable) {
+        changes.exportable = form.exportable;
+    }
+    return changes;
 }

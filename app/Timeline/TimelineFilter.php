@@ -6,6 +6,7 @@ namespace App\Timeline;
 
 use App\Records\ReviewState;
 use App\Timeline\Rules\AwareTimestamp;
+use App\Timeline\Rules\ValidTimelineFilter;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,9 @@ final readonly class TimelineFilter
      * @param  list<string>  $userAccounts  User Account codes
      * @param  list<string>  $observations  linked to any of these Observation codes
      * @param  list<EventKind>  $kinds  any of these
+     * @param  list<string>  $tags  carrying any of these Tag names
+     * @param  bool  $highlighted  carrying a coloured Tag
+     * @param  string  $filter  more terms in the shared filter grammar, see `TimelineFilters`
      */
     public function __construct(
         public array $reviewStates = [],
@@ -35,6 +39,10 @@ final readonly class TimelineFilter
         public string $author = '',
         public CitationFilter $citations = CitationFilter::All,
         public bool $hostIps = true,
+        public array $tags = [],
+        public string $category = '',
+        public bool $highlighted = false,
+        public string $filter = '',
     ) {}
 
     /** @return array<string, array<int, mixed>> */
@@ -59,6 +67,11 @@ final readonly class TimelineFilter
             "{$prefix}author" => ['nullable', 'string', 'max:200'],
             "{$prefix}citations" => ['nullable', Rule::enum(CitationFilter::class)],
             "{$prefix}include_host_ips" => ['nullable', 'boolean'],
+            "{$prefix}tag" => ['sometimes', 'array'],
+            "{$prefix}tag.*" => ['string', 'max:50'],
+            "{$prefix}category" => ['nullable', 'string', 'max:50'],
+            "{$prefix}highlighted" => ['nullable', 'boolean'],
+            "{$prefix}filter" => ['nullable', 'string', 'max:500', new ValidTimelineFilter],
         ];
     }
 
@@ -97,6 +110,10 @@ final readonly class TimelineFilter
             $string($input['author'] ?? ''),
             is_string($citations) && $citations !== '' ? CitationFilter::from($citations) : CitationFilter::All,
             $hostIps,
+            $strings($input['tag'] ?? []),
+            $string($input['category'] ?? ''),
+            filter_var($input['highlighted'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            $string($input['filter'] ?? ''),
         );
     }
 
@@ -117,6 +134,10 @@ final readonly class TimelineFilter
             'author' => $this->author,
             'citations' => $this->citations->value,
             'include_host_ips' => $this->hostIps,
+            'tag' => $this->tags,
+            'category' => $this->category,
+            'highlighted' => $this->highlighted,
+            'filter' => $this->filter,
         ];
     }
 
@@ -150,8 +171,49 @@ final readonly class TimelineFilter
             $this->attackPattern === '' ? '' : "Attack Pattern {$this->attackPattern}",
             $this->author === '' ? '' : "Author {$this->author}",
             $this->citations === CitationFilter::All ? '' : "Citations {$this->citations->value}",
+            $this->tags === [] ? '' : 'Tag '.implode(', ', $this->tags),
+            $this->category === '' ? '' : "Category {$this->category}",
+            $this->highlighted ? 'highlighted only' : '',
+            $this->filter === '' ? '' : "filter {$this->filter}",
         ]);
 
         return $parts === [] ? 'none' : implode(', ', $parts);
+    }
+
+    /** The struct as terms of the shared filter grammar, followed by the free `filter` text. */
+    /** @param list<string> $assignedAddresses IP Address codes standing in for the Hosts (see `hostIps`) */
+    public function toGrammar(array $assignedAddresses = []): string
+    {
+        $q = static fn (string $v): string => '"'.addcslashes($v, '"\\').'"';
+        $parts = [
+            self::list('state', array_map(static fn (ReviewState $s): string => $s->value, $this->reviewStates)),
+            self::list('host', $this->hosts === [] ? [] : [...$this->hosts, ...$assignedAddresses]),
+            self::list('account', $this->userAccounts),
+            self::list('observation', $this->observations),
+            $this->from === null ? null : 'from:'.$q($this->from->utc()->toIso8601ZuluString()),
+            $this->to === null ? null : 'to:'.$q($this->to->utc()->toIso8601ZuluString()),
+            self::list('kind', array_map(static fn (EventKind $k): string => $k->value, $this->kinds)),
+            $this->text === '' ? null : $q($this->text),
+            $this->threatActor === '' ? null : 'threat_actor:'.$q($this->threatActor),
+            $this->attackPattern === '' ? null : 'attack_pattern:'.$q($this->attackPattern),
+            $this->author === '' ? null : 'author:'.$q($this->author),
+            match ($this->citations) {
+                CitationFilter::All => null,
+                CitationFilter::Cites => 'cited:yes',
+                CitationFilter::Without => 'cited:no',
+            },
+            self::list('tag', $this->tags),
+            $this->category === '' ? null : 'category:'.$q($this->category),
+            $this->highlighted ? 'highlighted:yes' : null,
+            $this->filter === '' ? null : $this->filter,
+        ];
+
+        return implode(' ', array_filter($parts, static fn (?string $p): bool => $p !== null));
+    }
+
+    /** @param  list<string>  $values */
+    private static function list(string $field, array $values): ?string
+    {
+        return $values === [] ? null : "{$field}:\"".implode(',', $values).'"';
     }
 }

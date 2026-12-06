@@ -1,3 +1,4 @@
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -13,6 +14,18 @@ app = typer.Typer(
 )
 
 _EXTENSIONS = {"markdown": "md", "pdf": "pdf"}
+
+
+class EventsLayout(StrEnum):
+    table = "table"
+    grouped = "grouped"
+
+
+class EventsMode(StrEnum):
+    highlighted = "highlighted"
+    all = "all"
+
+
 Version = Annotated[int, typer.Option(help="The version you read (see `report show`)")]
 
 
@@ -39,6 +52,7 @@ def _render(r: dict[str, Any]) -> str:
         f"{o['events_unreviewed']} awaiting review",
         f"Export Ceiling TLP:{c['ceiling']}: {o['above_ceiling']} statements and "
         f"{o['citations_withheld']} cited records left out",
+        _selection_line(c),
         "",
     ]
     for f in c["findings"]:
@@ -50,6 +64,18 @@ def _render(r: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _selection_line(c: dict[str, Any]) -> str:
+    sel = c.get("selection")
+    n = c["omitted"].get("excluded_by_selection", 0)
+    mode = (
+        f", Events: {sel['events_mode']}, {sel.get('events_layout', 'table')} layout" if sel else ""
+    )
+    line = f"Left out by selection: {n}{mode}"
+    for w in (sel or {}).get("cited_but_excluded", []):
+        line += f"\nWarning: {w['code']} is excluded but cited by {', '.join(w['cited_by'])}"
+    return line
+
+
 @app.command()
 def generate(
     ctx: typer.Context,
@@ -58,11 +84,43 @@ def generate(
         str | None,
         typer.Option(help="Export Ceiling, a TLP (default: the Incident's default TLP)"),
     ] = None,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option("--exclude", help="Code of an eligible item to leave out (repeatable)"),
+    ] = None,
+    events: Annotated[
+        EventsMode | None,
+        typer.Option(help="Events to include: highlighted (default when any exist) or all"),
+    ] = None,
+    finding_order: Annotated[
+        list[str] | None,
+        typer.Option(
+            "--finding-order",
+            help="Eligible Finding code, in print order (repeatable); unlisted ones follow",
+        ),
+    ] = None,
+    layout: Annotated[
+        EventsLayout | None,
+        typer.Option(
+            help="Events as one chronological table with a Category column (default) or grouped"
+            " under Category headings",
+        ),
+    ] = None,
 ) -> None:
     """Generate a draft Report from the Incident as it stands (Analyst or Lead). Records marked
     above the Export Ceiling, and Restricted Evidence, are left out and counted."""
     st = state(ctx)
-    body = {} if ceiling is None else {"ceiling": ceiling}
+    body: dict[str, Any] = {}
+    if ceiling is not None:
+        body["ceiling"] = ceiling
+    if exclude:
+        body["exclude"] = exclude
+    if events is not None:
+        body["events"] = events.value
+    if finding_order:
+        body["finding_order"] = finding_order
+    if layout is not None:
+        body["layout"] = layout.value
     emit(st, st.api.post(f"/incidents/{code}/reports", body), _render)
 
 

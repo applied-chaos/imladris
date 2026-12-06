@@ -31,6 +31,7 @@ final readonly class NewEvent
         public array $attackPatterns = [],
         public array $software = [],
         public array $citations = [],
+        public ?string $category = null,
         public string $title = '',
     ) {}
 
@@ -54,6 +55,7 @@ final readonly class NewEvent
             self::codes($input['attack_patterns'] ?? []),
             self::codes($input['software'] ?? []),
             array_values(array_map(static fn (mixed $c): NewCitation => NewCitation::fromInput(is_array($c) ? $c : []), $citations)),
+            is_string($input['category'] ?? null) ? $input['category'] : null,
             $string('title'),
         );
     }

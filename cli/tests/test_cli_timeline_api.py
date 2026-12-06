@@ -1,6 +1,7 @@
 """The CLI's events, clock-skew and timeline commands against the Laravel API contract."""
 
 import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -400,3 +401,40 @@ def test_exports_lists_status_and_hash() -> None:
     assert code == 0, out
     assert "succeeded" in out
     assert hashlib.sha256(b"x").hexdigest() in out
+
+
+def test_timeline_show_saved_starts_from_a_saved_filter() -> None:
+    saved = {**FILTER, "filters": {"host": ["HO-001"]}}
+    server = Server((200, [saved]), (200, TIMELINE))
+    server.ok("timeline", "show", "INC-0001", "--saved", "cited only")
+    assert server.requests[0].url.path == f"{BASE}/timeline/filters"
+    assert server.requests[1].url.params.get_list("host") == ["HO-001"]
+    assert Server().run("timeline", "show", "INC-0001", "--filter", "x")[0] != 0
+
+
+def test_events_list_sends_the_filter_flags_and_server_side_paging() -> None:
+    server = Server((200, {**TIMELINE, "matched": 5}))
+    code, out = server.run(
+        "events", "list", "INC-0001", "--filter", "tag:phishing -state:rejected",
+        "--host", "HO-001", "--kind", "network", "--citations", "without",
+        "--limit", "1", "--offset", "2",
+    )  # fmt: skip
+    assert code == 0, out
+    url = server.requests[0].url
+    assert url.path == f"{BASE}/timeline"
+    assert url.params["filter"] == "tag:phishing -state:rejected"
+    assert url.params.get_list("host") == ["HO-001"]
+    assert url.params["kind"] == "network"
+    assert url.params["citations"] == "without"
+    assert url.params["limit"] == "1"
+    assert url.params["offset"] == "2"
+    assert "EVT-001" in out
+    assert "3-3 of 5 matching Events" in out
+
+
+def test_events_list_json_is_the_documented_page() -> None:
+    code, out = Server((200, TIMELINE)).run("--json", "events", "list", "INC-0001")
+    assert code == 0, out
+    page = json.loads(out)
+    assert sorted(page) == ["events", "limit", "matched", "offset", "total"]
+    assert page["events"][0]["code"] == "EVT-001"

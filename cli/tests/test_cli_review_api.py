@@ -115,3 +115,17 @@ def test_list_filters_by_import() -> None:
     code, out = server.run("review", "list", "INC-0001", "--import", "IM-001")
     assert code == 0, out
     assert dict(server.requests[0].url.params) == {"import": "IM-001"}
+
+
+def test_list_sends_the_filter_string_untouched() -> None:
+    server = Server((200, {"items": [CLAIM], "counts": COUNTS, "agents": []}))
+    flt = 'kind:finding -agent:agent tag:"big one" import:IM-001'
+    server.ok("review", "list", "INC-0001", "--filter", flt)
+    assert server.params() == {"filter": flt}
+
+
+def test_list_filter_422_names_the_field_and_fails() -> None:
+    body = {"message": "Invalid.", "errors": {"filter": ['Unknown field "colour" in filter.']}}
+    code, out = Server((422, body)).run("review", "list", "INC-0001", "--filter", "colour:red")
+    assert code != 0
+    assert 'Unknown field "colour"' in out

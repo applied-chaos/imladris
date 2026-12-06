@@ -6,7 +6,9 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BulkController;
 use App\Http\Controllers\BundleExportController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ClockSkewController;
 use App\Http\Controllers\CourseOfActionCitationController;
 use App\Http\Controllers\CourseOfActionController;
@@ -30,6 +32,7 @@ use App\Http\Controllers\NvdController;
 use App\Http\Controllers\ObservationCitationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\PrincipalDirectoryController;
+use App\Http\Controllers\RecordListController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceLinkController;
@@ -45,6 +48,7 @@ use App\Http\Controllers\SavedFilterController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StixExportController;
+use App\Http\Controllers\TagAdminController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\TimelineExportController;
@@ -53,6 +57,7 @@ use App\Http\Controllers\VerdictController;
 use App\Http\Controllers\WhoAmIController;
 use App\Http\Middleware\RejectWritesToClosedIncident;
 use App\Http\Requests\ReferenceRef;
+use App\Tags\Taggable;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['principal', 'authorise'])->group(function (): void {
@@ -68,9 +73,16 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::delete('/account/avatar', [AccountController::class, 'removeUpload'])->name('api.account.avatar.remove');
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('api.settings.update');
+    Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
+    Route::get('/settings/categories', [CategoryController::class, 'manage'])->name('api.settings.categories.index');
+    Route::post('/settings/categories', [CategoryController::class, 'store'])->name('api.settings.categories.store');
+    Route::patch('/settings/categories/{category}', [CategoryController::class, 'update'])->whereUuid('category')->name('api.settings.categories.update');
     Route::get('/settings/allowlist', [AllowlistController::class, 'index'])->name('api.allowlist.index');
     Route::post('/settings/allowlist', [AllowlistController::class, 'store'])->name('api.allowlist.store');
     Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->whereUuid('entry')->name('api.allowlist.update');
+    Route::get('/settings/tags', [TagAdminController::class, 'index'])->name('api.settings.tags.index');
+    Route::post('/settings/tags', [TagAdminController::class, 'store'])->name('api.settings.tags.store');
+    Route::patch('/settings/tags/{name}', [TagAdminController::class, 'update'])->where('name', '[a-z0-9:-]{1,50}')->name('api.settings.tags.update');
     Route::delete('/settings/allowlist/{entry}', [AllowlistController::class, 'destroy'])->whereUuid('entry')->name('api.allowlist.destroy');
 
     Route::prefix('/admin/retention')->where(['code' => 'INC-\d+'])->group(function (): void {
@@ -111,12 +123,21 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         Route::patch('/', [IncidentController::class, 'update'])->name('api.incidents.update');
         Route::get('/audit', [AuditController::class, 'index'])->name('api.incidents.audit');
         Route::get('/search', SearchController::class)->name('api.incidents.search');
+        Route::get('/records', RecordListController::class)->name('api.records.index');
         Route::get('/graph', GraphController::class)->name('api.incidents.graph');
         Route::get('/tags', [TagController::class, 'index'])->name('api.tags.index');
-        Route::post('/events/{event}/tags', [TagController::class, 'tagEvent'])->where('event', 'EVT-\d+')->name('api.events.tags.store');
-        Route::delete('/events/{event}/tags/{name}', [TagController::class, 'untagEvent'])->where(['event' => 'EVT-\d+', 'name' => '[a-z0-9:-]{1,50}'])->name('api.events.tags.destroy');
-        Route::post('/observations/{observation}/tags', [TagController::class, 'tagObservation'])->where('observation', '[A-Z]{2}-\d+')->name('api.observations.tags.store');
-        Route::delete('/observations/{observation}/tags/{name}', [TagController::class, 'untagObservation'])->where(['observation' => '[A-Z]{2}-\d+', 'name' => '[a-z0-9:-]{1,50}'])->name('api.observations.tags.destroy');
+        Route::post('/tags', [TagController::class, 'store'])->name('api.tags.store');
+        Route::get('/tags/{name}', [TagController::class, 'show'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.show');
+        Route::patch('/tags/{name}', [TagController::class, 'update'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.update');
+        Route::delete('/tags/{name}', [TagController::class, 'destroy'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.destroy');
+        Route::post('/bulk/tags', [BulkController::class, 'tags'])->name('api.bulk.tags');
+        Route::post('/bulk/category', [BulkController::class, 'category'])->name('api.bulk.category');
+        foreach (Taggable::cases() as $taggable) {
+            $segment = $taggable->segment();
+            $name = 'api.'.str_replace('_', '-', $taggable->segment()).'.tags';
+            Route::post("/{$segment}/{record}/tags", [TagController::class, 'tag'])->defaults('taggable', $taggable->value)->where('record', $taggable->codePattern())->name("{$name}.store");
+            Route::delete("/{$segment}/{record}/tags/{name}", [TagController::class, 'untag'])->defaults('taggable', $taggable->value)->where(['record' => $taggable->codePattern(), 'name' => '[a-z0-9:-]{1,50}'])->name("{$name}.destroy");
+        }
         Route::get('/members', [MemberController::class, 'index'])->name('api.members.index');
         Route::post('/members', [MemberController::class, 'store'])->name('api.members.store');
         Route::patch('/members/{username}', [MemberController::class, 'update'])->name('api.members.update');
@@ -240,6 +261,12 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::put('/', [ClockSkewController::class, 'update'])->name('api.clock-skew.update');
             Route::delete('/', [ClockSkewController::class, 'destroy'])->name('api.clock-skew.destroy');
         });
+        Route::prefix('/filters')->group(function (): void {
+            Route::get('/', [SavedFilterController::class, 'index'])->name('api.filters.index');
+            Route::post('/', [SavedFilterController::class, 'store'])->name('api.filters.store');
+            Route::put('/{filter}', [SavedFilterController::class, 'update'])->whereUuid('filter')->name('api.filters.update');
+            Route::delete('/{filter}', [SavedFilterController::class, 'destroy'])->whereUuid('filter')->name('api.filters.destroy');
+        });
         Route::prefix('/timeline')->group(function (): void {
             Route::get('/', [TimelineController::class, 'show'])->name('api.timeline.show');
             Route::get('/filters', [SavedFilterController::class, 'index'])->name('api.timeline.filters.index');
@@ -255,6 +282,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         Route::prefix('/reports')->where(['report' => 'RP-\d+'])->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
             Route::get('/', [ReportController::class, 'index'])->name('api.reports.index');
             Route::post('/', [ReportController::class, 'store'])->name('api.reports.store');
+            Route::post('/selection', [ReportController::class, 'selection'])->name('api.reports.selection');
             Route::get('/{report}', [ReportController::class, 'show'])->name('api.reports.show');
             Route::post('/{report}/approve', [ReportController::class, 'approve'])->name('api.reports.approve');
             Route::get('/{report}/exports', [ReportExportController::class, 'index'])->name('api.reports.exports.index');
