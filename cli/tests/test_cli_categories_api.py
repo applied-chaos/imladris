@@ -122,3 +122,33 @@ def test_show_prints_the_category_and_flags_a_retired_one() -> None:
     out = Server((200, OBS)).ok("observations", "show", "INC-0001", "HO-001")
     assert "crown-jewel" in out
     assert "retired" not in out
+
+
+def test_bulk_set_and_clear() -> None:
+    result = {"matched": 2, "changed": 2, "skipped": 0}
+    server = Server((200, result), (200, result))
+    out = server.ok(
+        "categories",
+        "set",
+        "detection",
+        "--incident",
+        "INC-0001",
+        "--code",
+        "EVT-001",
+        "--code",
+        "EVT-002",
+    )
+    assert server.requests[0].url.path == f"{BASE}/bulk/category"
+    assert server.sent() == {
+        "type": "events",
+        "codes": ["EVT-001", "EVT-002"],
+        "category": "detection",
+    }
+    assert "2 matched, 2 changed, 0 skipped" in out
+    server.ok("categories", "set", "--clear", "--incident", "INC-0001", "--filter", "kind:host")
+    assert server.sent(1) == {"type": "observations", "filter": "kind:host", "category": None}
+
+
+def test_bulk_set_needs_category_xor_clear() -> None:
+    server = Server()
+    assert server.run("categories", "set", "--incident", "INC-0001", "--code", "EVT-001")[0] != 0

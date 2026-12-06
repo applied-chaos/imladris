@@ -91,6 +91,18 @@ enum Taggable: string
         throw new InvalidArgumentException("No taggable type at {$segment}.");
     }
 
+    /** The type a code belongs to: every specific prefix first, any other two-letter prefix is an Observation. */
+    public static function forCode(string $code): ?self
+    {
+        foreach (self::cases() as $case) {
+            if ($case !== self::Observation && preg_match('/^'.$case->codePattern().'$/', $code) === 1) {
+                return $case;
+            }
+        }
+
+        return preg_match('/^'.self::Observation->codePattern().'$/', $code) === 1 ? self::Observation : null;
+    }
+
     public static function of(Record $record): self
     {
         foreach (self::cases() as $case) {

@@ -44,8 +44,30 @@ SEGMENTS = {
 }
 
 
+def segment_of(record: str) -> str:
+    return SEGMENTS.get(record.split("-", 1)[0].upper(), "observations")
+
+
+def bulk_selection(
+    codes: list[str] | None, filter_: str | None, type_: str | None
+) -> dict[str, Any]:
+    """The `type` plus `codes` or `filter` body shared by the bulk commands."""
+    if bool(codes) == bool(filter_):
+        raise typer.BadParameter("give either record codes or --filter")
+    if codes:
+        types = {segment_of(c) for c in codes}
+        if len(types) > 1:
+            raise typer.BadParameter(f"codes mix record types: {', '.join(sorted(types))}")
+        return {"type": type_ or types.pop(), "codes": codes}
+    return {"type": type_ or "observations", "filter": filter_}
+
+
+def render_bulk(result: dict[str, Any]) -> str:
+    return f"{result['matched']} matched, {result['changed']} changed, {result['skipped']} skipped"
+
+
 def _target(code: str, record: str) -> str:
-    segment = SEGMENTS.get(record.split("-", 1)[0].upper(), "observations")
+    segment = segment_of(record)
     return f"{incident_path(code, segment)}/{record}/tags"
 
 
@@ -80,10 +102,64 @@ def apply(ctx: typer.Context, code: str, record: str, name: str, colour: Colour 
 
 
 @app.command()
-def remove(ctx: typer.Context, code: str, record: str, name: str) -> None:
-    """Remove a tag from a record."""
+def untag(ctx: typer.Context, code: str, record: str, name: str) -> None:
+    """Remove a tag from one record (`tags remove` does it in bulk)."""
     st = state(ctx)
     emit(st, st.api.delete(f"{_target(code, record)}/{name}"), _render_names)
+
+
+IncidentRequired = Annotated[str, typer.Option("--incident", help="Incident code")]
+CodesArg = Annotated[list[str] | None, typer.Argument(help="Record codes (max 500)")]
+FilterOption = Annotated[
+    str | None, typer.Option("--filter", help="Observation filter, e.g. 'kind:host'")
+]
+TypeOption = Annotated[
+    str | None, typer.Option("--type", help="Record type segment; default from the codes")
+]
+
+
+def _bulk(
+    ctx: typer.Context,
+    action: str,
+    name: str,
+    incident: str,
+    codes: list[str] | None,
+    filter_: str | None,
+    type_: str | None,
+    colour: str | None,
+) -> None:
+    body = {**bulk_selection(codes, filter_, type_), "action": action, "name": name}
+    if colour:
+        body["color"] = colour
+    st = state(ctx)
+    emit(st, st.api.post(incident_path(incident, "bulk/tags"), body), render_bulk)
+
+
+@app.command()
+def add(
+    ctx: typer.Context,
+    name: str,
+    incident: IncidentRequired,
+    codes: CodesArg = None,
+    filter_: FilterOption = None,
+    type_: TypeOption = None,
+    colour: Colour = None,
+) -> None:
+    """Tag many records at once, by codes or an Observation --filter (max 500)."""
+    _bulk(ctx, "add", name, incident, codes, filter_, type_, colour)
+
+
+@app.command()
+def remove(
+    ctx: typer.Context,
+    name: str,
+    incident: IncidentRequired,
+    codes: CodesArg = None,
+    filter_: FilterOption = None,
+    type_: TypeOption = None,
+) -> None:
+    """Remove a tag from many records at once, by codes or an Observation --filter."""
+    _bulk(ctx, "remove", name, incident, codes, filter_, type_, None)
 
 
 @app.command("list")

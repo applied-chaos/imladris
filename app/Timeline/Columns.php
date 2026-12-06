@@ -25,8 +25,6 @@ final class Columns
         'recorded_at' => 'Recorded at',
         'citations' => 'Citations',
         'review_state' => 'Review State',
-        'tags' => 'Tags',
-        'category' => 'Category',
     ];
 
     public const DEFAULT = ['time', 'precision', 'event', 'title', 'host', 'citations', 'review_state'];

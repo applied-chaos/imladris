@@ -4,6 +4,8 @@ import { computed, ref } from 'vue';
 import { type EvidenceView, isFull, isRestricted, typeLabel } from '@/components/evidence/evidence';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
+import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
+import SelectionNote from '@/components/records/SelectionNote.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -20,6 +22,7 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { incidentPath } from '@/lib/codes';
 import { formatBytes, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
@@ -73,6 +76,8 @@ const shown = computed(() => {
         return text.some((part) => part.toLowerCase().includes(needle));
     });
 });
+const selection = ref<Selection>(emptySelection);
+const selectable = computed(() => shown.value.filter(isFull).map((e) => e.code));
 const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e.code}`);
 </script>
 
@@ -123,14 +128,19 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
         <button type="button" class="filter-chip" :class="{ 'is-set': restrictedOnly }" :aria-pressed="restrictedOnly" @click="restrictedOnly = !restrictedOnly">Restricted only</button>
     </div>
 
+    <RecordBulkBar v-if="page.can_add" :incident="code" :category-subject="null" v-model:selection="selection" />
+    <SelectionNote v-if="page.can_add" v-model:selection="selection" :codes="selectable" />
+
     <DataTable v-if="shown.length > 0" :caption="`Evidence in ${code}, newest code first`">
         <template #head>
             <tr>
+                <th v-if="page.can_add" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <th scope="col">Code</th><th scope="col">Title and filename</th><th scope="col">Type</th><th scope="col" class="num">Size</th><th scope="col">SHA-256</th>
                 <th scope="col">Collected by and at (UTC)</th><th scope="col">Status</th><th scope="col">Markings</th>
             </tr>
         </template>
         <tr v-for="item in shown" :key="item.code">
+            <td v-if="page.can_add" class="check"><input type="checkbox" :aria-label="`Select ${item.code}`" :checked="selection.codes.has(item.code)" :disabled="!isFull(item)" @change="selection = toggleOne(selection, item.code)" /></td>
             <td><Link class="code nowrap" :href="href(item)">{{ item.code }}</Link></td>
             <template v-if="isFull(item)">
                 <td class="wrap">

@@ -7,6 +7,8 @@ import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import ObservationPicker from '@/components/observations/ObservationPicker.vue';
+import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
+import SelectionNote from '@/components/records/SelectionNote.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
@@ -46,6 +48,7 @@ import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
+import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import type { ConflictField } from '@/lib/conflict';
 import { useDismiss } from '@/lib/dismiss';
 import { errorMessage, formatUtc, plural } from '@/lib/format';
@@ -65,7 +68,10 @@ const filter = computed(() => props.page.filter);
 const columns = computed(() => props.page.timeline.columns);
 const columnKeys = computed(() => columns.value.map((c) => c.key));
 const events = computed(() => props.page.timeline.events);
+const selection = ref<Selection>(emptySelection);
 const closed = computed(() => incident.value.status === 'closed');
+const canBulk = computed(() => props.page.can_write && !closed.value);
+const selectable = computed(() => events.value.filter((e) => !isStatus(e)).map((e) => e.code));
 
 function go(next: Filter, nextColumns: readonly string[] = columnKeys.value): void {
     router.get(base.value, filterQuery(next, nextColumns), { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
@@ -389,9 +395,13 @@ function note(e: App.Data.EventData): string | null {
         <Btn icon="columns" @click="openColumns">Columns <span class="count">{{ columns.length + 1 }}</span></Btn>
     </form>
 
+    <RecordBulkBar v-if="canBulk" :incident="code" category-subject="event" v-model:selection="selection" />
+    <SelectionNote v-if="canBulk" v-model:selection="selection" :codes="selectable" />
+
     <DataTable v-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
         <template #head>
             <tr>
+                <th v-if="canBulk" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <template v-for="col in columns" :key="col.key">
                     <th v-if="col.key === 'time'" scope="col">Time (UTC, skew applied)</th>
                     <th v-else scope="col" :class="{ num: col.key === 'citations', 'hide-narrow': narrowHidden.includes(col.key) }">{{ col.label }}</th>
@@ -400,6 +410,7 @@ function note(e: App.Data.EventData): string | null {
             </tr>
         </template>
         <tr v-for="e in events" :key="e.code" :class="[{ 'is-status': isStatus(e) }, stripeClass(e.highlight)]">
+            <td v-if="canBulk" class="check"><input type="checkbox" :aria-label="`Select ${e.code}`" :checked="selection.codes.has(e.code)" :disabled="isStatus(e)" @change="selection = toggleOne(selection, e.code)" /></td>
             <template v-for="col in columns" :key="col.key">
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
