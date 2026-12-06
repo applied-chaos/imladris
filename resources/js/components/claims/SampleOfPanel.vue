@@ -6,10 +6,11 @@ import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import { api } from '@/lib/api';
+import { scrollToCode } from '@/lib/focus';
 import { errorMessage } from '@/lib/format';
 import * as states from '@/lib/states';
 
-const props = defineProps<{ incident: string; observation: string; canWrite: boolean }>();
+const props = defineProps<{ incident: string; observation: string; canWrite: boolean; focus?: string | null | undefined }>();
 
 const links = ref<App.Data.ReferenceLinkData[] | null>(null);
 const failure = ref<string | null>(null);
@@ -18,6 +19,7 @@ onMounted(async () => {
     try {
         const all = await api.get<App.Data.ReferenceLinkData[]>(`/api/incidents/${props.incident}/reference-links?source=${props.observation}`);
         links.value = all.filter((link) => link.type === 'sample-of');
+        await scrollToCode(props.focus);
     } catch (error) {
         failure.value = errorMessage(error);
     }
@@ -36,7 +38,7 @@ onMounted(async () => {
             <template #head>
                 <tr><th scope="col">Code</th><th scope="col">Sample of</th><th scope="col">Review State</th><th scope="col" class="num">Citations</th></tr>
             </template>
-            <tr v-for="link in links" :key="link.code">
+            <tr v-for="link in links" :id="link.code" :key="link.code" :class="{ 'is-focus': focus === link.code }">
                 <td><Code :code="link.code" :incident="incident" /></td>
                 <td class="wrap"><b>{{ link.reference.name }}</b><span class="sub"><span class="code">{{ link.reference.code }}</span><template v-if="link.reference.external_id"> {{ link.reference.external_id }}</template></span></td>
                 <td><StateBadge :table="states.reviewState" :state="link.review_state" /></td>

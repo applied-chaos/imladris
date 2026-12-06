@@ -1,4 +1,4 @@
-/** Record codes and where their pages live. A ticket that adds a page adds its prefix here. */
+/** Record codes (RL, VD and LK have no page: the server redirects them to the record they hang off). A ticket that adds a page adds its prefix here. */
 
 const sectionOf: Record<string, string> = {
     EV: 'evidence',
@@ -9,7 +9,28 @@ const sectionOf: Record<string, string> = {
     CA: 'actions',
     IN: 'indicators',
 };
-const observationPrefixes = ['HO', 'IP', 'DN', 'NW', 'SV', 'FI', 'UA', 'ID', 'TA', 'EX'];
+const observationPrefixes = [
+    'HO',
+    'IP',
+    'DN',
+    'NW',
+    'SV',
+    'FI',
+    'UA',
+    'ID',
+    'TA',
+    'EX',
+    'SW',
+    'MX',
+    'XC',
+    'RK',
+    'UR',
+    'EA',
+    'EM',
+    'AS',
+    'NT',
+    'PR',
+];
 
 export function incidentPath(incident: string, section = ''): string {
     return `/incidents/${incident}${section === '' ? '' : `/${section}`}`;

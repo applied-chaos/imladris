@@ -39,7 +39,7 @@ import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
-const props = defineProps<{ page: App.Data.ObservationPageData }>();
+const props = defineProps<{ page: App.Data.ObservationPageData; focus: string | null }>();
 
 const incident = useIncident();
 const code = computed(() => incident.value.code);
@@ -370,18 +370,18 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
         </nav>
 
         <div id="relationships">
-            <RelationshipsPanel :incident="code" :observation="o.code" :outgoing="o.outgoing" :incoming="o.incoming">
+            <RelationshipsPanel :incident="code" :observation="o.code" :outgoing="o.outgoing" :incoming="o.incoming" :focus="focus">
                 <template #actions>
                     <Btn size="sm" icon="graph" :href="`${incidentPath(code, 'graph')}?root=${o.code}`">Open in graph</Btn>
                 </template>
             </RelationshipsPanel>
         </div>
 
-        <VerdictsPanel :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" />
+        <VerdictsPanel :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" :focus="focus" />
 
         <ActionsPanel v-if="panelKinds.includes(o.kind)" :incident="code" :observation="o.code" :kind="kindLabel[o.kind]" :can-write="canWrite && o.merged_into === null" />
 
-        <SampleOfPanel v-if="o.kind === 'file'" :incident="code" :observation="o.code" :can-write="canWrite && o.merged_into === null" />
+        <SampleOfPanel v-if="o.kind === 'file'" :incident="code" :observation="o.code" :can-write="canWrite && o.merged_into === null" :focus="focus" />
 
         <section v-if="isHost" aria-labelledby="h-svc" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-svc">Services and Files on this Host</h2></div>
