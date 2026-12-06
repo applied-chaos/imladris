@@ -192,6 +192,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::post('/{import}/rollback', [ImportController::class, 'rollback'])->name('api.imports.rollback');
             Route::post('/{import}/records/{record}/restore', [ImportController::class, 'restore'])->where('record', '[A-Z]{2,3}-\d+')->name('api.imports.restore');
             Route::post('/{import}/accept', [ImportController::class, 'accept'])->name('api.imports.accept');
+            Route::get('/{import}/accept', [ImportController::class, 'acceptStatus'])->name('api.imports.accept-status');
         });
 
         Route::prefix('/review')->where(['claim' => '[A-Z]+-\d+'])->group(function (): void {

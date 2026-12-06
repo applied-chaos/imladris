@@ -3548,7 +3548,7 @@
         "/incidents/{code}/imports/{import}/accept": {
             "post": {
                 "operationId": "imports.accept",
-                "summary": "Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why",
+                "summary": "Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why. A large Import is queued: poll `GET .../accept`. A second request while one runs returns it",
                 "tags": [
                     "Import"
                 ],
@@ -3573,6 +3573,56 @@
                 "responses": {
                     "200": {
                         "description": "What was accepted and what was left",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcceptImportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "202": {
+                        "description": "The accept is queued or running; poll for the outcome",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcceptImportData"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "operationId": "imports.accept-status",
+                "summary": "The latest accept of the Import: status, claims accepted so far and, once finished, what was left",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The latest accept run",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9119,6 +9169,15 @@
             "AcceptImportData": {
                 "type": "object",
                 "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/ImportRunStatus"
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "done": {
+                        "type": "integer"
+                    },
                     "accepted": {
                         "type": "object"
                     },
@@ -9127,11 +9186,18 @@
                         "items": {
                             "$ref": "#/components/schemas/AcceptSkippedData"
                         }
+                    },
+                    "problems": {
+                        "type": "object"
                     }
                 },
                 "required": [
+                    "status",
+                    "total",
+                    "done",
                     "accepted",
-                    "skipped"
+                    "skipped",
+                    "problems"
                 ],
                 "title": "AcceptImportData"
             },

@@ -28,7 +28,7 @@ Each record cites the log as Evidence by line or record id. Upload it yourself f
 
 ## Review and undo
 
-An Agent's Import lands `proposed`: `review list INC-0001 --import IM-001`. A person can accept every Supported claim of it with `imports accept INC-0001 IM-001`. `imports rollback INC-0001 IM-001` previews what would go and which claims of others depend on it; adding `--confirm IM-001` tombstones what the Import created, keeping its Evidence. `imports restore` brings one record back.
+An Agent's Import lands `proposed`: `review list INC-0001 --import IM-001`. A person can accept every Supported claim of it with `imports accept INC-0001 IM-001`; a large Import is accepted by a worker, so it shows progress and waits (`--no-wait` returns at once, `imports accept-status` reads the run; a second accept while one runs returns that run). `imports rollback INC-0001 IM-001` previews what would go and which claims of others depend on it; adding `--confirm IM-001` tombstones what the Import created, keeping its Evidence. `imports restore` brings one record back.
 
 ## Enrichment
 

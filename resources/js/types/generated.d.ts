@@ -22,8 +22,12 @@ export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
 export type AcceptImportData = {
+status: App.Imports.ImportRunStatus,
+total: number,
+done: number,
 accepted: string[],
 skipped: App.Data.AcceptSkippedData[],
+problems: string[],
 };
 export type AcceptSkippedData = {
 code: string,
