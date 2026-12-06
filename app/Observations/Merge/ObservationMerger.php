@@ -333,9 +333,11 @@ final class ObservationMerger
     }
 
     /** The id of the named Category for this kind, retired or not: a Merge may carry over a value the list no longer offers. */
-    private function categoryId(Observation $observation, string $name): ?string
+    private function categoryId(Observation $observation, string $name): string
     {
-        return $this->categories->find(CategorySubject::Observation, $observation->kind->value, $name)?->id;
+        $category = $this->categories->find(CategorySubject::Observation, $observation->kind->value, $name);
+
+        return $category === null ? throw new \LogicException("Category {$name} is not in the list for {$observation->kind->value}.") : $category->id;
     }
 
     /** @throws ConflictHttpException */

@@ -30,8 +30,6 @@ def list_(
 ) -> None:
     """List Categories; retired ones are hidden unless --include-retired."""
     st = state(ctx)
-    raw = {"subject": subject, "kind": kind, "include_retired": include_retired or None}
+    raw = {"subject": subject, "kind": kind, "include_retired": "true" if include_retired else None}
     params = {k: v for k, v in raw.items() if v is not None}
-    if include_retired:
-        params["include_retired"] = "true"
     emit(st, st.api.get("/categories", params=params), _render)
