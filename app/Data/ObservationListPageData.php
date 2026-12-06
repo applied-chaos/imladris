@@ -12,7 +12,7 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** One page of the Observation list; `kind_counts` ignores the Kind filter so the tabs keep their size. */
+/** One page of the Observation list; `filter` is the `field:value` text as given and `filter_error` says why it was refused (the rows are empty then); `kind_counts` ignores the Kind filter so the tabs keep their size. */
 #[TypeScript]
 final class ObservationListPageData extends Data
 {
@@ -27,6 +27,8 @@ final class ObservationListPageData extends Data
         public int $offset,
         public int $limit,
         public string $q,
+        public string $filter,
+        public ?string $filter_error,
         public ?Kind $kind,
         public ?ReviewState $review_state,
         public ?VerdictValue $verdict,

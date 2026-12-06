@@ -14,11 +14,13 @@ use App\Data\ObservationRowData;
 use App\Data\ReachData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
+use App\Filters\FilterException;
 use App\Incidents\IncidentAccess;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
 use App\Observations\Kind;
 use App\Observations\Observation;
+use App\Observations\ObservationFilters;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
 use App\Observations\Reach;
@@ -41,9 +43,10 @@ final class ObservationPages
         private readonly Observations $observations,
     ) {}
 
-    public function list(IncidentAccess $access, Principal $viewer, ?Kind $kind, string $search, int $offset, int $limit, bool $showMerged, ?ReviewState $state, ?VerdictValue $verdict): ObservationListPageData
+    public function list(IncidentAccess $access, Principal $viewer, ?Kind $kind, string $search, string $filter, int $offset, int $limit, bool $showMerged, ?ReviewState $state, ?VerdictValue $verdict): ObservationListPageData
     {
         $incident = $access->incident;
+        $registry = ObservationFilters::registry();
         $base = fn (): Builder => Observation::query()->where('incident_id', $incident->id);
         $kindCounts = [];
         foreach ($base()->live()->select('kind', DB::raw('count(*) as n'))->groupBy('kind')->get() as $row) {
@@ -55,12 +58,14 @@ final class ObservationPages
             ->when($state !== null, static fn (Builder $q) => $q->where('review_state', $state))
             ->when($verdict !== null, static fn (Builder $q) => $q->whereIn('id', Verdict::query()->select('observation_id')
                 ->where('verdict', $verdict?->value)->where('review_state', '!=', ReviewState::Rejected->value)))
-            ->when($search !== '', static function (Builder $q) use ($search): void {
-                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
-                $q->where(static fn (Builder $w) => $w->whereRaw('lower(code) like ?', [$like])
-                    ->orWhereRaw('lower(name) like ?', [$like])
-                    ->orWhereRaw('lower(natural_key) like ?', [$like]));
-            });
+            ->when($search !== '', static fn (Builder $q) => $registry->text($q, $search));
+        $filterError = null;
+        try {
+            $registry->apply($query, $filter);
+        } catch (FilterException $e) {
+            $filterError = $e->getMessage();
+            $query->whereRaw('false');
+        }
         $total = (clone $query)->count();
         $page = $query->orderBy('position')->offset($offset)->limit($limit)->get();
         $proposed = $base()->live()->where('review_state', ReviewState::Proposed);
@@ -71,6 +76,8 @@ final class ObservationPages
             $offset,
             $limit,
             $search,
+            $filter,
+            $filterError,
             $kind,
             $state,
             $verdict,

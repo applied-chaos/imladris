@@ -4721,7 +4721,7 @@
         "/incidents/{code}/observations": {
             "get": {
                 "operationId": "observations.index",
-                "summary": "An Incident's Observations in the order they were recorded; Merge tombstones are left out",
+                "summary": "An Incident's Observations in the order they were recorded; Merge tombstones are left out. `filter` takes the shared\n`field:value` grammar (kind, state, author, import, tlp, pap, created, updated, cited; `-` negates; bare words are text),\n`limit` and `offset` page the result, and the `X-Total-Count` header gives the match count before paging",
                 "tags": [
                     "Observation"
                 ],
@@ -4751,6 +4751,34 @@
                             ],
                             "maxLength": 255
                         }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
                     }
                 ],
                 "responses": {
@@ -4763,6 +4791,21 @@
                                     "items": {
                                         "$ref": "#/components/schemas/ObservationData"
                                     }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Total-Count": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "integer",
+                                            "minimum": 0
+                                        },
+                                        {
+                                            "type": "string"
+                                        }
+                                    ]
                                 }
                             }
                         }

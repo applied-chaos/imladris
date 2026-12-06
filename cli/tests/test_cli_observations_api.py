@@ -309,6 +309,25 @@ def test_list_passes_filters() -> None:
     assert "HO-001" in out
 
 
+def test_list_sends_the_filter_string_untouched_with_paging() -> None:
+    server = Server((200, [OBS]))
+    flt = 'kind:host -state:rejected author:"jane smith" tlp:>=amber created:2026-01-01..2026-02-01'
+    out = server.ok(
+        "observations", "list", "INC-0001", "--filter", flt, "--limit", "20", "--offset", "40"
+    )
+    assert server.params() == {"filter": flt, "limit": "20", "offset": "40"}
+    assert "HO-001" in out
+
+
+def test_list_filter_422_names_the_field_and_fails() -> None:
+    body = {"message": "Invalid.", "errors": {"filter": ['Unknown field "colour" in filter.']}}
+    code, out = Server((422, body)).run(
+        "observations", "list", "INC-0001", "--filter", "colour:red"
+    )
+    assert code != 0
+    assert 'Unknown field "colour"' in out
+
+
 def test_cite_and_uncite_with_version() -> None:
     server = Server((201, CITATION))
     code, out = server.run(

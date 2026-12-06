@@ -16,6 +16,7 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
+import { commitDraft, type FilterTerm, hasOpenQuote, parseFilter, serialiseFilter, serialiseTerm } from '@/lib/filter';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -27,7 +28,33 @@ const props = defineProps<{ list: App.Data.ObservationListPageData }>();
 const incident = useIncident();
 const code = computed(() => incident.value.code);
 const base = computed(() => incidentPath(code.value, 'observations'));
-const query = ref(props.list.q);
+const initial = parseFilter(props.list.filter);
+const chips = computed(() => parseFilter(props.list.filter).terms);
+const draft = ref(initial.text.length > 0 ? serialiseFilter({ text: initial.text, terms: [] }) : props.list.q);
+
+function applyFilter(terms: FilterTerm[], text: string): void {
+    visit({ filter: serialiseFilter({ terms, text: parseFilter(text).text }), q: '' });
+}
+function commit(): void {
+    const done = commitDraft(chips.value, draft.value);
+    draft.value = done.draft;
+    applyFilter(done.terms, done.draft);
+}
+function onInput(): void {
+    if (/\s$/.test(draft.value) && !hasOpenQuote(draft.value)) {
+        const done = commitDraft(chips.value, draft.value);
+        if (done.terms.length > chips.value.length) {
+            draft.value = done.draft;
+            applyFilter(done.terms, done.draft);
+        }
+    }
+}
+function removeChip(index: number): void {
+    applyFilter(
+        chips.value.filter((_, i) => i !== index),
+        draft.value,
+    );
+}
 
 const kindOptions = computed(() => [
     { value: 'all', label: 'All', count: props.list.live },
@@ -38,12 +65,13 @@ const kind = computed({
     set: (value: string) => visit({ kind: value === 'all' ? undefined : value }),
 });
 
-type Filters = { kind?: string | undefined; q?: string | undefined; review_state?: string | undefined; verdict?: string | undefined; merged?: boolean | undefined; offset?: number | undefined };
+type Filters = { kind?: string | undefined; filter?: string | undefined; q?: string | undefined; review_state?: string | undefined; verdict?: string | undefined; merged?: boolean | undefined; offset?: number | undefined };
 
 function visit(change: Filters): void {
     const next: Filters = {
         kind: props.list.kind ?? undefined,
         q: props.list.q === '' ? undefined : props.list.q,
+        filter: props.list.filter === '' ? undefined : props.list.filter,
         review_state: props.list.review_state ?? undefined,
         verdict: props.list.verdict ?? undefined,
         merged: props.list.show_merged ? true : undefined,
@@ -57,7 +85,7 @@ function visit(change: Filters): void {
 }
 
 const href = (observation: string): string => `${base.value}/${observation}`;
-const filtered = computed(() => props.list.q !== '' || props.list.kind !== null || props.list.review_state !== null || props.list.verdict !== null);
+const filtered = computed(() => props.list.q !== '' || props.list.filter !== '' || props.list.kind !== null || props.list.review_state !== null || props.list.verdict !== null);
 const other = computed(() =>
     kinds
         .filter((k) => !['host', 'ip_address', 'domain_name', 'file', 'user_account', 'service'].includes(k) && (props.list.kind_counts[k] ?? 0) > 0)
@@ -78,13 +106,18 @@ const other = computed(() =>
 
     <LiveBanner />
 
-    <form class="toolbar" @submit.prevent="visit({ q: query.trim() })">
+    <form class="toolbar" @submit.prevent="commit">
         <label class="input-icon search">
             <Icon name="search" />
-            <input v-model="query" class="input" type="search" placeholder="Search code, name or address" aria-label="Search Observations" />
+            <input v-model="draft" class="input" type="search" placeholder="Search, or field:value" aria-label="Search Observations" @input="onInput" />
         </label>
+        <span v-for="(term, index) in chips" :key="`${index}:${serialiseTerm(term)}`" class="badge row gap-6" :class="{ negated: term.negated }">
+            <span class="code">{{ serialiseTerm(term) }}</span>
+            <button class="link-btn" type="button" :aria-label="`Remove ${serialiseTerm(term)}`" @click="removeChip(index)">&times;</button>
+        </span>
         <Segmented v-model="kind" label="Filter by Kind" :options="kindOptions" />
     </form>
+    <p v-if="list.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ list.filter_error }}</p>
     <div class="toolbar">
         <label class="row small gap-6">
             <span class="muted">Review State</span>
