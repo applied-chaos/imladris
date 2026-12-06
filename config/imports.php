@@ -10,4 +10,6 @@ return [
     // Larger bundles are refused: split them into several Imports.
     'max_bytes' => (int) env('IMPORT_MAX_BYTES', 50 * 1024 * 1024),
 
+    'job_timeout' => (int) env('IMPORT_JOB_TIMEOUT', 3600),
+
 ];

@@ -101,7 +101,8 @@ def push(
     timeout: Annotated[int, typer.Option(help="Seconds to wait")] = 600,
 ) -> None:
     """Send an Import Bundle (JSON, or NDJSON for .ndjson/.jsonl) as one Import. Large bundles are
-    queued and validated by a worker; this waits for the outcome unless --no-wait."""
+    queued and validated by a worker; this waits for the outcome unless --no-wait. Supported size:
+    about 5,000 records per Import (at most 50 MiB); split anything larger into several bundles."""
     st = state(ctx)
     kind = "application/x-ndjson" if file.suffix.lower() in _NDJSON else "application/json"
     result = st.api.send_bytes(f"/incidents/{code}/imports", file.read_bytes(), kind)
