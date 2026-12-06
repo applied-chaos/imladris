@@ -24,8 +24,8 @@ final class ClaimPages
         $where = ['incident_id' => $incident->id, 'code' => $code];
 
         return match (substr($code, 0, 2)) {
-            'RL' => ($r = Relationship::query()->where($where)->first()) instanceof Relationship ? "{$base}/observations/{$r->source->code}#{$code}" : null,
-            'VD' => ($v = Verdict::query()->where($where)->first()) instanceof Verdict ? "{$base}/observations/{$v->observation->code}#{$code}" : null,
+            'RL' => ($r = Relationship::query()->where($where)->first()) instanceof Relationship ? "{$base}/observations/{$r->source->code}?focus={$code}" : null,
+            'VD' => ($v = Verdict::query()->where($where)->first()) instanceof Verdict ? "{$base}/observations/{$v->observation->code}?focus={$code}" : null,
             'LK' => ($l = ReferenceLink::query()->where($where)->first()) instanceof ReferenceLink ? $this->linkPath($base, $l) : null,
             default => null,
         };
@@ -34,8 +34,8 @@ final class ClaimPages
     private function linkPath(string $base, ReferenceLink $link): string
     {
         return match ($link->source_type) {
-            LinkSource::Observation => "{$base}/observations/{$link->observation->code}#{$link->code}",
-            LinkSource::Finding => "{$base}/findings/{$link->finding->code}#{$link->code}",
+            LinkSource::Observation => "{$base}/observations/{$link->observation->code}?focus={$link->code}",
+            LinkSource::Finding => "{$base}/findings/{$link->finding->code}?focus={$link->code}",
             LinkSource::Event => "{$base}/timeline?text={$link->event->code}",
         };
     }

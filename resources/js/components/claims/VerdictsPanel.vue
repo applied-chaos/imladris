@@ -8,12 +8,13 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { api } from '@/lib/api';
+import { scrollToCode } from '@/lib/focus';
 import { errorMessage } from '@/lib/format';
 import * as states from '@/lib/states';
 import ConfidenceBar from './ConfidenceBar.vue';
 
 /** SCR-OBS-DETAIL Verdicts: loads the Observation's Verdicts itself, so the page that mounts it passes only codes. */
-const props = defineProps<{ incident: string; observation: string; kind: string; canWrite: boolean }>();
+const props = defineProps<{ incident: string; observation: string; kind: string; canWrite: boolean; focus?: string | null | undefined }>();
 
 const verdicts = ref<App.Data.VerdictData[] | null>(null);
 const failure = ref<string | null>(null);
@@ -21,6 +22,7 @@ const failure = ref<string | null>(null);
 onMounted(async () => {
     try {
         verdicts.value = await api.get<App.Data.VerdictData[]>(`/api/incidents/${props.incident}/verdicts?observation=${props.observation}`);
+        await scrollToCode(props.focus);
     } catch (error) {
         failure.value = errorMessage(error);
     }
@@ -39,7 +41,7 @@ onMounted(async () => {
             <template #head>
                 <tr><th scope="col">Code</th><th scope="col">Verdict</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num">Citations</th><th scope="col" class="num">Created (UTC)</th></tr>
             </template>
-            <tr v-for="v in verdicts" :id="v.code" :key="v.code">
+            <tr v-for="v in verdicts" :id="v.code" :key="v.code" :class="{ 'is-focus': focus === v.code }">
                 <td><Code :code="v.code" :incident="incident" /></td>
                 <td><StateBadge :table="states.verdict" :state="v.verdict" /></td>
                 <td><ConfidenceBar :value="v.confidence" /></td>

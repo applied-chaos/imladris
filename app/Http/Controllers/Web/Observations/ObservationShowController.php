@@ -23,6 +23,8 @@ final class ObservationShowController extends Controller
             return redirect($claims->pathFor($this->access($request)->incident, $observation) ?? abort(404));
         }
 
-        return Inertia::render('Observations/Show', ['page' => $pages->show($this->access($request), $this->principal($request), $observation, $request->query('review') === 'include_proposed')]);
+        $focus = $request->query('focus');
+
+        return Inertia::render('Observations/Show', ['focus' => is_string($focus) && ClaimPages::isClaimCode($focus) ? $focus : null, 'page' => $pages->show($this->access($request), $this->principal($request), $observation, $request->query('review') === 'include_proposed')]);
     }
 }
