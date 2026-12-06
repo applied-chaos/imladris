@@ -41,6 +41,11 @@ export function kindLabel(kind: EventKind): string {
     return KIND_LABELS[kind];
 }
 
+/** The count shown beside a filter option; zero when the server listed none. */
+export function countOf(options: readonly App.Data.TimelineCountData[], value: string): number {
+    return options.find((o) => o.value === value)?.count ?? 0;
+}
+
 export function emptyFilter(): Filter {
     return {
         review_state: [],
@@ -49,7 +54,7 @@ export function emptyFilter(): Filter {
         observation: [],
         time_from: null,
         time_to: null,
-        kind: null,
+        kind: [],
         text: '',
         threat_actor: '',
         attack_pattern: '',
@@ -64,6 +69,7 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
     const query: Query = {};
     const lists = {
         review_state: filter.review_state,
+        kind: filter.kind,
         host: filter.host,
         user_account: filter.user_account,
         observation: filter.observation,
@@ -76,7 +82,6 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
     const scalars: Record<string, string | null> = {
         from: filter.time_from,
         to: filter.time_to,
-        kind: filter.kind,
         text: filter.text,
         threat_actor: filter.threat_actor,
         attack_pattern: filter.attack_pattern,

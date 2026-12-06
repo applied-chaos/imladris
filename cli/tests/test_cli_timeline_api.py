@@ -257,6 +257,10 @@ def test_timeline_show_sends_repeated_lists_and_the_window() -> None:
         "HO-002",
         "--review-state",
         "accepted",
+        "--kind",
+        "authentication",
+        "--kind",
+        "network",
         "--from",
         "2026-11-28T02:00:00Z",
         "--columns",
@@ -271,6 +275,7 @@ def test_timeline_show_sends_repeated_lists_and_the_window() -> None:
     assert url.path == f"{BASE}/timeline"
     assert url.params.get_list("host") == ["HO-001", "HO-002"]
     assert url.params.get_list("review_state") == ["accepted"]
+    assert url.params.get_list("kind") == ["authentication", "network"]
     assert url.params["from"] == "2026-11-28T02:00:00Z"
     assert url.params.get_list("columns") == ["event", "time"]
     assert url.params["citations"] == "cites"

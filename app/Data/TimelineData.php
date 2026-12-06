@@ -18,6 +18,7 @@ final class TimelineData extends Data
      * @param  list<TimelineColumnData>  $columns  the columns shown, in order
      * @param  list<TimelineColumnData>  $available_columns
      * @param  list<EventData>  $events
+     * @param  TimelineCountsData  $counts  what each filter option would match
      */
     public function __construct(
         public int $total,
@@ -29,5 +30,6 @@ final class TimelineData extends Data
         public array $available_columns,
         #[DataCollectionOf(EventData::class)]
         public array $events,
+        public TimelineCountsData $counts,
     ) {}
 }

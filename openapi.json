@@ -8480,17 +8480,13 @@
                         }
                     },
                     {
-                        "name": "kind",
+                        "name": "kind[]",
                         "in": "query",
                         "schema": {
-                            "anyOf": [
-                                {
-                                    "$ref": "#/components/schemas/EventKind"
-                                },
-                                {
-                                    "type": "null"
-                                }
-                            ]
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/components/schemas/EventKind"
+                            }
                         }
                     },
                     {
@@ -11249,14 +11245,13 @@
                                 ]
                             },
                             "kind": {
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/components/schemas/EventKind"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "$ref": "#/components/schemas/EventKind"
+                                }
                             },
                             "text": {
                                 "type": [
@@ -16384,14 +16379,13 @@
                                 ]
                             },
                             "kind": {
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/components/schemas/EventKind"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "$ref": "#/components/schemas/EventKind"
+                                }
                             },
                             "text": {
                                 "type": [
@@ -18843,6 +18837,69 @@
                 ],
                 "title": "TimelineColumnData"
             },
+            "TimelineCountData": {
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "value",
+                    "label",
+                    "count"
+                ],
+                "title": "TimelineCountData"
+            },
+            "TimelineCountsData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "review_state": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "host": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "threat_actor": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    }
+                },
+                "required": [
+                    "kind",
+                    "review_state",
+                    "citations",
+                    "host",
+                    "threat_actor"
+                ],
+                "title": "TimelineCountsData"
+            },
             "TimelineData": {
                 "type": "object",
                 "properties": {
@@ -18872,6 +18929,9 @@
                         "items": {
                             "$ref": "#/components/schemas/EventData"
                         }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/TimelineCountsData"
                     }
                 },
                 "required": [
@@ -18880,7 +18940,8 @@
                     "uncited",
                     "columns",
                     "available_columns",
-                    "events"
+                    "events",
+                    "counts"
                 ],
                 "title": "TimelineData"
             },
@@ -19002,14 +19063,10 @@
                         ]
                     },
                     "kind": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/components/schemas/EventKind"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     },
                     "text": {
                         "type": "string"
