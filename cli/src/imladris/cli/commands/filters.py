@@ -61,7 +61,9 @@ def save(
     user_account: tl.Accounts = None,
     time_from: tl.From = None,
     time_to: tl.To = None,
-    kind: Annotated[str | None, typer.Option(help="Timeline only")] = None,
+    kind: Annotated[
+        list[str] | None, typer.Option("--kind", help="Timeline only; repeatable")
+    ] = None,
     text: Annotated[str | None, typer.Option(help="Timeline only")] = None,
     threat_actor: Annotated[str | None, typer.Option(help="Timeline only")] = None,
     attack_pattern: Annotated[str | None, typer.Option(help="Timeline only")] = None,

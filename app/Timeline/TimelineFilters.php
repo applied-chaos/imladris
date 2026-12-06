@@ -47,8 +47,9 @@ final class TimelineFilters
     {
         return self::$registry ??= new FilterRegistry([
             self::codes('state', static fn (string $v): ?string => ReviewState::tryFrom(strtolower($v))?->value, 'events.review_state'),
-            Fields::enum('kind', EventKind::class, 'events.kind'),
-            self::linked('host', '/^HO-\d+$/', Kind::Host),
+            self::codes('kind', static fn (string $v): ?string => EventKind::tryFrom(strtolower($v))?->value, 'events.kind'),
+            // IP Address codes come from `Timeline::assignedAddresses`, standing in for the Hosts they are assigned to.
+            self::linked('host', '/^(HO|IP)-\d+$/', null),
             self::linked('account', '/^UA-\d+$/', Kind::UserAccount),
             self::linked('observation', '/^[A-Z]{2}-\d+$/', null),
             self::time('from', self::END, Comparator::Gte),

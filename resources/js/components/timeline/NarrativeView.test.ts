@@ -9,7 +9,9 @@ function event(i: number, over: Partial<App.Data.EventData> = {}): App.Data.Even
     return {
         code: `EVT-${i + 1}`,
         kind: 'execution',
+        title: `Event ${i + 1}`,
         description: `Event ${i + 1}`,
+        description_html: '',
         time,
         end_time: null,
         recorded_time: time,
@@ -36,6 +38,9 @@ function event(i: number, over: Partial<App.Data.EventData> = {}): App.Data.Even
         tlp_inherited: true,
         pap_inherited: true,
         tags: [],
+        category: null,
+        category_retired: false,
+        highlight: null,
         ...over,
     };
 }

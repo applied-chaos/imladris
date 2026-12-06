@@ -33,6 +33,7 @@ const event: App.Data.EventDetailData = {
         pap: 'AMBER',
         tlp_inherited: true,
         pap_inherited: true,
+        tags: [],
     },
     other_skew_hosts: [],
     hosts: [{ code: 'HO-001', kind: 'host', name: 'fs-fin-01' }],
@@ -83,6 +84,8 @@ const event: App.Data.EventDetailData = {
     ],
     cited_by: ['FD-001'],
     tags: [],
+    category: null,
+    category_retired: false,
 };
 
 const history: App.Data.ObservationHistoryData = {
