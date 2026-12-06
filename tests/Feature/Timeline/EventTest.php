@@ -160,3 +160,31 @@ it('lets a Finding cite an Event and follows the chain to the Evidence the Event
     $s->analyst->post($findings, ['statement' => 'x', 'citations' => [['target' => 'EVT-099']]])->assertUnprocessable();
     $s->viewer->get(EVENTS."/{$backed}")->assertJsonPath('cited_by', ['FD-001']);
 });
+
+it('lists an Event history with links, Citations and edits, newest first, for a Viewer', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $host = $s->record('host', ['name' => 'fs-01']);
+    $code = TimelineScene::event($s, ['observations' => [$host], 'citations' => [['evidence' => 'EV-001', 'locator' => 'row 9']]]);
+    $s->analyst->patch(EVENTS."/{$code}", ['version' => 1, 'description' => 'Edited'])->assertOk();
+
+    $entries = Json::rows($s->viewer->get(EVENTS."/{$code}/history")->assertOk()->assertJsonPath('total', 4), 'entries');
+    expect(array_column($entries, 'subject'))->toBe(['Event '.$code, 'Citation EV-001', 'Link', 'Event '.$code]);
+    expect($entries[0]['action'])->toBe('edited');
+    expect(json_encode($entries[2]))->toContain($host);
+    $s->outsider->get(EVENTS."/{$code}/history")->assertNotFound();
+    $s->analyst->get(EVENTS.'/EVT-099/history')->assertNotFound();
+});
+
+it('masks locator and excerpt of Restricted Evidence in an Event history', function (): void {
+    $s = ObservationScene::make();
+    ObservationScene::evidence();
+    $code = TimelineScene::event($s, ['citations' => [['evidence' => 'EV-001', 'locator' => 'row 9', 'excerpt' => 'secret']]]);
+    $s->lead->put(TimelineScene::BASE.'/evidence/EV-001/restriction', ['named_members' => ['analyst']])->assertOk();
+
+    $hidden = (string) $s->viewer->get(EVENTS."/{$code}/history")->assertOk()->getContent();
+    expect($hidden)->toContain('EV-001');
+    expect($hidden)->not->toContain('secret');
+    expect($hidden)->not->toContain('row 9');
+    expect((string) $s->analyst->get(EVENTS."/{$code}/history")->getContent())->toContain('secret');
+});

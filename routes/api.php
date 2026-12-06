@@ -208,6 +208,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::post('/', [EventController::class, 'store'])->name('api.events.store');
             Route::get('/{event}', [EventController::class, 'show'])->name('api.events.show');
             Route::patch('/{event}', [EventController::class, 'update'])->name('api.events.update');
+            Route::get('/{event}/history', [EventController::class, 'history'])->name('api.events.history');
             Route::delete('/{event}', [EventController::class, 'destroy'])->name('api.events.destroy');
             Route::post('/{event}/citations', [EventCitationController::class, 'cite'])->name('api.events.citations.store');
             Route::delete('/{event}/citations/{citation}', [EventCitationController::class, 'uncite'])->whereUuid('citation')->name('api.events.citations.destroy');

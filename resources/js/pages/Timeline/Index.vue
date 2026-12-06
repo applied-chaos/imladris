@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, nextTick, reactive, ref, watch } from 'vue';
 import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import ObservationPicker from '@/components/observations/ObservationPicker.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
+import EventPanel from '@/components/timeline/EventPanel.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
     clock,
@@ -62,8 +63,29 @@ const columnKeys = computed(() => columns.value.map((c) => c.key));
 const events = computed(() => props.page.timeline.events);
 const closed = computed(() => incident.value.status === 'closed');
 
-function go(next: Filter, nextColumns: readonly string[] = columnKeys.value): void {
-    router.get(base.value, filterQuery(next, nextColumns), { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
+const openCode = computed(() => props.page.event?.code ?? null);
+
+function go(next: Filter, nextColumns: readonly string[] = columnKeys.value, event: string | null = openCode.value): void {
+    const query = filterQuery(next, nextColumns);
+    router.get(base.value, event === null ? query : { ...query, event }, { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
+}
+
+function openEvent(code: string): void {
+    go(filter.value, columnKeys.value, code);
+}
+function onRowClick(event: MouseEvent, code: string): void {
+    if (!(event.target instanceof Element) || event.target.closest('a, button, input, select, textarea') === null) {
+        openEvent(code);
+    }
+}
+async function closeEvent(): Promise<void> {
+    const code = openCode.value;
+    go(filter.value, columnKeys.value, null);
+    await nextTick();
+    document.querySelector<HTMLElement>(`tr[data-event="${code}"]`)?.focus();
+}
+function reloadPage(): void {
+    router.reload({ only: ['page'] });
 }
 function patch(change: Partial<Filter>): void {
     go({ ...filter.value, ...change });
@@ -375,7 +397,7 @@ function note(e: App.Data.EventData): string | null {
                 <th scope="col">Markings</th>
             </tr>
         </template>
-        <tr v-for="e in events" :key="e.code" :class="[{ 'is-status': isStatus(e) }, highlightClass(e.tags)]">
+        <tr v-for="e in events" :key="e.code" :data-event="e.code" tabindex="0" class="event-row" :class="[{ 'is-status': isStatus(e), 'is-open': openCode === e.code }, highlightClass(e.tags)]" :aria-current="openCode === e.code ? 'true' : undefined" @click="onRowClick($event, e.code)" @keydown.enter.self.prevent="openEvent(e.code)">
             <template v-for="col in columns" :key="col.key">
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
@@ -406,6 +428,8 @@ function note(e: App.Data.EventData): string | null {
     <EmptyState v-else :title="anyFilter ? 'No Events match this filter' : 'No Events yet'" icon="timeline">
         {{ anyFilter ? 'Remove a filter to see more of the Timeline.' : 'Events appear here as they are recorded or imported.' }}
     </EmptyState>
+
+    <EventPanel v-if="page.event" :key="page.event.code" :incident="code" :event="page.event" :can-write="page.can_write" @close="closeEvent" @changed="reloadPage" />
 
     <Dialog :open="columnsOpen" title="Columns" @close="columnsOpen = false">
         <form @submit.prevent="applyColumns">
@@ -466,6 +490,8 @@ function note(e: App.Data.EventData): string | null {
 
 <style scoped>
 .two-col { grid-template-columns: 1fr 1fr; }
+.event-row { cursor: pointer; }
+.event-row.is-open { background: var(--accent-soft); }
 .saved { position: relative; }
 .saved-menu { right: 0; top: calc(100% + 4px); width: 300px; }
 .saved-row { display: flex; align-items: center; gap: 4px; }

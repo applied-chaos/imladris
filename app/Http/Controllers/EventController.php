@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\EventDetailData;
+use App\Data\ObservationHistoryData;
 use App\Data\StaleEvent;
 use App\Http\Access\RequiresRole;
+use App\Http\Requests\ObservationHistoryRequest;
 use App\Http\Requests\StoreEventRequest;
 use App\Http\Requests\UpdateEventRequest;
 use App\Http\Requests\VersionRequest;
 use App\Incidents\IncidentAccess;
 use App\Incidents\Role;
 use App\Timeline\Event;
+use App\Timeline\EventHistory;
 use App\Timeline\Events;
 use App\Timeline\EventViews;
 use Dedoc\Scramble\Attributes\Response;
@@ -81,5 +84,17 @@ final class EventController extends Controller
         $this->events->delete($item, $request->integer('version'), $principal);
 
         return response()->noContent();
+    }
+
+    /**
+     * Audit log rows for this Event and its links, Citations and Attack Pattern or software links, newest first. Citations of Restricted Evidence the reader is not named on lose locator and excerpt.
+     */
+    #[Response(200, 'A page of history', type: 'ObservationHistoryData')]
+    #[RequiresRole(Role::Viewer)]
+    public function history(ObservationHistoryRequest $request, string $code, string $event, EventHistory $history): ObservationHistoryData
+    {
+        $access = $this->access($request);
+
+        return $history->for($this->events->find($access->incident, $event), $this->principal($request), $request->integer('limit', 50), $request->has('cursor') ? $request->integer('cursor') : null);
     }
 }
