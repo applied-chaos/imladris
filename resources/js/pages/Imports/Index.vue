@@ -61,16 +61,18 @@ const poll = usePolling(
 );
 watch(anyLive, (live) => (live ? poll.start() : poll.stop()), { immediate: true });
 
+const memoryKey = computed(() => `imports:${incident.value}`);
 function remember(): void {
-    rememberList('imports', window.location.pathname + window.location.search, window.scrollY);
+    rememberList(memoryKey.value, window.location.pathname + window.location.search, window.scrollY);
 }
 onMounted(async () => {
-    const memory = recallList('imports');
+    const memory = recallList(memoryKey.value);
     const here = window.location.pathname + window.location.search;
     if (memory !== null && memory.url === here) {
         await nextTick();
         window.scrollTo(0, memory.scroll);
     }
+    remember();
     window.addEventListener('scroll', remember, { passive: true });
 });
 onBeforeUnmount(() => window.removeEventListener('scroll', remember));

@@ -32,7 +32,7 @@ const LIMIT = 50;
 const incidentData = useIncident();
 const incident = computed(() => incidentData.value.code);
 const base = computed(() => `/api/incidents/${incident.value}/imports`);
-const backHref = computed(() => recallList('imports')?.url ?? `/incidents/${incident.value}/imports`);
+const backHref = computed(() => recallList(`imports:${incident.value}`)?.url ?? `/incidents/${incident.value}/imports`);
 const batch = computed(() => props.page.import);
 const jobState = computed(() => (batch.value.rolled_back_at === null ? batch.value.status : ('rolled_back' as const)));
 const typeLabel = humanise;
