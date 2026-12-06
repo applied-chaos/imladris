@@ -4198,6 +4198,40 @@
                 }
             }
         },
+        "/markdown/preview": {
+            "post": {
+                "operationId": "markdown.preview",
+                "summary": "Renders markdown to safe HTML for a Write/Preview toggle. Nothing is stored",
+                "tags": [
+                    "MarkdownPreview"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/MarkdownPreviewRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The rendered HTML",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/MarkdownPreviewData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/records/{record}/markings": {
             "put": {
                 "operationId": "records.markings",
@@ -10276,6 +10310,9 @@
                     "description": {
                         "type": "string"
                     },
+                    "description_html": {
+                        "type": "string"
+                    },
                     "status": {
                         "$ref": "#/components/schemas/ActionStatus"
                     },
@@ -10360,6 +10397,7 @@
                     "code",
                     "name",
                     "description",
+                    "description_html",
                     "status",
                     "owner",
                     "due",
@@ -10493,7 +10531,13 @@
                     "kind": {
                         "$ref": "#/components/schemas/EventKind"
                     },
+                    "title": {
+                        "type": "string"
+                    },
                     "description": {
+                        "type": "string"
+                    },
+                    "description_html": {
                         "type": "string"
                     },
                     "time": {
@@ -10612,7 +10656,9 @@
                 "required": [
                     "code",
                     "kind",
+                    "title",
                     "description",
+                    "description_html",
                     "time",
                     "end_time",
                     "recorded_time",
@@ -10651,7 +10697,13 @@
                     "kind": {
                         "$ref": "#/components/schemas/EventKind"
                     },
+                    "title": {
+                        "type": "string"
+                    },
                     "description": {
+                        "type": "string"
+                    },
+                    "description_html": {
                         "type": "string"
                     },
                     "time": {
@@ -10782,7 +10834,9 @@
                 "required": [
                     "code",
                     "kind",
+                    "title",
                     "description",
+                    "description_html",
                     "time",
                     "end_time",
                     "recorded_time",
@@ -10886,6 +10940,9 @@
                     "description": {
                         "type": "string"
                     },
+                    "description_html": {
+                        "type": "string"
+                    },
                     "filename": {
                         "type": [
                             "string",
@@ -10976,6 +11033,7 @@
                     "title",
                     "type",
                     "description",
+                    "description_html",
                     "filename",
                     "sha256",
                     "size_bytes",
@@ -11469,6 +11527,9 @@
                     "narrative": {
                         "type": "string"
                     },
+                    "narrative_html": {
+                        "type": "string"
+                    },
                     "citations": {
                         "type": "array",
                         "items": {
@@ -11505,6 +11566,7 @@
                     "pap_inherited",
                     "created_at",
                     "narrative",
+                    "narrative_html",
                     "citations",
                     "cited_by",
                     "support"
@@ -11673,6 +11735,9 @@
                     "code": {
                         "type": "string"
                     },
+                    "title": {
+                        "type": "string"
+                    },
                     "description": {
                         "type": "string"
                     },
@@ -11688,6 +11753,7 @@
                 },
                 "required": [
                     "code",
+                    "title",
                     "description",
                     "time",
                     "review_state",
@@ -12332,6 +12398,9 @@
                     "summary": {
                         "type": "string"
                     },
+                    "summary_html": {
+                        "type": "string"
+                    },
                     "status": {
                         "$ref": "#/components/schemas/IncidentStatus"
                     },
@@ -12371,6 +12440,7 @@
                     "code",
                     "title",
                     "summary",
+                    "summary_html",
                     "status",
                     "your_role",
                     "default_tlp",
@@ -12423,6 +12493,9 @@
                         "type": "string"
                     },
                     "description": {
+                        "type": "string"
+                    },
+                    "description_html": {
                         "type": "string"
                     },
                     "pattern_type": {
@@ -12514,6 +12587,7 @@
                     "code",
                     "name",
                     "description",
+                    "description_html",
                     "pattern_type",
                     "pattern",
                     "pattern_version",
@@ -12725,6 +12799,34 @@
                     "status"
                 ],
                 "title": "ManifestEntryData"
+            },
+            "MarkdownPreviewData": {
+                "type": "object",
+                "properties": {
+                    "html": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "html"
+                ],
+                "title": "MarkdownPreviewData"
+            },
+            "MarkdownPreviewRequest": {
+                "type": "object",
+                "properties": {
+                    "text": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
+                    }
+                },
+                "required": [
+                    "text"
+                ],
+                "title": "MarkdownPreviewRequest"
             },
             "MarkingsData": {
                 "type": "object",
@@ -14409,6 +14511,9 @@
                     "description": {
                         "type": "string"
                     },
+                    "description_html": {
+                        "type": "string"
+                    },
                     "attributes": {
                         "type": "object"
                     },
@@ -14452,6 +14557,7 @@
                     "name",
                     "external_id",
                     "description",
+                    "description_html",
                     "attributes",
                     "version",
                     "updated_at",
@@ -14568,6 +14674,9 @@
                     "description": {
                         "type": "string"
                     },
+                    "description_html": {
+                        "type": "string"
+                    },
                     "attributes": {
                         "type": "object"
                     },
@@ -14587,6 +14696,7 @@
                     "name",
                     "external_id",
                     "description",
+                    "description_html",
                     "attributes",
                     "version",
                     "updated_at",
@@ -14634,6 +14744,9 @@
                     "description": {
                         "type": "string"
                     },
+                    "description_html": {
+                        "type": "string"
+                    },
                     "review_state": {
                         "$ref": "#/components/schemas/ReviewState"
                     },
@@ -14675,6 +14788,7 @@
                     "confidence",
                     "confidence_label",
                     "description",
+                    "description_html",
                     "review_state",
                     "created_by",
                     "created_at",
@@ -14882,6 +14996,9 @@
                     "description": {
                         "type": "string"
                     },
+                    "description_html": {
+                        "type": "string"
+                    },
                     "created_by": {
                         "type": "string"
                     },
@@ -14926,6 +15043,7 @@
                     "confidence",
                     "confidence_label",
                     "description",
+                    "description_html",
                     "created_by",
                     "author_kind",
                     "review_state",
@@ -15440,6 +15558,12 @@
                     },
                     "footnotes": {
                         "type": "object"
+                    },
+                    "title": {
+                        "type": "string"
+                    },
+                    "context": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -16933,10 +17057,18 @@
             "StoreEventRequest": {
                 "type": "object",
                 "properties": {
-                    "description": {
+                    "title": {
                         "type": "string",
+                        "pattern": "^[^\\x00-\\x1F\\x7F]*$",
                         "minLength": 1,
-                        "maxLength": 2000
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
                     },
                     "time": {
                         "type": "string"
@@ -17048,7 +17180,7 @@
                     }
                 },
                 "required": [
-                    "description",
+                    "title",
                     "time"
                 ],
                 "title": "StoreEventRequest"
@@ -19010,9 +19142,18 @@
                         "type": "integer",
                         "minimum": 1
                     },
-                    "description": {
+                    "title": {
                         "type": "string",
-                        "maxLength": 2000
+                        "pattern": "^[^\\x00-\\x1F\\x7F]*$",
+                        "minLength": 1,
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 20000
                     },
                     "time": {
                         "type": "string"

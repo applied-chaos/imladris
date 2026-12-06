@@ -36,7 +36,9 @@ final class EventData extends Data
     public function __construct(
         public string $code,
         public EventKind $kind,
+        public string $title,
         public string $description,
+        public string $description_html,
         public string $time,
         public ?string $end_time,
         public string $recorded_time,

@@ -27,6 +27,7 @@ final class RelationshipData extends Data
         public ?int $confidence,
         public ?Confidence $confidence_label,
         public string $description,
+        public string $description_html,
         public string $created_by,
         public PrincipalKind $author_kind,
         public ReviewState $review_state,

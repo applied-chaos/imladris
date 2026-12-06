@@ -18,7 +18,7 @@ it('saves a filter with its columns and lists it by name', function (): void {
         'columns' => ['author', 'event'],
     ])->assertCreated()->assertJsonPath('name', 'Lateral movement')->assertJsonPath('columns', ['time', 'author', 'event'])->assertJsonPath('saved_by', 'analyst')->assertJsonPath('version', 1)
         ->assertJsonPath('filters.host', ['HO-001'])->assertJsonPath('filters.time_from', '2026-11-28T02:00:00Z')->assertJsonPath('filters.kind', 'network')->assertJsonPath('filters.citations', 'cites');
-    $s->analyst->post(FILTERS, ['name' => 'a first'])->assertCreated()->assertJsonPath('columns', ['time', 'precision', 'event', 'description', 'host', 'citations', 'review_state'])
+    $s->analyst->post(FILTERS, ['name' => 'a first'])->assertCreated()->assertJsonPath('columns', ['time', 'precision', 'event', 'title', 'host', 'citations', 'review_state'])
         ->assertJsonPath('filters.citations', 'all')->assertJsonPath('filters.host', []);
 
     $list = $s->viewer->get(FILTERS)->assertOk();

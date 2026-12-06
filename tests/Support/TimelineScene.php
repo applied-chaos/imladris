@@ -19,7 +19,7 @@ final class TimelineScene
      */
     public static function event(ObservationScene $s, array $attributes = [], ?Api $as = null): string
     {
-        $code = ($as ?? $s->analyst)->post(self::BASE.'/events', ['description' => 'Logon', 'time' => '2026-11-28T02:25:48Z', ...$attributes])
+        $code = ($as ?? $s->analyst)->post(self::BASE.'/events', ['title' => $attributes['description'] ?? 'Logon', 'description' => 'Logon', 'time' => '2026-11-28T02:25:48Z', ...$attributes])
             ->assertCreated()->json('code');
         assert(is_string($code));
 

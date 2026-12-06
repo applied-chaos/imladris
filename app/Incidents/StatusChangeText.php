@@ -14,6 +14,11 @@ final class StatusChangeText
         return "Incident status changed from {$from->value} to {$to->value}".($reason === '' ? '' : ": {$reason}");
     }
 
+    public static function title(IncidentStatus $from, IncidentStatus $to): string
+    {
+        return "Incident status changed from {$from->value} to {$to->value}";
+    }
+
     /** @return array{from: IncidentStatus, to: IncidentStatus, reason: string}|null null when the text is not ours */
     public static function parse(string $description): ?array
     {

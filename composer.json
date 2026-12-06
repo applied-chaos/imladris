@@ -19,6 +19,7 @@
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.23",
+        "league/commonmark": "^2.10",
         "league/flysystem-aws-s3-v3": "^3.0",
         "opis/json-schema": "^2.6",
         "spatie/laravel-data": "^4.23",

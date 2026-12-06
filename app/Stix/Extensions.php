@@ -32,7 +32,7 @@ final class Extensions
 
     /** Definitions whose meaning changed after the first release: version and `modified`. */
     private const array REVISIONS = [
-        self::EVENT => ['1.1.0', '2026-12-05T00:00:00.000Z'],
+        self::EVENT => ['1.2.0', '2026-12-12T00:00:00.000Z'],
     ];
 
     public const string TLP_2_0 = 'extension-definition--60a3c5c5-0d10-413e-aab3-9e08dde9e88d';
@@ -46,7 +46,7 @@ final class Extensions
         self::PROCESS => ['property-extension', 'What STIX has no field for on a process: the process_guid the sensor gave it and its integrity_level.'],
         self::HOST => ['new-sco', 'A Host: a machine seen in an Incident, with the Services found on it.'],
         self::EVIDENCE => ['new-sdo', 'Evidence: a preserved item described by hash, name, media type, size, collection time and a custody summary. Never its content.'],
-        self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened, when, and what it concerns. observed_data_ref names the observed-data object that carries the same times for standard consumers.'],
+        self::EVENT => ['new-sdo', 'An Event on an Incident Timeline: something that happened (name is its title, description the detail), when, and what it concerns. observed_data_ref names the observed-data object that carries the same times for standard consumers.'],
     ];
 
     public static function id(string $name): string

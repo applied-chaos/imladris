@@ -58,8 +58,8 @@ final class IncidentSearch
         foreach ($this->matching(Finding::query(), $incident, ['code', 'statement'], $like)->get() as $f) {
             $add(HitKind::Finding, $f->code, $f->statement, "findings/{$f->code}");
         }
-        foreach ($this->matching(Event::query(), $incident, ['code', 'description'], $like)->get() as $e) {
-            $add(HitKind::Event, $e->code, $e->description, "events/{$e->code}");
+        foreach ($this->matching(Event::query(), $incident, ['code', 'title', 'description'], $like)->get() as $e) {
+            $add(HitKind::Event, $e->code, $e->title, "events/{$e->code}");
         }
         foreach ($this->matching(Verdict::query()->with('observation'), $incident, ['code'], $like)->get() as $v) {
             $add(HitKind::Verdict, $v->code, $v->verdict->value, "observations/{$v->observation->code}");

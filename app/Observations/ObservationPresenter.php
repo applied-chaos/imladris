@@ -26,6 +26,7 @@ use App\Observations\Merge\MergePreview;
 use App\Records\Confidence;
 use App\Records\Markings;
 use App\Tags\Tags;
+use App\Text\Markdown;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -141,6 +142,7 @@ final class ObservationPresenter
             $r->confidence,
             Confidence::label($r->confidence),
             $r->description,
+            Markdown::toHtml($r->description),
             $r->author->username,
             $r->author->kind,
             $r->review_state,

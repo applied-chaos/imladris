@@ -114,7 +114,7 @@ final class Timeline
             && ($f->from === null || CarbonImmutable::parse($e->end_time ?? $e->time)->gte($f->from))
             && ($f->to === null || CarbonImmutable::parse($e->time)->lte($f->to))
             && ($f->kind === null || $e->kind === $f->kind)
-            && ($f->text === '' || $contains("{$e->code} {$e->description}", $f->text))
+            && ($f->text === '' || $contains("{$e->code} {$e->title} {$e->description}", $f->text))
             && ($f->threatActor === '' || array_any($e->observations, static fn (ObservationRefData $r): bool => $r->kind === Kind::ThreatActor && $contains("{$r->code} {$r->name}", $f->threatActor)))
             && ($f->attackPattern === '' || array_any($e->attack_patterns, static fn (string $t): bool => $contains($t, $f->attackPattern)))
             && ($f->author === '' || $e->author === $f->author)

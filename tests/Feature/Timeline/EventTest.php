@@ -17,7 +17,7 @@ it('records an Event with the time as written, links and Citations, and flags it
     $user = $s->record('user_account', ['account_type' => 'windows-domain', 'login' => 'CORP\\svc_backup']);
 
     $s->analyst->post(EVENTS, [
-        'description' => 'svc_backup logged on', 'kind' => 'authentication', 'time' => '2026-11-28T04:25:48+02:00', 'end_time' => '2026-11-28T02:40:00Z',
+        'title' => 'svc_backup logged on', 'description' => 'svc_backup logged on', 'kind' => 'authentication', 'time' => '2026-11-28T04:25:48+02:00', 'end_time' => '2026-11-28T02:40:00Z',
         'precision' => 'minute', 'original_timestamp' => '28/11/2026 04:25:48', 'source_zone' => '+02:00', 'observations' => [$host, $user],
         'citations' => [['evidence' => 'EV-001', 'locator' => 'line 4', 'excerpt' => '4624']],
     ])->assertCreated()
@@ -27,7 +27,7 @@ it('records an Event with the time as written, links and Citations, and flags it
         ->assertJsonPath('hosts.0.code', $host)->assertJsonPath('user_accounts.0.code', $user)->assertJsonPath('skew', null)->assertJsonPath('version', 1)
         ->assertJsonPath('citation_count', 1)->assertJsonPath('uncited', false)->assertJsonPath('citations.0.evidence', 'EV-001')->assertJsonPath('citations.0.locator', 'line 4');
 
-    $s->analyst->post(EVENTS, ['description' => 'Bare', 'time' => '2026-11-28T03:00:00Z'])->assertCreated()
+    $s->analyst->post(EVENTS, ['title' => 'Bare', 'description' => 'Bare', 'time' => '2026-11-28T03:00:00Z'])->assertCreated()
         ->assertJsonPath('code', 'EVT-002')->assertJsonPath('uncited', true)->assertJsonPath('citation_count', 0);
     $s->viewer->get(EVENTS.'/EVT-001')->assertOk()->assertJsonPath('description', 'svc_backup logged on');
 });
@@ -35,7 +35,7 @@ it('records an Event with the time as written, links and Citations, and flags it
 it('starts an Agent Event proposed', function (): void {
     $s = ObservationScene::make();
 
-    $s->agent->post(EVENTS, ['description' => 'Beacon', 'time' => '2026-11-28T02:25:48Z'])->assertCreated()
+    $s->agent->post(EVENTS, ['title' => 'Beacon', 'description' => 'Beacon', 'time' => '2026-11-28T02:25:48Z'])->assertCreated()
         ->assertJsonPath('review_state', 'proposed')->assertJsonPath('author', 'agent:triage-bot')->assertJsonPath('author_kind', 'agent');
 });
 
@@ -43,10 +43,10 @@ it('refuses times without a timezone, a range that ends first, unknown links and
     $s = ObservationScene::make();
     ObservationScene::evidence('EV-001', EvidenceStatus::Pending);
     $host = $s->record('host', ['name' => 'fs-01']);
-    $base = ['description' => 'x', 'time' => '2026-11-28T02:25:48Z'];
+    $base = ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z'];
 
     foreach ([
-        ['time' => '2026-11-28T02:25:48'], ['time' => 'yesterday'], ['description' => ''], ['description' => str_repeat('x', 2001)], ['end_time' => '2026-11-28T02:00:00Z'],
+        ['time' => '2026-11-28T02:25:48'], ['time' => 'yesterday'], ['title' => ''], ['title' => str_repeat('x', 201)], ['title' => "two\nlines"], ['description' => str_repeat('x', 20001)], ['end_time' => '2026-11-28T02:00:00Z'],
         ['kind' => 'dance'], ['precision' => 'year'], ['source_zone' => 'Mars/Base'], ['observations' => ['HO-099']], ['observations' => ['nope']],
         ['threat_actors' => [$host]], ['citations' => [['evidence' => 'EV-001']]], ['citations' => [['evidence' => 'EV-009']]],
     ] as $change) {
@@ -75,7 +75,7 @@ it('edits an Event by version and answers a stale version with the current one',
     $s->analyst->patch(EVENTS."/{$code}", ['description' => 'No version'])->assertUnprocessable();
     $s->analyst->patch(EVENTS."/{$code}", ['version' => 1, 'description' => 'Better', 'end_time' => null, 'kind' => 'file', 'time' => '2026-11-28T02:30:00Z'])->assertOk()
         ->assertJsonPath('description', 'Better')->assertJsonPath('end_time', null)->assertJsonPath('kind', 'file')->assertJsonPath('time', '2026-11-28T02:30:00Z')->assertJsonPath('version', 2);
-    $s->analyst->patch(EVENTS."/{$code}", ['version' => 2, 'description' => null])->assertUnprocessable();
+    $s->analyst->patch(EVENTS."/{$code}", ['version' => 2, 'title' => null])->assertUnprocessable();
     $s->analyst->patch(EVENTS."/{$code}", ['version' => 2, 'end_time' => '2026-11-28T01:00:00Z'])->assertUnprocessable();
     $s->lead->patch(EVENTS."/{$code}", ['version' => 1, 'description' => 'Stale'])->assertConflict()
         ->assertJsonPath('current.description', 'Better')->assertJsonPath('current.version', 2)->assertJsonStructure(['message', 'current' => ['code']]);
@@ -99,7 +99,7 @@ it('removes an Event with its links and Citations, refusing a stale version or o
     $s->analyst->delete(EVENTS."/{$code}?version=1")->assertNoContent();
     $s->analyst->get(EVENTS."/{$code}")->assertNotFound();
     expect(DB::table('event_links')->whereNull('deleted_at')->count())->toBe(0)->and(DB::table('citations')->where('claim_type', 'event')->whereNull('deleted_at')->count())->toBe(0);
-    $s->analyst->post(EVENTS, ['description' => 'again', 'time' => '2026-11-28T02:25:48Z'])->assertCreated()->assertJsonPath('code', 'EVT-002');
+    $s->analyst->post(EVENTS, ['title' => 'again', 'description' => 'again', 'time' => '2026-11-28T02:25:48Z'])->assertCreated()->assertJsonPath('code', 'EVT-002');
 });
 
 it('cites and uncites Evidence for an Event with a version', function (): void {
@@ -135,13 +135,13 @@ it('lets Viewers read, Analysts and Agents write, and hides the Incident from ou
     $code = TimelineScene::event($s);
 
     $s->viewer->get(EVENTS."/{$code}")->assertOk();
-    $s->viewer->post(EVENTS, ['description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertForbidden();
+    $s->viewer->post(EVENTS, ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertForbidden();
     $s->viewer->patch(EVENTS."/{$code}", ['version' => 1, 'description' => 'y'])->assertForbidden();
     $s->viewer->delete(EVENTS."/{$code}?version=1")->assertForbidden();
     $s->viewer->post(EVENTS."/{$code}/citations", ['evidence' => 'EV-001'])->assertForbidden();
     $s->outsider->get(EVENTS."/{$code}")->assertNotFound();
-    $s->outsider->post(EVENTS, ['description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertNotFound();
-    $s->agent->post(EVENTS, ['description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertCreated();
+    $s->outsider->post(EVENTS, ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertNotFound();
+    $s->agent->post(EVENTS, ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertCreated();
     $s->analyst->get(EVENTS.'/EVT-099')->assertNotFound();
 });
 

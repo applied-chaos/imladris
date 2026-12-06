@@ -30,6 +30,7 @@ final class CourseOfActionData extends Data
         public string $code,
         public string $name,
         public string $description,
+        public string $description_html,
         public ActionStatus $status,
         public ?string $owner,
         public ?string $due,

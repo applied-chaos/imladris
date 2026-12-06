@@ -26,6 +26,7 @@ final class ReferenceDetailData extends Data
         public string $name,
         public ?string $external_id,
         public string $description,
+        public string $description_html,
         #[LiteralTypeScriptType('Record<string, unknown>')]
         public object $attributes,
         public int $version,
@@ -50,7 +51,7 @@ final class ReferenceDetailData extends Data
     public static function withRelations(ReferenceItemData $item, array $uses, array $usedBy, array $attributedTo, array $history): self
     {
         return new self(
-            $item->code, $item->kind, $item->name, $item->external_id, $item->description, $item->attributes,
+            $item->code, $item->kind, $item->name, $item->external_id, $item->description, $item->description_html, $item->attributes,
             $item->version, $item->updated_at, $item->attack_patterns, $uses, $usedBy, $attributedTo, $history,
         );
     }

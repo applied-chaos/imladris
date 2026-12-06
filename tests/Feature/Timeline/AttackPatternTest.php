@@ -28,13 +28,13 @@ function attackScene(): array
 it('links an Event to Attack Patterns as claims with their own Review State', function (): void {
     [$s] = attackScene();
 
-    $s->analyst->post(ATTACK_EVENTS, ['description' => 'RDP in', 'time' => '2026-11-28T02:25:48Z', 'attack_patterns' => ['T1021.001', 'REF-AP-0001']])->assertCreated()
+    $s->analyst->post(ATTACK_EVENTS, ['title' => 'RDP in', 'description' => 'RDP in', 'time' => '2026-11-28T02:25:48Z', 'attack_patterns' => ['T1021.001', 'REF-AP-0001']])->assertCreated()
         ->assertJsonPath('attack_patterns', ['T1021.001', 'T1566']);
     $links = $s->viewer->get(ATTACK_LINKS)->assertOk();
     expect(Json::column($links, 'code'))->toBe(['LK-001', 'LK-002'])->and($links->json('0.source'))->toBe('EVT-001')->and($links->json('0.source_type'))->toBe('event')
         ->and($links->json('0.source_name'))->toBe('RDP in')->and($links->json('0.type'))->toBe('uses')->and($links->json('0.review_state'))->toBe('accepted');
 
-    $s->agent->post(ATTACK_EVENTS, ['description' => 'Beacon', 'time' => '2026-11-28T03:00:00Z', 'attack_patterns' => ['T1566']])->assertCreated();
+    $s->agent->post(ATTACK_EVENTS, ['title' => 'Beacon', 'description' => 'Beacon', 'time' => '2026-11-28T03:00:00Z', 'attack_patterns' => ['T1566']])->assertCreated();
     $s->viewer->get(ATTACK_LINKS.'?source=EVT-002')->assertJsonPath('0.review_state', 'proposed');
     expect(Json::column($s->viewer->get(ATTACK_LINKS.'?reference=T1566'), 'code'))->toBe(['LK-002', 'LK-003']);
 });
@@ -70,7 +70,7 @@ it('replaces the Attack Patterns on edit, withdrawing the links dropped, and ref
 it('rolls an Event back when one of its Attack Patterns is unknown', function (): void {
     [$s] = attackScene();
 
-    $s->analyst->post(ATTACK_EVENTS, ['description' => 'x', 'time' => '2026-11-28T02:25:48Z', 'attack_patterns' => ['T1566', 'T9999']])->assertUnprocessable();
+    $s->analyst->post(ATTACK_EVENTS, ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z', 'attack_patterns' => ['T1566', 'T9999']])->assertUnprocessable();
     expect(DB::table('events')->count())->toBe(0)->and(DB::table('reference_links')->count())->toBe(0);
 });
 

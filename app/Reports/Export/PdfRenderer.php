@@ -9,6 +9,7 @@ use App\Data\ReportContentData;
 use App\Data\ReportIndicatorData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
+use App\Text\Markdown;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -56,7 +57,7 @@ final class PdfRenderer implements Renderer
             .'<div class="banner">TLP:'.$h($content->banner->value).'</div>'
             .'<h1>'.$h($content->incident_code).' Incident Report: '.$h($content->incident_title).'</h1>'
             .'<p class="meta">Status: '.$h($content->incident_status->value).'. Generated '.$report->created_at->utc()->format('Y-m-d H:i').' UTC by '.$h($report->author->username).'. '.$approved.'.</p>'
-            .'<h2>Summary</h2><p>'.(trim($content->summary) === '' ? 'No summary.' : nl2br($h(trim($content->summary)))).self::sup($content->summary_footnotes).'</p>'
+            .'<h2>Summary</h2>'.(trim($content->summary) === '' ? '<p>No summary.</p>' : '<div>'.Markdown::toHtml($content->summary).self::sup($content->summary_footnotes).'</div>')
             .'<h2>Findings</h2>'.$this->statements($content->findings, $h, narrativeFootnoted: true)
             .'<h2>Timeline</h2>'.$this->statements($content->timeline, $h)
             .'<h2>Actions taken</h2>'.$this->actions($content->actions_taken, $h)
@@ -81,10 +82,13 @@ final class PdfRenderer implements Renderer
         $out = '';
         foreach ($statements as $s) {
             $marks = self::sup($s->footnotes);
-            $out .= '<p>'.($s->time === null ? '' : $h($s->time).' ').'<b>'.$h($s->code).'</b> '.$h($s->text).$marks
+            $out .= '<p>'.($s->time === null ? '' : $h($s->time).' ').'<b>'.$h($s->code).'</b> '.$h($s->title).$marks
                 .($s->confidence === null ? '' : ' (confidence '.$s->confidence.'%)').'</p>';
+            if ($s->context !== '') {
+                $out .= '<p class="detail">'.$h($s->context).'</p>';
+            }
             if (trim($s->detail) !== '') {
-                $out .= '<p class="detail">'.nl2br($h(trim($s->detail))).($narrativeFootnoted ? $marks : '').'</p>';
+                $out .= '<div class="detail">'.Markdown::toHtml($s->detail).($narrativeFootnoted ? $marks : '').'</div>';
             }
         }
 
