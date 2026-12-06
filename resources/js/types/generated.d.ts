@@ -1623,6 +1623,18 @@ export type TimelineColumnData = {
 key: string,
 label: string,
 };
+export type TimelineCountData = {
+value: string,
+label: string,
+count: number,
+};
+export type TimelineCountsData = {
+kind: App.Data.TimelineCountData[],
+review_state: App.Data.TimelineCountData[],
+citations: App.Data.TimelineCountData[],
+host: App.Data.TimelineCountData[],
+threat_actor: App.Data.TimelineCountData[],
+};
 export type TimelineData = {
 total: number,
 matched: number,
@@ -1630,6 +1642,7 @@ uncited: number,
 columns: App.Data.TimelineColumnData[],
 available_columns: App.Data.TimelineColumnData[],
 events: App.Data.EventData[],
+counts: App.Data.TimelineCountsData,
 };
 export type TimelineExportData = {
 id: string,
@@ -1658,7 +1671,7 @@ user_account: string[],
 observation: string[],
 time_from: string | null,
 time_to: string | null,
-kind: App.Timeline.EventKind | null,
+kind: ("authentication" | "execution" | "network" | "file" | "other" | "incident_status")[],
 text: string,
 threat_actor: string,
 attack_pattern: string,

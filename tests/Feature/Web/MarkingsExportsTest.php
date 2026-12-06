@@ -92,7 +92,7 @@ it('carries the Timeline filter from the query string into the export form', fun
         ->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Exports/Timeline')
         ->where('timeline.default_ceiling', 'AMBER')
-        ->where('timeline.filters', ['review_state' => ['accepted'], 'host' => ['HO-001', 'HO-002'], 'text' => 'rdp']));
+        ->where('timeline.filters', ['review_state' => ['accepted'], 'host' => ['HO-001', 'HO-002'], 'text' => 'rdp', 'include_host_ips' => true]));
 });
 
 it('refuses Agents the export pages', function (): void {

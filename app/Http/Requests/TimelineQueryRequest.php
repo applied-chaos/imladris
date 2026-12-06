@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /** The Timeline's query string. List parameters work as `host=HO-001&host=HO-002` and as `host[]=HO-001`. */
 final class TimelineQueryRequest extends FormRequest
 {
-    private const LISTS = ['review_state', 'host', 'user_account', 'observation', 'columns'];
+    private const LISTS = ['review_state', 'kind', 'host', 'user_account', 'observation', 'columns'];
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array

@@ -69,7 +69,7 @@ it('opens the Event named by ?event= with its detail, and ignores an unknown cod
 it('does not open an Event of another Incident', function (): void {
     ['lead' => $lead, 'analyst' => $analyst] = timelineWebScene();
     Api::as($lead)->post('/api/incidents', ['title' => 'Other', 'members' => [['username' => 'analyst', 'role' => Role::Analyst->value]]])->assertCreated();
-    Api::as($analyst)->post('/api/incidents/INC-0002/events', ['description' => 'Elsewhere', 'time' => '2026-11-28T02:25:48Z'])->assertCreated();
+    Api::as($analyst)->post('/api/incidents/INC-0002/events', ['title' => 'Elsewhere', 'description' => 'Elsewhere', 'time' => '2026-11-28T02:25:48Z'])->assertCreated();
 
     Web::as($analyst)->get('/incidents/INC-0002/timeline?event=EVT-002')->assertInertia(fn (AssertableInertia $page) => $page->where('page.event', null));
 });

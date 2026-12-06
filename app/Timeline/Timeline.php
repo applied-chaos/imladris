@@ -7,6 +7,7 @@ namespace App\Timeline;
 use App\Data\EventData;
 use App\Data\ObservationRefData;
 use App\Data\TimelineColumnData;
+use App\Data\TimelineCountsData;
 use App\Data\TimelineData;
 use App\Evidence\Evidence;
 use App\Exports\ExportCeiling;
@@ -26,15 +27,50 @@ final class Timeline
     /** @param list<string> $columns */
     public function build(Incident $incident, TimelineFilter $filter, array $columns, bool $dropProposed = false): TimelineData
     {
-        ['total' => $total, 'events' => $events] = $this->matching($incident, $filter, $dropProposed);
+        $views = $this->summaries($incident);
+        $events = $this->select($incident, $views, $filter, $dropProposed);
 
         return new TimelineData(
-            $total,
+            count($views),
             count($events),
             count(array_filter($events, static fn (EventData $e): bool => $e->uncited)),
             array_map(static fn (string $key): TimelineColumnData => new TimelineColumnData($key, Columns::LABELS[$key] ?? $key), $columns),
             array_map(static fn (string $key): TimelineColumnData => new TimelineColumnData($key, Columns::LABELS[$key]), Columns::keys()),
             $events,
+            $this->counts($incident, $views, $filter, $dropProposed),
+        );
+    }
+
+    /** @return list<EventData> */
+    private function summaries(Incident $incident): array
+    {
+        return $this->views->summaries($incident, array_values(Event::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all()));
+    }
+
+    /**
+     * @param  list<EventData>  $views
+     * @return list<EventData> in time order
+     */
+    private function select(Incident $incident, array $views, TimelineFilter $filter, bool $dropProposed): array
+    {
+        $assigned = $this->assignedAddresses($incident, $filter);
+        $matched = array_values(array_filter($views, fn (EventData $e): bool => self::matches($e, $filter, $assigned) && ! ($dropProposed && $e->review_state === ReviewState::Proposed)));
+        usort($matched, static fn (EventData $a, EventData $b): int => [$a->time, $a->code] <=> [$b->time, $b->code]);
+
+        return $matched;
+    }
+
+    /** @param list<EventData> $views */
+    private function counts(Incident $incident, array $views, TimelineFilter $filter, bool $dropProposed): TimelineCountsData
+    {
+        $under = fn (string $facet): array => $this->select($incident, $views, $filter->without($facet), $dropProposed);
+
+        return new TimelineCountsData(
+            OptionCounts::enums(EventKind::cases(), $under('kind'), static fn (EventData $e): string => $e->kind->value),
+            OptionCounts::enums(ReviewState::cases(), $under('review_state'), static fn (EventData $e): string => $e->review_state->value),
+            OptionCounts::citations($under('citations')),
+            OptionCounts::refs($under('host'), static fn (EventData $e): array => $e->hosts),
+            OptionCounts::refs($under('threat_actor'), static fn (EventData $e): array => array_values(array_filter($e->observations, static fn (ObservationRefData $r): bool => $r->kind === Kind::ThreatActor))),
         );
     }
 
@@ -43,10 +79,8 @@ final class Timeline
      */
     public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false, ?ExportCeiling $ceiling = null): array
     {
-        $views = $this->views->summaries($incident, array_values(Event::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all()));
-        $assigned = $this->assignedAddresses($incident, $filter);
-        $matched = array_values(array_filter($views, fn (EventData $e): bool => self::matches($e, $filter, $assigned) && ! ($dropProposed && $e->review_state === ReviewState::Proposed)));
-        usort($matched, static fn (EventData $a, EventData $b): int => [$a->time, $a->code] <=> [$b->time, $b->code]);
+        $views = $this->summaries($incident);
+        $matched = $this->select($incident, $views, $filter, $dropProposed);
 
         if ($ceiling === null) {
             return ['total' => count($views), 'events' => $matched, 'omitted' => 0, 'withheld_evidence' => []];
@@ -135,7 +169,7 @@ final class Timeline
             && ($f->observations === [] || array_intersect(self::codes($e->observations), $f->observations) !== [])
             && ($f->from === null || CarbonImmutable::parse($e->end_time ?? $e->time)->gte($f->from))
             && ($f->to === null || CarbonImmutable::parse($e->time)->lte($f->to))
-            && ($f->kind === null || $e->kind === $f->kind)
+            && ($f->kinds === [] || in_array($e->kind, $f->kinds, true))
             && ($f->text === '' || $contains("{$e->code} {$e->title} {$e->description}", $f->text))
             && ($f->threatActor === '' || array_any($e->observations, static fn (ObservationRefData $r): bool => $r->kind === Kind::ThreatActor && $contains("{$r->code} {$r->name}", $f->threatActor)))
             && ($f->attackPattern === '' || array_any($e->attack_patterns, static fn (string $t): bool => $contains($t, $f->attackPattern)))

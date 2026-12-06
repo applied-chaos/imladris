@@ -105,6 +105,17 @@ it('exports JSON with the filter, Citations and Clock Skew', function (): void {
         ->and($doc->json('events.0.citations.0.excerpt'))->toBe('logon ok')->and($doc->json('events.0.citations.0.sha256'))->toBe(hash('sha256', 'EV-001'));
 });
 
+it('exports every Event of the chosen kinds', function (): void {
+    [$s] = exportableIncident();
+    $id = requestExport($s, ['format' => 'json', 'filters' => ['kind' => ['authentication', 'network']]]);
+
+    runExport($id);
+
+    $doc = download($s, $id);
+    expect($doc->json('filter.kind'))->toBe(['authentication', 'network'])->and($doc->json('matched'))->toBe(count(Json::rows($doc, 'events')));
+    $s->analyst->post(TimelineScene::BASE.'/timeline/exports', ['format' => 'json', 'filters' => ['kind' => 'authentication']])->assertStatus(202);
+});
+
 it('exports a PDF', function (): void {
     [$s] = exportableIncident();
     $id = requestExport($s, ['format' => 'pdf', 'include_original' => true]);

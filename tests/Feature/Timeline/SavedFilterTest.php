@@ -17,12 +17,22 @@ it('saves a filter with its columns and lists it by name', function (): void {
         'name' => 'Lateral movement', 'filters' => ['host' => ['HO-001'], 'review_state' => ['accepted'], 'time_from' => '2026-11-28T02:00:00Z', 'kind' => 'network', 'text' => 'rdp', 'citations' => 'cites'],
         'columns' => ['author', 'event'],
     ])->assertCreated()->assertJsonPath('name', 'Lateral movement')->assertJsonPath('columns', ['time', 'author', 'event'])->assertJsonPath('saved_by', 'analyst')->assertJsonPath('version', 1)
-        ->assertJsonPath('filters.host', ['HO-001'])->assertJsonPath('filters.time_from', '2026-11-28T02:00:00Z')->assertJsonPath('filters.kind', 'network')->assertJsonPath('filters.citations', 'cites');
+        ->assertJsonPath('filters.host', ['HO-001'])->assertJsonPath('filters.time_from', '2026-11-28T02:00:00Z')->assertJsonPath('filters.kind', ['network'])->assertJsonPath('filters.citations', 'cites');
     $s->analyst->post(FILTERS, ['name' => 'a first'])->assertCreated()->assertJsonPath('columns', ['time', 'precision', 'event', 'title', 'host', 'citations', 'review_state'])
         ->assertJsonPath('filters.citations', 'all')->assertJsonPath('filters.host', []);
 
     $list = $s->viewer->get(FILTERS)->assertOk();
     expect(Json::column($list, 'name'))->toBe(['a first', 'Lateral movement'])->and($list->json('1.id'))->toBe($saved->json('id'));
+});
+
+it('keeps a list of kinds and still loads a filter saved with a single kind', function (): void {
+    $s = ObservationScene::make();
+    $s->analyst->post(FILTERS, ['name' => 'Two', 'filters' => ['kind' => ['network', 'file']]])->assertCreated()->assertJsonPath('filters.kind', ['network', 'file']);
+    $s->analyst->post(FILTERS, ['name' => 'Old'])->assertCreated();
+    DB::table('saved_filters')->where('name', 'Old')->update(['filters' => json_encode(['kind' => 'execution', 'host' => []])]);
+
+    $list = $s->viewer->get(FILTERS)->assertOk();
+    expect($list->json((int) array_search('Old', Json::column($list, 'name'), true).'.filters.kind'))->toBe(['execution']);
 });
 
 it('keeps names unique ignoring case within the Incident', function (): void {

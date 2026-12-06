@@ -18,6 +18,7 @@ import {
     authorSummary,
     clock,
     codeSummary,
+    countOf,
     type Filter,
     filterQuery,
     fromInputTime,
@@ -167,7 +168,7 @@ function searchNow(): void {
 }
 
 // Chip drafts, reset when a chip opens.
-const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
+const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: [] as App.Timeline.EventKind[], attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
 function openDraft(): void {
     Object.assign(draft, {
         threatActor: filter.value.threat_actor === '' ? [] : [filter.value.threat_actor],
@@ -176,7 +177,7 @@ function openDraft(): void {
         author: filter.value.author,
         hosts: [...filter.value.host],
         hostIps: filter.value.include_host_ips,
-        kind: filter.value.kind ?? '',
+        kind: [...filter.value.kind],
         attack: filter.value.attack_pattern,
         review: [...filter.value.review_state],
         from: toInputTime(filter.value.time_from),
@@ -230,7 +231,7 @@ const summaries = computed(() => ({
     observation: codeSummary(filter.value.observation, observationNames.value),
     author: authorSummary(filter.value.author, authors.value),
     host: nameSummary(filter.value.host, observationNames.value),
-    kind: filter.value.kind === null ? null : kindLabel(filter.value.kind),
+    kind: filter.value.kind.length > 0 ? filter.value.kind.map(kindLabel).join(', ') : null,
     attack: filter.value.attack_pattern === '' ? null : filter.value.attack_pattern,
     review: filter.value.review_state.length > 0 ? filter.value.review_state.map((s) => states.reviewState[s].label).join(', ') : null,
     range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
@@ -267,6 +268,13 @@ function chipClosed(): void {
 watch(filter, () => { addingFilter.value = null; });
 
 const anyFilter = computed(() => Object.values(summaries.value).some((s) => s !== null) || filter.value.text !== '');
+const counts = computed(() => props.page.timeline.counts);
+function toggleKind(kind: App.Timeline.EventKind): void {
+    draft.kind = draft.kind.includes(kind) ? draft.kind.filter((k) => k !== kind) : [...draft.kind, kind];
+}
+function addHost(code: string): void {
+    draft.hosts = draft.hosts.includes(code) ? draft.hosts : [...draft.hosts, code];
+}
 function toggleReview(state: App.Records.ReviewState): void {
     draft.review = draft.review.includes(state) ? draft.review.filter((s) => s !== state) : [...draft.review, state];
 }
@@ -472,11 +480,15 @@ function note(e: App.Data.EventData): string | null {
         <FilterPopover v-if="show('host')" label="Host" :summary="summaries.host" :start-open="addingFilter === 'host'" @closed="chipClosed" @open="openDraft" @apply="commit({ host: draft.hosts, include_host_ips: draft.hostIps })" @clear="commit({ host: [], include_host_ips: true })">
             <Field label="Hosts" hint="Search by name, code or an assigned IP Address" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.hosts" :incident="code" :id="id" :described-by="describedBy" :kinds="['host']" :aliases="hostAddresses" /></Field>
             <label class="row"><input v-model="draft.hostIps" type="checkbox" />Include Events on this Host's IP Addresses</label>
+            <ul v-if="counts.host.length > 0" class="stack stack--sm plain" aria-label="Hosts by Events">
+                <li v-for="h in counts.host" :key="h.value"><button type="button" class="linklike" @click="addHost(h.value)">{{ h.label }}</button><span class="count">{{ h.count }}</span></li>
+            </ul>
         </FilterPopover>
-        <FilterPopover v-if="show('kind')" label="Kind" :summary="summaries.kind" :start-open="addingFilter === 'kind'" @closed="chipClosed" @open="openDraft" @apply="commit({ kind: draft.kind === '' ? null : draft.kind })" @clear="commit({ kind: null })">
-            <Field label="Kind" v-slot="{ id }">
-                <select :id="id" v-model="draft.kind" class="select"><option value="">Any kind</option><option v-for="k in kinds" :key="k.value" :value="k.value">{{ k.label }}</option></select>
-            </Field>
+        <FilterPopover v-if="show('kind')" label="Kind" :summary="summaries.kind" :start-open="addingFilter === 'kind'" @closed="chipClosed" @open="openDraft" @apply="commit({ kind: draft.kind })" @clear="commit({ kind: [] })">
+            <fieldset class="stack stack--sm plain">
+                <legend class="label">Kind</legend>
+                <label v-for="k in kinds" :key="k.value" class="row"><input type="checkbox" :checked="draft.kind.includes(k.value)" @change="toggleKind(k.value)" />{{ k.label }}<span class="count">{{ countOf(counts.kind, k.value) }}</span></label>
+            </fieldset>
         </FilterPopover>
         <FilterPopover v-if="show('attack')" label="ATT&CK id" :summary="summaries.attack" :start-open="addingFilter === 'attack'" @closed="chipClosed" @open="openDraft" @apply="commit({ attack_pattern: draft.attack.trim() })" @clear="commit({ attack_pattern: '' })">
             <Field label="ATT&CK id contains" hint="For example T1021" v-slot="{ id }"><input :id="id" v-model="draft.attack" class="input" /></Field>
@@ -484,16 +496,19 @@ function note(e: App.Data.EventData): string | null {
         <FilterPopover v-if="show('review')" label="Review State" :summary="summaries.review" :start-open="addingFilter === 'review'" @closed="chipClosed" @open="openDraft" @apply="commit({ review_state: reviewStateFrom(draft.review) })" @clear="commit({ review_state: [] })">
             <fieldset class="stack stack--sm plain">
                 <legend class="label">Review State</legend>
-                <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ states.reviewState[state].label }}</label>
+                <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ states.reviewState[state].label }}<span class="count">{{ countOf(counts.review_state, state) }}</span></label>
             </fieldset>
         </FilterPopover>
         <FilterPopover v-if="show('citations')" label="Citations" :summary="summaries.citations" :start-open="addingFilter === 'citations'" @closed="chipClosed" @open="openDraft" @apply="commit({ citations: draft.citations })" @clear="commit({ citations: 'all' })">
             <Field label="Citations" v-slot="{ id }">
-                <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited</option><option value="without">Uncited</option></select>
+                <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited ({{ countOf(counts.citations, 'cites') }})</option><option value="without">Uncited ({{ countOf(counts.citations, 'without') }})</option></select>
             </Field>
         </FilterPopover>
         <FilterPopover v-if="show('threatActor')" label="Threat Actor" :summary="summaries.threatActor" :start-open="addingFilter === 'threatActor'" @closed="chipClosed" @open="openDraft" @apply="commit({ threat_actor: draft.threatActor[0] ?? '' })" @clear="commit({ threat_actor: '' })">
             <Field label="Threat Actor" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.threatActor" :incident="code" :id="id" :described-by="describedBy" :kinds="['threat_actor']" :max="1" /></Field>
+            <ul v-if="counts.threat_actor.length > 0" class="stack stack--sm plain" aria-label="Threat Actors by Events">
+                <li v-for="t in counts.threat_actor" :key="t.value"><button type="button" class="linklike" @click="draft.threatActor = [t.value]">{{ t.label }}</button><span class="count">{{ t.count }}</span></li>
+            </ul>
         </FilterPopover>
         <FilterPopover v-if="show('userAccount')" label="User Account" :summary="summaries.userAccount" :start-open="addingFilter === 'userAccount'" @closed="chipClosed" @open="openDraft" @apply="commit({ user_account: draft.userAccounts })" @clear="commit({ user_account: [] })">
             <Field label="User Accounts" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.userAccounts" :incident="code" :id="id" :described-by="describedBy" :kinds="['user_account']" /></Field>
@@ -673,4 +688,6 @@ function note(e: App.Data.EventData): string | null {
 .saved-row { display: flex; align-items: center; gap: 4px; }
 .saved-row .sub { display: block; }
 .saved-empty { padding: 8px 10px; }
+.count { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.linklike { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 </style>

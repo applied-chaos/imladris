@@ -27,14 +27,14 @@ describe('filterQuery', () => {
             ...emptyFilter(),
             host: ['HO-001', 'HO-002'],
             time_from: '2026-11-27T00:00:00Z',
-            kind: 'network' as const,
+            kind: ['network' as const, 'file' as const],
             text: 'rclone',
             citations: 'without' as const,
         };
         expect(filterQuery(filter, ['time', 'event'])).toEqual({
             host: ['HO-001', 'HO-002'],
             from: '2026-11-27T00:00:00Z',
-            kind: 'network',
+            kind: ['network', 'file'],
             text: 'rclone',
             citations: 'without',
             columns: ['time', 'event'],

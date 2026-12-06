@@ -24,6 +24,10 @@ States = Annotated[
     list[str] | None,
     typer.Option("--review-state", help="proposed, accepted, rejected; repeatable"),
 ]
+Kinds = Annotated[
+    list[str] | None,
+    typer.Option("--kind", help="Event kind, e.g. authentication or network; repeatable"),
+]
 Hosts = Annotated[list[str] | None, typer.Option("--host", help="Host code; repeatable")]
 Accounts = Annotated[
     list[str] | None, typer.Option("--user-account", help="User Account code; repeatable")
@@ -46,7 +50,7 @@ def _filter(
     user_account: list[str] | None,
     time_from: str | None,
     time_to: str | None,
-    kind: str | None,
+    kind: list[str] | None,
     text: str | None,
     threat_actor: str | None,
     attack_pattern: str | None,
@@ -165,7 +169,7 @@ def show(
     user_account: Accounts = None,
     time_from: From = None,
     time_to: To = None,
-    kind: Annotated[str | None, typer.Option()] = None,
+    kind: Kinds = None,
     text: Annotated[str | None, typer.Option()] = None,
     threat_actor: Annotated[str | None, typer.Option()] = None,
     attack_pattern: Annotated[str | None, typer.Option()] = None,
@@ -211,7 +215,7 @@ def export(
     user_account: Accounts = None,
     time_from: From = None,
     time_to: To = None,
-    kind: Annotated[str | None, typer.Option()] = None,
+    kind: Kinds = None,
     text: Annotated[str | None, typer.Option()] = None,
     threat_actor: Annotated[str | None, typer.Option()] = None,
     attack_pattern: Annotated[str | None, typer.Option()] = None,
@@ -331,7 +335,7 @@ def filters_save(
     user_account: Accounts = None,
     time_from: From = None,
     time_to: To = None,
-    kind: Annotated[str | None, typer.Option()] = None,
+    kind: Kinds = None,
     text: Annotated[str | None, typer.Option()] = None,
     threat_actor: Annotated[str | None, typer.Option()] = None,
     attack_pattern: Annotated[str | None, typer.Option()] = None,
@@ -376,7 +380,7 @@ def filters_update(
     user_account: Accounts = None,
     time_from: From = None,
     time_to: To = None,
-    kind: Annotated[str | None, typer.Option()] = None,
+    kind: Kinds = None,
     text: Annotated[str | None, typer.Option()] = None,
     threat_actor: Annotated[str | None, typer.Option()] = None,
     attack_pattern: Annotated[str | None, typer.Option()] = None,
