@@ -10,7 +10,6 @@ use App\Data\ReportIndicatorData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
 
-/** Markdown with `[^n]` footnotes. Short values from the case are escaped so they read as text; long-text fields stay markdown (see longText). */
 final class MarkdownRenderer implements Renderer
 {
     public function render(IncidentReport $report, ReportContentData $content): string
@@ -141,13 +140,19 @@ final class MarkdownRenderer implements Renderer
         return implode('', array_map(static fn (int $n): string => "[^{$n}]", $numbers));
     }
 
-    /**
-     * A long-text field is markdown already, so it is kept as written, except that raw HTML is neutralised and
-     * `[^` is escaped so it cannot read as a footnote reference or definition of the Report.
-     */
     public static function longText(string $text): string
     {
-        return str_replace(['<', '[^'], ['&lt;', '\\[^'], str_replace("\r", '', trim($text)));
+        return self::escapeFootnoteMarkers(self::neutraliseHtml(str_replace("\r", '', trim($text))));
+    }
+
+    private static function neutraliseHtml(string $text): string
+    {
+        return str_replace('<', '&lt;', $text);
+    }
+
+    private static function escapeFootnoteMarkers(string $text): string
+    {
+        return str_replace('[^', '\\[^', $text);
     }
 
     public static function escape(string $text): string

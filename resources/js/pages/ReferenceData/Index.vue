@@ -25,7 +25,7 @@ import { ApiError, api } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 import * as states from '@/lib/states';
-import { excerpt } from '@/lib/text';
+import { plainExcerpt } from '@/lib/text';
 import { isAbort, upload as sendFile, useUnloadGuard } from '@/lib/upload';
 
 defineOptions({ layout: GlobalLayout });
@@ -452,7 +452,7 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         </template>
         <tr v-for="item in data?.items ?? []" :key="item.code">
             <td><span class="code">{{ item.code }}</span></td>
-            <td class="wrap"><b>{{ item.name }}</b><span v-if="item.description" class="sub">{{ excerpt(item.description) }}</span></td>
+            <td class="wrap"><b>{{ item.name }}</b><span v-if="item.description" class="sub">{{ plainExcerpt(item.description) }}</span></td>
             <td v-if="view.idLabel"><span class="code">{{ item.external_id }}</span></td>
             <td v-if="view.actor || view.software" class="wrap">{{ text(item, 'aliases') }}</td>
             <td v-if="view.software" class="wrap">{{ text(item, 'platforms') }}</td>

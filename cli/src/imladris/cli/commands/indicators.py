@@ -15,7 +15,7 @@ from imladris.cli.options import (
     incident_path,
     remove_record,
     tags_text,
-    text_arg,
+    text_or_file_arg,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -159,7 +159,7 @@ def add(
     st = state(ctx)
     given: dict[str, Any] = {
         "name": name,
-        "pattern": text_arg(pattern),
+        "pattern": text_or_file_arg(pattern),
         "pattern_type": pattern_type,
         "description": description,
         "valid_from": valid_from,
