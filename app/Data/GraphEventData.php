@@ -15,6 +15,7 @@ final class GraphEventData extends Data
 {
     public function __construct(
         public string $code,
+        public string $title,
         public string $description,
         public string $time,
         public ReviewState $review_state,

@@ -6,6 +6,7 @@ namespace App\Timeline\Export;
 
 use App\Data\EventData;
 use App\Data\TimelineColumnData;
+use App\Text\Markdown;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 
@@ -42,7 +43,14 @@ final class PdfRenderer implements Renderer
             if ($ctx->options->includeOriginal) {
                 array_push($cells, ...Cells::original($event));
             }
-            $rows .= '<tr>'.implode('', array_map(static fn (string $c): string => '<td>'.$h($c).'</td>', $cells)).'</tr>';
+            $html = [];
+            foreach ($ctx->columns as $i => $column) {
+                $html[] = $column->key === 'description' ? Markdown::toHtml($cells[$i]) : $h($cells[$i]);
+            }
+            foreach (array_slice($cells, count($ctx->columns)) as $extra) {
+                $html[] = $h($extra);
+            }
+            $rows .= '<tr>'.implode('', array_map(static fn (string $c): string => '<td>'.$c.'</td>', $html)).'</tr>';
             if ($ctx->options->includeCitations) {
                 foreach ($this->quotes($ctx, $event) as $quote) {
                     $rows .= '<tr class="quote"><td></td><td colspan="'.(count($cells) - 1).'">'.$h($quote).'</td></tr>';

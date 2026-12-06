@@ -12,6 +12,7 @@ use App\Records\Marking;
 use App\Records\Markings;
 use App\Records\Pap;
 use App\Records\Tlp;
+use App\Text\Markdown;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -29,6 +30,7 @@ final class EvidenceData extends Data
         public string $title,
         public EvidenceType $type,
         public string $description,
+        public string $description_html,
         public ?string $filename,
         public string $sha256,
         public int $size_bytes,
@@ -67,6 +69,7 @@ final class EvidenceData extends Data
             $evidence->title,
             $evidence->type,
             $evidence->description,
+            Markdown::toHtml($evidence->description),
             $evidence->filename,
             $evidence->sha256,
             $evidence->size_bytes,

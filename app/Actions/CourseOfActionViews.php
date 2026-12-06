@@ -21,6 +21,7 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Markings;
+use App\Text\Markdown;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\Date;
 
@@ -94,6 +95,7 @@ final class CourseOfActionViews
                 $action->code,
                 $action->name,
                 $action->description,
+                Markdown::toHtml($action->description),
                 $action->status,
                 $action->owner?->username,
                 $action->due?->toDateString(),

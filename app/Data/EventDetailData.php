@@ -33,7 +33,9 @@ final class EventDetailData extends Data
     public function __construct(
         public string $code,
         public EventKind $kind,
+        public string $title,
         public string $description,
+        public string $description_html,
         public string $time,
         public ?string $end_time,
         public string $recorded_time,
@@ -77,7 +79,7 @@ final class EventDetailData extends Data
     public static function fromEvent(EventData $e, array $citations, array $citedBy): self
     {
         return new self(
-            $e->code, $e->kind, $e->description, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
+            $e->code, $e->kind, $e->title, $e->description, $e->description_html, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
             $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors, $e->attack_patterns, $e->software,
             $e->author, $e->author_kind, $e->recorded_at, $e->citation_count, $e->uncited, $e->review_state, $e->version,
             $citations, $citedBy, $e->tags,

@@ -10,6 +10,7 @@ use App\Incidents\Role;
 use App\Records\Pap;
 use App\Records\Tlp;
 use App\Retention\RetentionPeriod;
+use App\Text\Markdown;
 use Carbon\CarbonInterface;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -21,6 +22,7 @@ final class IncidentData extends Data
         public string $code,
         public string $title,
         public string $summary,
+        public string $summary_html,
         public IncidentStatus $status,
         public Role $your_role,
         public Tlp $default_tlp,
@@ -38,6 +40,7 @@ final class IncidentData extends Data
             $incident->code,
             $incident->title,
             $incident->summary,
+            Markdown::toHtml($incident->summary),
             $incident->status,
             $role,
             $incident->default_tlp,

@@ -101,7 +101,7 @@ it('previews the Events and Clock Skews of others that depend on an Import', fun
     $s = ObservationScene::make();
     ObservationScene::evidence();
     Bundles::push($s->analyst, Bundles::make([Bundles::host('h1', 'fs-01')]))->assertCreated();
-    $s->lead->post('/api/incidents/INC-0001/events', ['description' => 'Lead logged this', 'time' => '2026-12-04T10:00:00Z', 'observations' => ['HO-001']])->assertCreated();
+    $s->lead->post('/api/incidents/INC-0001/events', ['title' => 'Lead logged this', 'description' => 'Lead logged this', 'time' => '2026-12-04T10:00:00Z', 'observations' => ['HO-001']])->assertCreated();
 
     $s->viewer->get('/api/incidents/INC-0001/imports/IM-001/rollback-preview')->assertOk()->assertJsonPath('dependents.0.claim', 'EVT-001')->assertJsonPath('dependents.0.cites', 'HO-001');
 });

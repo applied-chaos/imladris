@@ -42,7 +42,7 @@ final class StatusChanges
             } elseif ($stored->status === IncidentStatus::Closed) {
                 $this->retention->end($changed, $author);
             }
-            $this->events->record($changed, new NewEvent($description, CarbonImmutable::now(), kind: EventKind::IncidentStatus), $author);
+            $this->events->record($changed, new NewEvent($description, CarbonImmutable::now(), kind: EventKind::IncidentStatus, title: StatusChangeText::title($stored->status, $to)), $author);
 
             return $changed;
         });

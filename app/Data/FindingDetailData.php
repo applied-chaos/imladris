@@ -12,6 +12,7 @@ use App\Records\Confidence;
 use App\Records\Pap;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use App\Text\Markdown;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
@@ -47,6 +48,7 @@ final class FindingDetailData extends Data
         public bool $pap_inherited,
         public string $created_at,
         public string $narrative,
+        public string $narrative_html,
         #[DataCollectionOf(FindingCitationData::class)]
         public array $citations,
         #[DataCollectionOf(CitedByData::class)]
@@ -63,7 +65,7 @@ final class FindingDetailData extends Data
         return new self(
             $f->code, $f->statement, $f->confidence, $f->confidence_label, $f->state, $f->supported, $f->problems, $f->why,
             $f->created_by, $f->author_kind, $f->review_state, $f->updated_at, $f->version, $f->tlp, $f->pap, $f->tlp_inherited, $f->pap_inherited, $createdAt,
-            $narrative, $citations, $citedBy, $support,
+            $narrative, Markdown::toHtml($narrative), $citations, $citedBy, $support,
         );
     }
 }
