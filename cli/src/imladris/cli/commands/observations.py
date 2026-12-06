@@ -5,13 +5,16 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.options import (
+    CategoryName,
     Excerpt,
     Locator,
+    NoCategory,
     Stance,
     StanceOption,
     TagColour,
     TagNames,
     apply_tags,
+    category_change,
     citation_body,
     cite_record,
     incident_path,
@@ -256,6 +259,10 @@ def _render_one(o: dict[str, Any]) -> str:
     lines += [(k, str(v)) for k, v in o["attributes"].items() if v not in (None, "")]
     lines += [("Recorded", f"{utc(o['created_at'])} by {o['created_by']}")]
     lines += [("Review State", o["review_state"])]
+    if o.get("category"):
+        lines.append(
+            ("Category", o["category"] + (" (retired)" if o.get("category_retired") else ""))
+        )
     if o.get("tags"):
         lines.append(("Tags", ", ".join(t["name"] for t in o["tags"])))
     text = "\n".join(f"{k:<14}{v}" for k, v in lines)
@@ -375,6 +382,7 @@ def add(
     cwd: Cwd = None,
     integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
+    category: CategoryName = None,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -444,7 +452,7 @@ def add(
         integrity_level=integrity_level,
         confidence=confidence,
     )
-    created = st.api.post(_base(code), body)
+    created = st.api.post(_base(code), {**body, **category_change(category, False)})
     apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(st, created, lambda o: f"Recorded {o['code']} {o['name']}")
 
@@ -510,6 +518,8 @@ def edit(
     cwd: Cwd = None,
     integrity_level: IntegrityLevel = None,
     confidence: ExposureConfidence = None,
+    category: CategoryName = None,
+    no_category: NoCategory = False,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
@@ -570,6 +580,7 @@ def edit(
         integrity_level=integrity_level,
         confidence=confidence,
     )
+    body = {**body, **category_change(category, no_category)}
     if not body and not tag:
         fail("Nothing to change")
     updated = (

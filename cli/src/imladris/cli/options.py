@@ -3,6 +3,7 @@ from typing import Annotated, Any
 
 import typer
 
+from imladris.cli.client import fail
 from imladris.cli.output import State, emit
 
 LABELS = {"none": 0, "low": 15, "med": 50, "high": 85}
@@ -100,3 +101,18 @@ def apply_tags(st: State, path: str, names: list[str] | None, colour: str | None
     """POST each tag to `path`/tags; applying is idempotent, so a rerun converges."""
     for name in names or []:
         st.api.post(f"{path}/tags", tag_body(name, colour))
+
+
+CategoryName = Annotated[
+    str | None, typer.Option("--category", help="Category name; list them with `categories list`")
+]
+NoCategory = Annotated[bool, typer.Option("--no-category", help="Clear the Category")]
+
+
+def category_change(category: str | None, no_category: bool) -> dict[str, str | None]:
+    """The `category` body field for an edit: a name sets it, --no-category sends null."""
+    if category is not None and no_category:
+        fail("Give --category or --no-category, not both")
+    if no_category:
+        return {"category": None}
+    return {} if category is None else {"category": category}
