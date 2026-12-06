@@ -8,7 +8,6 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** `items` hold the hash-only stub for Restricted Evidence the viewer is not named on. */
 #[TypeScript]
 final class EvidenceListPageData extends Data
 {
@@ -17,5 +16,7 @@ final class EvidenceListPageData extends Data
         #[LiteralTypeScriptType('(App.Data.EvidenceData | App.Data.RestrictedEvidenceData)[]')]
         public array $items,
         public bool $can_add,
+        public string $filter = '',
+        public ?string $filter_error = null,
     ) {}
 }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Web\Evidence;
 
 use App\Data\EvidenceListPageData;
-use App\Evidence\Evidence;
 use App\Evidence\EvidenceViews;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Controller;
 use App\Incidents\Role;
@@ -21,12 +21,17 @@ final class EvidenceListController extends Controller
     public function __invoke(Request $request, string $code): Response
     {
         $access = $this->access($request);
-        $items = EvidenceViews::for($access->incident, $this->principal($request), $access->role, Evidence::query()
-            ->where('incident_id', $access->incident->id)->with(EvidenceViews::RELATIONS)
-            ->orderByDesc('created_at')->orderByDesc('code')->get());
+        $filter = mb_substr(trim($request->string('filter')->toString()), 0, 1000);
+        $error = null;
+        try {
+            $items = EvidenceViews::list($access->incident, $this->principal($request), $access->role, $filter);
+        } catch (FilterException $e) {
+            $items = [];
+            $error = $e->getMessage();
+        }
 
         return Inertia::render('Evidence/Index', [
-            'page' => new EvidenceListPageData($items, Capabilities::of($access, $this->principal($request))->write()),
+            'page' => new EvidenceListPageData($items, Capabilities::of($access, $this->principal($request))->write(), $filter, $error),
         ]);
     }
 }

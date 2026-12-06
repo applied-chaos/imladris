@@ -381,6 +381,7 @@ pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
 tags: App.Data.TagData[],
+highlight: App.Tags.TagColour | null,
 };
 export type EvidenceDetailPageData = {
 evidence: App.Data.EvidenceData | App.Data.RestrictedEvidenceData,
@@ -394,6 +395,8 @@ cited_by: App.Data.EvidenceCitedByData,
 export type EvidenceListPageData = {
 items: (App.Data.EvidenceData | App.Data.RestrictedEvidenceData)[],
 can_add: boolean,
+filter: string,
+filter_error: string | null,
 };
 export type EvidenceMemberData = {
 username: string,
@@ -458,6 +461,7 @@ pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
 tags: App.Data.TagData[],
+highlight: App.Tags.TagColour | null,
 };
 export type FindingDetailData = {
 code: string,
@@ -494,6 +498,8 @@ summary: string,
 export type FindingListData = {
 items: App.Data.FindingData[],
 counts: App.Data.FindingCountsData,
+filter: string,
+filter_error: string | null,
 };
 export type FindingPageData = {
 finding: App.Data.FindingDetailData,

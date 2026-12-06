@@ -133,6 +133,18 @@ final class Tags
         });
     }
 
+    /** @param list<TagData> $tags in Tag order */
+    public static function highlight(array $tags): ?TagColour
+    {
+        foreach ($tags as $tag) {
+            if ($tag->color !== null) {
+                return $tag->color;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * @param  iterable<Record>  $records
      * @return array<string, list<TagData>>

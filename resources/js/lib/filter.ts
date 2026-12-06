@@ -96,3 +96,16 @@ export function addTerm(
     const trimmed = value.trim();
     return trimmed === '' ? chips : [...chips, { field, value: trimmed, negated, quoted: false }];
 }
+
+export function termValue(filter: string, field: string): string | null {
+    return parseFilter(filter).terms.find((t) => t.field === field && !t.negated)?.value ?? null;
+}
+
+export function withTerm(filter: string, field: string, value: string | null): string {
+    const parsed = parseFilter(filter);
+    const terms = parsed.terms.filter((t) => t.field !== field);
+    if (value !== null) {
+        terms.push({ field, value, negated: false, quoted: false });
+    }
+    return serialiseFilter({ text: parsed.text, terms });
+}

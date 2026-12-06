@@ -73,6 +73,26 @@ final class Fields
         );
     }
 
+    public static function integer(string $name, string $column): FilterField
+    {
+        return new FilterField(
+            $name,
+            static fn (string $v): ?int => preg_match('/^\d{1,9}$/', $v) === 1 ? (int) $v : null,
+            static function (Builder $q, Comparator $c, mixed $n, mixed $upper) use ($column): void {
+                assert(is_int($n));
+                match ($c) {
+                    Comparator::Gte => $q->where($column, '>=', $n),
+                    Comparator::Gt => $q->where($column, '>', $n),
+                    Comparator::Lte => $q->where($column, '<=', $n),
+                    Comparator::Lt => $q->where($column, '<', $n),
+                    Comparator::Eq => $q->where($column, $n),
+                    Comparator::Range => $q->where($column, '>=', $n)->where($column, '<=', $upper),
+                };
+            },
+            [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt, Comparator::Range],
+        );
+    }
+
     public static function date(string $name, string $column): FilterField
     {
         return new FilterField(
