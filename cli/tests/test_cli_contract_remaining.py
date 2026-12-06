@@ -447,6 +447,7 @@ def test_events_show_prints_the_original_timestamp() -> None:
         "code": "EVT-001",
         "kind": "logon",
         "review_state": "accepted",
+        "title": "Logon",
         "description": "Logon",
         "time": STAMP,
         "end_time": None,

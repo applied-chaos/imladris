@@ -19,11 +19,13 @@ import yaml
 
 from imladris.cli.parsers import parser_header
 
-BUNDLE_VERSION = "2.0"
+BUNDLE_VERSION = "2.1"
 _SOURCE_MAX = 200
 _EVENT_KINDS = {"authentication", "execution", "network", "file", "other"}
 _PRECISIONS = {"second", "minute", "hour", "day"}
-_EVENT_FIELDS = {"description", "kind", "precision"}
+_EVENT_FIELDS = {"title", "description", "kind", "precision"}
+_TITLE_MAX = 200
+_DESCRIPTION_MAX = 20000
 _TOP_KEYS = {
     "source",
     "record_type",
@@ -192,10 +194,10 @@ def load_mapping(raw: bytes) -> Mapping:
     if record_type == "event":
         if timestamp is None:
             problems.append("mapping: an event needs a timestamp block")
-        if "description" not in fields and "description" not in defaults:
-            problems.append("mapping: an event needs a description field")
+        if not {"title", "description"} & (fields.keys() | defaults.keys()):
+            problems.append("mapping: an event needs a title or a description field")
         for name in (fields.keys() | defaults.keys()) - _EVENT_FIELDS:
-            problems.append(f"mapping: {name} is not an event field (description, kind, precision)")
+            problems.append(f"mapping: {name} is not an event field (title, description, kind, precision)")
     elif record_type == "observation" and "kind" not in fields and "kind" not in defaults:
         problems.append("mapping: an observation needs a kind, usually under defaults")
     delimiter = doc.get("delimiter", ",")
@@ -248,11 +250,13 @@ def _row_values(
         text = _cell(row, column)
         if text:
             values[name] = text
-        elif mapping.record_type == "event" and name == "description":
-            problems.append(f"row {n}, column '{column}': empty, an event needs a description")
     if mapping.record_type == "event":
-        if len(values.get("description", "")) > 2000:
-            problems.append(f"row {n}, column '{mapping.fields['description']}': over 2000 chars")
+        if not (values.get("title") or values.get("description")):
+            problems.append(f"row {n}: an event needs a title or a description, both are empty")
+        if len(values.get("title", "")) > _TITLE_MAX or "\n" in values.get("title", ""):
+            problems.append(f"row {n}: the title must be one line of at most {_TITLE_MAX} chars")
+        if len(values.get("description", "")) > _DESCRIPTION_MAX:
+            problems.append(f"row {n}: the description is over {_DESCRIPTION_MAX} chars")
         for name, allowed in (("kind", _EVENT_KINDS), ("precision", _PRECISIONS)):
             if name in values and values[name] not in allowed:
                 column = mapping.fields.get(name, f"defaults.{name}")

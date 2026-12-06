@@ -193,7 +193,7 @@ def run(
     finally:
         if records:
             result = on_import(
-                {"bundle_version": "2.0", "source": "imladris enrich", "records": records}
+                {"bundle_version": "2.1", "source": "imladris enrich", "records": records}
             )
             report.import_code = result["code"]
     return report
