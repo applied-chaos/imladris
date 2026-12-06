@@ -4721,7 +4721,7 @@
         "/incidents/{code}/observations": {
             "get": {
                 "operationId": "observations.index",
-                "summary": "An Incident's Observations in the order they were recorded; Merge tombstones are left out. `filter` takes the shared\n`field:value` grammar (kind, state, author, import, tlp, pap, created, updated, cited; `-` negates; bare words are text),\n`limit` and `offset` page the result, and the `X-Total-Count` header gives the match count before paging",
+                "summary": "An Incident's Observations in the order they were recorded; Merge tombstones are left out unless\n`merged:include|only`. `filter` takes the shared `field:value` grammar (kind, state, author, import, tlp, pap, created, updated,\ncited, attr, ip, verdict, related, on, seen, merged, cve, cvss, kev; `-` negates; bare words are text),\n`limit` and `offset` page the result, and the `X-Total-Count` header gives the match count before paging",
                 "tags": [
                     "Observation"
                 ],

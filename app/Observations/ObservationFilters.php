@@ -24,7 +24,6 @@ final class ObservationFilters
     public static function registry(): FilterRegistry
     {
         return self::$registry ??= new FilterRegistry([
-            Fields::enum('kind', Kind::class, 'observations.kind'),
             Fields::enum('state', ReviewState::class, 'observations.review_state'),
             self::author(),
             self::import(),
@@ -33,7 +32,14 @@ final class ObservationFilters
             Fields::date('created', 'observations.created_at'),
             Fields::date('updated', 'observations.updated_at'),
             self::cited(),
+            ...SpecificFilters::all(),
         ], ['observations.code', 'observations.name', 'observations.natural_key']);
+    }
+
+    /** True unless the filter has a `merged` term; then that term decides which Merge tombstones show. */
+    public static function hidesMerged(string $filter): bool
+    {
+        return SpecificFilters::hidesMerged($filter);
     }
 
     private static function effective(string $own, string $default): string

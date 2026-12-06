@@ -53,7 +53,7 @@ final class ObservationPages
             $kindCounts[$row->kind->value] = Scalar::int($row->getAttribute('n'));
         }
 
-        $query = ($showMerged ? $base() : $base()->live())
+        $query = ($showMerged || ! ObservationFilters::hidesMerged($filter) ? $base() : $base()->live())
             ->when($kind !== null, static fn (Builder $q) => $q->where('kind', $kind))
             ->when($state !== null, static fn (Builder $q) => $q->where('review_state', $state))
             ->when($verdict !== null, static fn (Builder $q) => $q->whereIn('id', Verdict::query()->select('observation_id')

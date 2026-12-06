@@ -17,7 +17,7 @@ import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
-import { commitDraft, type FilterTerm, hasOpenQuote, parseFilter, serialiseFilter, serialiseTerm } from '@/lib/filter';
+import { addTerm, commitDraft, type FilterTerm, filterFields, hasOpenQuote, parseFilter, serialiseFilter, serialiseTerm } from '@/lib/filter';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -50,6 +50,15 @@ function onInput(): void {
             applyFilter(done.terms, done.draft);
         }
     }
+}
+const addField = ref('kind');
+const addValue = ref('');
+const addNegated = ref(false);
+const addSpec = computed(() => filterFields.find((f) => f.field === addField.value));
+function addChip(): void {
+    const terms = addTerm(chips.value, addField.value, addValue.value, addNegated.value);
+    addValue.value = '';
+    applyFilter(terms, draft.value);
 }
 function removeChip(index: number): void {
     applyFilter(
@@ -118,6 +127,20 @@ const other = computed(() =>
             <button class="link-btn" type="button" :aria-label="`Remove ${serialiseTerm(term)}`" @click="removeChip(index)">&times;</button>
         </span>
         <Segmented v-model="kind" label="Filter by Kind" :options="kindOptions" />
+    </form>
+    <form class="toolbar" @submit.prevent="addChip">
+        <label class="row small gap-6">
+            <span class="muted">Add filter</span>
+            <select v-model="addField" class="select sel-140" aria-label="Filter field">
+                <option v-for="f in filterFields" :key="f.field" :value="f.field">{{ f.label }}</option>
+            </select>
+        </label>
+        <label class="row small gap-6"><input v-model="addNegated" type="checkbox" /> Not</label>
+        <select v-if="addSpec?.options" v-model="addValue" class="select sel-140" aria-label="Filter value">
+            <option value="">Choose</option><option v-for="o in addSpec.options" :key="o" :value="o">{{ o }}</option>
+        </select>
+        <input v-else v-model="addValue" class="input" type="text" :placeholder="addSpec?.hint" aria-label="Filter value" />
+        <Btn size="sm" type="submit">Add</Btn>
     </form>
     <p v-if="list.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ list.filter_error }}</p>
     <div class="toolbar">

@@ -28,7 +28,8 @@ The CLI sends TEXT unparsed as the `filter` query parameter; the server parses i
 - `field:value` matches; `-field:value` negates. Quote values with spaces: `author:"jane smith"`.
 - Comparators: `>=`, `<=`, `>`, `<` (`tlp:>=amber`). Date ranges: `a..b` (`created:2026-01-01..2026-02-01`).
 - Fields: `kind`; `state` (review state); `author` (username, `agent` for any Agent, `agent:<slug>` for one named Agent); `import` (`import:IM-003`); `tlp` and `pap` (effective value: `tlp:amber`, `tlp:<=green`); `created` and `updated` (`2026-01-01`, `>=2026-01-01`, range); `cited` (`yes` or `no`).
-- An unknown field or a bad value is a 422 naming the field (`filter`); the CLI prints the message and exits non-zero. Later fields (tag, category, highlighted, per-type attributes) plug into the same grammar.
+- Observation fields: `kind:host,ip_address` (comma list is OR); `attr:NAME=VALUE` (equals) or `attr:NAME~VALUE` (contains, case-insensitive) on any details field; `ip:10.0.0.0/8` (IPv4 or IPv6 CIDR); `verdict:malicious|suspicious|benign|unknown|none`; `related:HO-001` or `related:HO-001/uses` (Relationship type); `on:HO-003` (Services, Files and so on on that Host); `seen:2026-01-01`, `seen:>=DAY`, `seen:A..B` (UTC days, Clock Skew applied); `merged:include|only|no` (default `no`). Exposures: `cve:CVE-2024-1234`, `cvss:>=7`, `kev:yes|no`.
+- An unknown field or a bad value is a 422 naming the field (`filter`); the CLI prints the message and exits non-zero. Later fields (tag, category, highlighted) plug into the same grammar.
 
 Example: `observations list INC-0001 --filter 'kind:ip_address -state:rejected cited:no author:agent created:>=2026-01-01 "10.0."'`
 
