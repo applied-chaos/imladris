@@ -97,3 +97,35 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .stat { min-height: 80px; }
 .panel-foot--sticky { position: sticky; bottom: 0; }
 fieldset.plain > legend { padding: 0; }
+
+.tag-red { --tag: #c0392b; }
+.tag-orange { --tag: #c2570c; }
+.tag-amber { --tag: #a67c00; }
+.tag-green { --tag: #2f7d4f; }
+.tag-teal { --tag: #0f7c80; }
+.tag-blue { --tag: #2563b0; }
+.tag-purple { --tag: #7a4cb8; }
+.tag-pink { --tag: #b83b83; }
+[data-theme="dark"] .tag-red { --tag: #ff8a7d; }
+[data-theme="dark"] .tag-orange { --tag: #ffa05c; }
+[data-theme="dark"] .tag-amber { --tag: #f2c94c; }
+[data-theme="dark"] .tag-green { --tag: #6fd09a; }
+[data-theme="dark"] .tag-teal { --tag: #5fd3d6; }
+[data-theme="dark"] .tag-blue { --tag: #7fb2ff; }
+[data-theme="dark"] .tag-purple { --tag: #b896f2; }
+[data-theme="dark"] .tag-pink { --tag: #f58cc2; }
+[data-theme="dark"] .tag-chip { --tag-text: var(--text); }
+.tag-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.tag-chip { --tag: var(--text-3); display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: var(--t-sm); line-height: 1.5; border: 1px solid color-mix(in srgb, var(--tag) 45%, var(--panel)); background: color-mix(in srgb, var(--tag) 14%, var(--panel)); color: var(--text); }
+.tag-chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tag); }
+.tag-chip[data-colour="none"]::before { display: none; }
+.tag-remove { all: unset; cursor: pointer; padding: 0 2px; color: var(--text-3); }
+.tag-remove:hover, .tag-remove:focus-visible { color: var(--text); }
+.tag-editor { display: flex; flex-direction: column; gap: 6px; }
+.tag-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tag-input { width: 160px; }
+.tag-colours { display: inline-flex; gap: 4px; }
+.tag-swatch { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid var(--panel); background: var(--tag); box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; }
+.tag-swatch--none { background: var(--panel); }
+.tag-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
+tr.has-highlight > :first-child { box-shadow: inset 3px 0 0 var(--tag); }

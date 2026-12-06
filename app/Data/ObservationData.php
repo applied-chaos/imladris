@@ -9,6 +9,7 @@ use App\Observations\Kind;
 use App\Records\Pap;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -16,6 +17,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class ObservationData extends Data
 {
+    /** @param  list<TagData>  $tags */
     public function __construct(
         public string $code,
         public Kind $kind,
@@ -34,5 +36,7 @@ final class ObservationData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 }

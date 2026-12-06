@@ -22,6 +22,7 @@ final class ObservationDetailData extends Data
      * @param  list<RelationshipData>  $outgoing
      * @param  list<RelationshipData>  $incoming
      * @param  list<CitationData>  $citations  Evidence cited for the Observation itself
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,
@@ -47,6 +48,8 @@ final class ObservationDetailData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 
     /**
@@ -59,7 +62,7 @@ final class ObservationDetailData extends Data
         return new self(
             $o->code, $o->kind, $o->name, $o->attributes, $o->created_by, $o->author_kind, $o->review_state,
             $o->created_at, $o->updated_at, $o->relationships, $o->merged_into, $o->version, $outgoing, $incoming, $citations,
-            $o->tlp, $o->pap, $o->tlp_inherited, $o->pap_inherited,
+            $o->tlp, $o->pap, $o->tlp_inherited, $o->pap_inherited, $o->tags,
         );
     }
 }

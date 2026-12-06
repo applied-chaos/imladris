@@ -273,6 +273,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type EventDetailData = {
 code: string,
@@ -301,6 +302,7 @@ review_state: App.Records.ReviewState,
 version: number,
 citations: App.Data.CitationData[],
 cited_by: string[],
+tags: App.Data.TagData[],
 };
 export type EvidenceChoiceData = {
 code: string,
@@ -868,6 +870,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type ObservationDetailData = {
 code: string,
@@ -889,6 +892,7 @@ tlp: App.Records.Tlp,
 pap: App.Records.Pap,
 tlp_inherited: boolean,
 pap_inherited: boolean,
+tags: App.Data.TagData[],
 };
 export type ObservationFormData = {
 observations: App.Data.ObservationChoiceData[],
@@ -1569,6 +1573,11 @@ kind: App.Findings.Support.Problem,
 path: string[],
 detail: string,
 };
+export type TagData = {
+name: string,
+color: App.Tags.TagColour | null,
+scope: App.Tags.TagScope,
+};
 export type TimelineColumnData = {
 key: string,
 label: string,
@@ -1759,6 +1768,11 @@ export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_lin
 }
 namespace Search {
 export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import' | 'reference_link' | 'clock_skew';
+}
+namespace Tags {
+export type TagColour = 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'purple' | 'pink';
+export type TagScope = 'system' | 'incident';
+export type Taggable = 'event' | 'observation';
 }
 namespace Timeline {
 export type CitationFilter = 'all' | 'cites' | 'without';
