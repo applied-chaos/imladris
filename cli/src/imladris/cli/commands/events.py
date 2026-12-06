@@ -12,7 +12,7 @@ from imladris.cli.options import (
     apply_tags,
     cite_record,
     incident_path,
-    text_arg,
+    text_or_file_arg,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -151,7 +151,7 @@ def add(
         ],
     }
     if description is not None:
-        body["description"] = text_arg(description)
+        body["description"] = text_or_file_arg(description)
     created = st.api.post(_base(code), body)
     apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(st, created, lambda e: f"Recorded {e['code']} at {_time_range(e)}")
@@ -191,7 +191,7 @@ def edit(
     st = state(ctx)
     given = {
         "title": title,
-        "description": None if description is None else text_arg(description),
+        "description": None if description is None else text_or_file_arg(description),
         "time": time,
         "end_time": end,
         "precision": precision,

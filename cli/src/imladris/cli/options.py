@@ -37,8 +37,7 @@ RecordVersion = Annotated[
 CitationVersion = Annotated[int, typer.Option("--version", help="Citation version (see `show`)")]
 
 
-def text_arg(value: str) -> str:
-    """`@file` reads long or multi-line text from a file."""
+def text_or_file_arg(value: str) -> str:
     return Path(value[1:]).read_text(encoding="utf-8") if value.startswith("@") else value
 
 

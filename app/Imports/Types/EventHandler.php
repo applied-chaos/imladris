@@ -20,6 +20,7 @@ use App\Timeline\Events;
 use App\Timeline\EventTitle;
 use App\Timeline\NewEvent;
 use App\Timeline\Precision;
+use Illuminate\Database\Eloquent\Builder;
 
 final class EventHandler extends RecordHandler
 {
@@ -59,11 +60,7 @@ final class EventHandler extends RecordHandler
             'citations' => $record->maps('citations'),
         ]);
 
-        // The title stays out of the key, except when there is no description to tell two Events apart.
-        $existing = Event::query()->where('incident_id', $ctx->incident->id)->where('description', $new->description)
-            ->when($new->description === '', static fn ($q) => $q->where('title', EventTitle::resolve($new->title, '')))
-            ->where('starts_at', $new->time)->where('kind', $new->kind)->where('precision', $new->precision)
-            ->when($new->endTime === null, static fn ($q) => $q->whereNull('ends_at'), static fn ($q) => $q->where('ends_at', $new->endTime))->first();
+        $existing = $this->naturalKeyQuery($new, $ctx)->first();
         if ($existing !== null) {
             return $this->matched($existing, $existing->code, $record, $ctx);
         }
@@ -96,5 +93,14 @@ final class EventHandler extends RecordHandler
     public function needs(Record $record): array
     {
         return array_values(EventLink::withTrashed()->where('event_id', $record->id)->get()->map(static fn (EventLink $l): string => $l->observation_id)->all());
+    }
+
+    /** @return Builder<Event> */
+    private function naturalKeyQuery(NewEvent $new, ApplyContext $ctx): Builder
+    {
+        return Event::query()->where('incident_id', $ctx->incident->id)->where('description', $new->description)
+            ->when($new->description === '', static fn ($q) => $q->where('title', EventTitle::resolve($new->title, '')))
+            ->where('starts_at', $new->time)->where('kind', $new->kind)->where('precision', $new->precision)
+            ->when($new->endTime === null, static fn ($q) => $q->whereNull('ends_at'), static fn ($q) => $q->where('ends_at', $new->endTime));
     }
 }

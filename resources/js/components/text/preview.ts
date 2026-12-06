@@ -13,13 +13,12 @@ type Render = (text: string) => Promise<string>;
 const server: Render = async (text) =>
     (await api.post<App.Data.MarkdownPreviewData>('/api/markdown/preview', { text })).html;
 
-/** Preview state for one field: the latest request wins, so a slow answer never overwrites a newer one. */
 export function useMarkdownPreview(render: Render = server) {
     const state = ref<PreviewState>({ status: 'idle' });
-    let latest = 0;
+    let requestSeq = 0;
 
     async function load(text: string): Promise<void> {
-        const mine = ++latest;
+        const thisRequest = ++requestSeq;
         if (text.trim() === '') {
             state.value = { status: 'ready', html: '' };
             return;
@@ -27,11 +26,11 @@ export function useMarkdownPreview(render: Render = server) {
         state.value = { status: 'loading' };
         try {
             const html = await render(text);
-            if (mine === latest) {
+            if (thisRequest === requestSeq) {
                 state.value = { status: 'ready', html };
             }
         } catch (error) {
-            if (mine === latest) {
+            if (thisRequest === requestSeq) {
                 state.value = { status: 'error', message: errorMessage(error) };
             }
         }

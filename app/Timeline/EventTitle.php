@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Timeline;
 
-/** Derives an Event title from its description when none is given (ADR 0038). */
 final class EventTitle
 {
     public const int MAX = 200;
@@ -33,8 +32,7 @@ final class EventTitle
     private static function plain(string $line): string
     {
         $line = trim($line);
-        // Fences and rules carry no text.
-        if (preg_match('/^(```|~~~|---+$|\*\*\*+$|___+$)/', $line) === 1) {
+        if (self::isFenceOrRule($line)) {
             return '';
         }
         $line = preg_replace('/^(?:#{1,6}\s+|>\s*)+/u', '', $line) ?? $line;
@@ -57,5 +55,10 @@ final class EventTitle
         $head = $space !== false && $space > 0 ? mb_substr($head, 0, $space) : $head;
 
         return rtrim($head, " \t.,;:-").'…';
+    }
+
+    private static function isFenceOrRule(string $line): bool
+    {
+        return preg_match('/^(```|~~~|---+$|\*\*\*+$|___+$)/', $line) === 1;
     }
 }
