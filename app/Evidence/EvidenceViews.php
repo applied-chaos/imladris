@@ -21,11 +21,9 @@ final class EvidenceViews
     public const RELATIONS = ['collector', 'supersedes', 'supersededBy', 'redactedFrom', 'redactedCopies'];
 
     /**
-     * The Incident's Evidence matching a filter, newest first, as this member may see it.
-     *
      * @return list<EvidenceData|RestrictedEvidenceData>
      *
-     * @throws FilterException when `$filter` is not a valid filter
+     * @throws FilterException
      */
     public static function list(Incident $incident, Principal $viewer, Role $role, string $filter): array
     {

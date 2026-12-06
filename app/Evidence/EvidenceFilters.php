@@ -18,11 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * The Evidence list's filter fields. Restricted items the reader is not named on show only code and hash, so title,
- * description, filename, tags, status, type and collector never match them (free text and those fields see nothing).
- * `restricted:` does match them: the stub already says the item is restricted.
- */
+/** Restricted items the reader is not named on match only on code, hash, `restricted:`, markings and dates, so nothing leaks. */
 final class EvidenceFilters
 {
     public static function registry(Principal $viewer): FilterRegistry
@@ -56,9 +52,7 @@ final class EvidenceFilters
         ], ['evidence.code', 'evidence.sha256', $visible('title'), $visible('description'), $visible('filename')]);
     }
 
-    /**
-     * SQL true for Restricted items that do not name the viewer; the id is a uuid, so it is inlined rather than bound.
-     */
+    /** The uuid is inlined rather than bound because the SQL is reused across several columns. */
     private static function hidden(Principal $viewer): string
     {
         assert(Str::isUuid($viewer->id));

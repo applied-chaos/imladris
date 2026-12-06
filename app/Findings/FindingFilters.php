@@ -16,7 +16,7 @@ use App\Tags\Taggable;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
-/** The Findings list's filter fields. Category is absent on purpose: only Events and Observations carry one (ADR 0036). */
+/** No `category:` field: only Events and Observations carry a Category (ADR 0036). */
 final class FindingFilters
 {
     /** @param  Closure(SupportFilter): list<string>  $codesBySupport  codes the Support walk puts under a filter; asked only when `support:` is used */

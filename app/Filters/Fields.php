@@ -73,7 +73,6 @@ final class Fields
         );
     }
 
-    /** A whole-number column compared as `confidence:>=60` or `confidence:40..80`; rows with null never match. */
     public static function integer(string $name, string $column): FilterField
     {
         return new FilterField(

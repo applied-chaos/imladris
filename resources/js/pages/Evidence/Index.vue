@@ -45,7 +45,6 @@ function visit(filter: string): void {
     draft.value = filter;
     router.get(incidentPath(code.value, 'evidence'), filter === '' ? {} : { filter }, { preserveState: true, preserveScroll: true, replace: true });
 }
-/** A control that owns one filter term: reads it from the server's filter and rewrites only that term. */
 function term(field: string, fallback: string) {
     return computed({
         get: () => termValue(props.page.filter, field) ?? fallback,

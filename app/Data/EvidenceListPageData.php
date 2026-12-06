@@ -8,7 +8,6 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** `items` hold the hash-only stub for Restricted Evidence the viewer is not named on; `filter_error` says why a filter was refused (items are empty then). */
 #[TypeScript]
 final class EvidenceListPageData extends Data
 {
