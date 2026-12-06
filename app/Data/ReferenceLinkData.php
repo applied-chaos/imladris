@@ -28,6 +28,7 @@ final class ReferenceLinkData extends Data
         public ?int $confidence,
         public ?Confidence $confidence_label,
         public string $description,
+        public string $description_html,
         public ReviewState $review_state,
         public string $created_by,
         public string $created_at,

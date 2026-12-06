@@ -12,7 +12,7 @@ use Opis\JsonSchema\Validator;
 /** Parses JSON or NDJSON and validates it against the published schema, each record against the definition its `type` names. */
 final class BundleReader
 {
-    public const string CURRENT = '2.0';
+    public const string CURRENT = '2.1';
 
     private const string SCHEMA_ID = 'urn:imladris:import-bundle';
 
@@ -65,7 +65,10 @@ final class BundleReader
             $found = $this->check($record, $where, self::SCHEMA_ID.'#/$defs/'.$this->definition($kind));
             array_push($problems, ...$found);
             if ($found === [] && ! $this->v2($version) && (array_key_exists('tlp', $record) || array_key_exists('pap', $record))) {
-                $problems[] = "{$where}: tlp and pap need bundle_version ".self::CURRENT;
+                $problems[] = "{$where}: tlp and pap need bundle_version 2.0 or later";
+            }
+            if ($found === [] && $kind === RecordType::Event && $version !== self::CURRENT && array_key_exists('title', $record)) {
+                $problems[] = "{$where}: title: needs bundle_version ".self::CURRENT;
             }
             $id = is_string($record['id'] ?? null) ? $record['id'] : '';
             if ($id !== '') {
@@ -106,7 +109,7 @@ final class BundleReader
 
     private function v2(string $version): bool
     {
-        return $version === self::CURRENT;
+        return $version === '2.0' || $version === self::CURRENT;
     }
 
     private function definition(RecordType $type): string

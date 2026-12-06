@@ -10,12 +10,11 @@ use App\Data\ReportIndicatorData;
 use App\Data\ReportStatementData;
 use App\Reports\IncidentReport;
 
-/** Markdown with `[^n]` footnotes. Every value from the case is escaped so it reads as text, never as markup. */
+/** Markdown with `[^n]` footnotes. Short values from the case are escaped so they read as text; long-text fields stay markdown (see longText). */
 final class MarkdownRenderer implements Renderer
 {
     public function render(IncidentReport $report, ReportContentData $content): string
     {
-        $e = self::escape(...);
         $line = static fn (string $s): string => self::escape(trim((string) preg_replace('/\s+/u', ' ', $s)));
         $approved = $report->approver === null || $report->approved_at === null ? 'Not approved' : 'Approved by '.$line($report->approver->username).' on '.$report->approved_at->utc()->format('Y-m-d H:i').' UTC';
 
@@ -24,15 +23,15 @@ final class MarkdownRenderer implements Renderer
         $out[] = '';
         $out[] = '## Summary';
         $out[] = '';
-        $out[] = trim($content->summary) === '' ? 'No summary.' : $e(trim($content->summary)).$this->marks($content->summary_footnotes);
+        $out[] = trim($content->summary) === '' ? 'No summary.' : self::longText($content->summary).$this->marks($content->summary_footnotes);
         $out[] = '';
 
         $out[] = '## Findings';
         $out[] = '';
-        array_push($out, ...($content->findings === [] ? ['None.', ''] : $this->statements($content->findings, $line, $e, ordered: true)));
+        array_push($out, ...($content->findings === [] ? ['None.', ''] : $this->statements($content->findings, $line, ordered: true)));
         $out[] = '## Timeline';
         $out[] = '';
-        array_push($out, ...($content->timeline === [] ? ['None.', ''] : $this->statements($content->timeline, $line, $e, ordered: false)));
+        array_push($out, ...($content->timeline === [] ? ['None.', ''] : $this->statements($content->timeline, $line, ordered: false)));
 
         $out[] = '## Actions taken';
         $out[] = '';
@@ -64,19 +63,22 @@ final class MarkdownRenderer implements Renderer
     /**
      * @param  list<ReportStatementData>  $statements
      * @param  callable(string): string  $line
-     * @param  callable(string): string  $e
      * @return list<string>
      */
-    private function statements(array $statements, callable $line, callable $e, bool $ordered): array
+    private function statements(array $statements, callable $line, bool $ordered): array
     {
         $out = [];
         foreach ($statements as $i => $s) {
             $marks = $this->marks($s->footnotes);
             $time = $s->time === null ? '' : "{$s->time} ";
-            $out[] = ($ordered ? ($i + 1).'. ' : '- ')."{$time}**".$line($s->code).'** '.$line($s->text).$marks.($s->confidence === null ? '' : " (confidence {$s->confidence}%)");
+            $out[] = ($ordered ? ($i + 1).'. ' : '- ')."{$time}**".$line($s->code).'** '.$line($s->title).$marks.($s->confidence === null ? '' : " (confidence {$s->confidence}%)");
+            if ($s->context !== '') {
+                $out[] = '';
+                $out[] = '   '.$line($s->context);
+            }
             if (trim($s->detail) !== '') {
                 $out[] = '';
-                $lines = array_map(static fn (string $l): string => '   '.$l, explode("\n", $e(trim($s->detail))));
+                $lines = array_map(static fn (string $l): string => '   '.$l, explode("\n", self::longText($s->detail)));
                 $lines[array_key_last($lines)] .= $ordered ? $marks : '';
                 array_push($out, ...$lines);
             }
@@ -135,6 +137,15 @@ final class MarkdownRenderer implements Renderer
     private function marks(array $numbers): string
     {
         return implode('', array_map(static fn (int $n): string => "[^{$n}]", $numbers));
+    }
+
+    /**
+     * A long-text field is markdown already, so it is kept as written, except that raw HTML is neutralised and
+     * `[^` is escaped so it cannot read as a footnote reference or definition of the Report.
+     */
+    public static function longText(string $text): string
+    {
+        return str_replace(['<', '[^'], ['&lt;', '\\[^'], str_replace("\r", '', trim($text)));
     }
 
     public static function escape(string $text): string

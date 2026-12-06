@@ -187,7 +187,7 @@ _Avoid_: Artefact, sample, binary
 ## Time
 
 **Event**:
-Something that happened at a point or span of time during an **Incident**, with its time precision and the original timestamp as recorded. Expected to cite **Evidence**; flagged when it does not.
+Something that happened at a point or span of time during an **Incident**, with its time precision and the original timestamp as recorded. Has a one-line plain-text title and an optional markdown description. Expected to cite **Evidence**; flagged when it does not.
 _Avoid_: Log entry, activity, action
 
 **Clock Skew**:

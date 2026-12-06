@@ -138,7 +138,7 @@ it('links an Event to a Process', function (): void {
     $host = $s->record('host', ['name' => 'ws-07']);
     $process = $s->record('process', ['host' => $host, 'process_guid' => 'p']);
 
-    $s->analyst->post('/api/incidents/INC-0001/events', ['description' => 'Started', 'time' => '2026-11-28T01:00:00Z', 'observations' => [$process]])
+    $s->analyst->post('/api/incidents/INC-0001/events', ['title' => 'Started', 'description' => 'Started', 'time' => '2026-11-28T01:00:00Z', 'observations' => [$process]])
         ->assertCreated()->assertJsonPath('observations.0.code', $process);
 });
 

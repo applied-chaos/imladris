@@ -22,6 +22,7 @@ use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\IncidentStatusController;
 use App\Http\Controllers\IndicatorCitationController;
 use App\Http\Controllers\IndicatorController;
+use App\Http\Controllers\MarkdownPreviewController;
 use App\Http\Controllers\MarkingsController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\MergeController;
@@ -57,6 +58,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::get('/me', WhoAmIController::class)->name('api.me');
     Route::get('/review-count', ReviewTotalController::class)->name('api.review-count');
+    Route::post('/markdown/preview', MarkdownPreviewController::class)->name('api.markdown.preview');
     Route::get('/principals', PrincipalDirectoryController::class)->name('api.principals');
     Route::delete('/token', RevokeTokenController::class)->name('api.token.revoke');
 

@@ -13,6 +13,7 @@ final class Columns
         'time' => 'Time',
         'precision' => 'Precision',
         'event' => 'Event',
+        'title' => 'Title',
         'description' => 'Description',
         'host' => 'Host',
         'user_account' => 'User Account',
@@ -24,7 +25,7 @@ final class Columns
         'review_state' => 'Review State',
     ];
 
-    public const DEFAULT = ['time', 'precision', 'event', 'description', 'host', 'citations', 'review_state'];
+    public const DEFAULT = ['time', 'precision', 'event', 'title', 'host', 'citations', 'review_state'];
 
     /**
      * @param  list<string>|null  $columns

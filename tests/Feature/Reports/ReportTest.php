@@ -167,7 +167,7 @@ it('does not name Hosts above the ceiling in an Event', function (): void {
 
     $report = $s->analyst->post(REPORTS)->assertCreated();
 
-    expect(Json::rows($report, 'content.timeline')[0]['detail'])->toBe('')->and(array_filter(Json::rows($report, 'content.footnotes'), static fn (array $n): bool => str_contains(Parsed::str($n, 'title'), 'fs-01')))->toBe([]);
+    expect(Json::rows($report, 'content.timeline')[0]['context'])->toBe('')->and(array_filter(Json::rows($report, 'content.footnotes'), static fn (array $n): bool => str_contains(Parsed::str($n, 'title'), 'fs-01')))->toBe([]);
 });
 
 it('prints the ceiling and the counts in the exported file', function (): void {

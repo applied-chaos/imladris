@@ -210,6 +210,7 @@ final class StixMapper
             $observedRef = $linked === [] ? null : $this->observedData($run, $event, $view, $linked);
             $object = $run->withExtension([
                 ...$run->common($event, Extensions::EVENT, $id),
+                'name' => $event->title,
                 'description' => $event->description,
                 'time' => $view->time,
                 'recorded_time' => $view->recorded_time,

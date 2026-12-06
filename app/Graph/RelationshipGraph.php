@@ -163,7 +163,7 @@ final class RelationshipGraph
                 continue;
             }
             $view = $views[$event->code];
-            $out[$link->observation_id][] = new GraphEventData($view->code, $view->description, $view->time, $view->review_state, $view->author_kind);
+            $out[$link->observation_id][] = new GraphEventData($view->code, $view->title, $view->description, $view->time, $view->review_state, $view->author_kind);
         }
         foreach ($out as &$list) {
             usort($list, static fn (GraphEventData $a, GraphEventData $b): int => [$a->time, $a->code] <=> [$b->time, $b->code]);

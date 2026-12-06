@@ -72,7 +72,7 @@ it('lets a Threat Actor, an Event and a Finding use Malware and Tools through th
 it('takes software on an Event beside Attack Patterns and keeps the two lists apart', function (): void {
     [$s] = softwareScene();
 
-    $s->analyst->post(SW_EVENTS, ['description' => 'Beacon launched', 'time' => '2026-11-28T02:25:48Z', 'attack_patterns' => ['T1021'], 'software' => ['S0154', 'REF-TL-0001']])->assertCreated()
+    $s->analyst->post(SW_EVENTS, ['title' => 'Beacon launched', 'description' => 'Beacon launched', 'time' => '2026-11-28T02:25:48Z', 'attack_patterns' => ['T1021'], 'software' => ['S0154', 'REF-TL-0001']])->assertCreated()
         ->assertJsonPath('attack_patterns', ['T1021'])->assertJsonPath('software', ['S0154', 'S0029'])->assertJsonPath('version', 1);
     $s->viewer->get(SW_EVENTS.'/EVT-001')->assertOk()->assertJsonPath('software', ['S0154', 'S0029']);
     expect(Json::column($s->viewer->get(SW_LINKS), 'code'))->toBe(['LK-001', 'LK-002', 'LK-003']);
@@ -88,7 +88,7 @@ it('takes software on an Event beside Attack Patterns and keeps the two lists ap
     $s->analyst->patch(SW_EVENTS.'/EVT-001', ['version' => 4, 'software' => ['T1021']])->assertUnprocessable()->assertJsonValidationErrors('software.0');
     $s->analyst->patch(SW_EVENTS.'/EVT-001', ['version' => 4, 'attack_patterns' => ['S0154']])->assertUnprocessable()->assertJsonValidationErrors('attack_patterns.0');
     $s->analyst->patch(SW_EVENTS.'/EVT-001', ['version' => 4, 'software' => ['S9999']])->assertUnprocessable()->assertJsonValidationErrors('software.0');
-    $s->analyst->post(SW_EVENTS, ['description' => 'x', 'time' => '2026-11-28T02:25:48Z', 'software' => ['S0154', 'S9999']])->assertUnprocessable();
+    $s->analyst->post(SW_EVENTS, ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z', 'software' => ['S0154', 'S9999']])->assertUnprocessable();
     expect(DB::table('events')->count())->toBe(1);
 
     $s->viewer->get('/api/incidents/INC-0001/timeline?attack_pattern=S0154')->assertOk()->assertJsonPath('matched', 0);
