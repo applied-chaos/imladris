@@ -568,7 +568,9 @@ function note(e: App.Data.EventData): string | null {
 .tl-split { display: block; min-width: 0; }
 .tl-split.has-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
 .tl-main { min-width: 0; }
-.tl-split :deep(.tl-panel) { position: sticky; top: calc(var(--top-h) + 24px); }
+@media (min-width: 1101px) {
+    .tl-split :deep(.tl-panel) { position: sticky; top: calc(var(--top-h) + 24px); }
+}
 @media (max-width: 1100px) {
     .tl-split.has-panel { display: block; }
 }
