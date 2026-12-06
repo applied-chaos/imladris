@@ -229,3 +229,40 @@ export function skewFor(
 ): App.Data.SkewData | null {
     return skews.find((s) => s.host.code === host) ?? null;
 }
+
+/** `Name (CODE)` for each code the Incident's Observations know, else the bare code; null when none are set. */
+export function codeSummary(
+    codes: readonly string[],
+    names: ReadonlyMap<string, string>,
+): string | null {
+    if (codes.length === 0) {
+        return null;
+    }
+    return codes.map((c) => (names.has(c) ? `${names.get(c)} (${c})` : c)).join(', ');
+}
+
+export interface AuthorOption {
+    value: string;
+    label: string;
+}
+
+/** People first, then Agents, each once; an Agent is shown by its username as the Timeline's Author column does. */
+export function authorOptions(
+    members: readonly { username: string; display_name: string }[],
+    agents: readonly string[],
+): AuthorOption[] {
+    const people = members.map((m) => ({
+        value: m.username,
+        label: `${m.display_name} (${m.username})`,
+    }));
+    const seen = new Set(people.map((p) => p.value));
+    const bots = [...new Set(agents)]
+        .filter((a) => !seen.has(a))
+        .map((a) => ({ value: a, label: `${a} (Agent)` }));
+    return [...people, ...bots];
+}
+
+/** The Author chip's summary: the person's name when known, else the username. */
+export function authorSummary(author: string, options: readonly AuthorOption[]): string | null {
+    return author === '' ? null : (options.find((o) => o.value === author)?.label ?? author);
+}

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, nextTick, reactive, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
@@ -9,7 +9,11 @@ import TagEditor from '@/components/tags/TagEditor.vue';
 import EventPanel from '@/components/timeline/EventPanel.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
+    type AuthorOption,
+    authorOptions,
+    authorSummary,
     clock,
+    codeSummary,
     type Filter,
     filterQuery,
     fromInputTime,
@@ -114,9 +118,13 @@ function searchNow(): void {
 }
 
 // Chip drafts, reset when a chip opens.
-const draft = reactive({ hosts: '', kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
+const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: '', kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
 function openDraft(): void {
     Object.assign(draft, {
+        threatActor: filter.value.threat_actor === '' ? [] : [filter.value.threat_actor],
+        userAccounts: [...filter.value.user_account],
+        observations: [...filter.value.observation],
+        author: filter.value.author,
         hosts: filter.value.host.join(', '),
         kind: filter.value.kind ?? '',
         attack: filter.value.attack_pattern,
@@ -143,7 +151,29 @@ function applyPreset(preset: RangePreset): void {
     }
 }
 const citationLabels: Record<App.Timeline.CitationFilter, string> = { all: 'All', cites: 'Cited', without: 'Uncited' };
+
+// Names for chip summaries: the Incident's Observations, members and Agents, read once.
+const observationNames = ref<ReadonlyMap<string, string>>(new Map());
+const authors = ref<AuthorOption[]>([]);
+onMounted(async () => {
+    const [observations, members, tokens] = await Promise.allSettled([
+        api.get<App.Data.ObservationData[]>(`${apiBase.value}/observations`),
+        api.get<App.Data.MemberData[]>(`${apiBase.value}/members`),
+        api.get<App.Data.AgentTokenData[]>(`${apiBase.value}/agent-tokens`),
+    ]);
+    if (observations.status === 'fulfilled') {
+        observationNames.value = new Map(observations.value.map((o) => [o.code, o.name]));
+    }
+    authors.value = authorOptions(
+        members.status === 'fulfilled' ? members.value : [],
+        [...(tokens.status === 'fulfilled' ? tokens.value.map((t) => t.agent) : []), ...events.value.filter((e) => e.author_kind === 'agent').map((e) => e.author)],
+    );
+});
 const summaries = computed(() => ({
+    threatActor: codeSummary(filter.value.threat_actor === '' ? [] : [filter.value.threat_actor], observationNames.value),
+    userAccount: codeSummary(filter.value.user_account, observationNames.value),
+    observation: codeSummary(filter.value.observation, observationNames.value),
+    author: authorSummary(filter.value.author, authors.value),
     host: filter.value.host.length > 0 ? filter.value.host.join(', ') : null,
     kind: filter.value.kind === null ? null : kindLabel(filter.value.kind),
     attack: filter.value.attack_pattern === '' ? null : filter.value.attack_pattern,
@@ -382,6 +412,20 @@ function note(e: App.Data.EventData): string | null {
         <FilterPopover label="Citations" :summary="summaries.citations" @open="openDraft" @apply="patch({ citations: draft.citations })" @clear="patch({ citations: 'all' })">
             <Field label="Citations" v-slot="{ id }">
                 <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited</option><option value="without">Uncited</option></select>
+            </Field>
+        </FilterPopover>
+        <FilterPopover label="Threat Actor" :summary="summaries.threatActor" @open="openDraft" @apply="patch({ threat_actor: draft.threatActor[0] ?? '' })" @clear="patch({ threat_actor: '' })">
+            <Field label="Threat Actor" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.threatActor" :incident="code" :id="id" :described-by="describedBy" :kinds="['threat_actor']" :max="1" /></Field>
+        </FilterPopover>
+        <FilterPopover label="User Account" :summary="summaries.userAccount" @open="openDraft" @apply="patch({ user_account: draft.userAccounts })" @clear="patch({ user_account: [] })">
+            <Field label="User Accounts" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.userAccounts" :incident="code" :id="id" :described-by="describedBy" :kinds="['user_account']" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Observation" :summary="summaries.observation" @open="openDraft" @apply="patch({ observation: draft.observations })" @clear="patch({ observation: [] })">
+            <Field label="Linked to any of" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.observations" :incident="code" :id="id" :described-by="describedBy" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Author" :summary="summaries.author" @open="openDraft" @apply="patch({ author: draft.author })" @clear="patch({ author: '' })">
+            <Field label="Author" v-slot="{ id }">
+                <select :id="id" v-model="draft.author" class="select"><option value="">Anyone</option><option v-for="a in authors" :key="a.value" :value="a.value">{{ a.label }}</option></select>
             </Field>
         </FilterPopover>
         <FilterPopover label="Time range" :summary="summaries.range" :valid="rangeValid" @open="openDraft" @apply="patch({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="patch({ time_from: null, time_to: null })">

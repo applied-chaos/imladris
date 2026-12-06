@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+    authorOptions,
+    authorSummary,
     clock,
+    codeSummary,
     emptyFilter,
     filterQuery,
     fromInputTime,
@@ -119,5 +122,50 @@ describe('time range input', () => {
             from: '2026-12-04T00:00:00Z',
             to: '2026-12-04T23:59:59Z',
         });
+    });
+});
+
+describe('Threat Actor, User Account, Observation and Author filters', () => {
+    const filter = {
+        ...emptyFilter(),
+        threat_actor: 'TA-001',
+        user_account: ['UA-001', 'UA-002'],
+        observation: ['IP-001'],
+        author: 'agent:enrich',
+    };
+
+    it('sends each as its own parameter', () => {
+        expect(filterQuery(filter)).toEqual({
+            threat_actor: 'TA-001',
+            user_account: ['UA-001', 'UA-002'],
+            observation: ['IP-001'],
+            author: 'agent:enrich',
+        });
+    });
+
+    it('prints the lists in bracket form and the scalars plain', () => {
+        expect(queryString(filterQuery(filter))).toBe(
+            '?user_account%5B%5D=UA-001&user_account%5B%5D=UA-002&observation%5B%5D=IP-001&threat_actor=TA-001&author=agent%3Aenrich',
+        );
+    });
+
+    it('summarises codes with names when known', () => {
+        const names = new Map([['UA-001', 'jdoe']]);
+        expect(codeSummary([], names)).toBeNull();
+        expect(codeSummary(['UA-001', 'UA-002'], names)).toBe('jdoe (UA-001), UA-002');
+    });
+
+    it('lists members then Agents once and summarises an Author by name', () => {
+        const options = authorOptions(
+            [{ username: 'ada', display_name: 'Ada Lovelace' }],
+            ['agent:enrich', 'agent:enrich', 'ada'],
+        );
+        expect(options).toEqual([
+            { value: 'ada', label: 'Ada Lovelace (ada)' },
+            { value: 'agent:enrich', label: 'agent:enrich (Agent)' },
+        ]);
+        expect(authorSummary('', options)).toBeNull();
+        expect(authorSummary('ada', options)).toBe('Ada Lovelace (ada)');
+        expect(authorSummary('gone', options)).toBe('gone');
     });
 });
