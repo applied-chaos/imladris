@@ -4,25 +4,10 @@ declare(strict_types=1);
 
 namespace App\Timeline;
 
-use App\Categories\CategorySubject;
-use App\Citations\Citation;
-use App\Citations\ClaimType;
-use App\Models\Principal;
-use App\Observations\Kind;
 use App\Records\ReviewState;
-use App\ReferenceData\LinkSource;
-use App\ReferenceData\LinkType;
-use App\ReferenceData\ReferenceLink;
-use App\ReferenceData\RefKind;
-use App\Tags\Taggable;
-use App\Tags\TagUse;
 use App\Timeline\Rules\AwareTimestamp;
+use App\Timeline\Rules\ValidTimelineFilter;
 use Carbon\CarbonImmutable;
-use Illuminate\Contracts\Database\Query\Expression;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Query\Builder as QueryBuilder;
-use Illuminate\Database\Query\Expression as Expr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /** What the Timeline is narrowed by. Times are compared after Clock Skew, in UTC. */
@@ -35,6 +20,7 @@ final readonly class TimelineFilter
      * @param  list<string>  $observations  linked to any of these Observation codes
      * @param  list<string>  $tags  carrying any of these Tag names
      * @param  bool  $highlighted  carrying a coloured Tag
+     * @param  string  $filter  more terms in the shared filter grammar, see `TimelineFilters`
      */
     public function __construct(
         public array $reviewStates = [],
@@ -52,6 +38,7 @@ final readonly class TimelineFilter
         public array $tags = [],
         public string $category = '',
         public bool $highlighted = false,
+        public string $filter = '',
     ) {}
 
     /** @return array<string, array<int, mixed>> */
@@ -78,6 +65,7 @@ final readonly class TimelineFilter
             "{$prefix}tag.*" => ['string', 'max:50'],
             "{$prefix}category" => ['nullable', 'string', 'max:50'],
             "{$prefix}highlighted" => ['nullable', 'boolean'],
+            "{$prefix}filter" => ['nullable', 'string', 'max:500', new ValidTimelineFilter],
         ];
     }
 
@@ -106,6 +94,7 @@ final readonly class TimelineFilter
             $strings($input['tag'] ?? []),
             $string($input['category'] ?? ''),
             filter_var($input['highlighted'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            $string($input['filter'] ?? ''),
         );
     }
 
@@ -128,6 +117,7 @@ final readonly class TimelineFilter
             'tag' => $this->tags,
             'category' => $this->category,
             'highlighted' => $this->highlighted,
+            'filter' => $this->filter,
         ];
     }
 
@@ -150,88 +140,45 @@ final readonly class TimelineFilter
             $this->tags === [] ? '' : 'Tag '.implode(', ', $this->tags),
             $this->category === '' ? '' : "Category {$this->category}",
             $this->highlighted ? 'highlighted only' : '',
+            $this->filter === '' ? '' : "filter {$this->filter}",
         ]);
 
         return $parts === [] ? 'none' : implode(', ', $parts);
     }
 
-    /**
-     * Narrows an `events` query in SQL. Times use the Clock Skew rule of `Observations\SpecificFilters::seen()`: the
-     * accepted Skew of the lowest-coded linked Host that has one. Orders by skewed time, then code.
-     *
-     * @param  Builder<Event>  $q  selects from `events`
-     */
-    public function apply(Builder $q): void
+    /** The struct as terms of the shared filter grammar, followed by the free `filter` text. */
+    public function toGrammar(): string
     {
-        $skews = DB::table('clock_skews')->selectRaw('distinct on (skew_links.event_id) skew_links.event_id, clock_skews.offset_seconds')
-            ->join('observations as skewed', 'skewed.id', '=', 'clock_skews.host_id')
-            ->join('event_links as skew_links', 'skew_links.observation_id', '=', 'skewed.id')
-            ->whereNull('skew_links.deleted_at')->whereNull('clock_skews.deleted_at')
-            ->where('clock_skews.review_state', ReviewState::Accepted->value)
-            ->orderBy('skew_links.event_id')->orderByRaw('skewed.code collate "C"');
-        $q->leftJoinSub($skews, 'sk', 'sk.event_id', '=', 'events.id');
+        $q = static fn (string $v): string => '"'.addcslashes($v, '"\\').'"';
+        $parts = [
+            self::list('state', array_map(static fn (ReviewState $s): string => $s->value, $this->reviewStates)),
+            self::list('host', $this->hosts),
+            self::list('account', $this->userAccounts),
+            self::list('observation', $this->observations),
+            $this->from === null ? null : 'from:'.$q($this->from->utc()->toIso8601ZuluString()),
+            $this->to === null ? null : 'to:'.$q($this->to->utc()->toIso8601ZuluString()),
+            $this->kind === null ? null : "kind:{$this->kind->value}",
+            $this->text === '' ? null : $q($this->text),
+            $this->threatActor === '' ? null : 'threat_actor:'.$q($this->threatActor),
+            $this->attackPattern === '' ? null : 'attack_pattern:'.$q($this->attackPattern),
+            $this->author === '' ? null : 'author:'.$q($this->author),
+            match ($this->citations) {
+                CitationFilter::All => null,
+                CitationFilter::Cites => 'cited:yes',
+                CitationFilter::Without => 'cited:no',
+            },
+            self::list('tag', $this->tags),
+            $this->category === '' ? null : 'category:'.$q($this->category),
+            $this->highlighted ? 'highlighted:yes' : null,
+            $this->filter === '' ? null : $this->filter,
+        ];
 
-        $this->reviewStates === [] || $q->whereIn('events.review_state', array_map(static fn (ReviewState $s): string => $s->value, $this->reviewStates));
-        $this->hosts === [] || $q->whereExists(self::linked($this->hosts, Kind::Host));
-        $this->userAccounts === [] || $q->whereExists(self::linked($this->userAccounts, Kind::UserAccount));
-        $this->observations === [] || $q->whereExists(self::linked($this->observations));
-        $this->from === null || $q->where(self::shifted('coalesce(events.ends_at, events.starts_at)'), '>=', $this->from->utc()->format('Y-m-d H:i:s'));
-        $this->to === null || $q->where(self::shifted('events.starts_at'), '<=', $this->to->utc()->format('Y-m-d H:i:s'));
-        $this->kind === null || $q->where('events.kind', $this->kind->value);
-        $this->text === '' || $q->whereRaw("lower(events.code || ' ' || events.description) like ?", [self::like($this->text)]);
-        $this->threatActor === '' || $q->whereExists(self::linked(null, Kind::ThreatActor)
-            ->whereRaw("lower(o.code || ' ' || o.name) like ?", [self::like($this->threatActor)]));
-        $this->attackPattern === '' || $q->whereExists(ReferenceLink::query()->toBase()->selectRaw('1')
-            ->join('reference_items as ri', 'ri.id', '=', 'reference_links.reference_id')
-            ->whereColumn('reference_links.source_id', 'events.id')->where('reference_links.source_type', LinkSource::Event->value)
-            ->where('reference_links.type', LinkType::Uses->value)->where('reference_links.review_state', '!=', ReviewState::Rejected->value)
-            ->whereNull('reference_links.deleted_at')->where('ri.kind', RefKind::AttackPattern->value)
-            ->whereRaw('lower(coalesce(ri.external_id, ri.code)) like ?', [self::like($this->attackPattern)]));
-        $this->author === '' || $q->whereIn('events.author_id', Principal::query()->select('id')->where('username', $this->author));
-        match ($this->citations) {
-            CitationFilter::All => null,
-            CitationFilter::Cites => $q->whereExists(self::cited()),
-            CitationFilter::Without => $q->whereNotExists(self::cited())->where('events.kind', '!=', EventKind::IncidentStatus->value),
-        };
-        $this->tags === [] || $q->whereExists(self::tagged()->whereIn('t.name', $this->tags));
-        $this->category === '' || $q->whereIn('events.category_id', DB::table('categories')->select('id')->where('subject', CategorySubject::Event->value)->where('name', $this->category)->whereNull('deleted_at'));
-        ! $this->highlighted || $q->whereExists(self::tagged()->whereNotNull('t.color'));
-
-        $q->orderByRaw('events.starts_at + make_interval(secs => coalesce(sk.offset_seconds, 0))')->orderByRaw('events.code collate "C"');
+        return implode(' ', array_filter($parts, static fn (?string $p): bool => $p !== null));
     }
 
-    /** @param  literal-string  $column  this class's own SQL, never input */
-    private static function shifted(string $column): Expression
+    /** @param  list<string>  $values */
+    private static function list(string $field, array $values): ?string
     {
-        return new Expr("{$column} + make_interval(secs => coalesce(sk.offset_seconds, 0))");
-    }
-
-    /** @param  list<string>|null  $codes */
-    private static function linked(?array $codes, ?Kind $kind = null): QueryBuilder
-    {
-        $q = DB::table('event_links as el')->selectRaw('1')
-            ->join('observations as o', 'o.id', '=', 'el.observation_id')
-            ->whereColumn('el.event_id', 'events.id')->whereNull('el.deleted_at');
-        $codes === null || $q->whereIn('o.code', $codes);
-        $kind === null || $q->where('o.kind', $kind->value);
-
-        return $q;
-    }
-
-    private static function cited(): QueryBuilder
-    {
-        return Citation::query()->toBase()->selectRaw('1')->whereColumn('citations.claim_id', 'events.id')->where('citations.claim_type', ClaimType::Event->value);
-    }
-
-    private static function tagged(): QueryBuilder
-    {
-        return TagUse::query()->toBase()->selectRaw('1')->join('tags as t', 't.id', '=', 'tag_uses.tag_id')
-            ->whereColumn('tag_uses.taggable_id', 'events.id')->where('tag_uses.taggable_type', Taggable::Event->value)
-            ->whereNull('t.deleted_at');
-    }
-
-    private static function like(string $needle): string
-    {
-        return '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($needle)).'%';
+        return $values === [] ? null : "{$field}:\"".implode(',', $values).'"';
     }
 }

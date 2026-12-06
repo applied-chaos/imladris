@@ -1677,6 +1677,7 @@ citations: App.Timeline.CitationFilter,
 tag: string[],
 category: string,
 highlighted: boolean,
+filter: string,
 };
 export type TimelinePageData = {
 timeline: App.Data.TimelineData,

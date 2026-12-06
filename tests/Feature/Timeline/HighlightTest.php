@@ -54,3 +54,19 @@ it('loads a saved filter stored before Tags existed', function (): void {
     $list = $s->viewer->get(TimelineScene::BASE.'/timeline/filters')->assertOk();
     expect($list->json('0.filters.tag'))->toBe([])->and($list->json('0.filters.highlighted'))->toBeFalse()->and($id)->not->toBeNull();
 });
+
+it('takes the shared filter grammar on the Timeline, with negation, and refuses a bad term', function (): void {
+    $s = ObservationScene::make();
+    $a = TimelineScene::event($s, ['description' => 'Beacon', 'time' => '2026-11-27T01:00:00Z', 'category' => 'detection']);
+    $b = TimelineScene::event($s, ['description' => 'Logon', 'time' => '2026-11-28T02:00:00Z']);
+    $s->analyst->post(TimelineScene::BASE."/events/{$a}/tags", ['name' => 'key'])->assertOk();
+
+    expect(highlightCodes($s, '?filter='.urlencode('highlighted:yes')))->toBe([$a])
+        ->and(highlightCodes($s, '?filter='.urlencode('-highlighted:yes')))->toBe([$b])
+        ->and(highlightCodes($s, '?filter='.urlencode('time:>=2026-11-28')))->toBe([$b])
+        ->and(highlightCodes($s, '?filter='.urlencode('beacon cited:no')))->toBe([$a])
+        ->and(highlightCodes($s, '?filter='.urlencode('state:accepted').'&tag[]=key'))->toBe([$a]);
+
+    $s->viewer->get(HL_TIMELINE.'?filter='.urlencode('colour:red'))->assertUnprocessable()->assertJsonValidationErrors('filter');
+    $s->viewer->get(HL_TIMELINE.'?filter='.urlencode('time:soon'))->assertUnprocessable();
+});

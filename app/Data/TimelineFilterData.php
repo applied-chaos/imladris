@@ -45,6 +45,7 @@ final class TimelineFilterData extends Data
         public array $tag,
         public string $category,
         public bool $highlighted,
+        public string $filter,
     ) {}
 
     public static function fromFilter(TimelineFilter $f): self
@@ -65,6 +66,7 @@ final class TimelineFilterData extends Data
             $f->tags,
             $f->category,
             $f->highlighted,
+            $f->filter,
         );
     }
 }

@@ -42,7 +42,7 @@ final class Timeline
         $total = Event::query()->where('incident_id', $incident->id)->count();
         $query = Event::query()->select('events.*')->where('events.incident_id', $incident->id);
         $dropProposed && $query->where('events.review_state', '!=', ReviewState::Proposed->value);
-        $filter->apply($query);
+        TimelineFilters::apply($query, $filter->toGrammar());
         $matched = $this->views->summaries($incident, array_values($query->get()->all()));
 
         if ($ceiling === null) {

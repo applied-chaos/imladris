@@ -9819,6 +9819,17 @@
                         }
                     },
                     {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 500
+                        }
+                    },
+                    {
                         "name": "columns[]",
                         "in": "query",
                         "schema": {
@@ -12625,6 +12636,13 @@
                                     "boolean",
                                     "null"
                                 ]
+                            },
+                            "filter": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 500
                             }
                         }
                     },
@@ -17796,6 +17814,13 @@
                                     "boolean",
                                     "null"
                                 ]
+                            },
+                            "filter": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 500
                             }
                         }
                     },
@@ -20480,6 +20505,9 @@
                     },
                     "highlighted": {
                         "type": "boolean"
+                    },
+                    "filter": {
+                        "type": "string"
                     }
                 },
                 "required": [
@@ -20497,7 +20525,8 @@
                     "citations",
                     "tag",
                     "category",
-                    "highlighted"
+                    "highlighted",
+                    "filter"
                 ],
                 "title": "TimelineFilterData"
             },

@@ -58,6 +58,7 @@ export function emptyFilter(): Filter {
         tag: [],
         category: '',
         highlighted: false,
+        filter: '',
     };
 }
 
@@ -86,6 +87,7 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
         author: filter.author,
         category: filter.category,
         highlighted: filter.highlighted ? '1' : null,
+        filter: filter.filter,
         citations: filter.citations === 'all' ? null : filter.citations,
     };
     for (const [key, value] of Object.entries(scalars)) {
@@ -146,13 +148,14 @@ export function parseTags(text: string): string[] {
 
 /** Saved filters stored before Tags and Categories lack those keys. */
 export function normaliseFilter(
-    filter: Partial<Filter> & Omit<Filter, 'tag' | 'category' | 'highlighted'>,
+    filter: Partial<Filter> & Omit<Filter, 'tag' | 'category' | 'highlighted' | 'filter'>,
 ): Filter {
     return {
         ...filter,
         tag: filter.tag ?? [],
         category: filter.category ?? '',
         highlighted: filter.highlighted ?? false,
+        filter: filter.filter ?? '',
     };
 }
 
