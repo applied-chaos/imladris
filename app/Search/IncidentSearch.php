@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Search;
 
+use App\Actions\CourseOfAction;
 use App\Data\ReachData;
 use App\Data\SearchHitData;
 use App\Data\SearchResultsData;
+use App\Data\TagData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
 use App\Findings\Finding;
 use App\Imports\Import;
 use App\Incidents\Incident;
+use App\Indicators\Indicator;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Reach;
 use App\Observations\Relationship;
 use App\Observations\Verdict;
+use App\Records\Listing;
 use App\Records\ReviewState;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
@@ -30,6 +34,8 @@ use Illuminate\Database\Eloquent\Model;
 /** Incident-scoped search over Observations and the claims and Evidence that hang off them. */
 final class IncidentSearch
 {
+    public function __construct(private readonly Listing $listing) {}
+
     private const PER_KIND = 8;
 
     public function search(Incident $incident, Principal $viewer, string $q): SearchResultsData
@@ -78,6 +84,17 @@ final class IncidentSearch
         }
         foreach ($this->matching(ClockSkew::query()->with('host'), $incident, ['code', 'note'], $like)->get() as $k) {
             $add(HitKind::ClockSkew, $k->code, "{$k->host->name} {$k->label()}", "observations/{$k->host->code}");
+        }
+        foreach ($this->matching(Indicator::query(), $incident, ['code', 'name', 'pattern'], $like)->get() as $i) {
+            $add(HitKind::Indicator, $i->code, $i->name, "indicators/{$i->code}");
+        }
+        foreach ($this->matching(CourseOfAction::query(), $incident, ['code', 'name'], $like)->get() as $a) {
+            $add(HitKind::Action, $a->code, $a->name, "actions/{$a->code}");
+        }
+        foreach ($this->listing->taggedLike($incident, $viewer, $like, self::PER_KIND) as $row) {
+            $matching = array_map(static fn (TagData $t): string => $t->name, array_filter($row->tags, static fn (TagData $t): bool => str_contains($t->name, $needle)));
+            $title = trim(($row->title ?? '').' [tag: '.implode(', ', $matching).']');
+            $hits[] = new SearchHitData(HitKind::Tag, $row->code, $title, $row->path);
         }
         foreach ($this->evidence($incident, $viewer, $needle, $like) as [$code, $title]) {
             $add(HitKind::Evidence, $code, $title, "evidence/{$code}");

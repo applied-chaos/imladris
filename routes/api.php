@@ -30,6 +30,7 @@ use App\Http\Controllers\NvdController;
 use App\Http\Controllers\ObservationCitationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\PrincipalDirectoryController;
+use App\Http\Controllers\RecordListController;
 use App\Http\Controllers\ReferenceDataController;
 use App\Http\Controllers\ReferenceImportController;
 use App\Http\Controllers\ReferenceLinkController;
@@ -119,6 +120,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         Route::patch('/', [IncidentController::class, 'update'])->name('api.incidents.update');
         Route::get('/audit', [AuditController::class, 'index'])->name('api.incidents.audit');
         Route::get('/search', SearchController::class)->name('api.incidents.search');
+        Route::get('/records', RecordListController::class)->name('api.records.index');
         Route::get('/graph', GraphController::class)->name('api.incidents.graph');
         Route::get('/tags', [TagController::class, 'index'])->name('api.tags.index');
         Route::post('/tags', [TagController::class, 'store'])->name('api.tags.store');

@@ -1063,6 +1063,24 @@ host: string,
 host_name: string,
 via: string,
 };
+export type RecordListPageData = {
+rows: App.Data.RecordRowData[],
+total: number,
+offset: number,
+limit: number,
+filter: string,
+filter_error: string | null,
+};
+export type RecordRowData = {
+type: App.Tags.Taggable,
+code: string,
+title: string | null,
+review_state: App.Records.ReviewState | null,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tags: App.Data.TagData[],
+path: string,
+};
 export type ReferenceCountsData = {
 threat_actor: number,
 intrusion_set: number,
@@ -1852,7 +1870,7 @@ namespace Review {
 export type ReviewKind = 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew' | 'course_of_action' | 'indicator';
 }
 namespace Search {
-export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import' | 'reference_link' | 'clock_skew';
+export type HitKind = 'observation' | 'relationship' | 'finding' | 'event' | 'verdict' | 'evidence' | 'import' | 'reference_link' | 'clock_skew' | 'indicator' | 'action' | 'tag';
 }
 namespace Tags {
 export type TagColour = 'red' | 'orange' | 'amber' | 'green' | 'teal' | 'blue' | 'purple' | 'pink';

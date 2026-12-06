@@ -18,4 +18,7 @@ enum HitKind: string
     case Import = 'import';
     case ReferenceLink = 'reference_link';
     case ClockSkew = 'clock_skew';
+    case Indicator = 'indicator';
+    case Action = 'action';
+    case Tag = 'tag';
 }
