@@ -70,6 +70,13 @@ final class BundleReader
             if ($found === [] && $kind === RecordType::Event && $version !== self::CURRENT && array_key_exists('title', $record)) {
                 $problems[] = "{$where}: title: needs bundle_version ".self::CURRENT;
             }
+            if ($found === [] && $version !== self::CURRENT) {
+                foreach (['tags', 'category'] as $field) {
+                    if (array_key_exists($field, $record)) {
+                        $problems[] = "{$where}: {$field}: needs bundle_version ".self::CURRENT;
+                    }
+                }
+            }
             $id = is_string($record['id'] ?? null) ? $record['id'] : '';
             if ($id !== '') {
                 if (preg_match('/^[A-Z]{2,3}-\d+$/', $id) === 1) {

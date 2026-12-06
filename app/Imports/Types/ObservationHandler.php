@@ -98,7 +98,7 @@ final class ObservationHandler extends RecordHandler
             return $this->matched($found, $found->code, $record, $ctx);
         }
 
-        $created = $this->observations->record($ctx->incident, $kind, $data, $ctx->author);
+        $created = $this->observations->record($ctx->incident, $kind, [...$data, ...($record->has('category') ? ['category' => $record->optionalString('category')] : [])], $ctx->author);
         $this->claimCitations->addAll($ctx->incident, ClaimType::Observation, $created->id, $this->citations($record), $ctx->author);
         $settled = $ctx->settle($created, $record);
         assert($settled instanceof Observation);
