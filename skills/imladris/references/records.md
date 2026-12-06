@@ -27,11 +27,19 @@ The CLI sends TEXT unparsed as the `filter` query parameter; the server parses i
 - Terms are separated by whitespace and all must match. A bare word or a `"quoted phrase"` is text: a substring of code, name or natural key.
 - `field:value` matches; `-field:value` negates. Quote values with spaces: `author:"jane smith"`.
 - Comparators: `>=`, `<=`, `>`, `<` (`tlp:>=amber`). Date ranges: `a..b` (`created:2026-01-01..2026-02-01`).
-- Fields: `kind`; `state` (review state); `author` (username, `agent` for any Agent, `agent:<slug>` for one named Agent); `import` (`import:IM-003`); `tlp` and `pap` (effective value: `tlp:amber`, `tlp:<=green`); `created` and `updated` (`2026-01-01`, `>=2026-01-01`, range); `cited` (`yes` or `no`).
+- Fields: `kind`; `state` (review state); `author` (username, `agent` for any Agent, `agent:<slug>` for one named Agent); `import` (`import:IM-003`); `tlp` and `pap` (effective value: `tlp:amber`, `tlp:<=green`); `created` and `updated` (`2026-01-01`, `>=2026-01-01`, range); `cited` (`yes` or `no`); `tag:NAME` (a Tag, system or local) and `highlighted:yes|no` (any coloured Tag, see Highlight).
 - Observation fields: `kind:host,ip_address` (comma list is OR); `attr:NAME=VALUE` (equals) or `attr:NAME~VALUE` (contains, case-insensitive) on any details field; `ip:10.0.0.0/8` (IPv4 or IPv6 CIDR); `verdict:malicious|suspicious|benign|unknown|none`; `related:HO-001` or `related:HO-001/uses` (Relationship type); `on:HO-003` (Services, Files and so on on that Host); `seen:2026-01-01`, `seen:>=DAY`, `seen:A..B` (UTC days, Clock Skew applied); `merged:include|only|no` (default `no`). Exposures: `cve:CVE-2024-1234`, `cvss:>=7`, `kev:yes|no`.
-- An unknown field or a bad value is a 422 naming the field (`filter`); the CLI prints the message and exits non-zero. Later fields (tag, category, highlighted) plug into the same grammar.
+- An unknown field or a bad value is a 422 naming the field (`filter`); the CLI prints the message and exits non-zero. Later fields (category) plug into the same grammar.
 
 Example: `observations list INC-0001 --filter 'kind:ip_address -state:rejected cited:no author:agent created:>=2026-01-01 "10.0."'`
+
+### All records (`records list INC-0001 [--filter TEXT] [--limit N] [--offset N]`)
+
+One list over every record type (Events, Observations, Findings, Indicators, Actions, Relationships, Verdicts, Reference Links, Evidence, Clock Skews), newest first; `--limit` defaults to 50 (1-500) and the total is in `X-Total-Count`. Each row has `type`, `code`, `title`, `review_state` (null for Evidence), effective `tlp` and `pap`, `tags` and a `path`. Same grammar as above, with: `type:finding,indicator` (comma list is OR; `event`, `observation`, `finding`, `indicator`, `course_of_action`, `relationship`, `verdict`, `reference_link`, `evidence`, `clock_skew`); `review` or `state`; `author`; `import` (records the Import created); `tlp`; `pap`; `created`; `updated`; `tag:NAME`; `highlighted:yes|no`. Bare words match code and title. Restricted Evidence the reader is not named on shows its code only (null title, no tags, never matched by title or tag). Merged-away Observations and withdrawn records are not listed.
+
+Example: `records list INC-0001 --filter 'type:finding,event -tag:legal-hold highlighted:yes review:accepted'`
+
+`search` also returns `indicator` and `action` hits (code, name, pattern) and `tag` hits (a record carrying a Tag whose name contains the query; the title ends with `[tag: NAME]`).
 
 ## Relationships (`RL-001`)
 

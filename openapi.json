@@ -5574,6 +5574,79 @@
                 }
             }
         },
+        "/incidents/{code}/records": {
+            "get": {
+                "operationId": "records.index",
+                "summary": "Every record of this Incident (Events, Observations, Findings, Indicators, Actions, Relationships, Verdicts,\nReference Links, Evidence, Clock Skews), newest first. `filter` takes the shared `field:value` grammar (type, review\nor state, author, import, tlp, pap, created, updated, tag, highlighted; `-` negates; bare words match code and title);\n`limit` (default 50) and `offset` page the result and `X-Total-Count` gives the match count. Restricted Evidence the\nreader is not named on shows its code only",
+                "tags": [
+                    "RecordList"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 0
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of records, newest first",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        },
+                        "headers": {
+                            "X-Total-Count": {
+                                "schema": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/reference-data": {
             "get": {
                 "operationId": "reference.index",
@@ -13765,7 +13838,10 @@
                     "evidence",
                     "import",
                     "reference_link",
-                    "clock_skew"
+                    "clock_skew",
+                    "indicator",
+                    "action",
+                    "tag"
                 ],
                 "title": "HitKind"
             },
@@ -16190,6 +16266,59 @@
                     "detail"
                 ],
                 "title": "RecordCustodyRequest"
+            },
+            "RecordRowData": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "$ref": "#/components/schemas/Taggable"
+                    },
+                    "code": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "review_state": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReviewState"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
+                    },
+                    "path": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "type",
+                    "code",
+                    "title",
+                    "review_state",
+                    "tlp",
+                    "pap",
+                    "tags",
+                    "path"
+                ],
+                "title": "RecordRowData"
             },
             "RecordType": {
                 "type": "string",
@@ -20861,6 +20990,23 @@
                     "incident"
                 ],
                 "title": "TagScope"
+            },
+            "Taggable": {
+                "type": "string",
+                "description": "The record types that can carry Tags; Reference Data items are system-wide and cannot.\n",
+                "enum": [
+                    "event",
+                    "observation",
+                    "finding",
+                    "indicator",
+                    "course_of_action",
+                    "relationship",
+                    "verdict",
+                    "reference_link",
+                    "evidence",
+                    "clock_skew"
+                ],
+                "title": "Taggable"
             },
             "TimelineColumnData": {
                 "type": "object",

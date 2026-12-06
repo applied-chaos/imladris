@@ -70,6 +70,7 @@ export const sections: Section[] = [
         group: 'main',
         path: 'indicators',
     },
+    { id: 'records', label: 'Records', icon: 'observations', group: 'main', path: 'records' },
     { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph' },
     {
         id: 'review',
