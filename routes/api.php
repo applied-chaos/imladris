@@ -45,6 +45,7 @@ use App\Http\Controllers\SavedFilterController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StixExportController;
+use App\Http\Controllers\TagAdminController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\TimelineExportController;
@@ -74,6 +75,9 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::get('/settings/allowlist', [AllowlistController::class, 'index'])->name('api.allowlist.index');
     Route::post('/settings/allowlist', [AllowlistController::class, 'store'])->name('api.allowlist.store');
     Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->whereUuid('entry')->name('api.allowlist.update');
+    Route::get('/settings/tags', [TagAdminController::class, 'index'])->name('api.settings.tags.index');
+    Route::post('/settings/tags', [TagAdminController::class, 'store'])->name('api.settings.tags.store');
+    Route::patch('/settings/tags/{name}', [TagAdminController::class, 'update'])->where('name', '[a-z0-9:-]{1,50}')->name('api.settings.tags.update');
     Route::delete('/settings/allowlist/{entry}', [AllowlistController::class, 'destroy'])->whereUuid('entry')->name('api.allowlist.destroy');
 
     Route::prefix('/admin/retention')->where(['code' => 'INC-\d+'])->group(function (): void {
@@ -116,6 +120,10 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         Route::get('/search', SearchController::class)->name('api.incidents.search');
         Route::get('/graph', GraphController::class)->name('api.incidents.graph');
         Route::get('/tags', [TagController::class, 'index'])->name('api.tags.index');
+        Route::post('/tags', [TagController::class, 'store'])->name('api.tags.store');
+        Route::get('/tags/{name}', [TagController::class, 'show'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.show');
+        Route::patch('/tags/{name}', [TagController::class, 'update'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.update');
+        Route::delete('/tags/{name}', [TagController::class, 'destroy'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.destroy');
         Route::post('/events/{event}/tags', [TagController::class, 'tagEvent'])->where('event', 'EVT-\d+')->name('api.events.tags.store');
         Route::delete('/events/{event}/tags/{name}', [TagController::class, 'untagEvent'])->where(['event' => 'EVT-\d+', 'name' => '[a-z0-9:-]{1,50}'])->name('api.events.tags.destroy');
         Route::post('/observations/{observation}/tags', [TagController::class, 'tagObservation'])->where('observation', '[A-Z]{2}-\d+')->name('api.observations.tags.store');

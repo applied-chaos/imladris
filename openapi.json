@@ -8243,6 +8243,206 @@
                         }
                     }
                 }
+            },
+            "post": {
+                "operationId": "tags.store",
+                "summary": "Create an Incident-local Tag. A name held by a system-wide or local Tag, or a Verdict value, is refused",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/tags/{name}": {
+            "get": {
+                "operationId": "tags.show",
+                "summary": "One Tag by name: the system Tag, else the Incident's own",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "tags.update",
+                "summary": "Rename or recolour (`color: null` clears) an Incident-local Tag (Lead). System-wide Tags are managed by Admins",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleTag"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "tags.destroy",
+                "summary": "Delete an Incident-local Tag and remove it from every record carrying it (Lead). Send `?version=`",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TagRemovedData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleTag"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/incidents/{code}/events/{event}/tags": {
@@ -8463,6 +8663,146 @@
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/settings/tags": {
+            "get": {
+                "operationId": "settings.tags.index",
+                "summary": "The system-wide Tags (Admin only), with how many records carry each",
+                "tags": [
+                    "TagAdmin"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ManagedTagData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "settings.tags.store",
+                "summary": "Create a system-wide Tag (Admin only). No Incident-local Tag may hold the name",
+                "tags": [
+                    "TagAdmin"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreSystemTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/tags/{name}": {
+            "patch": {
+                "operationId": "settings.tags.update",
+                "summary": "Rename, recolour (`color: null` clears) or flag a system-wide Tag as exportable (Admin only). The built-in `key` Tag cannot be renamed",
+                "tags": [
+                    "TagAdmin"
+                ],
+                "parameters": [
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateSystemTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ManagedTagData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Tag",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleTag"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -12913,6 +13253,45 @@
                 ],
                 "title": "LinkType"
             },
+            "ManagedTagData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "$ref": "#/components/schemas/TagScope"
+                    },
+                    "exportable": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "uses": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "name",
+                    "color",
+                    "scope",
+                    "exportable",
+                    "version",
+                    "uses"
+                ],
+                "title": "ManagedTagData"
+            },
             "ManifestEntryData": {
                 "type": "object",
                 "properties": {
@@ -16953,6 +17332,22 @@
                 ],
                 "title": "StaleSettings"
             },
+            "StaleTag": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ManagedTagData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleTag"
+            },
             "StaleVerdict": {
                 "type": "object",
                 "properties": {
@@ -18607,6 +19002,32 @@
                 ],
                 "title": "StoreRelationshipRequest"
             },
+            "StoreSystemTagRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "exportable": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "StoreSystemTagRequest"
+            },
             "StoreVerdictRequest": {
                 "type": "object",
                 "properties": {
@@ -18861,6 +19282,18 @@
                     "scope"
                 ],
                 "title": "TagData"
+            },
+            "TagRemovedData": {
+                "type": "object",
+                "properties": {
+                    "uses_removed": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "uses_removed"
+                ],
+                "title": "TagRemovedData"
             },
             "TagScope": {
                 "type": "string",
@@ -20415,6 +20848,64 @@
                     "version"
                 ],
                 "title": "UpdateSettingsRequest"
+            },
+            "UpdateSystemTagRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "exportable": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateSystemTagRequest"
+            },
+            "UpdateTagRequest": {
+                "type": "object",
+                "description": "Sent by Leads for an Incident-local Tag; `UpdateSystemTagRequest` is the Admin version.",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "UpdateTagRequest"
             },
             "UploadAvatarRequest": {
                 "type": "object",

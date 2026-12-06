@@ -102,6 +102,13 @@ export const sections: Section[] = [
         path: 'markings',
     },
     {
+        id: 'tags',
+        label: 'Tags',
+        icon: 'tag',
+        group: 'manage',
+        path: 'tags',
+    },
+    {
         id: 'report',
         label: 'Report',
         icon: 'report',

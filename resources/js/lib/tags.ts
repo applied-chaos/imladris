@@ -35,3 +35,28 @@ export function highlightClass(tags: readonly App.Data.TagData[]): string {
     const colour = highlightColour(tags);
     return colour === null ? '' : `has-highlight ${tagClass(colour)}`;
 }
+
+export interface TagForm {
+    name: string;
+    color: App.Tags.TagColour | null;
+    exportable: boolean;
+}
+
+/** Only the fields that differ from the stored Tag, so a save never rewrites what the user did not touch. */
+export function tagChanges(
+    tag: App.Data.ManagedTagData,
+    form: TagForm,
+    withExportable: boolean,
+): Record<string, unknown> {
+    const changes: Record<string, unknown> = {};
+    if (form.name !== tag.name) {
+        changes.name = form.name;
+    }
+    if (form.color !== tag.color) {
+        changes.color = form.color;
+    }
+    if (withExportable && form.exportable !== tag.exportable) {
+        changes.exportable = form.exportable;
+    }
+    return changes;
+}

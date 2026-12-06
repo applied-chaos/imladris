@@ -40,6 +40,7 @@ use App\Data\StaleReport;
 use App\Data\StaleRetention;
 use App\Data\StaleSavedFilter;
 use App\Data\StaleSettings;
+use App\Data\StaleTag;
 use App\Data\StaleVerdict;
 use App\Findings\Finding;
 use App\Findings\FindingCitation;
@@ -69,6 +70,8 @@ use App\ReferenceData\ReferenceProposal;
 use App\Reports\IncidentReport;
 use App\Retention\RetentionPeriod;
 use App\Settings\SystemSettings;
+use App\Tags\Tag;
+use App\Tags\TagCatalogue;
 use App\Timeline\ClockSkew;
 use App\Timeline\Event;
 use App\Timeline\EventViews;
@@ -97,6 +100,7 @@ final class StaleResponse
         private readonly IndicatorViews $indicators,
         private readonly SavedFilters $filters,
         private readonly RetentionOverviewPresenter $retention,
+        private readonly TagCatalogue $tags,
     ) {}
 
     public function __invoke(StaleRecord $stale, Request $request): ?JsonResponse
@@ -125,6 +129,7 @@ final class StaleResponse
             $current instanceof SystemSettings => new StaleSettings($message, SettingsData::fromSettings($current)),
             $current instanceof AllowlistEntry => new StaleAllowlistEntry($message, AllowlistController::entry($current)),
             $current instanceof Category => new StaleCategory($message, CategoryData::fromCategory($current)),
+            $current instanceof Tag => new StaleTag($message, $this->tags->view($current)),
             $current instanceof ReferenceItem => new StaleReference($message, $this->references->item($current)),
             $current instanceof ReferenceProposal => new StaleProposal($message, ProposalData::fromProposal($current->load(['proposer', 'reviewer', 'reference', 'result']))),
             $current instanceof AgentToken => new StaleAgentToken($message, AgentTokenData::fromToken($current->load(['agent', 'issuer']))),
