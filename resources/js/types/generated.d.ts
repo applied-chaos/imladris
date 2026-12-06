@@ -716,6 +716,14 @@ export type IndicatorPageData = {
 detail: App.Data.IndicatorDetailData,
 can_write: boolean,
 };
+export type ManagedTagData = {
+name: string,
+color: App.Tags.TagColour | null,
+scope: App.Tags.TagScope,
+exportable: boolean,
+version: number,
+uses: number,
+};
 export type ManifestEntryData = {
 code: string,
 sha256: string,
@@ -1510,6 +1518,10 @@ export type StaleSettings = {
 message: string,
 current: App.Data.SettingsData,
 };
+export type StaleTag = {
+message: string,
+current: App.Data.ManagedTagData,
+};
 export type StaleVerdict = {
 message: string,
 current: App.Data.VerdictData,
@@ -1567,10 +1579,20 @@ kind: App.Findings.Support.Problem,
 path: string[],
 detail: string,
 };
+export type SystemTagsPageData = {
+tags: App.Data.ManagedTagData[],
+};
 export type TagData = {
 name: string,
 color: App.Tags.TagColour | null,
 scope: App.Tags.TagScope,
+};
+export type TagRemovedData = {
+uses_removed: number,
+};
+export type TagsPageData = {
+tags: App.Data.ManagedTagData[],
+can_manage: boolean,
 };
 export type TimelineColumnData = {
 key: string,

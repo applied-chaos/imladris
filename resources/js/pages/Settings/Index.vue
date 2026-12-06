@@ -94,6 +94,7 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
             <a href="#markings" aria-current="page"><Icon name="tag" />Markings</a>
             <a href="#evidence-uploads"><Icon name="upload" />Evidence uploads</a>
             <a href="/settings/allowlist"><Icon name="key" />Sign-in allowlist</a>
+            <a href="/settings/tags"><Icon name="tag" />Tags</a>
             <a href="/admin/retention"><Icon name="archive" />Retention and Purge</a>
         </nav>
         <div class="stack">

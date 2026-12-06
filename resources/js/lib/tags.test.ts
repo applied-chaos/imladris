@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { highlightClass, highlightColour, TAG_COLOURS, tagClass, tagNameError } from './tags';
+import {
+    highlightClass,
+    highlightColour,
+    TAG_COLOURS,
+    tagChanges,
+    tagClass,
+    tagNameError,
+} from './tags';
 
 const tag = (name: string, color: App.Tags.TagColour | null): App.Data.TagData => ({
     name,
@@ -36,5 +43,34 @@ describe('colours', () => {
         expect(highlightClass(tags)).toBe('has-highlight tag-pink');
         expect(highlightClass([tag('a', null)])).toBe('');
         expect(highlightClass([])).toBe('');
+    });
+});
+
+describe('tagChanges', () => {
+    const tag: App.Data.ManagedTagData = {
+        name: 'vip',
+        color: 'red',
+        scope: 'incident',
+        exportable: false,
+        version: 2,
+        uses: 3,
+    };
+
+    it('is empty when nothing changed', () => {
+        expect(tagChanges(tag, { name: 'vip', color: 'red', exportable: false }, true)).toEqual({});
+    });
+
+    it('carries only changed fields and null to clear a colour', () => {
+        expect(tagChanges(tag, { name: 'vip2', color: null, exportable: false }, true)).toEqual({
+            name: 'vip2',
+            color: null,
+        });
+    });
+
+    it('ignores exportable unless asked', () => {
+        expect(tagChanges(tag, { name: 'vip', color: 'red', exportable: true }, false)).toEqual({});
+        expect(tagChanges(tag, { name: 'vip', color: 'red', exportable: true }, true)).toEqual({
+            exportable: true,
+        });
     });
 });

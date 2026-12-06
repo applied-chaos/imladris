@@ -106,7 +106,7 @@ final class Tags
             ?? Tag::query()->where('incident_id', $incident->id)->where('name', $name)->first();
     }
 
-    private static function refuseVerdictName(string $name): void
+    public static function refuseVerdictName(string $name): void
     {
         if (VerdictValue::tryFrom($name) !== null) {
             throw ValidationException::withMessages(['name' => ["\"{$name}\" is a Verdict value; record a Verdict instead of a Tag."]]);
