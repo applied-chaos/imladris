@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
+use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
@@ -50,6 +51,16 @@ final class BrowserSession
     public function post(string $uri, array $data = [], array $headers = []): TestResponse
     {
         return $this->send(fn (): TestResponse => postJson($uri, $data, $headers));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array<string, string>  $headers
+     * @return TestResponse<Response>
+     */
+    public function delete(string $uri, array $data = [], array $headers = []): TestResponse
+    {
+        return $this->send(fn (): TestResponse => deleteJson($uri, $data, $headers));
     }
 
     /**

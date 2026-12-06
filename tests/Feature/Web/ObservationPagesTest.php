@@ -111,3 +111,42 @@ it('lists installed Software on a Host, and Hosts and Services on Software', fun
     Web::asNamed('viewer')->get("/incidents/INC-0001/observations/{$sw}")->assertInertia(fn (AssertableInertia $page) => $page
         ->has('page.installs', 1)->where('page.installs.0.observation.code', $host)->has('page.children', 1));
 });
+
+it('redirects Relationship, Verdict and Reference Link codes to the Observation they hang off, focused', function (): void {
+    $s = ObservationScene::make();
+    $s->record('host', ['name' => 'ws01']);
+    $s->record('ip_address', ['address' => '203.0.113.9']);
+    $s->record('threat_actor', ['name' => 'APT-X']);
+    ObservationScene::evidence();
+    ObservationScene::relate('HO-001', 'IP-001', 'communicates-with');
+    $s->analyst->post('/api/incidents/INC-0001/observations/IP-001/verdicts', ['verdict' => 'malicious', 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
+    $s->analyst->post('/api/incidents/INC-0001/reference-links', ['type' => 'targets', 'source' => 'TA-001', 'reference' => 'CVE-2021-41773'])->assertCreated();
+    $web = Web::as(Web::named('viewer'));
+
+    $web->get('/incidents/INC-0001/observations/RL-001')->assertRedirect('/incidents/INC-0001/observations/HO-001?focus=RL-001');
+    $web->get('/incidents/INC-0001/observations/VD-001')->assertRedirect('/incidents/INC-0001/observations/IP-001?focus=VD-001');
+    $web->get('/incidents/INC-0001/observations/LK-001')->assertRedirect('/incidents/INC-0001/observations/TA-001?focus=LK-001');
+    $web->get('/incidents/INC-0001/observations/RL-099')->assertNotFound();
+    $web->get('/incidents/INC-0001/observations/HO-001?focus=VD-001')->assertInertia(fn (AssertableInertia $page) => $page->where('focus', 'VD-001'));
+    $web->get('/incidents/INC-0001/observations/HO-001?focus=junk')->assertInertia(fn (AssertableInertia $page) => $page->where('focus', null));
+});
+
+it('gives every code prefix the app allocates a page in the front end link table or a recorded reason not to', function (): void {
+    $table = file_get_contents(base_path('resources/js/lib/codes.ts'));
+    $withoutPage = ['CS', 'IM', 'RP'];
+    $prefixes = array_map(static fn (Kind $k): string => $k->prefix(), Kind::cases());
+
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path())) as $file) {
+        if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
+            preg_match_all("/Codes::next\\(\\\$incident, '([A-Z]+)'/", (string) file_get_contents($file->getPathname()), $found);
+            $prefixes = [...$prefixes, ...$found[1]];
+        }
+    }
+
+    expect(array_unique($prefixes))->toContain('EV', 'RL', 'VD', 'LK', 'EVT', 'RP');
+    foreach (array_unique($prefixes) as $prefix) {
+        if (! in_array($prefix, $withoutPage, true)) {
+            expect(preg_match("/\\b{$prefix}\\b/", (string) $table))->toBe(1, "{$prefix} has no page mapping in codes.ts");
+        }
+    }
+});

@@ -19,6 +19,7 @@ final class TimelineFilterData extends Data
     /**
      * @param  list<string>  $review_state  proposed, accepted or rejected
      * @param  list<string>  $host  Host codes
+     * @param  list<string>  $kind  Event kinds, any of
      * @param  list<string>  $user_account  User Account codes
      * @param  list<string>  $observation  linked to any of these Observation codes
      * @param  list<string>  $tag  carrying any of these Tag names
@@ -35,12 +36,14 @@ final class TimelineFilterData extends Data
         public array $observation,
         public ?string $time_from,
         public ?string $time_to,
-        public ?EventKind $kind,
+        #[StringList, LiteralTypeScriptType('("authentication" | "execution" | "network" | "file" | "other" | "incident_status")[]')]
+        public array $kind,
         public string $text,
         public string $threat_actor,
         public string $attack_pattern,
         public string $author,
         public CitationFilter $citations,
+        public bool $include_host_ips,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $tag,
         public string $category,
@@ -57,12 +60,13 @@ final class TimelineFilterData extends Data
             $f->observations,
             $f->from?->toIso8601ZuluString(),
             $f->to?->toIso8601ZuluString(),
-            $f->kind,
+            array_map(static fn (EventKind $k): string => $k->value, $f->kinds),
             $f->text,
             $f->threatActor,
             $f->attackPattern,
             $f->author,
             $f->citations,
+            $f->hostIps,
             $f->tags,
             $f->category,
             $f->highlighted,

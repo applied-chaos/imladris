@@ -58,6 +58,20 @@ it('orders Events by their Clock Skew-applied time, with totals', function (): v
         ->and($t->json('events.2.skew.label'))->toBe('+10m');
 });
 
+it('pages the matches in SQL, keeping matched the full count', function (): void {
+    [$s, $c] = busyIncident();
+
+    $t = $s->viewer->get(TIMELINE.'?limit=2&offset=1')->assertOk()->assertJsonPath('total', 5)->assertJsonPath('matched', 5);
+    expect(timelineCodes($t))->toBe([$c['dc'], $c['logon']]);
+
+    $t = $s->viewer->get(TIMELINE.'?filter='.rawurlencode('kind:network').'&limit=1&offset=1')->assertOk()->assertJsonPath('matched', 1);
+    expect(timelineCodes($t))->toBe([]);
+
+    foreach (['limit=0', 'limit=501', 'offset=-1'] as $query) {
+        $s->viewer->get(TIMELINE.'?'.$query)->assertUnprocessable();
+    }
+});
+
 it('has no write routes', function (): void {
     [$s] = busyIncident();
 
@@ -85,6 +99,38 @@ it('filters by Review State, Host, User Account, Observation, kind, text, Threat
         ->and($get('author=agent:triage-bot'))->toBe([$c['agent']])
         ->and($get('citations=without'))->toBe([$c['spray'], $c['agent']])
         ->and($get('citations=cites'))->toBe([$c['dc'], $c['logon'], $c['range']]);
+});
+
+it('filters by more than one kind, as kind=a&kind=b or kind[]=a', function (): void {
+    [$s, $c] = busyIncident();
+    $get = static fn (string $query): array => timelineCodes($s->viewer->get(TIMELINE.'?'.$query)->assertOk());
+
+    expect($get('kind=authentication&kind=network'))->toBe([$c['dc'], $c['logon']])
+        ->and($get('kind[]=authentication&kind[]=execution'))->toBe([$c['logon'], $c['agent']]);
+    $s->viewer->get(TIMELINE.'?kind[]=network&kind[]=dance')->assertUnprocessable();
+});
+
+it('counts what each option would match, leaving out the filter being edited', function (): void {
+    [$s] = busyIncident();
+    $counts = static function (string $query, string $facet) use ($s): array {
+        $out = [];
+        foreach (Json::rows($s->viewer->get(TIMELINE.'?'.$query)->assertOk(), "counts.{$facet}") as $row) {
+            assert(is_string($row['value']) && is_int($row['count']));
+            $out[$row['value']] = $row['count'];
+        }
+
+        return $out;
+    };
+
+    expect($counts('', 'kind'))->toBe(['authentication' => 1, 'execution' => 1, 'network' => 1, 'file' => 0, 'other' => 2, 'incident_status' => 0])
+        ->and($counts('kind=network', 'kind'))->toBe(['authentication' => 1, 'execution' => 1, 'network' => 1, 'file' => 0, 'other' => 2, 'incident_status' => 0])
+        ->and($counts('host=HO-001', 'kind')['authentication'])->toBe(1)
+        ->and($counts('host=HO-001', 'kind')['network'])->toBe(0)
+        ->and($counts('', 'review_state'))->toBe(['proposed' => 1, 'accepted' => 4, 'rejected' => 0])
+        ->and($counts('kind=other', 'citations'))->toBe(['cites' => 1, 'without' => 1])
+        ->and($counts('host=HO-002', 'host'))->toBe(['HO-001' => 2, 'HO-002' => 1])
+        ->and($counts('', 'threat_actor'))->toBe(['TA-001' => 1])
+        ->and($counts('kind=network', 'threat_actor'))->toBe([]);
 });
 
 it('filters by time after Clock Skew, keeping a range that overlaps the window', function (): void {

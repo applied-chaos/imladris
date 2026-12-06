@@ -342,6 +342,7 @@ a.stat:hover { border-color: var(--accent-line); text-decoration: none; }
 @media (max-width: 1100px) { .table .hide-narrow { display: none; } }
 .sidenav a:focus-visible, .seg button:focus-visible, .tab:focus-visible { outline-offset: -2px; }
 .main[aria-busy="true"] { opacity: .6; transition: opacity .15s .1s; }
+.table tr.is-focus > td { background: var(--panel-2); }
 .table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
 .table th {
   padding: 8px 12px;

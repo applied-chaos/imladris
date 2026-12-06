@@ -41,6 +41,11 @@ export function kindLabel(kind: EventKind): string {
     return KIND_LABELS[kind];
 }
 
+/** The count shown beside a filter option; zero when the server listed none. */
+export function countOf(options: readonly App.Data.TimelineCountData[], value: string): number {
+    return options.find((o) => o.value === value)?.count ?? 0;
+}
+
 export function emptyFilter(): Filter {
     return {
         review_state: [],
@@ -49,12 +54,13 @@ export function emptyFilter(): Filter {
         observation: [],
         time_from: null,
         time_to: null,
-        kind: null,
+        kind: [],
         text: '',
         threat_actor: '',
         attack_pattern: '',
         author: '',
         citations: 'all',
+        include_host_ips: true,
         tag: [],
         category: '',
         highlighted: false,
@@ -67,6 +73,7 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
     const query: Query = {};
     const lists = {
         review_state: filter.review_state,
+        kind: filter.kind,
         host: filter.host,
         user_account: filter.user_account,
         observation: filter.observation,
@@ -80,7 +87,6 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
     const scalars: Record<string, string | null> = {
         from: filter.time_from,
         to: filter.time_to,
-        kind: filter.kind,
         text: filter.text,
         threat_actor: filter.threat_actor,
         attack_pattern: filter.attack_pattern,
@@ -89,6 +95,7 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
         highlighted: filter.highlighted ? '1' : null,
         filter: filter.filter,
         citations: filter.citations === 'all' ? null : filter.citations,
+        include_host_ips: filter.include_host_ips ? null : '0',
     };
     for (const [key, value] of Object.entries(scalars)) {
         if (value !== null && value !== '') {
@@ -125,6 +132,82 @@ export function fromInputTime(value: string): string | null {
     }
     const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2})?Z?$/.exec(text);
     return match === null ? text : `${match[1]}T${match[2]}${match[3] ?? ':00'}Z`;
+}
+
+/** A message for text that is not a real UTC instant; null when empty or valid. */
+export function timeError(value: string): string | null {
+    const text = fromInputTime(value);
+    if (text === null) {
+        return null;
+    }
+    const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/.exec(text);
+    if (match === null) {
+        return 'Use a UTC time like 2026-12-04 09:00 or 2026-12-04T09:00:00Z.';
+    }
+    const [year, month, day, hour, minute, second] = match.slice(1).map(Number) as [
+        number,
+        number,
+        number,
+        number,
+        number,
+        number,
+    ];
+    const date = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+    const real =
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day &&
+        hour < 24 &&
+        minute < 60 &&
+        second < 60;
+    return real ? null : 'That date or time does not exist.';
+}
+
+/** Both ends of the range, or an error per end; the range must not run backwards. */
+export function rangeErrors(from: string, to: string): { from: string | null; to: string | null } {
+    const errors = { from: timeError(from), to: timeError(to) };
+    const start = fromInputTime(from);
+    const end = fromInputTime(to);
+    if (
+        errors.from === null &&
+        errors.to === null &&
+        start !== null &&
+        end !== null &&
+        start > end
+    ) {
+        errors.to = 'To must not be before From.';
+    }
+    return errors;
+}
+
+export type RangePreset = 'last_24_hours' | 'last_7_days' | 'whole_incident' | 'event_day';
+
+const isoSeconds = (date: Date): string => `${date.toISOString().slice(0, 19)}Z`;
+
+/** UTC range text for a preset; `eventTime` is the open Event's time (null when none), `whole_incident` leaves the range unset. */
+export function presetRange(
+    preset: RangePreset,
+    now: Date,
+    eventTime: string | null,
+): { from: string; to: string } | null {
+    switch (preset) {
+        case 'last_24_hours':
+            return { from: isoSeconds(new Date(now.getTime() - 86_400_000)), to: isoSeconds(now) };
+        case 'last_7_days':
+            return {
+                from: isoSeconds(new Date(now.getTime() - 7 * 86_400_000)),
+                to: isoSeconds(now),
+            };
+        case 'whole_incident':
+            return { from: '', to: '' };
+        case 'event_day': {
+            if (eventTime === null) {
+                return null;
+            }
+            const day = eventTime.slice(0, 10);
+            return { from: `${day}T00:00:00Z`, to: `${day}T23:59:59Z` };
+        }
+    }
 }
 
 export function parseCodes(text: string): string[] {
@@ -185,4 +268,60 @@ export function skewFor(
     host: string,
 ): App.Data.SkewData | null {
     return skews.find((s) => s.host.code === host) ?? null;
+}
+
+/** `Name (CODE)` for each code the Incident's Observations know, else the bare code; null when none are set. */
+export function codeSummary(
+    codes: readonly string[],
+    names: ReadonlyMap<string, string>,
+): string | null {
+    if (codes.length === 0) {
+        return null;
+    }
+    return codes.map((c) => (names.has(c) ? `${names.get(c)} (${c})` : c)).join(', ');
+}
+
+export interface AuthorOption {
+    value: string;
+    label: string;
+}
+
+/** People first, then Agents, each once; an Agent is shown by its username as the Timeline's Author column does. */
+export function authorOptions(
+    members: readonly { username: string; display_name: string }[],
+    agents: readonly string[],
+): AuthorOption[] {
+    const people = members.map((m) => ({
+        value: m.username,
+        label: `${m.display_name} (${m.username})`,
+    }));
+    const seen = new Set(people.map((p) => p.value));
+    const bots = [...new Set(agents)]
+        .filter((a) => !seen.has(a))
+        .map((a) => ({ value: a, label: `${a} (Agent)` }));
+    return [...people, ...bots];
+}
+
+/** The Author chip's summary: the person's name when known, else the username. */
+export function authorSummary(author: string, options: readonly AuthorOption[]): string | null {
+    return author === '' ? null : (options.find((o) => o.value === author)?.label ?? author);
+}
+
+export function nameSummary(
+    codes: readonly string[],
+    names: ReadonlyMap<string, string>,
+): string | null {
+    return codes.length === 0 ? null : codes.map((c) => names.get(c) ?? c).join(', ');
+}
+
+export function addressesByHost(
+    relationships: readonly App.Data.RelationshipData[],
+): ReadonlyMap<string, string> {
+    const byHost = new Map<string, string[]>();
+    for (const r of relationships) {
+        if (r.type === 'assigned-to' && r.review_state !== 'rejected') {
+            byHost.set(r.target.code, [...(byHost.get(r.target.code) ?? []), r.source.name]);
+        }
+    }
+    return new Map([...byHost].map(([host, addresses]) => [host, addresses.join(' ')]));
 }

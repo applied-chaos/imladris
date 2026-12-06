@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
-import { computed, reactive, ref, watch } from 'vue';
+import { router, usePage } from '@inertiajs/vue3';
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue';
 import CategoryLabel from '@/components/categories/CategoryLabel.vue';
 import CategoryPicker from '@/components/categories/CategoryPicker.vue';
 import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
@@ -13,18 +13,29 @@ import TagChips from '@/components/tags/TagChips.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
 import Markdown from '@/components/text/Markdown.vue';
 import MarkdownField from '@/components/text/MarkdownField.vue';
+import EventPanel from '@/components/timeline/EventPanel.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
+import NarrativeView from '@/components/timeline/NarrativeView.vue';
 import {
+    type AuthorOption,
+    addressesByHost,
+    authorOptions,
+    authorSummary,
     clock,
+    codeSummary,
+    countOf,
     type Filter,
     filterQuery,
     fromInputTime,
     kindLabel,
     kinds,
+    nameSummary,
     normaliseFilter,
-    parseCodes,
     parseTags,
+    presetRange,
     queryString,
+    type RangePreset,
+    rangeErrors,
     rangeLabel,
     recordableKinds,
     reviewStateFrom,
@@ -41,11 +52,11 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
+import Menu from '@/components/ui/Menu.vue';
 import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import Stat from '@/components/ui/Stat.vue';
+import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
-import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
@@ -75,13 +86,79 @@ const closed = computed(() => incident.value.status === 'closed');
 const canBulk = computed(() => props.page.can_write && !closed.value);
 const selectable = computed(() => events.value.filter((e) => !isStatus(e)).map((e) => e.code));
 
-function go(next: Filter, nextColumns: readonly string[] = columnKeys.value): void {
-    router.get(base.value, filterQuery(next, nextColumns), { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
+const openCode = computed(() => props.page.event?.code ?? null);
+
+const views = ['table', 'timeline'] as const;
+type View = (typeof views)[number];
+const [defaultView, narrativeView] = views;
+const viewLabels: Record<View, string> = { table: 'Table', timeline: 'Timeline' };
+const viewOptions = views.map((value) => ({ value, label: viewLabels[value] }));
+const parseView = (raw: string | null): View => views.find((v) => v === raw) ?? defaultView;
+const inertia = usePage();
+const view = computed<View>(() => parseView(new URLSearchParams(inertia.url.split('?')[1] ?? '').get('view')));
+
+function go(next: Filter, nextColumns: readonly string[] = columnKeys.value, event: string | null = openCode.value, nextView: View = view.value): void {
+    const query: Record<string, string | string[]> = filterQuery(next, nextColumns);
+    if (event !== null) {
+        query.event = event;
+    }
+    if (nextView !== defaultView) {
+        query.view = nextView;
+    }
+    router.get(base.value, query, { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
+}
+const viewModel = computed({
+    get: () => view.value,
+    set: (next: string) => go(filter.value, columnKeys.value, openCode.value, parseView(next)),
+});
+
+function openEvent(code: string): void {
+    go(filter.value, columnKeys.value, code);
+}
+function onRowClick(event: MouseEvent, code: string): void {
+    if (!(event.target instanceof Element) || event.target.closest('a, button, input, select, textarea') === null) {
+        openEvent(code);
+    }
+}
+async function closeEvent(): Promise<void> {
+    const code = openCode.value;
+    go(filter.value, columnKeys.value, null);
+    await nextTick();
+    document.querySelector<HTMLElement>(`[data-event="${code}"]`)?.focus();
+}
+function step(by: 1 | -1): void {
+    const at = events.value.findIndex((e) => e.code === openCode.value);
+    const next = events.value[at + by];
+    if (at >= 0 && next !== undefined) {
+        openEvent(next.code);
+        void nextTick().then(() => document.querySelector<HTMLElement>(`[data-event="${next.code}"]`)?.scrollIntoView({ block: 'nearest' }));
+    }
+}
+function onNavKey(event: KeyboardEvent): void {
+    const target = event.target;
+    const typing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+    if (typing || event.ctrlKey || event.metaKey || event.altKey || openCode.value === null) {
+        return;
+    }
+    const key = event.key.toLowerCase();
+    if (key === 'j' || key === 'k') {
+        event.preventDefault();
+        step(key === 'j' ? 1 : -1);
+    } else if (event.key === 'Escape') {
+        void closeEvent();
+    }
+}
+function reloadPage(): void {
+    router.reload({ only: ['page'] });
 }
 function patch(change: Partial<Filter>): void {
     go({ ...filter.value, ...change });
 }
 
+const uncitedHref = computed(() => `${base.value}${queryString({ ...filterQuery({ ...filter.value, citations: 'without' }, columnKeys.value), ...(view.value !== defaultView ? { view: view.value } : {}) })}`);
+const countsNote = computed(() => view.value === narrativeView
+    ? `UTC, Clock Skew applied. Rows without a badge are Accepted and marked TLP:${incident.value.default_tlp}, the Incident default.`
+    : 'UTC, Clock Skew applied, recorded times kept. Computed on every read from accepted and proposed Events.');
 const exportHref = computed(() => `${base.value}/export${queryString(filterQuery(filter.value, columnKeys.value))}`);
 
 // Search box: apply once typing pauses, or at once on Enter.
@@ -102,11 +179,16 @@ function searchNow(): void {
 }
 
 // Chip drafts, reset when a chip opens.
-const draft = reactive({ hosts: '', kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter, tags: '', category: '', highlighted: false });
+const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: [] as App.Timeline.EventKind[], attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter, tags: '', category: '', highlighted: false });
 function openDraft(): void {
     Object.assign(draft, {
-        hosts: filter.value.host.join(', '),
-        kind: filter.value.kind ?? '',
+        threatActor: filter.value.threat_actor === '' ? [] : [filter.value.threat_actor],
+        userAccounts: [...filter.value.user_account],
+        observations: [...filter.value.observation],
+        author: filter.value.author,
+        hosts: [...filter.value.host],
+        hostIps: filter.value.include_host_ips,
+        kind: [...filter.value.kind],
         attack: filter.value.attack_pattern,
         review: [...filter.value.review_state],
         from: toInputTime(filter.value.time_from),
@@ -117,10 +199,53 @@ function openDraft(): void {
         highlighted: filter.value.highlighted,
     });
 }
+const rangePresets: { value: RangePreset; label: string }[] = [
+    { value: 'last_24_hours', label: 'Last 24 hours' },
+    { value: 'last_7_days', label: 'Last 7 days' },
+    { value: 'whole_incident', label: 'Whole Incident' },
+    { value: 'event_day', label: 'Same day as selected Event' },
+];
+const openEventTime = computed(() => props.page.event?.time ?? null);
+const rangeError = computed(() => rangeErrors(draft.from, draft.to));
+const rangeValid = computed(() => rangeError.value.from === null && rangeError.value.to === null);
+function applyPreset(preset: RangePreset): void {
+    const range = presetRange(preset, new Date(), openEventTime.value);
+    if (range !== null) {
+        draft.from = range.from;
+        draft.to = range.to;
+    }
+}
 const citationLabels: Record<App.Timeline.CitationFilter, string> = { all: 'All', cites: 'Cited', without: 'Uncited' };
+
+// Names for chip summaries: the Incident's Observations, members and Agents, read once.
+const observationNames = ref<ReadonlyMap<string, string>>(new Map());
+const hostAddresses = ref<ReadonlyMap<string, string>>(new Map());
+const authors = ref<AuthorOption[]>([]);
+onMounted(async () => {
+    const [observations, members, tokens, relationships] = await Promise.allSettled([
+        api.get<App.Data.ObservationData[]>(`${apiBase.value}/observations`),
+        api.get<App.Data.MemberData[]>(`${apiBase.value}/members`),
+        api.get<App.Data.AgentTokenData[]>(`${apiBase.value}/agent-tokens`),
+        api.get<App.Data.RelationshipData[]>(`${apiBase.value}/relationships`),
+    ]);
+    if (relationships.status === 'fulfilled') {
+        hostAddresses.value = addressesByHost(relationships.value);
+    }
+    if (observations.status === 'fulfilled') {
+        observationNames.value = new Map(observations.value.map((o) => [o.code, o.name]));
+    }
+    authors.value = authorOptions(
+        members.status === 'fulfilled' ? members.value : [],
+        [...(tokens.status === 'fulfilled' ? tokens.value.map((t) => t.agent) : []), ...events.value.filter((e) => e.author_kind === 'agent').map((e) => e.author)],
+    );
+});
 const summaries = computed(() => ({
-    host: filter.value.host.length > 0 ? filter.value.host.join(', ') : null,
-    kind: filter.value.kind === null ? null : kindLabel(filter.value.kind),
+    threatActor: codeSummary(filter.value.threat_actor === '' ? [] : [filter.value.threat_actor], observationNames.value),
+    userAccount: codeSummary(filter.value.user_account, observationNames.value),
+    observation: codeSummary(filter.value.observation, observationNames.value),
+    author: authorSummary(filter.value.author, authors.value),
+    host: nameSummary(filter.value.host, observationNames.value),
+    kind: filter.value.kind.length > 0 ? filter.value.kind.map(kindLabel).join(', ') : null,
     attack: filter.value.attack_pattern === '' ? null : filter.value.attack_pattern,
     review: filter.value.review_state.length > 0 ? filter.value.review_state.map((s) => states.reviewState[s].label).join(', ') : null,
     range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
@@ -129,7 +254,47 @@ const summaries = computed(() => ({
     category: filter.value.category === '' ? null : filter.value.category,
     highlighted: filter.value.highlighted ? 'Yes' : null,
 }));
+type FilterKey = 'host' | 'kind' | 'attack' | 'review' | 'citations' | 'threatActor' | 'userAccount' | 'observation' | 'author' | 'range' | 'tag' | 'category' | 'highlighted';
+const filterKeys: { key: FilterKey; label: string }[] = [
+    { key: 'host', label: 'Host' },
+    { key: 'kind', label: 'Kind' },
+    { key: 'attack', label: 'ATT&CK id' },
+    { key: 'review', label: 'Review State' },
+    { key: 'citations', label: 'Citations' },
+    { key: 'threatActor', label: 'Threat Actor' },
+    { key: 'userAccount', label: 'User Account' },
+    { key: 'observation', label: 'Observation' },
+    { key: 'author', label: 'Author' },
+    { key: 'range', label: 'Time range' },
+    { key: 'tag', label: 'Tag' },
+    { key: 'category', label: 'Category' },
+    { key: 'highlighted', label: 'Highlighted only' },
+];
+const addingFilter = ref<FilterKey | null>(null);
+// chipClosed also fires after Apply/Clear; only a bare dismiss should remove the empty chip
+let committed = false;
+const show = (key: FilterKey): boolean => summaries.value[key] !== null || addingFilter.value === key;
+const addItems = computed(() => filterKeys.filter(({ key }) => !show(key)).map(({ key, label }) => ({ label, onSelect: () => { addingFilter.value = key; } })));
+function commit(change: Partial<Filter>): void {
+    committed = true;
+    patch(change);
+}
+function chipClosed(): void {
+    if (!committed) {
+        addingFilter.value = null;
+    }
+    committed = false;
+}
+watch(filter, () => { addingFilter.value = null; });
+
 const anyFilter = computed(() => Object.values(summaries.value).some((s) => s !== null) || filter.value.text !== '');
+const counts = computed(() => props.page.timeline.counts);
+function toggleKind(kind: App.Timeline.EventKind): void {
+    draft.kind = draft.kind.includes(kind) ? draft.kind.filter((k) => k !== kind) : [...draft.kind, kind];
+}
+function addHost(code: string): void {
+    draft.hosts = draft.hosts.includes(code) ? draft.hosts : [...draft.hosts, code];
+}
 function toggleReview(state: App.Records.ReviewState): void {
     draft.review = draft.review.includes(state) ? draft.review.filter((s) => s !== state) : [...draft.review, state];
 }
@@ -297,8 +462,8 @@ function linksOf(e: App.Data.EventData, key: string): { text: string; title?: st
 function isStatus(e: App.Data.EventData): boolean {
     return e.kind === 'incident_status';
 }
-function timeSub(e: App.Data.EventData): string {
-    return `recorded ${clock(e.recorded_time)}, ${e.skew === null ? 'no skew' : `skew ${skewText(e.skew.label)}`}`;
+function timeSub(e: App.Data.EventData): string | null {
+    return e.skew === null ? null : `recorded ${clock(e.recorded_time)}, skew ${skewText(e.skew.label)}`;
 }
 function endText(e: App.Data.EventData): string {
     if (e.end_time === null) {
@@ -327,9 +492,6 @@ function note(e: App.Data.EventData): string | null {
 
 <template>
     <PageHeader title="Timeline">
-        <template #meta>
-            <span>Computed on every read from accepted and proposed Events</span><span class="sep"></span><span>Clock Skew applied, recorded times kept</span>
-        </template>
         <template #actions>
             <Btn icon="export" :href="exportHref">Export</Btn>
             <Btn v-if="page.can_write" variant="primary" icon="plus" @click="addOpen = true">Add Event</Btn>
@@ -338,49 +500,69 @@ function note(e: App.Data.EventData): string | null {
 
     <LiveBanner :show="() => router.reload({ only: ['page'] })" />
 
-    <StatsStrip label="Timeline key numbers">
-        <Stat label="Total" :value="page.timeline.total" :note="`Events in ${code}, status changes included`" />
-        <Stat label="Matched" :value="page.timeline.matched" note="by the current filter" />
-        <Stat label="Uncited" :value="page.timeline.uncited" note="of the matched, no Evidence" icon="alert" />
-    </StatsStrip>
-
     <form class="toolbar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
         <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search title, description and code" aria-label="Search Events" /></label>
-        <FilterPopover label="Host" :summary="summaries.host" @open="openDraft" @apply="patch({ host: parseCodes(draft.hosts) })" @clear="patch({ host: [] })">
-            <Field label="Host codes" hint="For example HO-001, HO-002" v-slot="{ id }"><input :id="id" v-model="draft.hosts" class="input" /></Field>
+        <FilterPopover v-if="show('host')" label="Host" :summary="summaries.host" :start-open="addingFilter === 'host'" @closed="chipClosed" @open="openDraft" @apply="commit({ host: draft.hosts, include_host_ips: draft.hostIps })" @clear="commit({ host: [], include_host_ips: true })">
+            <Field label="Hosts" hint="Search by name, code or an assigned IP Address" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.hosts" :incident="code" :id="id" :described-by="describedBy" :kinds="['host']" :aliases="hostAddresses" /></Field>
+            <label class="row"><input v-model="draft.hostIps" type="checkbox" />Include Events on this Host's IP Addresses</label>
+            <ul v-if="counts.host.length > 0" class="stack stack--sm plain" aria-label="Hosts by Events">
+                <li v-for="h in counts.host" :key="h.value"><button type="button" class="linklike" @click="addHost(h.value)">{{ h.label }}</button><span class="count">{{ h.count }}</span></li>
+            </ul>
         </FilterPopover>
-        <FilterPopover label="Kind" :summary="summaries.kind" @open="openDraft" @apply="patch({ kind: draft.kind === '' ? null : draft.kind })" @clear="patch({ kind: null })">
-            <Field label="Kind" v-slot="{ id }">
-                <select :id="id" v-model="draft.kind" class="select"><option value="">Any kind</option><option v-for="k in kinds" :key="k.value" :value="k.value">{{ k.label }}</option></select>
-            </Field>
-        </FilterPopover>
-        <FilterPopover label="ATT&CK id" :summary="summaries.attack" @open="openDraft" @apply="patch({ attack_pattern: draft.attack.trim() })" @clear="patch({ attack_pattern: '' })">
-            <Field label="ATT&CK id contains" hint="For example T1021" v-slot="{ id }"><input :id="id" v-model="draft.attack" class="input" /></Field>
-        </FilterPopover>
-        <FilterPopover label="Review State" :summary="summaries.review" @open="openDraft" @apply="patch({ review_state: reviewStateFrom(draft.review) })" @clear="patch({ review_state: [] })">
+        <FilterPopover v-if="show('kind')" label="Kind" :summary="summaries.kind" :start-open="addingFilter === 'kind'" @closed="chipClosed" @open="openDraft" @apply="commit({ kind: draft.kind })" @clear="commit({ kind: [] })">
             <fieldset class="stack stack--sm plain">
-                <legend class="label">Review State</legend>
-                <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ states.reviewState[state].label }}</label>
+                <legend class="label">Kind</legend>
+                <label v-for="k in kinds" :key="k.value" class="row"><input type="checkbox" :checked="draft.kind.includes(k.value)" @change="toggleKind(k.value)" />{{ k.label }}<span class="count">{{ countOf(counts.kind, k.value) }}</span></label>
             </fieldset>
         </FilterPopover>
-        <FilterPopover label="Tag" :summary="summaries.tag" @open="openDraft" @apply="patch({ tag: parseTags(draft.tags) })" @clear="patch({ tag: [] })">
+        <FilterPopover v-if="show('attack')" label="ATT&CK id" :summary="summaries.attack" :start-open="addingFilter === 'attack'" @closed="chipClosed" @open="openDraft" @apply="commit({ attack_pattern: draft.attack.trim() })" @clear="commit({ attack_pattern: '' })">
+            <Field label="ATT&CK id contains" hint="For example T1021" v-slot="{ id }"><input :id="id" v-model="draft.attack" class="input" /></Field>
+        </FilterPopover>
+        <FilterPopover v-if="show('review')" label="Review State" :summary="summaries.review" :start-open="addingFilter === 'review'" @closed="chipClosed" @open="openDraft" @apply="commit({ review_state: reviewStateFrom(draft.review) })" @clear="commit({ review_state: [] })">
+            <fieldset class="stack stack--sm plain">
+                <legend class="label">Review State</legend>
+                <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ states.reviewState[state].label }}<span class="count">{{ countOf(counts.review_state, state) }}</span></label>
+            </fieldset>
+        </FilterPopover>
+        <FilterPopover v-if="show('tag')" label="Tag" :summary="summaries.tag" :start-open="addingFilter === 'tag'" @closed="chipClosed" @open="openDraft" @apply="commit({ tag: parseTags(draft.tags) })" @clear="commit({ tag: [] })">
             <Field label="Tag names" hint="Any of these, for example phishing, c2" v-slot="{ id }"><input :id="id" v-model="draft.tags" class="input" /></Field>
         </FilterPopover>
-        <FilterPopover label="Category" :summary="summaries.category" @open="openDraft" @apply="patch({ category: draft.category.trim().toLowerCase() })" @clear="patch({ category: '' })">
+        <FilterPopover v-if="show('category')" label="Category" :summary="summaries.category" :start-open="addingFilter === 'category'" @closed="chipClosed" @open="openDraft" @apply="commit({ category: draft.category.trim().toLowerCase() })" @clear="commit({ category: '' })">
             <Field label="Category name" v-slot="{ id }"><input :id="id" v-model="draft.category" class="input" /></Field>
         </FilterPopover>
-        <FilterPopover label="Highlighted only" :summary="summaries.highlighted" @open="openDraft" @apply="patch({ highlighted: draft.highlighted })" @clear="patch({ highlighted: false })">
+        <FilterPopover v-if="show('highlighted')" label="Highlighted only" :summary="summaries.highlighted" :start-open="addingFilter === 'highlighted'" @closed="chipClosed" @open="openDraft" @apply="commit({ highlighted: draft.highlighted })" @clear="commit({ highlighted: false })">
             <label class="row"><input v-model="draft.highlighted" type="checkbox" />Only Events with a coloured Tag</label>
         </FilterPopover>
-        <FilterPopover label="Citations" :summary="summaries.citations" @open="openDraft" @apply="patch({ citations: draft.citations })" @clear="patch({ citations: 'all' })">
+        <FilterPopover v-if="show('citations')" label="Citations" :summary="summaries.citations" :start-open="addingFilter === 'citations'" @closed="chipClosed" @open="openDraft" @apply="commit({ citations: draft.citations })" @clear="commit({ citations: 'all' })">
             <Field label="Citations" v-slot="{ id }">
-                <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited</option><option value="without">Uncited</option></select>
+                <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited ({{ countOf(counts.citations, 'cites') }})</option><option value="without">Uncited ({{ countOf(counts.citations, 'without') }})</option></select>
             </Field>
         </FilterPopover>
-        <FilterPopover label="Time range" :summary="summaries.range" @open="openDraft" @apply="patch({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="patch({ time_from: null, time_to: null })">
-            <Field label="From (UTC)" hint="For example 2026-12-04T09:00:00Z" v-slot="{ id }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04T09:00:00Z" /></Field>
-            <Field label="To (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04T17:00:00Z" /></Field>
+        <FilterPopover v-if="show('threatActor')" label="Threat Actor" :summary="summaries.threatActor" :start-open="addingFilter === 'threatActor'" @closed="chipClosed" @open="openDraft" @apply="commit({ threat_actor: draft.threatActor[0] ?? '' })" @clear="commit({ threat_actor: '' })">
+            <Field label="Threat Actor" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.threatActor" :incident="code" :id="id" :described-by="describedBy" :kinds="['threat_actor']" :max="1" /></Field>
+            <ul v-if="counts.threat_actor.length > 0" class="stack stack--sm plain" aria-label="Threat Actors by Events">
+                <li v-for="t in counts.threat_actor" :key="t.value"><button type="button" class="linklike" @click="draft.threatActor = [t.value]">{{ t.label }}</button><span class="count">{{ t.count }}</span></li>
+            </ul>
         </FilterPopover>
+        <FilterPopover v-if="show('userAccount')" label="User Account" :summary="summaries.userAccount" :start-open="addingFilter === 'userAccount'" @closed="chipClosed" @open="openDraft" @apply="commit({ user_account: draft.userAccounts })" @clear="commit({ user_account: [] })">
+            <Field label="User Accounts" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.userAccounts" :incident="code" :id="id" :described-by="describedBy" :kinds="['user_account']" /></Field>
+        </FilterPopover>
+        <FilterPopover v-if="show('observation')" label="Observation" :summary="summaries.observation" :start-open="addingFilter === 'observation'" @closed="chipClosed" @open="openDraft" @apply="commit({ observation: draft.observations })" @clear="commit({ observation: [] })">
+            <Field label="Linked to any of" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.observations" :incident="code" :id="id" :described-by="describedBy" /></Field>
+        </FilterPopover>
+        <FilterPopover v-if="show('author')" label="Author" :summary="summaries.author" :start-open="addingFilter === 'author'" @closed="chipClosed" @open="openDraft" @apply="commit({ author: draft.author })" @clear="commit({ author: '' })">
+            <Field label="Author" v-slot="{ id }">
+                <select :id="id" v-model="draft.author" class="select"><option value="">Anyone</option><option v-for="a in authors" :key="a.value" :value="a.value">{{ a.label }}</option></select>
+            </Field>
+        </FilterPopover>
+        <FilterPopover v-if="show('range')" label="Time range" :summary="summaries.range" :valid="rangeValid" :start-open="addingFilter === 'range'" @closed="chipClosed" @open="openDraft" @apply="commit({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="commit({ time_from: null, time_to: null })">
+            <div class="row">
+                <Btn v-for="p in rangePresets" :key="p.value" size="sm" type="button" :disabled="p.value === 'event_day' && openEventTime === null" @click="applyPreset(p.value)">{{ p.label }}</Btn>
+            </div>
+            <Field label="From (UTC)" :error="rangeError.from ?? undefined" hint="For example 2026-12-04 09:00" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04 09:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
+            <Field label="To (UTC)" :error="rangeError.to ?? undefined" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04 17:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
+        </FilterPopover>
+        <Menu v-if="addItems.length > 0" label="Add filter" trigger-class="filter-chip filter-chip--add" :items="addItems"><template #trigger><Icon name="plus" size="sm" />Filter</template></Menu>
         <span class="grow"></span>
         <div ref="savedRoot" class="saved">
             <button ref="savedTrigger" class="btn" type="button" aria-haspopup="menu" :aria-expanded="savedOpen" @click="openSaved"><Icon name="filter" />Saved filters <Icon name="chevron-down" size="sm" /></button>
@@ -397,12 +579,22 @@ function note(e: App.Data.EventData): string | null {
             </div>
         </div>
         <Btn icon="columns" @click="openColumns">Columns <span class="count">{{ columns.length + 1 }}</span></Btn>
+        <Segmented v-model="viewModel" label="View" :options="viewOptions" />
     </form>
 
+    <p class="tl-result" role="status">
+        <span><strong>{{ page.timeline.matched }}</strong> of {{ plural(page.timeline.total, 'Event') }}, <a v-if="filter.citations !== 'without' && page.timeline.uncited > 0" :href="uncitedHref" @click.prevent="patch({ citations: 'without' })">{{ page.timeline.uncited }} uncited</a><template v-else>{{ page.timeline.uncited }} uncited</template></span>
+        <span class="grow"></span>
+        <span class="quiet">{{ countsNote }}</span>
+    </p>
+
+    <div class="tl-split" role="group" aria-label="Events and details" :class="{ 'has-panel': page.event }" @keydown="onNavKey">
+    <div class="tl-main">
     <RecordBulkBar v-if="canBulk" :incident="code" category-subject="event" v-model:selection="selection" />
     <SelectionNote v-if="canBulk" v-model:selection="selection" :codes="selectable" />
 
-    <DataTable v-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
+    <NarrativeView v-if="events.length > 0 && view === narrativeView" :label="`Timeline of ${code}`" :events="events" :open-code="openCode" @open="openEvent" />
+    <DataTable v-else-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
         <template #head>
             <tr>
                 <th v-if="canBulk" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
@@ -413,10 +605,10 @@ function note(e: App.Data.EventData): string | null {
                 <th scope="col">Markings</th>
             </tr>
         </template>
-        <tr v-for="e in events" :key="e.code" :class="[{ 'is-status': isStatus(e) }, stripeClass(e.highlight)]">
+        <tr v-for="e in events" :key="e.code" :data-event="e.code" tabindex="0" class="event-row" :class="[{ 'is-status': isStatus(e), 'is-open': openCode === e.code }, stripeClass(e.highlight)]" :aria-current="openCode === e.code ? 'true' : undefined" @click="onRowClick($event, e.code)" @keydown.enter.self.prevent="openEvent(e.code)">
             <td v-if="canBulk" class="check"><input type="checkbox" :aria-label="`Select ${e.code}`" :checked="selection.codes.has(e.code)" :disabled="isStatus(e)" @change="selection = toggleOne(selection, e.code)" /></td>
             <template v-for="col in columns" :key="col.key">
-                <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
+                <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span v-if="timeSub(e)" class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
                 <td v-else-if="col.key === 'title'" class="wrap"><b>{{ e.title }}</b><span v-if="note(e)" class="sub">{{ note(e) }}</span>
@@ -449,6 +641,10 @@ function note(e: App.Data.EventData): string | null {
     <EmptyState v-else :title="anyFilter ? 'No Events match this filter' : 'No Events yet'" icon="timeline">
         {{ anyFilter ? 'Remove a filter to see more of the Timeline.' : 'Events appear here as they are recorded or imported.' }}
     </EmptyState>
+
+    </div>
+    <EventPanel v-if="page.event" :key="page.event.code" :incident="code" :event="page.event" :can-write="page.can_write" :closed="closed" @close="closeEvent" @changed="reloadPage" />
+    </div>
 
     <Dialog :open="columnsOpen" title="Columns" @close="columnsOpen = false">
         <form @submit.prevent="applyColumns">
@@ -510,10 +706,31 @@ function note(e: App.Data.EventData): string | null {
 </template>
 
 <style scoped>
+.tl-split { display: block; min-width: 0; }
+.tl-split.has-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
+.tl-main { min-width: 0; }
+@media (min-width: 1101px) {
+    .tl-split :deep(.tl-panel) { position: sticky; top: calc(var(--top-h) + 24px); }
+}
+@media (max-width: 1100px) {
+    .tl-split.has-panel { display: block; }
+}
+.tl-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-size: var(--t-sm); color: var(--text-2); }
+.tl-result strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.tl-result a { color: var(--warn-text); text-decoration: underline; text-underline-offset: 2px; }
+.tl-result .quiet { font-size: var(--t-xs); color: var(--text-3); }
+.filter-chip--add { border-style: dashed; }
+@media (max-width: 720px) {
+    .tl-result .grow { display: none; }
+}
 .two-col { grid-template-columns: 1fr 1fr; }
+.event-row { cursor: pointer; }
+.event-row.is-open { background: var(--accent-soft); }
 .saved { position: relative; }
 .saved-menu { right: 0; top: calc(100% + 4px); width: 300px; }
 .saved-row { display: flex; align-items: center; gap: 4px; }
 .saved-row .sub { display: block; }
 .saved-empty { padding: 8px 10px; }
+.count { margin-left: auto; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.linklike { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 </style>

@@ -23,24 +23,30 @@ final class History
         'citations' => 'Citation',
         'observation_merges' => 'Merge',
         'verdicts' => 'Verdict',
+        'events' => 'Event',
+        'event_links' => 'Link',
         'reference_links' => 'Reference Link',
     ];
 
     private const VERBS = ['created' => 'created', 'updated' => 'edited', 'deleted' => 'deleted'];
 
     /** Columns holding the id of another record, shown as its code. */
-    private const REFERENCES = ['host_id', 'source_id', 'target_id', 'evidence_id', 'reference_id'];
+    private const REFERENCES = ['host_id', 'linked_id', 'source_id', 'target_id', 'evidence_id', 'reference_id'];
 
     /** Columns that say where a record is, not what it says. */
     private const PLUMBING = [
         'id', 'incident_id', 'version', 'created_at', 'updated_at', 'deleted_at', 'author_id', 'natural_key', 'name',
         'claim_id', 'claim_type', 'observation_id', 'source_type', 'duplicate_of_id', 'survivor_id', 'absorbed_id', 'reversed_by',
-        'moved', 'merged_into_id', 'reference_revision',
+        'moved', 'merged_into_id', 'reference_revision', 'event_id', 'link_revision',
     ];
 
     public function for(Observation $observation, Principal $viewer, int $limit, ?int $cursor): ObservationHistoryData
     {
-        $scope = $this->touching($observation);
+        return $this->page($this->touching($observation), $viewer, $limit, $cursor);
+    }
+
+    public function page(Builder $scope, Principal $viewer, int $limit, ?int $cursor): ObservationHistoryData
+    {
         $total = (clone $scope)->count();
         $rows = (clone $scope)->when($cursor !== null, static fn ($q) => $q->where('audit_log.sequence', '<', $cursor))
             ->join('principals', 'principals.id', '=', 'audit_log.author_id')
@@ -110,7 +116,7 @@ final class History
         $ids = [];
         foreach ($rows as $row) {
             foreach ([AuditRows::snapshot($row->before), AuditRows::snapshot($row->after)] as $snapshot) {
-                foreach (self::REFERENCES as $column) {
+                foreach ($row->entity_type === 'event_links' ? [...self::REFERENCES, 'observation_id'] : self::REFERENCES as $column) {
                     $value = $snapshot[$column] ?? null;
                     if (is_string($value)) {
                         $ids[] = $value;
@@ -163,6 +169,10 @@ final class History
             $before = array_diff_key($before, ['locator' => 0, 'excerpt' => 0]);
             $after = array_diff_key($after, ['locator' => 0, 'excerpt' => 0]);
         }
+        if ($type === 'event_links') {
+            $before = self::linked($before);
+            $after = self::linked($after);
+        }
         $code = $after['code'] ?? $before['code'] ?? ($type === 'citations' ? ($names[AuditRows::str($after['evidence_id'] ?? $before['evidence_id'] ?? null)] ?? null) : null);
 
         return new HistoryEntryData(
@@ -173,6 +183,15 @@ final class History
             $this->action(AuditRows::str($row->action), $type, $before, $after),
             $this->changes($before, $after, $names),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $snapshot
+     * @return array<string, mixed>
+     */
+    private static function linked(array $snapshot): array
+    {
+        return isset($snapshot['observation_id']) ? ['linked_id' => $snapshot['observation_id']] + $snapshot : $snapshot;
     }
 
     /**

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use App\Imports\RunImport;
+use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -98,4 +101,40 @@ it('refuses a bundle over the size limit', function (): void {
     config(['imports.max_bytes' => 50]);
 
     $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01')]), JSON_THROW_ON_ERROR))->assertStatus(413);
+});
+
+it('runs on the imports queue, once, and never overlaps itself', function (): void {
+    $job = new RunImport('abc');
+
+    expect($job->queue)->toBe('imports')->and($job->tries)->toBe(1)
+        ->and(config('queue.connections.redis.retry_after'))->toBeGreaterThan($job->timeout)
+        ->and(config('horizon.defaults.supervisor-imports.timeout'))->toBeGreaterThanOrEqual($job->timeout);
+    $middleware = $job->middleware()[0];
+    assert($middleware instanceof WithoutOverlapping);
+    expect($middleware->releaseAfter)->toBeNull();
+});
+
+it('records the real cause when the job times out or its worker dies', function (): void {
+    $s = queuedScene();
+    $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make([Bundles::host('h1', 'fs-01')]), JSON_THROW_ON_ERROR))->assertStatus(202);
+    $id = Bundles::firstImportId();
+
+    (new RunImport($id))->failed(new TimeoutExceededException);
+    $s->viewer->get(Bundles::IMPORTS.'/IM-001')->assertJsonPath('status', 'failed')->assertJsonPath('problems.0', fn (string $p): bool => str_contains($p, 'longer than 3600 seconds'));
+
+    expect(RunImport::reason(new MaxAttemptsExceededException, 3600))->toContain('out of memory')
+        ->and(RunImport::reason(new RuntimeException('boom'), 3600))->toBe('The import failed: boom');
+});
+
+it('imports a 5,000 record bundle in one Import', function (): void {
+    $s = queuedScene();
+    $records = [];
+    for ($i = 0; $i < 5000; $i++) {
+        $records[] = Bundles::host("h{$i}", "fs-{$i}");
+    }
+    $s->analyst->postRaw(Bundles::IMPORTS, json_encode(Bundles::make($records), JSON_THROW_ON_ERROR))->assertStatus(202);
+
+    runQueued(Bundles::firstImportId());
+
+    $s->viewer->get(Bundles::IMPORTS.'/IM-001')->assertJsonPath('status', 'succeeded')->assertJsonPath('created', 5000);
 });

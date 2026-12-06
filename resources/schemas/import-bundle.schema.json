@@ -1505,6 +1505,7 @@
     "source",
     "records"
   ],
+  "description": "One Import. Supported size: about 5,000 records and at most 50 MiB; split larger sets into several bundles.",
   "title": "BundleIn",
   "type": "object"
 }

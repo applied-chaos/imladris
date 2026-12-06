@@ -17,7 +17,7 @@ final class ImportRecordsRequest extends FormRequest
         return [
             'type' => ['sometimes', Rule::enum(RecordType::class)],
             'review_state' => ['sometimes', Rule::enum(ReviewState::class)],
-            'warnings_only' => ['sometimes', 'boolean'],
+            'warnings_only' => ['sometimes', 'in:0,1,true,false'],
             'warning' => ['sometimes', 'string'],
             'limit' => ['sometimes', 'integer', 'min:1', 'max:500'],
             'offset' => ['sometimes', 'integer', 'min:0'],

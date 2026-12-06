@@ -8,18 +8,19 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** `selected` is the Import being read; the `can_*` flags mirror what the API would allow this caller. */
+/** `status` is the applied filter (`all` or an `ImportListFilter` value); `counts` ignore it so the chips stay stable. */
 #[TypeScript]
-final class ImportsPageData extends Data
+final class ImportListPageData extends Data
 {
-    /** @param  list<ImportData>  $imports */
+    /**
+     * @param  list<ImportData>  $imports
+     * @param  array<string, int>  $counts
+     */
     public function __construct(
         #[DataCollectionOf(ImportData::class)]
         public array $imports,
-        public ?ImportData $selected,
+        public string $status,
+        public array $counts,
         public bool $can_push,
-        public bool $can_accept,
-        public bool $can_rollback,
-        public bool $can_restore,
     ) {}
 }

@@ -15,6 +15,7 @@ final class TimelinePageData extends Data
     /**
      * @param  list<SavedFilterData>  $saved_filters
      * @param  bool  $can_write  Analyst or above: may add Events and save filters
+     * @param  ?EventDetailData  $event  the Event named by `?event=`, null when none or not in this Incident
      */
     public function __construct(
         public TimelineData $timeline,
@@ -22,5 +23,6 @@ final class TimelinePageData extends Data
         #[DataCollectionOf(SavedFilterData::class)]
         public array $saved_filters,
         public bool $can_write,
+        public ?EventDetailData $event = null,
     ) {}
 }

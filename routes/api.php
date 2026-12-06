@@ -215,6 +215,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::post('/{import}/rollback', [ImportController::class, 'rollback'])->name('api.imports.rollback');
             Route::post('/{import}/records/{record}/restore', [ImportController::class, 'restore'])->where('record', '[A-Z]{2,3}-\d+')->name('api.imports.restore');
             Route::post('/{import}/accept', [ImportController::class, 'accept'])->name('api.imports.accept');
+            Route::get('/{import}/accept', [ImportController::class, 'acceptStatus'])->name('api.imports.accept-status');
         });
 
         Route::prefix('/review')->where(['claim' => '[A-Z]+-\d+'])->group(function (): void {
@@ -231,6 +232,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::post('/', [EventController::class, 'store'])->name('api.events.store');
             Route::get('/{event}', [EventController::class, 'show'])->name('api.events.show');
             Route::patch('/{event}', [EventController::class, 'update'])->name('api.events.update');
+            Route::get('/{event}/history', [EventController::class, 'history'])->name('api.events.history');
             Route::delete('/{event}', [EventController::class, 'destroy'])->name('api.events.destroy');
             Route::post('/{event}/citations', [EventCitationController::class, 'cite'])->name('api.events.citations.store');
             Route::delete('/{event}/citations/{citation}', [EventCitationController::class, 'uncite'])->whereUuid('citation')->name('api.events.citations.destroy');

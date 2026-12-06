@@ -58,8 +58,8 @@ final class Drafts
             $details,
             $hostId,
             $targetId,
-            $definition->keyWith($details, $hostId, $targetId, $rows),
-            $definition->displayWith($details, self::single($codes['host'] ?? null), self::single($codes['target'] ?? null), $rowCodes),
+            Draft::fit($definition->keyWith($details, $hostId, $targetId, $rows)),
+            Draft::fit($definition->displayWith($details, self::single($codes['host'] ?? null), self::single($codes['target'] ?? null), $rowCodes)),
             $rows,
         );
     }
@@ -80,8 +80,8 @@ final class Drafts
             $observation->details,
             $host?->id,
             $target?->id,
-            $definition->keyWith($observation->details, $host?->id, $target?->id, $rows),
-            $definition->displayWith($observation->details, $host?->code, $target?->code, $codes),
+            Draft::fit($definition->keyWith($observation->details, $host?->id, $target?->id, $rows)),
+            Draft::fit($definition->displayWith($observation->details, $host?->code, $target?->code, $codes)),
             $rows,
         );
     }

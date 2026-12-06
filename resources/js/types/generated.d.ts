@@ -25,8 +25,12 @@ export type Stance = 'supports' | 'refutes';
 }
 namespace Data {
 export type AcceptImportData = {
+status: App.Imports.ImportRunStatus,
+total: number,
+done: number,
 accepted: string[],
 skipped: App.Data.AcceptSkippedData[],
+problems: string[],
 };
 export type AcceptSkippedData = {
 code: string,
@@ -127,6 +131,10 @@ source: App.Auth.Allowlist.AllowlistSource,
 version: number | null,
 added_by: string | null,
 added_at: string | null,
+};
+export type AttackPatternRefData = {
+attack_id: string,
+name: string,
 };
 export type AttentionItemData = {
 kind: App.Data.AttentionKind,
@@ -322,6 +330,7 @@ user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
+attack_pattern_names: App.Data.AttackPatternRefData[],
 software: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,
@@ -330,6 +339,10 @@ citation_count: number,
 uncited: boolean,
 review_state: App.Records.ReviewState,
 version: number,
+tlp: App.Records.Tlp,
+pap: App.Records.Pap,
+tlp_inherited: boolean,
+pap_inherited: boolean,
 citations: App.Data.CitationData[],
 cited_by: string[],
 tags: App.Data.TagData[],
@@ -610,6 +623,8 @@ validation_warnings: App.Data.ImportWarningData[],
 duplicates: App.Data.ImportDuplicateData[],
 version: number,
 parser: App.Data.ImportParserData | null,
+review: App.Data.ImportReviewCountsData,
+rolled_back: number,
 };
 export type ImportDependentData = {
 claim: string,
@@ -623,6 +638,18 @@ export type ImportDuplicateData = {
 code: string,
 of: string,
 value: string,
+};
+export type ImportListPageData = {
+imports: App.Data.ImportData[],
+status: string,
+counts: Record<string, number>,
+can_push: boolean,
+};
+export type ImportPageData = {
+import: App.Data.ImportData,
+can_accept: boolean,
+can_rollback: boolean,
+can_restore: boolean,
 };
 export type ImportParserData = {
 name: string,
@@ -663,14 +690,6 @@ export type ImportWarningData = {
 message: string,
 count: number,
 type: App.Imports.RecordType,
-};
-export type ImportsPageData = {
-imports: App.Data.ImportData[],
-selected: App.Data.ImportData | null,
-can_push: boolean,
-can_accept: boolean,
-can_rollback: boolean,
-can_restore: boolean,
 };
 export type IncidentContextData = {
 incident: App.Data.IncidentData,
@@ -1738,6 +1757,18 @@ export type TimelineColumnData = {
 key: string,
 label: string,
 };
+export type TimelineCountData = {
+value: string,
+label: string,
+count: number,
+};
+export type TimelineCountsData = {
+kind: App.Data.TimelineCountData[],
+review_state: App.Data.TimelineCountData[],
+citations: App.Data.TimelineCountData[],
+host: App.Data.TimelineCountData[],
+threat_actor: App.Data.TimelineCountData[],
+};
 export type TimelineData = {
 total: number,
 matched: number,
@@ -1745,6 +1776,7 @@ uncited: number,
 columns: App.Data.TimelineColumnData[],
 available_columns: App.Data.TimelineColumnData[],
 events: App.Data.EventData[],
+counts: App.Data.TimelineCountsData,
 };
 export type TimelineExportData = {
 id: string,
@@ -1773,12 +1805,13 @@ user_account: string[],
 observation: string[],
 time_from: string | null,
 time_to: string | null,
-kind: App.Timeline.EventKind | null,
+kind: ("authentication" | "execution" | "network" | "file" | "other" | "incident_status")[],
 text: string,
 threat_actor: string,
 attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
+include_host_ips: boolean,
 tag: string[],
 category: string,
 highlighted: boolean,
@@ -1789,6 +1822,7 @@ timeline: App.Data.TimelineData,
 filter: App.Data.TimelineFilterData,
 saved_filters: App.Data.SavedFilterData[],
 can_write: boolean,
+event: App.Data.EventDetailData | null,
 };
 export type TombstoneData = {
 code: string,
@@ -1870,6 +1904,7 @@ namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
 namespace Imports {
+export type ImportListFilter = 'queued' | 'running' | 'succeeded' | 'failed' | 'rolled_back';
 export type ImportRunStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type Outcome = 'created' | 'matched';
 export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link' | 'course_of_action' | 'indicator';

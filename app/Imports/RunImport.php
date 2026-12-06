@@ -7,6 +7,9 @@ namespace App\Imports;
 use App\Models\Principal;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -16,11 +19,23 @@ final class RunImport implements ShouldQueue
 {
     use Queueable;
 
-    public int $tries = 3;
+    public const QUEUE = 'imports';
 
-    public int $timeout = 3600;
+    public int $tries = 1;
 
-    public function __construct(public readonly string $importId) {}
+    public int $timeout;
+
+    public function __construct(public readonly string $importId)
+    {
+        $this->onQueue(self::QUEUE);
+        $this->timeout = config()->integer('imports.job_timeout');
+    }
+
+    /** @return list<object> */
+    public function middleware(): array
+    {
+        return [(new WithoutOverlapping($this->importId))->dontRelease()->expireAfter($this->timeout + 60)];
+    }
 
     public function handle(ImportRunner $runner): void
     {
@@ -51,7 +66,16 @@ final class RunImport implements ShouldQueue
 
     public function failed(Throwable $exception): void
     {
-        $this->refuse(['The import stopped unexpectedly; send the bundle again']);
+        $this->refuse([self::reason($exception, $this->timeout)]);
+    }
+
+    public static function reason(Throwable $exception, int $timeout): string
+    {
+        return match (true) {
+            $exception instanceof TimeoutExceededException => "The import took longer than {$timeout} seconds and was stopped; split the bundle and send the parts",
+            $exception instanceof MaxAttemptsExceededException => 'The worker ended while running the import (most likely out of memory); split the bundle and send the parts',
+            default => 'The import failed: '.$exception->getMessage(),
+        };
     }
 
     /** @param list<string> $problems */

@@ -41,15 +41,20 @@ it('lists the Imports and offers actions by role', function (): void {
 
     Web::as($viewer)->get('/incidents/INC-0001/imports')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Imports/Index')
-        ->has('imports.imports', 1)
-        ->where('imports.imports.0.code', 'IM-001')
-        ->where('imports.selected', null)
-        ->where('imports.can_push', false)->where('imports.can_accept', false)->where('imports.can_rollback', false));
+        ->has('list.imports', 1)
+        ->where('list.imports.0.code', 'IM-001')
+        ->where('list.status', 'all')
+        ->where('list.can_push', false));
+    Web::as($viewer)->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Imports/Show')
+        ->where('page.can_accept', false)->where('page.can_rollback', false)->where('page.can_restore', false));
     Web::as($analyst)->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('imports.selected.code', 'IM-001')
-        ->where('imports.can_push', true)->where('imports.can_accept', true)->where('imports.can_rollback', true)->where('imports.can_restore', true));
+        ->where('page.import.code', 'IM-001')
+        ->where('page.can_accept', true)->where('page.can_rollback', true)->where('page.can_restore', true));
     Web::as($lead)->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('imports.can_rollback', true));
+        ->where('page.can_rollback', true));
+    Web::as($analyst)->get('/incidents/INC-0001/imports')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('list.can_push', true));
 });
 
 it('answers 404 for an unknown Import and 403 never applies to Viewer reads', function (): void {
@@ -57,5 +62,18 @@ it('answers 404 for an unknown Import and 403 never applies to Viewer reads', fu
 
     Web::as($viewer)->get('/incidents/INC-0001/imports/IM-009')->assertNotFound();
     Web::as($viewer)->get('/incidents/INC-0001/imports/IM-001')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
-        ->where('imports.selected.records', 1));
+        ->where('page.import.records', 1));
+});
+
+it('filters the list by status and keeps the counts of every status', function (): void {
+    ['viewer' => $viewer] = importsScene();
+
+    Web::as($viewer)->get('/incidents/INC-0001/imports?status=failed')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('list.status', 'failed')
+        ->has('list.imports', 0)
+        ->where('list.counts.succeeded', 1));
+    Web::as($viewer)->get('/incidents/INC-0001/imports?status=succeeded')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('list.status', 'succeeded')->has('list.imports', 1));
+    Web::as($viewer)->get('/incidents/INC-0001/imports?status=bogus')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('list.status', 'all')->has('list.imports', 1));
 });

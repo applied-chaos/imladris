@@ -293,6 +293,8 @@ The shell is a CSS grid: a sticky 52px top bar across the top; a sticky 232px In
 
 Every screen opens the same way: breadcrumbs, then a page header with the title (code inside the `h1`), a meta row (separated by small dots) with markings and Author, and one primary button top right beside secondary ones. List screens follow with a key-numbers strip (tiles of at least 150px, auto-fit, 12px gap), a toolbar (search, segmented filter with counts, dashed filter chips) and a bordered table. Record screens split main into content plus a 340px sticky Details aside (definition lists, markings, Author, history).
 
+**The List and View Rule.** Every section that holds records of its own has two pages: a list at `/incidents/{code}/<section>` and a view page per record at `/incidents/{code}/<section>/{CODE}` (Observations, Evidence, Findings, Actions, Indicators, Imports). The list never shows a record's detail and the view page never shows the list. List filters live in the query string (`?status=`, `?filter=`), so a link or the back button restores them; the list remembers its URL and scroll position (`lib/listMemory.ts`) and the view page's "All <section>" link returns to that URL. Sections that are one page by nature (Overview, Review queue, Timeline, Members, Status, Markings, Exports) are exempt.
+
 Tables: 12px header labels on `panel-2`, 13px cells, hairline row dividers, hover row tint, numbers and times right-aligned with tabular figures, a footer with counts and paging.
 
 Spacing steps are 4, 8, 12, 16, 20, 24, 32px; 16px is the default gap between blocks, 20px under the page header and stats strip, 28px above section titles.

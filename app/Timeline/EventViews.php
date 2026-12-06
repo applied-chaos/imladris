@@ -7,6 +7,7 @@ namespace App\Timeline;
 use App\Categories\Categories;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
+use App\Data\AttackPatternRefData;
 use App\Data\EventData;
 use App\Data\EventDetailData;
 use App\Data\ObservationRefData;
@@ -139,7 +140,22 @@ final class EventViews
             $this->summary($incident, $event),
             $this->citations->citations(ClaimType::Event, [$event->id], $viewer)[$event->id] ?? [],
             $citedBy,
+            $this->attackPatternNames($event),
         );
+    }
+
+    /** @return list<AttackPatternRefData> */
+    private function attackPatternNames(Event $event): array
+    {
+        $names = [];
+        foreach (ReferenceLink::query()->with('reference')->where('source_type', LinkSource::Event)->where('source_id', $event->id)
+            ->where('review_state', '!=', ReviewState::Rejected)->orderBy('code')->get() as $link) {
+            if ($link->type === LinkType::Uses && $link->reference->kind === RefKind::AttackPattern) {
+                $names[] = new AttackPatternRefData($link->reference->external_id ?? $link->reference->code, $link->reference->name);
+            }
+        }
+
+        return $names;
     }
 
     public function skew(ClockSkew $skew): SkewData

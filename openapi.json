@@ -1913,6 +1913,68 @@
                 }
             }
         },
+        "/incidents/{code}/events/{event}/history": {
+            "get": {
+                "operationId": "events.history",
+                "summary": "Audit log rows for this Event and its links, Citations and Attack Pattern or software links, newest first. Citations of Restricted Evidence the reader is not named on lose locator and excerpt",
+                "tags": [
+                    "Event"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of history",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ObservationHistoryData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/events/{claim}/citations": {
             "post": {
                 "operationId": "events.citations.store",
@@ -3568,7 +3630,13 @@
                         "name": "warnings_only",
                         "in": "query",
                         "schema": {
-                            "type": "boolean"
+                            "type": "string",
+                            "enum": [
+                                "0",
+                                "1",
+                                "true",
+                                "false"
+                            ]
                         }
                     },
                     {
@@ -3823,7 +3891,7 @@
         "/incidents/{code}/imports/{import}/accept": {
             "post": {
                 "operationId": "imports.accept",
-                "summary": "Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why",
+                "summary": "Accept every proposed claim the Import created that is Supported; leave the rest proposed and say why. A large Import is queued: poll `GET .../accept`. A second request while one runs returns it",
                 "tags": [
                     "Import"
                 ],
@@ -3848,6 +3916,56 @@
                 "responses": {
                     "200": {
                         "description": "What was accepted and what was left",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcceptImportData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "202": {
+                        "description": "The accept is queued or running; poll for the outcome",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AcceptImportData"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "get": {
+                "operationId": "imports.accept-status",
+                "summary": "The latest accept of the Import: status, claims accepted so far and, once finished, what was left",
+                "tags": [
+                    "Import"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "import",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The latest accept run",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -10123,7 +10241,7 @@
         "/incidents/{code}/timeline": {
             "get": {
                 "operationId": "timeline.show",
-                "summary": "The Incident's Events in Clock Skew-applied time order, narrowed by the filters. Read-only: the Timeline has no write routes",
+                "summary": "The Incident's Events in Clock Skew-applied time order, narrowed by the filters, optionally one page of them (`limit` 1-500, `offset`; `matched` counts every match). Read-only: the Timeline has no write routes",
                 "tags": [
                     "Timeline"
                 ],
@@ -10200,17 +10318,13 @@
                         }
                     },
                     {
-                        "name": "kind",
+                        "name": "kind[]",
                         "in": "query",
                         "schema": {
-                            "anyOf": [
-                                {
-                                    "$ref": "#/components/schemas/EventKind"
-                                },
-                                {
-                                    "type": "null"
-                                }
-                            ]
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/components/schemas/EventKind"
+                            }
                         }
                     },
                     {
@@ -10272,6 +10386,16 @@
                         }
                     },
                     {
+                        "name": "include_host_ips",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "tag[]",
                         "in": "query",
                         "schema": {
@@ -10312,6 +10436,37 @@
                                 "null"
                             ],
                             "maxLength": 500
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 20
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 0
                         }
                     },
                     {
@@ -10966,6 +11121,15 @@
             "AcceptImportData": {
                 "type": "object",
                 "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/ImportRunStatus"
+                    },
+                    "total": {
+                        "type": "integer"
+                    },
+                    "done": {
+                        "type": "integer"
+                    },
                     "accepted": {
                         "type": "object"
                     },
@@ -10974,11 +11138,18 @@
                         "items": {
                             "$ref": "#/components/schemas/AcceptSkippedData"
                         }
+                    },
+                    "problems": {
+                        "type": "object"
                     }
                 },
                 "required": [
+                    "status",
+                    "total",
+                    "done",
                     "accepted",
-                    "skipped"
+                    "skipped",
+                    "problems"
                 ],
                 "title": "AcceptImportData"
             },
@@ -11483,6 +11654,22 @@
                     "version"
                 ],
                 "title": "ApproveReportRequest"
+            },
+            "AttackPatternRefData": {
+                "type": "object",
+                "properties": {
+                    "attack_id": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "attack_id",
+                    "name"
+                ],
+                "title": "AttackPatternRefData"
             },
             "AuditEntryData": {
                 "type": "object",
@@ -12818,6 +13005,12 @@
                             "type": "string"
                         }
                     },
+                    "attack_pattern_names": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AttackPatternRefData"
+                        }
+                    },
                     "software": {
                         "type": "array",
                         "items": {
@@ -12844,6 +13037,18 @@
                     },
                     "version": {
                         "type": "integer"
+                    },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
                     },
                     "citations": {
                         "type": "array",
@@ -12892,6 +13097,7 @@
                     "observations",
                     "threat_actors",
                     "attack_patterns",
+                    "attack_pattern_names",
                     "software",
                     "author",
                     "author_kind",
@@ -12900,6 +13106,10 @@
                     "uncited",
                     "review_state",
                     "version",
+                    "tlp",
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited",
                     "citations",
                     "cited_by",
                     "tags",
@@ -13247,14 +13457,13 @@
                                 ]
                             },
                             "kind": {
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/components/schemas/EventKind"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
+                                "type": [
+                                    "array",
+                                    "null"
+                                ],
+                                "items": {
+                                    "$ref": "#/components/schemas/EventKind"
+                                }
                             },
                             "text": {
                                 "type": [
@@ -13292,6 +13501,12 @@
                                     {
                                         "type": "null"
                                     }
+                                ]
+                            },
+                            "include_host_ips": {
+                                "type": [
+                                    "boolean",
+                                    "null"
                                 ]
                             },
                             "tag": {
@@ -14273,6 +14488,12 @@
                                 "type": "null"
                             }
                         ]
+                    },
+                    "review": {
+                        "$ref": "#/components/schemas/ImportReviewCountsData"
+                    },
+                    "rolled_back": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -14298,7 +14519,9 @@
                     "validation_warnings",
                     "duplicates",
                     "version",
-                    "parser"
+                    "parser",
+                    "review",
+                    "rolled_back"
                 ],
                 "title": "ImportData"
             },
@@ -21300,6 +21523,69 @@
                 ],
                 "title": "TimelineColumnData"
             },
+            "TimelineCountData": {
+                "type": "object",
+                "properties": {
+                    "value": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "count": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "value",
+                    "label",
+                    "count"
+                ],
+                "title": "TimelineCountData"
+            },
+            "TimelineCountsData": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "review_state": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "citations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "host": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "threat_actor": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    }
+                },
+                "required": [
+                    "kind",
+                    "review_state",
+                    "citations",
+                    "host",
+                    "threat_actor"
+                ],
+                "title": "TimelineCountsData"
+            },
             "TimelineData": {
                 "type": "object",
                 "properties": {
@@ -21329,6 +21615,9 @@
                         "items": {
                             "$ref": "#/components/schemas/EventData"
                         }
+                    },
+                    "counts": {
+                        "$ref": "#/components/schemas/TimelineCountsData"
                     }
                 },
                 "required": [
@@ -21337,7 +21626,8 @@
                     "uncited",
                     "columns",
                     "available_columns",
-                    "events"
+                    "events",
+                    "counts"
                 ],
                 "title": "TimelineData"
             },
@@ -21459,14 +21749,10 @@
                         ]
                     },
                     "kind": {
-                        "anyOf": [
-                            {
-                                "$ref": "#/components/schemas/EventKind"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ]
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
                     },
                     "text": {
                         "type": "string"
@@ -21482,6 +21768,9 @@
                     },
                     "citations": {
                         "$ref": "#/components/schemas/CitationFilter"
+                    },
+                    "include_host_ips": {
+                        "type": "boolean"
                     },
                     "tag": {
                         "type": "array",
@@ -21512,6 +21801,7 @@
                     "attack_pattern",
                     "author",
                     "citations",
+                    "include_host_ips",
                     "tag",
                     "category",
                     "highlighted",
