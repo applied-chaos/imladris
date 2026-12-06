@@ -14,7 +14,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from imladris.cli.parsers import parser_header
 
-BUNDLE_VERSION = "2.0"
+BUNDLE_VERSION = "2.1"
 SOURCE = "imladris parse eml"
 _EXCERPT_MAX = 1000
 _NAME_MAX = 255

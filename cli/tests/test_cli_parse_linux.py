@@ -75,6 +75,10 @@ def test_auth_log_becomes_cited_events_with_year_and_zone_recorded() -> None:
     assert failed["description"] == (
         "sshd failed password login for invalid user admin from 203.0.113.9 on web-01"
     )
+    assert failed["title"] == "sshd: failed password for invalid user admin from 203.0.113.9"
+    assert accepted["title"] == "sshd: accepted publickey for deploy from 203.0.113.9"
+    assert sudo["title"] == "sudo: deploy ran /bin/cat /etc/shadow"
+    assert useradd["title"] == "useradd: created user svc_backup"
     assert accepted["kind"] == "authentication"
     assert accepted["citations"] == [
         {
@@ -172,7 +176,7 @@ def test_command_writes_json_and_ndjson_without_a_server(tmp_path: Path) -> None
     assert_valid(json.loads(out.read_text()))
     assert runner.invoke(app, [*base, "--ndjson"]).exit_code == 0
     header, *records = (json.loads(x) for x in out.read_text().splitlines())
-    assert header["bundle_version"] == "2.0"
+    assert header["bundle_version"] == "2.1"
     assert records[-1]["type"] == "event"
     refused = runner.invoke(app, ["parse", "linux", str(log)])
     assert refused.exit_code == 1

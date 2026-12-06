@@ -14,8 +14,9 @@ from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from imladris.cli.parsers import parser_header
+from imladris.cli.parsers.titles import clip_title
 
-BUNDLE_VERSION = "2.0"
+BUNDLE_VERSION = "2.1"
 _DESCRIPTION_MAX = 2000
 _EXCERPT_MAX = 5000
 _SOURCE_MAX = 200
@@ -115,11 +116,14 @@ class _Builder:
             return []
         return [self.observe(line, "ip_address", value, {"address": value})]
 
-    def event(self, line: Line, kind: str, description: str, observations: list[str]) -> None:
+    def event(
+        self, line: Line, kind: str, title: str, description: str, observations: list[str]
+    ) -> None:
         self.events.append(
             {
                 "type": "event",
                 "id": f"evt-{line.number}",
+                "title": clip_title(title),
                 "description": description[:_DESCRIPTION_MAX],
                 "time": _iso(line.time),
                 "kind": kind,
@@ -285,6 +289,7 @@ def _classify(builder: _Builder, line: Line) -> None:
             builder.event(
                 line,
                 "authentication",
+                f"sshd: accepted {m['method']} for {m['user']} from {m['ip']}",
                 f"sshd accepted {m['method']} login for {m['user']} from {m['ip']} on {line.host}",
                 [host, builder.account(line, m["user"]), *builder.address(line, m["ip"])],
             )
@@ -294,6 +299,7 @@ def _classify(builder: _Builder, line: Line) -> None:
             builder.event(
                 line,
                 "authentication",
+                f"sshd: failed {m['method']} for {who} from {m['ip']}",
                 f"sshd failed {m['method']} login for {who} from {m['ip']} on {line.host}",
                 [host, *known, *builder.address(line, m["ip"])],
             )
@@ -301,6 +307,7 @@ def _classify(builder: _Builder, line: Line) -> None:
             builder.event(
                 line,
                 "authentication",
+                f"sshd: invalid user {m['user']} from {m['ip']}",
                 f"sshd rejected invalid user {m['user']} from {m['ip']} on {line.host}",
                 [host, *builder.address(line, m["ip"])],
             )
@@ -311,6 +318,7 @@ def _classify(builder: _Builder, line: Line) -> None:
             builder.event(
                 line,
                 "execution",
+                f"sudo: {m['user']} ran {fields['COMMAND']}",
                 f"sudo: {m['user']} ran as {target} on {line.host}: {fields['COMMAND']}",
                 [host, builder.account(line, m["user"])],
             )
@@ -318,6 +326,7 @@ def _classify(builder: _Builder, line: Line) -> None:
         builder.event(
             line,
             "other",
+            f"useradd: created user {m['user']}",
             f"useradd created user {m['user']} (UID {m['uid']}) on {line.host}",
             [host, builder.account(line, m["user"])],
         )
