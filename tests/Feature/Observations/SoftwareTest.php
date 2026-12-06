@@ -67,3 +67,13 @@ it('imports Software through a bundle and matches it on a rerun', function (): v
     Bundles::push($s->analyst, Bundles::make($records, 'again'))->assertCreated();
     expect(Json::column($s->get('observations?kind=software'), 'code'))->toBe(['SW-001']);
 });
+
+it('stores an Exposure whose weakness overflows the key column and still dedupes it', function (): void {
+    $s = ObservationScene::make();
+    $host = $s->record('host', ['name' => 'fs-01']);
+    $weakness = str_repeat('unauthenticated remote write ', 40);
+
+    $s->analyst->post(SW_URL, ['kind' => 'exposure', 'target' => $host, 'weakness' => $weakness])->assertCreated();
+    $s->analyst->post(SW_URL, ['kind' => 'exposure', 'target' => $host, 'weakness' => strtoupper($weakness)])->assertConflict();
+    $s->analyst->post(SW_URL, ['kind' => 'exposure', 'target' => $host, 'weakness' => $weakness.'x'])->assertCreated();
+});

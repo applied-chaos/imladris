@@ -21,6 +21,16 @@ final readonly class Draft
         public array $references = [],
     ) {}
 
+    /** Keys and names longer than their 255-character columns keep a readable head and a hash of the whole, so any input length is stored and still unique per input. */
+    public static function fit(string $value): string
+    {
+        if (mb_strlen($value) <= 255) {
+            return $value;
+        }
+
+        return mb_substr($value, 0, 190).'#'.hash('sha256', $value);
+    }
+
     /** @return array<string, mixed> */
     public function columns(): array
     {
