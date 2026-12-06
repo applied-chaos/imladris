@@ -9,6 +9,7 @@ from imladris.cli.options import (
     Excerpt,
     Locator,
     RecordVersion,
+    SavedOption,
     Stance,
     StanceOption,
     TagColour,
@@ -18,6 +19,7 @@ from imladris.cli.options import (
     cite_record,
     incident_path,
     remove_record,
+    resolve_filter,
     tags_text,
     withdraw_citation,
 )
@@ -87,9 +89,11 @@ def list_(
             "highlighted), e.g. 'type:resolves-to -state:rejected tag:c2'",
         ),
     ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Relationships."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "relationships", filter_, saved)
     params = {k: v for k, v in {"observation": observation, "filter": filter_}.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 

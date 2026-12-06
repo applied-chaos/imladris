@@ -520,8 +520,8 @@ def test_timeline_show_resolves_a_saved_filter_and_refuses_an_unknown_one() -> N
     }
     server = Server((200, [saved]), (200, shown), (200, [saved]))
 
-    server.ok("timeline", "show", "INC-0001", "--filter", "hosts", "--columns", "time")
-    code, out = server.run("timeline", "show", "INC-0001", "--filter", "missing")
+    server.ok("timeline", "show", "INC-0001", "--saved", "hosts", "--columns", "time")
+    code, out = server.run("timeline", "show", "INC-0001", "--saved", "missing")
 
     assert server.params(1)["host"] == "HO-001"
     assert code == 1

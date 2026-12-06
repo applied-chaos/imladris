@@ -395,3 +395,12 @@ def test_exports_lists_status_and_hash() -> None:
     assert code == 0, out
     assert "succeeded" in out
     assert hashlib.sha256(b"x").hexdigest() in out
+
+
+def test_timeline_show_saved_starts_from_a_saved_filter() -> None:
+    saved = {**FILTER, "filters": {"host": ["HO-001"]}}
+    server = Server((200, [saved]), (200, TIMELINE))
+    server.ok("timeline", "show", "INC-0001", "--saved", "cited only")
+    assert server.requests[0].url.path == f"{BASE}/timeline/filters"
+    assert server.requests[1].url.params.get_list("host") == ["HO-001"]
+    assert Server().run("timeline", "show", "INC-0001", "--filter", "x")[0] != 0

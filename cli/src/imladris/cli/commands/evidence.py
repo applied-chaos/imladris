@@ -8,10 +8,12 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.options import (
+    SavedOption,
     TagColour,
     TagNames,
     apply_tags,
     incident_path,
+    resolve_filter,
     tags_text,
 )
 from imladris.cli.output import State, emit, state, table, utc
@@ -255,9 +257,11 @@ def list_(
             "highlighted, tlp, pap, created, updated), e.g. 'status:registered -restricted:yes'",
         ),
     ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Evidence, newest first."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "evidence", filter_, saved)
     raw = {"type": kind, "collected_by": collected_by, "filter": filter_}
     params = {k: v for k, v in raw.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)

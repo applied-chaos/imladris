@@ -7952,10 +7952,10 @@
                 }
             }
         },
-        "/incidents/{code}/timeline/filters": {
+        "/incidents/{code}/filters": {
             "get": {
-                "operationId": "timeline.filters.index",
-                "summary": "Saved Timeline filters with their column sets, by name",
+                "operationId": "filters.index",
+                "summary": "Saved filters of one list, by name. `/filters` needs `?list=`; `/timeline/filters` is the Timeline's",
                 "tags": [
                     "SavedFilter"
                 ],
@@ -7986,8 +7986,8 @@
                 }
             },
             "post": {
-                "operationId": "timeline.filters.store",
-                "summary": "Save a filter and column set under a name; names are unique ignoring case (409 otherwise)",
+                "operationId": "filters.store",
+                "summary": "Save a filter under a name for a list: the Timeline takes `filters` and `columns`, every other list a `query` in the\nlist's filter grammar (422 on `query` when it does not parse). Names are unique ignoring case per list (409)",
                 "tags": [
                     "SavedFilter"
                 ],
@@ -8022,35 +8022,16 @@
                             }
                         }
                     },
-                    "409": {
-                        "description": "Conflict",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
-                                }
-                            }
-                        }
-                    },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
                     }
                 }
             }
         },
-        "/incidents/{code}/timeline/filters/{filter}": {
+        "/incidents/{code}/filters/{filter}": {
             "put": {
-                "operationId": "timeline.filters.update",
-                "summary": "Replace a saved filter's name, filters and columns; send the `version` you read",
+                "operationId": "filters.update",
+                "summary": "Replace a saved filter's name, filters or query, and columns (its list stays); send the `version` you read",
                 "tags": [
                     "SavedFilter"
                 ],
@@ -8093,6 +8074,12 @@
                             }
                         }
                     },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "409": {
                         "description": "Stale version (body carries the current filter) or the name is taken",
                         "content": {
@@ -8102,12 +8089,209 @@
                                 }
                             }
                         }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "filters.destroy",
+                "summary": "Delete a saved filter; it stays in the history. Send `?version=`",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/NotFoundHttpException"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleSavedFilter"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/timeline/filters": {
+            "get": {
+                "operationId": "timeline.filters.index",
+                "summary": "Saved filters of one list, by name. `/filters` needs `?list=`; `/timeline/filters` is the Timeline's",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Saved filters",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/SavedFilterData"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "timeline.filters.store",
+                "summary": "Save a filter under a name for a list: the Timeline takes `filters` and `columns`, every other list a `query` in the\nlist's filter grammar (422 on `query` when it does not parse). Names are unique ignoring case per list (409)",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SavedFilterRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The saved filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SavedFilterData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/timeline/filters/{filter}": {
+            "put": {
+                "operationId": "timeline.filters.update",
+                "summary": "Replace a saved filter's name, filters or query, and columns (its list stays); send the `version` you read",
+                "tags": [
+                    "SavedFilter"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/SavedFilterRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The saved filter",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SavedFilterData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version (body carries the current filter) or the name is taken",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleSavedFilter"
+                                }
+                            }
+                        }
                     }
                 }
             },
@@ -13164,6 +13348,23 @@
                     "conflict"
                 ],
                 "title": "FieldState"
+            },
+            "FilterList": {
+                "type": "string",
+                "description": "The lists a saved filter can belong to. Timeline keeps structured filters; every other list saves a grammar string.\n",
+                "enum": [
+                    "timeline",
+                    "observations",
+                    "findings",
+                    "evidence",
+                    "indicators",
+                    "actions",
+                    "relationships",
+                    "verdicts",
+                    "review",
+                    "records"
+                ],
+                "title": "FilterList"
             },
             "FindingCitationData": {
                 "type": "object",
@@ -18459,8 +18660,24 @@
                     "name": {
                         "type": "string"
                     },
+                    "list": {
+                        "$ref": "#/components/schemas/FilterList"
+                    },
                     "filters": {
-                        "$ref": "#/components/schemas/TimelineFilterData"
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TimelineFilterData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "query": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "columns": {
                         "type": "array",
@@ -18481,7 +18698,9 @@
                 "required": [
                     "id",
                     "name",
+                    "list",
                     "filters",
+                    "query",
                     "columns",
                     "saved_by",
                     "saved_at",
@@ -18491,6 +18710,7 @@
             },
             "SavedFilterRequest": {
                 "type": "object",
+                "description": "The `/timeline/filters` routes are fixed to the Timeline; `/filters` takes `list` on create and keeps it on replace.",
                 "properties": {
                     "name": {
                         "type": "string",
@@ -18501,134 +18721,13 @@
                         "type": "integer",
                         "minimum": 1
                     },
-                    "filters": {
-                        "type": "object",
-                        "properties": {
-                            "review_state": {
-                                "type": "array",
-                                "items": {
-                                    "$ref": "#/components/schemas/ReviewState"
-                                }
-                            },
-                            "host": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string",
-                                    "pattern": "^HO-\\d+$"
-                                }
-                            },
-                            "user_account": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string",
-                                    "pattern": "^UA-\\d+$"
-                                }
-                            },
-                            "observation": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string",
-                                    "pattern": "^[A-Z]{2}-\\d+$"
-                                }
-                            },
-                            "time_from": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "time_to": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ]
-                            },
-                            "kind": {
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/components/schemas/EventKind"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            },
-                            "text": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "threat_actor": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "attack_pattern": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "author": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 200
-                            },
-                            "citations": {
-                                "anyOf": [
-                                    {
-                                        "$ref": "#/components/schemas/CitationFilter"
-                                    },
-                                    {
-                                        "type": "null"
-                                    }
-                                ]
-                            },
-                            "tag": {
-                                "type": "array",
-                                "items": {
-                                    "type": "string",
-                                    "maxLength": 50
-                                }
-                            },
-                            "category": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 50
-                            },
-                            "highlighted": {
-                                "type": [
-                                    "boolean",
-                                    "null"
-                                ]
-                            },
-                            "filter": {
-                                "type": [
-                                    "string",
-                                    "null"
-                                ],
-                                "maxLength": 500
-                            }
-                        }
-                    },
-                    "columns": {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        }
+                    "list": {
+                        "$ref": "#/components/schemas/FilterList"
                     }
                 },
                 "required": [
-                    "name"
+                    "name",
+                    "list"
                 ],
                 "title": "SavedFilterRequest"
             },
