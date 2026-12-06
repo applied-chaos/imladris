@@ -68,8 +68,8 @@ def test_list_without_options_sends_no_params() -> None:
 def test_event_add_and_edit_send_the_category_name() -> None:
     server = Server((201, EVENT))
     server.ok(
-        "events", "add", "INC-0001", "2026-11-28T02:29:00Z", "--title", "Logon",
-        "--category", "initial-access",
+        "events", "add", "INC-0001", "2026-11-28T02:29:00Z",
+        "--title", "Logon", "--category", "initial-access",
     )  # fmt: skip
     assert server.sent()["category"] == "initial-access"
 

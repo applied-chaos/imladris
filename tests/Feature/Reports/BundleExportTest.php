@@ -64,6 +64,10 @@ function bundleScene(): ObservationScene
     $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Containment complete', 'narrative' => 'n', 'citations' => [['target' => 'CA-001'], ['target' => 'IN-001']]])->assertCreated();
     $s->analyst->post(TimelineScene::BASE.'/review/FD-004/reject', ['reason' => 'wrong'])->assertOk();
     Finding::query()->where('code', 'FD-001')->update(['tlp' => 'RED']);
+    $s->analyst->post(TimelineScene::BASE.'/observations/HO-001/tags', ['name' => 'crown-jewel'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE.'/findings/FD-001/tags', ['name' => 'triage'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE.'/events/EVT-001/tags', ['name' => 'triage'])->assertOk();
+    $s->analyst->patch(TimelineScene::BASE.'/observations/HO-001', ['version' => 1, 'category' => 'server'])->assertOk();
     $s->lead->post(TimelineScene::BASE.'/status', ['status' => 'contained', 'version' => 1])->assertOk();
 
     return $s;
@@ -109,6 +113,8 @@ it('exports a Lead\'s whole Incident as a bundle that imports cleanly into a new
     expect($bundle['bundle_version'])->toBe('2.1')->and($types)->toBe(['observation' => 5, 'clock_skew' => 1, 'event' => 2, 'relationship' => 1, 'verdict' => 1, 'reference_link' => 3, 'course_of_action' => 2, 'indicator' => 1, 'finding' => 5]);
     $text = json_encode($bundle);
     expect(is_string($text) && (str_contains($text, 'incident_status') || str_contains($text, 'contained')))->toBeFalse();
+
+    expect(bundleRecords($bundle, 'observation')[0])->toMatchArray(['tags' => ['crown-jewel'], 'category' => 'server'])->and(bundleRecords($bundle, 'finding')[0]['tags'])->toBe(['triage']);
 
     importTarget($s);
     $imported = $s->lead->postRaw('/api/incidents/INC-0002/imports', json_encode($bundle, JSON_THROW_ON_ERROR))->assertCreated();

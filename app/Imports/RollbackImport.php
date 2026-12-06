@@ -21,6 +21,7 @@ use App\Observations\Verdict;
 use App\Records\Record;
 use App\ReferenceData\LinkSource;
 use App\ReferenceData\ReferenceLink;
+use App\Tags\TagUse;
 use App\Timeline\ClockSkew;
 use App\Timeline\Event;
 use App\Timeline\EventLink;
@@ -77,6 +78,9 @@ final class RollbackImport
                     foreach ($this->handlers->for($row->record_type)->children($record ?? $this->trashed($row)) as $child) {
                         $this->tombstone($child, $at, $by);
                     }
+                    foreach ($this->tagUses($row) as $use) {
+                        $this->tombstone($use, $at, $by);
+                    }
                 }
                 foreach ($this->added($row) as $child) {
                     $this->tombstone($child, $at, $by);
@@ -126,6 +130,11 @@ final class RollbackImport
                     $this->revive($child, $by);
                 }
             }
+            foreach ($this->tagUses($row) as $use) {
+                if ($use->deleted_at?->equalTo($at) === true) {
+                    $this->revive($use, $by);
+                }
+            }
 
             return $row;
         });
@@ -144,6 +153,17 @@ final class RollbackImport
         return $model::withTrashed()->findOrFail($row->record_id);
     }
 
+    /** @return list<TagUse> */
+    private function tagUses(ImportRecord $row): array
+    {
+        $uses = TagUse::withTrashed()->where('taggable_id', $row->record_id)->get();
+        foreach ($uses as $use) {
+            $use->recordCode = $row->code;
+        }
+
+        return array_values($uses->all());
+    }
+
     /** @return list<Record> */
     private function added(ImportRecord $row): array
     {
@@ -154,6 +174,7 @@ final class RollbackImport
         return [
             ...Citation::query()->whereIn('id', $row->added)->get()->all(),
             ...FindingCitation::query()->whereIn('id', $row->added)->get()->all(),
+            ...TagUse::query()->whereIn('id', $row->added)->get()->all(),
         ];
     }
 
