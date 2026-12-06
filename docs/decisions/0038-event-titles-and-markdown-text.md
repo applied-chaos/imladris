@@ -1,6 +1,6 @@
 # Decision: Event titles, and markdown in long-text fields
 
-Status: proposed
+Status: accepted
 Date: 2026-12-06
 
 ## Context
