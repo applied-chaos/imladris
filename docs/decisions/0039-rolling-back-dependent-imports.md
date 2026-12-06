@@ -1,6 +1,6 @@
 # Decision: Rolling back an Import with the Imports that depend on it
 
-Status: proposed
+Status: accepted
 Date: 2026-12-06
 
 ## Context
