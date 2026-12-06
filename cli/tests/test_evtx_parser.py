@@ -63,7 +63,7 @@ def test_account_changes_become_events_citing_the_evtx_by_record_id(tmp_path: Pa
     bundle, _ = run(tmp_path, "new-user-security.evtx")
 
     assert schema_problems(bundle) == []
-    assert (bundle["bundle_version"], bundle["source"]) == ("2.0", "Windows event log")
+    assert (bundle["bundle_version"], bundle["source"]) == ("2.1", "Windows event log")
     sha = hashlib.sha256((DATA / "new-user-security.evtx").read_bytes()).hexdigest()
     assert [(e["kind"], e["citations"]) for e in events(bundle)] == [
         ("other", [{"evidence": EVIDENCE, "sha256": sha, "locator": f"EventRecordID={n}"}])
@@ -628,3 +628,55 @@ def test_processes_and_flows_keep_their_bundle_ids_across_runs(tmp_path: Path) -
     ids = [r["id"] for r in first["records"]]
     assert len(ids) == len(set(ids))
     assert ids == [r["id"] for r in second["records"]]
+
+
+def test_every_event_has_a_short_plain_title(tmp_path: Path) -> None:
+    bundle, _ = run(tmp_path, "new-user-security.evtx")
+
+    assert [e["title"] for e in events(bundle)][0] == "User account created: IEUser"
+    assert all(1 <= len(e["title"]) <= 200 and "\n" not in e["title"] for e in events(bundle))
+
+
+def test_titles_name_the_key_fields() -> None:
+    proc = mapped(
+        entry(
+            data(
+                SubjectUserName="svc_backup",
+                SubjectDomainName="CORP",
+                NewProcessName="C:\\Windows\\System32\\powershell.exe",
+            ),
+            "Microsoft-Windows-Security-Auditing",
+            4688,
+        )
+    )
+    logon = mapped(
+        entry(
+            data(
+                TargetUserName="svc_backup",
+                TargetDomainName="CORP",
+                LogonType="3",
+                IpAddress="10.0.0.5",
+            ),
+            "Microsoft-Windows-Security-Auditing",
+            4624,
+        )
+    )
+    service = mapped(
+        entry(data(ServiceName="evil", ImagePath="C:\\e.exe"), "Service Control Manager", 7045)
+    )
+    conn = sysmon(
+        3,
+        UtcTime="2024-05-01 10:00:00.123",
+        ProcessGuid=CHILD,
+        Image="C:\\x\\powershell.exe",
+        Protocol="tcp",
+        DestinationIp="185.220.101.47",
+        DestinationPort="443",
+    )
+    dns = sysmon(22, Image="C:\\x\\a.exe", QueryName="example.com", QueryResults="")
+
+    assert proc["event"]["title"] == "Process created: powershell.exe (by svc_backup)"
+    assert logon["event"]["title"] == "Logon (type 3) by CORP\\svc_backup from 10.0.0.5"
+    assert service["event"]["title"] == "Service installed: evil"
+    assert conn["event"]["title"] == "Network connection: powershell.exe to 185.220.101.47:443"
+    assert dns["event"]["title"] == "DNS query: example.com"
