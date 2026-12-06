@@ -357,6 +357,9 @@ Mono 11px semibold, 20px tall, 4px radius, always the full word (`TLP:AMBER`, `P
 ### Inputs / Fields
 36px, 6px radius, firm-line border, rest shadow; focus swaps the border to Focus Violet with a 3px Violet Wash ring; invalid uses the danger text colour for border and message. Labels 13px medium above, hints and errors 12px below; "(optional)" in muted weight. Selects use a drawn chevron. Choice cards (radio or checkbox) are bordered tiles that turn Violet Wash when checked.
 
+### Markdown
+Long-text fields (ADR 0038) show the server's sanitised HTML in `Markdown.vue` (`.prose.md`): body 14px, 72ch cap, headings all at body or body-small size so they never outrank the page's own `h1` to `h3`, lists indented 24px, inline `code` on Panel Tint, `pre` blocks as the mono 12px code block, tables in the 13px hairline style, blockquotes with a firm-line rule, task-list checkboxes disabled, links in Violet Ink. Table cells clamp it to three lines; list cells that excerpt a description show plain text. Editing uses `MarkdownField.vue`: the textarea under a Write | Preview tab pair (Tabs pattern, arrow keys) with the hint "Markdown supported" right-aligned on the tab rule; Preview shows a loading line, an error with Retry, or the rendered result.
+
 ### Feedback
 - **Alerts:** a tone triple box with icon, bold lead sentence, 13px text.
 - **Live-update banner:** Violet Wash with a pulsing violet dot (static under reduced motion), names what changed and offers to refresh.

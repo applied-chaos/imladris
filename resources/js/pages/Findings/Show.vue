@@ -10,6 +10,7 @@ import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
 import SupportTree from '@/components/claims/SupportTree.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
+import Markdown from '@/components/text/Markdown.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -140,7 +141,7 @@ function cited(): void {
         </div>
 
         <Panel title="Narrative" class="mb-20">
-            <div class="prose"><p v-for="(paragraph, index) in f.narrative.split(/\n{2,}/).filter((p) => p.trim() !== '')" :key="index">{{ paragraph }}</p><p v-if="f.narrative.trim() === ''" class="muted">No narrative yet.</p></div>
+            <Markdown v-if="f.narrative.trim() !== ''" :html="f.narrative_html" /><p v-else class="muted">No narrative yet.</p>
         </Panel>
 
         <Panel title="Tags" class="mb-20">

@@ -130,3 +130,33 @@ fieldset.plain > legend { padding: 0; }
 .tag-swatch--none { background: var(--panel); }
 .tag-swatch[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); }
 tr.has-highlight > :first-child { box-shadow: inset 3px 0 0 var(--tag); }
+
+/* Markdown (server-rendered, ADR 0038). Headings stay below the page's own h1 to h3; sizes use the type scale only. */
+.md > :first-child { margin-top: 0; }
+.md > :last-child { margin-bottom: 0; }
+.md p { margin: 0 0 8px; }
+.md p + p { margin-top: 0; }
+.md h1, .md h2, .md h3, .md h4, .md h5, .md h6 { margin: 16px 0 8px; font-size: var(--t-md); line-height: 20px; font-weight: 600; }
+.md h4, .md h5, .md h6 { font-size: var(--t-sm); color: var(--text-2); }
+.md ul, .md ol { margin: 0 0 8px; padding-left: 24px; }
+.md li + li { margin-top: 4px; }
+.md li > ul, .md li > ol { margin: 4px 0 0; }
+.md li.task-list-item { list-style: none; margin-left: -20px; }
+.md input[type="checkbox"] { margin: 0 6px 0 0; vertical-align: -2px; }
+.md code { padding: 1px 4px; border-radius: 4px; background: var(--panel-2); font-size: 0.93em; }
+.md pre { margin: 0 0 8px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-2); font: 400 var(--t-xs)/1.6 var(--mono); overflow-x: auto; }
+.md pre code { padding: 0; background: none; font: inherit; }
+.md blockquote { margin: 0 0 8px; padding: 0 0 0 12px; border-left: 3px solid var(--line-strong); color: var(--text-2); }
+.md table { margin: 0 0 8px; border-collapse: collapse; font-size: var(--t-sm); display: block; overflow-x: auto; }
+.md th, .md td { padding: 6px 12px; border: 1px solid var(--line); text-align: left; }
+.md th { background: var(--panel-2); color: var(--text-3); font-size: var(--t-xs); font-weight: 500; }
+.md hr { margin: 16px 0; border: 0; border-top: 1px solid var(--line); }
+.md a { overflow-wrap: anywhere; }
+.md.clamp { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.md.clamp > * { margin-bottom: 4px; }
+
+/* Write | Preview switch of MarkdownField */
+.md-field .md-tabs { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--line); }
+.md-field .md-tabs .tabs { margin: 0; border-bottom: 0; }
+.md-field .md-hint { margin: 0 0 6px auto; font-size: var(--t-xs); color: var(--text-3); }
+.md-field .md-preview { min-height: 88px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--panel); }

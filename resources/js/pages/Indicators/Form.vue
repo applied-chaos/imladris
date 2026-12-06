@@ -21,6 +21,7 @@ import {
 } from '@/components/indicators/indicators';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Field from '@/components/ui/Field.vue';
@@ -201,9 +202,7 @@ async function save(): Promise<void> {
                         <input :id="id" v-model="form.name" class="input" maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />
                     </Field>
 
-                    <Field v-if="open.description" v-slot="{ id, describedBy, invalid }" label="Description" optional :error="errors.description?.[0]">
-                        <textarea :id="id" v-model="form.description" class="textarea" rows="4" :aria-describedby="describedBy" :aria-invalid="invalid" />
-                    </Field>
+                    <MarkdownField v-if="open.description" v-model="form.description" label="Description" optional :error="errors.description?.[0]" :rows="4" />
 
                     <div v-if="open.validity" class="form-grid">
                         <Field v-slot="{ id, describedBy, invalid }" label="Valid from" optional hint="Your local time. Empty means now." :error="errors.valid_from?.[0]">

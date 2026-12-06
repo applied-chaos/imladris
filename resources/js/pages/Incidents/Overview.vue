@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
 import { actionVerb, activityIcon, activityTimes, entityLabel } from '@/components/incidents/activity';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import Markdown from '@/components/text/Markdown.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -93,7 +94,7 @@ function tokenNote(token: App.Data.AgentTokenData): string {
                 </ul>
                 <p v-else class="muted pad-16">Nothing needs attention.</p>
             </Panel>
-            <Panel v-if="incident.summary" title="Summary"><div class="prose"><p>{{ incident.summary }}</p></div></Panel>
+            <Panel v-if="incident.summary" title="Summary"><Markdown :html="incident.summary_html" /></Panel>
         </div>
         <div class="stack">
             <Panel title="Recent activity">

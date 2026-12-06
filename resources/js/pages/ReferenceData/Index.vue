@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import NvdMirrorPanel from '@/components/reference/NvdMirrorPanel.vue';
 import { cvssRangeError, filterParams, filtersActive, noFilters, type VulnerabilityFilters } from '@/components/reference/nvd';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -24,6 +25,7 @@ import { ApiError, api } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { usePolling } from '@/lib/polling';
 import * as states from '@/lib/states';
+import { excerpt } from '@/lib/text';
 import { isAbort, upload as sendFile, useUnloadGuard } from '@/lib/upload';
 
 defineOptions({ layout: GlobalLayout });
@@ -450,7 +452,7 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         </template>
         <tr v-for="item in data?.items ?? []" :key="item.code">
             <td><span class="code">{{ item.code }}</span></td>
-            <td class="wrap"><b>{{ item.name }}</b><span v-if="item.description" class="sub">{{ item.description.slice(0, 120) }}{{ item.description.length > 120 ? '…' : '' }}</span></td>
+            <td class="wrap"><b>{{ item.name }}</b><span v-if="item.description" class="sub">{{ excerpt(item.description) }}</span></td>
             <td v-if="view.idLabel"><span class="code">{{ item.external_id }}</span></td>
             <td v-if="view.actor || view.software" class="wrap">{{ text(item, 'aliases') }}</td>
             <td v-if="view.software" class="wrap">{{ text(item, 'platforms') }}</td>
@@ -497,9 +499,7 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
                 <Field v-slot="{ id }" :label="view.idLabel ?? 'External id'" optional :error="errors.external_id?.[0]">
                     <input :id="id" v-model="form.external_id" class="input mono" />
                 </Field>
-                <Field v-slot="{ id }" label="Description" optional :error="errors.description?.[0]">
-                    <textarea :id="id" v-model="form.description" class="textarea" rows="3"></textarea>
-                </Field>
+                <MarkdownField v-model="form.description" label="Description" optional :error="errors.description?.[0]" :rows="3" />
                 <MoreFields v-if="view.software" :count="current === 'malware' ? 4 : 3" :open="moreErrors">
                     <Field v-slot="{ id }" label="Aliases" hint="One per line or comma separated." optional :error="attributeError('aliases')">
                         <textarea :id="id" v-model="form.aliases" class="textarea" rows="2"></textarea>

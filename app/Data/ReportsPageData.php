@@ -28,5 +28,6 @@ final class ReportsPageData extends Data
         public bool $can_export,
         public Tlp $default_ceiling,
         public array $ceilings,
+        public ?ReportHtmlData $html = null,
     ) {}
 }

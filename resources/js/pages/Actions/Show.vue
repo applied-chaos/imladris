@@ -5,6 +5,7 @@ import ActionCitationDialog from '@/components/actions/ActionCitationDialog.vue'
 import { dueText, relationLabel } from '@/components/actions/actions';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
+import Markdown from '@/components/text/Markdown.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -129,7 +130,7 @@ function cited(): void {
                         <dt>Cited by</dt><dd><Code v-for="f in page.detail.cited_by" :key="f" :code="f" :incident="code" /></dd>
                     </template>
                 </dl>
-                <p v-if="a.description" class="description">{{ a.description }}</p>
+                <Markdown v-if="a.description" class="description" :html="a.description_html" />
             </Panel>
 
             <Panel title="Targets" :count="a.targets.length">
@@ -182,5 +183,5 @@ function cited(): void {
 <style scoped>
 .targets { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .targets li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.description { margin: 16px 0 0; white-space: pre-wrap; }
+.description { margin: 16px 0 0; }
 </style>

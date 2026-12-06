@@ -62,7 +62,7 @@ onBeforeUnmount(() => clearTimeout(timer));
                 <button type="button" class="chip-x" :aria-label="`Remove ${code}`" @click="codes = codes.filter((c) => c !== code)"><Icon name="x" /></button>
             </li>
         </ul>
-        <Combobox :id="id" :model-value="typed" label="Malware and Tools" :options="options()" :described-by="describedBy" :invalid="invalid" placeholder="Search by code, name or alias" @update:model-value="update" @search="search" />
+        <Combobox :id="id" :model-value="typed" label="Malware and Tools" optional :options="options()" :described-by="describedBy" :invalid="invalid" placeholder="Search by code, name or alias" @update:model-value="update" @search="search" />
         <span v-if="failure" class="error-text" role="alert">{{ failure }}</span>
     </div>
 </template>

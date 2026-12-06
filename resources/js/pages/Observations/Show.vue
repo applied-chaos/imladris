@@ -17,6 +17,7 @@ import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/compon
 import { changeLines } from '@/components/observations/historyText';
 import { attributeText, kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import TagEditor from '@/components/tags/TagEditor.vue';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import { skewFor } from '@/components/timeline/query';
 import Alert from '@/components/ui/Alert.vue';
@@ -494,13 +495,13 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             </div>
             <DataTable :caption="`Events linked to ${o.code}`">
                 <template #head>
-                    <tr><th scope="col">Code</th><th scope="col">Description</th><th scope="col">Review State</th><th scope="col" class="num">Time, skew applied (UTC)</th></tr>
+                    <tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Review State</th><th scope="col" class="num">Time, skew applied (UTC)</th></tr>
                 </template>
                 <tr v-if="events === null"><td colspan="4" class="muted">Loading Events.</td></tr>
                 <tr v-else-if="events.length === 0"><td colspan="4" class="muted">No Event is linked to this Observation.</td></tr>
                 <tr v-for="event in events ?? []" :key="event.code">
                     <td><Link class="code" :href="pathFor(code, event.code)">{{ event.code }}</Link></td>
-                    <td class="wrap">{{ event.description }}</td>
+                    <td class="wrap">{{ event.title }}</td>
                     <td><StateBadge :table="states.reviewState" :state="event.review_state" /></td>
                     <td class="num"><Time :at="event.time" /></td>
                 </tr>
@@ -634,7 +635,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                             <option v-for="item in otherOptions" :key="item.code" :value="item.code">{{ item.code }} {{ item.name }}</option>
                         </select>
                     </Field>
-                    <Field v-slot="{ id }" label="Description" optional><input :id="id" v-model="relation.description" class="input" /></Field>
+                    <MarkdownField v-model="relation.description" label="Description" optional :rows="3" />
                 </div>
                 <p class="hint">A Relationship is a claim. Cite Evidence for it afterwards; your Review State is {{ page.can_write ? 'set by your role' : 'Proposed' }}.</p>
             </div>

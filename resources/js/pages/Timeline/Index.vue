@@ -11,6 +11,8 @@ import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
+import Markdown from '@/components/text/Markdown.vue';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
     clock,
@@ -226,10 +228,11 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const add = reactive({ description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null });
+const add = reactive({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null });
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
 interface EventBody {
+    title: string;
     description: string;
     time: string;
     kind: App.Timeline.EventKind;
@@ -242,7 +245,7 @@ interface EventBody {
 async function addEvent(): Promise<void> {
     addErrors.value = {};
     adding.value = true;
-    const body: EventBody = { description: add.description, time: fromInputTime(add.time) ?? '', kind: add.kind, precision: add.precision };
+    const body: EventBody = { title: add.title, description: add.description, time: fromInputTime(add.time) ?? '', kind: add.kind, precision: add.precision };
     if (add.end !== '') {
         body.end_time = fromInputTime(add.end);
     }
@@ -259,7 +262,7 @@ async function addEvent(): Promise<void> {
         const created = await api.post<App.Data.EventData>(`${apiBase.value}/events`, body);
         toast(`${created.code} recorded.`);
         addOpen.value = false;
-        Object.assign(add, { description: '', time: '', end: '', observations: [], software: [], category: null });
+        Object.assign(add, { title: '', description: '', time: '', end: '', observations: [], software: [], category: null });
         router.reload({ only: ['page'] });
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
@@ -341,7 +344,7 @@ function note(e: App.Data.EventData): string | null {
     </StatsStrip>
 
     <form class="toolbar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
-        <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search description and code" aria-label="Search Events" /></label>
+        <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search title, description and code" aria-label="Search Events" /></label>
         <FilterPopover label="Host" :summary="summaries.host" @open="openDraft" @apply="patch({ host: parseCodes(draft.hosts) })" @clear="patch({ host: [] })">
             <Field label="Host codes" hint="For example HO-001, HO-002" v-slot="{ id }"><input :id="id" v-model="draft.hosts" class="input" /></Field>
         </FilterPopover>
@@ -415,10 +418,11 @@ function note(e: App.Data.EventData): string | null {
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
-                <td v-else-if="col.key === 'description'" class="wrap">{{ e.description }}<span v-if="note(e)" class="sub">{{ note(e) }}</span>
+                <td v-else-if="col.key === 'title'" class="wrap"><b>{{ e.title }}</b><span v-if="note(e)" class="sub">{{ note(e) }}</span>
                     <CategoryLabel v-if="e.category !== null" class="sub" :category="e.category" :retired="e.category_retired" />
                     <TagEditor :incident="code" :url="`/api/incidents/${code}/events/${e.code}/tags`" :tags="e.tags" :can-write="page.can_write && !closed && !isStatus(e)" @changed="router.reload({ only: ['page'] })" />
                 </td>
+                <td v-else-if="col.key === 'description'" class="wrap"><Markdown :html="e.description_html" clamp /></td>
                 <td v-else-if="linkColumns.includes(col.key)" class="nowrap" :class="{ 'hide-narrow': narrowHidden.includes(col.key) }">
                     <template v-if="linksOf(e, col.key).length > 0"><span v-for="link in linksOf(e, col.key)" :key="link.text" class="code" :title="link.title">{{ link.text }} </span></template>
                     <span v-else class="muted">none</span>
@@ -468,7 +472,8 @@ function note(e: App.Data.EventData): string | null {
     <Dialog :open="addOpen" title="Add Event" @close="addOpen = false">
         <form @submit.prevent="addEvent">
             <div class="dialog-body stack">
-                <Field label="Description" :error="addErrors.description?.[0]" v-slot="{ id, describedBy, invalid }"><textarea :id="id" v-model="add.description" class="textarea" :aria-describedby="describedBy" :aria-invalid="invalid" required maxlength="2000"></textarea></Field>
+                <Field label="Title" hint="One line, as it reads in the Timeline" :error="addErrors.title?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.title" class="input" :class="{ 'is-invalid': invalid }" :aria-describedby="describedBy" :aria-invalid="invalid" required maxlength="200" /></Field>
+                <MarkdownField v-model="add.description" label="Description" optional :error="addErrors.description?.[0]" :maxlength="20000" />
                 <div class="grid-3 two-col">
                     <Field label="Time (UTC)" hint="As the source clock recorded it" :error="addErrors.time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.time" class="input input--time mono" placeholder="2026-12-04T23:03:00Z" :aria-describedby="describedBy" :aria-invalid="invalid" required /></Field>
                     <Field label="End time (UTC)" optional :error="addErrors.end_time?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.end" class="input input--time mono" placeholder="2026-12-04T23:09:00Z" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
