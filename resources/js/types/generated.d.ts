@@ -578,6 +578,18 @@ code: string,
 of: string,
 value: string,
 };
+export type ImportListPageData = {
+imports: App.Data.ImportData[],
+status: string,
+counts: Record<string, number>,
+can_push: boolean,
+};
+export type ImportPageData = {
+import: App.Data.ImportData,
+can_accept: boolean,
+can_rollback: boolean,
+can_restore: boolean,
+};
 export type ImportParserData = {
 name: string,
 version: string,
@@ -617,14 +629,6 @@ export type ImportWarningData = {
 message: string,
 count: number,
 type: App.Imports.RecordType,
-};
-export type ImportsPageData = {
-imports: App.Data.ImportData[],
-selected: App.Data.ImportData | null,
-can_push: boolean,
-can_accept: boolean,
-can_rollback: boolean,
-can_restore: boolean,
 };
 export type IncidentContextData = {
 incident: App.Data.IncidentData,
@@ -1691,6 +1695,7 @@ namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
 namespace Imports {
+export type ImportListFilter = 'queued' | 'running' | 'succeeded' | 'failed' | 'rolled_back';
 export type ImportRunStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type Outcome = 'created' | 'matched';
 export type RecordType = 'observation' | 'relationship' | 'event' | 'finding' | 'verdict' | 'clock_skew' | 'reference_link' | 'course_of_action' | 'indicator';
