@@ -18,6 +18,8 @@ final class Columns
         'user_account' => 'User Account',
         'threat_actor' => 'Threat Actor',
         'attack_pattern' => 'Attack Pattern',
+        'category' => 'Category',
+        'tags' => 'Tags',
         'author' => 'Author',
         'recorded_at' => 'Recorded at',
         'citations' => 'Citations',

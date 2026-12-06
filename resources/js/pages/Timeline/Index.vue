@@ -394,6 +394,8 @@ function note(e: App.Data.EventData): string | null {
                     <template v-if="linksOf(e, col.key).length > 0"><span v-for="link in linksOf(e, col.key)" :key="link.text" class="code" :title="link.title">{{ link.text }} </span></template>
                     <span v-else class="muted">none</span>
                 </td>
+                <td v-else-if="col.key === 'category'"><CategoryLabel v-if="e.category !== null" :category="e.category" :retired="e.category_retired" /></td>
+                <td v-else-if="col.key === 'tags'"><span v-for="t in e.tags" :key="t.name" class="code">{{ t.name }} </span></td>
                 <td v-else-if="col.key === 'author'"><Author :username="e.author" /></td>
                 <td v-else-if="col.key === 'recorded_at'" class="nowrap"><Time :at="e.recorded_at" /></td>
                 <td v-else-if="col.key === 'citations'" class="num">
