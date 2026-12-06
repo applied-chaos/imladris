@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref, watch } from 'vue';
+import CategoryLabel from '@/components/categories/CategoryLabel.vue';
+import CategoryPicker from '@/components/categories/CategoryPicker.vue';
 import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
@@ -209,7 +211,7 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const add = reactive({ description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[] });
+const add = reactive({ description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null });
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
 interface EventBody {
@@ -220,6 +222,7 @@ interface EventBody {
     end_time?: string | null;
     observations?: string[];
     software?: string[];
+    category?: string;
 }
 async function addEvent(): Promise<void> {
     addErrors.value = {};
@@ -234,11 +237,14 @@ async function addEvent(): Promise<void> {
     if (add.software.length > 0) {
         body.software = add.software;
     }
+    if (add.category !== null) {
+        body.category = add.category;
+    }
     try {
         const created = await api.post<App.Data.EventData>(`${apiBase.value}/events`, body);
         toast(`${created.code} recorded.`);
         addOpen.value = false;
-        Object.assign(add, { description: '', time: '', end: '', observations: [], software: [] });
+        Object.assign(add, { description: '', time: '', end: '', observations: [], software: [], category: null });
         router.reload({ only: ['page'] });
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
@@ -381,6 +387,7 @@ function note(e: App.Data.EventData): string | null {
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
                 <td v-else-if="col.key === 'description'" class="wrap">{{ e.description }}<span v-if="note(e)" class="sub">{{ note(e) }}</span>
+                    <CategoryLabel v-if="e.category !== null" class="sub" :category="e.category" :retired="e.category_retired" />
                     <TagEditor :incident="code" :url="`/api/incidents/${code}/events/${e.code}/tags`" :tags="e.tags" :can-write="page.can_write && !closed && !isStatus(e)" @changed="router.reload({ only: ['page'] })" />
                 </td>
                 <td v-else-if="linkColumns.includes(col.key)" class="nowrap" :class="{ 'hide-narrow': narrowHidden.includes(col.key) }">
@@ -437,6 +444,7 @@ function note(e: App.Data.EventData): string | null {
                     <Field label="Kind" v-slot="{ id }"><select :id="id" v-model="add.kind" class="select"><option v-for="k in recordableKinds" :key="k.value" :value="k.value">{{ k.label }}</option></select></Field>
                     <Field label="Precision" v-slot="{ id }"><select :id="id" v-model="add.precision" class="select"><option v-for="p in precisions" :key="p" :value="p">{{ p }}</option></select></Field>
                 </div>
+                <CategoryPicker v-model="add.category" subject="event" :kind="null" :error="addErrors.category?.[0]" />
                 <Field label="Linked Observations" optional hint="Hosts, accounts and anything else this Event is about" :error="addErrors['observations.0']?.[0] ?? addErrors.observations?.[0]" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.observations" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
                 <MoreFields :count="1" :open="addErrors.software !== undefined || Object.keys(addErrors).some((key) => key.startsWith('software.'))">
                     <Field label="Malware and Tools" hint="Software this Event shows in use" :error="addErrors.software?.[0] ?? Object.entries(addErrors).find(([key]) => key.startsWith('software.'))?.[1][0]" class="full" v-slot="{ id, describedBy, invalid }"><SoftwarePicker v-model="add.software" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>

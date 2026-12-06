@@ -164,6 +164,9 @@ name: string,
 retired: boolean,
 version: number,
 };
+export type CategorySettingsData = {
+categories: App.Data.CategoryData[],
+};
 export type CitationData = {
 id: string,
 evidence: string,

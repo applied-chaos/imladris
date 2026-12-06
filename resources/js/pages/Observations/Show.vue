@@ -3,6 +3,8 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
 import ActionsPanel from '@/components/actions/ActionsPanel.vue';
 import { panelKinds } from '@/components/actions/actions';
+import CategoryLabel from '@/components/categories/CategoryLabel.vue';
+import CategoryPicker from '@/components/categories/CategoryPicker.vue';
 import RelationshipsPanel from '@/components/claims/RelationshipsPanel.vue';
 import SampleOfPanel from '@/components/claims/SampleOfPanel.vue';
 import VerdictsPanel from '@/components/claims/VerdictsPanel.vue';
@@ -118,6 +120,7 @@ const editValues = ref<Values>({});
 const editErrors = ref<Record<string, string[]>>({});
 const editFailure = ref('');
 const editBusy = ref(false);
+const editCategory = ref<string | null>(null);
 
 const editVersion = ref(0);
 const editBase = ref<Values>({});
@@ -153,6 +156,7 @@ async function openEdit(): Promise<void> {
     editValues.value = valuesFrom(o.value.kind, o.value.attributes);
     editBase.value = valuesFrom(o.value.kind, o.value.attributes);
     editVersion.value = o.value.version;
+    editCategory.value = o.value.category;
     editConflict.value = null;
     editErrors.value = {};
     editFailure.value = '';
@@ -172,7 +176,7 @@ async function saveEdit(): Promise<void> {
     editErrors.value = {};
     editFailure.value = '';
     try {
-        await api.patch(`${base.value}/observations/${o.value.code}`, { version: editVersion.value, ...payloadFrom(o.value.kind, editValues.value) });
+        await api.patch(`${base.value}/observations/${o.value.code}`, { version: editVersion.value, ...payloadFrom(o.value.kind, editValues.value), category: editCategory.value });
         editing.value = false;
         toast(`${o.value.code} was updated.`);
         reload();
@@ -350,6 +354,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             <div class="panel-head"><h2 id="h-tags">Tags</h2></div>
             <div class="panel-body">
                 <TagEditor :incident="code" :url="`${base}/observations/${o.code}/tags`" :tags="o.tags" :can-write="canWrite && o.merged_into === null" />
+                <p class="small mt-12"><span class="label">Category</span> <CategoryLabel :category="o.category" :retired="o.category_retired" /></p>
             </div>
         </section>
 
@@ -603,6 +608,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             <div class="dialog-body">
                 <Alert v-if="editFailure" tone="bad" role="alert"><p>{{ editFailure }}</p></Alert>
                 <AttributeFields v-model="editValues" :kind="o.kind" :choices="choices" :errors="editErrors" />
+                <CategoryPicker v-model="editCategory" subject="observation" :kind="o.kind" :error="editErrors.category?.[0]" />
                 <p class="hint">Earlier values stay in the History. Editing needs version {{ o.version }}.</p>
             </div>
             <div class="dialog-foot"><Btn @click="editing = false">Cancel</Btn><Btn variant="primary" type="submit" :disabled="editBusy">Save changes</Btn></div>
