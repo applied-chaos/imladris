@@ -30,6 +30,7 @@ Serve the folder over HTTP (for example `python3 -m http.server` here) and open 
 | SCR-REVIEW | Review queue for proposed claims | [scr-review-queue.html](scr-review-queue.html) | #48 |
 | SCR-CONFLICT | Save conflict (409): compare and reapply | [scr-conflict.html](scr-conflict.html) | #53 |
 | SCR-TIMELINE | Timeline with filters, saved filters, Columns and live updates | [scr-timeline.html](scr-timeline.html) | #50, #53 |
+| SCR-TIMELINE-NARRATIVE | Timeline narrative view: day groups, quiet gaps, range bars, status milestones, Highlights, Event side panel; badges only where a row differs from Accepted and the Incident default marking | [scr-timeline-narrative.html](scr-timeline-narrative.html) | #90, #112 |
 | SCR-TIMELINE-EXPORT | Timeline export with Export Ceiling and records left out | [scr-timeline-export.html](scr-timeline-export.html) | #50, #52 |
 | SCR-IMPORT | Imports, Import detail and rollback | [scr-import.html](scr-import.html) | #49 |
 | SCR-EXPORTS | Incident exports: STIX 2.1 and Import Bundle | [scr-exports.html](scr-exports.html) | #52 |

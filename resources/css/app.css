@@ -116,7 +116,8 @@ fieldset.plain > legend { padding: 0; }
 [data-theme="dark"] .tag-pink { --tag: #f58cc2; }
 [data-theme="dark"] .tag-chip { --tag-text: var(--text); }
 .tag-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-.tag-chip { --tag: var(--text-3); display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: var(--t-sm); line-height: 1.5; border: 1px solid color-mix(in srgb, var(--tag) 45%, var(--panel)); background: color-mix(in srgb, var(--tag) 14%, var(--panel)); color: var(--text); }
+:where(.tag-chip) { --tag: var(--text-3); }
+.tag-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 999px; font-size: var(--t-sm); line-height: 1.5; border: 1px solid color-mix(in srgb, var(--tag) 45%, var(--panel)); background: color-mix(in srgb, var(--tag) 14%, var(--panel)); color: var(--text); }
 .tag-chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tag); }
 .tag-chip[data-colour="none"]::before { display: none; }
 .tag-remove { all: unset; cursor: pointer; padding: 0 2px; color: var(--text-3); }
