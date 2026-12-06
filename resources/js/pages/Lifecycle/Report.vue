@@ -5,6 +5,7 @@ import { isSettled } from '@/components/exports/rows';
 import { omittedLines, splitTimeline } from '@/components/lifecycle/report';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import type { Tlp } from '@/components/markings/markings';
+import Markdown from '@/components/text/Markdown.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -39,6 +40,8 @@ const base = computed(() => `/api/incidents/${incident.value.code}/reports`);
 const report = computed(() => props.reports.report);
 const content = computed(() => report.value?.content ?? null);
 const approved = computed(() => report.value?.status === 'approved');
+const html = computed(() => props.reports.html ?? { summary_html: '', statements: [] });
+const detailHtml = (code: string): string => html.value.statements.find((s) => s.code === code)?.detail_html ?? '';
 const split = computed(() => (content.value === null ? { events: [], statusChanges: [] } : splitTimeline(content.value)));
 const left = computed(() => (content.value === null ? [] : omittedLines(content.value.omitted)));
 const refutes = computed(() => (content.value?.footnotes ?? []).filter((note) => note.stance === 'refutes').length);
@@ -226,21 +229,21 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
                 <div class="panel-body prose">
                     <p class="small muted">{{ content.incident_code }} · {{ incidentStatus[content.incident_status].label }} · Approved by: {{ report.approved_by ?? 'pending Lead' }}<template v-if="report.approved_at"> (<Time :at="report.approved_at" suffix />)</template></p>
                     <h3>Summary</h3>
-                    <p>{{ content.summary }}<sup v-for="n in content.summary_footnotes" :key="`s${n}`"><a :id="`r-s${n}`" :href="`#fn${n}`">{{ n }}</a></sup></p>
+                    <Markdown :html="html.summary_html" /><p v-if="content.summary_footnotes.length > 0">Sources:<sup v-for="n in content.summary_footnotes" :key="`s${n}`"><a :id="`r-s${n}`" :href="`#fn${n}`">{{ n }}</a></sup></p>
                     <h3>Findings</h3>
                     <p v-if="content.findings.length === 0" class="muted">No Finding is accepted and Supported yet.</p>
-                    <p v-for="finding in content.findings" :key="finding.code">
-                        <a class="code" :href="pathFor(incident.code, finding.code)">{{ finding.code }}</a> {{ finding.text }}<sup v-for="n in finding.footnotes" :key="n"><a :href="`#fn${n}`">{{ n }}</a></sup>
-                        <span v-if="finding.detail !== ''" class="detail">{{ finding.detail }}</span>
-                    </p>
+                    <div v-for="finding in content.findings" :key="finding.code" class="statement">
+                        <p><a class="code" :href="pathFor(incident.code, finding.code)">{{ finding.code }}</a> {{ finding.text }}<sup v-for="n in finding.footnotes" :key="n"><a :href="`#fn${n}`">{{ n }}</a></sup></p>
+                        <Markdown v-if="finding.detail !== ''" :html="detailHtml(finding.code)" />
+                    </div>
                     <h3>Timeline of accepted Events</h3>
                     <p v-if="split.events.length === 0" class="muted">No Event is accepted and Supported yet.</p>
                     <DataTable v-else :caption="`Accepted Events in ${report.code}`">
-                        <template #head><tr><th scope="col">Time (UTC)</th><th scope="col">Event</th><th scope="col">Description</th><th scope="col">Citations</th></tr></template>
+                        <template #head><tr><th scope="col">Time (UTC)</th><th scope="col">Event</th><th scope="col">Title</th><th scope="col">Citations</th></tr></template>
                         <tr v-for="event in split.events" :key="event.code">
                             <td class="nowrap"><Time v-if="event.time" :at="event.time" /></td>
                             <td><a class="code" :href="pathFor(incident.code, event.code)">{{ event.code }}</a></td>
-                            <td class="wrap">{{ event.text }}<span v-if="event.detail !== ''" class="detail">{{ event.detail }}</span></td>
+                            <td class="wrap"><b>{{ event.title }}</b><span v-if="event.context !== ''" class="detail">{{ event.context }}</span><Markdown v-if="event.detail !== ''" :html="detailHtml(event.code)" /></td>
                             <td><sup v-for="n in event.footnotes" :key="n"><a :href="`#fn${n}`">{{ n }}</a></sup></td>
                         </tr>
                     </DataTable>
@@ -319,6 +322,7 @@ const tabs = computed(() => props.reports.reports.map((row) => ({ code: row.code
 .gen :deep(.btn .icon), .gen-row :deep(.btn .icon) { width: 16px; height: 16px; color: inherit; }
 .exports { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sub { display: block; }
+.statement + .statement { margin-top: 8px; }
 .detail { display: block; font-size: var(--t-xs); color: var(--text-3); }
 .prose h3 { margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
 .prose h3:first-of-type { margin-top: 12px; }

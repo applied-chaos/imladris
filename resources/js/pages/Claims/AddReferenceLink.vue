@@ -5,6 +5,7 @@ import ReferenceItemPicker from '@/components/claims/ReferenceItemPicker.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, loadCitableEvidence } from '@/components/observations/citations';
 import { type ConfidenceLabel, confidenceLabels, confidenceScore, kindLabel as observationKindLabel } from '@/components/observations/kinds';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
@@ -102,9 +103,7 @@ async function save(): Promise<void> {
                         <Field v-slot="{ id }" label="Confidence" optional :error="errors.confidence?.[0]">
                             <select :id="id" v-model="confidence" class="select"><option value="">Not stated</option><option v-for="name in confidenceLabels" :key="name" :value="name">{{ name }}</option></select>
                         </Field>
-                        <Field v-slot="{ id }" label="Description" optional :error="errors.description?.[0]" class="full">
-                            <textarea :id="id" v-model="description" class="textarea" rows="3"></textarea>
-                        </Field>
+                        <MarkdownField v-model="description" label="Description" optional :error="errors.description?.[0]" :rows="3" class="full" />
                         <div class="field full">
                             <span class="label">Citations <span class="opt">optional</span></span>
                             <p class="hint">A Citation is needed before a reviewer can accept the link.</p>

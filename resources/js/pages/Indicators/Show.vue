@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import ActionCitationDialog from '@/components/actions/ActionCitationDialog.vue';
 import { patternLabel, relationLabel, tacticLabel, typeLabel } from '@/components/indicators/indicators';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import Markdown from '@/components/text/Markdown.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -122,7 +123,7 @@ function cited(): void {
                         <dt>Cited by</dt><dd><Code v-for="f in page.detail.cited_by" :key="f" :code="f" :incident="code" /></dd>
                     </template>
                 </dl>
-                <p v-if="i.description" class="description">{{ i.description }}</p>
+                <Markdown v-if="i.description" class="description" :html="i.description_html" />
             </Panel>
 
             <Panel title="Links" :count="i.links.length">
@@ -173,7 +174,7 @@ function cited(): void {
 <style scoped>
 .links { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.description { margin: 16px 0 0; white-space: pre-wrap; }
+.description { margin: 16px 0 0; }
 .pattern { margin: 12px 0 0; padding: 8px 12px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-sm); font-family: var(--mono, monospace); font-size: var(--t-sm); }
 .pattern-note { margin: 8px 0 0; }
 </style>

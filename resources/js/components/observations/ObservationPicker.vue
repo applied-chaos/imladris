@@ -58,6 +58,7 @@ function remove(code: string): void {
             :id="id"
             :model-value="typed"
             label="Observations"
+            optional
             :options="options"
             :described-by="describedBy"
             :invalid="invalid"

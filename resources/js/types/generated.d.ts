@@ -1238,6 +1238,10 @@ locator: string,
 excerpt: string,
 via: string,
 };
+export type ReportHtmlData = {
+summary_html: string,
+statements: App.Data.ReportStatementHtmlData[],
+};
 export type ReportIndicatorData = {
 code: string,
 name: string,
@@ -1273,6 +1277,10 @@ footnotes: number[],
 title: string,
 context: string,
 };
+export type ReportStatementHtmlData = {
+code: string,
+detail_html: string,
+};
 export type ReportSummaryData = {
 code: string,
 status: App.Reports.ReportStatus,
@@ -1294,6 +1302,7 @@ can_approve: boolean,
 can_export: boolean,
 default_ceiling: App.Records.Tlp,
 ceilings: App.Records.Tlp[],
+html: App.Data.ReportHtmlData | null,
 };
 export type RestrictedEvidenceData = {
 view: 'restricted',
