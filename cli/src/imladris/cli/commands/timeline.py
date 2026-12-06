@@ -139,6 +139,8 @@ _CELLS: dict[str, Callable[[dict[str, Any]], str]] = {
     "user_account": _names("user_account"),
     "threat_actor": lambda e: ", ".join(e["threat_actors"]),
     "attack_pattern": lambda e: ", ".join(e["attack_patterns"]),
+    "category": lambda e: e.get("category") or "",
+    "tags": lambda e: ", ".join(t["name"] for t in e.get("tags", [])),
     "recorded_at": lambda e: utc(e["recorded_at"]),
     "citations": lambda e: str(e["citation_count"]) if e["citation_count"] else "no Evidence",
 }

@@ -1059,3 +1059,35 @@ it('does not synthesise an indicator from a Verdict when the stored Indicator wi
 
     expect(array_column(stixObjects($bundle, 'indicator'), 'pattern'))->not->toContain("[ipv4-addr:value = '198.51.100.7']");
 });
+
+it('labels objects with the Category and only exportable Tags, and omits labels when there are none', function (): void {
+    Storage::fake();
+    Queue::fake();
+    $s = ObservationScene::make();
+    $admin = Api::as(Principal::factory()->admin()->create(['username' => 'k.mensah']));
+    $admin->post('/api/settings/tags', ['name' => 'legal-hold', 'exportable' => true])->assertCreated();
+    $host = $s->record('host', ['name' => 'fs-01', 'category' => 'server']);
+    $plain = $s->record('host', ['name' => 'fs-02']);
+    $s->analyst->post(TimelineScene::BASE."/observations/{$host}/tags", ['name' => 'legal-hold'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE."/observations/{$host}/tags", ['name' => 'internal-note'])->assertOk();
+    $event = TimelineScene::event($s, ['description' => 'Logon', 'observations' => [$host], 'category' => 'detection']);
+    $s->analyst->post(TimelineScene::BASE."/events/{$event}/tags", ['name' => 'legal-hold'])->assertOk();
+    $s->analyst->post(TimelineScene::BASE."/events/{$event}/tags", ['name' => 'internal-note'])->assertOk();
+
+    ['raw' => $raw, 'bundle' => $bundle] = exportStix($s->lead);
+
+    $labelled = array_values(array_filter(stixObjects($bundle), static fn (array $o): bool => isset($o['labels'])));
+    expect($labelled)->not->toBe([]);
+    foreach ($labelled as $object) {
+        expect($object['labels'])->not->toBe([])->and($object['labels'])->not->toContain('internal-note');
+    }
+    $labels = [];
+    foreach ($labelled as $object) {
+        $labels = [...$labels, ...array_map(static fn (mixed $l): string => is_string($l) ? $l : '', (array) $object['labels'])];
+    }
+    expect($labels)->toContain('legal-hold')->and($labels)->toContain('detection');
+    expect($raw)->not->toContain('internal-note')->and(StixSchema::violations($raw))->toBe([]);
+    foreach (stixObjects($bundle) as $object) {
+        expect($object['labels'] ?? ['x'])->not->toBe([]);
+    }
+});

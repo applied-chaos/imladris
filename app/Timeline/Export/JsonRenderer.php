@@ -6,6 +6,7 @@ namespace App\Timeline\Export;
 
 use App\Data\EventData;
 use App\Data\ObservationRefData;
+use App\Data\TagData;
 use App\Data\TimelineColumnData;
 
 final class JsonRenderer implements Renderer
@@ -44,6 +45,8 @@ final class JsonRenderer implements Renderer
             'threat_actors' => $e->threat_actors,
             'attack_patterns' => $e->attack_patterns,
             'software' => $e->software,
+            'category' => $e->category,
+            'tags' => array_map(static fn (TagData $t): string => $t->name, $e->tags),
             'author' => $e->author,
             'recorded_at' => $e->recorded_at,
             'review_state' => $e->review_state->value,
