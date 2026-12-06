@@ -142,7 +142,7 @@ def test_redact_uploads_the_copy_to_the_redactions_route(logfile: Path) -> None:
     )  # fmt: skip
 
     assert only(server.requests[0]) == ("POST", f"{INC}/evidence/EV-001/redactions")
-    assert b'name="restricted_to"' in server.requests[0].content
+    assert b'name="restricted_to[]"' in server.requests[0].content
     assert b"line1" in server.requests[0].content
     assert "Redacted from" in out
 
@@ -689,3 +689,19 @@ def test_unfiltered_review_list_and_reference_search_send_plain_queries() -> Non
 
     assert server.requests[0].url.query == b""
     assert server.params(1)["q"] == "apt"
+
+
+def test_inline_upload_sends_each_restrict_to_value_as_a_list_part(logfile: Path) -> None:
+    server = Server((200, {"path": "inline"}), (201, EVIDENCE))
+
+    server.ok(
+        "evidence", "add", "INC-0001", str(logfile),
+        "--title", "T", "--source", "s", "--method", "m",
+        "--restrict-to", "ann", "--restrict-to", "bob",
+    )  # fmt: skip
+
+    body = server.requests[-1].content
+    assert body.count(b'name="restricted_to[]"') == 2
+    assert b"ann" in body
+    assert b"bob" in body
+    assert b'name="restricted_to"' not in body

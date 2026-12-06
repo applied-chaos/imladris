@@ -157,7 +157,8 @@ class Api:
     def upload(
         self, path: str, fields: dict[str, str | list[str]], filename: str, content: IO[bytes]
     ) -> Any:
-        return self.request("POST", path, data=fields, files={"file": (filename, content)})
+        form = {f"{k}[]" if isinstance(v, list) else k: v for k, v in fields.items()}
+        return self.request("POST", path, data=form, files={"file": (filename, content)})
 
     def put_part(self, url: str, content: bytes) -> str:
         """PUT one part to a presigned storage URL (no imladris credentials) and return its ETag."""
