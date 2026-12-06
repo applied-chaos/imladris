@@ -15,6 +15,7 @@ final readonly class TimelineFilter
     /**
      * @param  list<ReviewState>  $reviewStates
      * @param  list<string>  $hosts  Host codes
+     * @param  bool  $hostIps  with Hosts set, also match Events linked to an IP Address `assigned-to` one of them
      * @param  list<string>  $userAccounts  User Account codes
      * @param  list<string>  $observations  linked to any of these Observation codes
      */
@@ -31,6 +32,7 @@ final readonly class TimelineFilter
         public string $attackPattern = '',
         public string $author = '',
         public CitationFilter $citations = CitationFilter::All,
+        public bool $hostIps = true,
     ) {}
 
     /** @return array<string, array<int, mixed>> */
@@ -53,6 +55,7 @@ final readonly class TimelineFilter
             "{$prefix}attack_pattern" => ['nullable', 'string', 'max:200'],
             "{$prefix}author" => ['nullable', 'string', 'max:200'],
             "{$prefix}citations" => ['nullable', Rule::enum(CitationFilter::class)],
+            "{$prefix}include_host_ips" => ['nullable', 'boolean'],
         ];
     }
 
@@ -64,6 +67,7 @@ final readonly class TimelineFilter
         $time = static fn (mixed $v): ?CarbonImmutable => is_string($v) && $v !== '' ? AwareTimestamp::read($v) : null;
         $kind = $input['kind'] ?? null;
         $citations = $input['citations'] ?? null;
+        $hostIps = filter_var($input['include_host_ips'] ?? true, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) ?? true;
 
         return new self(
             array_map(ReviewState::from(...), $strings($input['review_state'] ?? [])),
@@ -78,6 +82,7 @@ final readonly class TimelineFilter
             $string($input['attack_pattern'] ?? ''),
             $string($input['author'] ?? ''),
             is_string($citations) && $citations !== '' ? CitationFilter::from($citations) : CitationFilter::All,
+            $hostIps,
         );
     }
 
@@ -97,6 +102,7 @@ final readonly class TimelineFilter
             'attack_pattern' => $this->attackPattern,
             'author' => $this->author,
             'citations' => $this->citations->value,
+            'include_host_ips' => $this->hostIps,
         ];
     }
 
@@ -105,7 +111,7 @@ final readonly class TimelineFilter
     {
         $parts = array_filter([
             $this->reviewStates === [] ? '' : 'Review State '.implode(', ', array_map(static fn (ReviewState $s): string => $s->value, $this->reviewStates)),
-            $this->hosts === [] ? '' : 'Host '.implode(', ', $this->hosts),
+            $this->hosts === [] ? '' : 'Host '.implode(', ', $this->hosts).($this->hostIps ? ' (with IP Addresses assigned to them)' : ' (direct links only)'),
             $this->userAccounts === [] ? '' : 'User Account '.implode(', ', $this->userAccounts),
             $this->observations === [] ? '' : 'Observation '.implode(', ', $this->observations),
             $this->from === null ? '' : 'from '.$this->from->format('Y-m-d H:i'),

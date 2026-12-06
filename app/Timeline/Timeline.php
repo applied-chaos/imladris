@@ -13,6 +13,8 @@ use App\Exports\ExportCeiling;
 use App\Incidents\Incident;
 use App\Observations\Kind;
 use App\Observations\Observation;
+use App\Observations\Relationship;
+use App\Observations\RelationshipType;
 use App\Records\ReviewState;
 use Carbon\CarbonImmutable;
 
@@ -42,7 +44,8 @@ final class Timeline
     public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false, ?ExportCeiling $ceiling = null): array
     {
         $views = $this->views->summaries($incident, array_values(Event::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all()));
-        $matched = array_values(array_filter($views, fn (EventData $e): bool => self::matches($e, $filter) && ! ($dropProposed && $e->review_state === ReviewState::Proposed)));
+        $assigned = $this->assignedAddresses($incident, $filter);
+        $matched = array_values(array_filter($views, fn (EventData $e): bool => self::matches($e, $filter, $assigned) && ! ($dropProposed && $e->review_state === ReviewState::Proposed)));
         usort($matched, static fn (EventData $a, EventData $b): int => [$a->time, $a->code] <=> [$b->time, $b->code]);
 
         if ($ceiling === null) {
@@ -103,12 +106,35 @@ final class Timeline
         return ['events' => $out, 'omitted' => count($hiddenObservations) + count($hiddenSkews), 'evidence' => array_values($hiddenEvidence)];
     }
 
-    private static function matches(EventData $e, TimelineFilter $f): bool
+    /**
+     * IP Address codes with a live `assigned-to` Relationship to a filtered Host; an address held by two Hosts is listed for both.
+     *
+     * @return list<string>
+     */
+    private function assignedAddresses(Incident $incident, TimelineFilter $filter): array
+    {
+        if ($filter->hosts === [] || ! $filter->hostIps) {
+            return [];
+        }
+        $hostIds = Observation::query()->live()->where('incident_id', $incident->id)->whereIn('code', $filter->hosts)->pluck('id')->all();
+        $sourceIds = Relationship::query()
+            ->where('incident_id', $incident->id)
+            ->where('type', RelationshipType::AssignedTo->value)
+            ->where('review_state', '!=', ReviewState::Rejected->value)
+            ->whereIn('target_id', $hostIds)
+            ->pluck('source_id')
+            ->all();
+
+        return array_values(Observation::query()->live()->where('incident_id', $incident->id)->whereIn('id', $sourceIds)->where('kind', Kind::IpAddress->value)->get(['code'])->map(static fn (Observation $o): string => $o->code)->all());
+    }
+
+    /** @param list<string> $assigned IP Address codes standing in for the filtered Hosts */
+    private static function matches(EventData $e, TimelineFilter $f, array $assigned): bool
     {
         $contains = static fn (string $haystack, string $needle): bool => str_contains(mb_strtolower($haystack), mb_strtolower($needle));
 
         return ($f->reviewStates === [] || in_array($e->review_state, $f->reviewStates, true))
-            && ($f->hosts === [] || array_intersect(self::codes($e->hosts), $f->hosts) !== [])
+            && ($f->hosts === [] || array_intersect([...self::codes($e->hosts), ...($assigned === [] ? [] : self::codes($e->observations))], [...$f->hosts, ...$assigned]) !== [])
             && ($f->userAccounts === [] || array_intersect(self::codes($e->user_accounts), $f->userAccounts) !== [])
             && ($f->observations === [] || array_intersect(self::codes($e->observations), $f->observations) !== [])
             && ($f->from === null || CarbonImmutable::parse($e->end_time ?? $e->time)->gte($f->from))

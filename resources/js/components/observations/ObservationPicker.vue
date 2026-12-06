@@ -3,8 +3,8 @@ import { computed, ref } from 'vue';
 import Combobox, { type ComboOption } from '@/components/ui/Combobox.vue';
 import { api } from '@/lib/api';
 
-/** Picks Observations of one Incident as removable chips; the codes go to the model, so a typo cannot reach the server. */
-const props = defineProps<{ incident: string; id: string; describedBy?: string | undefined; invalid?: boolean | undefined; kinds?: readonly App.Observations.Kind[] | undefined; max?: number | undefined }>();
+/** Picks Observations of one Incident as removable chips; the codes go to the model, so a typo cannot reach the server. `aliases` adds searchable text per code. */
+const props = defineProps<{ incident: string; id: string; describedBy?: string | undefined; invalid?: boolean | undefined; kinds?: readonly App.Observations.Kind[] | undefined; max?: number | undefined; aliases?: ReadonlyMap<string, string> | undefined }>();
 const codes = defineModel<string[]>({ required: true });
 
 const all = ref<App.Data.ObservationData[] | null>(null);
@@ -26,7 +26,7 @@ async function load(): Promise<void> {
 const options = computed<ComboOption[]>(() => {
     const needle = typed.value.trim().toLowerCase();
     return (all.value ?? [])
-        .filter((o) => (props.kinds === undefined || props.kinds.includes(o.kind)) && !codes.value.includes(o.code) && (needle === '' || `${o.code} ${o.name}`.toLowerCase().includes(needle)))
+        .filter((o) => (props.kinds === undefined || props.kinds.includes(o.kind)) && !codes.value.includes(o.code) && (needle === '' || `${o.code} ${o.name} ${props.aliases?.get(o.code) ?? ''}`.toLowerCase().includes(needle)))
         .slice(0, 10)
         .map((o) => ({ value: o.code, label: o.name }));
 });

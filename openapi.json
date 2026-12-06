@@ -8552,6 +8552,16 @@
                         }
                     },
                     {
+                        "name": "include_host_ips",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "event",
                         "in": "query",
                         "schema": {
@@ -11284,6 +11294,12 @@
                                     {
                                         "type": "null"
                                     }
+                                ]
+                            },
+                            "include_host_ips": {
+                                "type": [
+                                    "boolean",
+                                    "null"
                                 ]
                             }
                         }
@@ -16414,6 +16430,12 @@
                                         "type": "null"
                                     }
                                 ]
+                            },
+                            "include_host_ips": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
                             }
                         }
                     },
@@ -19003,6 +19025,9 @@
                     },
                     "citations": {
                         "$ref": "#/components/schemas/CitationFilter"
+                    },
+                    "include_host_ips": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -19017,7 +19042,8 @@
                     "threat_actor",
                     "attack_pattern",
                     "author",
-                    "citations"
+                    "citations",
+                    "include_host_ips"
                 ],
                 "title": "TimelineFilterData"
             },

@@ -1659,6 +1659,7 @@ threat_actor: string,
 attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
+include_host_ips: boolean,
 };
 export type TimelinePageData = {
 timeline: App.Data.TimelineData,
