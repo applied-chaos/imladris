@@ -5,10 +5,13 @@ import {
     filterQuery,
     fromInputTime,
     parseCodes,
+    presetRange,
     queryString,
+    rangeErrors,
     rangeLabel,
     skewFor,
     skewText,
+    timeError,
     toInputTime,
 } from './query';
 
@@ -79,5 +82,42 @@ describe('skewFor', () => {
     it("picks the Host's Clock Skew from the Incident list, or null without a 404 round trip", () => {
         expect(skewFor([skew('HO-001'), skew('HO-002')], 'HO-002')?.host.code).toBe('HO-002');
         expect(skewFor([skew('HO-001')], 'HO-009')).toBeNull();
+    });
+});
+
+describe('time range input', () => {
+    it('accepts empty, short and full UTC times', () => {
+        expect(timeError('')).toBeNull();
+        expect(timeError('2026-12-04 09:00')).toBeNull();
+        expect(timeError('2026-12-04T09:00:00Z')).toBeNull();
+    });
+
+    it('rejects text and impossible dates', () => {
+        expect(timeError('yesterday')).not.toBeNull();
+        expect(timeError('2026-02-30T00:00:00Z')).toBe('That date or time does not exist.');
+        expect(timeError('2026-12-04T25:00:00Z')).toBe('That date or time does not exist.');
+    });
+
+    it('rejects a range that runs backwards', () => {
+        expect(rangeErrors('2026-12-05 00:00', '2026-12-04 00:00').to).not.toBeNull();
+        expect(rangeErrors('2026-12-04 00:00', '2026-12-05 00:00')).toEqual({
+            from: null,
+            to: null,
+        });
+    });
+
+    it('builds presets as ISO UTC', () => {
+        const now = new Date('2026-12-06T10:00:00Z');
+        expect(presetRange('last_24_hours', now, null)).toEqual({
+            from: '2026-12-05T10:00:00Z',
+            to: '2026-12-06T10:00:00Z',
+        });
+        expect(presetRange('last_7_days', now, null)?.from).toBe('2026-11-29T10:00:00Z');
+        expect(presetRange('whole_incident', now, null)).toEqual({ from: '', to: '' });
+        expect(presetRange('event_day', now, null)).toBeNull();
+        expect(presetRange('event_day', now, '2026-12-04T09:15:00Z')).toEqual({
+            from: '2026-12-04T00:00:00Z',
+            to: '2026-12-04T23:59:59Z',
+        });
     });
 });

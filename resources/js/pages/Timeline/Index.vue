@@ -16,7 +16,10 @@ import {
     kindLabel,
     kinds,
     parseCodes,
+    presetRange,
     queryString,
+    type RangePreset,
+    rangeErrors,
     rangeLabel,
     recordableKinds,
     reviewStateFrom,
@@ -122,6 +125,22 @@ function openDraft(): void {
         to: toInputTime(filter.value.time_to),
         citations: filter.value.citations,
     });
+}
+const rangePresets: { value: RangePreset; label: string }[] = [
+    { value: 'last_24_hours', label: 'Last 24 hours' },
+    { value: 'last_7_days', label: 'Last 7 days' },
+    { value: 'whole_incident', label: 'Whole Incident' },
+    { value: 'event_day', label: 'Same day as selected Event' },
+];
+const openEventTime = computed(() => props.page.event?.time ?? null);
+const rangeError = computed(() => rangeErrors(draft.from, draft.to));
+const rangeValid = computed(() => rangeError.value.from === null && rangeError.value.to === null);
+function applyPreset(preset: RangePreset): void {
+    const range = presetRange(preset, new Date(), openEventTime.value);
+    if (range !== null) {
+        draft.from = range.from;
+        draft.to = range.to;
+    }
 }
 const citationLabels: Record<App.Timeline.CitationFilter, string> = { all: 'All', cites: 'Cited', without: 'Uncited' };
 const summaries = computed(() => ({
@@ -365,9 +384,12 @@ function note(e: App.Data.EventData): string | null {
                 <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited</option><option value="without">Uncited</option></select>
             </Field>
         </FilterPopover>
-        <FilterPopover label="Time range" :summary="summaries.range" @open="openDraft" @apply="patch({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="patch({ time_from: null, time_to: null })">
-            <Field label="From (UTC)" hint="For example 2026-12-04T09:00:00Z" v-slot="{ id }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04T09:00:00Z" /></Field>
-            <Field label="To (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04T17:00:00Z" /></Field>
+        <FilterPopover label="Time range" :summary="summaries.range" :valid="rangeValid" @open="openDraft" @apply="patch({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="patch({ time_from: null, time_to: null })">
+            <div class="row">
+                <Btn v-for="p in rangePresets" :key="p.value" size="sm" type="button" :disabled="p.value === 'event_day' && openEventTime === null" @click="applyPreset(p.value)">{{ p.label }}</Btn>
+            </div>
+            <Field label="From (UTC)" :error="rangeError.from ?? undefined" hint="For example 2026-12-04 09:00" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04 09:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
+            <Field label="To (UTC)" :error="rangeError.to ?? undefined" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04 17:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
         </FilterPopover>
         <span class="grow"></span>
         <div ref="savedRoot" class="saved">

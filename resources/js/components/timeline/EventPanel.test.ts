@@ -9,7 +9,9 @@ vi.mock('@inertiajs/vue3', () => ({
 const event: App.Data.EventDetailData = {
     code: 'EVT-001',
     kind: 'authentication',
+    title: 'Logon to fs-fin-01',
     description: 'Logon to fs-fin-01',
+    description_html: '<p>Logon to fs-fin-01</p>',
     time: '2026-11-28T02:27:22Z',
     end_time: '2026-11-28T02:40:00Z',
     recorded_time: '2026-11-28T02:25:48Z',
