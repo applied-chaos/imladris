@@ -9,9 +9,13 @@ from imladris.cli.options import (
     Locator,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     citation_body,
     cite_record,
     incident_path,
+    tags_text,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -77,6 +81,8 @@ def _render_one(f: dict[str, Any]) -> str:
     ]
     if "version" in f:
         lines.append(f"Version      {f['version']}")
+    if tags_text(f):
+        lines.append(f"Tags         {tags_text(f)}")
     if f["narrative"]:
         lines += ["", f["narrative"]]
     for p in s["problems"]:
@@ -141,6 +147,8 @@ def add(
     stance: StanceOption = Stance.SUPPORTS,
     locator: Locator = "",
     excerpt: Excerpt = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """State a Finding. Any --cite applies the same stance, locator and excerpt."""
     st = state(ctx)
@@ -150,7 +158,9 @@ def add(
         "confidence": confidence,
         "citations": [citation_body("target", t, stance, locator, excerpt) for t in cite or []],
     }
-    emit(st, st.api.post(_base(code), body), lambda f: f"Recorded {f['code']} ({f['state']})")
+    created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
+    emit(st, created, lambda f: f"Recorded {f['code']} ({f['state']})")
 
 
 @app.command()
@@ -162,8 +172,10 @@ def edit(
     statement: Annotated[str | None, typer.Option()] = None,
     narrative: Annotated[str | None, typer.Option()] = None,
     confidence: Confidence = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
-    """Change a Finding's statement, narrative or Confidence."""
+    """Change a Finding's statement, narrative or Confidence; --tag only adds."""
     st = state(ctx)
     body: dict[str, Any] = {}
     if statement is not None:
@@ -172,13 +184,15 @@ def edit(
         body["narrative"] = narrative
     if confidence is not None:
         body["confidence"] = confidence
-    if not body:
-        fail("Nothing to change: give --statement, --narrative or --confidence")
-    emit(
-        st,
-        st.api.patch(f"{_base(code)}/{finding}", {**body, "version": version}),
-        lambda f: f"Updated {f['code']}",
+    if not body and not tag:
+        fail("Nothing to change: give --statement, --narrative, --confidence or --tag")
+    updated = (
+        st.api.patch(f"{_base(code)}/{finding}", {**body, "version": version})
+        if body
+        else {"code": finding}
     )
+    apply_tags(st, f"{_base(code)}/{finding}", tag, tag_colour)
+    emit(st, updated, lambda f: f"Updated {f['code']}")
 
 
 @app.command()

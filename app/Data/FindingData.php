@@ -12,6 +12,7 @@ use App\Records\Confidence;
 use App\Records\Pap;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -22,6 +23,7 @@ final class FindingData extends Data
     /**
      * @param  list<Problem>  $problems  the kinds of break in its chains
      * @param  string|null  $why  the first problem, in words
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,
@@ -42,5 +44,7 @@ final class FindingData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 }

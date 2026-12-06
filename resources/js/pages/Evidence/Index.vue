@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { type EvidenceView, isFull, isRestricted, typeLabel } from '@/components/evidence/evidence';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
@@ -140,6 +141,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                     <span v-if="item.superseded_by.length > 0" class="sub">Superseded by {{ item.superseded_by.join(', ') }}</span>
                     <span v-if="item.redacted_from" class="sub">Redacted from {{ item.redacted_from }}</span>
                     <span v-if="item.restricted" class="sub">Named members only</span>
+                    <TagChips :tags="item.tags" />
                 </td>
                 <td>{{ typeLabel(item.type) }}</td>
                 <td class="num">{{ formatBytes(item.size_bytes) }}</td>

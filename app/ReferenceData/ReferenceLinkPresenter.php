@@ -11,11 +11,12 @@ use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Confidence;
 use App\Records\Markings;
+use App\Tags\Tags;
 use Illuminate\Database\Eloquent\Collection;
 
 final class ReferenceLinkPresenter
 {
-    public function __construct(private readonly ObservationPresenter $presenter) {}
+    public function __construct(private readonly ObservationPresenter $presenter, private readonly Tags $tags) {}
 
     /**
      * @param  list<ReferenceLink>  $links
@@ -28,6 +29,7 @@ final class ReferenceLinkPresenter
         $citations = $this->presenter->citations(ClaimType::ReferenceLink, array_map(static fn (ReferenceLink $l): string => $l->id, $links), $viewer);
 
         $marks = Markings::of($items);
+        $tags = $this->tags->forRecords($items);
 
         return array_values($items->map(static fn (ReferenceLink $l): ReferenceLinkData => new ReferenceLinkData(
             $l->code,
@@ -48,6 +50,7 @@ final class ReferenceLinkPresenter
             $marks[$l->id]->pap,
             $marks[$l->id]->tlpInherited,
             $marks[$l->id]->papInherited,
+            $tags[$l->id] ?? [],
         ))->all());
     }
 }

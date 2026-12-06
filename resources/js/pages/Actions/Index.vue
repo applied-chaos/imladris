@@ -4,6 +4,7 @@ import { computed, reactive } from 'vue';
 import { type ActionFilter, dueText, filterActions, statusOrder } from '@/components/actions/actions';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -80,6 +81,7 @@ const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdu
             <td class="wrap">
                 {{ a.name }}
                 <span v-if="a.targets.length > 0" class="sub">{{ a.targets.map((t) => `${t.code} ${t.name}`).join(', ') }}</span>
+                <TagChips :tags="a.tags" />
             </td>
             <td><StateBadge :table="states.actionStatus" :state="a.status" /></td>
             <td class="hide-narrow"><Author v-if="a.owner" :username="a.owner" /><span v-else class="muted">None</span></td>

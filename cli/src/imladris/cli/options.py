@@ -96,6 +96,11 @@ def tag_body(name: str, colour: str | None) -> dict[str, str]:
     return {"name": name, **({"color": colour} if colour else {})}
 
 
+def tags_text(record: dict[str, Any]) -> str:
+    """The record's tag names for a show line; empty when it has none."""
+    return ", ".join(t["name"] for t in record.get("tags") or [])
+
+
 def apply_tags(st: State, path: str, names: list[str] | None, colour: str | None) -> None:
     """POST each tag to `path`/tags; applying is idempotent, so a rerun converges."""
     for name in names or []:

@@ -12,6 +12,7 @@ use App\Records\Marking;
 use App\Records\Markings;
 use App\Records\Pap;
 use App\Records\Tlp;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -23,6 +24,7 @@ final class EvidenceData extends Data
      * @param  list<string>  $superseded_by
      * @param  list<string>  $redacted_copies
      * @param  list<string>  $named_members  empty unless the item is restricted
+     * @param  list<TagData>  $tags  only on the full view; a Restricted stub carries none
      */
     public function __construct(
         public string $code,
@@ -55,10 +57,15 @@ final class EvidenceData extends Data
         public Pap $pap,
         public bool $tlp_inherited,
         public bool $pap_inherited,
+        #[DataCollectionOf(TagData::class)]
+        public array $tags,
     ) {}
 
-    /** @param list<string> $namedMembers */
-    public static function fromEvidence(Evidence $evidence, array $namedMembers = [], ?Marking $marking = null): self
+    /**
+     * @param  list<string>  $namedMembers
+     * @param  list<TagData>  $tags
+     */
+    public static function fromEvidence(Evidence $evidence, array $namedMembers = [], ?Marking $marking = null, array $tags = []): self
     {
         $marking ??= Markings::of([$evidence])[$evidence->id];
 
@@ -89,6 +96,7 @@ final class EvidenceData extends Data
             $marking->pap,
             $marking->tlpInherited,
             $marking->papInherited,
+            $tags,
         );
     }
 }

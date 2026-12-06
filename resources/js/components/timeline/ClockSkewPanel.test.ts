@@ -17,6 +17,7 @@ const skew: App.Data.SkewData = {
     pap: 'AMBER',
     tlp_inherited: true,
     pap_inherited: true,
+    tags: [{ name: 'clock-drift', color: null, scope: 'incident' }],
 };
 
 const props = { incident: 'INC-0031', host: 'HO-003', skew, canWrite: true };
@@ -28,6 +29,15 @@ describe('ClockSkewPanel', () => {
         const text = mount(ClockSkewPanel, { props }).text();
         expect(text).toContain('CS-001 +1 m 34 s');
         expect(text).toContain('EV-031');
+    });
+
+    it('shows Tags and an editor only with write access', () => {
+        expect(
+            mount(ClockSkewPanel, { props }).find('input[aria-label="Add a Tag"]').exists(),
+        ).toBe(true);
+        const viewer = mount(ClockSkewPanel, { props: { ...props, canWrite: false } });
+        expect(viewer.text()).toContain('clock-drift');
+        expect(viewer.find('input[aria-label="Add a Tag"]').exists()).toBe(false);
     });
 
     it('offers no write buttons to a Viewer and an empty state without a Clock Skew', () => {

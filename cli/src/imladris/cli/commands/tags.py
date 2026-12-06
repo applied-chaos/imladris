@@ -7,7 +7,7 @@ from imladris.cli.output import emit, state, table
 
 app = typer.Typer(
     name="tags",
-    help="Tags: names that group Events and Observations; applying one never changes the record",
+    help="Tags: names that group records; applying one never changes the record",
     no_args_is_help=True,
 )
 
@@ -20,8 +20,21 @@ Colour = Annotated[
 ]
 
 
+SEGMENTS = {
+    "EVT": "events",
+    "FD": "findings",
+    "IN": "indicators",
+    "CA": "actions",
+    "RL": "relationships",
+    "VD": "verdicts",
+    "LK": "reference-links",
+    "EV": "evidence",
+    "CS": "clock-skews",
+}
+
+
 def _target(code: str, record: str) -> str:
-    segment = "events" if record.upper().startswith("EVT-") else "observations"
+    segment = SEGMENTS.get(record.split("-", 1)[0].upper(), "observations")
     return f"{incident_path(code, segment)}/{record}/tags"
 
 
@@ -39,14 +52,16 @@ def _render_names(tags: list[dict[str, Any]]) -> str:
 
 @app.command()
 def apply(ctx: typer.Context, code: str, record: str, name: str, colour: Colour = None) -> None:
-    """Tag an Event (EVT-...) or Observation; repeating it changes nothing."""
+    """Tag any record by its code (EVT-, FD-, IN-, CA-, RL-, VD-, LK-, EV-, CS-, Observations).
+
+    Repeating it changes nothing."""
     st = state(ctx)
     emit(st, st.api.post(_target(code, record), tag_body(name, colour)), _render_names)
 
 
 @app.command()
 def remove(ctx: typer.Context, code: str, record: str, name: str) -> None:
-    """Remove a tag from an Event or Observation."""
+    """Remove a tag from a record."""
     st = state(ctx)
     emit(st, st.api.delete(f"{_target(code, record)}/{name}"), _render_names)
 
