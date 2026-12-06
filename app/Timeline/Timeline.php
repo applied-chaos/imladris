@@ -20,13 +20,13 @@ final class Timeline
     public function __construct(private readonly EventViews $views) {}
 
     /** @param list<string> $columns */
-    public function build(Incident $incident, TimelineFilter $filter, array $columns, bool $dropProposed = false): TimelineData
+    public function build(Incident $incident, TimelineFilter $filter, array $columns, bool $dropProposed = false, ?int $limit = null, int $offset = 0): TimelineData
     {
-        ['total' => $total, 'events' => $events] = $this->matching($incident, $filter, $dropProposed);
+        ['total' => $total, 'matched' => $matched, 'events' => $events] = $this->matching($incident, $filter, $dropProposed, null, $limit, $offset);
 
         return new TimelineData(
             $total,
-            count($events),
+            $matched,
             count(array_filter($events, static fn (EventData $e): bool => $e->uncited)),
             array_map(static fn (string $key): TimelineColumnData => new TimelineColumnData($key, Columns::LABELS[$key] ?? $key), $columns),
             array_map(static fn (string $key): TimelineColumnData => new TimelineColumnData($key, Columns::LABELS[$key]), Columns::keys()),
@@ -35,23 +35,26 @@ final class Timeline
     }
 
     /**
-     * @return array{total: int, events: list<EventData>, omitted: int, withheld_evidence: list<string>} `total` counts the Incident's Events before filtering
+     * @return array{total: int, matched: int, events: list<EventData>, omitted: int, withheld_evidence: list<string>} `total` counts the Incident's Events before filtering, `matched` those passing the filter before `$limit`/`$offset` take a page
      */
-    public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false, ?ExportCeiling $ceiling = null): array
+    public function matching(Incident $incident, TimelineFilter $filter, bool $dropProposed = false, ?ExportCeiling $ceiling = null, ?int $limit = null, int $offset = 0): array
     {
         $total = Event::query()->where('incident_id', $incident->id)->count();
         $query = Event::query()->select('events.*')->where('events.incident_id', $incident->id);
         $dropProposed && $query->where('events.review_state', '!=', ReviewState::Proposed->value);
         TimelineFilters::apply($query, $filter->toGrammar());
+        $count = $limit === null && $offset === 0 ? null : (clone $query)->reorder()->count();
+        $limit === null || $query->limit($limit);
+        $offset === 0 || $query->offset($offset);
         $matched = $this->views->summaries($incident, array_values($query->get()->all()));
 
         if ($ceiling === null) {
-            return ['total' => $total, 'events' => $matched, 'omitted' => 0, 'withheld_evidence' => []];
+            return ['total' => $total, 'matched' => $count ?? count($matched), 'events' => $matched, 'omitted' => 0, 'withheld_evidence' => []];
         }
         $kept = array_values(array_filter($matched, static fn (EventData $e): bool => $ceiling->admitsTlp($e->tlp)));
         ['events' => $kept, 'omitted' => $hidden, 'evidence' => $evidence] = $this->withholdReferences($kept, $ceiling);
 
-        return ['total' => $total, 'events' => $kept, 'omitted' => count($matched) - count($kept) + $hidden, 'withheld_evidence' => $evidence];
+        return ['total' => $total, 'matched' => count($kept), 'events' => $kept, 'omitted' => count($matched) - count($kept) + $hidden, 'withheld_evidence' => $evidence];
     }
 
     /**

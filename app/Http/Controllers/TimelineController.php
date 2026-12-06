@@ -16,7 +16,7 @@ final class TimelineController extends Controller
     public function __construct(private readonly Timeline $timeline) {}
 
     /**
-     * The Incident's Events in Clock Skew-applied time order, narrowed by the filters. Read-only: the Timeline has no write routes.
+     * The Incident's Events in Clock Skew-applied time order, narrowed by the filters, optionally one page of them (`limit` 1-500, `offset`; `matched` counts every match). Read-only: the Timeline has no write routes.
      */
     #[Response(200, 'The Timeline', type: 'TimelineData')]
     #[RequiresRole(Role::Viewer)]
@@ -24,6 +24,6 @@ final class TimelineController extends Controller
     {
         $access = $this->access($request);
 
-        return $this->timeline->build($access->incident, $request->filter(), $request->columns());
+        return $this->timeline->build($access->incident, $request->filter(), $request->columns(), false, $request->limit(), $request->offset());
     }
 }

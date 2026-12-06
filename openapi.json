@@ -10123,7 +10123,7 @@
         "/incidents/{code}/timeline": {
             "get": {
                 "operationId": "timeline.show",
-                "summary": "The Incident's Events in Clock Skew-applied time order, narrowed by the filters. Read-only: the Timeline has no write routes",
+                "summary": "The Incident's Events in Clock Skew-applied time order, narrowed by the filters, optionally one page of them (`limit` 1-500, `offset`; `matched` counts every match). Read-only: the Timeline has no write routes",
                 "tags": [
                     "Timeline"
                 ],
@@ -10312,6 +10312,29 @@
                                 "null"
                             ],
                             "maxLength": 500
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 500
+                        }
+                    },
+                    {
+                        "name": "offset",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "integer",
+                                "null"
+                            ],
+                            "minimum": 0
                         }
                     },
                     {

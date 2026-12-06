@@ -14,7 +14,8 @@ final class TimelineData extends Data
 {
     /**
      * @param  int  $total  Events in the Incident, before filtering
-     * @param  int  $uncited  matched Events without Evidence
+     * @param  int  $matched  Events passing the filter, before a `limit`/`offset` page is taken
+     * @param  int  $uncited  Events without Evidence among the ones returned
      * @param  list<TimelineColumnData>  $columns  the columns shown, in order
      * @param  list<TimelineColumnData>  $available_columns
      * @param  list<EventData>  $events

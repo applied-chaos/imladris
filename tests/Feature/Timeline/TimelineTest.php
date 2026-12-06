@@ -58,6 +58,20 @@ it('orders Events by their Clock Skew-applied time, with totals', function (): v
         ->and($t->json('events.2.skew.label'))->toBe('+10m');
 });
 
+it('pages the matches in SQL, keeping matched the full count', function (): void {
+    [$s, $c] = busyIncident();
+
+    $t = $s->viewer->get(TIMELINE.'?limit=2&offset=1')->assertOk()->assertJsonPath('total', 5)->assertJsonPath('matched', 5);
+    expect(timelineCodes($t))->toBe([$c['dc'], $c['logon']]);
+
+    $t = $s->viewer->get(TIMELINE.'?filter='.rawurlencode('kind:network').'&limit=1&offset=1')->assertOk()->assertJsonPath('matched', 1);
+    expect(timelineCodes($t))->toBe([]);
+
+    foreach (['limit=0', 'limit=501', 'offset=-1'] as $query) {
+        $s->viewer->get(TIMELINE.'?'.$query)->assertUnprocessable();
+    }
+});
+
 it('has no write routes', function (): void {
     [$s] = busyIncident();
 

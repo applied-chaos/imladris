@@ -21,7 +21,7 @@ final class TimelineQueryRequest extends FormRequest
             $rules[str_replace(['time_from', 'time_to'], ['from', 'to'], $key)] = $rule;
         }
 
-        return [...$rules, 'columns' => ['sometimes', 'array'], 'columns.*' => ['string']];
+        return [...$rules, 'limit' => ['nullable', 'integer', 'min:1', 'max:500'], 'offset' => ['nullable', 'integer', 'min:0'], 'columns' => ['sometimes', 'array'], 'columns.*' => ['string']];
     }
 
     /** @return array<string, mixed> */
@@ -53,6 +53,20 @@ final class TimelineQueryRequest extends FormRequest
         $in = $this->validated();
 
         return TimelineFilter::fromInput([...$in, 'time_from' => $in['from'] ?? null, 'time_to' => $in['to'] ?? null]);
+    }
+
+    public function limit(): ?int
+    {
+        $limit = $this->validated('limit');
+
+        return is_numeric($limit) ? (int) $limit : null;
+    }
+
+    public function offset(): int
+    {
+        $offset = $this->validated('offset');
+
+        return is_numeric($offset) ? (int) $offset : 0;
     }
 
     /** @return list<string> Time first */
