@@ -17,7 +17,7 @@ The response phase an **Incident** is in: `open`, `contained`, `eradicated`, `re
 _Avoid_: State, stage
 
 **Incident Report**:
-A document generated from accepted **Findings** and the **Timeline**, with every statement footnoted to its **Citations**.
+A document generated from a selection of the accepted, **Supported** **Findings**, **Events**, **Indicators** and actions of an **Incident**, with every statement footnoted to its **Citations**. Selection only leaves items out; it never adds one that is not accepted and Supported.
 _Avoid_: Write-up, summary
 
 **Reference Data**:
@@ -38,6 +38,18 @@ How long an **Incident**'s data is kept after it is closed. A **Lead** sets it w
 **Purge**:
 The **Admin**-approved removal of an **Incident**'s data once its **Retention Period** has expired, leaving only a tombstone. The only true deletion in the system.
 _Avoid_: Delete, archive
+
+**Tag**:
+A label an **Author** attaches to a record of an **Incident** to group it with others, such as `key` or `needs-legal`. A record may carry many. A Tag is either system-wide or local to one Incident. It is an annotation, not a claim: it has no **Review State** and asserts nothing about what happened.
+_Avoid_: Label, flag, classification (a judgement about an **Observation** is a **Verdict**)
+
+**Category**:
+The one analyst-assigned grouping of a record, chosen from a system-wide list kept for its record type (or for its **Observation** kind), such as `persistence` for an **Event** or `domain-controller` for a **Host**. Distinct from an Event's kind, which describes the source record.
+_Avoid_: Type, class
+
+**Highlight**:
+A record carrying a **Tag** that has a colour, which the **Timeline** and lists show in that colour. To highlight a record, add the built-in `key` Tag.
+_Avoid_: Pin, star, bookmark
 
 ## Proof
 
