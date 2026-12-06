@@ -26,7 +26,7 @@ const rows = computed(() =>
             <template #head>
                 <tr><th scope="col">Code</th><th scope="col">Type</th><th scope="col">Other Observation</th><th scope="col">Review State</th><th scope="col" class="num">Citations</th></tr>
             </template>
-            <tr v-for="row in rows" :key="row.r.code">
+            <tr v-for="row in rows" :id="row.r.code" :key="row.r.code">
                 <td><Code :code="row.r.code" :incident="incident" /></td>
                 <td><code>{{ row.r.type }}</code><span class="sub">{{ row.direction }}</span></td>
                 <td><Code :code="row.other.code" :incident="incident" /><span class="sub">{{ row.other.name }}<template v-if="row.r.author_kind === 'agent'">, recorded by {{ row.r.created_by }}</template></span></td>

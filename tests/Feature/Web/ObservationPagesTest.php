@@ -111,3 +111,23 @@ it('lists installed Software on a Host, and Hosts and Services on Software', fun
     Web::asNamed('viewer')->get("/incidents/INC-0001/observations/{$sw}")->assertInertia(fn (AssertableInertia $page) => $page
         ->has('page.installs', 1)->where('page.installs.0.observation.code', $host)->has('page.children', 1));
 });
+
+it('redirects a Relationship code to the Observation it hangs off', function (): void {
+    $s = ObservationScene::make();
+    $s->record('host', ['name' => 'ws01']);
+    $s->record('ip_address', ['address' => '203.0.113.9']);
+    ObservationScene::relate('HO-001', 'IP-001', 'communicates-with');
+    $web = Web::as(Web::named('viewer'));
+
+    $web->get('/incidents/INC-0001/observations/RL-001')->assertRedirect('/incidents/INC-0001/observations/HO-001#RL-001');
+    $web->get('/incidents/INC-0001/observations/RL-099')->assertNotFound();
+    $web->get('/incidents/INC-0001/observations/VD-001')->assertNotFound();
+});
+
+it('maps every Observation prefix in the front end link table', function (): void {
+    $table = file_get_contents(base_path('resources/js/lib/codes.ts'));
+
+    foreach (Kind::cases() as $kind) {
+        expect($table)->toContain("'{$kind->prefix()}'");
+    }
+});

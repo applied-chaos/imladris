@@ -36,7 +36,7 @@ onMounted(async () => {
             <template #head>
                 <tr><th scope="col">Code</th><th scope="col">Sample of</th><th scope="col">Review State</th><th scope="col" class="num">Citations</th></tr>
             </template>
-            <tr v-for="link in links" :key="link.code">
+            <tr v-for="link in links" :id="link.code" :key="link.code">
                 <td><Code :code="link.code" :incident="incident" /></td>
                 <td class="wrap"><b>{{ link.reference.name }}</b><span class="sub"><span class="code">{{ link.reference.code }}</span><template v-if="link.reference.external_id"> {{ link.reference.external_id }}</template></span></td>
                 <td><StateBadge :table="states.reviewState" :state="link.review_state" /></td>

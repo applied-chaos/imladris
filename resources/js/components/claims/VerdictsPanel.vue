@@ -39,7 +39,7 @@ onMounted(async () => {
             <template #head>
                 <tr><th scope="col">Code</th><th scope="col">Verdict</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col" class="num">Citations</th><th scope="col" class="num">Created (UTC)</th></tr>
             </template>
-            <tr v-for="v in verdicts" :key="v.code">
+            <tr v-for="v in verdicts" :id="v.code" :key="v.code">
                 <td><Code :code="v.code" :incident="incident" /></td>
                 <td><StateBadge :table="states.verdict" :state="v.verdict" /></td>
                 <td><ConfidenceBar :value="v.confidence" /></td>
