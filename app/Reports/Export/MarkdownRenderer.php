@@ -52,6 +52,8 @@ final class MarkdownRenderer implements Renderer
         $out[] = '';
         $out[] = "Export Ceiling TLP:{$content->ceiling->value}. Left out above it or as Restricted Evidence: statements {$o->above_ceiling}, cited records {$o->citations_withheld}.";
         $out[] = '';
+        $out[] = $content->selectionNote();
+        $out[] = '';
         $out[] = '## Sources';
         $out[] = '';
         foreach ($content->footnotes as $note) {

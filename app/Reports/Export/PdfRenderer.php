@@ -65,6 +65,7 @@ final class PdfRenderer implements Renderer
             .'<h2>Left out</h2><p class="meta">A statement appears only when it is accepted and Supported. Left out: '
             ."{$o->findings_not_supported} Findings not Supported, {$o->findings_refuted} Findings refuted, {$o->findings_unreviewed} Findings awaiting review, {$o->events_not_supported} Events not Supported, {$o->events_unreviewed} Events awaiting review, {$o->actions_not_supported} done actions not Supported, {$o->actions_abandoned} actions abandoned, {$o->actions_unreviewed} actions awaiting review, {$o->indicators_not_supported} Indicators not Supported, {$o->indicators_unreviewed} Indicators awaiting review.</p>"
             .'<p class="meta">Export Ceiling TLP:'.$h($content->ceiling->value).". Left out above it or as Restricted Evidence: statements {$o->above_ceiling}, cited records {$o->citations_withheld}.</p>"
+            .'<p class="meta">'.$h($content->selectionNote()).'</p>'
             .'<h2>Sources</h2><ol class="sources">'.$notes.'</ol>'
             .'</body></html>';
     }

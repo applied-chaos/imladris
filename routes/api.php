@@ -267,6 +267,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         Route::prefix('/reports')->where(['report' => 'RP-\d+'])->withoutMiddleware(RejectWritesToClosedIncident::class)->group(function (): void {
             Route::get('/', [ReportController::class, 'index'])->name('api.reports.index');
             Route::post('/', [ReportController::class, 'store'])->name('api.reports.store');
+            Route::post('/selection', [ReportController::class, 'selection'])->name('api.reports.selection');
             Route::get('/{report}', [ReportController::class, 'show'])->name('api.reports.show');
             Route::post('/{report}/approve', [ReportController::class, 'approve'])->name('api.reports.approve');
             Route::get('/{report}/exports', [ReportExportController::class, 'index'])->name('api.reports.exports.index');

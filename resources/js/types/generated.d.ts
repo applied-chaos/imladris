@@ -1205,6 +1205,10 @@ done_at: string | null,
 confidence: number | null,
 footnotes: number[],
 };
+export type ReportCitedExcludedData = {
+code: string,
+cited_by: string[],
+};
 export type ReportContentData = {
 incident_code: string,
 incident_title: string,
@@ -1220,6 +1224,7 @@ summary_footnotes: number[],
 actions_taken: App.Data.ReportActionData[],
 outstanding_actions: App.Data.ReportActionData[],
 indicators: App.Data.ReportIndicatorData[],
+selection: App.Data.ReportSelectionData | null,
 };
 export type ReportData = {
 code: string,
@@ -1230,6 +1235,17 @@ approved_by: string | null,
 approved_at: string | null,
 version: number,
 content: App.Data.ReportContentData,
+};
+export type ReportEligibleItemData = {
+code: string,
+label: string,
+selected: boolean,
+highlighted: boolean,
+};
+export type ReportEligibleSectionData = {
+section: App.Reports.Selection.ReportSection,
+label: string,
+items: App.Data.ReportEligibleItemData[],
 };
 export type ReportExportData = {
 id: string,
@@ -1282,6 +1298,21 @@ actions_abandoned: number,
 actions_unreviewed: number,
 indicators_not_supported: number,
 indicators_unreviewed: number,
+excluded_by_selection: number,
+};
+export type ReportSelectionData = {
+events_mode: App.Reports.Selection.EventsMode,
+excluded: string[],
+chosen: string[],
+cited_but_excluded: App.Data.ReportCitedExcludedData[],
+};
+export type ReportSelectionPreviewData = {
+sections: App.Data.ReportEligibleSectionData[],
+events_mode: App.Reports.Selection.EventsMode,
+events_total: number,
+events_highlighted: number,
+events_selected: number,
+cited_but_excluded: App.Data.ReportCitedExcludedData[],
 };
 export type ReportStatementData = {
 code: string,
@@ -1808,6 +1839,10 @@ export type ReferenceSource = 'attack' | 'kev' | 'stix';
 namespace Reports {
 export type ReportFormat = 'markdown' | 'pdf';
 export type ReportStatus = 'draft' | 'approved';
+namespace Selection {
+export type EventsMode = 'highlighted' | 'all';
+export type ReportSection = 'findings' | 'events' | 'indicators' | 'actions_taken' | 'outstanding_actions';
+}
 }
 namespace Retention {
 export type PurgeState = 'not_yet' | 'eligible' | 'purged';

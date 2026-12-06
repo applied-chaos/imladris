@@ -38,7 +38,7 @@ final class ReportController extends Controller
     }
 
     /**
-     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident.
+     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. `exclude` lists eligible codes to leave out (422 otherwise), `events` is `highlighted` (default when any exist) or `all`; the choice is stored as `selection`.
      */
     #[Response(201, 'The draft Report', type: 'ReportData')]
     #[RequiresRole(Role::Analyst, human: true)]
@@ -47,7 +47,19 @@ final class ReportController extends Controller
         $principal = $this->principal($request);
         $access = $this->access($request);
 
-        return response()->json(ReportData::of($this->reports->generate($access->incident, $principal, $request->enum('ceiling', Tlp::class))), 201);
+        return response()->json(ReportData::of($this->reports->generate($access->incident, $principal, $request->enum('ceiling', Tlp::class), $request->selection())), 201);
+    }
+
+    /**
+     * Eligible items by section with what is ticked; without `exclude` and `events` it starts from the latest Report's choices.
+     */
+    #[Response(200, 'The eligible items', type: 'ReportSelectionPreviewData')]
+    #[RequiresRole(Role::Analyst, human: true)]
+    public function selection(GenerateReportRequest $request, string $code): JsonResponse
+    {
+        $access = $this->access($request);
+
+        return response()->json($this->reports->preview($access->incident, $request->enum('ceiling', Tlp::class), $request->selection()));
     }
 
     #[Response(200, 'The Report', type: 'ReportData')]

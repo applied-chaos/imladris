@@ -12,10 +12,15 @@ use App\Data\ActionTargetData;
 use App\Data\EventData;
 use App\Data\ObservationRefData;
 use App\Data\ReportActionData;
+use App\Data\ReportCitedExcludedData;
 use App\Data\ReportContentData;
+use App\Data\ReportEligibleItemData;
+use App\Data\ReportEligibleSectionData;
 use App\Data\ReportFootnoteData;
 use App\Data\ReportIndicatorData;
 use App\Data\ReportOmittedData;
+use App\Data\ReportSelectionData;
+use App\Data\ReportSelectionPreviewData;
 use App\Data\ReportStatementData;
 use App\Evidence\Evidence;
 use App\Evidence\EvidenceAccess;
@@ -36,12 +41,18 @@ use App\Records\Markings;
 use App\Records\Record;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use App\Reports\Selection\EventsMode;
+use App\Reports\Selection\ReportSection;
+use App\Reports\Selection\ReportSelection;
 use App\Review\ReviewKind;
 use App\Stix\Run;
+use App\Tags\Tags;
 use App\Timeline\Event;
 use App\Timeline\Timeline;
 use App\Timeline\TimelineFilter;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The content of an Incident Report: accepted, Supported Findings and Events, footnoted to their Citations; the rest is
@@ -72,11 +83,33 @@ final class ReportBuilder
     /** @var array<string, true> codes of cited records left out, once each */
     private array $withheld = [];
 
-    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Timeline $timeline, private readonly CourseOfActionViews $actionViews) {}
+    private ReportSelection $selection;
 
-    /** @param  Tlp|null  $limit  the Export Ceiling; the Incident default when null */
-    public function build(Incident $incident, ?Tlp $limit = null): ReportContentData
+    /** @var array<string, list<array{string, string, bool}>> */
+    private array $eligible = [];
+
+    /** @var array<string, true> */
+    private array $excluded = [];
+
+    /** @var array<string, array<string, true>> */
+    private array $cited = [];
+
+    private EventsMode $eventsMode = EventsMode::All;
+
+    public function __construct(private readonly SupportGraphLoader $loader, private readonly Supporter $supporter, private readonly Timeline $timeline, private readonly CourseOfActionViews $actionViews, private readonly Tags $tags) {}
+
+    /**
+     * @param  Tlp|null  $limit  the Export Ceiling; the Incident default when null
+     *
+     * @throws ValidationException when the selection names a code that is not eligible
+     */
+    public function build(Incident $incident, ?Tlp $limit = null, ?ReportSelection $selection = null): ReportContentData
     {
+        $this->selection = $selection ?? new ReportSelection;
+        $this->eligible = [];
+        $this->cited = [];
+        $this->eventsMode = EventsMode::All;
+        $this->excluded = array_fill_keys($this->selection->exclude ?? [], true);
         $this->footnotes = [];
         $this->numbers = [];
         $this->evidence = [];
@@ -99,7 +132,7 @@ final class ReportBuilder
 
         $findings = [];
         $summaryNotes = [];
-        $omitted = ['findings_not_supported' => 0, 'findings_refuted' => 0, 'findings_unreviewed' => 0, 'events_not_supported' => 0, 'events_unreviewed' => 0, 'above_ceiling' => 0, 'citations_withheld' => 0, 'actions_not_supported' => 0, 'actions_abandoned' => 0, 'actions_unreviewed' => 0, 'indicators_not_supported' => 0, 'indicators_unreviewed' => 0];
+        $omitted = ['findings_not_supported' => 0, 'findings_refuted' => 0, 'findings_unreviewed' => 0, 'events_not_supported' => 0, 'events_unreviewed' => 0, 'above_ceiling' => 0, 'citations_withheld' => 0, 'actions_not_supported' => 0, 'actions_abandoned' => 0, 'actions_unreviewed' => 0, 'indicators_not_supported' => 0, 'indicators_unreviewed' => 0, 'excluded_by_selection' => 0];
         foreach (Finding::query()->where('incident_id', $incident->id)->orderBy('code')->get() as $finding) {
             if ($finding->review_state !== ReviewState::Accepted) {
                 $finding->review_state === ReviewState::Proposed && $omitted['findings_unreviewed']++;
@@ -115,6 +148,11 @@ final class ReportBuilder
             }
             if (! $this->ceiling->admits($finding)) {
                 $omitted['above_ceiling']++;
+
+                continue;
+            }
+            if (! $this->take(ReportSection::Findings, $finding->code, $finding->statement)) {
+                $omitted['excluded_by_selection']++;
 
                 continue;
             }
@@ -146,6 +184,7 @@ final class ReportBuilder
             }
             $eligible[] = $view;
         }
+        $eligible = $this->selectEvents($eligible, $models, $omitted);
         foreach ($this->timeline->withholdReferences($eligible, $this->ceiling)['events'] as $view) {
             $event = $models->get($view->code);
             assert($event !== null);
@@ -161,6 +200,7 @@ final class ReportBuilder
         $indicators = $this->indicators($incident, $graph, $omitted, $strictest);
 
         $omitted['citations_withheld'] = count($this->withheld);
+        $selectionData = $this->settleSelection();
 
         return new ReportContentData(
             $incident->code,
@@ -177,7 +217,103 @@ final class ReportBuilder
             $taken,
             $outstanding,
             $indicators,
+            $selectionData,
         );
+    }
+
+    public function preview(): ReportSelectionPreviewData
+    {
+        $sections = [];
+        foreach (ReportSection::cases() as $section) {
+            $items = array_map(fn (array $i): ReportEligibleItemData => new ReportEligibleItemData($i[0], $i[1], ! isset($this->excluded[$i[0]]), $i[2]), $this->eligible[$section->value] ?? []);
+            $sections[] = new ReportEligibleSectionData($section, $section->label(), $items);
+        }
+        $events = $this->eligible[ReportSection::Events->value] ?? [];
+        $selected = count(array_filter($events, fn (array $i): bool => ! isset($this->excluded[$i[0]])));
+
+        return new ReportSelectionPreviewData($sections, $this->eventsMode, count($events), count(array_filter($events, static fn (array $i): bool => $i[2])), $selected, $this->citedButExcluded());
+    }
+
+    private function take(ReportSection $section, string $code, string $label, bool $highlighted = false): bool
+    {
+        $this->eligible[$section->value][] = [$code, $label, $highlighted];
+
+        return ! isset($this->excluded[$code]);
+    }
+
+    /**
+     * @param  list<EventData>  $views
+     * @param  Collection<string, Event>  $models
+     * @param  array<string, int>  $omitted
+     * @return list<EventData>
+     */
+    private function selectEvents(array $views, $models, array &$omitted): array
+    {
+        $byId = [];
+        foreach ($views as $view) {
+            $event = $models->get($view->code);
+            $event === null || $byId[$event->id] = $event;
+        }
+        $tags = $this->tags->forRecords(array_values($byId));
+        $highlighted = [];
+        foreach ($byId as $id => $event) {
+            array_any($tags[$id] ?? [], static fn ($t): bool => $t->color !== null) && $highlighted[$event->code] = true;
+        }
+        $this->eventsMode = $highlighted === [] ? EventsMode::All : ($this->selection->events ?? EventsMode::Highlighted);
+        $kept = [];
+        foreach ($views as $view) {
+            $isHighlighted = isset($highlighted[$view->code]);
+            $this->eligible[ReportSection::Events->value][] = [$view->code, $view->description, $isHighlighted];
+            if ($this->eventsMode === EventsMode::Highlighted && ! $isHighlighted) {
+                $this->excluded[$view->code] = true;
+            }
+            if (isset($this->excluded[$view->code])) {
+                $omitted['excluded_by_selection']++;
+
+                continue;
+            }
+            $kept[] = $view;
+        }
+
+        return $kept;
+    }
+
+    /** @throws ValidationException */
+    private function settleSelection(): ReportSelectionData
+    {
+        $known = [];
+        foreach ($this->eligible as $items) {
+            foreach ($items as $item) {
+                $known[$item[0]] = true;
+            }
+        }
+        $chosen = $this->selection->exclude ?? [];
+        $unknown = array_values(array_filter($chosen, static fn (string $c): bool => ! isset($known[$c])));
+        if ($unknown !== [] && ! $this->selection->lenient) {
+            throw ValidationException::withMessages(['exclude' => ['Not eligible for this Report (accepted, Supported and within the ceiling): '.implode(', ', $unknown)]]);
+        }
+        $excluded = array_values(array_filter(array_keys($this->excluded), static fn (string $c): bool => isset($known[$c])));
+        sort($excluded);
+        $chosen = array_values(array_unique(array_filter($chosen, static fn (string $c): bool => isset($known[$c]))));
+        sort($chosen);
+
+        return new ReportSelectionData($this->eventsMode, $excluded, $chosen, $this->citedButExcluded());
+    }
+
+    /** @return list<ReportCitedExcludedData> */
+    private function citedButExcluded(): array
+    {
+        $out = [];
+        foreach ($this->cited as $code => $by) {
+            if (isset($this->excluded[$code])) {
+                $citedBy = array_keys($by);
+                sort($citedBy);
+                $out[] = new ReportCitedExcludedData($code, $citedBy);
+            }
+        }
+        usort($out, static fn (ReportCitedExcludedData $a, ReportCitedExcludedData $b): int => strcmp($a->code, $b->code));
+
+        return $out;
     }
 
     /**
@@ -204,6 +340,11 @@ final class ReportBuilder
             $based = $indicator->links->filter(static fn (IndicatorLink $l): bool => $l->relation === IndicatorRelation::BasedOn && $l->observation !== null);
             if (! $this->ceiling->admits($indicator) || $based->contains(fn (IndicatorLink $l): bool => $l->observation !== null && ! $this->ceiling->admits($l->observation))) {
                 $omitted['above_ceiling']++;
+
+                continue;
+            }
+            if (! $this->take(ReportSection::Indicators, $indicator->code, $indicator->name)) {
+                $omitted['excluded_by_selection']++;
 
                 continue;
             }
@@ -255,6 +396,12 @@ final class ReportBuilder
 
                 continue;
             }
+            $section = $done ? ReportSection::ActionsTaken : ReportSection::OutstandingActions;
+            if (! $this->take($section, $action->code, $action->name)) {
+                $omitted['excluded_by_selection']++;
+
+                continue;
+            }
             $view = $views[$action->code];
             $hidden = Observation::query()->whereIn('code', array_map(static fn (ActionTargetData $t): string => $t->code, array_filter($view->targets, static fn (ActionTargetData $t): bool => ! $t->reference)))
                 ->where('incident_id', $incident->id)->get()->reject(fn (Observation $o): bool => $this->ceiling->admits($o))->pluck('code')->all();
@@ -290,6 +437,7 @@ final class ReportBuilder
 
                 continue;
             }
+            $this->cited[$code][$via] = true;
             $numbers[] = $this->note('claim', $code, $graph->labels[$target->key()] ?? '', '', $cite->stance->value, $cite->locator, $cite->excerpt, $via);
             if ($cite->stance === Stance::Supports && ! in_array($target->id, $seen, true)) {
                 array_push($numbers, ...$this->footnoteNumbersIncludingSupport($graph, $target, [...$seen, $claim->id]));

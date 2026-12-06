@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\CourseOfAction;
+use App\Data\ReportContentData;
 use App\Evidence\Evidence;
 use App\Evidence\NamedMember;
 use App\Findings\Finding;
@@ -12,6 +13,7 @@ use App\Jobs\GenerateReportExport;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\Relationship;
+use App\Reports\Export\MarkdownRenderer;
 use App\Reports\Export\PdfRenderer;
 use App\Reports\IncidentReport;
 use App\Timeline\Event;
@@ -373,4 +375,84 @@ it('lists accepted Supported Indicators within the ceiling in an appendix, footn
     expect($md)->toContain('## Appendix: Indicators')->toContain('Beacon \<b\>')->toContain("domain-name:value = 'a.example'");
     $doc = (new PdfRenderer)->document(IncidentReport::query()->firstOrFail(), IncidentReport::query()->firstOrFail()->document());
     expect($doc)->toContain('Appendix: Indicators')->toContain('Beacon &lt;b&gt;');
+});
+
+/**
+ * @param  TestResponse<Response>  $report
+ * @return list<string>
+ */
+function eventsOf(TestResponse $report): array
+{
+    return Json::column($report, 'code', 'content.timeline');
+}
+
+/**
+ * @param  TestResponse<Response>  $preview
+ * @return list<array<string, mixed>>
+ */
+function previewItems(TestResponse $preview, int $section): array
+{
+    return Json::rows($preview, "sections.{$section}.items");
+}
+
+it('lists every eligible item by section and defaults Events to all when none is Highlighted', function (): void {
+    $s = reportScene();
+    $preview = $s->analyst->post(REPORTS.'/selection')->assertOk();
+    expect(previewItems($preview, 0))->toHaveCount(2)
+        ->and(previewItems($preview, 1))->toHaveCount(1)
+        ->and($preview->json('events_mode'))->toBe('all')
+        ->and($preview->json('events_highlighted'))->toBe(0)
+        ->and(array_column(previewItems($preview, 0), 'selected'))->toBe([true, true]);
+});
+
+it('defaults Events to the Highlighted ones when any exist, and says so', function (): void {
+    $s = reportScene();
+    TimelineScene::event($s, ['description' => 'Second', 'time' => '2026-11-28T04:00:00Z', 'citations' => [['evidence' => 'EV-001', 'locator' => 'line 5']]]);
+    $s->analyst->post(TimelineScene::BASE.'/events/EVT-003/tags', ['name' => 'key'])->assertOk();
+    $preview = $s->analyst->post(REPORTS.'/selection')->assertOk();
+    expect($preview->json('events_mode'))->toBe('highlighted')->and($preview->json('events_total'))->toBe(2)
+        ->and($preview->json('events_selected'))->toBe(1);
+    $report = $s->analyst->post(REPORTS)->assertCreated();
+    expect(eventsOf($report))->toBe(['EVT-003'])
+        ->and($report->json('content.omitted.excluded_by_selection'))->toBe(1)
+        ->and($report->json('content.selection.events_mode'))->toBe('highlighted');
+    $all = $s->analyst->post(REPORTS, ['events' => 'all'])->assertCreated();
+    expect(eventsOf($all))->toHaveCount(2)->and($all->json('content.omitted.excluded_by_selection'))->toBe(0);
+});
+
+it('leaves out unticked items, counts them and prints the count in the export', function (): void {
+    $s = reportScene();
+    $report = $s->analyst->post(REPORTS, ['exclude' => ['FD-001']])->assertCreated();
+    $codes = Json::column($report, 'code', 'content.findings');
+    expect($codes)->not->toContain('FD-001')->and($codes)->toHaveCount(1)
+        ->and($report->json('content.omitted.excluded_by_selection'))->toBe(1)
+        ->and($report->json('content.selection.excluded'))->toBe(['FD-001']);
+    $stored = IncidentReport::query()->firstOrFail();
+    expect((new MarkdownRenderer)->render($stored->load(['author', 'approver']), ReportContentData::from($stored->content)))
+        ->toContain("Left out by the Lead's selection: 1");
+});
+
+it('refuses codes that are not eligible', function (): void {
+    $s = reportScene();
+    $s->analyst->post(REPORTS, ['exclude' => ['FD-002']])->assertUnprocessable()->assertJsonValidationErrors('exclude');
+    $s->analyst->post(REPORTS, ['exclude' => ['NOPE-1']])->assertUnprocessable();
+    expect(IncidentReport::query()->count())->toBe(0);
+});
+
+it('keeps an excluded record in the footnotes of an included Finding that cites it, and warns', function (): void {
+    $s = reportScene();
+    $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'Relies on logon', 'narrative' => 'x', 'citations' => [['target' => 'EVT-001']]])->assertCreated();
+    $warn = $s->analyst->post(REPORTS.'/selection', ['exclude' => ['EVT-001']])->assertOk();
+    expect(Json::column($warn, 'code', 'cited_but_excluded'))->toBe(['EVT-001']);
+    $report = $s->analyst->post(REPORTS, ['exclude' => ['EVT-001']])->assertCreated();
+    expect(eventsOf($report))->toBe([])
+        ->and($report->json('content.selection.cited_but_excluded.0.code'))->toBe('EVT-001')
+        ->and(Json::column($report, 'reference', 'content.footnotes'))->toContain('EVT-001');
+});
+
+it('prefills the step from the previous Report', function (): void {
+    $s = reportScene();
+    $s->analyst->post(REPORTS, ['exclude' => ['FD-001']])->assertCreated();
+    $items = previewItems($s->analyst->post(REPORTS.'/selection')->assertOk(), 0);
+    expect(array_column($items, 'selected', 'code')['FD-001'])->toBeFalse();
 });
