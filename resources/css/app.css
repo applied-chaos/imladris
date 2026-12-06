@@ -98,7 +98,6 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .panel-foot--sticky { position: sticky; bottom: 0; }
 fieldset.plain > legend { padding: 0; }
 
-/* Keep in step with lib/tags.ts */
 .tag-red { --tag: #c0392b; }
 .tag-orange { --tag: #c2570c; }
 .tag-amber { --tag: #a67c00; }

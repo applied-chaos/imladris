@@ -17,7 +17,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class ObservationData extends Data
 {
-    /** @param  list<TagData>  $tags  by name */
+    /** @param  list<TagData>  $tags */
     public function __construct(
         public string $code,
         public Kind $kind,

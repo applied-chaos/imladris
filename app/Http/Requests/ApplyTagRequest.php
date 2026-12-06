@@ -32,7 +32,7 @@ final class ApplyTagRequest extends FormRequest
         return $this->string('name')->toString();
     }
 
-    /** Only used when the Tag does not exist yet. */
+    /** Applies only when the Tag is new. */
     public function colour(): ?TagColour
     {
         return $this->enum('color', TagColour::class);

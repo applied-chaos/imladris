@@ -7995,7 +7995,7 @@
         "/incidents/{code}/tags": {
             "get": {
                 "operationId": "tags.index",
-                "summary": "Every Tag a record of this Incident may take: system-wide and Incident-local, by name",
+                "summary": "List the Tags available in the Incident",
                 "tags": [
                     "Tag"
                 ],
@@ -8029,7 +8029,7 @@
         "/incidents/{code}/events/{event}/tags": {
             "post": {
                 "operationId": "events.tags.store",
-                "summary": "Put a Tag on an Event; an unknown name creates an Incident-local Tag (with the optional `color`). Applying a Tag already on it changes nothing. Names equal to a Verdict value are refused",
+                "summary": "Tag an Event; an unknown name creates an Incident-local Tag. Verdict-value names are refused",
                 "tags": [
                     "Tag"
                 ],
@@ -8087,7 +8087,7 @@
         "/incidents/{code}/events/{event}/tags/{name}": {
             "delete": {
                 "operationId": "events.tags.destroy",
-                "summary": "Take a Tag off an Event; one that is not on it is a no-op",
+                "summary": "Untag an Event",
                 "tags": [
                     "Tag"
                 ],
@@ -8140,7 +8140,7 @@
         "/incidents/{code}/observations/{observation}/tags": {
             "post": {
                 "operationId": "observations.tags.store",
-                "summary": "Put a Tag on an Observation; an unknown name creates an Incident-local Tag (with the optional `color`). Merged-away Observations cannot be tagged",
+                "summary": "Tag an Observation; an unknown name creates an Incident-local Tag. Verdict-value names are refused",
                 "tags": [
                     "Tag"
                 ],
@@ -8198,7 +8198,7 @@
         "/incidents/{code}/observations/{observation}/tags/{name}": {
             "delete": {
                 "operationId": "observations.tags.destroy",
-                "summary": "Take a Tag off an Observation; one that is not on it is a no-op",
+                "summary": "Untag an Observation",
                 "tags": [
                     "Tag"
                 ],
@@ -18460,7 +18460,6 @@
             },
             "TagColour": {
                 "type": "string",
-                "description": "The palette a Tag may carry; a record with a coloured Tag is a Highlight (GLOSSARY).\n",
                 "enum": [
                     "red",
                     "orange",

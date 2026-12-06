@@ -22,7 +22,7 @@ final class ObservationDetailData extends Data
      * @param  list<RelationshipData>  $outgoing
      * @param  list<RelationshipData>  $incoming
      * @param  list<CitationData>  $citations  Evidence cited for the Observation itself
-     * @param  list<TagData>  $tags  by name
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,

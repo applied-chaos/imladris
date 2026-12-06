@@ -9,7 +9,6 @@ use App\Records\Record;
 use App\Timeline\Event;
 use InvalidArgumentException;
 
-/** The record types that take Tags (ADR 0036); a type is added here, then to its Data objects. */
 enum Taggable: string
 {
     case Event = 'event';

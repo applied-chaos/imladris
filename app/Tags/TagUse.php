@@ -8,8 +8,6 @@ use App\Records\Record;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * Tagging never bumps the tagged record's version.
- *
  * @property string $incident_id
  * @property string $tag_id
  * @property Taggable $taggable_type
@@ -20,7 +18,6 @@ final class TagUse extends Record
 {
     protected $table = 'tag_uses';
 
-    /** Not stored: the tagged record's code, for the live-update broadcast. */
     public ?string $recordCode = null;
 
     protected function auditIncidentId(): string

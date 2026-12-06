@@ -7,8 +7,6 @@ namespace App\Tags;
 use App\Records\Record;
 
 /**
- * null incident_id means system-wide.
- *
  * @property string|null $incident_id
  * @property string $name
  * @property TagColour|null $color
@@ -16,7 +14,6 @@ use App\Records\Record;
  */
 final class Tag extends Record
 {
-    /** The built-in system-wide `key` Tag, seeded by the migration. */
     public const string KEY_ID = '0198a4e0-0000-7000-8000-00000000a5a1';
 
     protected $table = 'tags';

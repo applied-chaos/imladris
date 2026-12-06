@@ -15,7 +15,7 @@ use LogicException;
 
 final class Tags
 {
-    /** @return list<TagData> every Tag a record of the Incident may take, system-wide and local, by name */
+    /** @return list<TagData> */
     public function available(Incident $incident): array
     {
         $tags = Tag::query()->where(static fn ($q) => $q->whereNull('incident_id')->orWhere('incident_id', $incident->id))
@@ -27,7 +27,7 @@ final class Tags
     /**
      * A name held by a system-wide Tag wins over a new local one.
      *
-     * @return list<TagData> the record's Tags afterwards
+     * @return list<TagData>
      *
      * @throws ValidationException
      */
@@ -53,11 +53,7 @@ final class Tags
         return $this->forRecords([$record])[$record->id] ?? [];
     }
 
-    /**
-     * Takes the named Tag off the record; a Tag that is not on it is a no-op.
-     *
-     * @return list<TagData> the record's Tags afterwards
-     */
+    /** @return list<TagData> */
     public function remove(Incident $incident, Record $record, string $name, Principal $author): array
     {
         self::requireOwned($incident, $record);
@@ -76,10 +72,8 @@ final class Tags
     }
 
     /**
-     * Two queries however many records, for the Data objects that carry Tags.
-     *
      * @param  iterable<Record>  $records
-     * @return array<string, list<TagData>> by record id; records with no Tag are absent
+     * @return array<string, list<TagData>>
      */
     public function forRecords(iterable $records): array
     {

@@ -1,4 +1,3 @@
-/** Keep in step with App\Tags\TagColour and resources/css/app.css */
 export const TAG_COLOURS = [
     'red',
     'orange',

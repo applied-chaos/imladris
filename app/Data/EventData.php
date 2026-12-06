@@ -31,7 +31,7 @@ final class EventData extends Data
      * @param  list<string>  $attack_patterns  ATT&CK ids of the Attack Patterns it uses (links not rejected)
      * @param  list<string>  $software  ATT&CK ids (else codes) of the Malware and Tools it uses (links not rejected)
      * @param  bool  $uncited  no Evidence cited
-     * @param  list<TagData>  $tags  by name
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,

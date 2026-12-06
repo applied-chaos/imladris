@@ -28,7 +28,7 @@ final class EventDetailData extends Data
      * @param  list<string>  $software
      * @param  list<CitationData>  $citations  oldest first
      * @param  list<string>  $cited_by  codes of the Findings citing this Event
-     * @param  list<TagData>  $tags  by name
+     * @param  list<TagData>  $tags
      */
     public function __construct(
         public string $code,

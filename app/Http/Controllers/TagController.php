@@ -15,13 +15,12 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Tags on Events and Observations (ADR 0036); tagging is an annotation, so the tagged record's version never moves. */
 final class TagController extends Controller
 {
     public function __construct(private readonly Tags $tags, private readonly Events $events, private readonly Observations $observations) {}
 
     /**
-     * Every Tag a record of this Incident may take: system-wide and Incident-local, by name.
+     * List the Tags available in the Incident.
      */
     #[Response(200, 'The Tags', type: 'list<TagData>')]
     public function index(Request $request, string $code): JsonResponse
@@ -32,7 +31,7 @@ final class TagController extends Controller
     }
 
     /**
-     * Put a Tag on an Event; an unknown name creates an Incident-local Tag (with the optional `color`). Applying a Tag already on it changes nothing. Names equal to a Verdict value are refused.
+     * Tag an Event; an unknown name creates an Incident-local Tag. Verdict-value names are refused.
      */
     #[Response(200, 'The Event\'s Tags', type: 'list<TagData>')]
     #[RequiresRole(Role::Analyst)]
@@ -44,7 +43,7 @@ final class TagController extends Controller
     }
 
     /**
-     * Take a Tag off an Event; one that is not on it is a no-op.
+     * Untag an Event.
      */
     #[Response(200, 'The Event\'s Tags', type: 'list<TagData>')]
     #[RequiresRole(Role::Analyst)]
@@ -56,7 +55,7 @@ final class TagController extends Controller
     }
 
     /**
-     * Put a Tag on an Observation; an unknown name creates an Incident-local Tag (with the optional `color`). Merged-away Observations cannot be tagged.
+     * Tag an Observation; an unknown name creates an Incident-local Tag. Verdict-value names are refused.
      */
     #[Response(200, 'The Observation\'s Tags', type: 'list<TagData>')]
     #[RequiresRole(Role::Analyst)]
@@ -68,7 +67,7 @@ final class TagController extends Controller
     }
 
     /**
-     * Take a Tag off an Observation; one that is not on it is a no-op.
+     * Untag an Observation.
      */
     #[Response(200, 'The Observation\'s Tags', type: 'list<TagData>')]
     #[RequiresRole(Role::Analyst)]

@@ -13,7 +13,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // A null incident_id is a system-wide Tag, which is why Purge never takes one.
         Schema::create('tags', function (Blueprint $table): void {
             RecordColumns::add($table, markings: false, authored: false);
             $table->foreignUuid('incident_id')->nullable()->constrained('incidents');
