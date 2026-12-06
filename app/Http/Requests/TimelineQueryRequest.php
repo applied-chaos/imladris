@@ -21,7 +21,7 @@ final class TimelineQueryRequest extends FormRequest
             $rules[str_replace(['time_from', 'time_to'], ['from', 'to'], $key)] = $rule;
         }
 
-        return [...$rules, 'columns' => ['sometimes', 'array'], 'columns.*' => ['string']];
+        return [...$rules, 'event' => ['sometimes', 'string', 'max:20'], 'columns' => ['sometimes', 'array'], 'columns.*' => ['string']];
     }
 
     /** @return array<string, mixed> */
@@ -53,6 +53,13 @@ final class TimelineQueryRequest extends FormRequest
         $in = $this->validated();
 
         return TimelineFilter::fromInput([...$in, 'time_from' => $in['from'] ?? null, 'time_to' => $in['to'] ?? null]);
+    }
+
+    public function openEvent(): ?string
+    {
+        $code = $this->validated('event');
+
+        return is_string($code) && $code !== '' ? $code : null;
     }
 
     /** @return list<string> Time first */

@@ -1595,6 +1595,68 @@
                 }
             }
         },
+        "/incidents/{code}/events/{event}/history": {
+            "get": {
+                "operationId": "events.history",
+                "summary": "Audit log rows for this Event and its links, Citations and Attack Pattern or software links, newest first. Citations of Restricted Evidence the reader is not named on lose locator and excerpt",
+                "tags": [
+                    "Event"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of history",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ObservationHistoryData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/events/{claim}/citations": {
             "post": {
                 "operationId": "events.citations.store",
@@ -8406,6 +8468,14 @@
                         }
                     },
                     {
+                        "name": "event",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 20
+                        }
+                    },
+                    {
                         "name": "columns[]",
                         "in": "query",
                         "schema": {
@@ -10678,6 +10748,18 @@
                     "version": {
                         "type": "integer"
                     },
+                    "tlp": {
+                        "$ref": "#/components/schemas/Tlp"
+                    },
+                    "pap": {
+                        "$ref": "#/components/schemas/Pap"
+                    },
+                    "tlp_inherited": {
+                        "type": "boolean"
+                    },
+                    "pap_inherited": {
+                        "type": "boolean"
+                    },
                     "citations": {
                         "type": "array",
                         "items": {
@@ -10722,6 +10804,10 @@
                     "uncited",
                     "review_state",
                     "version",
+                    "tlp",
+                    "pap",
+                    "tlp_inherited",
+                    "pap_inherited",
                     "citations",
                     "cited_by",
                     "tags"
