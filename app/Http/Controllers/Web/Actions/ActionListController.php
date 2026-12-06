@@ -17,6 +17,6 @@ final class ActionListController extends Controller
     #[RequiresRole(Role::Viewer)]
     public function __invoke(Request $request, string $code, ActionPages $pages): Response
     {
-        return Inertia::render('Actions/Index', ['page' => $pages->list($this->access($request), $this->principal($request))]);
+        return Inertia::render('Actions/Index', ['page' => $pages->list($this->access($request), $this->principal($request), $request->string('filter')->toString())]);
     }
 }

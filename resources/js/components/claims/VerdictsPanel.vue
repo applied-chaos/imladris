@@ -11,6 +11,7 @@ import Time from '@/components/ui/Time.vue';
 import { api } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import * as states from '@/lib/states';
+import { highlightClass } from '@/lib/tags';
 import ConfidenceBar from './ConfidenceBar.vue';
 
 /** SCR-OBS-DETAIL Verdicts: loads the Observation's Verdicts itself, so the page that mounts it passes only codes. */
@@ -40,7 +41,7 @@ onMounted(async () => {
             <template #head>
                 <tr><th scope="col">Code</th><th scope="col">Verdict</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col">Tags</th><th scope="col" class="num">Citations</th><th scope="col" class="num">Created (UTC)</th></tr>
             </template>
-            <tr v-for="v in verdicts" :key="v.code">
+            <tr v-for="v in verdicts" :key="v.code" :class="highlightClass(v.tags)">
                 <td><Code :code="v.code" :incident="incident" /></td>
                 <td><StateBadge :table="states.verdict" :state="v.verdict" /></td>
                 <td><ConfidenceBar :value="v.confidence" /></td>

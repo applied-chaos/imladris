@@ -79,10 +79,18 @@ def list_(
     ctx: typer.Context,
     code: str,
     observation: Annotated[str | None, typer.Option(help="Only those touching this code")] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (type, observation, state, author, tag, category, "
+            "highlighted), e.g. 'type:resolves-to -state:rejected tag:c2'",
+        ),
+    ] = None,
 ) -> None:
     """List an Incident's Relationships."""
     st = state(ctx)
-    params = {"observation": observation} if observation else {}
+    params = {k: v for k, v in {"observation": observation, "filter": filter_}.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 

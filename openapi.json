@@ -1312,7 +1312,7 @@
         "/incidents/{code}/actions": {
             "get": {
                 "operationId": "actions.index",
-                "summary": "An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username)",
+                "summary": "An Incident's Courses of Action in code order, with counts per status. Filter with `status` and `owner` (a username), or `filter` in the shared `field:value` grammar (status, owner or `owner:none`, state, author, tag, category, highlighted; `-` negates; bare words search code and name)",
                 "tags": [
                     "CourseOfAction"
                 ],
@@ -1338,6 +1338,17 @@
                         "schema": {
                             "type": "string",
                             "maxLength": 200
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -4040,7 +4051,7 @@
         "/incidents/{code}/indicators": {
             "get": {
                 "operationId": "indicators.index",
-                "summary": "An Incident's Indicators in code order, with counts of current and expired ones. Filter with `pattern_type` and `valid` (current or expired; expired means `valid_until` has passed)",
+                "summary": "An Incident's Indicators in code order, with counts of current and expired ones. Filter with `pattern_type` and `valid` (current or expired; expired means `valid_until` has passed), or `filter` in the shared `field:value` grammar (pattern_type, valid, state, author, tag, category, highlighted; `-` negates; bare words search code, name and pattern)",
                 "tags": [
                     "Indicator"
                 ],
@@ -4065,6 +4076,17 @@
                         "in": "query",
                         "schema": {
                             "$ref": "#/components/schemas/Validity"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -6534,7 +6556,7 @@
         "/incidents/{code}/relationships": {
             "get": {
                 "operationId": "relationships.index",
-                "summary": "An Incident's Relationships in code order, optionally only those touching one Observation",
+                "summary": "An Incident's Relationships in code order, optionally only those touching one Observation. `filter` takes the shared\n`field:value` grammar (type, observation, state, author, tag, category, highlighted; `-` negates; bare words are text)",
                 "tags": [
                     "Relationship"
                 ],
@@ -6553,6 +6575,14 @@
                         "schema": {
                             "type": "string",
                             "pattern": "^[A-Z]{2}-\\d+$"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
                         }
                     }
                 ],
@@ -7559,7 +7589,7 @@
         "/incidents/{code}/review": {
             "get": {
                 "operationId": "review.index",
-                "summary": "Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). Counts ignore the filters",
+                "summary": "Claims awaiting review (Review State `proposed`), newest first, optionally of one `kind`, by one `agent` or created by one `import` (IM-001). `filter` takes the shared `field:value` grammar (kind, agent, author, import, state, tag, category, highlighted; `-` negates; bare words match code and text). Counts ignore the filters",
                 "tags": [
                     "Review"
                 ],
@@ -7584,6 +7614,14 @@
                         "in": "query",
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
                         }
                     },
                     {
@@ -10397,7 +10435,7 @@
         "/incidents/{code}/verdicts": {
             "get": {
                 "operationId": "verdicts.index",
-                "summary": "An Incident's Verdicts in code order, optionally for one Observation, value or Review State",
+                "summary": "An Incident's Verdicts in code order, optionally for one Observation, value or Review State. `filter` takes the shared\n`field:value` grammar (verdict, observation, state, author, tag, category, highlighted; `-` negates; bare words are text)",
                 "tags": [
                     "Verdict"
                 ],
@@ -10408,6 +10446,14 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 500
                         }
                     },
                     {
@@ -18007,6 +18053,12 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [

@@ -10,6 +10,7 @@ use App\Citations\ClaimType;
 use App\Data\RelationshipData;
 use App\Data\RelationshipTypeData;
 use App\Data\StaleRelationship;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
 use App\Http\Controllers\Concerns\CitesClaims;
 use App\Http\Requests\RelationshipListRequest;
@@ -21,6 +22,7 @@ use App\Incidents\Role;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
 use App\Observations\Relationship;
+use App\Observations\RelationshipFilters;
 use App\Observations\Relationships;
 use App\Observations\RelationshipType;
 use Dedoc\Scramble\Attributes\Response;
@@ -57,7 +59,8 @@ final class RelationshipController extends Controller
     }
 
     /**
-     * An Incident's Relationships in code order, optionally only those touching one Observation.
+     * An Incident's Relationships in code order, optionally only those touching one Observation. `filter` takes the shared
+     * `field:value` grammar (type, observation, state, author, tag, category, highlighted; `-` negates; bare words are text).
      *
      * @return list<RelationshipData>
      */
@@ -69,11 +72,16 @@ final class RelationshipController extends Controller
         $access = $this->access($request);
         $touching = $request->has('observation') ? $this->observations->find($access->incident, $request->string('observation')->toString(), tombstones: true) : null;
 
-        $items = Relationship::query()->where('incident_id', $access->incident->id)
+        $query = Relationship::query()->where('incident_id', $access->incident->id)
             ->when($touching !== null, static fn ($q) => $q->where(static fn ($w) => $w->where('source_id', $touching?->id)->orWhere('target_id', $touching?->id)))
-            ->orderBy('code')->get();
+            ->orderBy('code');
+        try {
+            RelationshipFilters::registry()->apply($query, $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
 
-        return $this->presenter->relationships(array_values($items->all()), $principal);
+        return $this->presenter->relationships(array_values($query->get()->all()), $principal);
     }
 
     /**

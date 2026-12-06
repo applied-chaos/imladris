@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
+import { Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import { type ActionFilter, dueText, filterActions, statusOrder } from '@/components/actions/actions';
 import ChipSelect from '@/components/claims/ChipSelect.vue';
@@ -21,6 +21,7 @@ import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } f
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
+import { highlightClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -30,6 +31,12 @@ const incident = useIncident();
 const code = computed(() => incident.value.code);
 const counts = computed(() => props.page.list.counts);
 const filter = reactive<ActionFilter>({ status: '', owner: '', query: '', overdue: false });
+
+const draft = ref(props.page.filter);
+function search(): void {
+    const text = draft.value.trim();
+    router.get(`/incidents/${code.value}/actions`, text === '' ? {} : { filter: text }, { preserveScroll: true, preserveState: true, only: ['page'] });
+}
 
 const statusFilter = computed({
     get: () => filter.status,
@@ -65,6 +72,14 @@ const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdu
 
     <LiveBanner />
 
+    <form class="toolbar" @submit.prevent="search">
+        <label class="input-icon search">
+            <Icon name="search" />
+            <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (status:done, owner:name, tag:x)" aria-label="Filter actions" />
+        </label>
+        <Btn size="sm" type="submit">Filter</Btn>
+    </form>
+    <p v-if="page.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ page.filter_error }}</p>
     <div class="toolbar" role="toolbar" aria-label="Filter actions">
         <div class="input-icon search">
             <Icon name="search" />
@@ -85,7 +100,7 @@ const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdu
                 <th scope="col">Code</th><th scope="col">Action</th><th scope="col">Status</th><th scope="col" class="hide-narrow">Owner</th><th scope="col">Due</th><th scope="col" class="hide-narrow">Review State</th><th scope="col" class="hide-narrow">Support</th>
             </tr>
         </template>
-        <tr v-for="a in rows" :key="a.code">
+        <tr v-for="a in rows" :key="a.code" :class="highlightClass(a.tags)">
             <td v-if="page.can_write" class="check"><input type="checkbox" :aria-label="`Select ${a.code}`" :checked="selection.codes.has(a.code)" @change="selection = toggleOne(selection, a.code)" /></td>
             <td><Link class="code" :href="`/incidents/${code}/actions/${a.code}`">{{ a.code }}</Link></td>
             <td class="wrap">

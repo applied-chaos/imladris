@@ -187,10 +187,19 @@ def list_(
     code: str,
     pattern_type: Annotated[str | None, typer.Option("--pattern-type")] = None,
     valid: Annotated[str | None, typer.Option(help="current or expired")] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (pattern_type, valid, state, author, tag, category, "
+            "highlighted), e.g. 'valid:current -tag:fp stix'",
+        ),
+    ] = None,
 ) -> None:
     """List an Incident's Indicators with counts."""
     st = state(ctx)
-    params = {k: v for k, v in {"pattern_type": pattern_type, "valid": valid}.items() if v}
+    raw = {"pattern_type": pattern_type, "valid": valid, "filter": filter_}
+    params = {k: v for k, v in raw.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 

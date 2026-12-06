@@ -173,10 +173,18 @@ def list_(
     code: str,
     status: Status = None,
     owner: Owner = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (status, owner or owner:none, state, author, tag, category, "
+            "highlighted), e.g. 'status:done -owner:none isolate'",
+        ),
+    ] = None,
 ) -> None:
     """List an Incident's Courses of Action with counts per status."""
     st = state(ctx)
-    params = {k: v for k, v in {"status": status, "owner": owner}.items() if v}
+    params = {k: v for k, v in {"status": status, "owner": owner, "filter": filter_}.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 

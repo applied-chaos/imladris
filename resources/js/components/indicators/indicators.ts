@@ -108,6 +108,7 @@ export function linkErrors(errors: Record<string, string[]>): Map<number, string
 export interface IndicatorFilter {
     pattern_type: PatternType | '';
     valid: Validity | '';
+    filter?: string;
 }
 
 /** The list URL for a filter; empty parts are left out so the default list stays at the bare path. */
@@ -118,6 +119,9 @@ export function listUrl(incident: string, f: IndicatorFilter): string {
     }
     if (f.valid !== '') {
         query.set('valid', f.valid);
+    }
+    if (f.filter !== undefined && f.filter !== '') {
+        query.set('filter', f.filter);
     }
     const text = query.toString();
     return `/incidents/${incident}/indicators${text === '' ? '' : `?${text}`}`;

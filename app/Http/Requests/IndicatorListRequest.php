@@ -14,6 +14,6 @@ final class IndicatorListRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['pattern_type' => ['sometimes', Rule::enum(PatternType::class)], 'valid' => ['sometimes', Rule::enum(Validity::class)]];
+        return ['pattern_type' => ['sometimes', Rule::enum(PatternType::class)], 'valid' => ['sometimes', Rule::enum(Validity::class)], 'filter' => ['sometimes', 'nullable', 'string', 'max:1000']];
     }
 }
