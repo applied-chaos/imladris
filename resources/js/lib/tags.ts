@@ -31,9 +31,13 @@ export function highlightColour(tags: readonly App.Data.TagData[]): App.Tags.Tag
     return tags.find((tag) => tag.color !== null)?.color ?? null;
 }
 
-export function highlightClass(tags: readonly App.Data.TagData[]): string {
-    const colour = highlightColour(tags);
+/** Class for the left colour stripe of a row; the colour is the server's `highlight`. */
+export function stripeClass(colour: App.Tags.TagColour | null): string {
     return colour === null ? '' : `has-highlight ${tagClass(colour)}`;
+}
+
+export function highlightClass(tags: readonly App.Data.TagData[]): string {
+    return stripeClass(highlightColour(tags));
 }
 
 export interface TagForm {

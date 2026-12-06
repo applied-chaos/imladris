@@ -35,7 +35,7 @@ final class TimelineExportController extends Controller
     {
         return array_filter(
             $request->filter()->toArray(),
-            static fn (mixed $value, string $key): bool => $value !== null && $value !== [] && $value !== '' && ! ($key === 'citations' && $value === CitationFilter::All->value),
+            static fn (mixed $value, string $key): bool => $value !== null && $value !== [] && $value !== '' && $value !== false && ! ($key === 'citations' && $value === CitationFilter::All->value),
             ARRAY_FILTER_USE_BOTH,
         );
     }

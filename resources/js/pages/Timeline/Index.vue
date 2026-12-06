@@ -7,6 +7,7 @@ import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import ObservationPicker from '@/components/observations/ObservationPicker.vue';
+import TagChips from '@/components/tags/TagChips.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
@@ -16,7 +17,9 @@ import {
     fromInputTime,
     kindLabel,
     kinds,
+    normaliseFilter,
     parseCodes,
+    parseTags,
     queryString,
     rangeLabel,
     recordableKinds,
@@ -48,7 +51,7 @@ import { useDismiss } from '@/lib/dismiss';
 import { errorMessage, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
-import { highlightClass } from '@/lib/tags';
+import { stripeClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -91,7 +94,7 @@ function searchNow(): void {
 }
 
 // Chip drafts, reset when a chip opens.
-const draft = reactive({ hosts: '', kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
+const draft = reactive({ hosts: '', kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter, tags: '', category: '', highlighted: false });
 function openDraft(): void {
     Object.assign(draft, {
         hosts: filter.value.host.join(', '),
@@ -101,6 +104,9 @@ function openDraft(): void {
         from: toInputTime(filter.value.time_from),
         to: toInputTime(filter.value.time_to),
         citations: filter.value.citations,
+        tags: filter.value.tag.join(', '),
+        category: filter.value.category,
+        highlighted: filter.value.highlighted,
     });
 }
 const citationLabels: Record<App.Timeline.CitationFilter, string> = { all: 'All', cites: 'Cited', without: 'Uncited' };
@@ -111,6 +117,9 @@ const summaries = computed(() => ({
     review: filter.value.review_state.length > 0 ? filter.value.review_state.map((s) => states.reviewState[s].label).join(', ') : null,
     range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
     citations: filter.value.citations === 'all' ? null : citationLabels[filter.value.citations],
+    tag: filter.value.tag.length > 0 ? filter.value.tag.join(', ') : null,
+    category: filter.value.category === '' ? null : filter.value.category,
+    highlighted: filter.value.highlighted ? 'Yes' : null,
 }));
 const anyFilter = computed(() => Object.values(summaries.value).some((s) => s !== null) || filter.value.text !== '');
 function toggleReview(state: App.Records.ReviewState): void {
@@ -147,7 +156,7 @@ function openSaved(): void {
 }
 function applySaved(saved: App.Data.SavedFilterData): void {
     savedOpen.value = false;
-    go(saved.filters, saved.columns);
+    go(normaliseFilter(saved.filters), saved.columns);
 }
 async function saveFilter(): Promise<void> {
     saveError.value = undefined;
@@ -344,6 +353,15 @@ function note(e: App.Data.EventData): string | null {
                 <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ states.reviewState[state].label }}</label>
             </fieldset>
         </FilterPopover>
+        <FilterPopover label="Tag" :summary="summaries.tag" @open="openDraft" @apply="patch({ tag: parseTags(draft.tags) })" @clear="patch({ tag: [] })">
+            <Field label="Tag names" hint="Any of these, for example phishing, c2" v-slot="{ id }"><input :id="id" v-model="draft.tags" class="input" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Category" :summary="summaries.category" @open="openDraft" @apply="patch({ category: draft.category.trim().toLowerCase() })" @clear="patch({ category: '' })">
+            <Field label="Category name" v-slot="{ id }"><input :id="id" v-model="draft.category" class="input" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Highlighted only" :summary="summaries.highlighted" @open="openDraft" @apply="patch({ highlighted: draft.highlighted })" @clear="patch({ highlighted: false })">
+            <label class="row"><input v-model="draft.highlighted" type="checkbox" />Only Events with a coloured Tag</label>
+        </FilterPopover>
         <FilterPopover label="Citations" :summary="summaries.citations" @open="openDraft" @apply="patch({ citations: draft.citations })" @clear="patch({ citations: 'all' })">
             <Field label="Citations" v-slot="{ id }">
                 <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited</option><option value="without">Uncited</option></select>
@@ -381,7 +399,7 @@ function note(e: App.Data.EventData): string | null {
                 <th scope="col">Markings</th>
             </tr>
         </template>
-        <tr v-for="e in events" :key="e.code" :class="[{ 'is-status': isStatus(e) }, highlightClass(e.tags)]">
+        <tr v-for="e in events" :key="e.code" :class="[{ 'is-status': isStatus(e) }, stripeClass(e.highlight)]">
             <template v-for="col in columns" :key="col.key">
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
@@ -394,6 +412,8 @@ function note(e: App.Data.EventData): string | null {
                     <template v-if="linksOf(e, col.key).length > 0"><span v-for="link in linksOf(e, col.key)" :key="link.text" class="code" :title="link.title">{{ link.text }} </span></template>
                     <span v-else class="muted">none</span>
                 </td>
+                <td v-else-if="col.key === 'tags'"><TagChips :tags="e.tags" /></td>
+                <td v-else-if="col.key === 'category'"><CategoryLabel v-if="e.category !== null" :category="e.category" :retired="e.category_retired" /></td>
                 <td v-else-if="col.key === 'author'"><Author :username="e.author" /></td>
                 <td v-else-if="col.key === 'recorded_at'" class="nowrap"><Time :at="e.recorded_at" /></td>
                 <td v-else-if="col.key === 'citations'" class="num">

@@ -6,6 +6,7 @@ namespace App\Timeline\Export;
 
 use App\Data\EventData;
 use App\Data\ObservationRefData;
+use App\Data\TagData;
 
 /** One Event's value in one column, as text, shared by the CSV and PDF renderers. */
 final class Cells
@@ -27,6 +28,8 @@ final class Cells
                 ? implode('; ', array_map(static fn (CitedEvidence $c): string => "{$c->evidence} sha256:{$c->sha256}", $ctx->citations[$e->code] ?? []))
                 : (string) $e->citation_count,
             'review_state' => $e->review_state->value,
+            'tags' => implode('; ', array_map(static fn (TagData $t): string => $t->name, $e->tags)),
+            'category' => $e->category ?? '',
             default => '',
         };
     }

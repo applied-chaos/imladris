@@ -21,6 +21,7 @@ final class TimelineFilterData extends Data
      * @param  list<string>  $host  Host codes
      * @param  list<string>  $user_account  User Account codes
      * @param  list<string>  $observation  linked to any of these Observation codes
+     * @param  list<string>  $tag  carrying any of these Tag names
      * @param  string|null  $time_from  UTC, Clock Skew applied
      */
     public function __construct(
@@ -40,6 +41,10 @@ final class TimelineFilterData extends Data
         public string $attack_pattern,
         public string $author,
         public CitationFilter $citations,
+        #[StringList, LiteralTypeScriptType('string[]')]
+        public array $tag,
+        public string $category,
+        public bool $highlighted,
     ) {}
 
     public static function fromFilter(TimelineFilter $f): self
@@ -57,6 +62,9 @@ final class TimelineFilterData extends Data
             $f->attackPattern,
             $f->author,
             $f->citations,
+            $f->tags,
+            $f->category,
+            $f->highlighted,
         );
     }
 }

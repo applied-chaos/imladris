@@ -55,6 +55,9 @@ export function emptyFilter(): Filter {
         attack_pattern: '',
         author: '',
         citations: 'all',
+        tag: [],
+        category: '',
+        highlighted: false,
     };
 }
 
@@ -66,6 +69,7 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
         host: filter.host,
         user_account: filter.user_account,
         observation: filter.observation,
+        tag: filter.tag,
     };
     for (const [key, values] of Object.entries(lists)) {
         if (values.length > 0) {
@@ -80,6 +84,8 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
         threat_actor: filter.threat_actor,
         attack_pattern: filter.attack_pattern,
         author: filter.author,
+        category: filter.category,
+        highlighted: filter.highlighted ? '1' : null,
         citations: filter.citations === 'all' ? null : filter.citations,
     };
     for (const [key, value] of Object.entries(scalars)) {
@@ -124,6 +130,30 @@ export function parseCodes(text: string): string[] {
         .split(/[\s,]+/)
         .map((code) => code.trim().toUpperCase())
         .filter((code) => code !== '');
+}
+
+/** Tag names as typed: lower case, split on spaces and commas, no repeats. */
+export function parseTags(text: string): string[] {
+    return [
+        ...new Set(
+            text
+                .split(/[\s,]+/)
+                .map((name) => name.trim().toLowerCase())
+                .filter((name) => name !== ''),
+        ),
+    ];
+}
+
+/** Saved filters stored before Tags and Categories lack those keys. */
+export function normaliseFilter(
+    filter: Partial<Filter> & Omit<Filter, 'tag' | 'category' | 'highlighted'>,
+): Filter {
+    return {
+        ...filter,
+        tag: filter.tag ?? [],
+        category: filter.category ?? '',
+        highlighted: filter.highlighted ?? false,
+    };
 }
 
 export function rangeLabel(filter: Filter): string {

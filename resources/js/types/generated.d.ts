@@ -291,6 +291,7 @@ pap_inherited: boolean,
 tags: App.Data.TagData[],
 category: string | null,
 category_retired: boolean,
+highlight: App.Tags.TagColour | null,
 };
 export type EventDetailData = {
 code: string,
@@ -1673,6 +1674,9 @@ threat_actor: string,
 attack_pattern: string,
 author: string,
 citations: App.Timeline.CitationFilter,
+tag: string[],
+category: string,
+highlighted: boolean,
 };
 export type TimelinePageData = {
 timeline: App.Data.TimelineData,

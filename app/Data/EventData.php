@@ -9,6 +9,7 @@ use App\OpenApi\StringList;
 use App\Records\Pap;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use App\Tags\TagColour;
 use App\Timeline\EventKind;
 use App\Timeline\Precision;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -31,7 +32,8 @@ final class EventData extends Data
      * @param  list<string>  $attack_patterns  ATT&CK ids of the Attack Patterns it uses (links not rejected)
      * @param  list<string>  $software  ATT&CK ids (else codes) of the Malware and Tools it uses (links not rejected)
      * @param  bool  $uncited  no Evidence cited
-     * @param  list<TagData>  $tags
+     * @param  list<TagData>  $tags  by name
+     * @param  TagColour|null  $highlight  the colour of the first coloured Tag in Tag order, the Timeline stripe
      */
     public function __construct(
         public string $code,
@@ -73,5 +75,6 @@ final class EventData extends Data
         public array $tags,
         public ?string $category,
         public bool $category_retired,
+        public ?TagColour $highlight,
     ) {}
 }
