@@ -6,10 +6,14 @@ namespace App\Http\Controllers;
 
 use App\Data\AcceptImportData;
 use App\Data\AcceptSkippedData;
+use App\Data\ConflictData;
+use App\Data\DependentRollbackPreviewData;
 use App\Data\ImportData;
 use App\Data\ImportRecordData;
 use App\Data\ImportRecordsData;
 use App\Data\ImportResultData;
+use App\Data\ImportRollbackData;
+use App\Data\RollbackPlanImportData;
 use App\Data\RollbackPreviewData;
 use App\Http\Access\RequiresRole;
 use App\Http\Requests\ConfirmImportRequest;
@@ -148,13 +152,27 @@ final class ImportController extends Controller
     }
 
     /**
-     * What a rollback would tombstone, and the claims by others that depend on it.
+     * What a rollback would tombstone, and the claims by others that depend on it. With `with_dependents=1`, the Imports that depend
+     * on this one as well, newest first with their counts, and the claims that block rolling them back together (ADR 0039).
      */
-    #[Response(200, 'The preview', type: 'RollbackPreviewData')]
-    public function preview(Request $request, string $code, string $import): RollbackPreviewData
+    #[Response(200, 'The preview; with `with_dependents=1`, the preview of the Import with its dependent Imports', type: 'RollbackPreviewData|DependentRollbackPreviewData')]
+    public function preview(Request $request, string $code, string $import): RollbackPreviewData|DependentRollbackPreviewData
     {
         $access = IncidentAccess::require($this->principal($request), $code, Role::Viewer);
         $batch = $this->imports->find($access->incident, $import);
+        if ($request->boolean('with_dependents')) {
+            $plan = $this->rollbacks->plan($access->incident, $batch);
+            $imports = array_map(static fn (array $p): RollbackPlanImportData => new RollbackPlanImportData(
+                $p['import']->code,
+                $p['import']->source,
+                $p['import']->author->username,
+                $p['import']->author->kind->value,
+                $p['counts'],
+                $p['total'],
+            ), $plan['imports']);
+
+            return new DependentRollbackPreviewData($batch->code, $imports, array_sum(array_map(static fn (RollbackPlanImportData $i): int => $i->total, $imports)), $plan['blockers']);
+        }
         $plan = $this->rollbacks->preview($access->incident, $batch);
 
         return new RollbackPreviewData($batch->code, $plan['counts'], $plan['total'], $plan['dependents']);
@@ -162,14 +180,27 @@ final class ImportController extends Controller
 
     /**
      * Tombstone every record the Import created, in one step; type the Import code in `confirm`. Nothing is deleted and each record can be restored on its own. Evidence is left in place (ADR 0020). A Lead or the person who made the Import may do this.
+     *
+     * With `with_dependents: true` (a Lead only), the Imports that depend on it are rolled back too, newest first, at one time, as one audited operation (ADR 0039); 409 names the claims by others that still rest on them.
      */
-    #[Response(200, 'The rolled-back Import', type: 'ImportData')]
+    #[Response(200, 'The rolled-back Import; with `with_dependents`, every Import rolled back, newest first', type: 'ImportData|ImportRollbackData')]
+    #[Response(409, 'Already rolled back, or claims no Import in the set created rest on it (`codes` names them)', type: ConflictData::class)]
     #[RequiresRole(Role::Analyst, human: true)]
     public function rollback(ConfirmImportRequest $request, string $code, string $import): JsonResponse
     {
         $principal = $this->principal($request);
         $access = $this->access($request);
         $batch = $this->imports->find($access->incident, $import);
+        if ($request->boolean('with_dependents')) {
+            if ($access->role !== Role::Lead) {
+                throw new AccessDeniedHttpException('Only a Lead can roll back an Import with the Imports that depend on it');
+            }
+            $done = $this->rollbacks->rollbackWithDependents($access->incident, $batch, $principal);
+            $rows = Import::query()->where('rollback_id', $done->id)->get()->keyBy('code');
+            $imports = array_map(static fn (string $c): Import => $rows->get($c) ?? throw new NotFoundHttpException($c), $done->import_codes);
+
+            return response()->json(new ImportRollbackData($done->root_code, $done->rolled_back_at->toIso8601String(), $principal->username, $this->presenter->imports($imports)));
+        }
         if ($access->role !== Role::Lead && $batch->author_id !== $principal->id) {
             throw new AccessDeniedHttpException("Only a Lead or the Import's own Author can roll it back");
         }

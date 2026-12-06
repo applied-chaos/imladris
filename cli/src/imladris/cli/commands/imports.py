@@ -6,7 +6,7 @@ from typing import Annotated, Any
 import typer
 
 from imladris.cli.client import fail
-from imladris.cli.output import emit, state, table, utc
+from imladris.cli.output import State, emit, state, table, utc
 
 app = typer.Typer(
     name="imports",
@@ -191,10 +191,20 @@ def rollback(
     confirm: Annotated[
         str | None, typer.Option(help="Type the Import code to roll it back; omit to preview")
     ] = None,
+    with_dependents: Annotated[
+        bool,
+        typer.Option(
+            "--with-dependents",
+            help="Also roll back the later Imports that depend on it, newest first (a Lead only)",
+        ),
+    ] = False,
 ) -> None:
     """Preview a rollback, or with --confirm tombstone every record the Import created."""
     st = state(ctx)
     base = f"/incidents/{code}/imports/{import_code}"
+    if with_dependents:
+        _rollback_with_dependents(st, base, confirm)
+        return
     if confirm is None:
 
         def preview(p: dict[str, Any]) -> str:
@@ -208,6 +218,39 @@ def rollback(
         emit(st, st.api.get(f"{base}/rollback-preview"), preview)
         return
     emit(st, st.api.post(f"{base}/rollback", {"confirm": confirm}), _render_batch)
+
+
+def _rollback_with_dependents(st: State, base: str, confirm: str | None) -> None:
+    if confirm is None:
+
+        def preview(p: dict[str, Any]) -> str:
+            lines = [
+                f"Rolling back {p['code']} with {len(p['imports'])} Imports, newest first, "
+                f"would tombstone {p['total']} records:"
+            ]
+            for i in p["imports"]:
+                counts = ", ".join(f"{n} {t}" for t, n in i["counts"].items()) or "nothing"
+                lines.append(f"  {i['code']} ({i['source'] or '-'}, {i['author']}): {counts}")
+            if p["blockers"]:
+                lines.append("Blocked until these are withdrawn or re-pointed:")
+                for b in p["blockers"]:
+                    lines.append(f"  {b['claim']} ({b['author']}) rests on {b['cites']}")
+            else:
+                lines.append(f"Run again with --with-dependents --confirm {p['code']} to proceed.")
+            return "\n".join(lines)
+
+        emit(st, st.api.get(f"{base}/rollback-preview", params={"with_dependents": "1"}), preview)
+        return
+
+    def render(r: dict[str, Any]) -> str:
+        codes = ", ".join(i["code"] for i in r["imports"])
+        return f"Rolled back {codes} by {r['rolled_back_by']} at {r['rolled_back_at']}"
+
+    emit(
+        st,
+        st.api.post(f"{base}/rollback", {"confirm": confirm, "with_dependents": True}),
+        render,
+    )
 
 
 @app.command()

@@ -11,7 +11,7 @@ final class ConfirmImportRequest extends FormRequest
     /** @return array<string, array<int, string>> */
     public function rules(): array
     {
-        return ['confirm' => ['required', 'string', 'in:'.$this->code()]];
+        return ['confirm' => ['required', 'string', 'in:'.$this->code()], 'with_dependents' => ['sometimes', 'boolean']];
     }
 
     /** @return array<string, string> */

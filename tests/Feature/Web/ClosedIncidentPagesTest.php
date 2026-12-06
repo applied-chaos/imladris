@@ -44,7 +44,7 @@ it('drops every write flag once the Incident is closed but keeps exports, Report
     Web::asNamed('lead')->get('/incidents/INC-0001/timeline')->assertInertia(fn (AssertableInertia $p) => $p->where('page.can_write', false));
     Web::asNamed('lead')->get('/incidents/INC-0001/markings')->assertInertia(fn (AssertableInertia $p) => $p->where('markings.can_edit', false)->where('markings.can_loosen', false));
     Web::asNamed('lead')->get('/incidents/INC-0001/imports')->assertInertia(fn (AssertableInertia $p) => $p->where('list.can_push', false));
-    Web::asNamed('lead')->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $p) => $p->where('page.can_accept', false)->where('page.can_restore', false)->where('page.can_rollback', false));
+    Web::asNamed('lead')->get('/incidents/INC-0001/imports/IM-001')->assertInertia(fn (AssertableInertia $p) => $p->where('page.can_accept', false)->where('page.can_restore', false)->where('page.can_rollback', false)->where('page.can_rollback_dependents', false));
     Web::asNamed('lead')->get('/incidents/INC-0001/members')->assertInertia(fn (AssertableInertia $p) => $p->where('members.can_manage', false)->where('members.can_mint_tokens', false)->where('members.can_tokens', true));
 
     Web::asNamed('lead')->get('/incidents/INC-0001/exports')->assertInertia(fn (AssertableInertia $p) => $p->where('exports.can_bundle', true)->where('exports.closed', true));

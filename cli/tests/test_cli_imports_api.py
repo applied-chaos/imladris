@@ -211,6 +211,71 @@ def test_rollback_previews_then_confirms_with_the_code() -> None:
     assert "ROLLED BACK by ann" in out
 
 
+def test_rollback_with_dependents_previews_the_set_then_confirms() -> None:
+    preview = {
+        "code": "IM-001",
+        "imports": [
+            {
+                "code": "IM-002",
+                "source": "evtx",
+                "author": "ann",
+                "author_kind": "human",
+                "counts": {"event": 1},
+                "total": 1,
+            },
+            {
+                "code": "IM-001",
+                "source": "nmap",
+                "author": "ann",
+                "author_kind": "human",
+                "counts": {"observation": 3},
+                "total": 3,
+            },
+        ],
+        "total": 4,
+        "blockers": [
+            {
+                "claim": "RL-001",
+                "kind": "relationship",
+                "author": "alice",
+                "author_kind": "human",
+                "cites": "HO-001",
+                "effect": "blocks the rollback",
+            }
+        ],
+    }
+    done = {
+        "root": "IM-001",
+        "rolled_back_at": "2026-12-04T11:00:00+00:00",
+        "rolled_back_by": "lead",
+        "imports": [
+            {**BATCH, "code": "IM-002", "rolled_back_at": "2026-12-04T11:00:00+00:00"},
+            {**BATCH, "rolled_back_at": "2026-12-04T11:00:00+00:00"},
+        ],
+    }
+    server = Server((200, preview), (200, done))
+
+    code, out = server.run("rollback", "INC-0001", "IM-001", "--with-dependents")
+    assert code == 0, out
+    assert server.requests[0].url.path == f"{BASE}/IM-001/rollback-preview"
+    assert server.requests[0].url.params["with_dependents"] == "1"
+    assert "with 2 Imports, newest first, would tombstone 4 records" in out
+    assert "IM-002 (evtx, ann): 1 event" in out
+    assert "RL-001 (alice) rests on HO-001" in out
+    assert "Blocked until these are withdrawn" in out
+    assert "--confirm" not in out
+
+    code, out = server.run(
+        "rollback", "INC-0001", "IM-001", "--with-dependents", "--confirm", "IM-001"
+    )
+    assert code == 0, out
+    assert json.loads(server.requests[1].content) == {
+        "confirm": "IM-001",
+        "with_dependents": True,
+    }
+    assert "Rolled back IM-002, IM-001 by lead" in out
+
+
 def test_restore_and_accept_post_to_their_routes() -> None:
     restored = {
         "code": "HO-001",

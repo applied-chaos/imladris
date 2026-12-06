@@ -15,6 +15,7 @@ final class ImportPageData extends Data
         public ImportData $import,
         public bool $can_accept,
         public bool $can_rollback,
+        public bool $can_rollback_dependents,
         public bool $can_restore,
     ) {}
 }

@@ -40,21 +40,105 @@ final class RollbackImport
 {
     private const string EFFECT = 'cited record tombstoned';
 
+    private const string BLOCKS = 'blocks the rollback';
+
     public function __construct(private readonly RecordHandlers $handlers, private readonly ImportLedger $ledger, private readonly Observations $observations) {}
 
     /** @return array{counts: array<string, int>, total: int, dependents: list<ImportDependentData>} */
     public function preview(Incident $incident, Import $import): array
     {
         $rows = $this->created($import);
-        $counts = [];
-        foreach ($this->handlers->ordered() as $handler) {
-            $n = $rows->filter(static fn (ImportRecord $r): bool => $r->record_type === $handler->type())->count();
-            if ($n > 0) {
-                $counts[$handler->type()->value] = $n;
-            }
-        }
 
-        return ['counts' => $counts, 'total' => $rows->count(), 'dependents' => $this->dependents($incident, array_values($rows->all()))];
+        return [
+            'counts' => $this->counts($rows),
+            'total' => $rows->count(),
+            'dependents' => array_map(static fn (array $f): ImportDependentData => $f[1], $this->dependents($incident, array_values($rows->all()))),
+        ];
+    }
+
+    /**
+     * The root and every Import that depends on it (ADR 0039), newest first, with each one's counts; plus the live claims no Import
+     * in the set created that rest on what it would tombstone.
+     *
+     * @return array{imports: list<array{import: Import, counts: array<string, int>, total: int}>, blockers: list<ImportDependentData>}
+     */
+    public function plan(Incident $incident, Import $root): array
+    {
+        $set = [$root->id => $root];
+        $candidates = Import::query()->where('incident_id', $incident->id)->where('status', ImportRunStatus::Succeeded)
+            ->whereNull('rolled_back_at')->whereKeyNot($root->id)->get()->keyBy('id');
+        $creators = [];
+        foreach (ImportRecord::query()->whereIn('import_id', $candidates->keys()->all())->where('outcome', Outcome::Created)->get(['record_id', 'import_id']) as $row) {
+            $creators[$row->record_id] = $row->import_id;
+        }
+        do {
+            $created = ImportRecord::query()->whereIn('import_id', array_keys($set))->where('outcome', Outcome::Created)->get();
+            $found = $this->dependents($incident, array_values($created->all()));
+            $joining = [];
+            foreach (ImportRecord::query()->whereIn('import_id', $candidates->keys()->all())->whereIn('record_id', $created->pluck('record_id')->all())->get(['import_id']) as $row) {
+                $joining[$row->import_id] = true;
+            }
+            foreach ($found as [$id]) {
+                if (isset($creators[$id])) {
+                    $joining[$creators[$id]] = true;
+                }
+            }
+            $joined = false;
+            foreach (array_keys($joining) as $id) {
+                $import = $candidates->pull($id);
+                if ($import instanceof Import) {
+                    $set[$import->id] = $import;
+                    $joined = true;
+                }
+            }
+        } while ($joined);
+
+        $imports = array_values($set);
+        usort($imports, static fn (Import $a, Import $b): int => self::number($b) <=> self::number($a));
+        $blockers = array_map(static fn (array $f): ImportDependentData => $f[1], $found);
+        usort($blockers, static fn (ImportDependentData $a, ImportDependentData $b): int => [$a->claim, $a->cites] <=> [$b->claim, $b->cites]);
+
+        return [
+            'imports' => array_map(function (Import $import): array {
+                $rows = $this->created($import);
+
+                return ['import' => $import, 'counts' => $this->counts($rows), 'total' => $rows->count()];
+            }, $imports),
+            'blockers' => array_map(static fn (ImportDependentData $d): ImportDependentData => new ImportDependentData($d->claim, $d->kind, $d->author, $d->author_kind, $d->cites, self::BLOCKS), $blockers),
+        ];
+    }
+
+    /**
+     * Rolls the root back with every Import that depends on it, newest first, at one time, as one audited operation (ADR 0039).
+     *
+     * @throws ConflictHttpException
+     * @throws CodedConflict while a claim no Import in the set created rests on it
+     */
+    public function rollbackWithDependents(Incident $incident, Import $root, Principal $by): ImportRollback
+    {
+        return DB::transaction(function () use ($incident, $root, $by): ImportRollback {
+            Import::query()->where('incident_id', $incident->id)->orderBy('code')->lockForUpdate()->get();
+            $this->ensureRollable(Import::query()->findOrFail($root->id));
+            $plan = $this->plan($incident, $root);
+            if ($plan['blockers'] !== []) {
+                $codes = array_values(array_unique(array_map(static fn (ImportDependentData $d): string => $d->claim, $plan['blockers'])));
+
+                throw new CodedConflict('Withdraw or re-point '.implode(', ', $codes).' first: '.(count($codes) === 1 ? 'it rests' : 'they rest').' on records this rollback would tombstone', $codes);
+            }
+            $at = Date::now();
+            $rollback = ImportRollback::query()->create([
+                'incident_id' => $incident->id,
+                'author_id' => $by->id,
+                'root_code' => $root->code,
+                'import_codes' => array_map(static fn (array $p): string => $p['import']->code, $plan['imports']),
+                'rolled_back_at' => $at,
+            ]);
+            foreach ($plan['imports'] as $p) {
+                $this->tombstoneImport(Import::query()->findOrFail($p['import']->id), $at, $by, $rollback->id);
+            }
+
+            return $rollback;
+        });
     }
 
     /** @throws ConflictHttpException */
@@ -62,33 +146,44 @@ final class RollbackImport
     {
         return DB::transaction(function () use ($import, $by): Import {
             $locked = Import::query()->whereKey($import->id)->lockForUpdate()->firstOrFail();
-            if ($locked->rolled_back_at !== null) {
-                throw new ConflictHttpException("{$locked->code} is already rolled back");
-            }
-            if ($locked->status !== ImportRunStatus::Succeeded) {
-                throw new ConflictHttpException("{$locked->code} is {$locked->status->value}; there is nothing to roll back");
-            }
-            $at = Date::now();
-            foreach ($this->ledger->rows([$import->id]) as $row) {
-                if ($row->outcome === Outcome::Created) {
-                    $record = $this->handlers->for($row->record_type)->model()::query()->find($row->record_id);
-                    if ($record !== null) {
-                        $this->tombstone($record, $at, $by);
-                    }
-                    foreach ($this->handlers->for($row->record_type)->children($record ?? $this->trashed($row)) as $child) {
-                        $this->tombstone($child, $at, $by);
-                    }
-                    foreach ($this->tagUses($row) as $use) {
-                        $this->tombstone($use, $at, $by);
-                    }
+            $this->ensureRollable($locked);
+
+            return $this->tombstoneImport($locked, Date::now(), $by, null);
+        });
+    }
+
+    /** @throws ConflictHttpException */
+    private function ensureRollable(Import $import): void
+    {
+        if ($import->rolled_back_at !== null) {
+            throw new ConflictHttpException("{$import->code} is already rolled back");
+        }
+        if ($import->status !== ImportRunStatus::Succeeded) {
+            throw new ConflictHttpException("{$import->code} is {$import->status->value}; there is nothing to roll back");
+        }
+    }
+
+    private function tombstoneImport(Import $locked, CarbonInterface $at, Principal $by, ?string $rollbackId): Import
+    {
+        foreach ($this->ledger->rows([$locked->id]) as $row) {
+            if ($row->outcome === Outcome::Created) {
+                $record = $this->handlers->for($row->record_type)->model()::query()->find($row->record_id);
+                if ($record !== null) {
+                    $this->tombstone($record, $at, $by);
                 }
-                foreach ($this->added($row) as $child) {
+                foreach ($this->handlers->for($row->record_type)->children($record ?? $this->trashed($row)) as $child) {
                     $this->tombstone($child, $at, $by);
                 }
+                foreach ($this->tagUses($row) as $use) {
+                    $this->tombstone($use, $at, $by);
+                }
             }
+            foreach ($this->added($row) as $child) {
+                $this->tombstone($child, $at, $by);
+            }
+        }
 
-            return $locked->change($locked->version, ['rolled_back_at' => $at, 'rolled_back_by' => $by->id], $by);
-        });
+        return $locked->change($locked->version, ['rolled_back_at' => $at, 'rolled_back_by' => $by->id, 'rollback_id' => $rollbackId], $by);
     }
 
     /**
@@ -138,6 +233,28 @@ final class RollbackImport
 
             return $row;
         });
+    }
+
+    /**
+     * @param  Collection<int, ImportRecord>  $rows
+     * @return array<string, int>
+     */
+    private function counts(Collection $rows): array
+    {
+        $counts = [];
+        foreach ($this->handlers->ordered() as $handler) {
+            $n = $rows->filter(static fn (ImportRecord $r): bool => $r->record_type === $handler->type())->count();
+            if ($n > 0) {
+                $counts[$handler->type()->value] = $n;
+            }
+        }
+
+        return $counts;
+    }
+
+    private static function number(Import $import): int
+    {
+        return (int) substr($import->code, 3);
     }
 
     /** @return Collection<int, ImportRecord> */
@@ -191,10 +308,10 @@ final class RollbackImport
     }
 
     /**
-     * Live claims outside the Import that point at records it created. They stay, flagged here.
+     * Live claims outside the given created records that point at them, each with its record id.
      *
      * @param  list<ImportRecord>  $created
-     * @return list<ImportDependentData>
+     * @return list<array{0: string, 1: ImportDependentData}>
      */
     private function dependents(Incident $incident, array $created): array
     {
@@ -206,37 +323,37 @@ final class RollbackImport
         }
         $mine = static fn (string $type): array => $ids[$type] ?? [];
         $found = [];
-        $add = static function (string $claim, string $kind, ?string $author, string $cites) use (&$found): void {
-            $found["{$claim}|{$cites}"] = [$claim, $kind, (string) $author, $cites];
+        $add = static function (string $id, string $claim, string $kind, ?string $author, string $cites) use (&$found): void {
+            $found["{$claim}|{$cites}"] = [$claim, $kind, (string) $author, $cites, $id];
         };
 
         $observations = $mine('observation');
         if ($observations !== []) {
             foreach (Relationship::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('relationship'))
                 ->where(static fn ($q) => $q->whereIn('source_id', $observations)->orWhereIn('target_id', $observations))->get() as $r) {
-                $add($r->code, 'relationship', $r->author_id, $codes[in_array($r->source_id, $observations, true) ? $r->source_id : $r->target_id]);
+                $add($r->id, $r->code, 'relationship', $r->author_id, $codes[in_array($r->source_id, $observations, true) ? $r->source_id : $r->target_id]);
             }
             foreach (Verdict::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('verdict'))->whereIn('observation_id', $observations)->get() as $v) {
-                $add($v->code, 'verdict', $v->author_id, $codes[$v->observation_id]);
+                $add($v->id, $v->code, 'verdict', $v->author_id, $codes[$v->observation_id]);
             }
             foreach (EventLink::query()->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('event_id', $mine('event'))->get() as $link) {
                 $event = Event::query()->find($link->event_id);
                 if ($event !== null) {
-                    $add($event->code, 'event', $event->author_id, $codes[$link->observation_id]);
+                    $add($event->id, $event->code, 'event', $event->author_id, $codes[$link->observation_id]);
                 }
             }
             foreach (ClockSkew::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('clock_skew'))->whereIn('host_id', $observations)->get() as $skew) {
-                $add($skew->code, 'clock_skew', $skew->author_id, $codes[$skew->host_id]);
+                $add($skew->id, $skew->code, 'clock_skew', $skew->author_id, $codes[$skew->host_id]);
             }
             foreach (ReferenceLink::query()->where('incident_id', $incident->id)->whereNotIn('id', $mine('reference_link'))
                 ->where('source_type', LinkSource::Observation)->whereIn('source_id', $observations)->get() as $l) {
-                $add($l->code, 'reference_link', $l->author_id, $codes[$l->source_id]);
+                $add($l->id, $l->code, 'reference_link', $l->author_id, $codes[$l->source_id]);
             }
             foreach (CourseOfActionTarget::query()->with('action')->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('course_of_action_id', $mine('course_of_action'))->get() as $target) {
-                $add($target->action->code, 'course_of_action', $target->action->author_id, $codes[(string) $target->observation_id]);
+                $add($target->action->id, $target->action->code, 'course_of_action', $target->action->author_id, $codes[(string) $target->observation_id]);
             }
             foreach (IndicatorLink::query()->with('indicator')->where('incident_id', $incident->id)->whereIn('observation_id', $observations)->whereNotIn('indicator_id', $mine('indicator'))->get() as $link) {
-                $add($link->indicator->code, 'indicator', $link->indicator->author_id, $codes[(string) $link->observation_id]);
+                $add($link->indicator->id, $link->indicator->code, 'indicator', $link->indicator->author_id, $codes[(string) $link->observation_id]);
             }
         }
         foreach (CitationTarget::cases() as $target) {
@@ -247,17 +364,17 @@ final class RollbackImport
             foreach (FindingCitation::query()->where('incident_id', $incident->id)->where('target_type', $target)->whereIn('target_id', $wanted)->get() as $link) {
                 $finding = Finding::query()->find($link->finding_id);
                 if ($finding !== null && ! in_array($finding->id, $mine('finding'), true)) {
-                    $add($finding->code, 'finding', $finding->author_id, $codes[$link->target_id]);
+                    $add($finding->id, $finding->code, 'finding', $finding->author_id, $codes[$link->target_id]);
                 }
             }
         }
 
         $people = Principal::query()->whereIn('id', array_values(array_unique(array_map(static fn (array $f): string => $f[2], array_values($found)))))->get()->keyBy('id');
 
-        return array_map(static function (array $f) use ($people): ImportDependentData {
+        return array_map(static function (array $f) use ($people): array {
             $person = $people->get($f[2]);
 
-            return new ImportDependentData($f[0], $f[1], $person instanceof Principal ? $person->username : '', $person instanceof Principal ? $person->kind->value : '', $f[3], self::EFFECT);
+            return [$f[4], new ImportDependentData($f[0], $f[1], $person instanceof Principal ? $person->username : '', $person instanceof Principal ? $person->kind->value : '', $f[3], self::EFFECT)];
         }, array_values($found));
     }
 }

@@ -262,6 +262,12 @@ by: string,
 detail: string,
 hash_verified: boolean,
 };
+export type DependentRollbackPreviewData = {
+code: string,
+imports: App.Data.RollbackPlanImportData[],
+total: number,
+blockers: App.Data.ImportDependentData[],
+};
 export type DevSnapshotData = {
 id: number,
 label: string,
@@ -649,6 +655,7 @@ export type ImportPageData = {
 import: App.Data.ImportData,
 can_accept: boolean,
 can_rollback: boolean,
+can_rollback_dependents: boolean,
 can_restore: boolean,
 };
 export type ImportParserData = {
@@ -678,6 +685,12 @@ export type ImportReviewCountsData = {
 proposed: number,
 accepted: number,
 rejected: number,
+};
+export type ImportRollbackData = {
+root: string,
+rolled_back_at: string,
+rolled_back_by: string,
+imports: App.Data.ImportData[],
 };
 export type ImportTypeCountData = {
 type: App.Imports.RecordType,
@@ -1540,6 +1553,14 @@ imports: App.Data.ReviewImportCountData[],
 };
 export type ReviewTotalData = {
 count: number,
+};
+export type RollbackPlanImportData = {
+code: string,
+source: string | null,
+author: string,
+author_kind: string,
+counts: Record<string, number>,
+total: number,
 };
 export type RollbackPreviewData = {
 code: string,
