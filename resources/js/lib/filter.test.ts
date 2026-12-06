@@ -6,6 +6,8 @@ import {
     hasOpenQuote,
     parseFilter,
     serialiseFilter,
+    termValue,
+    withTerm,
 } from './filter';
 
 describe('filter grammar', () => {
@@ -93,5 +95,17 @@ describe('observation filter chips', () => {
     it('offers every field once', () => {
         const names = filterFields.map((f) => f.field);
         expect(new Set(names).size).toBe(names.length);
+    });
+});
+
+describe('single-valued terms', () => {
+    it('reads and replaces one field, keeping the rest', () => {
+        expect(termValue('tag:key support:refuted web', 'support')).toBe('refuted');
+        expect(termValue('-support:refuted', 'support')).toBeNull();
+        expect(withTerm('tag:key support:refuted web', 'support', 'cycle')).toBe(
+            'tag:key support:cycle web',
+        );
+        expect(withTerm('support:refuted web', 'support', null)).toBe('web');
+        expect(withTerm('', 'support', 'supported')).toBe('support:supported');
     });
 });

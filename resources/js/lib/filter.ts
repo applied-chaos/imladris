@@ -96,3 +96,18 @@ export function addTerm(
     const trimmed = value.trim();
     return trimmed === '' ? chips : [...chips, { field, value: trimmed, negated, quoted: false }];
 }
+
+/** The value of the first non-negated `field:` term, or null when the filter has none. */
+export function termValue(filter: string, field: string): string | null {
+    return parseFilter(filter).terms.find((t) => t.field === field && !t.negated)?.value ?? null;
+}
+
+/** Replaces every `field:` term with one holding `value`; null removes them. Other terms and text stay. */
+export function withTerm(filter: string, field: string, value: string | null): string {
+    const parsed = parseFilter(filter);
+    const terms = parsed.terms.filter((t) => t.field !== field);
+    if (value !== null) {
+        terms.push({ field, value, negated: false, quoted: false });
+    }
+    return serialiseFilter({ text: parsed.text, terms });
+}

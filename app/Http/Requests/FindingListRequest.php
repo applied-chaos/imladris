@@ -13,6 +13,9 @@ final class FindingListRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['support' => ['sometimes', Rule::enum(SupportFilter::class)]];
+        return [
+            'support' => ['sometimes', Rule::enum(SupportFilter::class)],
+            'filter' => ['sometimes', 'nullable', 'string', 'max:1000'],
+        ];
     }
 }

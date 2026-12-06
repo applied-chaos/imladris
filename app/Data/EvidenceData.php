@@ -12,6 +12,8 @@ use App\Records\Marking;
 use App\Records\Markings;
 use App\Records\Pap;
 use App\Records\Tlp;
+use App\Tags\TagColour;
+use App\Tags\Tags;
 use App\Text\Markdown;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
@@ -26,6 +28,7 @@ final class EvidenceData extends Data
      * @param  list<string>  $redacted_copies
      * @param  list<string>  $named_members  empty unless the item is restricted
      * @param  list<TagData>  $tags  only on the full view; a Restricted stub carries none
+     * @param  TagColour|null  $highlight  the colour of the first coloured Tag in Tag order
      */
     public function __construct(
         public string $code,
@@ -61,6 +64,7 @@ final class EvidenceData extends Data
         public bool $pap_inherited,
         #[DataCollectionOf(TagData::class)]
         public array $tags,
+        public ?TagColour $highlight,
     ) {}
 
     /**
@@ -100,6 +104,7 @@ final class EvidenceData extends Data
             $marking->tlpInherited,
             $marking->papInherited,
             $tags,
+            Tags::highlight($tags),
         );
     }
 }

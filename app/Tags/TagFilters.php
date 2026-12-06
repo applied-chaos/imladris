@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tags;
 
 use App\Filters\FilterField;
+use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 final class TagFilters
 {
     /** @return list<FilterField> */
-    public static function fields(string $idColumn, string $incidentColumn, Taggable|string $type, ?string $hiddenColumn = null): array
+    public static function fields(string $idColumn, string $incidentColumn, Taggable|string $type, string|Expression|null $hiddenColumn = null): array
     {
         $uses = static function (Builder $q, bool $wanted, ?string $name) use ($idColumn, $incidentColumn, $type, $hiddenColumn): void {
             $sub = DB::table('tag_uses')

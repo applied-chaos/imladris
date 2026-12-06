@@ -2040,7 +2040,7 @@
         "/incidents/{code}/evidence": {
             "get": {
                 "operationId": "evidence.index",
-                "summary": "An Incident's Evidence, newest first",
+                "summary": "An Incident's Evidence, newest first. `filter` takes the shared `field:value` grammar (status, type, author = collector,\nrestricted, tlp, pap, created, updated, tag, highlighted; `-` negates; bare words match code, hash, title, description\nand filename). Restricted items the caller is not named on match only on code, hash, `restricted`, markings and dates",
                 "tags": [
                     "Evidence"
                 ],
@@ -2051,6 +2051,17 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -2074,6 +2085,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     }
                 }
             },
@@ -2789,7 +2803,7 @@
         "/incidents/{code}/findings": {
             "get": {
                 "operationId": "findings.index",
-                "summary": "An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence",
+                "summary": "An Incident's Findings, most recently changed first, with how well each is supported. `support=unsupported` lists those whose chains do not all end in Evidence. `filter` takes the shared `field:value` grammar (state, author, import, tlp, pap, created, updated, confidence, support, tag, highlighted; `-` negates; bare words match code and statement); counts cover every Finding",
                 "tags": [
                     "Finding"
                 ],
@@ -2807,6 +2821,17 @@
                         "in": "query",
                         "schema": {
                             "$ref": "#/components/schemas/SupportFilter"
+                        }
+                    },
+                    {
+                        "name": "filter",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 1000
                         }
                     }
                 ],
@@ -12871,6 +12896,16 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "highlight": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -12901,7 +12936,8 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "highlight"
                 ],
                 "title": "EvidenceData"
             },
@@ -13307,6 +13343,16 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "highlight": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -13327,7 +13373,8 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "highlight"
                 ],
                 "title": "FindingData"
             },
@@ -13471,6 +13518,15 @@
                     },
                     "counts": {
                         "$ref": "#/components/schemas/FindingCountsData"
+                    },
+                    "filter": {
+                        "type": "string"
+                    },
+                    "filter_error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     }
                 },
                 "required": [

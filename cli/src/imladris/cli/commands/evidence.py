@@ -155,10 +155,12 @@ def _render_list(items: list[dict[str, Any]]) -> str:
             _short(e["sha256"]),
             utc(e["collected_at"]),
             e["collected_by"],
+            tags_text(e) or "-",
         )
         for e in items
     ]
-    return table(rows, ["CODE", "TITLE", "TYPE", "SIZE", "SHA256", "COLLECTED AT", "COLLECTED BY"])
+    head = ["CODE", "TITLE", "TYPE", "SIZE", "SHA256", "COLLECTED AT", "COLLECTED BY", "TAGS"]
+    return table(rows, head)
 
 
 def _render_restricted(e: dict[str, Any]) -> str:
@@ -245,10 +247,19 @@ def list_(
     code: str,
     kind: Annotated[EvidenceType | None, typer.Option("--type")] = None,
     collected_by: Annotated[str | None, typer.Option()] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option(
+            "--filter",
+            help="field:value terms (status, type, restricted, author, tag, "
+            "highlighted, tlp, pap, created, updated), e.g. 'status:registered -restricted:yes'",
+        ),
+    ] = None,
 ) -> None:
     """List an Incident's Evidence, newest first."""
     st = state(ctx)
-    params = {k: v for k, v in {"type": kind, "collected_by": collected_by}.items() if v}
+    raw = {"type": kind, "collected_by": collected_by, "filter": filter_}
+    params = {k: v for k, v in raw.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 

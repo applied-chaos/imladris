@@ -150,3 +150,22 @@ def test_cite_uncite_and_delete_send_versions() -> None:
     assert code == 0, out
     assert server.requests[2].url.params["version"] == "3"
     assert "Removed FD-001" in out
+
+
+def test_list_sends_filter_and_shows_tags() -> None:
+    counts = {"all": 1, "supported": 1, "unsupported": 0, "refuted": 0, "cycle": 0}
+    tagged = {**SUMMARY, "tags": [{"name": "key", "color": "amber", "scope": "system"}]}
+    server = Server((200, {"items": [tagged], "counts": counts}))
+    out = server.ok(
+        "list", "INC-0001", "--filter", "confidence:>=60 tag:key", "--support", "supported"
+    )
+    assert server.params() == {"support": "supported", "filter": "confidence:>=60 tag:key"}
+    assert "TAGS" in out
+    assert "key" in out
+
+
+def test_list_omits_an_empty_filter() -> None:
+    counts = {"all": 0, "supported": 0, "unsupported": 0, "refuted": 0, "cycle": 0}
+    server = Server((200, {"items": [], "counts": counts}))
+    server.ok("list", "INC-0001", "--filter", "")
+    assert "filter" not in server.params()

@@ -64,20 +64,20 @@ final class ObservationFilters
         );
     }
 
-    /** @param  string|null  $typeColumn  column holding the ledger record type; null means Observations */
-    public static function import(string $idColumn, string $incidentColumn, ?string $typeColumn = null): FilterField
+    /** @param  string|null  $typeColumn  column holding the ledger record type; null means the fixed `$recordType` */
+    public static function import(string $idColumn, string $incidentColumn, ?string $typeColumn = null, string $recordType = 'observation'): FilterField
     {
         return new FilterField(
             'import',
             static fn (string $v): ?string => preg_match('/^IM-\d+$/i', $v) === 1 ? strtoupper($v) : null,
-            static function (Builder $q, mixed $c, mixed $code) use ($idColumn, $incidentColumn, $typeColumn): void {
+            static function (Builder $q, mixed $c, mixed $code) use ($idColumn, $incidentColumn, $typeColumn, $recordType): void {
                 $ledger = DB::table('import_records')
                     ->join('imports', 'imports.id', '=', 'import_records.import_id')
                     ->whereColumn('imports.incident_id', $incidentColumn)
                     ->where('imports.code', $code)
                     ->where('import_records.outcome', 'created');
                 $typeColumn === null
-                    ? $ledger->where('import_records.record_type', 'observation')
+                    ? $ledger->where('import_records.record_type', $recordType)
                     : $ledger->whereColumn('import_records.record_type', $typeColumn);
                 $q->whereIn($idColumn, $ledger
                     ->select('import_records.record_id'));
