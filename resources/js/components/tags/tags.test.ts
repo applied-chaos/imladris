@@ -46,7 +46,7 @@ describe('TagEditor', () => {
         const wrapper = mount(TagEditor, { props });
         await wrapper.find('input').setValue('Bad Name');
         await wrapper.find('form').trigger('submit');
-        expect(wrapper.text()).toContain('a-z, 0-9 and hyphens');
+        expect(wrapper.text()).toContain('a-z, 0-9, hyphens and colons');
         expect(fetch).not.toHaveBeenCalled();
     });
 

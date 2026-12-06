@@ -8,8 +8,9 @@ const tag = (name: string, color: App.Tags.TagColour | null): App.Data.TagData =
 });
 
 describe('tagNameError', () => {
-    it('accepts a-z, 0-9 and hyphens up to 50 characters', () => {
+    it('accepts a-z, 0-9, hyphens and colons up to 50 characters', () => {
         expect(tagNameError('lateral-move-2')).toBeNull();
+        expect(tagNameError('needs:legal')).toBeNull();
         expect(tagNameError('a'.repeat(50))).toBeNull();
     });
 

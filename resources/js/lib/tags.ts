@@ -12,9 +12,8 @@ export const TAG_COLOURS = [
 
 export const TAG_NAME_MAX = 50;
 
-const NAME = /^[a-z0-9-]+$/;
+const NAME = /^[a-z0-9:-]+$/;
 
-/** Why `name` cannot be a Tag, or null when it can (the server holds the same rule). */
 export function tagNameError(name: string): string | null {
     if (name === '') {
         return 'Enter a Tag name.';
@@ -22,7 +21,7 @@ export function tagNameError(name: string): string | null {
     if (name.length > TAG_NAME_MAX) {
         return `A Tag name is at most ${TAG_NAME_MAX} characters.`;
     }
-    return NAME.test(name) ? null : 'Use only a-z, 0-9 and hyphens.';
+    return NAME.test(name) ? null : 'Use only a-z, 0-9, hyphens and colons.';
 }
 
 export function tagClass(color: App.Tags.TagColour | null): string {

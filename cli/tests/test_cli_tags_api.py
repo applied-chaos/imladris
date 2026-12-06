@@ -1,4 +1,4 @@
-"""The CLI's tag commands and --tag options against the Laravel API contract (#108)."""
+"""The CLI's tag commands and --tag options against the Laravel API contract."""
 
 from typing import Any
 
