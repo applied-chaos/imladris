@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Web\Lifecycle;
 
 use App\Data\ReportData;
 use App\Data\ReportExportData;
+use App\Data\ReportHtmlData;
 use App\Data\ReportsPageData;
 use App\Data\ReportSummaryData;
 use App\Http\Access\RequiresRole;
@@ -44,6 +45,7 @@ final class ReportsController extends Controller
             $caps->person,
             $access->incident->default_tlp,
             $ceilings,
+            $shown === null ? null : ReportHtmlData::of($shown->document()),
         )]);
     }
 }
