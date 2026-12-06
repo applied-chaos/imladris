@@ -38,7 +38,7 @@ final class ReportController extends Controller
     }
 
     /**
-     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. Send `exclude` (codes of eligible Findings, Events, Indicators and actions to leave out; anything not eligible is a 422) and `events` (`highlighted`: only Highlighted Events when any exist, the default; or `all`). The choices are stored in the Report as `selection` and the rest counted in `omitted.excluded_by_selection`; an excluded record that an included Finding cites stays in that Finding's footnotes.
+     * Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. `exclude` lists eligible codes to leave out (422 otherwise), `events` is `highlighted` (default when any exist) or `all`; the choice is stored as `selection`.
      */
     #[Response(201, 'The draft Report', type: 'ReportData')]
     #[RequiresRole(Role::Analyst, human: true)]
@@ -51,7 +51,7 @@ final class ReportController extends Controller
     }
 
     /**
-     * The step before generating: every eligible item by section with what is ticked. Send the same `ceiling`, `exclude` and `events` as when generating to see their effect and any excluded record an included statement still cites; send neither and it starts from the latest Report's choices, else the defaults (Events: Highlighted when any exist).
+     * Eligible items by section with what is ticked; without `exclude` and `events` it starts from the latest Report's choices.
      */
     #[Response(200, 'The eligible items', type: 'ReportSelectionPreviewData')]
     #[RequiresRole(Role::Analyst, human: true)]

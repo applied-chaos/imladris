@@ -45,7 +45,6 @@ final class Reports
         });
     }
 
-    /** The eligible items with the choices a Report would start from: the given ones, else the latest Report's, else the defaults. */
     public function preview(Incident $incident, ?Tlp $ceiling = null, ?ReportSelection $selection = null): ReportSelectionPreviewData
     {
         $selection ??= $this->previousSelection($incident);

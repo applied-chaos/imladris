@@ -32,12 +32,10 @@ describe('selection', () => {
     });
 
     it('words the Events heading and warning', () => {
-        expect(
-            eventsHeading({ events_selected: 12, events_total: 840, events_mode: 'highlighted' }),
-        ).toBe('12 of 840 Events, Highlighted');
-        expect(eventsHeading({ events_selected: 3, events_total: 3, events_mode: 'all' })).toBe(
-            '3 of 3 Events',
+        expect(eventsHeading({ events_total: 840 }, 'highlighted', 12)).toBe(
+            '12 of 840 Events, Highlighted',
         );
+        expect(eventsHeading({ events_total: 3 }, 'all', 3)).toBe('3 of 3 Events');
         expect(citedWarning({ code: 'EVT-001', cited_by: ['FD-004'] })).toBe(
             'EVT-001 is excluded but cited by FD-004; it stays in the footnotes.',
         );

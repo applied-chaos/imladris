@@ -22,12 +22,12 @@ export function toggleItem(sections: Section[], code: string): Section[] {
     }));
 }
 
-/** "12 of 840 Events, Highlighted"; the mode is named only when it narrows. */
 export function eventsHeading(
-    preview: Pick<Preview, 'events_selected' | 'events_total' | 'events_mode'>,
+    preview: Pick<Preview, 'events_total'>,
+    mode: Preview['events_mode'],
+    selected: number,
 ): string {
-    const mode = preview.events_mode === 'highlighted' ? ', Highlighted' : '';
-    return `${preview.events_selected} of ${preview.events_total} Events${mode}`;
+    return `${selected} of ${preview.events_total} Events${mode === 'highlighted' ? ', Highlighted' : ''}`;
 }
 
 export function citedWarning(w: App.Data.ReportCitedExcludedData): string {

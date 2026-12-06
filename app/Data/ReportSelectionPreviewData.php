@@ -9,7 +9,6 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** What generating a Report would offer: every eligible item (accepted, Supported, within the ceiling) by section. */
 #[TypeScript]
 final class ReportSelectionPreviewData extends Data
 {

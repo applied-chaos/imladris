@@ -7,7 +7,6 @@ namespace App\Data;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** A record left out of the Report that an included statement still cites, so it stays in the footnotes. */
 #[TypeScript]
 final class ReportCitedExcludedData extends Data
 {

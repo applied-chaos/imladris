@@ -87,8 +87,7 @@ def generate(
     ] = None,
 ) -> None:
     """Generate a draft Report from the Incident as it stands (Analyst or Lead). Records marked
-    above the Export Ceiling, and Restricted Evidence, are left out and counted; --exclude and
-    --events narrow it further (ineligible codes are refused)."""
+    above the Export Ceiling, and Restricted Evidence, are left out and counted."""
     st = state(ctx)
     body: dict[str, Any] = {}
     if ceiling is not None:

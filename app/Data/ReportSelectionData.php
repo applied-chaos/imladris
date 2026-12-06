@@ -9,13 +9,12 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** The selection a Report was generated with (ADR 0037). */
 #[TypeScript]
 final class ReportSelectionData extends Data
 {
     /**
-     * @param  list<string>  $excluded  every eligible code left out, including Events not Highlighted
-     * @param  list<string>  $chosen  the codes the Lead unticked, which prefill the next Report
+     * @param  list<string>  $excluded
+     * @param  list<string>  $chosen
      * @param  list<ReportCitedExcludedData>  $cited_but_excluded
      */
     public function __construct(

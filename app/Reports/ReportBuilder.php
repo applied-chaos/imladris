@@ -85,13 +85,13 @@ final class ReportBuilder
 
     private ReportSelection $selection;
 
-    /** @var array<string, list<array{string, string, bool}>> eligible items (code, label, highlighted) by section, in Report order */
+    /** @var array<string, list<array{string, string, bool}>> */
     private array $eligible = [];
 
     /** @var array<string, true> */
     private array $excluded = [];
 
-    /** @var array<string, array<string, true>> cited claim code to the codes of the claims citing it */
+    /** @var array<string, array<string, true>> */
     private array $cited = [];
 
     private EventsMode $eventsMode = EventsMode::All;
@@ -221,7 +221,6 @@ final class ReportBuilder
         );
     }
 
-    /** What generating with the selection just built would offer, for the step before generating. */
     public function preview(): ReportSelectionPreviewData
     {
         $sections = [];
@@ -243,8 +242,6 @@ final class ReportBuilder
     }
 
     /**
-     * Events default to the Highlighted ones when any are eligible, else all; an Event is also left out when unticked.
-     *
      * @param  list<EventData>  $views
      * @param  Collection<string, Event>  $models
      * @param  array<string, int>  $omitted

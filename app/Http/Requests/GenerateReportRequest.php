@@ -23,7 +23,6 @@ final class GenerateReportRequest extends FormRequest
         ];
     }
 
-    /** Null when neither `exclude` nor `events` was sent (the defaults apply). */
     public function selection(): ?ReportSelection
     {
         if (! $this->has('exclude') && ! $this->has('events')) {

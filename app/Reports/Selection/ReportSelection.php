@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Reports\Selection;
 
-/**
- * What a Lead chose to leave out of a Report (ADR 0037). Null `exclude` and `events` mean "the defaults"; `lenient`
- * (a prefill from an earlier Report) ignores codes that are no longer eligible instead of refusing them.
- */
+/** `lenient` is for a prefill from an earlier Report, whose codes may no longer be eligible. */
 final readonly class ReportSelection
 {
     /** @param  list<string>|null  $exclude */
