@@ -6,6 +6,7 @@ import { custodyIcons, type EvidenceView, hiddenNumbers, isFull, typeLabel } fro
 import NamedMembersEditor from '@/components/evidence/NamedMembersEditor.vue';
 import MarkingsDialog from '@/components/markings/MarkingsDialog.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
+import Markdown from '@/components/text/Markdown.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -291,6 +292,8 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
             <p><b>{{ full.redacted_copies.join(', ') }} {{ full.redacted_copies.length === 1 ? 'is the redacted copy' : 'are redacted copies' }} of this item.</b></p>
             <template #action><Btn v-for="copy in full.redacted_copies" :key="copy" size="sm" :href="incidentPath(code, `evidence/${copy}`)">Open {{ copy }}</Btn></template>
         </Alert>
+
+        <Panel v-if="full && full.description.trim() !== ''" title="Description" class="mb-20"><Markdown :html="full.description_html" /></Panel>
 
         <Panel v-if="full && registered" title="Content preview" class="mb-20">
             <template #head><span v-if="preview.data" class="small muted">{{ preview.data.filename }}, lines {{ preview.start }} to {{ lastLine }} of {{ preview.data.total_lines.toLocaleString('en-GB') }}</span></template>

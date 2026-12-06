@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { reactive, ref, watch } from 'vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Field from '@/components/ui/Field.vue';
@@ -106,9 +107,7 @@ async function save(): Promise<void> {
             <Field v-slot="{ id, describedBy, invalid }" label="Statement" hint="One sentence, at most 300 characters." :error="errors.statement?.[0]">
                 <input :id="id" v-model="form.statement" class="input" maxlength="300" required :aria-describedby="describedBy" :aria-invalid="invalid" />
             </Field>
-            <Field v-slot="{ id, describedBy, invalid }" label="Narrative" optional :error="errors.narrative?.[0]">
-                <textarea :id="id" v-model="form.narrative" class="textarea" rows="5" :aria-describedby="describedBy" :aria-invalid="invalid" />
-            </Field>
+            <MarkdownField v-model="form.narrative" label="Narrative" optional :error="errors.narrative?.[0]" :rows="5" />
             <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Leave empty for none." :error="errors.confidence?.[0]">
                 <input :id="id" v-model="form.confidence" class="input" type="number" min="0" max="100" :aria-describedby="describedBy" :aria-invalid="invalid" />
             </Field>

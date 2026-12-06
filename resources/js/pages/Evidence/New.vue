@@ -5,6 +5,7 @@ import { collectionMethods, toUtcIso, typeOptions } from '@/components/evidence/
 import { hashFile } from '@/components/evidence/hash';
 import { describeError, newSession, uploadEvidence } from '@/components/evidence/upload';
 import MarkingPicker from '@/components/markings/MarkingPicker.vue';
+import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -52,6 +53,7 @@ let session = newSession();
 const methods: readonly string[] = collectionMethods;
 const form = reactive({
     title: '',
+    description: '',
     type: 'file' as App.Evidence.EvidenceType,
     method: methods[0] ?? '',
     collected_by: me,
@@ -151,6 +153,7 @@ async function submit(): Promise<void> {
             hash.value,
             {
                 title: form.title.trim(),
+                ...(form.description.trim() === '' ? {} : { description: form.description }),
                 type: form.type,
                 source_system: form.source_system.trim(),
                 collection_method: form.method,
@@ -246,6 +249,7 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
                 <Field v-slot="{ id, describedBy, invalid }" class="full" label="Title" :error="err('title')">
                     <input :id="id" v-model="form.title" class="input" required maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />
                 </Field>
+                <MarkdownField v-model="form.description" class="full" label="Description" optional :error="err('description')" :rows="4" :maxlength="10000" />
                 <Field v-slot="{ id }" label="Type" :error="err('type')">
                     <select :id="id" v-model="form.type" class="select"><option v-for="t in typeOptions" :key="t.value" :value="t.value">{{ t.label }}</option></select>
                 </Field>
