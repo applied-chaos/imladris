@@ -259,6 +259,12 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
             Route::put('/', [ClockSkewController::class, 'update'])->name('api.clock-skew.update');
             Route::delete('/', [ClockSkewController::class, 'destroy'])->name('api.clock-skew.destroy');
         });
+        Route::prefix('/filters')->group(function (): void {
+            Route::get('/', [SavedFilterController::class, 'index'])->name('api.filters.index');
+            Route::post('/', [SavedFilterController::class, 'store'])->name('api.filters.store');
+            Route::put('/{filter}', [SavedFilterController::class, 'update'])->whereUuid('filter')->name('api.filters.update');
+            Route::delete('/{filter}', [SavedFilterController::class, 'destroy'])->whereUuid('filter')->name('api.filters.destroy');
+        });
         Route::prefix('/timeline')->group(function (): void {
             Route::get('/', [TimelineController::class, 'show'])->name('api.timeline.show');
             Route::get('/filters', [SavedFilterController::class, 'index'])->name('api.timeline.filters.index');

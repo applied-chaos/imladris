@@ -6,6 +6,7 @@ from imladris.cli.options import (
     Confidence,
     Excerpt,
     Locator,
+    SavedOption,
     Stance,
     StanceOption,
     TagColour,
@@ -14,6 +15,7 @@ from imladris.cli.options import (
     cite_record,
     incident_path,
     remove_record,
+    resolve_filter,
     tags_text,
     text_or_file_arg,
     withdraw_citation,
@@ -195,9 +197,11 @@ def list_(
             "highlighted), e.g. 'valid:current -tag:fp stix'",
         ),
     ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Indicators with counts."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "indicators", filter_, saved)
     raw = {"pattern_type": pattern_type, "valid": valid, "filter": filter_}
     params = {k: v for k, v in raw.items() if v}
     emit(st, st.api.get(_base(code), params=params), _render_list)

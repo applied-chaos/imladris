@@ -7,6 +7,7 @@ from imladris.cli.options import (
     Confidence,
     Excerpt,
     Locator,
+    SavedOption,
     Stance,
     StanceOption,
     TagColour,
@@ -15,6 +16,7 @@ from imladris.cli.options import (
     citation_body,
     cite_record,
     incident_path,
+    resolve_filter,
     tags_text,
     withdraw_citation,
 )
@@ -130,9 +132,11 @@ def list_(
             "highlighted, tlp, pap, created, updated), e.g. 'confidence:>=60 -tag:noise'",
         ),
     ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Findings, newest first."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "findings", filter_, saved)
     params = {"support": support, **({"filter": filter_} if filter_ else {})}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 

@@ -9,6 +9,7 @@ from imladris.cli.options import (
     Excerpt,
     Locator,
     NoCategory,
+    SavedOption,
     Stance,
     StanceOption,
     TagColour,
@@ -19,6 +20,7 @@ from imladris.cli.options import (
     cite_record,
     incident_path,
     parse_confidence,
+    resolve_filter,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -307,9 +309,11 @@ def list_(
     ] = None,
     limit: Annotated[int | None, typer.Option(min=1, help="Page size")] = None,
     offset: Annotated[int | None, typer.Option(min=0, help="Rows to skip")] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List an Incident's Observations in the order they were recorded."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "observations", filter_, saved)
     raw = {"kind": kind, "q": q, "filter": filter_, "limit": limit, "offset": offset}
     params = {k: v for k, v in raw.items() if v is not None and v != ""}
     emit(st, st.api.get(_base(code), params=params), _render_list)

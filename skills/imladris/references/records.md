@@ -41,6 +41,15 @@ Example: `records list INC-0001 --filter 'type:finding,event -tag:legal-hold hig
 
 `search` also returns `indicator` and `action` hits (code, name, pattern) and `tag` hits (a record carrying a Tag whose name contains the query; the title ends with `[tag: NAME]`).
 
+### Saved filters (`filters`, `--saved`)
+
+Every list (timeline, observations, findings, evidence, indicators, actions, relationships, verdicts, review, records) can keep named filters per Incident, shared with the team.
+
+- `filters list INC-0001 --list observations`
+- `filters save INC-0001 "Hot hosts" --list observations --filter 'kind:host -state:rejected' [--columns a,b]` creates, or replaces the one of that name. For `--list timeline` give the structured options of `timeline show` (`--host`, `--review-state`, ...) instead of `--filter`.
+- `filters delete INC-0001 "Hot hosts" --list observations [--version N]`
+- Any list command takes `--saved NAME` in place of `--filter` (not both). On `timeline show` and `timeline export`, `--saved` replaces the old `--filter` and starts from a saved filter.
+
 ## Relationships (`RL-001`)
 
 A typed, directed link between two Observations (`DN-001 resolves-to IP-002`). `relationships types` lists the vocabulary and the kinds each type joins; a type outside it, or a wrong pair of kinds, is refused. `--from`/`--to` bound it in time. `duplicate-of` is made only by Merge.

@@ -126,3 +126,50 @@ def category_change(category: str | None, no_category: bool) -> dict[str, str | 
     if no_category:
         return {"category": None}
     return {} if category is None else {"category": category}
+
+
+FILTER_LISTS = (
+    "timeline",
+    "observations",
+    "findings",
+    "evidence",
+    "indicators",
+    "actions",
+    "relationships",
+    "verdicts",
+    "review",
+    "records",
+)
+
+SavedOption = Annotated[
+    str | None,
+    typer.Option("--saved", help="Use the query of a saved filter of this list, by name"),
+]
+
+
+def saved_filters(st: State, code: str, list_name: str) -> list[dict[str, Any]]:
+    items: list[dict[str, Any]] = st.api.get(
+        incident_path(code, "filters"), params={"list": list_name}
+    )
+    return items
+
+
+def find_saved(st: State, code: str, list_name: str, name: str) -> dict[str, Any] | None:
+    for item in saved_filters(st, code, list_name):
+        if item["name"].lower() == name.lower():
+            return item
+    return None
+
+
+def resolve_filter(
+    st: State, code: str, list_name: str, filter_: str | None, saved: str | None
+) -> str | None:
+    """The filter text for a list command: --filter as given, or the query of --saved."""
+    if saved is None:
+        return filter_
+    if filter_:
+        fail("Give --filter or --saved, not both")
+    found = find_saved(st, code, list_name, saved)
+    if found is None:
+        fail(f"No saved filter named {saved!r} for the {list_name} list")
+    return found.get("query") or None

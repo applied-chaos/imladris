@@ -164,6 +164,7 @@ function openSaved(): void {
 }
 function applySaved(saved: App.Data.SavedFilterData): void {
     savedOpen.value = false;
+    if (saved.filters === null) return;
     go(normaliseFilter(saved.filters), saved.columns);
 }
 async function saveFilter(): Promise<void> {
@@ -187,7 +188,7 @@ const savedFields: ConflictField<SavedKey>[] = [
     { key: 'columns', label: 'Columns' },
     { key: 'filters', label: 'Filter', kind: 'long' },
 ];
-const savedValues = (name: string, columns: readonly string[], filters: Filter) => ({ name, columns, filters: JSON.stringify(filterQuery(filters)) });
+const savedValues = (name: string, columns: readonly string[], filters: Filter | null) => ({ name, columns, filters: filters === null ? '' : JSON.stringify(filterQuery(filters)) });
 const savedConflict = ref<{ base: App.Data.SavedFilterData; current: App.Data.SavedFilterData } | null>(null);
 
 async function replaceSaved(saved: App.Data.SavedFilterData, version = saved.version): Promise<void> {

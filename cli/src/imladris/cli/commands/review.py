@@ -2,6 +2,7 @@ from typing import Annotated, Any
 
 import typer
 
+from imladris.cli.options import SavedOption, resolve_filter
 from imladris.cli.output import emit, state, table, utc
 
 app = typer.Typer(
@@ -71,9 +72,11 @@ def list_(
             "highlighted), e.g. 'kind:finding -agent:agent tag:urgent'; counts ignore it",
         ),
     ] = None,
+    saved: SavedOption = None,
 ) -> None:
     """List proposed claims awaiting review."""
     st = state(ctx)
+    filter_ = resolve_filter(st, code, "review", filter_, saved)
     raw = {"kind": kind, "agent": agent, "import": import_code, "filter": filter_}
     params = {k: v for k, v in raw.items() if v}
     emit(st, st.api.get(f"/incidents/{code}/review", params=params), _render_list)

@@ -1514,7 +1514,9 @@ dependents: App.Data.ImportDependentData[],
 export type SavedFilterData = {
 id: string,
 name: string,
-filters: App.Data.TimelineFilterData,
+list: App.Filters.FilterList,
+filters: App.Data.TimelineFilterData | null,
+query: string | null,
 columns: string[],
 saved_by: string,
 saved_at: string,
@@ -1837,6 +1839,9 @@ url: string,
 };
 export type UploadPath = 'inline' | 'multipart';
 export type VerificationStatus = 'complete' | 'queued';
+}
+namespace Filters {
+export type FilterList = 'timeline' | 'observations' | 'findings' | 'evidence' | 'indicators' | 'actions' | 'relationships' | 'verdicts' | 'review' | 'records';
 }
 namespace Findings {
 export type CitationTarget = 'relationship' | 'finding' | 'verdict' | 'reference_link' | 'event' | 'course_of_action' | 'indicator';
