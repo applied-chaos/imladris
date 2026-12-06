@@ -1,5 +1,3 @@
-/** Day groups, gap rows and range lengths of the narrative Timeline view, all from one pass over the Events. */
-
 import type { IconId } from '@/components/ui/icons';
 
 export const GAP_MINUTES = 90;
@@ -27,7 +25,6 @@ export interface StatusChange {
     reason: string;
 }
 
-/** Reads the text `StatusChangeText` writes; null for anything else. */
 export function parseStatusChange(description: string): StatusChange | null {
     const match = /^Incident status changed from (\w+) to (\w+)(?:: ([\s\S]*))?$/.exec(description);
     const from = STATUSES.find((s) => s === match?.[1]);
@@ -64,7 +61,6 @@ const MONTHS = [
 ];
 const MINUTE = 60_000;
 
-/** `5 h 21 min`, `2 d`, `under 1 min`. */
 export function formatSpan(minutes: number): string {
     if (minutes < 1) {
         return 'under 1 min';
@@ -106,7 +102,7 @@ function rangeOf(start: number, end: number | null): RangeInfo | null {
     return { end: endText, length: formatSpan((end - start) / MINUTE) };
 }
 
-/** Events must already be in Timeline order (skew-applied time). Days and times are UTC. */
+/** Callers must pass Events already in Timeline order. */
 export function buildNarrative<E extends NarrativeEvent>(events: readonly E[]): NarrativeRow<E>[] {
     const rows: NarrativeRow<E>[] = [];
     let day: Extract<NarrativeRow<E>, { type: 'day' }> | null = null;
@@ -135,7 +131,6 @@ export function buildNarrative<E extends NarrativeEvent>(events: readonly E[]): 
     return rows;
 }
 
-/** The rows holding the first `count` Events; a heading or gap with no Event after it is dropped. */
 export function limitRows<E extends NarrativeEvent>(
     rows: NarrativeRow<E>[],
     count: number,

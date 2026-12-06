@@ -123,6 +123,10 @@ version: number | null,
 added_by: string | null,
 added_at: string | null,
 };
+export type AttackPatternRefData = {
+attack_id: string,
+name: string,
+};
 export type AttentionItemData = {
 kind: App.Data.AttentionKind,
 code: string,
@@ -292,6 +296,7 @@ user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
+attack_pattern_names: App.Data.AttackPatternRefData[],
 software: string[],
 author: string,
 author_kind: App.Models.PrincipalKind,

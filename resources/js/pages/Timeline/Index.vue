@@ -178,7 +178,6 @@ const summaries = computed(() => ({
     range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
     citations: filter.value.citations === 'all' ? null : citationLabels[filter.value.citations],
 }));
-// A filter picked from "+ Filter" shows as a chip, open, until it is set or dismissed.
 type FilterKey = 'host' | 'kind' | 'attack' | 'review' | 'citations' | 'range';
 const filterKeys: { key: FilterKey; label: string }[] = [
     { key: 'host', label: 'Host' },

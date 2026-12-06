@@ -132,3 +132,15 @@ it('queues an Agent\'s Event link for review', function (): void {
     $queue = $s->viewer->get(TimelineScene::BASE.'/review?kind=reference_link')->assertOk();
     expect(Json::column($queue, 'code', 'items'))->toBe(['LK-001'])->and($queue->json('items.0.claim'))->toBe('Logon uses Phishing');
 });
+
+it('names the Attack Patterns on the Event detail, leaving out rejected links', function (): void {
+    [$s] = attackScene();
+    $event = TimelineScene::event($s, ['attack_patterns' => ['T1021.001', 'T1566']]);
+
+    $s->viewer->get(ATTACK_EVENTS."/{$event}")->assertOk()
+        ->assertJsonPath('attack_pattern_names', [['attack_id' => 'T1021.001', 'name' => 'Remote Desktop Protocol'], ['attack_id' => 'T1566', 'name' => 'Phishing']]);
+
+    $s->lead->post(TimelineScene::BASE.'/review/LK-001/reject', ['reason' => 'wrong'])->assertOk();
+    $s->viewer->get(ATTACK_EVENTS."/{$event}")->assertJsonPath('attack_patterns', ['T1566'])
+        ->assertJsonPath('attack_pattern_names', [['attack_id' => 'T1566', 'name' => 'Phishing']]);
+});

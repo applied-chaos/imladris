@@ -200,7 +200,7 @@ function onKey(event: KeyboardEvent): void {
                         <span v-if="e.threat_actors.length > 0">Threat Actors: {{ e.threat_actors.join(', ') }}</span>
                         <span v-if="e.observations.length === 0 && e.threat_actors.length === 0" class="muted">None linked</span>
                     </dd>
-                    <template v-if="e.attack_patterns.length > 0"><dt>ATT&amp;CK</dt><dd class="links"><span v-for="a in e.attack_patterns" :key="a" class="mono">{{ a }}</span></dd></template>
+                    <template v-if="e.attack_patterns.length > 0"><dt>ATT&amp;CK</dt><dd class="links"><span v-for="a in e.attack_pattern_names" :key="a.attack_id"><span class="mono">{{ a.attack_id }}</span> {{ a.name }}</span></dd></template>
                     <template v-if="e.software.length > 0"><dt>Software</dt><dd class="links"><span v-for="s in e.software" :key="s" class="mono">{{ s }}</span></dd></template>
                     <dt>Author</dt><dd><Author :username="e.author" /><span class="sub"><Time :at="e.recorded_at" suffix /></span></dd>
                     <dt>Markings</dt><dd><MarkingGroup :tlp="e.tlp" :pap="e.pap_inherited ? undefined : e.pap" :inherited-from="e.tlp_inherited ? incident : undefined" /></dd>
