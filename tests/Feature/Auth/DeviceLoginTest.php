@@ -185,3 +185,35 @@ describe('group re-read for bearer principals', function (): void {
         getJson('/api/me', bearer($token))->assertOk();
     });
 });
+
+it('shows only the outcome once a device is approved', function (): void {
+    FakeIdentityProvider::install(groups: ['imladris-admins']);
+    $browser = BrowserSession::login();
+    $device = DeviceLogin::start();
+    DeviceLogin::approve($browser, $device['user_code']);
+
+    $page = $browser->get('/oauth/device', json: false)->assertOk();
+    $page->assertSee('Device authorised')->assertSee('Authorise another device')->assertDontSee('name="user_code"', false);
+});
+
+it('shows only the outcome once a device is refused', function (): void {
+    FakeIdentityProvider::install(groups: ['imladris-admins']);
+    $browser = BrowserSession::login();
+    $device = DeviceLogin::start();
+    $page = $browser->get('/oauth/device/authorize?user_code='.$device['user_code'], json: false)->assertOk();
+    preg_match('/name="auth_token" value="([^"]+)"/', (string) $page->getContent(), $match);
+    assert(isset($match[1]));
+
+    $browser->delete('/oauth/device/authorize', ['auth_token' => $match[1]])->assertRedirect(route('passport.device'));
+    $browser->get('/oauth/device', json: false)->assertOk()
+        ->assertSee('Device refused')->assertDontSee('name="user_code"', false);
+});
+
+it('shows the code form on a direct visit and with a bad code', function (): void {
+    FakeIdentityProvider::install(groups: ['imladris-admins']);
+    $browser = BrowserSession::login();
+
+    $browser->get('/oauth/device', json: false)->assertOk()->assertSee('name="user_code"', false);
+    $browser->get('/oauth/device/authorize?user_code=NOPE-NOPE', json: false)->assertRedirect(route('passport.device'));
+    $browser->get('/oauth/device', json: false)->assertOk()->assertSee('name="user_code"', false);
+});
