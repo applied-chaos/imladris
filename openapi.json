@@ -792,6 +792,225 @@
                 }
             }
         },
+        "/categories": {
+            "get": {
+                "operationId": "categories.index",
+                "summary": "The Category lists, as pickers show them: retired entries are left out unless `include_retired` is true. Filter by `subject` (event, observation) and `kind` (an Observation kind)",
+                "tags": [
+                    "Category"
+                ],
+                "parameters": [
+                    {
+                        "name": "subject",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CategorySubject"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Kind"
+                        }
+                    },
+                    {
+                        "name": "include_retired",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Categories",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoryData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/settings/categories": {
+            "get": {
+                "operationId": "settings.categories.index",
+                "summary": "Every Category including retired ones (Admin only)",
+                "tags": [
+                    "Category"
+                ],
+                "parameters": [
+                    {
+                        "name": "subject",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/CategorySubject"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/Kind"
+                        }
+                    },
+                    {
+                        "name": "include_retired",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Categories",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/CategoryData"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "settings.categories.store",
+                "summary": "Add a Category to a list (Admin only). Events have one list; each Observation kind has its own and `kind` is required for it. A kind with no Category has no list",
+                "tags": [
+                    "Category"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/AddCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Category",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoryData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/settings/categories/{category}": {
+            "patch": {
+                "operationId": "settings.categories.update",
+                "summary": "Retire or reinstate a Category (Admin only). Send the `version` you read. A retired Category cannot be set but stays on records that hold it. Categories are never renamed or deleted",
+                "tags": [
+                    "Category"
+                ],
+                "parameters": [
+                    {
+                        "name": "category",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Category",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CategoryData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current Category",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleCategory"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Admin",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/incidents/{code}/clock-skews": {
             "get": {
                 "operationId": "clock-skews.index",
@@ -9256,6 +9475,33 @@
                 ],
                 "title": "AddAllowlistEntryRequest"
             },
+            "AddCategoryRequest": {
+                "type": "object",
+                "properties": {
+                    "subject": {
+                        "$ref": "#/components/schemas/CategorySubject"
+                    },
+                    "kind": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Kind"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    }
+                },
+                "required": [
+                    "subject",
+                    "name"
+                ],
+                "title": "AddCategoryRequest"
+            },
             "AddMemberRequest": {
                 "type": "object",
                 "properties": {
@@ -9779,6 +10025,49 @@
                     "version"
                 ],
                 "title": "BundleExportData"
+            },
+            "CategoryData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "$ref": "#/components/schemas/CategorySubject"
+                    },
+                    "kind": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    },
+                    "version": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "subject",
+                    "kind",
+                    "name",
+                    "retired",
+                    "version"
+                ],
+                "title": "CategoryData"
+            },
+            "CategorySubject": {
+                "type": "string",
+                "enum": [
+                    "event",
+                    "observation"
+                ],
+                "title": "CategorySubject"
             },
             "ChangeRetentionRequest": {
                 "type": "object",
@@ -10531,6 +10820,15 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -10562,7 +10860,9 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired"
                 ],
                 "title": "EventData"
             },
@@ -10689,6 +10989,15 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -10718,7 +11027,9 @@
                     "version",
                     "citations",
                     "cited_by",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired"
                 ],
                 "title": "EventDetailData"
             },
@@ -13226,6 +13537,15 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -13245,7 +13565,9 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired"
                 ],
                 "title": "ObservationData"
             },
@@ -13326,6 +13648,15 @@
                         "items": {
                             "$ref": "#/components/schemas/TagData"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "category_retired": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -13348,7 +13679,9 @@
                     "pap",
                     "tlp_inherited",
                     "pap_inherited",
-                    "tags"
+                    "tags",
+                    "category",
+                    "category_retired"
                 ],
                 "title": "ObservationDetailData"
             },
@@ -16300,6 +16633,22 @@
                 ],
                 "title": "StaleAllowlistEntry"
             },
+            "StaleCategory": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/CategoryData"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleCategory"
+            },
             "StaleCitation": {
                 "type": "object",
                 "properties": {
@@ -16859,6 +17208,13 @@
                     },
                     "precision": {
                         "$ref": "#/components/schemas/Precision"
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     },
                     "original_timestamp": {
                         "type": [
@@ -17858,6 +18214,13 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     }
                 },
                 "required": [
@@ -18828,6 +19191,23 @@
                 ],
                 "title": "UpdateAllowlistEntryRequest"
             },
+            "UpdateCategoryRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "retired": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "version",
+                    "retired"
+                ],
+                "title": "UpdateCategoryRequest"
+            },
             "UpdateCourseOfActionRequest": {
                 "type": "object",
                 "properties": {
@@ -18935,6 +19315,13 @@
                     },
                     "precision": {
                         "$ref": "#/components/schemas/Precision"
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     },
                     "original_timestamp": {
                         "type": [
@@ -19826,6 +20213,13 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
                     }
                 },
                 "required": [

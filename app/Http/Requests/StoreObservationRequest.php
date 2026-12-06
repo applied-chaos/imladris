@@ -14,7 +14,7 @@ final class StoreObservationRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
-        return ['kind' => ['required', Rule::enum(Kind::class)], ...ObservationFields::rules()];
+        return ['kind' => ['required', Rule::enum(Kind::class)], ...ObservationFields::rules(), 'category' => ['sometimes', 'nullable', 'string', 'max:50']];
     }
 
     public function kind(): Kind

@@ -13,6 +13,7 @@ use Tests\Support\ObservationScene;
 /** Tables that hold no Incident's rows. A new table must be listed here or be reachable by Purge. */
 const NOT_INCIDENT_DATA = [
     'allowlist_entries',
+    'categories',
     'incident_tombstones',
     'migrations',
     'nvd_feeds',

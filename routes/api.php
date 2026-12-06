@@ -7,6 +7,7 @@ use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\AuditController;
 use App\Http\Controllers\BundleExportController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ClockSkewController;
 use App\Http\Controllers\CourseOfActionCitationController;
 use App\Http\Controllers\CourseOfActionController;
@@ -66,6 +67,10 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::delete('/account/avatar', [AccountController::class, 'removeUpload'])->name('api.account.avatar.remove');
     Route::get('/settings', [SettingsController::class, 'show'])->name('api.settings.show');
     Route::patch('/settings', [SettingsController::class, 'update'])->name('api.settings.update');
+    Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
+    Route::get('/settings/categories', [CategoryController::class, 'manage'])->name('api.settings.categories.index');
+    Route::post('/settings/categories', [CategoryController::class, 'store'])->name('api.settings.categories.store');
+    Route::patch('/settings/categories/{category}', [CategoryController::class, 'update'])->whereUuid('category')->name('api.settings.categories.update');
     Route::get('/settings/allowlist', [AllowlistController::class, 'index'])->name('api.allowlist.index');
     Route::post('/settings/allowlist', [AllowlistController::class, 'store'])->name('api.allowlist.store');
     Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->whereUuid('entry')->name('api.allowlist.update');

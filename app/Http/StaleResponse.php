@@ -8,9 +8,11 @@ use App\Actions\CourseOfAction;
 use App\Actions\CourseOfActionViews;
 use App\Agents\AgentToken;
 use App\Auth\Allowlist\AllowlistEntry;
+use App\Categories\Category;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Data\AgentTokenData;
+use App\Data\CategoryData;
 use App\Data\MarkingsData;
 use App\Data\MemberData;
 use App\Data\ProposalData;
@@ -18,6 +20,7 @@ use App\Data\ReportData;
 use App\Data\SettingsData;
 use App\Data\StaleAgentToken;
 use App\Data\StaleAllowlistEntry;
+use App\Data\StaleCategory;
 use App\Data\StaleCitation;
 use App\Data\StaleClockSkew;
 use App\Data\StaleCourseOfAction;
@@ -121,6 +124,7 @@ final class StaleResponse
         return match (true) {
             $current instanceof SystemSettings => new StaleSettings($message, SettingsData::fromSettings($current)),
             $current instanceof AllowlistEntry => new StaleAllowlistEntry($message, AllowlistController::entry($current)),
+            $current instanceof Category => new StaleCategory($message, CategoryData::fromCategory($current)),
             $current instanceof ReferenceItem => new StaleReference($message, $this->references->item($current)),
             $current instanceof ReferenceProposal => new StaleProposal($message, ProposalData::fromProposal($current->load(['proposer', 'reviewer', 'reference', 'result']))),
             $current instanceof AgentToken => new StaleAgentToken($message, AgentTokenData::fromToken($current->load(['agent', 'issuer']))),

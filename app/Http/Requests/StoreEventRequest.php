@@ -24,6 +24,7 @@ final class StoreEventRequest extends FormRequest
             'end_time' => ['nullable', new AwareTimestamp],
             'kind' => ['sometimes', Rule::enum(EventKind::class)->except(EventKind::IncidentStatus)],
             'precision' => ['sometimes', Rule::enum(Precision::class)],
+            'category' => ['sometimes', 'nullable', 'string', 'max:50'],
             'original_timestamp' => ['nullable', 'string', 'max:200'],
             'source_zone' => ['sometimes', new SourceZone],
             'observations' => ['sometimes', 'array', 'max:200'],

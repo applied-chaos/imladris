@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Timeline;
 
+use App\Categories\Categories;
 use App\Citations\Citation;
 use App\Citations\ClaimType;
 use App\Data\EventData;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 /** Events and Clock Skews as the API shows them, with Clock Skew applied: a time is shifted by the accepted Skew of the lowest-coded linked Host that has one. */
 final class EventViews
 {
-    public function __construct(private readonly ObservationPresenter $citations, private readonly Tags $tags) {}
+    public function __construct(private readonly ObservationPresenter $citations, private readonly Tags $tags, private readonly Categories $categories) {}
 
     /**
      * @param  list<Event>  $events
@@ -64,6 +65,7 @@ final class EventViews
             }
         }
         $tags = $this->tags->forRecords($events);
+        $categories = $this->categories->forRecords($events);
         $skews = $this->skewsByHost($incident, acceptedOnly: true);
         $skewViews = array_combine(array_keys($skews), $this->skews(array_values($skews)));
 
@@ -108,6 +110,8 @@ final class EventViews
                 $event->tlp === null,
                 $event->pap === null,
                 $tags[$event->id] ?? [],
+                $categories[$event->id]['name'] ?? null,
+                $categories[$event->id]['retired'] ?? false,
             );
         }
 

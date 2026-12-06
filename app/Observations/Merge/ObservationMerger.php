@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Observations\Merge;
 
+use App\Categories\Categories;
+use App\Categories\Category;
+use App\Categories\CategorySubject;
 use App\Citations\Citation;
 use App\Citations\Citations;
 use App\Citations\ClaimType;
@@ -33,10 +36,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  */
 final class ObservationMerger
 {
+    /** Not an attribute of the kind, so it is compared and written beside them. */
+    private const string CATEGORY = 'category';
+
     public function __construct(
         private readonly Drafts $drafts,
         private readonly Observations $observations,
         private readonly Citations $citations,
+        private readonly Categories $categories,
     ) {}
 
     /** @return list<FieldComparison> */
@@ -58,6 +65,17 @@ final class ObservationMerger
                 default => FieldState::Conflict,
             };
             $rows[] = new FieldComparison($field, $s, $a, $state);
+        }
+        $s = $this->categoryName($survivor);
+        $a = $this->categoryName($absorbed);
+        if ($s !== null || $a !== null) {
+            $state = match (true) {
+                $a === null => FieldState::SurvivorOnly,
+                $s === null => FieldState::AbsorbedOnly,
+                $s === $a => FieldState::Identical,
+                default => FieldState::Conflict,
+            };
+            $rows[] = new FieldComparison(self::CATEGORY, $s, $a, $state);
         }
 
         return $rows;
@@ -142,9 +160,15 @@ final class ObservationMerger
 
         $absorbed = $absorbed->change($absorbed->version, ['merged_into_id' => $survivor->id], $author);
         if ($changed !== []) {
+            $category = $facts[self::CATEGORY] ?? null;
+            unset($facts[self::CATEGORY]);
             $draft = $this->drafts->make($incident, $survivor->kind, $facts);
             $this->observations->ensureKeyFree($incident, $survivor->kind, $draft->key, $survivor->id);
-            $survivor = $survivor->change($survivor->version, $draft->columns(), $author);
+            $columns = $draft->columns();
+            if (array_key_exists(self::CATEGORY, $changed)) {
+                $columns['category_id'] = is_string($category) ? $this->categoryId($survivor, $category) : null;
+            }
+            $survivor = $survivor->change($survivor->version, $columns, $author);
         }
 
         $pair = new MergePair($incident, $absorbed, $survivor, $author, $this, $citations);
@@ -208,15 +232,22 @@ final class ObservationMerger
             $survivor = $survivor->fresh() ?? $survivor;
             $facts = $survivor->facts();
             $reverted = $facts;
+            $categoryChange = $merge->changed[self::CATEGORY] ?? null;
             foreach ($merge->changed as $field => $change) {
-                if (($facts[$field] ?? null) === $change['to']) {
+                if ($field !== self::CATEGORY && ($facts[$field] ?? null) === $change['to']) {
                     $reverted[$field] = $change['from'];
                 }
             }
-            if ($reverted !== $facts) {
+            $revertCategory = $categoryChange !== null && $this->categoryName($survivor) === $categoryChange['to'];
+            if ($reverted !== $facts || $revertCategory) {
                 $draft = $this->drafts->make($incident, $survivor->kind, $reverted);
                 $this->observations->ensureKeyFree($incident, $survivor->kind, $draft->key, $survivor->id);
-                $survivor->change($survivor->version, $draft->columns(), $author);
+                $columns = $draft->columns();
+                if ($revertCategory) {
+                    $from = $categoryChange['from'];
+                    $columns['category_id'] = is_string($from) ? $this->categoryId($survivor, $from) : null;
+                }
+                $survivor->change($survivor->version, $columns, $author);
             }
 
             $this->observations->ensureKeyFree($incident, $absorbed->kind, $absorbed->natural_key, $absorbed->id);
@@ -260,6 +291,7 @@ final class ObservationMerger
         }
 
         $before = $survivor->facts();
+        $before[self::CATEGORY] = $this->categoryName($survivor);
         $facts = $before;
         foreach ($rows as $field => $row) {
             $facts[$field] = match ($row->state) {
@@ -285,11 +317,25 @@ final class ObservationMerger
             Resolution::Survivor => $row->survivor,
             Resolution::Absorbed => $row->absorbed,
             Resolution::Both => match (true) {
+                $field === self::CATEGORY => throw ValidationException::withMessages(['resolutions' => ['category cannot keep both values.']]),
                 is_string($row->survivor) && is_string($row->absorbed) => "{$row->survivor}; {$row->absorbed}",
                 is_array($row->survivor) && is_array($row->absorbed) => array_values(array_unique([...$row->survivor, ...$row->absorbed])),
                 default => throw ValidationException::withMessages(['resolutions' => ["{$field} cannot keep both values."]]),
             },
         };
+    }
+
+    private function categoryName(Observation $observation): ?string
+    {
+        $name = $observation->category_id === null ? null : Category::query()->whereKey($observation->category_id)->value('name');
+
+        return is_string($name) ? $name : null;
+    }
+
+    /** The id of the named Category for this kind, retired or not: a Merge may carry over a value the list no longer offers. */
+    private function categoryId(Observation $observation, string $name): ?string
+    {
+        return $this->categories->find(CategorySubject::Observation, $observation->kind->value, $name)?->id;
     }
 
     /** @throws ConflictHttpException */
