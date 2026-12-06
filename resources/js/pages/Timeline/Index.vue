@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { router, usePage } from '@inertiajs/vue3';
 import { computed, nextTick, reactive, ref, watch } from 'vue';
 import SoftwarePicker from '@/components/claims/SoftwarePicker.vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
@@ -8,6 +8,7 @@ import ObservationPicker from '@/components/observations/ObservationPicker.vue';
 import TagEditor from '@/components/tags/TagEditor.vue';
 import EventPanel from '@/components/timeline/EventPanel.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
+import NarrativeView from '@/components/timeline/NarrativeView.vue';
 import {
     clock,
     type Filter,
@@ -33,11 +34,11 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
+import Menu from '@/components/ui/Menu.vue';
 import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import Stat from '@/components/ui/Stat.vue';
+import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
-import StatsStrip from '@/components/ui/StatsStrip.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
@@ -65,10 +66,25 @@ const closed = computed(() => incident.value.status === 'closed');
 
 const openCode = computed(() => props.page.event?.code ?? null);
 
-function go(next: Filter, nextColumns: readonly string[] = columnKeys.value, event: string | null = openCode.value): void {
-    const query = filterQuery(next, nextColumns);
-    router.get(base.value, event === null ? query : { ...query, event }, { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
+type View = 'table' | 'timeline';
+const inertia = usePage();
+const view = computed<View>(() => (new URLSearchParams(inertia.url.split('?')[1] ?? '').get('view') === 'timeline' ? 'timeline' : 'table'));
+const viewOptions = [{ value: 'table', label: 'Table' }, { value: 'timeline', label: 'Timeline' }];
+
+function go(next: Filter, nextColumns: readonly string[] = columnKeys.value, event: string | null = openCode.value, nextView: View = view.value): void {
+    const query: Record<string, string | string[]> = filterQuery(next, nextColumns);
+    if (event !== null) {
+        query.event = event;
+    }
+    if (nextView === 'timeline') {
+        query.view = 'timeline';
+    }
+    router.get(base.value, query, { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
 }
+const viewModel = computed({
+    get: () => view.value,
+    set: (next: string) => go(filter.value, columnKeys.value, openCode.value, next === 'timeline' ? 'timeline' : 'table'),
+});
 
 function openEvent(code: string): void {
     go(filter.value, columnKeys.value, code);
@@ -82,7 +98,29 @@ async function closeEvent(): Promise<void> {
     const code = openCode.value;
     go(filter.value, columnKeys.value, null);
     await nextTick();
-    document.querySelector<HTMLElement>(`tr[data-event="${code}"]`)?.focus();
+    document.querySelector<HTMLElement>(`[data-event="${code}"]`)?.focus();
+}
+function step(by: 1 | -1): void {
+    const at = events.value.findIndex((e) => e.code === openCode.value);
+    const next = events.value[at + by];
+    if (at >= 0 && next !== undefined) {
+        openEvent(next.code);
+        void nextTick().then(() => document.querySelector<HTMLElement>(`[data-event="${next.code}"]`)?.scrollIntoView({ block: 'nearest' }));
+    }
+}
+function onNavKey(event: KeyboardEvent): void {
+    const target = event.target;
+    const typing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+    if (typing || event.ctrlKey || event.metaKey || event.altKey || openCode.value === null) {
+        return;
+    }
+    const key = event.key.toLowerCase();
+    if (key === 'j' || key === 'k') {
+        event.preventDefault();
+        step(key === 'j' ? 1 : -1);
+    } else if (event.key === 'Escape') {
+        void closeEvent();
+    }
 }
 function reloadPage(): void {
     router.reload({ only: ['page'] });
@@ -91,6 +129,10 @@ function patch(change: Partial<Filter>): void {
     go({ ...filter.value, ...change });
 }
 
+const uncitedHref = computed(() => `${base.value}${queryString({ ...filterQuery({ ...filter.value, citations: 'without' }, columnKeys.value), ...(view.value === 'timeline' ? { view: 'timeline' } : {}) })}`);
+const countsNote = computed(() => view.value === 'timeline'
+    ? `UTC, Clock Skew applied. Rows without a badge are Accepted and marked TLP:${incident.value.default_tlp}, the Incident default.`
+    : 'UTC, Clock Skew applied, recorded times kept. Computed on every read from accepted and proposed Events.');
 const exportHref = computed(() => `${base.value}/export${queryString(filterQuery(filter.value, columnKeys.value))}`);
 
 // Search box: apply once typing pauses, or at once on Enter.
@@ -132,6 +174,32 @@ const summaries = computed(() => ({
     range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
     citations: filter.value.citations === 'all' ? null : citationLabels[filter.value.citations],
 }));
+// A filter picked from "+ Filter" shows as a chip, open, until it is set or dismissed.
+type FilterKey = 'host' | 'kind' | 'attack' | 'review' | 'citations' | 'range';
+const filterKeys: { key: FilterKey; label: string }[] = [
+    { key: 'host', label: 'Host' },
+    { key: 'kind', label: 'Kind' },
+    { key: 'attack', label: 'ATT&CK id' },
+    { key: 'review', label: 'Review State' },
+    { key: 'citations', label: 'Citations' },
+    { key: 'range', label: 'Time range' },
+];
+const addingFilter = ref<FilterKey | null>(null);
+let committed = false;
+const show = (key: FilterKey): boolean => summaries.value[key] !== null || addingFilter.value === key;
+const addItems = computed(() => filterKeys.filter(({ key }) => !show(key)).map(({ key, label }) => ({ label, onSelect: () => { addingFilter.value = key; } })));
+function commit(change: Partial<Filter>): void {
+    committed = true;
+    patch(change);
+}
+function chipClosed(): void {
+    if (!committed) {
+        addingFilter.value = null;
+    }
+    committed = false;
+}
+watch(filter, () => { addingFilter.value = null; });
+
 const anyFilter = computed(() => Object.values(summaries.value).some((s) => s !== null) || filter.value.text !== '');
 function toggleReview(state: App.Records.ReviewState): void {
     draft.review = draft.review.includes(state) ? draft.review.filter((s) => s !== state) : [...draft.review, state];
@@ -294,8 +362,8 @@ function linksOf(e: App.Data.EventData, key: string): { text: string; title?: st
 function isStatus(e: App.Data.EventData): boolean {
     return e.kind === 'incident_status';
 }
-function timeSub(e: App.Data.EventData): string {
-    return `recorded ${clock(e.recorded_time)}, ${e.skew === null ? 'no skew' : `skew ${skewText(e.skew.label)}`}`;
+function timeSub(e: App.Data.EventData): string | null {
+    return e.skew === null ? null : `recorded ${clock(e.recorded_time)}, skew ${skewText(e.skew.label)}`;
 }
 function endText(e: App.Data.EventData): string {
     if (e.end_time === null) {
@@ -324,9 +392,6 @@ function note(e: App.Data.EventData): string | null {
 
 <template>
     <PageHeader title="Timeline">
-        <template #meta>
-            <span>Computed on every read from accepted and proposed Events</span><span class="sep"></span><span>Clock Skew applied, recorded times kept</span>
-        </template>
         <template #actions>
             <Btn icon="export" :href="exportHref">Export</Btn>
             <Btn v-if="page.can_write" variant="primary" icon="plus" @click="addOpen = true">Add Event</Btn>
@@ -335,40 +400,35 @@ function note(e: App.Data.EventData): string | null {
 
     <LiveBanner :show="() => router.reload({ only: ['page'] })" />
 
-    <StatsStrip label="Timeline key numbers">
-        <Stat label="Total" :value="page.timeline.total" :note="`Events in ${code}, status changes included`" />
-        <Stat label="Matched" :value="page.timeline.matched" note="by the current filter" />
-        <Stat label="Uncited" :value="page.timeline.uncited" note="of the matched, no Evidence" icon="alert" />
-    </StatsStrip>
-
     <form class="toolbar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
         <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search description and code" aria-label="Search Events" /></label>
-        <FilterPopover label="Host" :summary="summaries.host" @open="openDraft" @apply="patch({ host: parseCodes(draft.hosts) })" @clear="patch({ host: [] })">
+        <FilterPopover v-if="show('host')" label="Host" :summary="summaries.host" :start-open="addingFilter === 'host'" @closed="chipClosed" @open="openDraft" @apply="commit({ host: parseCodes(draft.hosts) })" @clear="commit({ host: [] })">
             <Field label="Host codes" hint="For example HO-001, HO-002" v-slot="{ id }"><input :id="id" v-model="draft.hosts" class="input" /></Field>
         </FilterPopover>
-        <FilterPopover label="Kind" :summary="summaries.kind" @open="openDraft" @apply="patch({ kind: draft.kind === '' ? null : draft.kind })" @clear="patch({ kind: null })">
+        <FilterPopover v-if="show('kind')" label="Kind" :summary="summaries.kind" :start-open="addingFilter === 'kind'" @closed="chipClosed" @open="openDraft" @apply="commit({ kind: draft.kind === '' ? null : draft.kind })" @clear="commit({ kind: null })">
             <Field label="Kind" v-slot="{ id }">
                 <select :id="id" v-model="draft.kind" class="select"><option value="">Any kind</option><option v-for="k in kinds" :key="k.value" :value="k.value">{{ k.label }}</option></select>
             </Field>
         </FilterPopover>
-        <FilterPopover label="ATT&CK id" :summary="summaries.attack" @open="openDraft" @apply="patch({ attack_pattern: draft.attack.trim() })" @clear="patch({ attack_pattern: '' })">
+        <FilterPopover v-if="show('attack')" label="ATT&CK id" :summary="summaries.attack" :start-open="addingFilter === 'attack'" @closed="chipClosed" @open="openDraft" @apply="commit({ attack_pattern: draft.attack.trim() })" @clear="commit({ attack_pattern: '' })">
             <Field label="ATT&CK id contains" hint="For example T1021" v-slot="{ id }"><input :id="id" v-model="draft.attack" class="input" /></Field>
         </FilterPopover>
-        <FilterPopover label="Review State" :summary="summaries.review" @open="openDraft" @apply="patch({ review_state: reviewStateFrom(draft.review) })" @clear="patch({ review_state: [] })">
+        <FilterPopover v-if="show('review')" label="Review State" :summary="summaries.review" :start-open="addingFilter === 'review'" @closed="chipClosed" @open="openDraft" @apply="commit({ review_state: reviewStateFrom(draft.review) })" @clear="commit({ review_state: [] })">
             <fieldset class="stack stack--sm plain">
                 <legend class="label">Review State</legend>
                 <label v-for="state in reviewStates" :key="state" class="row"><input type="checkbox" :checked="draft.review.includes(state)" @change="toggleReview(state)" />{{ states.reviewState[state].label }}</label>
             </fieldset>
         </FilterPopover>
-        <FilterPopover label="Citations" :summary="summaries.citations" @open="openDraft" @apply="patch({ citations: draft.citations })" @clear="patch({ citations: 'all' })">
+        <FilterPopover v-if="show('citations')" label="Citations" :summary="summaries.citations" :start-open="addingFilter === 'citations'" @closed="chipClosed" @open="openDraft" @apply="commit({ citations: draft.citations })" @clear="commit({ citations: 'all' })">
             <Field label="Citations" v-slot="{ id }">
                 <select :id="id" v-model="draft.citations" class="select"><option value="all">All Events</option><option value="cites">Cited</option><option value="without">Uncited</option></select>
             </Field>
         </FilterPopover>
-        <FilterPopover label="Time range" :summary="summaries.range" @open="openDraft" @apply="patch({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="patch({ time_from: null, time_to: null })">
+        <FilterPopover v-if="show('range')" label="Time range" :summary="summaries.range" :start-open="addingFilter === 'range'" @closed="chipClosed" @open="openDraft" @apply="commit({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="commit({ time_from: null, time_to: null })">
             <Field label="From (UTC)" hint="For example 2026-12-04T09:00:00Z" v-slot="{ id }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04T09:00:00Z" /></Field>
             <Field label="To (UTC)" v-slot="{ id }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04T17:00:00Z" /></Field>
         </FilterPopover>
+        <Menu v-if="addItems.length > 0" label="Add filter" trigger-class="filter-chip filter-chip--add" :items="addItems"><template #trigger><Icon name="plus" size="sm" />Filter</template></Menu>
         <span class="grow"></span>
         <div ref="savedRoot" class="saved">
             <button ref="savedTrigger" class="btn" type="button" aria-haspopup="menu" :aria-expanded="savedOpen" @click="openSaved"><Icon name="filter" />Saved filters <Icon name="chevron-down" size="sm" /></button>
@@ -385,9 +445,19 @@ function note(e: App.Data.EventData): string | null {
             </div>
         </div>
         <Btn icon="columns" @click="openColumns">Columns <span class="count">{{ columns.length + 1 }}</span></Btn>
+        <Segmented v-model="viewModel" label="View" :options="viewOptions" />
     </form>
 
-    <DataTable v-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
+    <p class="tl-result" role="status">
+        <span><strong>{{ page.timeline.matched }}</strong> of {{ plural(page.timeline.total, 'Event') }}, <a v-if="filter.citations !== 'without' && page.timeline.uncited > 0" :href="uncitedHref" @click.prevent="patch({ citations: 'without' })">{{ page.timeline.uncited }} uncited</a><template v-else>{{ page.timeline.uncited }} uncited</template></span>
+        <span class="grow"></span>
+        <span class="quiet">{{ countsNote }}</span>
+    </p>
+
+    <fieldset class="tl-split" aria-label="Events and details" :class="{ 'has-panel': page.event }" @keydown="onNavKey">
+    <div class="tl-main">
+    <NarrativeView v-if="events.length > 0 && view === 'timeline'" :label="`Timeline of ${code}`" :events="events" :open-code="openCode" @open="openEvent" />
+    <DataTable v-else-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
         <template #head>
             <tr>
                 <template v-for="col in columns" :key="col.key">
@@ -399,7 +469,7 @@ function note(e: App.Data.EventData): string | null {
         </template>
         <tr v-for="e in events" :key="e.code" :data-event="e.code" tabindex="0" class="event-row" :class="[{ 'is-status': isStatus(e), 'is-open': openCode === e.code }, highlightClass(e.tags)]" :aria-current="openCode === e.code ? 'true' : undefined" @click="onRowClick($event, e.code)" @keydown.enter.self.prevent="openEvent(e.code)">
             <template v-for="col in columns" :key="col.key">
-                <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span class="sub muted">{{ timeSub(e) }}</span></td>
+                <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span v-if="timeSub(e)" class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
                 <td v-else-if="col.key === 'description'" class="wrap">{{ e.description }}<span v-if="note(e)" class="sub">{{ note(e) }}</span>
@@ -429,7 +499,9 @@ function note(e: App.Data.EventData): string | null {
         {{ anyFilter ? 'Remove a filter to see more of the Timeline.' : 'Events appear here as they are recorded or imported.' }}
     </EmptyState>
 
-    <EventPanel v-if="page.event" :key="page.event.code" :incident="code" :event="page.event" :can-write="page.can_write" @close="closeEvent" @changed="reloadPage" />
+    </div>
+    <EventPanel v-if="page.event" :key="page.event.code" :incident="code" :event="page.event" :can-write="page.can_write" :closed="closed" @close="closeEvent" @changed="reloadPage" />
+    </fieldset>
 
     <Dialog :open="columnsOpen" title="Columns" @close="columnsOpen = false">
         <form @submit.prevent="applyColumns">
@@ -489,6 +561,21 @@ function note(e: App.Data.EventData): string | null {
 </template>
 
 <style scoped>
+.tl-split { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+.tl-split.has-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
+.tl-main { min-width: 0; }
+.tl-split :deep(.tl-panel) { position: sticky; top: calc(var(--top-h) + 24px); }
+@media (max-width: 1100px) {
+    .tl-split.has-panel { display: block; }
+}
+.tl-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-size: var(--t-sm); color: var(--text-2); }
+.tl-result strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.tl-result a { color: var(--warn-text); text-decoration: underline; text-underline-offset: 2px; }
+.tl-result .quiet { font-size: var(--t-xs); color: var(--text-3); }
+.filter-chip--add { border-style: dashed; }
+@media (max-width: 720px) {
+    .tl-result .grow { display: none; }
+}
 .two-col { grid-template-columns: 1fr 1fr; }
 .event-row { cursor: pointer; }
 .event-row.is-open { background: var(--accent-soft); }

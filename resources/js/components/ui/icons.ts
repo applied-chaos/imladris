@@ -78,6 +78,7 @@ export const iconIds = [
     'key',
     'host',
     'globe',
+    'terminal',
     'file',
     'archive',
     'scissors',
