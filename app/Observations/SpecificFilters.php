@@ -17,7 +17,6 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
-/** The Observation filter fields that read details, other records or the Timeline (#107). */
 final class SpecificFilters
 {
     private const string CODE = '/^[A-Za-z]{2}-\d{3,}$/';
@@ -202,7 +201,6 @@ final class SpecificFilters
         );
     }
 
-    /** The default (no `merged` term) hides Merge tombstones; see `hidesMerged()`. */
     private static function merged(): FilterField
     {
         return new FilterField(

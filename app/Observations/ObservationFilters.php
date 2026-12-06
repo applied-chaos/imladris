@@ -36,7 +36,6 @@ final class ObservationFilters
         ], ['observations.code', 'observations.name', 'observations.natural_key']);
     }
 
-    /** True unless the filter has a `merged` term; then that term decides which Merge tombstones show. */
     public static function hidesMerged(string $filter): bool
     {
         return SpecificFilters::hidesMerged($filter);
