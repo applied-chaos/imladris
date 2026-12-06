@@ -316,6 +316,23 @@
     },
     "EventRecord": {
       "additionalProperties": false,
+      "anyOf": [
+        {
+          "required": [
+            "title"
+          ]
+        },
+        {
+          "properties": {
+            "description": {
+              "minLength": 1
+            }
+          },
+          "required": [
+            "description"
+          ]
+        }
+      ],
       "properties": {
         "attack_patterns": {
           "items": {
@@ -334,8 +351,8 @@
           "type": "array"
         },
         "description": {
-          "maxLength": 2000,
-          "minLength": 1,
+          "description": "Markdown (CommonMark with GitHub extensions).",
+          "maxLength": 20000,
           "title": "Description",
           "type": "string"
         },
@@ -431,6 +448,13 @@
           "title": "Time",
           "type": "string"
         },
+        "title": {
+          "description": "Plain text, one line. When absent the server derives it from the first line of the description.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
         "tlp": {
           "anyOf": [
             {
@@ -451,10 +475,9 @@
         }
       },
       "required": [
-        "description",
+        "id",
         "time",
-        "type",
-        "id"
+        "type"
       ],
       "title": "EventRecord",
       "type": "object"
@@ -1279,12 +1302,13 @@
   "description": "An Import Bundle (v2). Evidence bytes are uploaded separately; a bundle cites Evidence by code and SHA-256. Send it as JSON, or as NDJSON with the header (bundle_version, source) on the first line and one record per line.",
   "properties": {
     "bundle_version": {
-      "description": "`2.0`. Bundles of version 1.0, 1.2 and 1.3 are still read; they cannot carry `tlp` or `pap`.",
+      "description": "`2.1`. Bundles of version 1.0, 1.2, 1.3 and 2.0 are still read; 1.x cannot carry `tlp` or `pap`, and only 2.1 carries an Event `title`.",
       "enum": [
         "1.0",
         "1.2",
         "1.3",
-        "2.0"
+        "2.0",
+        "2.1"
       ],
       "title": "Bundle Version",
       "type": "string"
