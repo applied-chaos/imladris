@@ -20,6 +20,18 @@ What was seen in this Incident; may be wrong. `observations add CODE KIND VALUE`
 - A natural key is unique per Incident: an existing one is refused, so search first. Duplicates are resolved by a person's Merge (`observations merge`, reversible with `unmerge`).
 - `observations cite` backs the Observation itself (the Evidence an Exposure rests on).
 
+### Filtering Observations (`observations list --filter TEXT`)
+
+The CLI sends TEXT unparsed as the `filter` query parameter; the server parses it. The web search box, its chips and the URL (`?filter=`) use the same grammar. `--limit` and `--offset` page the result (the total is in the `X-Total-Count` header).
+
+- Terms are separated by whitespace and all must match. A bare word or a `"quoted phrase"` is text: a substring of code, name or natural key.
+- `field:value` matches; `-field:value` negates. Quote values with spaces: `author:"jane smith"`.
+- Comparators: `>=`, `<=`, `>`, `<` (`tlp:>=amber`). Date ranges: `a..b` (`created:2026-01-01..2026-02-01`).
+- Fields: `kind`; `state` (review state); `author` (username, `agent` for any Agent, `agent:<slug>` for one named Agent); `import` (`import:IM-003`); `tlp` and `pap` (effective value: `tlp:amber`, `tlp:<=green`); `created` and `updated` (`2026-01-01`, `>=2026-01-01`, range); `cited` (`yes` or `no`).
+- An unknown field or a bad value is a 422 naming the field (`filter`); the CLI prints the message and exits non-zero. Later fields (tag, category, highlighted, per-type attributes) plug into the same grammar.
+
+Example: `observations list INC-0001 --filter 'kind:ip_address -state:rejected cited:no author:agent created:>=2026-01-01 "10.0."'`
+
 ## Relationships (`RL-001`)
 
 A typed, directed link between two Observations (`DN-001 resolves-to IP-002`). `relationships types` lists the vocabulary and the kinds each type joins; a type outside it, or a wrong pair of kinds, is refused. `--from`/`--to` bound it in time. `duplicate-of` is made only by Merge.

@@ -1,0 +1,110 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Filters;
+
+use BackedEnum;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+
+/** Field shapes shared by lists: an enum column, an ordered enum, a UTC date column. */
+final class Fields
+{
+    /**
+     * @param  class-string<BackedEnum>  $enum
+     */
+    public static function enum(string $name, string $enum, string $column): FilterField
+    {
+        return new FilterField(
+            $name,
+            static fn (string $v): ?BackedEnum => $enum::tryFrom(strtolower($v)),
+            static function (Builder $q, Comparator $c, mixed $value) use ($column): void {
+                assert($value instanceof BackedEnum);
+                $q->where($column, $value->value);
+            },
+        );
+    }
+
+    /**
+     * An enum with a loosest-to-strictest order, compared as `tlp:>=amber`. `expression` is the SQL that gives the
+     * stored (possibly inherited) value.
+     *
+     * @param  list<BackedEnum>  $cases  loosest first
+     */
+    public static function ranked(string $name, array $cases, string $expression): FilterField
+    {
+        return new FilterField(
+            $name,
+            static function (string $v) use ($cases): ?int {
+                $wanted = preg_replace('/[\s_-]+/', '+', strtolower($v));
+                foreach ($cases as $rank => $case) {
+                    if (strtolower((string) $case->value) === $wanted) {
+                        return $rank;
+                    }
+                }
+
+                return null;
+            },
+            static function (Builder $q, Comparator $c, mixed $rank) use ($cases, $expression): void {
+                assert(is_int($rank));
+                $keep = array_filter(array_keys($cases), static fn (int $r): bool => match ($c) {
+                    Comparator::Gte => $r >= $rank,
+                    Comparator::Lte => $r <= $rank,
+                    Comparator::Gt => $r > $rank,
+                    Comparator::Lt => $r < $rank,
+                    default => $r === $rank,
+                });
+                $values = array_map(static fn (int $r): string => (string) $cases[$r]->value, array_values($keep));
+                if ($values === []) {
+                    $q->whereRaw('false');
+
+                    return;
+                }
+                $marks = implode(',', array_fill(0, count($values), '?'));
+                /** @var literal-string $sql the expression is the list's own SQL, never input */
+                $sql = "{$expression} in ({$marks})";
+                $q->whereRaw($sql, $values);
+            },
+            [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt],
+        );
+    }
+
+    public static function date(string $name, string $column): FilterField
+    {
+        return new FilterField(
+            $name,
+            static function (string $v): ?CarbonImmutable {
+                $day = CarbonImmutable::createFromFormat('!Y-m-d', $v, 'UTC');
+                $errors = CarbonImmutable::getLastErrors();
+
+                return $day === null || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) ? null : $day;
+            },
+            static function (Builder $q, Comparator $c, mixed $day, mixed $upper) use ($column): void {
+                assert($day instanceof CarbonImmutable);
+                $stamp = static fn (CarbonImmutable $d): string => $d->format('Y-m-d H:i:s');
+                $next = $day->addDay();
+                match ($c) {
+                    Comparator::Gte => $q->where($column, '>=', $stamp($day)),
+                    Comparator::Gt => $q->where($column, '>=', $stamp($next)),
+                    Comparator::Lte => $q->where($column, '<', $stamp($next)),
+                    Comparator::Lt => $q->where($column, '<', $stamp($day)),
+                    Comparator::Eq => $q->where($column, '>=', $stamp($day))->where($column, '<', $stamp($next)),
+                    Comparator::Range => self::within($q, $column, $day, $upper, $stamp),
+                };
+            },
+            [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt, Comparator::Range],
+        );
+    }
+
+    /**
+     * @param  Builder<Model>  $q
+     * @param  callable(CarbonImmutable): string  $stamp
+     */
+    private static function within(Builder $q, string $column, CarbonImmutable $low, mixed $high, callable $stamp): void
+    {
+        assert($high instanceof CarbonImmutable);
+        $q->where($column, '>=', $stamp($low))->where($column, '<', $stamp($high->addDay()));
+    }
+}

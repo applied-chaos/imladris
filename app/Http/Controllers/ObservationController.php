@@ -8,6 +8,7 @@ use App\Data\ObservationData;
 use App\Data\ObservationDetailData;
 use App\Data\ObservationHistoryData;
 use App\Data\StaleObservation;
+use App\Filters\FilterException;
 use App\Http\Access\RequiresRole;
 use App\Http\Requests\ObservationHistoryRequest;
 use App\Http\Requests\ObservationListRequest;
@@ -18,6 +19,7 @@ use App\Incidents\Role;
 use App\Observations\History;
 use App\Observations\Kind;
 use App\Observations\Observation;
+use App\Observations\ObservationFilters;
 use App\Observations\ObservationPresenter;
 use App\Observations\Observations;
 use Dedoc\Scramble\Attributes\Response;
@@ -29,28 +31,34 @@ final class ObservationController extends Controller
     public function __construct(private readonly Observations $observations, private readonly ObservationPresenter $presenter) {}
 
     /**
-     * An Incident's Observations in the order they were recorded; Merge tombstones are left out.
-     *
-     * @return list<ObservationData>
+     * An Incident's Observations in the order they were recorded; Merge tombstones are left out. `filter` takes the shared
+     * `field:value` grammar (kind, state, author, import, tlp, pap, created, updated, cited; `-` negates; bare words are text),
+     * `limit` and `offset` page the result, and the `X-Total-Count` header gives the match count before paging.
      */
     #[Response(200, 'Observations, oldest first', type: 'list<ObservationData>')]
     #[RequiresRole(Role::Viewer)]
-    public function index(ObservationListRequest $request, string $code): array
+    public function index(ObservationListRequest $request, string $code): JsonResponse
     {
         $access = $this->access($request);
         $search = trim($request->string('q')->toString());
+        $registry = ObservationFilters::registry();
 
-        $items = Observation::query()->live()->where('incident_id', $access->incident->id)
+        $query = Observation::query()->live()->where('incident_id', $access->incident->id)
             ->when($request->enum('kind', Kind::class) !== null, static fn ($q) => $q->where('kind', $request->enum('kind', Kind::class)))
-            ->when($search !== '', static function ($q) use ($search): void {
-                $like = '%'.str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_strtolower($search)).'%';
-                $q->where(static fn ($w) => $w->whereRaw('lower(code) like ?', [$like])
-                    ->orWhereRaw('lower(name) like ?', [$like])
-                    ->orWhereRaw('lower(natural_key) like ?', [$like]));
-            })
-            ->orderBy('position')->get();
+            ->when($search !== '', static fn ($q) => $registry->text($q, $search));
+        try {
+            $registry->apply($query, $request->string('filter')->toString());
+        } catch (FilterException $e) {
+            throw $e->toValidation();
+        }
+        $total = (clone $query)->count();
+        $query->orderBy('position');
+        if ($request->has('limit')) {
+            $query->limit($request->integer('limit'));
+        }
+        $items = $query->offset($request->integer('offset'))->get();
 
-        return $this->presenter->observations($items);
+        return response()->json($this->presenter->observations($items), 200, ['X-Total-Count' => $total]);
     }
 
     /**

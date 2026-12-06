@@ -284,10 +284,17 @@ def list_(
     code: str,
     kind: Annotated[ApiKind | None, typer.Option()] = None,
     q: Annotated[str | None, typer.Option(help="Match code, name or key")] = None,
+    filter_: Annotated[
+        str | None,
+        typer.Option("--filter", help="Filter terms, e.g. 'kind:host -state:rejected \"web 01\"'"),
+    ] = None,
+    limit: Annotated[int | None, typer.Option(min=1, help="Page size")] = None,
+    offset: Annotated[int | None, typer.Option(min=0, help="Rows to skip")] = None,
 ) -> None:
     """List an Incident's Observations in the order they were recorded."""
     st = state(ctx)
-    params = {k: v for k, v in {"kind": kind, "q": q}.items() if v}
+    raw = {"kind": kind, "q": q, "filter": filter_, "limit": limit, "offset": offset}
+    params = {k: v for k, v in raw.items() if v is not None and v != ""}
     emit(st, st.api.get(_base(code), params=params), _render_list)
 
 

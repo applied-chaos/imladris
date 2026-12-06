@@ -27,6 +27,7 @@ final class ObservationListController extends Controller
             $this->principal($request),
             $request->enum('kind', Kind::class),
             trim($request->string('q')->toString()),
+            mb_substr(trim($request->string('filter')->toString()), 0, 1000),
             max(0, $request->integer('offset')),
             self::PAGE,
             $request->boolean('merged'),
