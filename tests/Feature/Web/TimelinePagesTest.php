@@ -20,8 +20,8 @@ function timelineWebScene(): array
         ['username' => 'analyst', 'role' => Role::Analyst->value],
         ['username' => 'viewer', 'role' => Role::Viewer->value],
     ]])->assertCreated();
-    Api::as($people['analyst'])->post('/api/incidents/INC-0001/events', ['description' => 'Logon to fs-fin-01', 'time' => '2026-11-28T02:25:48Z'])->assertCreated();
-    Api::as($people['analyst'])->post('/api/incidents/INC-0001/events', ['description' => 'Task created', 'time' => '2026-11-28T03:00:00Z'])->assertCreated();
+    Api::as($people['analyst'])->post('/api/incidents/INC-0001/events', ['title' => 'Logon to fs-fin-01', 'description' => 'Logon to fs-fin-01', 'time' => '2026-11-28T02:25:48Z'])->assertCreated();
+    Api::as($people['analyst'])->post('/api/incidents/INC-0001/events', ['title' => 'Task created', 'description' => 'Task created', 'time' => '2026-11-28T03:00:00Z'])->assertCreated();
 
     return $people;
 }

@@ -46,6 +46,8 @@ describe('splitTimeline', () => {
         const statement = (code: string, footnotes: number[]): App.Data.ReportStatementData => ({
             code,
             text: code,
+            title: code,
+            context: '',
             detail: '',
             time: null,
             confidence: null,

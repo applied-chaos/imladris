@@ -15,6 +15,7 @@ function action(over: Partial<App.Data.CourseOfActionData>): App.Data.CourseOfAc
         code: 'CA-001',
         name: 'Isolate fs-01',
         description: '',
+        description_html: '',
         status: 'planned',
         owner: null,
         due: null,

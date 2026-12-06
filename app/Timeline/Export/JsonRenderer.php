@@ -33,6 +33,7 @@ final class JsonRenderer implements Renderer
         return [
             'code' => $e->code,
             'kind' => $e->kind->value,
+            'title' => $e->title,
             'description' => $e->description,
             'time' => $e->time,
             'end_time' => $e->end_time,

@@ -68,7 +68,7 @@ it('keeps a closed Incident read-only for everyone until a Lead reopens it', fun
     }
     $s->analyst->patch(TimelineScene::BASE.'/observations/HO-001', ['version' => 1, 'attributes' => []])->assertStatus(423);
     $s->analyst->post(TimelineScene::BASE.'/findings', ['statement' => 'x'])->assertStatus(423);
-    $s->analyst->post(TimelineScene::BASE.'/events', ['description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertStatus(423);
+    $s->analyst->post(TimelineScene::BASE.'/events', ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z'])->assertStatus(423);
     $s->lead->patch('/api/incidents/INC-0001', ['version' => incidentVersion($s), 'title' => 'Renamed'])->assertStatus(423)
         ->assertJsonPath('message', 'INC-0001 is closed; a Lead must reopen it to change it.');
     $s->lead->post(TimelineScene::BASE.'/members', ['username' => 'outsider', 'role' => 'viewer'])->assertStatus(423);
@@ -96,7 +96,7 @@ it('keeps status Events out of the uncited count, the review queue and any edit'
     $s->lead->patch(TimelineScene::BASE.'/events/EVT-001', ['version' => 1, 'description' => 'Edited'])->assertConflict();
     $s->lead->delete(TimelineScene::BASE.'/events/EVT-001?version=1')->assertConflict();
     $s->lead->post(TimelineScene::BASE.'/events/EVT-001/citations', ['evidence' => 'EV-001'])->assertConflict();
-    $s->lead->post(TimelineScene::BASE.'/events', ['description' => 'x', 'time' => '2026-11-28T02:25:48Z', 'kind' => 'incident_status'])
+    $s->lead->post(TimelineScene::BASE.'/events', ['title' => 'x', 'description' => 'x', 'time' => '2026-11-28T02:25:48Z', 'kind' => 'incident_status'])
         ->assertUnprocessable()->assertJsonValidationErrors('kind');
 });
 

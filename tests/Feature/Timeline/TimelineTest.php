@@ -110,7 +110,7 @@ it('shows Time first and the chosen columns in order, listing the ones available
 
     $t = $s->viewer->get(TIMELINE.'?columns=author&columns=event&columns=time')->assertOk();
     expect(Json::column($t, 'key', 'columns'))->toBe(['time', 'author', 'event'])->and(Json::column($t, 'label', 'columns'))->toBe(['Time', 'Author', 'Event']);
-    expect(Json::column($s->viewer->get(TIMELINE), 'key', 'columns'))->toBe(['time', 'precision', 'event', 'description', 'host', 'citations', 'review_state'])
+    expect(Json::column($s->viewer->get(TIMELINE), 'key', 'columns'))->toBe(['time', 'precision', 'event', 'title', 'host', 'citations', 'review_state'])
         ->and(Json::column($t, 'key', 'available_columns'))->toContain('user_account', 'threat_actor', 'recorded_at');
     $s->viewer->get(TIMELINE.'?columns[]=nope')->assertUnprocessable();
     $s->viewer->get(TIMELINE.'?columns=event&columns=event')->assertUnprocessable();

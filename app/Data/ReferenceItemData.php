@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\ReferenceData\ReferenceItem;
 use App\ReferenceData\RefKind;
+use App\Text\Markdown;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -19,6 +20,7 @@ final class ReferenceItemData extends Data
         public string $name,
         public ?string $external_id,
         public string $description,
+        public string $description_html,
         #[LiteralTypeScriptType('Record<string, unknown>')]
         public object $attributes,
         public int $version,
@@ -34,6 +36,7 @@ final class ReferenceItemData extends Data
             $item->name,
             $item->external_id,
             $item->description,
+            Markdown::toHtml($item->description),
             (object) $item->details,
             $item->version,
             $item->updated_at->toIso8601String(),

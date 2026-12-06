@@ -236,8 +236,8 @@ it('applies the ceiling to a CSV export too', function (): void {
 
 it('escapes everything it puts in the PDF', function (): void {
     [$s] = exportableIncident();
-    $s->analyst->patch(TimelineScene::BASE.'/events/EVT-001', ['version' => 1, 'description' => '<script>alert(1)</script> & <img src="http://evil/x.png">'])->assertOk();
-    $id = requestExport($s, ['format' => 'pdf']);
+    $s->analyst->patch(TimelineScene::BASE.'/events/EVT-001', ['version' => 1, 'title' => '<b>Bold</b> title', 'description' => "<script>alert(1)</script> & <img src=\"http://evil/x.png\">\n\n**strong** [x](javascript:alert(1))"])->assertOk();
+    $id = requestExport($s, ['format' => 'pdf', 'columns' => ['time', 'event', 'title', 'description']]);
     runExport($id);
     $export = TimelineExport::query()->findOrFail($id);
     $incident = Incident::query()->where('code', 'INC-0001')->firstOrFail();
@@ -251,7 +251,8 @@ it('escapes everything it puts in the PDF', function (): void {
     foreach (['<script>', '<img', '<u>quote', '<i>Title'] as $raw) {
         expect(str_contains($html, $raw))->toBeFalse();
     }
-    expect($html)->toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;img')->toContain('&lt;u&gt;quote&lt;/u&gt;')->toContain('&lt;i&gt;Title&lt;/i&gt;');
+    expect($html)->toContain('&lt;script&gt;alert(1)&lt;/script&gt; &amp; &lt;img')->toContain('&lt;u&gt;quote&lt;/u&gt;')->toContain('&lt;i&gt;Title&lt;/i&gt;')->toContain('&lt;b&gt;Bold&lt;/b&gt; title')->toContain('<strong>strong</strong>');
+    expect(str_contains($html, 'javascript:'))->toBeFalse();
 });
 
 it('validates the request', function (): void {

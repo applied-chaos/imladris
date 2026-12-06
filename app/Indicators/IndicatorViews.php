@@ -22,6 +22,7 @@ use App\Models\Principal;
 use App\Observations\ObservationPresenter;
 use App\Records\Markings;
 use App\Tags\Tags;
+use App\Text\Markdown;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 
 final class IndicatorViews
@@ -94,6 +95,7 @@ final class IndicatorViews
                 $indicator->code,
                 $indicator->name,
                 $indicator->description,
+                Markdown::toHtml($indicator->description),
                 $indicator->pattern_type,
                 $indicator->pattern,
                 $indicator->pattern_version,

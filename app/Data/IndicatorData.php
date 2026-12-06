@@ -36,6 +36,7 @@ final class IndicatorData extends Data
         public string $code,
         public string $name,
         public string $description,
+        public string $description_html,
         public PatternType $pattern_type,
         public string $pattern,
         public ?string $pattern_version,

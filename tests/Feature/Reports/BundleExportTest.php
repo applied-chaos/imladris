@@ -106,7 +106,7 @@ it('exports a Lead\'s whole Incident as a bundle that imports cleanly into a new
     $bundle = exportBundle($s->lead);
 
     $types = array_count_values(array_map(static fn (array $r): string => Parsed::str($r, 'type'), bundleRecords($bundle)));
-    expect($bundle['bundle_version'])->toBe('2.0')->and($types)->toBe(['observation' => 5, 'clock_skew' => 1, 'event' => 2, 'relationship' => 1, 'verdict' => 1, 'reference_link' => 3, 'course_of_action' => 2, 'indicator' => 1, 'finding' => 5]);
+    expect($bundle['bundle_version'])->toBe('2.1')->and($types)->toBe(['observation' => 5, 'clock_skew' => 1, 'event' => 2, 'relationship' => 1, 'verdict' => 1, 'reference_link' => 3, 'course_of_action' => 2, 'indicator' => 1, 'finding' => 5]);
     $text = json_encode($bundle);
     expect(is_string($text) && (str_contains($text, 'incident_status') || str_contains($text, 'contained')))->toBeFalse();
 

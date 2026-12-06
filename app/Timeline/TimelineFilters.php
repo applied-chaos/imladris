@@ -83,7 +83,7 @@ final class TimelineFilters
             self::yesNo('highlighted', static function (Builder $q, bool $yes): void {
                 $yes ? $q->whereExists(self::tagged()->whereNotNull('t.color')) : $q->whereNotExists(self::tagged()->whereNotNull('t.color'));
             }),
-        ], ["(events.code || ' ' || events.description)"]);
+        ], ["(events.code || ' ' || events.title || ' ' || events.description)"]);
     }
 
     /**

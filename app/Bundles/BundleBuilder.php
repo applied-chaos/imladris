@@ -34,7 +34,7 @@ use Illuminate\Support\Collection;
  */
 final class BundleBuilder
 {
-    public const string VERSION = '2.0';
+    public const string VERSION = '2.1';
 
     private const string LOCAL_PREFIX = 'x:';
 
@@ -116,7 +116,8 @@ final class BundleBuilder
             $records[] = [
                 'type' => 'event',
                 'id' => $this->ids[$e->id],
-                'description' => $e->description,
+                'title' => $e->title,
+                ...($e->description === '' ? [] : ['description' => $e->description]),
                 'time' => $e->starts_at->toIso8601ZuluString(),
                 'end_time' => $e->ends_at?->toIso8601ZuluString(),
                 'kind' => $e->kind->value,

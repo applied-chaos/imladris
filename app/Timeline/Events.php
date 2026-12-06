@@ -59,6 +59,7 @@ final class Events
                 'incident_id' => $incident->id,
                 'code' => Codes::next($incident, 'EVT', 'events'),
                 'kind' => $new->kind,
+                'title' => EventTitle::resolve($new->title, $new->description),
                 'description' => $new->description,
                 'starts_at' => $new->time,
                 'ends_at' => $new->endTime,

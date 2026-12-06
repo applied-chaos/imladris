@@ -27,6 +27,7 @@ use App\ReferenceData\ReferenceLink;
 use App\ReferenceData\RefKind;
 use App\Tags\TagColour;
 use App\Tags\Tags;
+use App\Text\Markdown;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
 
@@ -85,7 +86,9 @@ final class EventViews
             $rows[] = new EventData(
                 $event->code,
                 $event->kind,
+                $event->title,
                 $event->description,
+                Markdown::toHtml($event->description),
                 $event->starts_at->addSeconds($shift)->toIso8601ZuluString(),
                 $event->ends_at?->addSeconds($shift)->toIso8601ZuluString(),
                 $event->starts_at->toIso8601ZuluString(),

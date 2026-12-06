@@ -12,6 +12,7 @@ use App\Observations\ObservationPresenter;
 use App\Records\Confidence;
 use App\Records\Markings;
 use App\Tags\Tags;
+use App\Text\Markdown;
 use Illuminate\Database\Eloquent\Collection;
 
 final class ReferenceLinkPresenter
@@ -41,6 +42,7 @@ final class ReferenceLinkPresenter
             $l->confidence,
             Confidence::label($l->confidence),
             $l->description,
+            Markdown::toHtml($l->description),
             $l->review_state,
             $l->author->username,
             $l->created_at->toIso8601String(),

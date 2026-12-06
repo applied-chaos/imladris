@@ -32,6 +32,7 @@ final readonly class NewEvent
         public array $software = [],
         public array $citations = [],
         public ?string $category = null,
+        public string $title = '',
     ) {}
 
     /** @param array<mixed> $input validated */
@@ -55,6 +56,7 @@ final readonly class NewEvent
             self::codes($input['software'] ?? []),
             array_values(array_map(static fn (mixed $c): NewCitation => NewCitation::fromInput(is_array($c) ? $c : []), $citations)),
             is_string($input['category'] ?? null) ? $input['category'] : null,
+            $string('title'),
         );
     }
 

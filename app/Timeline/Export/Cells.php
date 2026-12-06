@@ -17,6 +17,7 @@ final class Cells
             'time' => $e->end_time === null ? $e->time : "{$e->time}/{$e->end_time}",
             'precision' => $e->precision->value,
             'event' => $e->code,
+            'title' => $e->title,
             'description' => $e->description,
             'host' => self::refs($e->hosts),
             'user_account' => self::refs($e->user_accounts),

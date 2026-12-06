@@ -17,6 +17,7 @@ use App\ReferenceData\ReferenceLink;
 use App\Timeline\Event;
 use App\Timeline\EventLink;
 use App\Timeline\Events;
+use App\Timeline\EventTitle;
 use App\Timeline\NewEvent;
 use App\Timeline\Precision;
 
@@ -43,6 +44,7 @@ final class EventHandler extends RecordHandler
     {
         $end = $record->optionalString('end_time');
         $new = NewEvent::fromInput([
+            'title' => $record->string('title'),
             'description' => $record->string('description'),
             'time' => $record->string('time'),
             'end_time' => $end,
@@ -57,7 +59,9 @@ final class EventHandler extends RecordHandler
             'citations' => $record->maps('citations'),
         ]);
 
+        // The title stays out of the key, except when there is no description to tell two Events apart.
         $existing = Event::query()->where('incident_id', $ctx->incident->id)->where('description', $new->description)
+            ->when($new->description === '', static fn ($q) => $q->where('title', EventTitle::resolve($new->title, '')))
             ->where('starts_at', $new->time)->where('kind', $new->kind)->where('precision', $new->precision)
             ->when($new->endTime === null, static fn ($q) => $q->whereNull('ends_at'), static fn ($q) => $q->where('ends_at', $new->endTime))->first();
         if ($existing !== null) {
@@ -73,7 +77,7 @@ final class EventHandler extends RecordHandler
 
     public function describe(array $ids): array
     {
-        return $this->column(Event::withTrashed()->whereIn('id', $ids)->pluck('description', 'id')->all());
+        return $this->column(Event::withTrashed()->whereIn('id', $ids)->pluck('title', 'id')->all());
     }
 
     /** @return list<Record> */

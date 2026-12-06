@@ -15,11 +15,14 @@ use Illuminate\Validation\Rule;
 
 final class StoreEventRequest extends FormRequest
 {
+    public const string PLAIN_LINE = '/^[^\\x00-\\x1F\\x7F]*$/u';
+
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            'description' => ['required', 'string', 'min:1', 'max:2000'],
+            'title' => ['required', 'string', 'min:1', 'max:200', 'regex:'.self::PLAIN_LINE],
+            'description' => ['nullable', 'string', 'max:20000'],
             'time' => ['required', new AwareTimestamp],
             'end_time' => ['nullable', new AwareTimestamp],
             'kind' => ['sometimes', Rule::enum(EventKind::class)->except(EventKind::IncidentStatus)],

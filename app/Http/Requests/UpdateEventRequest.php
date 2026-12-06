@@ -19,7 +19,8 @@ final class UpdateEventRequest extends FormRequest
     {
         return [
             'version' => Version::rule(),
-            'description' => ['sometimes', 'required', 'string', 'max:2000'],
+            'title' => ['sometimes', 'required', 'string', 'min:1', 'max:200', 'regex:'.StoreEventRequest::PLAIN_LINE],
+            'description' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'time' => ['sometimes', 'required', new AwareTimestamp],
             'end_time' => ['sometimes', 'nullable', new AwareTimestamp],
             'kind' => ['sometimes', 'required', Rule::enum(EventKind::class)->except(EventKind::IncidentStatus)],
@@ -47,10 +48,13 @@ final class UpdateEventRequest extends FormRequest
     {
         $in = $this->validated();
         $columns = [];
-        foreach (['description', 'kind', 'precision', 'source_zone', 'category'] as $field) {
+        foreach (['title', 'kind', 'precision', 'source_zone', 'category'] as $field) {
             if (array_key_exists($field, $in)) {
                 $columns[$field] = $in[$field];
             }
+        }
+        if (array_key_exists('description', $in)) {
+            $columns['description'] = is_string($in['description']) ? $in['description'] : '';
         }
         if (array_key_exists('original_timestamp', $in)) {
             $columns['original_timestamp'] = is_string($in['original_timestamp']) ? $in['original_timestamp'] : '';

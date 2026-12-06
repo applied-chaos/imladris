@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $incident_id
  * @property string $code
  * @property EventKind $kind
+ * @property string $title
  * @property string $description
  * @property CarbonImmutable $starts_at
  * @property CarbonImmutable|null $ends_at
