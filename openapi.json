@@ -7992,6 +7992,262 @@
                 }
             }
         },
+        "/incidents/{code}/tags": {
+            "get": {
+                "operationId": "tags.index",
+                "summary": "Every Tag a record of this Incident may take: system-wide and Incident-local, by name",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/events/{event}/tags": {
+            "post": {
+                "operationId": "events.tags.store",
+                "summary": "Put a Tag on an Event; an unknown name creates an Incident-local Tag (with the optional `color`). Applying a Tag already on it changes nothing. Names equal to a Verdict value are refused",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Event's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/events/{event}/tags/{name}": {
+            "delete": {
+                "operationId": "events.tags.destroy",
+                "summary": "Take a Tag off an Event; one that is not on it is a no-op",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "event",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Event's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}/tags": {
+            "post": {
+                "operationId": "observations.tags.store",
+                "summary": "Put a Tag on an Observation; an unknown name creates an Incident-local Tag (with the optional `color`). Merged-away Observations cannot be tagged",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ApplyTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Observation's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/observations/{observation}/tags/{name}": {
+            "delete": {
+                "operationId": "observations.tags.destroy",
+                "summary": "Take a Tag off an Observation; one that is not on it is a no-op",
+                "tags": [
+                    "Tag"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Observation's Tags",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "object"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFoundHttpException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/timeline": {
             "get": {
                 "operationId": "timeline.show",
@@ -9242,6 +9498,29 @@
                 ],
                 "title": "AllowlistSource"
             },
+            "ApplyTagRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "name"
+                ],
+                "title": "ApplyTagRequest"
+            },
             "ApproveReportRequest": {
                 "type": "object",
                 "properties": {
@@ -10246,6 +10525,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -10276,7 +10561,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "EventData"
             },
@@ -10397,6 +10683,12 @@
                         "items": {
                             "type": "string"
                         }
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -10425,7 +10717,8 @@
                     "review_state",
                     "version",
                     "citations",
-                    "cited_by"
+                    "cited_by",
+                    "tags"
                 ],
                 "title": "EventDetailData"
             },
@@ -12927,6 +13220,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -12945,7 +13244,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "ObservationData"
             },
@@ -13020,6 +13320,12 @@
                     },
                     "pap_inherited": {
                         "type": "boolean"
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TagData"
+                        }
                     }
                 },
                 "required": [
@@ -13041,7 +13347,8 @@
                     "tlp",
                     "pap",
                     "tlp_inherited",
-                    "pap_inherited"
+                    "pap_inherited",
+                    "tags"
                 ],
                 "title": "ObservationDetailData"
             },
@@ -18150,6 +18457,56 @@
                     "impact"
                 ],
                 "title": "Tactic"
+            },
+            "TagColour": {
+                "type": "string",
+                "description": "The palette a Tag may carry; a record with a coloured Tag is a Highlight (GLOSSARY).\n",
+                "enum": [
+                    "red",
+                    "orange",
+                    "amber",
+                    "green",
+                    "teal",
+                    "blue",
+                    "purple",
+                    "pink"
+                ],
+                "title": "TagColour"
+            },
+            "TagData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "scope": {
+                        "$ref": "#/components/schemas/TagScope"
+                    }
+                },
+                "required": [
+                    "name",
+                    "color",
+                    "scope"
+                ],
+                "title": "TagData"
+            },
+            "TagScope": {
+                "type": "string",
+                "enum": [
+                    "system",
+                    "incident"
+                ],
+                "title": "TagScope"
             },
             "TimelineColumnData": {
                 "type": "object",

@@ -7,6 +7,9 @@ from imladris.cli.options import (
     Locator,
     Stance,
     StanceOption,
+    TagColour,
+    TagNames,
+    apply_tags,
     cite_record,
     incident_path,
     withdraw_citation,
@@ -62,6 +65,8 @@ def _render_one(e: dict[str, Any]) -> str:
         )
     if e["original_timestamp"]:
         lines.append(f"Original     {e['original_timestamp']} ({e['source_zone']})")
+    if e.get("tags"):
+        lines.append("Tags         " + ", ".join(t["name"] for t in e["tags"]))
     if e["observations"]:
         lines.append(
             "Observations " + ", ".join(f"{o['code']} {o['name']}" for o in e["observations"])
@@ -119,6 +124,8 @@ def add(
     ] = None,
     locator: Annotated[str, typer.Option(help="Line range, offset or record id")] = "",
     excerpt: Annotated[str, typer.Option(help="Quoted text from the Evidence")] = "",
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
     """Record an Event."""
     st = state(ctx)
@@ -138,7 +145,9 @@ def add(
             {"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite or []
         ],
     }
-    emit(st, st.api.post(_base(code), body), lambda e: f"Recorded {e['code']} at {_time_range(e)}")
+    created = st.api.post(_base(code), body)
+    apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
+    emit(st, created, lambda e: f"Recorded {e['code']} at {_time_range(e)}")
 
 
 @app.command()
@@ -165,8 +174,10 @@ def edit(
     threat_actor: Actors = None,
     attack_pattern: Patterns = None,
     software: Software = None,
+    tag: TagNames = None,
+    tag_colour: TagColour = None,
 ) -> None:
-    """Change an Event. Giving a link option replaces that list."""
+    """Change an Event. Giving a link option replaces that list; --tag only adds."""
     st = state(ctx)
     given = {
         "description": description,
@@ -182,11 +193,9 @@ def edit(
         "software": software,
     }
     body = {k: v for k, v in given.items() if v is not None}
-    emit(
-        st,
-        st.api.patch(f"{_base(code)}/{event}", {**body, "version": version}),
-        lambda e: f"Updated {e['code']}",
-    )
+    updated = st.api.patch(f"{_base(code)}/{event}", {**body, "version": version})
+    apply_tags(st, f"{_base(code)}/{event}", tag, tag_colour)
+    emit(st, updated, lambda e: f"Updated {e['code']}")
 
 
 @app.command()

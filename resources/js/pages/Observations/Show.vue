@@ -14,6 +14,7 @@ import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import { changeLines } from '@/components/observations/historyText';
 import { attributeText, kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
+import TagEditor from '@/components/tags/TagEditor.vue';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
 import { skewFor } from '@/components/timeline/query';
 import Alert from '@/components/ui/Alert.vue';
@@ -344,6 +345,13 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                 {{ proposedLinks.map((link) => link.code).join(', ') }} {{ proposedLinks.length === 1 ? 'does' : 'do' }} not count toward any Finding until a person accepts {{ proposedLinks.length === 1 ? 'it' : 'them' }}.
             </p>
         </Alert>
+
+        <section class="panel mb-20" aria-labelledby="h-tags">
+            <div class="panel-head"><h2 id="h-tags">Tags</h2></div>
+            <div class="panel-body">
+                <TagEditor :incident="code" :url="`${base}/observations/${o.code}/tags`" :tags="o.tags" :can-write="canWrite && o.merged_into === null" />
+            </div>
+        </section>
 
         <section class="panel mb-20" aria-labelledby="h-attr">
             <div class="panel-head"><h2 id="h-attr">Attributes</h2></div>

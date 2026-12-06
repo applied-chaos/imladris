@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import { describe, kindLabel, kinds } from '@/components/observations/kinds';
+import TagChips from '@/components/tags/TagChips.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -20,6 +21,7 @@ import { commitDraft, type FilterTerm, hasOpenQuote, parseFilter, serialiseFilte
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
+import { highlightClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -153,7 +155,7 @@ const other = computed(() =>
         <tr v-if="list.rows.length === 0">
             <td colspan="8" class="muted">{{ filtered ? 'No Observation matches these filters.' : 'No Observations yet.' }}</td>
         </tr>
-        <tr v-for="row in list.rows" :key="row.observation.code">
+        <tr v-for="row in list.rows" :key="row.observation.code" :class="highlightClass(row.observation.tags)">
             <td><Link class="code" :href="href(row.observation.code)">{{ row.observation.code }}</Link></td>
             <td class="nowrap">{{ kindLabel[row.observation.kind] }}</td>
             <td class="wrap">
@@ -161,6 +163,7 @@ const other = computed(() =>
                 <span v-if="row.observation.merged_into" class="sub">Merged into <Link class="code" :href="href(row.observation.merged_into)">{{ row.observation.merged_into }}</Link></span>
                 <span v-else-if="describe(row.observation)" class="sub">{{ describe(row.observation) }}</span>
                 <span v-if="row.observation.author_kind === 'agent'" class="sub">Recorded by <Author :username="row.observation.created_by" /></span>
+                <TagChips :tags="row.observation.tags" />
             </td>
             <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
             <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>

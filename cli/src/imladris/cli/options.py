@@ -77,3 +77,26 @@ def remove_record(st: State, path: str, code: str, version: int | None = None) -
 def withdraw_citation(st: State, path: str, citation_id: str, version: int | None = None) -> None:
     st.api.delete(path, **({"params": {"version": version}} if version is not None else {}))
     emit(st, {"withdrawn": citation_id}, lambda _: f"Withdrew Citation {citation_id}")
+
+
+TagNames = Annotated[
+    list[str] | None, typer.Option("--tag", help="Tag to apply after saving; repeatable")
+]
+TagColour = Annotated[
+    str | None,
+    typer.Option(
+        "--tag-colour",
+        help="Colour for tags this command creates: red, orange, amber, green, teal, blue, "
+        "purple, pink",
+    ),
+]
+
+
+def tag_body(name: str, colour: str | None) -> dict[str, str]:
+    return {"name": name, **({"color": colour} if colour else {})}
+
+
+def apply_tags(st: State, path: str, names: list[str] | None, colour: str | None) -> None:
+    """POST each tag to `path`/tags; applying is idempotent, so a rerun converges."""
+    for name in names or []:
+        st.api.post(f"{path}/tags", tag_body(name, colour))
