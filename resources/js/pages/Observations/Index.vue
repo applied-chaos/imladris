@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
+import BulkBar from '@/components/observations/BulkBar.vue';
 import { describe, kindLabel, kinds } from '@/components/observations/kinds';
 import TagChips from '@/components/tags/TagChips.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -16,6 +17,7 @@ import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
+import { canOfferAll, emptySelection, pageSelected, type Selection, selectionCount, toggleOne, togglePage } from '@/lib/bulk';
 import { incidentPath } from '@/lib/codes';
 import { addTerm, commitDraft, type FilterTerm, filterFields, hasOpenQuote, parseFilter, serialiseFilter, serialiseTerm } from '@/lib/filter';
 import { plural } from '@/lib/format';
@@ -95,6 +97,15 @@ function visit(change: Filters): void {
     router.get(base.value, data, { preserveState: true, preserveScroll: true, replace: true });
 }
 
+const selection = ref<Selection>(emptySelection);
+const pageCodes = computed(() => props.list.rows.map((r) => r.observation.code));
+watch(
+    () => [props.list.filter, props.list.q, props.list.kind, props.list.review_state, props.list.verdict, props.list.offset, props.list.show_merged],
+    () => {
+        selection.value = emptySelection;
+    },
+);
+
 const href = (observation: string): string => `${base.value}/${observation}`;
 const filtered = computed(() => props.list.q !== '' || props.list.filter !== '' || props.list.kind !== null || props.list.review_state !== null || props.list.verdict !== null);
 const other = computed(() =>
@@ -168,17 +179,33 @@ const other = computed(() =>
         <template #action><Btn size="sm" @click="visit({ review_state: 'proposed' })">Show Proposed</Btn></template>
     </Alert>
 
+    <BulkBar v-if="list.can_write" :incident="code" :list="list" v-model:selection="selection" />
+    <p v-if="list.can_write && canOfferAll(selection, pageCodes, list.total)" class="small mb-12">
+        {{ plural(pageCodes.length, 'Observation') }} on this page selected.
+        <button class="link-btn" type="button" @click="selection = { codes: selection.codes, allMatching: true }">Select all {{ list.total }} matching</button>
+    </p>
+    <p v-else-if="list.can_write && selection.allMatching" class="small mb-12">
+        All {{ selectionCount(selection, list.total) }} matching selected.
+        <button class="link-btn" type="button" @click="selection = emptySelection">Clear selection</button>
+    </p>
+
     <DataTable :caption="`Observations in ${code}`">
         <template #head>
             <tr>
+                <th v-if="list.can_write" scope="col">
+                    <input type="checkbox" aria-label="Select this page" :checked="selection.allMatching || pageSelected(selection, pageCodes)" @change="selection = togglePage(selection, pageCodes)" />
+                </th>
                 <th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th>
                 <th scope="col" class="hide-narrow">Markings</th><th scope="col" class="num">Events</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
         <tr v-if="list.rows.length === 0">
-            <td colspan="8" class="muted">{{ filtered ? 'No Observation matches these filters.' : 'No Observations yet.' }}</td>
+            <td :colspan="list.can_write ? 9 : 8" class="muted">{{ filtered ? 'No Observation matches these filters.' : 'No Observations yet.' }}</td>
         </tr>
         <tr v-for="row in list.rows" :key="row.observation.code" :class="highlightClass(row.observation.tags)">
+            <td v-if="list.can_write">
+                <input type="checkbox" :aria-label="`Select ${row.observation.code}`" :checked="selection.allMatching || selection.codes.has(row.observation.code)" :disabled="selection.allMatching" @change="selection = toggleOne(selection, row.observation.code)" />
+            </td>
             <td><Link class="code" :href="href(row.observation.code)">{{ row.observation.code }}</Link></td>
             <td class="nowrap">{{ kindLabel[row.observation.kind] }}</td>
             <td class="wrap">

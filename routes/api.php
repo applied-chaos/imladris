@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AgentTokenController;
 use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BulkController;
 use App\Http\Controllers\BundleExportController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\ClockSkewController;
@@ -127,6 +128,8 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         Route::get('/tags/{name}', [TagController::class, 'show'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.show');
         Route::patch('/tags/{name}', [TagController::class, 'update'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.update');
         Route::delete('/tags/{name}', [TagController::class, 'destroy'])->where('name', '[a-z0-9:-]{1,50}')->name('api.tags.destroy');
+        Route::post('/bulk/tags', [BulkController::class, 'tags'])->name('api.bulk.tags');
+        Route::post('/bulk/category', [BulkController::class, 'category'])->name('api.bulk.category');
         foreach (Taggable::cases() as $taggable) {
             $segment = $taggable->segment();
             $name = 'api.'.str_replace('_', '-', $taggable->segment()).'.tags';

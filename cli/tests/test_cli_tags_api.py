@@ -68,7 +68,7 @@ def test_apply_to_an_observation_omits_colour_when_not_given() -> None:
 
 def test_remove_and_list() -> None:
     server = Server((200, []), (200, TAGS))
-    server.ok("tags", "remove", "INC-0001", "EVT-001", "lateral")
+    server.ok("tags", "untag", "INC-0001", "EVT-001", "lateral")
     assert server.requests[0].method == "DELETE"
     assert server.requests[0].url.path == f"{BASE}/events/EVT-001/tags/lateral"
     out = server.ok("tags", "list", "INC-0001")
@@ -131,7 +131,7 @@ def test_apply_and_remove_route_every_taggable_type_by_code_prefix(
 ) -> None:
     server = Server((200, TAGS), (200, []))
     server.ok("tags", "apply", "INC-0001", record, "lateral")
-    server.ok("tags", "remove", "INC-0001", record, "lateral")
+    server.ok("tags", "untag", "INC-0001", record, "lateral")
     assert server.requests[0].url.path == f"{BASE}/{segment}/{record}/tags"
     assert server.requests[1].url.path == f"{BASE}/{segment}/{record}/tags/lateral"
 
@@ -243,3 +243,40 @@ def test_show_prints_tags_on_every_type(args: tuple[str, ...], record: dict[str,
     with_tags = _with_tags(record)
     assert "lateral" in Server((200, with_tags)).ok(*args)
     assert "lateral" not in Server((200, record)).ok(*args)
+
+
+RESULT = {"matched": 3, "changed": 2, "skipped": 1}
+
+
+def test_bulk_add_by_codes_derives_type() -> None:
+    server = Server((200, RESULT))
+    out = server.ok(
+        "tags", "add", "lateral", "--incident", "INC-0001", "FD-001", "FD-002", "--colour", "teal"
+    )
+    assert server.requests[0].url.path == f"{BASE}/bulk/tags"
+    assert server.sent() == {
+        "type": "findings",
+        "codes": ["FD-001", "FD-002"],
+        "action": "add",
+        "name": "lateral",
+        "color": "teal",
+    }
+    assert "3 matched, 2 changed, 1 skipped" in out
+
+
+def test_bulk_remove_by_filter_defaults_to_observations() -> None:
+    server = Server((200, RESULT))
+    server.ok("tags", "remove", "lateral", "--incident", "INC-0001", "--filter", "kind:host")
+    assert server.sent() == {
+        "type": "observations",
+        "filter": "kind:host",
+        "action": "remove",
+        "name": "lateral",
+    }
+
+
+def test_bulk_refuses_mixed_types_and_missing_selection() -> None:
+    server = Server()
+    assert server.run("tags", "add", "x", "--incident", "INC-0001", "FD-001", "EVT-001")[0] != 0
+    assert server.run("tags", "add", "x", "--incident", "INC-0001")[0] != 0
+    assert server.requests == []

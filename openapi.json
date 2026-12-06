@@ -608,6 +608,94 @@
                 }
             }
         },
+        "/incidents/{code}/bulk/tags": {
+            "post": {
+                "operationId": "bulk.tags",
+                "summary": "Add or remove one Tag on up to 500 records, chosen by `codes` or, for Observations, by a `filter` in the list grammar.\nAll or none in one transaction with one audit row per changed record; records already in the target state are skipped.\nMore than 500 matches is a 422 asking to narrow the selection",
+                "tags": [
+                    "Bulk"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkTagRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Counts of records selected, changed and skipped",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/bulk/category": {
+            "post": {
+                "operationId": "bulk.category",
+                "summary": "Set (or, with null, clear) the Category of up to 500 Events or Observations, selected as for Tags. Every record must\nbe able to take the Category or none changes; those already in it are skipped",
+                "tags": [
+                    "Bulk"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkCategoryRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Counts of records selected, changed and skipped",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/bundle-exports": {
             "get": {
                 "operationId": "bundle-exports.index",
@@ -11236,6 +11324,133 @@
                     "codes"
                 ],
                 "title": "BulkAcceptRequest"
+            },
+            "BulkCategoryRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "events",
+                            "observations"
+                        ]
+                    },
+                    "codes": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 500
+                    },
+                    "filter": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "category": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 50
+                    }
+                },
+                "required": [
+                    "type",
+                    "category"
+                ],
+                "title": "BulkCategoryRequest"
+            },
+            "BulkResultData": {
+                "type": "object",
+                "properties": {
+                    "matched": {
+                        "type": "integer"
+                    },
+                    "changed": {
+                        "type": "integer"
+                    },
+                    "skipped": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "matched",
+                    "changed",
+                    "skipped"
+                ],
+                "title": "BulkResultData"
+            },
+            "BulkTagRequest": {
+                "type": "object",
+                "properties": {
+                    "type": {
+                        "type": "string",
+                        "enum": [
+                            "events",
+                            "observations",
+                            "findings",
+                            "indicators",
+                            "actions",
+                            "relationships",
+                            "verdicts",
+                            "reference-links",
+                            "evidence",
+                            "clock-skews"
+                        ]
+                    },
+                    "codes": {
+                        "type": [
+                            "array",
+                            "null"
+                        ],
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 500
+                    },
+                    "filter": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "action": {
+                        "type": "string",
+                        "enum": [
+                            "add",
+                            "remove"
+                        ]
+                    },
+                    "name": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9:-]{1,50}$"
+                    },
+                    "color": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/TagColour"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "type",
+                    "action",
+                    "name"
+                ],
+                "title": "BulkTagRequest"
             },
             "BundleExportData": {
                 "type": "object",

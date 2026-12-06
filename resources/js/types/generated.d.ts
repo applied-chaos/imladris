@@ -142,6 +142,11 @@ action: string,
 before: Record<string, unknown> | null,
 after: Record<string, unknown> | null,
 };
+export type BulkResultData = {
+matched: number,
+changed: number,
+skipped: number,
+};
 export type BundleExportData = {
 id: string,
 status: App.Timeline.ExportStatus,
