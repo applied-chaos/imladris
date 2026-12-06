@@ -153,7 +153,7 @@ def records(
     params = {"type": type_, "review_state": review_state, "limit": limit}
     query = "&".join(f"{k}={v}" for k, v in params.items() if v)
     if warnings_only:
-        query += "&warnings_only=true"
+        query += "&warnings_only=1"
     data = st.api.get(f"/incidents/{code}/imports/{import_code}/records?{query}")
 
     def render(page: dict[str, Any]) -> str:
