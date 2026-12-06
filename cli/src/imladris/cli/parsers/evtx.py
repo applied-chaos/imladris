@@ -21,7 +21,7 @@ from defusedxml import DefusedXmlException
 from defusedxml.ElementTree import ParseError, fromstring
 from evtx import PyEvtxParser
 
-from imladris.cli.parsers.titles import clip_title, leaf
+from imladris.cli.parsers.titles import basename, clip_title
 
 BUNDLE_VERSION = "2.1"
 SOURCE = "Windows event log"
@@ -330,8 +330,7 @@ class Mapped:
 Mapper = Callable[[Builder, Entry, str], Mapped]
 
 
-def _who(entry: Entry, prefix: str) -> str:
-    """The account name alone, for titles."""
+def _account_name(entry: Entry, prefix: str) -> str:
     return _present(entry.data.get(f"{prefix}UserName")) or "unknown account"
 
 
@@ -380,7 +379,7 @@ def _failed_logon(b: Builder, e: Entry, host: str) -> Mapped:
 def _privileges(b: Builder, e: Entry, host: str) -> Mapped:
     user = b.user(e.data.get("SubjectDomainName", ""), e.data.get("SubjectUserName", ""))
     description = f"Special privileges assigned to {_account(e, 'Subject')} on {e.computer}"
-    title = f"Special privileges assigned to {_who(e, 'Subject')}"
+    title = f"Special privileges assigned to {_account_name(e, 'Subject')}"
     return Mapped("authentication", title, description, [host, user])
 
 
@@ -402,7 +401,8 @@ def _process_4688(b: Builder, e: Entry, host: str) -> Mapped:
     description = f"Process {_present(d.get('NewProcessName'))} started by {_account(e, 'Subject')}"
     if command:
         description += f": {command}"
-    title = f"Process created: {leaf(_present(d.get('NewProcessName')))} (by {_who(e, 'Subject')})"
+    image_name = basename(_present(d.get("NewProcessName")))
+    title = f"Process created: {image_name} (by {_account_name(e, 'Subject')})"
     return Mapped("execution", title, description, [host, user, image, process])
 
 
@@ -413,7 +413,7 @@ def _account_created(b: Builder, e: Entry, host: str) -> Mapped:
     )
     actor = b.user(d.get("SubjectDomainName", ""), d.get("SubjectUserName", ""))
     description = f"User account {_account(e, 'Target')} created by {_account(e, 'Subject')}"
-    title = f"User account created: {_who(e, 'Target')}"
+    title = f"User account created: {_account_name(e, 'Target')}"
     return Mapped("other", title, description, [host, created, actor])
 
 
@@ -428,7 +428,7 @@ def _group_member_added(b: Builder, e: Entry, host: str) -> Mapped:
         f"{member_name or 'unknown member'} added to group {_account(e, 'Target')} "
         f"by {_account(e, 'Subject')}"
     )
-    title = f"Member added to group {_who(e, 'Target')}"
+    title = f"Member added to group {_account_name(e, 'Target')}"
     return Mapped("other", title, description, [host, member, group, actor])
 
 
@@ -503,8 +503,8 @@ def _sysmon_process(b: Builder, e: Entry, host: str) -> Mapped:
     description = f"Process {d.get('Image', '?')} started: {d.get('CommandLine', '')}".rstrip(": ")
     if _present(d.get("ParentImage")):
         description += f" (parent {d['ParentImage']})"
-    who = leaf(d.get("User", "")) if _present(d.get("User")) else ""
-    title = f"Process created: {leaf(d.get('Image', '?'))}" + (f" (by {who})" if who else "")
+    who = basename(d.get("User", "")) if _present(d.get("User")) else ""
+    title = f"Process created: {basename(d.get('Image', '?'))}" + (f" (by {who})" if who else "")
     return Mapped("execution", title, description, [host, image, user, process])
 
 
@@ -535,7 +535,7 @@ def _sysmon_connection(b: Builder, e: Entry, host: str) -> Mapped:
         f"{d.get('DestinationIp', '?')}:{d.get('DestinationPort', '?')}"
     )
     target = f"{d.get('DestinationIp', '?')}:{d.get('DestinationPort', '?')}"
-    title = f"Network connection: {leaf(d.get('Image', '?'))} to {target}"
+    title = f"Network connection: {basename(d.get('Image', '?'))} to {target}"
     return Mapped("network", title, description, [host, image, destination, source, process, flow])
 
 

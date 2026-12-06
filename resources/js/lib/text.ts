@@ -1,5 +1,4 @@
-/** Plain-text one-liner from markdown source, for list cells that must not render HTML. */
-export function excerpt(markdown: string, max = 120): string {
+export function plainExcerpt(markdown: string, max = 120): string {
     const plain = markdown
         .replace(/```[\s\S]*?```/g, ' ')
         .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
