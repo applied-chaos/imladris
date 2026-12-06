@@ -55,6 +55,7 @@ export function emptyFilter(): Filter {
         attack_pattern: '',
         author: '',
         citations: 'all',
+        include_host_ips: true,
     };
 }
 
@@ -81,6 +82,7 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
         attack_pattern: filter.attack_pattern,
         author: filter.author,
         citations: filter.citations === 'all' ? null : filter.citations,
+        include_host_ips: filter.include_host_ips ? null : '0',
     };
     for (const [key, value] of Object.entries(scalars)) {
         if (value !== null && value !== '') {
@@ -265,4 +267,23 @@ export function authorOptions(
 /** The Author chip's summary: the person's name when known, else the username. */
 export function authorSummary(author: string, options: readonly AuthorOption[]): string | null {
     return author === '' ? null : (options.find((o) => o.value === author)?.label ?? author);
+}
+
+export function nameSummary(
+    codes: readonly string[],
+    names: ReadonlyMap<string, string>,
+): string | null {
+    return codes.length === 0 ? null : codes.map((c) => names.get(c) ?? c).join(', ');
+}
+
+export function addressesByHost(
+    relationships: readonly App.Data.RelationshipData[],
+): ReadonlyMap<string, string> {
+    const byHost = new Map<string, string[]>();
+    for (const r of relationships) {
+        if (r.type === 'assigned-to' && r.review_state !== 'rejected') {
+            byHost.set(r.target.code, [...(byHost.get(r.target.code) ?? []), r.source.name]);
+        }
+    }
+    return new Map([...byHost].map(([host, addresses]) => [host, addresses.join(' ')]));
 }

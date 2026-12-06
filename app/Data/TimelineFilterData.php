@@ -40,6 +40,7 @@ final class TimelineFilterData extends Data
         public string $attack_pattern,
         public string $author,
         public CitationFilter $citations,
+        public bool $include_host_ips,
     ) {}
 
     public static function fromFilter(TimelineFilter $f): self
@@ -57,6 +58,7 @@ final class TimelineFilterData extends Data
             $f->attackPattern,
             $f->author,
             $f->citations,
+            $f->hostIps,
         );
     }
 }

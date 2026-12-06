@@ -12,6 +12,7 @@ import EventPanel from '@/components/timeline/EventPanel.vue';
 import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import {
     type AuthorOption,
+    addressesByHost,
     authorOptions,
     authorSummary,
     clock,
@@ -21,7 +22,7 @@ import {
     fromInputTime,
     kindLabel,
     kinds,
-    parseCodes,
+    nameSummary,
     presetRange,
     queryString,
     type RangePreset,
@@ -120,14 +121,15 @@ function searchNow(): void {
 }
 
 // Chip drafts, reset when a chip opens.
-const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: '', kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
+const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: '' as '' | App.Timeline.EventKind, attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter });
 function openDraft(): void {
     Object.assign(draft, {
         threatActor: filter.value.threat_actor === '' ? [] : [filter.value.threat_actor],
         userAccounts: [...filter.value.user_account],
         observations: [...filter.value.observation],
         author: filter.value.author,
-        hosts: filter.value.host.join(', '),
+        hosts: [...filter.value.host],
+        hostIps: filter.value.include_host_ips,
         kind: filter.value.kind ?? '',
         attack: filter.value.attack_pattern,
         review: [...filter.value.review_state],
@@ -156,13 +158,18 @@ const citationLabels: Record<App.Timeline.CitationFilter, string> = { all: 'All'
 
 // Names for chip summaries: the Incident's Observations, members and Agents, read once.
 const observationNames = ref<ReadonlyMap<string, string>>(new Map());
+const hostAddresses = ref<ReadonlyMap<string, string>>(new Map());
 const authors = ref<AuthorOption[]>([]);
 onMounted(async () => {
-    const [observations, members, tokens] = await Promise.allSettled([
+    const [observations, members, tokens, relationships] = await Promise.allSettled([
         api.get<App.Data.ObservationData[]>(`${apiBase.value}/observations`),
         api.get<App.Data.MemberData[]>(`${apiBase.value}/members`),
         api.get<App.Data.AgentTokenData[]>(`${apiBase.value}/agent-tokens`),
+        api.get<App.Data.RelationshipData[]>(`${apiBase.value}/relationships`),
     ]);
+    if (relationships.status === 'fulfilled') {
+        hostAddresses.value = addressesByHost(relationships.value);
+    }
     if (observations.status === 'fulfilled') {
         observationNames.value = new Map(observations.value.map((o) => [o.code, o.name]));
     }
@@ -176,7 +183,7 @@ const summaries = computed(() => ({
     userAccount: codeSummary(filter.value.user_account, observationNames.value),
     observation: codeSummary(filter.value.observation, observationNames.value),
     author: authorSummary(filter.value.author, authors.value),
-    host: filter.value.host.length > 0 ? filter.value.host.join(', ') : null,
+    host: nameSummary(filter.value.host, observationNames.value),
     kind: filter.value.kind === null ? null : kindLabel(filter.value.kind),
     attack: filter.value.attack_pattern === '' ? null : filter.value.attack_pattern,
     review: filter.value.review_state.length > 0 ? filter.value.review_state.map((s) => states.reviewState[s].label).join(', ') : null,
@@ -395,8 +402,9 @@ function note(e: App.Data.EventData): string | null {
 
     <form class="toolbar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
         <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search title, description and code" aria-label="Search Events" /></label>
-        <FilterPopover label="Host" :summary="summaries.host" @open="openDraft" @apply="patch({ host: parseCodes(draft.hosts) })" @clear="patch({ host: [] })">
-            <Field label="Host codes" hint="For example HO-001, HO-002" v-slot="{ id }"><input :id="id" v-model="draft.hosts" class="input" /></Field>
+        <FilterPopover label="Host" :summary="summaries.host" @open="openDraft" @apply="patch({ host: draft.hosts, include_host_ips: draft.hostIps })" @clear="patch({ host: [], include_host_ips: true })">
+            <Field label="Hosts" hint="Search by name, code or an assigned IP Address" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.hosts" :incident="code" :id="id" :described-by="describedBy" :kinds="['host']" :aliases="hostAddresses" /></Field>
+            <label class="row"><input v-model="draft.hostIps" type="checkbox" />Include Events on this Host's IP Addresses</label>
         </FilterPopover>
         <FilterPopover label="Kind" :summary="summaries.kind" @open="openDraft" @apply="patch({ kind: draft.kind === '' ? null : draft.kind })" @clear="patch({ kind: null })">
             <Field label="Kind" v-slot="{ id }">

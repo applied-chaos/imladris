@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    addressesByHost,
     authorOptions,
     authorSummary,
     clock,
@@ -7,6 +8,7 @@ import {
     emptyFilter,
     filterQuery,
     fromInputTime,
+    nameSummary,
     parseCodes,
     presetRange,
     queryString,
@@ -167,5 +169,38 @@ describe('Threat Actor, User Account, Observation and Author filters', () => {
         expect(authorSummary('', options)).toBeNull();
         expect(authorSummary('ada', options)).toBe('Ada Lovelace (ada)');
         expect(authorSummary('gone', options)).toBe('gone');
+    });
+});
+
+describe('Host filter helpers', () => {
+    it('sends include_host_ips only when switched off', () => {
+        expect(filterQuery({ ...emptyFilter(), host: ['HO-001'] })).toEqual({ host: ['HO-001'] });
+        expect(
+            filterQuery({ ...emptyFilter(), host: ['HO-001'], include_host_ips: false }),
+        ).toEqual({ host: ['HO-001'], include_host_ips: '0' });
+    });
+
+    it('summarises Hosts by name', () => {
+        expect(nameSummary([], new Map())).toBeNull();
+        expect(nameSummary(['HO-001', 'HO-009'], new Map([['HO-001', 'wks-fin-07']]))).toBe(
+            'wks-fin-07, HO-009',
+        );
+    });
+
+    it('collects live assigned-to addresses per Host', () => {
+        const rel = (type: string, source: string, target: string, state: string) =>
+            ({
+                type,
+                source: { code: 'x', name: source },
+                target: { code: target, name: 'h' },
+                review_state: state,
+            }) as unknown as App.Data.RelationshipData;
+        const map = addressesByHost([
+            rel('assigned-to', '10.0.0.1', 'HO-001', 'accepted'),
+            rel('assigned-to', '10.0.0.2', 'HO-001', 'proposed'),
+            rel('assigned-to', '10.0.0.3', 'HO-001', 'rejected'),
+            rel('uses', '10.0.0.4', 'HO-001', 'accepted'),
+        ]);
+        expect(map.get('HO-001')).toBe('10.0.0.1 10.0.0.2');
     });
 });
