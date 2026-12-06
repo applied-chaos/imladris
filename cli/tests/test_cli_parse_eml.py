@@ -205,7 +205,7 @@ def test_cli_writes_json_and_ndjson(tmp_path: Path) -> None:
         ],
     )
     lines = [json.loads(x) for x in nd.read_text().splitlines()]
-    assert lines[0]["bundle_version"] == "2.0"
+    assert lines[0]["bundle_version"] == "2.1"
     assert "records" not in lines[0]
 
 

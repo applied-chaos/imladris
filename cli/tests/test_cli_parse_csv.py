@@ -118,7 +118,7 @@ def test_ndjson_and_delimiter_are_supported(tmp_path: Path) -> None:
 
     assert result.exit_code == 0, result.output
     header, record = (json.loads(line) for line in result.stdout.splitlines())
-    assert header["bundle_version"] == "2.0"
+    assert header["bundle_version"] == "2.1"
     assert record["data"]["name"] == "fs-01"
 
 
@@ -142,7 +142,7 @@ def test_errors_name_the_row_and_column_and_all_are_reported(tmp_path: Path) -> 
 
     assert result.exit_code == 1
     assert "row 3, column 'Time'" in result.output
-    assert "row 4, column 'Message': empty" in result.output
+    assert "row 4: an event needs a title or a description" in result.output
     assert "row 5, column 'Category'" in result.output
     assert "row 2" not in result.output
 
@@ -233,3 +233,32 @@ def test_lists_integers_and_references_are_refused_for_events(tmp_path: Path) ->
     result = run(tmp_path, EVENT_CSV, mapping)
     assert result.exit_code != 0
     assert "for observations only" in result.output
+
+
+def test_a_title_column_or_default_fills_the_event_title(tmp_path: Path) -> None:
+    mapping = EVENT_MAPPING.replace("  description: Message\n", "  title: Message\n")
+
+    bundle = bundle_of(tmp_path, EVENT_CSV, mapping)
+
+    titles = [r["title"] for r in bundle["records"]]
+    assert titles == ["Blocked outbound 10.0.0.5", "Admin logon"]
+    assert all("description" not in r for r in bundle["records"])
+
+
+def test_an_event_mapping_needs_a_title_or_a_description(tmp_path: Path) -> None:
+    mapping = EVENT_MAPPING.replace("  description: Message\n", "")
+
+    result = run(tmp_path, EVENT_CSV, mapping)
+
+    assert result.exit_code == 1
+    assert "needs a title or a description" in result.output
+
+
+def test_a_title_must_be_one_short_line(tmp_path: Path) -> None:
+    mapping = EVENT_MAPPING.replace("  description: Message\n", "  title: Message\n")
+    csv_text = "Time,Message,Category\n01/07/2026 09:30:00," + "x" * 201 + ",network\n"
+
+    result = run(tmp_path, csv_text, mapping)
+
+    assert result.exit_code == 1
+    assert "row 2: the title must be one line" in result.output

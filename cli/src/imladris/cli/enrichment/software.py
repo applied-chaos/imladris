@@ -151,7 +151,7 @@ def run(
         if job.records:
             result = on_import(
                 {
-                    "bundle_version": "2.0",
+                    "bundle_version": "2.1",
                     "source": "imladris enrich software",
                     "records": job.records,
                 }

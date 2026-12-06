@@ -15,6 +15,7 @@ from imladris.cli.options import (
     category_change,
     cite_record,
     incident_path,
+    text_arg,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -58,7 +59,8 @@ def _time_range(e: dict[str, Any]) -> str:
 def _render_one(e: dict[str, Any]) -> str:
     lines = [
         f"{e['code']}  {e['kind']}  {e['review_state']}",
-        e["description"],
+        e["title"],
+        *([e["description"]] if e["description"] else []),
         f"Time         {_time_range(e)} ({e['precision']})",
     ]
     if e["skew"]:
@@ -111,7 +113,10 @@ def add(
     ctx: typer.Context,
     code: str,
     time: Time,
-    description: str,
+    title: Annotated[str, typer.Option(help="One line, plain text, up to 200 characters")],
+    description: Annotated[
+        str | None, typer.Option(help="Markdown detail; @FILE reads it from a file")
+    ] = None,
     end: Annotated[
         str | None, typer.Option("--end", help="End of a range, with a timezone")
     ] = None,
@@ -139,7 +144,7 @@ def add(
     body = {
         "time": time,
         "end_time": end,
-        "description": description,
+        "title": title,
         "precision": precision,
         "kind": kind,
         "original_timestamp": original,
@@ -153,6 +158,8 @@ def add(
             {"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite or []
         ],
     }
+    if description is not None:
+        body["description"] = text_arg(description)
     created = st.api.post(_base(code), body)
     apply_tags(st, f"{_base(code)}/{created['code']}", tag, tag_colour)
     emit(st, created, lambda e: f"Recorded {e['code']} at {_time_range(e)}")
@@ -171,7 +178,10 @@ def edit(
     code: str,
     event: str,
     version: Version,
-    description: Annotated[str | None, typer.Option()] = None,
+    title: Annotated[str | None, typer.Option(help="One line, plain text")] = None,
+    description: Annotated[
+        str | None, typer.Option(help="Markdown detail; @FILE reads it from a file")
+    ] = None,
     time: Annotated[str | None, typer.Option(help="With a timezone")] = None,
     end: Annotated[str | None, typer.Option("--end", help="With a timezone")] = None,
     precision: Annotated[str | None, typer.Option()] = None,
@@ -190,7 +200,8 @@ def edit(
     """Change an Event. Giving a link option replaces that list; --tag only adds."""
     st = state(ctx)
     given = {
-        "description": description,
+        "title": title,
+        "description": None if description is None else text_arg(description),
         "time": time,
         "end_time": end,
         "precision": precision,

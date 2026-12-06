@@ -1,6 +1,7 @@
 """The CLI's events, clock-skew and timeline commands against the Laravel API contract."""
 
 import hashlib
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -25,6 +26,7 @@ SKEW: dict[str, Any] = {
 EVENT: dict[str, Any] = {
     "code": "EVT-001",
     "kind": "authentication",
+    "title": "Logon to fs-01",
     "description": "Logon",
     "time": "2026-11-28T02:29:00Z",
     "end_time": None,
@@ -104,7 +106,8 @@ def test_event_add_sends_the_links_and_citations() -> None:
         "add",
         "INC-0001",
         "2026-11-28T02:25:48Z",
-        "Logon",
+        "--title",
+        "Logon to fs-01",
         "--observation",
         "HO-001",
         "--threat-actor",
@@ -118,11 +121,57 @@ def test_event_add_sends_the_links_and_citations() -> None:
     )
     assert code == 0, out
     assert server.requests[0].url.path == f"{BASE}/events"
+    assert server.sent()["title"] == "Logon to fs-01"
+    assert "description" not in server.sent()
     assert server.sent()["observations"] == ["HO-001"]
     assert server.sent()["threat_actors"] == ["TA-001"]
     assert server.sent()["citations"] == [{"evidence": "EV-001", "locator": "", "excerpt": ""}]
     assert server.sent()["attack_patterns"] == ["T1021.001"]
     assert server.sent()["software"] == ["S0154"]
+
+
+def test_event_add_needs_a_title_and_reads_a_description_file(tmp_path: Path) -> None:
+    server = Server((201, DETAIL))
+    code, _ = server.run("events", "add", "INC-0001", "2026-11-28T02:25:48Z")
+    assert code == 2
+    note = tmp_path / "d.md"
+    note.write_text("- one\n- two\n", encoding="utf-8")
+    code, out = server.run(
+        "events",
+        "add",
+        "INC-0001",
+        "2026-11-28T02:25:48Z",
+        "--title",
+        "T",
+        "--description",
+        f"@{note}",
+    )
+    assert code == 0, out
+    assert server.sent()["description"] == "- one\n- two\n"
+
+
+def test_event_edit_sends_the_title() -> None:
+    server = Server((200, DETAIL))
+    code, out = server.run(
+        "events", "edit", "INC-0001", "EVT-001", "--version", "3", "--title", "New"
+    )
+    assert code == 0, out
+    assert server.sent() == {"title": "New", "version": 3}
+
+
+def test_event_show_leads_with_the_title() -> None:
+    out = Server((200, DETAIL)).run("events", "show", "INC-0001", "EVT-001")[1]
+    assert out.splitlines()[1] == "Logon to fs-01"
+    assert "Logon\n" in out
+
+
+def test_timeline_table_has_a_title_column() -> None:
+    tl = {
+        **TIMELINE,
+        "columns": [{"key": "event", "label": "Event"}, {"key": "title", "label": "Title"}],
+    }
+    out = Server((200, tl)).run("timeline", "show", "INC-0001")[1]
+    assert "Logon to fs-01" in out
 
 
 def test_event_edit_and_delete_need_the_version() -> None:

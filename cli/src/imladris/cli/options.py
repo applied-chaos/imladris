@@ -1,4 +1,5 @@
 from enum import StrEnum
+from pathlib import Path
 from typing import Annotated, Any
 
 import typer
@@ -35,6 +36,11 @@ RecordVersion = Annotated[
     int, typer.Option("--version", help="Version you read (see `show` or `list`)")
 ]
 CitationVersion = Annotated[int, typer.Option("--version", help="Citation version (see `show`)")]
+
+
+def text_arg(value: str) -> str:
+    """`@file` reads long or multi-line text from a file."""
+    return Path(value[1:]).read_text(encoding="utf-8") if value.startswith("@") else value
 
 
 def incident_path(code: str, segment: str) -> str:

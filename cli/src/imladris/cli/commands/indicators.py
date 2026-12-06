@@ -1,4 +1,3 @@
-from pathlib import Path
 from typing import Annotated, Any
 
 import typer
@@ -16,6 +15,7 @@ from imladris.cli.options import (
     incident_path,
     remove_record,
     tags_text,
+    text_arg,
     withdraw_citation,
 )
 from imladris.cli.output import emit, state, table, utc
@@ -64,11 +64,6 @@ def _links(based_on: list[str] | None, indicates: list[str] | None) -> list[dict
         *({"relation": "based-on", "code": c} for c in based_on or []),
         *({"relation": "indicates", "code": c} for c in indicates or []),
     ]
-
-
-def _pattern(value: str) -> str:
-    """`@file` reads a multi-line rule from a file."""
-    return Path(value[1:]).read_text(encoding="utf-8") if value.startswith("@") else value
 
 
 def _window(i: dict[str, Any]) -> str:
@@ -164,7 +159,7 @@ def add(
     st = state(ctx)
     given: dict[str, Any] = {
         "name": name,
-        "pattern": _pattern(pattern),
+        "pattern": text_arg(pattern),
         "pattern_type": pattern_type,
         "description": description,
         "valid_from": valid_from,
