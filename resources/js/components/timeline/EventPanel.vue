@@ -251,7 +251,7 @@ function onKey(event: KeyboardEvent): void {
 .kbd-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0; font-size: var(--t-xs); color: var(--text-3); }
 kbd { padding: 2px 5px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--panel-2); color: var(--text-2); font: 500 11px/1 var(--mono); }
 @media (max-width: 1100px) {
-    .tl-panel { position: fixed; z-index: 30; top: var(--top-h); right: 0; bottom: 0; width: min(360px, 100%); padding: 16px; overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); box-shadow: var(--shadow-pop); }
+    .tl-panel { position: fixed; z-index: 30; top: var(--top-h); right: 0; bottom: 0; width: min(340px, 100%); padding: 16px; overflow-y: auto; background: var(--bg); border-left: 1px solid var(--line); box-shadow: var(--shadow-pop); }
 }
 @media (max-width: 720px) {
     .tl-panel { width: 100%; border-left: 0; }

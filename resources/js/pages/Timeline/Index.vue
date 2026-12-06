@@ -66,24 +66,28 @@ const closed = computed(() => incident.value.status === 'closed');
 
 const openCode = computed(() => props.page.event?.code ?? null);
 
-type View = 'table' | 'timeline';
+const views = ['table', 'timeline'] as const;
+type View = (typeof views)[number];
+const [defaultView, narrativeView] = views;
+const viewLabels: Record<View, string> = { table: 'Table', timeline: 'Timeline' };
+const viewOptions = views.map((value) => ({ value, label: viewLabels[value] }));
+const parseView = (raw: string | null): View => views.find((v) => v === raw) ?? defaultView;
 const inertia = usePage();
-const view = computed<View>(() => (new URLSearchParams(inertia.url.split('?')[1] ?? '').get('view') === 'timeline' ? 'timeline' : 'table'));
-const viewOptions = [{ value: 'table', label: 'Table' }, { value: 'timeline', label: 'Timeline' }];
+const view = computed<View>(() => parseView(new URLSearchParams(inertia.url.split('?')[1] ?? '').get('view')));
 
 function go(next: Filter, nextColumns: readonly string[] = columnKeys.value, event: string | null = openCode.value, nextView: View = view.value): void {
     const query: Record<string, string | string[]> = filterQuery(next, nextColumns);
     if (event !== null) {
         query.event = event;
     }
-    if (nextView === 'timeline') {
-        query.view = 'timeline';
+    if (nextView !== defaultView) {
+        query.view = nextView;
     }
     router.get(base.value, query, { preserveScroll: true, preserveState: true, replace: true, only: ['page'] });
 }
 const viewModel = computed({
     get: () => view.value,
-    set: (next: string) => go(filter.value, columnKeys.value, openCode.value, next === 'timeline' ? 'timeline' : 'table'),
+    set: (next: string) => go(filter.value, columnKeys.value, openCode.value, parseView(next)),
 });
 
 function openEvent(code: string): void {
@@ -129,8 +133,8 @@ function patch(change: Partial<Filter>): void {
     go({ ...filter.value, ...change });
 }
 
-const uncitedHref = computed(() => `${base.value}${queryString({ ...filterQuery({ ...filter.value, citations: 'without' }, columnKeys.value), ...(view.value === 'timeline' ? { view: 'timeline' } : {}) })}`);
-const countsNote = computed(() => view.value === 'timeline'
+const uncitedHref = computed(() => `${base.value}${queryString({ ...filterQuery({ ...filter.value, citations: 'without' }, columnKeys.value), ...(view.value !== defaultView ? { view: view.value } : {}) })}`);
+const countsNote = computed(() => view.value === narrativeView
     ? `UTC, Clock Skew applied. Rows without a badge are Accepted and marked TLP:${incident.value.default_tlp}, the Incident default.`
     : 'UTC, Clock Skew applied, recorded times kept. Computed on every read from accepted and proposed Events.');
 const exportHref = computed(() => `${base.value}/export${queryString(filterQuery(filter.value, columnKeys.value))}`);
@@ -185,6 +189,7 @@ const filterKeys: { key: FilterKey; label: string }[] = [
     { key: 'range', label: 'Time range' },
 ];
 const addingFilter = ref<FilterKey | null>(null);
+// chipClosed also fires after Apply/Clear; only a bare dismiss should remove the empty chip
 let committed = false;
 const show = (key: FilterKey): boolean => summaries.value[key] !== null || addingFilter.value === key;
 const addItems = computed(() => filterKeys.filter(({ key }) => !show(key)).map(({ key, label }) => ({ label, onSelect: () => { addingFilter.value = key; } })));
@@ -454,9 +459,9 @@ function note(e: App.Data.EventData): string | null {
         <span class="quiet">{{ countsNote }}</span>
     </p>
 
-    <fieldset class="tl-split" aria-label="Events and details" :class="{ 'has-panel': page.event }" @keydown="onNavKey">
+    <div class="tl-split" role="group" aria-label="Events and details" :class="{ 'has-panel': page.event }" @keydown="onNavKey">
     <div class="tl-main">
-    <NarrativeView v-if="events.length > 0 && view === 'timeline'" :label="`Timeline of ${code}`" :events="events" :open-code="openCode" @open="openEvent" />
+    <NarrativeView v-if="events.length > 0 && view === narrativeView" :label="`Timeline of ${code}`" :events="events" :open-code="openCode" @open="openEvent" />
     <DataTable v-else-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
         <template #head>
             <tr>
@@ -501,7 +506,7 @@ function note(e: App.Data.EventData): string | null {
 
     </div>
     <EventPanel v-if="page.event" :key="page.event.code" :incident="code" :event="page.event" :can-write="page.can_write" :closed="closed" @close="closeEvent" @changed="reloadPage" />
-    </fieldset>
+    </div>
 
     <Dialog :open="columnsOpen" title="Columns" @close="columnsOpen = false">
         <form @submit.prevent="applyColumns">
@@ -561,7 +566,7 @@ function note(e: App.Data.EventData): string | null {
 </template>
 
 <style scoped>
-.tl-split { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+.tl-split { display: block; min-width: 0; }
 .tl-split.has-panel { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
 .tl-main { min-width: 0; }
 .tl-split :deep(.tl-panel) { position: sticky; top: calc(var(--top-h) + 24px); }

@@ -13,7 +13,7 @@ import { buildNarrative, kindIcon, limitRows, type NarrativeRow, parseStatusChan
 import { clock, kindLabel } from './query';
 
 type Row = NarrativeRow<App.Data.EventData>;
-type Group = { day: Extract<Row, { type: 'day' }>; items: Exclude<Row, { type: 'day' }>[] };
+type Group = { day: Extract<Row, { type: 'day' }>; items: ((Exclude<Row, { type: 'gap' | 'day' }> & { change: StatusChange | null }) | Extract<Row, { type: 'gap' }>)[] };
 
 /** Events past this count are drawn in steps, so a Timeline of thousands stays responsive. */
 const STEP = 250;
@@ -36,7 +36,7 @@ const groups = computed(() => {
         if (row.type === 'day') {
             out.push({ day: row, items: [] });
         } else {
-            out.at(-1)?.items.push(row);
+            out.at(-1)?.items.push(row.type === 'event' ? { ...row, change: statusChange(row.event) } : row);
         }
     }
     return out;
@@ -46,9 +46,8 @@ function flags(e: App.Data.EventData): { review: boolean; uncited: boolean; tlp:
     const status = e.kind === 'incident_status';
     return { review: e.review_state !== 'accepted', uncited: e.uncited && !status, tlp: !e.tlp_inherited, pap: !e.pap_inherited };
 }
-function statusChanges(e: App.Data.EventData): StatusChange[] {
-    const change = e.kind === 'incident_status' ? parseStatusChange(e.description) : null;
-    return change === null ? [] : [change];
+function statusChange(e: App.Data.EventData): StatusChange | null {
+    return e.kind === 'incident_status' ? parseStatusChange(e.description) : null;
 }
 const hasFlags = (e: App.Data.EventData): boolean => Object.values(flags(e)).some(Boolean);
 </script>
@@ -69,10 +68,10 @@ const hasFlags = (e: App.Data.EventData): boolean => Object.values(flags(e)).som
                             <span class="k" :class="{ 'is-proposed': item.event.review_state === 'proposed', 'is-status': item.event.kind === 'incident_status' }" :title="kindLabel(item.event.kind)"><Icon :name="kindIcon[item.event.kind]" /></span>
                             <span v-if="item.range" class="range"></span>
                         </div>
-                        <template v-if="statusChanges(item.event).length > 0">
-                            <div v-for="change in statusChanges(item.event)" :key="change.to" class="s-body">
-                                <div class="title"><StateBadge :table="states.incidentStatus" :state="change.to" /><span>from {{ states.incidentStatus[change.from].label }}</span></div>
-                                <div class="meta"><span v-if="change.reason">{{ change.reason }}</span><span>{{ item.event.author }}</span></div>
+                        <template v-if="item.change">
+                            <div class="s-body">
+                                <div class="title"><StateBadge :table="states.incidentStatus" :state="item.change.to" /><span>from {{ states.incidentStatus[item.change.from].label }}</span></div>
+                                <div class="meta"><span v-if="item.change.reason">{{ item.change.reason }}</span><span>{{ item.event.author }}</span></div>
                             </div>
                         </template>
                         <div v-else class="s-body">
