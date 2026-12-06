@@ -46,5 +46,15 @@ final class ReportContentData extends Data
         public array $outstanding_actions = [],
         #[DataCollectionOf(ReportIndicatorData::class)]
         public array $indicators = [],
+        public ?ReportSelectionData $selection = null,
     ) {}
+
+    /** The line the rendered Report prints about what the Lead left out (ADR 0037). */
+    public function selectionNote(): string
+    {
+        $count = $this->omitted->excluded_by_selection;
+        $events = $this->selection === null ? '' : " Events: {$this->selection->events_mode->value}.";
+
+        return "Left out by the Lead's selection: {$count}.{$events}";
+    }
 }

@@ -6689,7 +6689,7 @@
             },
             "post": {
                 "operationId": "reports.store",
-                "summary": "Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident",
+                "summary": "Generate a draft Report from the Incident's accepted Findings and Timeline. Only statements that are accepted and Supported appear, each footnoted to its Citations and Evidence hashes; Send an Export Ceiling (`ceiling`, a TLP; the Incident default when omitted): records marked above it, and Restricted Evidence, stay out and are counted in `omitted`; the banner is the highest TLP included. The content is fixed at generation. Works on a closed Incident. Send `exclude` (codes of eligible Findings, Events, Indicators and actions to leave out; anything not eligible is a 422) and `events` (`highlighted`: only Highlighted Events when any exist, the default; or `all`). The choices are stored in the Report as `selection` and the rest counted in `omitted.excluded_by_selection`; an excluded record that an included Finding cites stays in that Finding's footnotes",
                 "tags": [
                     "Report"
                 ],
@@ -6719,6 +6719,49 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/ReportData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/incidents/{code}/reports/selection": {
+            "post": {
+                "operationId": "reports.selection",
+                "summary": "The step before generating: every eligible item by section with what is ticked. Send the same `ceiling`, `exclude` and `events` as when generating to see their effect and any excluded record an included statement still cites; send neither and it starts from the latest Report's choices, else the defaults (Events: Highlighted when any exist)",
+                "tags": [
+                    "Report"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/GenerateReportRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The eligible items",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
                                 }
                             }
                         }
@@ -12220,6 +12263,14 @@
                 ],
                 "title": "EventKind"
             },
+            "EventsMode": {
+                "type": "string",
+                "enum": [
+                    "highlighted",
+                    "all"
+                ],
+                "title": "EventsMode"
+            },
             "EvidenceCitationData": {
                 "type": "object",
                 "properties": {
@@ -12950,6 +13001,17 @@
                 "properties": {
                     "ceiling": {
                         "$ref": "#/components/schemas/Tlp"
+                    },
+                    "exclude": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 20
+                        },
+                        "maxItems": 2000
+                    },
+                    "events": {
+                        "$ref": "#/components/schemas/EventsMode"
                     }
                 },
                 "title": "GenerateReportRequest"
@@ -16550,6 +16612,22 @@
                 ],
                 "title": "ReportActionData"
             },
+            "ReportCitedExcludedData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "cited_by": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "code",
+                    "cited_by"
+                ],
+                "title": "ReportCitedExcludedData"
+            },
             "ReportContentData": {
                 "type": "object",
                 "properties": {
@@ -16612,6 +16690,16 @@
                         "items": {
                             "$ref": "#/components/schemas/ReportIndicatorData"
                         }
+                    },
+                    "selection": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ReportSelectionData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -16673,6 +16761,53 @@
                     "content"
                 ],
                 "title": "ReportData"
+            },
+            "ReportEligibleItemData": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "selected": {
+                        "type": "boolean"
+                    },
+                    "highlighted": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "code",
+                    "label",
+                    "selected",
+                    "highlighted"
+                ],
+                "title": "ReportEligibleItemData"
+            },
+            "ReportEligibleSectionData": {
+                "type": "object",
+                "properties": {
+                    "section": {
+                        "$ref": "#/components/schemas/ReportSection"
+                    },
+                    "label": {
+                        "type": "string"
+                    },
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportEligibleItemData"
+                        }
+                    }
+                },
+                "required": [
+                    "section",
+                    "label",
+                    "items"
+                ],
+                "title": "ReportEligibleSectionData"
             },
             "ReportExportData": {
                 "type": "object",
@@ -16890,6 +17025,9 @@
                     },
                     "indicators_unreviewed": {
                         "type": "integer"
+                    },
+                    "excluded_by_selection": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -16902,6 +17040,82 @@
                     "citations_withheld"
                 ],
                 "title": "ReportOmittedData"
+            },
+            "ReportSection": {
+                "type": "string",
+                "enum": [
+                    "findings",
+                    "events",
+                    "indicators",
+                    "actions_taken",
+                    "outstanding_actions"
+                ],
+                "title": "ReportSection"
+            },
+            "ReportSelectionData": {
+                "type": "object",
+                "properties": {
+                    "events_mode": {
+                        "$ref": "#/components/schemas/EventsMode"
+                    },
+                    "excluded": {
+                        "type": "object"
+                    },
+                    "chosen": {
+                        "type": "object"
+                    },
+                    "cited_but_excluded": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportCitedExcludedData"
+                        }
+                    }
+                },
+                "required": [
+                    "events_mode",
+                    "excluded",
+                    "chosen",
+                    "cited_but_excluded"
+                ],
+                "title": "ReportSelectionData"
+            },
+            "ReportSelectionPreviewData": {
+                "type": "object",
+                "properties": {
+                    "sections": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportEligibleSectionData"
+                        }
+                    },
+                    "events_mode": {
+                        "$ref": "#/components/schemas/EventsMode"
+                    },
+                    "events_total": {
+                        "type": "integer"
+                    },
+                    "events_highlighted": {
+                        "type": "integer"
+                    },
+                    "events_selected": {
+                        "type": "integer"
+                    },
+                    "cited_but_excluded": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ReportCitedExcludedData"
+                        }
+                    }
+                },
+                "required": [
+                    "sections",
+                    "events_mode",
+                    "events_total",
+                    "events_highlighted",
+                    "events_selected",
+                    "cited_but_excluded"
+                ],
+                "title": "ReportSelectionPreviewData"
             },
             "ReportStatementData": {
                 "type": "object",

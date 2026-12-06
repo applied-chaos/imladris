@@ -118,6 +118,32 @@ def test_report_generate_prints_the_ceiling_and_what_it_held_back() -> None:
     assert server.sent() == {}
 
 
+def test_report_generate_sends_the_selection_and_prints_it() -> None:
+    report = {
+        **REPORT,
+        "content": {
+            **REPORT["content"],
+            "omitted": {**REPORT["content"]["omitted"], "excluded_by_selection": 4},
+            "selection": {
+                "events_mode": "highlighted",
+                "excluded": ["EVT-002"],
+                "chosen": [],
+                "cited_but_excluded": [{"code": "EVT-002", "cited_by": ["FD-001"]}],
+            },
+        },
+    }
+    server = Server((201, report))
+    code, out = server.run(
+        "report", "generate", "INC-0001", "--exclude", "FD-002", "--exclude", "EVT-002",
+        "--events", "highlighted",
+    )  # fmt: skip
+    assert code == 0, out
+    assert server.sent() == {"exclude": ["FD-002", "EVT-002"], "events": "highlighted"}
+    assert "Left out by selection: 4, Events: highlighted" in out
+    assert "Warning: EVT-002 is excluded but cited by FD-001" in out
+    assert Server((201, REPORT)).run("report", "generate", "INC-0001", "--events", "x")[0] != 0
+
+
 def test_report_approve_sends_the_version() -> None:
     approved = {**REPORT, "status": "approved", "approved_by": "lee", "version": 2}
     server = Server((200, approved))

@@ -26,7 +26,7 @@ What only people may do. Your role in the Incident (`members list`) sets the lim
 
 Every export leaves out what is above its Export Ceiling (`--ceiling`, a TLP; default the Incident's) and all Restricted Evidence, and says how many it left out. Each is rendered in the background; the CLI waits and checks the file against the SHA-256 the server recorded.
 
-- Report: `report generate` (Analyst or Lead) takes accepted, Supported Findings and Events; a Lead approves it (`report approve`); only then `report export --format markdown|pdf`.
+- Report: `report generate` (Analyst or Lead) takes accepted, Supported Findings and Events (`--exclude CODE` repeatable leaves eligible items out, `--events highlighted|all` picks Events; ineligible codes are refused); a Lead approves it (`report approve`); only then `report export --format markdown|pdf`.
 - Timeline: `timeline export` with the same filters as `timeline show`; CSV, JSON, PDF or STIX.
 - STIX: `stix export` (accepted claims; Findings and Verdicts only when Supported); `stix push` sends it to a TAXII 2.1 collection.
 - Whole Incident as an Import Bundle: `incidents export` (Lead, no ceiling) for moving it to another Incident.
