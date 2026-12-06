@@ -344,7 +344,7 @@ Icons come from one sprite, `assets/icons.svg`: 24px grid, 1.75 stroke, round ca
 - **Plain** (transparent, firm border) for kinds and flags such as "Lead only"; **accent** for roles and the current user.
 
 ### Markings
-Mono 11px semibold, 20px tall, 4px radius, always the full word (`TLP:AMBER`, `PAP:GREEN`). An override set on the record is solid: black ground, FIRST colour text. An inherited marking is outlined: transparent, muted text, firm-line inset ring, with a title naming its source ("Inherited from INC-0031"). TLP and PAP sit together in a 4px-gap group in page meta, Details asides and table cells.
+Mono 11px semibold, 20px tall, 4px radius, always the full word (`TLP:AMBER`, `PAP:GREEN`). An override set on the record is solid: black ground, FIRST colour text. An inherited marking is outlined: transparent, muted text, firm-line inset ring, with a title naming its source ("Inherited from INC-0031"). TLP and PAP sit together in a 4px-gap group in page meta, Details asides and table cells. Exception: the Timeline narrative view (`SCR-TIMELINE-NARRATIVE`) leaves out a marking that only inherits the Incident default, and a note above the list says so; overrides and every Table view cell still show it.
 
 ### Navigation
 - **Top bar:** wordmark (violet rounded-square mark plus "imladris"), Incidents, Review queue with count, Reference Data, Admin; current section underlined in lilac; search with `kbd` hint; theme toggle; user with role.
