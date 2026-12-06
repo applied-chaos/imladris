@@ -34,7 +34,7 @@ const describedBy = computed(() => `${noteId}${props.error ? ` ${uid}-error` : '
     <div class="field md-field">
         <label class="label" :for="textId">{{ label }} <span v-if="optional" class="opt">optional</span></label>
         <div class="md-tabs">
-            <Tabs v-model="mode" :tabs="tabs" :label="`${label} editor`" />
+            <Tabs v-model="mode" :tabs="tabs" label="Write or preview" />
             <span :id="noteId" class="md-hint">{{ hint ?? 'Markdown supported' }}</span>
         </div>
         <div v-show="mode === 'write'">
