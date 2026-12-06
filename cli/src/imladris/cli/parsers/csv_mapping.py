@@ -197,7 +197,9 @@ def load_mapping(raw: bytes) -> Mapping:
         if not {"title", "description"} & (fields.keys() | defaults.keys()):
             problems.append("mapping: an event needs a title or a description field")
         for name in (fields.keys() | defaults.keys()) - _EVENT_FIELDS:
-            problems.append(f"mapping: {name} is not an event field (title, description, kind, precision)")
+            problems.append(
+                f"mapping: {name} is not an event field (title, description, kind, precision)"
+            )
     elif record_type == "observation" and "kind" not in fields and "kind" not in defaults:
         problems.append("mapping: an observation needs a kind, usually under defaults")
     delimiter = doc.get("delimiter", ",")

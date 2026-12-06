@@ -137,8 +137,14 @@ def test_event_add_needs_a_title_and_reads_a_description_file(tmp_path: Path) ->
     note = tmp_path / "d.md"
     note.write_text("- one\n- two\n", encoding="utf-8")
     code, out = server.run(
-        "events", "add", "INC-0001", "2026-11-28T02:25:48Z", "--title", "T",
-        "--description", f"@{note}",
+        "events",
+        "add",
+        "INC-0001",
+        "2026-11-28T02:25:48Z",
+        "--title",
+        "T",
+        "--description",
+        f"@{note}",
     )
     assert code == 0, out
     assert server.sent()["description"] == "- one\n- two\n"
@@ -160,7 +166,10 @@ def test_event_show_leads_with_the_title() -> None:
 
 
 def test_timeline_table_has_a_title_column() -> None:
-    tl = {**TIMELINE, "columns": [{"key": "event", "label": "Event"}, {"key": "title", "label": "Title"}]}
+    tl = {
+        **TIMELINE,
+        "columns": [{"key": "event", "label": "Event"}, {"key": "title", "label": "Title"}],
+    }
     out = Server((200, tl)).run("timeline", "show", "INC-0001")[1]
     assert "Logon to fs-01" in out
 

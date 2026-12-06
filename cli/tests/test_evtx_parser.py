@@ -633,7 +633,7 @@ def test_processes_and_flows_keep_their_bundle_ids_across_runs(tmp_path: Path) -
 def test_every_event_has_a_short_plain_title(tmp_path: Path) -> None:
     bundle, _ = run(tmp_path, "new-user-security.evtx")
 
-    assert [e["title"] for e in events(bundle)][0] == "User account created: IEUser"
+    assert events(bundle)[0]["title"] == "User account created: IEUser"
     assert all(1 <= len(e["title"]) <= 200 and "\n" not in e["title"] for e in events(bundle))
 
 

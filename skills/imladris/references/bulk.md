@@ -24,7 +24,9 @@ Each record cites the log as Evidence by line or record id. Upload it yourself f
 
 ## Writing a bundle by hand
 
-`imladris imports schema` prints the JSON Schema (bundle version `2.0`); validate against it before pushing. Give each record a stable bundle id (`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$`, never shaped like a code such as `HO-001`); records refer to each other by bundle id or by an existing code. Evidence is never inside a bundle: upload it first and cite it by code plus `sha256`. Leave `tlp`/`pap` out unless the source knows better.
+`imladris imports schema` prints the JSON Schema (bundle version `2.1`); validate against it before pushing. Give each record a stable bundle id (`^[A-Za-z0-9][A-Za-z0-9_.:-]{0,63}$`, never shaped like a code such as `HO-001`); records refer to each other by bundle id or by an existing code. Evidence is never inside a bundle: upload it first and cite it by code plus `sha256`. Leave `tlp`/`pap` out unless the source knows better.
+
+Event records take a `title` (plain text, one line, 1 to 200 characters; bundles below `2.1` refuse it) and an optional markdown `description`; a record needs one of the two, and the server derives a missing title from the description's first line. Give every Event a real title. In a `parse csv` mapping map `title` under `fields` (a column) or `defaults`; an event mapping needs a title or a description.
 
 ## Review and undo
 
