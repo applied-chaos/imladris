@@ -619,11 +619,14 @@ def test_imports_list_prints_each_import() -> None:
         "rolled_back_at": None,
         "status": "succeeded",
         "review_state": "proposed",
+        "review": {"proposed": 3, "accepted": 4, "rejected": 0},
+        "rolled_back": 0,
         "received_at": STAMP,
     }
     server = Server((200, [batch]))
 
     out = server.ok("imports", "list", "INC-0001")
+    assert "4 accepted, 3 proposed, 0 rejected" in out
 
     assert only(server.requests[0]) == ("GET", f"{INC}/imports")
     assert "IM-001" in out

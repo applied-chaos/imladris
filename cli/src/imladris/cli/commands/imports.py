@@ -22,6 +22,13 @@ def _counts(batch: dict[str, Any]) -> str:
     return ", ".join(f"{c['records']} {c['type']}" for c in batch["counts"]) or "no records"
 
 
+def _review(batch: dict[str, Any]) -> str:
+    if batch.get("rolled_back_at"):
+        return f"{batch['rolled_back']} rolled back"
+    r = batch["review"]
+    return f"{r['accepted']} accepted, {r['proposed']} proposed, {r['rejected']} rejected"
+
+
 def _render_parser(parser: dict[str, Any]) -> str:
     text = f"Parser: {parser['name']} {parser['version']}"
     if options := parser.get("options"):
@@ -115,6 +122,7 @@ def list_(ctx: typer.Context, code: str) -> None:
                 i["source"] or "-",
                 i["author"],
                 i["records"],
+                _review(i),
                 "rolled back"
                 if i["rolled_back_at"]
                 else (
@@ -126,7 +134,7 @@ def list_(ctx: typer.Context, code: str) -> None:
             )
             for i in items
         ]
-        return table(rows, ["CODE", "SOURCE", "AUTHOR", "RECORDS", "STATE", "RECEIVED"])
+        return table(rows, ["CODE", "SOURCE", "AUTHOR", "RECORDS", "REVIEW", "STATE", "RECEIVED"])
 
     emit(st, st.api.get(f"/incidents/{code}/imports"), render)
 

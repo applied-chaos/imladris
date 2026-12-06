@@ -83,6 +83,10 @@ function pushed(code: string): void {
     router.visit(`${listUrl.value}/${code}`);
 }
 
+const reviewed = (batch: App.Data.ImportData) => batch.review.accepted + batch.review.proposed + batch.review.rejected;
+const percentAccepted = (batch: App.Data.ImportData) =>
+    reviewed(batch) === 0 ? 0 : Math.floor((batch.review.accepted / reviewed(batch)) * 100);
+
 function sourceNote(batch: App.Data.ImportData): string | null {
     if (batch.rolled_back_at !== null) {
         return `Rolled back ${formatUtc(batch.rolled_back_at)} UTC by ${batch.rolled_back_by ?? 'unknown'}`;
@@ -119,7 +123,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
             <template #head>
                 <tr>
                     <th scope="col">Import</th><th scope="col">Source</th><th scope="col">Author</th>
-                    <th scope="col">Status</th><th scope="col" class="num">Records</th><th scope="col">Received</th>
+                    <th scope="col">Status</th><th scope="col" class="num">Records</th><th scope="col">Review</th><th scope="col">Received</th>
                 </tr>
             </template>
             <tr v-for="batch in list.imports" :key="batch.code">
@@ -131,10 +135,20 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                 <td><Author :username="batch.author" /></td>
                 <td><StateBadge :table="states.job" :state="jobState(batch)" /></td>
                 <td class="num">{{ batch.status === 'queued' || batch.status === 'running' ? 'pending' : batch.records }}</td>
+                <td>
+                    <template v-if="batch.status !== 'succeeded'"><span class="muted">None</span></template>
+                    <template v-else-if="batch.rolled_back_at !== null">{{ batch.rolled_back }} rolled back</template>
+                    <template v-else>
+                        <div class="progress" role="img" :aria-label="`${batch.review.accepted} of ${reviewed(batch)} accepted`">
+                            <i :style="{ width: `${percentAccepted(batch)}%` }"></i>
+                        </div>
+                        <span class="sub">{{ batch.review.accepted }} accepted, {{ batch.review.proposed }} proposed, {{ batch.review.rejected }} rejected</span>
+                    </template>
+                </td>
                 <td class="nowrap"><Time :at="batch.received_at" suffix /></td>
             </tr>
             <tr v-if="list.imports.length === 0">
-                <td colspan="6" class="muted">No Imports match</td>
+                <td colspan="7" class="muted">No Imports match</td>
             </tr>
         </DataTable>
     </template>

@@ -46,5 +46,7 @@ final class ImportData extends Data
         public array $duplicates,
         public int $version,
         public ?ImportParserData $parser,
+        public ImportReviewCountsData $review,
+        public int $rolled_back,
     ) {}
 }

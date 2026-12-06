@@ -45,6 +45,7 @@ final class ImportPresenter
     private function one(Import $import, Collection $mine, array $states, ?string $issuer): ImportData
     {
         $counts = [];
+        $totals = ['proposed' => 0, 'accepted' => 0, 'rejected' => 0];
         foreach ($this->handlers->ordered() as $handler) {
             $of = $mine->filter(static fn (ImportRecord $r): bool => $r->record_type === $handler->type());
             if ($of->isEmpty()) {
@@ -52,6 +53,9 @@ final class ImportPresenter
             }
             $created = $of->filter(static fn (ImportRecord $r): bool => $r->outcome === Outcome::Created);
             $review = $created->countBy(static fn (ImportRecord $r): string => ($states[$r->record_id] ?? ReviewState::Accepted)->value);
+            foreach ($totals as $state => $n) {
+                $totals[$state] = $n + $review->get($state, 0);
+            }
             $counts[] = new ImportTypeCountData(
                 $handler->type(),
                 $of->count(),
@@ -105,6 +109,8 @@ final class ImportPresenter
             array_map(static fn (array $t): ImportDuplicateData => new ImportDuplicateData($t[0]->code, $t[1], $text[$t[0]->record_id] ?? ''), $twins),
             $import->version,
             $import->parser === null ? null : new ImportParserData($import->parser['name'], $import->parser['version'], $import->parser['options'], $import->parser['mapping_sha256']),
+            new ImportReviewCountsData($totals['proposed'], $totals['accepted'], $totals['rejected']),
+            $import->rolled_back_at === null ? 0 : $created,
         );
     }
 

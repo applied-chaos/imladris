@@ -33,6 +33,8 @@ BATCH: dict[str, Any] = {
     "warnings": 0,
     "rolled_back_at": None,
     "rolled_back_by": None,
+    "review": {"proposed": 0, "accepted": 2, "rejected": 0},
+    "rolled_back": 0,
     "counts": [
         {
             "type": "observation",

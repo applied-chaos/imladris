@@ -62,3 +62,14 @@ it('marks claims in the review queue with their Import and filters the queue by 
     $s->analyst->get('/api/incidents/INC-0001/review')->assertJsonPath('imports.0.import_code', 'IM-001')->assertJsonPath('imports.0.count', 4);
     $s->analyst->get('/api/incidents/INC-0001/review?import=bogus')->assertUnprocessable();
 });
+
+it('reports review totals on the Import that move as claims are reviewed', function (): void {
+    $s = agentImport();
+    $totals = static fn (): array => Json::row($s->viewer->get('/api/incidents/INC-0001/imports')->assertOk(), '0.review');
+
+    expect($totals())->toBe(['proposed' => 4, 'accepted' => 0, 'rejected' => 0]);
+
+    $s->analyst->post('/api/incidents/INC-0001/imports/IM-001/accept')->assertOk();
+
+    expect($totals())->toBe(['proposed' => 1, 'accepted' => 3, 'rejected' => 0]);
+});
