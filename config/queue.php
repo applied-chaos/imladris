@@ -70,8 +70,7 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'default'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            // Above the longest job timeout (RunImport, 3600 s), or a slow job is released to a second worker while it still runs.
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 3700),
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', (int) env('IMPORT_JOB_TIMEOUT', 3600) + 100),
             'block_for' => null,
             'after_commit' => false,
         ],

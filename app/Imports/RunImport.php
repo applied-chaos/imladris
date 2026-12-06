@@ -21,15 +21,14 @@ final class RunImport implements ShouldQueue
 
     public const QUEUE = 'imports';
 
-    // One attempt: a rerun after a half-way crash would race the worker that may still be writing. The author sends the bundle again.
     public int $tries = 1;
 
-    // Must stay below the Redis connection's retry_after (config/queue.php), or the job is handed to a second worker while still running.
-    public int $timeout = 3600;
+    public int $timeout;
 
     public function __construct(public readonly string $importId)
     {
         $this->onQueue(self::QUEUE);
+        $this->timeout = config()->integer('imports.job_timeout');
     }
 
     /** @return list<object> */

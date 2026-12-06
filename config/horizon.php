@@ -221,7 +221,7 @@ return [
             'maxJobs' => 0,
             'memory' => 1024,
             'tries' => 1,
-            'timeout' => 3600,
+            'timeout' => (int) env('IMPORT_JOB_TIMEOUT', 3600),
             'nice' => 0,
         ],
     ],
