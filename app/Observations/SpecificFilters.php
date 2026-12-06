@@ -14,6 +14,7 @@ use App\Timeline\EventLink;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\JoinClause;
 use Illuminate\Support\Facades\DB;
 
@@ -76,7 +77,6 @@ final class SpecificFilters
             static function (Builder $q, Comparator $c, mixed $parsed): void {
                 assert(is_array($parsed));
                 [$name, $op, $value] = $parsed;
-                // A list value matches when any element does; the name is a bound parameter, never SQL text.
                 $match = $op === '='
                     ? 'lower(%s) = lower(?)'
                     : 'strpos(lower(%s), lower(?)) > 0';
@@ -177,24 +177,20 @@ final class SpecificFilters
         );
     }
 
-    /** Event time with the accepted Clock Skew of its lowest-coded skewed linked Host, as `EventViews` applies it. */
     private static function seen(): FilterField
     {
         return new FilterField(
             'seen',
             Fields::parseDay(...),
             static function (Builder $q, Comparator $c, mixed $day, mixed $upper): void {
-                $skews = DB::table('clock_skews')->select('clock_skews.offset_seconds')
+                $skews = DB::table('clock_skews')->selectRaw('distinct on (skew_links.event_id) skew_links.event_id, clock_skews.offset_seconds')
                     ->join('observations as skewed', 'skewed.id', '=', 'clock_skews.host_id')
                     ->join('event_links as skew_links', 'skew_links.observation_id', '=', 'skewed.id')
-                    ->whereColumn('skew_links.event_id', 'events.id')->whereNull('skew_links.deleted_at')->whereNull('clock_skews.deleted_at')
+                    ->whereNull('skew_links.deleted_at')->whereNull('clock_skews.deleted_at')
                     ->where('clock_skews.review_state', ReviewState::Accepted->value)
-                    ->orderByRaw('skewed.code collate "C"')->limit(1);
-                /** @var literal-string $sql the sub-select is built above from constants, never input */
-                $sql = "events.starts_at + make_interval(secs => coalesce(({$skews->toRawSql()}), 0))";
-                $shifted = DB::raw($sql);
-                $events = Event::query()->select('events.id');
-                Fields::inDays($events, $shifted, $c, $day, $upper);
+                    ->orderBy('skew_links.event_id')->orderByRaw('skewed.code collate "C"');
+                $events = Event::query()->select('events.id')->leftJoinSub($skews, 'sk', 'sk.event_id', '=', 'events.id');
+                Fields::inDays($events, new Expression('events.starts_at + make_interval(secs => coalesce(sk.offset_seconds, 0))'), $c, $day, $upper);
                 $q->whereIn('observations.id', EventLink::query()->select('event_links.observation_id')->whereIn('event_links.event_id', $events));
             },
             Fields::DATE_COMPARATORS,
@@ -269,11 +265,7 @@ final class SpecificFilters
         );
     }
 
-    /**
-     * Exposure ids whose CVE's Vulnerability item passes `$where`.
-     *
-     * @param  Closure(QueryBuilder): void  $where
-     */
+    /** @param  Closure(QueryBuilder): void  $where */
     private static function withVulnerability(Closure $where): QueryBuilder
     {
         $query = DB::table('observations as exposures')->select('exposures.id')
