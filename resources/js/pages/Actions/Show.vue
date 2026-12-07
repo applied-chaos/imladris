@@ -13,11 +13,12 @@ import Code from '@/components/ui/Code.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Excerpt from '@/components/ui/Excerpt.vue';
 import Hash from '@/components/ui/Hash.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import Menu from '@/components/ui/Menu.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
+import RecordView from '@/components/ui/RecordView.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
@@ -87,25 +88,23 @@ function cited(): void {
 </script>
 
 <template>
-    <div>
-        <PageHeader :crumbs="[{ label: 'Actions', href: list }, { label: a.code }]" :code="a.code" :title="a.name">
-            <template #meta>
-                <StateBadge :table="states.actionStatus" :state="a.status" />
-                <StateBadge :table="states.reviewState" :state="a.review_state" />
-                <StateBadge v-if="a.support" :table="states.supportState" :state="a.support" />
-                <MarkingGroup :tlp="a.tlp" :pap="a.pap" />
-                <Author :username="a.author" />
-                <span>Updated <Time :at="a.updated_at" suffix /></span>
-            </template>
-            <template v-if="page.can_write" #actions>
-                <Btn v-if="a.status !== 'done'" icon="check" :disabled="busy" @click="markDone">Mark done</Btn>
-                <Btn icon="pencil" :href="`${list}/${a.code}/edit`">Edit</Btn>
-                <Btn variant="primary" icon="plus" @click="citing = true">Cite Evidence</Btn>
-                <Menu label="More actions" :items="[{ label: 'Remove action', onSelect: () => (removing = true) }]">
-                    <template #trigger><span class="sr">More actions</span>…</template>
-                </Menu>
-            </template>
-        </PageHeader>
+    <RecordView section="Actions" noun="Action" :list="list" :code="a.code" :title="a.name">
+        <template #meta>
+            <StateBadge :table="states.actionStatus" :state="a.status" />
+            <StateBadge :table="states.reviewState" :state="a.review_state" />
+            <StateBadge v-if="a.support" :table="states.supportState" :state="a.support" />
+            <MarkingGroup :tlp="a.tlp" :pap="a.pap" />
+            <Author :username="a.author" />
+            <span>Updated <Time :at="a.updated_at" suffix /></span>
+        </template>
+        <template v-if="page.can_write" #actions>
+            <Btn v-if="a.status !== 'done'" icon="check" :disabled="busy" @click="markDone">Mark done</Btn>
+            <Btn icon="pencil" :href="`${list}/${a.code}/edit`">Edit</Btn>
+            <Btn variant="primary" icon="plus" @click="citing = true">Cite Evidence</Btn>
+            <Menu label="More actions" :items="[{ label: 'Remove action', onSelect: () => (removing = true) }]">
+                <template #trigger><span class="sr">More actions</span>…</template>
+            </Menu>
+        </template>
 
         <LiveBanner />
 
@@ -119,18 +118,8 @@ function cited(): void {
                 <TagEditor :incident="code" :url="`${base}/tags`" :tags="a.tags" :can-write="page.can_write" />
             </Panel>
 
-            <Panel title="Details">
-                <dl class="dl dl--wide">
-                    <dt>Owner</dt><dd><Author v-if="a.owner" :username="a.owner" /><span v-else class="muted">No owner</span></dd>
-                    <dt>Due</dt><dd :class="{ 'text-bad': a.overdue }">{{ dueText(a) }}</dd>
-                    <template v-if="a.done_at"><dt>Done</dt><dd><Time :at="a.done_at" suffix /></dd></template>
-                    <dt>Confidence</dt><dd>{{ a.confidence ?? 'None' }}</dd>
-                    <dt>Recorded</dt><dd><Time :at="a.recorded_at" suffix /> by <Author :username="a.author" /></dd>
-                    <template v-if="page.detail.cited_by.length > 0">
-                        <dt>Cited by</dt><dd><Code v-for="f in page.detail.cited_by" :key="f" :code="f" :incident="code" /></dd>
-                    </template>
-                </dl>
-                <Markdown v-if="a.description" class="description" :html="a.description_html" />
+            <Panel v-if="a.description" title="Description">
+                <Markdown :html="a.description_html" />
             </Panel>
 
             <Panel title="Targets" :count="a.targets.length">
@@ -159,9 +148,9 @@ function cited(): void {
                         <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
                         <td class="wrap">
                             <template v-if="c.restricted">Restricted Evidence</template>
-                            <template v-else>{{ c.locator }}<span v-if="c.excerpt" class="sub mono">{{ c.excerpt }}</span></template>
+                            <template v-else>{{ c.locator }}<Excerpt v-if="c.excerpt" :text="c.excerpt" /></template>
                         </td>
-                        <td class="num"><Hash :value="c.sha256" /></td>
+                        <td class="num"><Hash :value="c.sha256" copy /></td>
                         <td v-if="page.can_write" class="num"><Btn size="sm" variant="ghost" @click="withdraw(c)">Withdraw</Btn></td>
                     </tr>
                 </DataTable>
@@ -173,15 +162,35 @@ function cited(): void {
             </section>
         </div>
 
+        <template #aside>
+            <Panel title="Details">
+                <dl class="dl">
+                    <dt>Status</dt><dd><StateBadge :table="states.actionStatus" :state="a.status" /></dd>
+                    <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="a.review_state" /></dd>
+                    <template v-if="a.support"><dt>Support</dt><dd><StateBadge :table="states.supportState" :state="a.support" /></dd></template>
+                    <dt>Owner</dt><dd><Author v-if="a.owner" :username="a.owner" /><span v-else class="muted">No owner</span></dd>
+                    <dt>Due</dt><dd :class="{ 'text-bad': a.overdue }">{{ dueText(a) }}</dd>
+                    <template v-if="a.done_at"><dt>Done</dt><dd><Time :at="a.done_at" suffix /></dd></template>
+                    <dt>Confidence</dt><dd>{{ a.confidence ?? 'None' }}</dd>
+                    <dt>Markings</dt><dd><MarkingGroup :tlp="a.tlp" :pap="a.pap" /></dd>
+                    <dt>Author</dt><dd><Author :username="a.author" /></dd>
+                    <dt>Recorded</dt><dd><Time :at="a.recorded_at" suffix /></dd>
+                    <template v-if="page.detail.cited_by.length > 0">
+                        <dt>Cited by</dt><dd><Code v-for="f in page.detail.cited_by" :key="f" :code="f" :incident="code" /></dd>
+                    </template>
+                    <dt>Version</dt><dd class="mono">{{ a.version }}</dd>
+                </dl>
+            </Panel>
+        </template>
+
         <ActionCitationDialog :open="citing" :incident="code" :action="a.code" @close="citing = false" @saved="cited" />
         <ConfirmDialog :open="removing" :title="`Remove ${a.code}?`" :confirm="`Remove ${a.code}`" :busy="busy" @confirm="remove" @close="removing = false">
             <p>The action, its targets and Citations stay in the audit history. A Finding that cites it blocks removal.</p>
         </ConfirmDialog>
-    </div>
+    </RecordView>
 </template>
 
 <style scoped>
 .targets { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .targets li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.description { margin: 16px 0 0; }
 </style>

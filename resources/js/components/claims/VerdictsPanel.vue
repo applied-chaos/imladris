@@ -41,17 +41,16 @@ onMounted(async () => {
         <p v-else-if="verdicts === null" class="muted small" role="status">Loading Verdicts</p>
         <DataTable v-else-if="verdicts.length > 0" :caption="`Verdicts on ${observation}`">
             <template #head>
-                <tr><th scope="col">Code</th><th scope="col">Verdict</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Author</th><th scope="col">Tags</th><th scope="col" class="num">Citations</th><th scope="col" class="num">Created (UTC)</th></tr>
+                <tr><th scope="col">Code</th><th scope="col">Verdict</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col">Tags</th><th scope="col" class="num">Citations</th><th scope="col" class="num">Created</th></tr>
             </template>
             <tr v-for="v in verdicts" :id="v.code" :key="v.code" :class="[highlightClass(v.tags), { 'is-focus': focus === v.code }]">
-                <td><Code :code="v.code" :incident="incident" /></td>
+                <td><Code :code="v.code" :incident="incident" /><span class="sub"><Author :username="v.created_by" /></span></td>
                 <td><StateBadge :table="states.verdict" :state="v.verdict" /></td>
                 <td><ConfidenceBar :value="v.confidence" /></td>
                 <td><StateBadge :table="states.reviewState" :state="v.review_state" /></td>
-                <td><Author :username="v.created_by" /></td>
                 <td><TagEditor :incident="incident" :url="`/api/incidents/${incident}/verdicts/${v.code}/tags`" :tags="v.tags" :can-write="canWrite" /></td>
                 <td class="num">{{ v.citations.length }}</td>
-                <td class="num"><Time :at="v.created_at" /></td>
+                <td class="num nowrap"><Time :at="v.created_at" date /></td>
             </tr>
         </DataTable>
         <div v-else class="panel">

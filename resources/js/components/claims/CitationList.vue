@@ -2,6 +2,7 @@
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
+import Excerpt from '@/components/ui/Excerpt.vue';
 import Hash from '@/components/ui/Hash.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import * as states from '@/lib/states';
@@ -40,24 +41,24 @@ function via(citation: App.Data.FindingCitationData): string {
         <tr v-for="c in citations" :id="`c-${c.target}`" :key="c.id">
             <td>
                 <Code :code="c.target" :incident="incident" />
-                <span class="sub nowrap">{{ c.kind === 'evidence' ? c.note || kindLabel.evidence : kindLabel[c.kind] }}</span>
+                <span class="sub">{{ c.kind === 'evidence' ? c.note || kindLabel.evidence : kindLabel[c.kind] }}</span>
             </td>
             <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
             <td class="wrap">
                 <template v-if="c.restricted">Restricted Evidence</template>
                 <template v-else-if="c.kind === 'evidence'">
-                    {{ c.locator }}<span v-if="c.excerpt" class="sub mono">{{ c.excerpt }}</span>
+                    {{ c.locator }}<Excerpt v-if="c.excerpt" :text="c.excerpt" />
                 </template>
                 <template v-else>
                     {{ c.label }}<span v-if="c.note" class="sub">{{ c.note }}</span>
-                    <span v-if="c.locator || c.excerpt" class="sub">{{ [c.locator, c.excerpt].filter(Boolean).join(' · ') }}</span>
+                    <span v-if="c.locator" class="sub">{{ c.locator }}</span><Excerpt v-if="c.excerpt" :text="c.excerpt" />
                 </template>
                 <span v-if="c.review_state === 'proposed'" class="sub">Not counted until accepted</span>
                 <span v-else-if="c.review_state === 'rejected'" class="sub">Rejected, breaks Support until withdrawn</span>
             </td>
             <td><StateBadge :table="states.reviewState" :state="c.review_state" /></td>
             <td class="num">
-                <Hash v-if="c.sha256 !== null" :value="c.sha256" />
+                <Hash v-if="c.sha256 !== null" :value="c.sha256" copy />
                 <Btn v-else-if="c.review_state === 'proposed'" size="sm" :href="`/incidents/${incident}/review?select=${c.target}`">Review</Btn>
                 <span v-else class="muted">{{ via(c) }}</span>
             </td>
