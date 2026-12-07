@@ -9,6 +9,7 @@ import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MoreFields from '@/components/ui/MoreFields.vue';
@@ -383,15 +384,11 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         <UploadProgress :name="transfer.name" :size="transfer.size" :loaded="transfer.loaded" :stage="transfer.stage" :message="transfer.message" :cancellable="transfer.stage === 'uploading'" @cancel="controller?.abort()" />
     </div>
 
-    <Alert icon="info" class="mb-20">
-        <p>
-            Everyone signed in can read.
-            <template v-if="can_edit">You are a Lead or Admin, so your edits apply at once and you accept or reject proposals.</template>
-            <template v-else-if="can_propose">Analysts of any Incident propose changes; a Lead or Admin accepts or rejects them.</template>
-            <template v-else>Analysts propose changes; Leads and Admins change items directly. Your role here is read-only.</template>
-            Agents only read.
-        </p>
-    </Alert>
+    <Explainer id="reference-data">
+        <template v-if="can_edit">Your edits apply at once, and you accept or reject Analysts' proposals.</template>
+        <template v-else-if="can_propose">Your changes are proposals until a Lead or Admin accepts them.</template>
+        <template v-else>Read only: Analysts propose changes, Leads and Admins make them.</template>
+    </Explainer>
 
     <div class="toolbar"><Segmented v-model="kind" :options="tabs" label="Reference Data kinds" /></div>
 

@@ -33,6 +33,7 @@ import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
+import Term from '@/components/ui/Term.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
@@ -569,7 +570,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                     <dl class="dl">
                         <dt>Kind</dt><dd>{{ kindLabel[o.kind] }}</dd>
                         <dt>Code</dt><dd class="code">{{ o.code }}</dd>
-                        <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="o.review_state" /></dd>
+                        <dt><Term term="Review State" /></dt><dd><StateBadge :table="states.reviewState" :state="o.review_state" /></dd>
                         <dt>Author</dt><dd><Author :username="o.created_by" /></dd>
                         <dt>Created</dt><dd class="time">{{ formatUtc(o.created_at) }} UTC</dd>
                         <dt>Version</dt><dd class="mono">{{ o.version }}</dd>

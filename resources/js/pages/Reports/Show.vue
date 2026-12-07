@@ -18,6 +18,7 @@ import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
+import Term from '@/components/ui/Term.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
@@ -198,7 +199,7 @@ function print(): void {
         <aside class="aside no-print" aria-label="Report details">
             <Panel title="Details">
                 <dl class="dl">
-                    <dt>Export Ceiling</dt><dd><MarkingBadge kind="TLP" :value="content.ceiling" /></dd>
+                    <dt><Term term="Export Ceiling" /></dt><dd><MarkingBadge kind="TLP" :value="content.ceiling" /></dd>
                     <dt>Included</dt><dd>{{ content.findings.length }} Findings, {{ split.events.length }} Events, {{ split.statusChanges.length }} status changes</dd>
                     <dt>Footnotes</dt><dd>{{ evidenceNotes }} Evidence, {{ refutes }} refutes</dd>
                     <dt>Version</dt><dd class="mono">{{ report.version }}</dd>

@@ -8,6 +8,7 @@ import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 import Segmented from '@/components/ui/Segmented.vue';
@@ -186,9 +187,7 @@ function rolledBack(): void {
             <Stat label="Refused" :value="0" note="any refusal fails the whole bundle" />
         </StatsStrip>
 
-        <Alert v-if="batch.author_kind === 'agent' && proposed > 0" tone="info">
-            <p><b>Agent claims stay Proposed.</b> The token belongs to {{ batch.author }}, so every record needs a person to accept it. Accepting needs Support, exactly as in the review queue.</p>
-        </Alert>
+        <Explainer v-if="batch.author_kind === 'agent' && proposed > 0" id="import-agent-proposed">Agent claims stay Proposed until a person accepts them; accepting needs Support.</Explainer>
         <p v-else-if="batch.author_kind === 'agent'" class="muted small" role="status">{{ batch.review.rejected === 0 ? 'All accepted.' : `None left Proposed: ${batch.review.accepted} accepted, ${batch.review.rejected} rejected.` }}</p>
         <Alert v-if="skipped.length > 0" tone="warn" role="status">
             <p><b>{{ plural(skipped.length, 'claim') }} left Proposed.</b></p>

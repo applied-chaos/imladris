@@ -8,6 +8,7 @@ import Btn from '@/components/ui/Btn.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
@@ -97,9 +98,7 @@ function toggle(category: Category): void {
 <template>
     <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Categories' }]" title="Categories" />
     <div class="stack">
-        <Alert>
-            <p class="prose">Each Event, and each Observation kind, has its own list. A record takes one Category. Retiring a Category stops it being chosen; records that already hold it keep it. Categories are never renamed or deleted.</p>
-        </Alert>
+        <Explainer id="categories">Retiring a Category stops it being chosen; records that hold it keep it.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
         <Alert v-if="stale" tone="warn" role="alert">
             <p>Someone else changed {{ stale.name }} first. It is now {{ stale.retired ? 'retired' : 'active' }}. The list has been refreshed; try again if you still want the change.</p>

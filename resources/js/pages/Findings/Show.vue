@@ -22,6 +22,7 @@ import Panel from '@/components/ui/Panel.vue';
 import RecordView from '@/components/ui/RecordView.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Tabs from '@/components/ui/Tabs.vue';
+import Term from '@/components/ui/Term.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
@@ -184,8 +185,8 @@ function cited(): void {
         <template #aside>
             <Panel title="Details">
                 <dl class="dl">
-                    <dt>Support</dt><dd><StateBadge :table="states.supportState" :state="supportKey" /></dd>
-                    <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="f.review_state" /></dd>
+                    <dt><Term term="Supported">Support</Term></dt><dd><StateBadge :table="states.supportState" :state="supportKey" /></dd>
+                    <dt><Term term="Review State" /></dt><dd><StateBadge :table="states.reviewState" :state="f.review_state" /></dd>
                     <dt>Confidence</dt><dd><ConfidenceBar :value="f.confidence" /></dd>
                     <dt>Markings</dt><dd><MarkingGroup :tlp="f.tlp" :pap="f.pap" /></dd>
                     <dt>Author</dt><dd><Author :username="f.created_by" /></dd>

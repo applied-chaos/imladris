@@ -7,6 +7,7 @@ import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
@@ -70,9 +71,7 @@ function onStale(current: App.Data.ManagedTagData): void {
 <template>
     <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Tags' }]" title="Tags" />
     <div class="stack">
-        <Alert>
-            <p class="prose">System Tags are available in every Incident. Only exportable Tags leave the system in exports. A name cannot also be an Incident-local Tag or a Verdict value.</p>
-        </Alert>
+        <Explainer id="system-tags">System Tags are available in every Incident; only exportable ones leave in exports.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
         <Alert v-if="stale" tone="warn" role="alert">
             <p>Someone else changed {{ stale.name }} first. The list has been refreshed; try again if you still want the change.</p>

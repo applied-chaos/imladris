@@ -10,6 +10,7 @@ import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import Hash from '@/components/ui/Hash.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -140,9 +141,7 @@ const endsLabel = (row: App.Data.ClosedIncidentData): string => `${yearsLabel(ro
     <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Retention and Purge' }]" title="Retention and Purge">
         <template #meta><span>{{ counts }}</span></template>
     </PageHeader>
-    <Alert icon="eye-off" role="note" class="mb-20">
-        <p class="prose"><b>Metadata only.</b> Admins see no Incident contents: only code, title, status, dates and sizes appear here.</p>
-    </Alert>
+    <Explainer id="retention" icon="eye-off">Metadata only: Admins see code, title, status, dates and sizes, never Incident contents.</Explainer>
     <Alert v-if="failure" tone="bad" role="alert" class="mb-20"><p>{{ failure }}</p></Alert>
     <Panel title="Default Retention Period" class="mb-20">
         <template #head><span class="small muted">System setting</span></template>

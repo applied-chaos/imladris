@@ -376,7 +376,9 @@ One helper, `lib/shortcuts.ts`. Every page: `/` focuses the list's filter bar (t
 Long-text fields (ADR 0038) show the server's sanitised HTML in `Markdown.vue` (`.prose.md`): body 14px, 72ch cap, headings all at body or body-small size so they never outrank the page's own `h1` to `h3`, lists indented 24px, inline `code` on Panel Tint, `pre` blocks as the mono 12px code block, tables in the 13px hairline style, blockquotes with a firm-line rule, task-list checkboxes disabled, links in Violet Ink. Table cells clamp it to three lines; list cells that excerpt a description show plain text. Editing uses `MarkdownField.vue`: the textarea under a Write | Preview tab pair (Tabs pattern, arrow keys) with the hint "Markdown supported" right-aligned on the tab rule; Preview shows a loading line, an error with Retry, or the rendered result.
 
 ### Feedback
-- **Alerts:** a tone triple box with icon, bold lead sentence, 13px text.
+- **Alerts:** a tone triple box with icon, bold lead sentence, 13px text. Alerts are for state (failure, stale, closed, queued); page guidance is an explainer.
+- **Explainers:** `Explainer.vue`, one info-tone line of at most one sentence (no bold lead) with a ghost "Dismiss this note" button; the dismissal is kept per explainer id in localStorage (`imladris:explainer:<id>`). Never put a rule the user must act on in one; at most one per page.
+- **Glossary terms:** `Term.vue` makes a term in a heading, legend or Details `dt` a button with a dotted underline that opens its definition in a 320px pop-shadow note (Escape or an outside press closes it, focus stays on the term). The wording is `lib/glossary.ts`, which `glossary.test.ts` holds equal to GLOSSARY.md; add a term there first. Use it once per term per page, never in table headers (the table scroller clips it) or running text.
 - **Live-update banner:** Violet Wash with a pulsing violet dot (static under reduced motion), names what changed and offers to refresh.
 - **Toasts:** bottom right, 380px, pop shadow.
 - **Feeds** (custody, activity): 23px round icon nodes on a hairline spine, mono times.

@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { Link, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ExportHistory from '@/components/exports/ExportHistory.vue';
 import { type ExportRow, timelineRow } from '@/components/exports/rows';
 import { useJobPolling } from '@/components/exports/useJobs';
 import CeilingPicker from '@/components/markings/CeilingPicker.vue';
 import type { Tlp } from '@/components/markings/markings';
+import { exportFilter, filterQuery, filterTerms, queryString } from '@/components/timeline/query';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
@@ -37,9 +39,14 @@ const failure = ref('');
 const busy = ref(false);
 const ready = ref<ExportRow | null>(null);
 
-const chips = computed(() =>
-    Object.entries(props.timeline.filters).flatMap(([key, value]) => (Array.isArray(value) ? value : [value]).map((item) => `${key.replaceAll('_', ' ')}: ${String(item)}`)),
-);
+const filter = computed(() => exportFilter(props.timeline.filters));
+const chips = computed(() => filterTerms(filter.value));
+const page = usePage();
+/** Back to the Timeline with the same filter and columns. */
+const timelineHref = computed(() => {
+    const columns = new URLSearchParams(page.url.split('?')[1] ?? '').getAll('columns[]');
+    return `${incidentPath(code.value, 'timeline')}${queryString(filterQuery(filter.value, columns))}`;
+});
 
 const polling = useJobPolling(rows, (next) => {
     if (ready.value?.key === next.key) {
@@ -65,7 +72,7 @@ async function start(): Promise<void> {
 </script>
 
 <template>
-    <PageHeader :crumbs="[{ label: 'Timeline', href: incidentPath(code, 'timeline') }, { label: 'Export' }]" title="Export Timeline">
+    <PageHeader :crumbs="[{ label: 'Timeline', href: timelineHref }, { label: 'Export' }]" title="Export Timeline">
         <template #meta>
             <span>{{ code }}</span>
             <span class="sep" />
@@ -92,7 +99,7 @@ async function start(): Promise<void> {
                 <div class="row row--wrap">
                     <template v-if="chips.length > 0"><span v-for="chip in chips" :key="chip" class="filter-chip is-set">{{ chip }}</span></template>
                     <span v-else class="small muted">No filter: every Event is exported.</span>
-                    <a class="small" :href="incidentPath(code, 'timeline')">Change filter</a>
+                    <Link class="small" :href="timelineHref">Change filter</Link>
                 </div>
             </div>
         </div>

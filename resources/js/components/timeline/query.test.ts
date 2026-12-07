@@ -7,7 +7,9 @@ import {
     clock,
     codeSummary,
     emptyFilter,
+    exportFilter,
     filterQuery,
+    filterTerms,
     fromInputTime,
     nameSummary,
     normaliseFilter,
@@ -262,5 +264,38 @@ describe('Actor, Basis, Source and Target filters', () => {
     it('prints a Category name in sentence case', () => {
         expect(categoryText('initial-access')).toBe('Initial access');
         expect(categoryText('command-and-control')).toBe('Command and control');
+    });
+});
+
+describe('filterTerms', () => {
+    it('lists nothing for the default filter, so the host IP default never shows', () => {
+        expect(filterTerms(exportFilter({ include_host_ips: true }))).toEqual([]);
+    });
+
+    it('names each narrowing part with a user label', () => {
+        const terms = filterTerms(
+            exportFilter({
+                kind: ['authentication'],
+                review_state: ['accepted'],
+                host: ['HO-001'],
+                include_host_ips: false,
+                citations: 'without',
+                category: 'initial-access',
+                highlighted: true,
+                time_from: '2026-11-27T00:00:00Z',
+                time_to: '2026-11-28T00:00:00Z',
+            }),
+        );
+        expect(terms).toEqual([
+            'When: 2026-11-27 to 2026-11-28 UTC',
+            'Kind: Authentication',
+            'Review State: Accepted',
+            'Host: HO-001',
+            "Not on the Host's IP Addresses",
+            'Citations: Uncited',
+            'Category: Initial access',
+            'Highlighted only',
+        ]);
+        expect(terms.join(' ')).not.toMatch(/_/);
     });
 });

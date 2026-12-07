@@ -7,10 +7,10 @@ import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
-import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import { toast } from '@/components/ui/toast';
@@ -133,7 +133,7 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
                             </Choice>
                         </div>
                     </fieldset>
-                    <Alert><p class="prose">New Incidents start at <MarkingGroup :tlp="settings.default_tlp" :pap="settings.default_pap" />. A Lead can set a different default on any Incident, and a human Lead can loosen or tighten the marking of a single record. Records without an override inherit the Incident default. Existing Incidents are not changed.</p></Alert>
+                    <Explainer id="default-markings">Applies to new Incidents only; records without their own marking inherit their Incident's default.</Explainer>
                 </div>
                 <div class="panel-foot panel-foot--sticky"><Btn variant="primary" type="submit">Save settings</Btn></div>
             </form>

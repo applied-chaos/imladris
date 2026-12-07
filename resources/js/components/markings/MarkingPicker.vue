@@ -3,6 +3,7 @@ import { useId } from 'vue';
 import Choice from '@/components/ui/Choice.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
+import Term from '@/components/ui/Term.vue';
 import { loosens, type MarkingKind, optionsFor, type Pap, type Tlp } from './markings';
 
 const model = defineModel<Tlp | Pap>({ required: true });
@@ -33,7 +34,7 @@ function note(value: string, hint: string): string {
 
 <template>
     <fieldset class="marking-picker plain stack stack--sm">
-        <legend class="label">{{ kind }}</legend>
+        <legend class="label"><Term :term="kind" /></legend>
         <Choice v-for="option in optionsFor(kind)" :key="option.value" v-model="model" :name="name" :value="option.value" :disabled="locked(option.value)">
             <template #title><MarkingBadge :kind="kind" :value="option.value" /></template>
             <template v-if="locked(option.value)"><Icon name="lock" size="sm" /> Only a Lead can loosen a marking</template>
