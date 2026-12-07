@@ -131,7 +131,7 @@ final class Listing
         $table = (new ($type->model()))->getTable();
         $effective = static fn (string $own, string $default): string => "coalesce({$table}.{$own}, (select incidents.{$default} from incidents where incidents.id = {$table}.incident_id))";
         [$title, $review, $hidden, $bindings] = match ($type) {
-            Taggable::Event => ['description', 'review_state', 'false', []],
+            Taggable::Event => ['title', 'review_state', 'false', []],
             Taggable::Observation => ['name', 'review_state', 'false', []],
             Taggable::Finding => ['statement', 'review_state', 'false', []],
             Taggable::Indicator, Taggable::CourseOfAction => ['name', 'review_state', 'false', []],

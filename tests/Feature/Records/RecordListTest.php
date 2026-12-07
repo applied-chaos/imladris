@@ -227,3 +227,11 @@ it('filters Observation lists by tag and highlight too', function (): void {
     expect($res('tag:key'))->toBe([$c['host']]);
     expect($res('-highlighted:yes'))->toBe([$c['ip']]);
 });
+
+it('titles an Event row with its title, not its markdown description', function (): void {
+    [$s] = recordsScene();
+    $code = TimelineScene::event($s, ['title' => 'Beacon from app-01', 'description' => "## Beacon\n\n**Seen** on [app-01](https://example.test)"]);
+
+    expect(rowOf($s->viewer->get(RECORDS.'?filter=type:event'), $code)['title'])->toBe('Beacon from app-01');
+    expect(recordCodes($s->viewer->get(RECORDS.'?filter='.urlencode('type:event "Beacon from"'))))->toBe([$code]);
+});
