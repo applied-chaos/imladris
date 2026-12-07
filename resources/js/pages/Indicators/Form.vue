@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
-import { doneAtToUtc } from '@/components/actions/actions';
 import IndicatorLinkPicker from '@/components/indicators/IndicatorLinkPicker.vue';
 import {
     disclosed,
@@ -9,7 +8,6 @@ import {
     type IndicatorType,
     type LinkDraft,
     linkErrors,
-    localTime,
     type PatternType,
     patternExcerpt,
     patternHint,
@@ -27,12 +25,13 @@ import Btn from '@/components/ui/Btn.vue';
 import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
+import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
-import { errorMessage } from '@/lib/format';
+import { errorMessage, formatUtc, parseUtc } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 
 defineOptions({ layout: IncidentLayout });
@@ -50,8 +49,8 @@ const initial = {
     pattern: existing.value?.pattern ?? '',
     name: existing.value?.name ?? '',
     description: existing.value?.description ?? '',
-    validFrom: localTime(existing.value?.valid_from ?? null),
-    validUntil: localTime(existing.value?.valid_until ?? null),
+    validFrom: existing.value?.valid_from ? formatUtc(existing.value.valid_from) : '',
+    validUntil: existing.value?.valid_until ? formatUtc(existing.value.valid_until) : '',
     types: [...(existing.value?.indicator_types ?? [])] as IndicatorType[],
     phases: [...(existing.value?.kill_chain_phases ?? [])] as Tactic[],
     confidence: existing.value?.confidence ?? null,
@@ -66,10 +65,12 @@ const busy = ref(false);
 const stale = ref(false);
 const citing = ref(false);
 
-const open = reactive(disclosed({ ...form, indicates: links.value.filter((l) => l.relation === 'indicates').length }, {}));
 const problems = computed(() => linkErrors(errors.value));
 const indicatesCount = computed(() => links.value.filter((l) => l.relation === 'indicates').length);
-const closedAll = computed(() => !open.name && !open.description && !open.validity && !open.classify && !open.indicates && !open.more && !citing.value);
+const anyOptional = (errs: Record<string, string[]>): boolean =>
+    Object.values(disclosed({ ...form, indicates: indicatesCount.value }, errs)).some(Boolean) || Object.keys(errs).some((k) => k.startsWith('citations'));
+const moreOpen = ref(anyOptional({}));
+const unreadable = (text: string): boolean => text.trim() !== '' && parseUtc(text) === null;
 
 async function startCiting(): Promise<void> {
     citing.value = true;
@@ -88,14 +89,14 @@ function nameToSend(): string {
 }
 
 function body(): Record<string, unknown> {
-    const from = doneAtToUtc(form.validFrom);
+    const from = form.validFrom.trim() === '' ? null : parseUtc(form.validFrom);
     const fields: Record<string, unknown> = {
         name: nameToSend(),
         description: form.description,
         indicator_types: form.types,
         kill_chain_phases: form.phases,
         confidence: form.confidence,
-        valid_until: doneAtToUtc(form.validUntil),
+        valid_until: form.validUntil.trim() === '' ? null : parseUtc(form.validUntil),
         links: links.value.map((l) => ({ relation: l.relation, code: l.code })),
     };
     if (from !== null && (existing.value === null || form.validFrom !== initial.validFrom)) {
@@ -107,8 +108,18 @@ function body(): Record<string, unknown> {
 async function save(): Promise<void> {
     errors.value = {};
     stale.value = false;
+    const found: Record<string, string[]> = {};
     if (existing.value === null && form.pattern.trim() === '') {
-        errors.value = { pattern: ['The pattern field is required.'] };
+        found.pattern = ['The pattern field is required.'];
+    }
+    for (const [key, text] of [['valid_from', form.validFrom], ['valid_until', form.validUntil]] as const) {
+        if (unreadable(text)) {
+            found[key] = ['Use the form 2026-12-03 07:30.'];
+        }
+    }
+    if (Object.keys(found).length > 0) {
+        errors.value = found;
+        moreOpen.value ||= anyOptional(found);
         return;
     }
     busy.value = true;
@@ -130,10 +141,7 @@ async function save(): Promise<void> {
             stale.value = true;
         } else if (error instanceof ApiError && error.status === 422) {
             errors.value = error.errors;
-            const wanted = disclosed({ ...form, indicates: indicatesCount.value }, error.errors);
-            for (const key of ['name', 'description', 'validity', 'classify', 'indicates', 'more'] as const) {
-                open[key] ||= wanted[key];
-            }
+            moreOpen.value ||= anyOptional(error.errors);
         } else if (error instanceof ApiError && error.status === 409) {
             errors.value = { pattern: [error.message] };
         } else {
@@ -183,59 +191,35 @@ async function save(): Promise<void> {
                     <Field v-slot="{ id, describedBy }" label="Based on" optional :error="errors.links?.[0]">
                         <IndicatorLinkPicker v-model="links" :incident="code" :id="id" :relations="['based-on']" label="Based on" :errors="problems" :described-by="describedBy" placeholder="Search Observations by code or name" />
                     </Field>
-                </div>
-            </Panel>
 
-            <Panel title="More">
-                <div class="stack">
-                    <div class="disclosures row row--wrap">
-                        <Btn v-if="!open.name" size="sm" icon="plus" :aria-expanded="false" @click="open.name = true">Name</Btn>
-                        <Btn v-if="!open.description" size="sm" icon="plus" :aria-expanded="false" @click="open.description = true">Description</Btn>
-                        <Btn v-if="!open.validity" size="sm" icon="plus" :aria-expanded="false" @click="open.validity = true">Validity</Btn>
-                        <Btn v-if="!open.classify" size="sm" icon="plus" :aria-expanded="false" @click="open.classify = true">Types and kill chain</Btn>
-                        <Btn v-if="!open.indicates" size="sm" icon="plus" :aria-expanded="false" @click="open.indicates = true">Indicates</Btn>
-                        <Btn v-if="!open.more" size="sm" icon="plus" :aria-expanded="false" @click="open.more = true">Confidence and markings</Btn>
-                        <Btn v-if="!existing && !citing" size="sm" icon="plus" :aria-expanded="false" @click="startCiting">Cite Evidence</Btn>
-                    </div>
-                    <p v-if="closedAll" class="small muted">Optional details stay closed until you need them. Without a name, one is made from the pattern.</p>
-
-                    <Field v-if="open.name" v-slot="{ id, describedBy, invalid }" label="Name" optional hint="At most 200 characters." :error="errors.name?.[0]">
-                        <input :id="id" v-model="form.name" class="input" maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />
-                    </Field>
-
-                    <MarkdownField v-if="open.description" v-model="form.description" label="Description" optional :error="errors.description?.[0]" :rows="4" />
-
-                    <div v-if="open.validity" class="form-grid">
-                        <Field v-slot="{ id, describedBy, invalid }" label="Valid from" optional hint="Your local time. Empty means now." :error="errors.valid_from?.[0]">
-                            <input :id="id" v-model="form.validFrom" class="input" type="datetime-local" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                    <MoreFields v-model:open="moreOpen" :count="8">
+                        <Field v-slot="{ id, describedBy, invalid }" class="full" label="Name" optional hint="At most 200 characters. Without one, a name is made from the pattern." :error="errors.name?.[0]">
+                            <input :id="id" v-model="form.name" class="input" maxlength="200" :aria-describedby="describedBy" :aria-invalid="invalid" />
                         </Field>
-                        <Field v-slot="{ id, describedBy, invalid }" label="Valid until" optional hint="Empty means no end. After it the Indicator reads as expired." :error="errors.valid_until?.[0]">
-                            <input :id="id" v-model="form.validUntil" class="input" type="datetime-local" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                        <MarkdownField v-model="form.description" class="full" label="Description" optional :error="errors.description?.[0]" :rows="4" />
+                        <Field v-slot="{ id, describedBy, invalid }" label="Valid from (UTC)" optional hint="For example 2026-12-03 07:30. Empty means now." :error="errors.valid_from?.[0]">
+                            <input :id="id" v-model="form.validFrom" class="input input--time mono" placeholder="2026-12-03 07:30" :aria-describedby="describedBy" :aria-invalid="invalid" />
                         </Field>
-                    </div>
-
-                    <div v-if="open.classify" class="stack">
-                        <fieldset class="plain">
-                            <legend class="label">Indicator types</legend>
+                        <Field v-slot="{ id, describedBy, invalid }" label="Valid until (UTC)" optional hint="Empty means no end. After it the Indicator reads as expired." :error="errors.valid_until?.[0]">
+                            <input :id="id" v-model="form.validUntil" class="input input--time mono" placeholder="2026-12-31 23:00" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                        </Field>
+                        <fieldset class="plain full">
+                            <legend class="label">Indicator types <span class="opt">optional</span></legend>
                             <div class="checks">
                                 <label v-for="(label, value) in typeLabel" :key="value" class="check"><input v-model="form.types" type="checkbox" :value="value" /> {{ label }}</label>
                             </div>
                             <span v-if="errors.indicator_types" class="error-text" role="alert">{{ errors.indicator_types[0] }}</span>
                         </fieldset>
-                        <fieldset class="plain">
-                            <legend class="label">Kill chain (ATT&amp;CK tactics)</legend>
+                        <fieldset class="plain full">
+                            <legend class="label">Kill chain (ATT&amp;CK tactics) <span class="opt">optional</span></legend>
                             <div class="checks">
                                 <label v-for="(label, value) in tacticLabel" :key="value" class="check"><input v-model="form.phases" type="checkbox" :value="value" /> {{ label }}</label>
                             </div>
                             <span v-if="errors.kill_chain_phases" class="error-text" role="alert">{{ errors.kill_chain_phases[0] }}</span>
                         </fieldset>
-                    </div>
-
-                    <Field v-if="open.indicates" v-slot="{ id, describedBy }" label="Indicates" optional :error="errors.links?.[0]">
-                        <IndicatorLinkPicker v-model="links" :incident="code" :id="id" :relations="['indicates']" label="Indicates" :errors="problems" :described-by="describedBy" placeholder="Search Threat Actors, Attack Patterns, Intrusion Sets, Malware, Tools" />
-                    </Field>
-
-                    <div v-if="open.more" class="form-grid">
+                        <Field v-slot="{ id, describedBy }" class="full" label="Indicates" optional :error="errors.links?.[0]">
+                            <IndicatorLinkPicker v-model="links" :incident="code" :id="id" :relations="['indicates']" label="Indicates" :errors="problems" :described-by="describedBy" placeholder="Search Threat Actors, Attack Patterns, Intrusion Sets, Malware, Tools" />
+                        </Field>
                         <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Empty means none." :error="errors.confidence?.[0]">
                             <ConfidenceInput :id="id" v-model="form.confidence" :described-by="describedBy" :invalid="invalid" />
                         </Field>
@@ -250,13 +234,16 @@ async function save(): Promise<void> {
                             </div>
                             <span class="hint">Inherited from {{ code }} unless overridden. Change them from the Indicator's page after saving; only a Lead can loosen them.</span>
                         </div>
-                    </div>
-
-                    <div v-if="citing" class="stack">
-                        <Alert v-if="evidenceFailure" tone="bad" role="alert"><p>{{ evidenceFailure }}</p></Alert>
-                        <p class="small muted">An Indicator needs Support from Evidence before it is accepted or exported.</p>
-                        <CitationFields v-model="citations" :evidence="evidence" :errors="errors" />
-                    </div>
+                        <div v-if="!existing" class="field full">
+                            <span class="label">Citations <span class="opt">optional</span></span>
+                            <p class="hint">An Indicator needs Support from Evidence before it is accepted or exported.</p>
+                            <div v-if="!citing"><Btn size="sm" icon="plus" @click="startCiting">Cite Evidence</Btn></div>
+                            <template v-else>
+                                <Alert v-if="evidenceFailure" tone="bad" role="alert"><p>{{ evidenceFailure }}</p></Alert>
+                                <CitationFields v-model="citations" :evidence="evidence" :errors="errors" />
+                            </template>
+                        </div>
+                    </MoreFields>
                 </div>
             </Panel>
 

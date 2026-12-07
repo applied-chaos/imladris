@@ -3,7 +3,6 @@ import {
     actionsFor,
     addTarget,
     disclosed,
-    doneAtToUtc,
     dueText,
     filterActions,
     targetErrors,
@@ -112,12 +111,6 @@ describe('form helpers', () => {
     it('words due dates', () => {
         expect(dueText({ due: null, overdue: false })).toBe('No due date');
         expect(dueText({ due: '2026-12-01', overdue: true })).toBe('2026-12-01, overdue');
-    });
-
-    it('converts a local time to UTC and refuses garbage', () => {
-        expect(doneAtToUtc('')).toBeNull();
-        expect(doneAtToUtc('nope')).toBeNull();
-        expect(doneAtToUtc('2026-12-01T10:00')).toMatch(/^2026-12-01T\d\d:00:00\.000Z$/);
     });
 
     it('opens only the groups that hold something or failed', () => {

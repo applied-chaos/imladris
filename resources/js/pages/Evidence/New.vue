@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, nextTick, onBeforeUnmount, reactive, ref, useTemplateRef } from 'vue';
-import { collectionMethods, toUtcIso, typeOptions } from '@/components/evidence/evidence';
+import { collectionMethods, typeOptions } from '@/components/evidence/evidence';
 import { hashFile } from '@/components/evidence/hash';
 import { describeError, newSession, uploadEvidence } from '@/components/evidence/upload';
 import MarkingPicker from '@/components/markings/MarkingPicker.vue';
@@ -19,7 +19,7 @@ import { stageLabel, type UploadStage } from '@/components/ui/uploadStage';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { incidentPath } from '@/lib/codes';
-import { formatBytes } from '@/lib/format';
+import { formatBytes, parseUtc } from '@/lib/format';
 import { parseRole, roleLabel } from '@/lib/roles';
 import { useAuth, useIncident } from '@/lib/shared';
 import { isAbort, useUnloadGuard } from '@/lib/upload';
@@ -81,7 +81,8 @@ const ownMarkings = computed(() => ({
     pap: form.pap === incident.default_pap ? undefined : form.pap,
 }));
 const inherited = computed(() => ownMarkings.value.tlp === undefined && ownMarkings.value.pap === undefined);
-const collectedIso = computed(() => toUtcIso(form.collected_at));
+const changingMarkings = ref(false);
+const collectedIso = computed(() => parseUtc(form.collected_at));
 const ready = computed(
     () => file.value !== null && hash.value !== null && !uploading.value && form.title.trim() !== '' && form.source_system.trim() !== '' && collectedIso.value !== null,
 );
@@ -179,6 +180,7 @@ async function submit(): Promise<void> {
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
             errors.value = error.errors;
+            changingMarkings.value ||= errors.value.tlp !== undefined || errors.value.pap !== undefined;
         }
         stage.value = 'failed';
         failure.value = isAbort(error)
@@ -269,17 +271,19 @@ const err = (field: string): string | undefined => errors.value[field]?.[0];
         </Panel>
 
         <Panel title="Markings">
-            <template #head><span class="small muted">Default inherited from {{ code }}</span></template>
             <div class="stack">
-                <div class="form-grid">
-                    <MarkingPicker v-model="form.tlp" kind="TLP" :current="incident.default_tlp" :default-value="incident.default_tlp" :may-loosen="page.may_loosen" />
-                    <MarkingPicker v-model="form.pap" kind="PAP" :current="incident.default_pap" :default-value="incident.default_pap" :may-loosen="page.may_loosen" />
+                <div class="row row--wrap">
+                    <MarkingGroup :tlp="form.tlp" :pap="form.pap" :inherited-from="inherited ? code : undefined" />
+                    <span class="small muted">{{ inherited ? `Inherited from ${code}.` : `Set for this item; ${code} defaults to ${incident.default_tlp} and ${incident.default_pap}.` }}</span>
+                    <Btn v-if="!changingMarkings" size="sm" :aria-expanded="false" @click="changingMarkings = true">Change markings</Btn>
                 </div>
-                <p class="hint">
-                    {{ page.may_loosen ? 'As a Lead you may also loosen markings.' : 'Analysts may only make markings stricter than the Incident default. Loosening them needs a Lead, and the options above are limited to what you may choose.' }}
-                    This item will be shown as
-                    <MarkingGroup :tlp="form.tlp" :pap="form.pap" :inherited-from="inherited ? code : undefined" />.
-                </p>
+                <template v-if="changingMarkings">
+                    <div class="form-grid">
+                        <MarkingPicker v-model="form.tlp" kind="TLP" :current="incident.default_tlp" :default-value="incident.default_tlp" :may-loosen="page.may_loosen" />
+                        <MarkingPicker v-model="form.pap" kind="PAP" :current="incident.default_pap" :default-value="incident.default_pap" :may-loosen="page.may_loosen" />
+                    </div>
+                    <p class="hint">{{ page.may_loosen ? 'As a Lead you may also loosen markings.' : 'Analysts may only make markings stricter than the Incident default. Loosening them needs a Lead, and the options above are limited to what you may choose.' }}</p>
+                </template>
             </div>
         </Panel>
 

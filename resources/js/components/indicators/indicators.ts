@@ -142,17 +142,7 @@ export function patternExcerpt(pattern: string, max = 90): string {
     return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-/** `YYYY-MM-DDTHH:mm` in the browser's zone, which is what datetime-local takes. */
-export function localTime(iso: string | null): string {
-    if (iso === null) {
-        return '';
-    }
-    const at = new Date(iso);
-    const pad = (n: number): string => String(n).padStart(2, '0');
-    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
-}
-
-/** Which optional groups of the form start open: only those that already hold something or failed. */
+/** Which optional groups hold something or failed; any of them opens More fields. */
 export interface Disclosed {
     name: boolean;
     description: boolean;

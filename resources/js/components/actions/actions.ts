@@ -98,15 +98,6 @@ export function dueText(action: Pick<App.Data.CourseOfActionData, 'due' | 'overd
     return action.overdue ? `${action.due}, overdue` : action.due;
 }
 
-/** `datetime-local` text (browser local time) as the UTC timestamp the API takes; null when empty or invalid. */
-export function doneAtToUtc(local: string): string | null {
-    if (local.trim() === '') {
-        return null;
-    }
-    const at = new Date(local);
-    return Number.isNaN(at.getTime()) ? null : at.toISOString();
-}
-
 /** Field errors for one picked target, from `targets.N.code` / `targets.N.relation` keys. */
 export function targetErrors(errors: Record<string, string[]>): Map<number, string> {
     const out = new Map<number, string>();
@@ -120,7 +111,7 @@ export function targetErrors(errors: Record<string, string[]>): Map<number, stri
     return out;
 }
 
-/** Which optional groups of the form start open: only those that already hold something or failed. */
+/** Which optional groups hold something or failed; any of them opens More fields. */
 export interface Disclosed {
     owner: boolean;
     description: boolean;

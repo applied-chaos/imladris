@@ -1,16 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { hiddenNumbers, toUtcIso, typeLabel } from './evidence';
+import { hiddenNumbers, typeLabel } from './evidence';
 import { hashFile } from './hash';
 import { inlineForm, partRange } from './upload';
 
 describe('evidence helpers', () => {
-    it('reads a typed UTC time and refuses nonsense', () => {
-        expect(toUtcIso('2026-12-03 07:30')).toBe('2026-12-03T07:30:00Z');
-        expect(toUtcIso('2026-12-03T07:30:15Z')).toBe('2026-12-03T07:30:15Z');
-        expect(toUtcIso('yesterday')).toBeNull();
-        expect(toUtcIso('2026-13-40 07:30')).toBeNull();
-    });
-
     it('finds the custody numbers a restricted viewer is not shown', () => {
         expect(hiddenNumbers([{ number: 1 }, { number: 2 }, { number: 5 }])).toEqual([3, 4]);
         expect(hiddenNumbers([])).toEqual([]);
