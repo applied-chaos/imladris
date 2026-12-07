@@ -70,9 +70,9 @@ it('shows the Findings page filter and its error', function (): void {
     $s->analyst->post(FIL_BASE.'/findings', ['statement' => 'Two', 'confidence' => 90])->assertCreated();
 
     Web::as(Web::named('viewer'))->get('/incidents/INC-0001/findings?filter=confidence:>=50')->assertInertia(fn (AssertableInertia $p) => $p
-        ->has('findings.items', 1)->where('findings.filter', 'confidence:>=50')->where('findings.filter_error', null)->where('findings.counts.all', 2));
+        ->has('page.list.items', 1)->where('page.list.filter', 'confidence:>=50')->where('page.list.filter_error', null)->where('page.list.counts.all', 2));
     Web::as(Web::named('viewer'))->get('/incidents/INC-0001/findings?filter=nope:1')->assertOk()->assertInertia(fn (AssertableInertia $p) => $p
-        ->has('findings.items', 0)->where('findings.counts.all', 2)->where('findings.filter_error', fn (string $m): bool => $m !== ''));
+        ->has('page.list.items', 0)->where('page.list.counts.all', 2)->where('page.list.filter_error', fn (string $m): bool => $m !== ''));
 });
 
 it('filters Evidence by status, type, restricted, tag and text, with highlight', function (): void {

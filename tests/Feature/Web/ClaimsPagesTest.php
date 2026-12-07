@@ -37,9 +37,9 @@ it('lists Findings with counts for a Viewer', function (): void {
 
     Web::as(Web::named('viewer'))->get('/incidents/INC-0001/findings')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Findings/Index')
-        ->where('findings.counts.all', 2)
-        ->where('findings.counts.supported', 2)
-        ->has('findings.items', 2)
+        ->where('page.list.counts.all', 2)
+        ->where('page.list.counts.supported', 2)
+        ->has('page.list.items', 2)
         ->where('incident.incident.your_role', 'viewer'));
 });
 

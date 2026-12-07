@@ -13,6 +13,7 @@ import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
+import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -28,7 +29,8 @@ import { stripeClass } from '@/lib/tags';
 
 defineOptions({ layout: IncidentLayout });
 
-const props = defineProps<{ findings: App.Data.FindingListData }>();
+const props = defineProps<{ page: App.Data.FindingListPageData }>();
+const findings = computed(() => props.page.list);
 
 const incident = useIncident();
 const canWrite = computed(() => mayWrite(incident.value));
@@ -36,23 +38,23 @@ const canWrite = computed(() => mayWrite(incident.value));
 const creating = ref(false);
 const code = computed(() => incident.value.code);
 const selection = ref<Selection>(emptySelection);
-const rows = computed(() => props.findings.items);
+const rows = computed(() => findings.value.items);
 const selectable = computed(() => rows.value.map((f) => f.code));
-const draft = ref(props.findings.filter);
+const draft = ref(findings.value.filter);
 
 const options = computed(() =>
     supportFilters.map((value) => ({
         value,
         label: supportFilterLabel[value],
-        count: props.findings.counts[value],
+        count: findings.value.counts[value],
     })),
 );
 const support = computed({
     get: () => {
-        const value = termValue(props.findings.filter, 'support');
+        const value = termValue(findings.value.filter, 'support');
         return isSupportFilter(value) ? value : 'all';
     },
-    set: (value: SupportFilter) => visit(withTerm(props.findings.filter, 'support', value === 'all' ? null : value)),
+    set: (value: SupportFilter) => visit(withTerm(findings.value.filter, 'support', value === 'all' ? null : value)),
 });
 
 function visit(filter: string): void {
@@ -70,7 +72,7 @@ function created(code: string): void {
     <PageHeader title="Findings">
         <template #meta>
             <span>{{ incident.code }} {{ incident.title }}</span>
-            <span>{{ plural(findings.counts.all, 'Finding') }}, newest first</span>
+            <span>{{ plural(findings.counts.all, 'Finding') }}, latest change first</span>
         </template>
         <template v-if="canWrite" #actions>
             <Btn variant="primary" icon="plus" @click="creating = true">New Finding</Btn>
@@ -91,7 +93,7 @@ function created(code: string): void {
     <RecordBulkBar v-if="canWrite" :incident="code" :category-subject="null" v-model:selection="selection" />
     <SelectionNote v-if="canWrite" v-model:selection="selection" :codes="selectable" />
 
-    <DataTable :caption="`Findings in ${incident.code}, newest first`">
+    <DataTable :caption="`Findings in ${incident.code}, latest change first`">
         <template #head>
             <tr>
                 <th v-if="canWrite" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
@@ -101,7 +103,7 @@ function created(code: string): void {
         <tr v-for="f in rows" :key="f.code" :class="stripeClass(f.highlight)">
             <td v-if="canWrite" class="check"><input type="checkbox" :aria-label="`Select ${f.code}`" :checked="selection.codes.has(f.code)" @change="selection = toggleOne(selection, f.code)" /></td>
             <td><Link class="code" :href="`/incidents/${incident.code}/findings/${f.code}`">{{ f.code }}</Link></td>
-            <td class="wrap">{{ f.statement }}<span v-if="f.why" class="sub">{{ f.why }}</span><TagChips :tags="f.tags" /></td>
+            <td class="wrap"><span class="clamp-2" :title="f.statement">{{ f.statement }}</span><span v-if="f.why" class="sub">{{ f.why }}</span><TagChips :tags="f.tags" /></td>
             <td><StateBadge :table="states.supportState" :state="findingSupportKey(f)" /></td>
             <td><ConfidenceBar :value="f.confidence" /></td>
             <td><StateBadge :table="states.reviewState" :state="f.review_state" /></td>
@@ -116,6 +118,7 @@ function created(code: string): void {
             <span>Support is computed on every read, never stored. Cycle is a kind of Unsupported: Findings in a cycle are counted under both Unsupported and Cycle. A Finding that depends on itself through other Findings never ends in Evidence.</span>
         </template>
     </DataTable>
+    <ListPager v-if="rows.length > 0" :page="page" />
 
     <FindingFormDialog :open="creating" :incident="incident.code" @close="creating = false" @saved="created" />
 </template>

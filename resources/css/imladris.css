@@ -369,6 +369,7 @@ a.stat:hover { border-color: var(--accent-line); text-decoration: none; }
 .table .num, .table th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .table td.wrap { min-width: 28ch; }
 .table .nowrap { white-space: nowrap; }
+.table .clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .table .sub { display: block; margin-top: 4px; font-size: var(--t-xs); color: var(--text-3); }
 .table .check { width: 36px; }
 .table-foot { display: flex; align-items: center; gap: 12px; padding: 12px; border-top: 1px solid var(--line); font-size: var(--t-xs); color: var(--text-3); background: var(--panel); }
@@ -628,6 +629,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 .copy button:hover { color: var(--text); background: var(--hover); }
 .progress { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.progress--ok i { background: var(--ok-text); }
 .progress--busy i { animation: progress-busy 1.4s ease-in-out infinite; }
 @keyframes progress-busy { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .progress--busy i { animation: none; opacity: 0.6; } }

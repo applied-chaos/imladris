@@ -13,5 +13,5 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class IndicatorListPageData extends Data
 {
-    public function __construct(public IndicatorListData $list, public ?PatternType $pattern_type, public ?Validity $valid, public string $filter, public ?string $filter_error, public bool $can_write) {}
+    public function __construct(public IndicatorListData $list, public ?PatternType $pattern_type, public ?Validity $valid, public string $filter, public ?string $filter_error, public bool $can_write, public int $total, public int $offset, public int $limit) {}
 }

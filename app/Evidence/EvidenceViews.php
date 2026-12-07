@@ -14,6 +14,7 @@ use App\Incidents\Role;
 use App\Models\Principal;
 use App\Records\Markings;
 use App\Tags\Tags;
+use Illuminate\Database\Eloquent\Builder;
 
 /** Presents items to one member: in full when they may see the content, as a hash-only stub when not. */
 final class EvidenceViews
@@ -27,10 +28,20 @@ final class EvidenceViews
      */
     public static function list(Incident $incident, Principal $viewer, Role $role, string $filter): array
     {
+        return self::for($incident, $viewer, $role, self::listQuery($incident, $viewer, $filter)->get());
+    }
+
+    /**
+     * @return Builder<Evidence> newest first
+     *
+     * @throws FilterException
+     */
+    public static function listQuery(Incident $incident, Principal $viewer, string $filter): Builder
+    {
         $query = Evidence::query()->where('incident_id', $incident->id)->with(self::RELATIONS);
         EvidenceFilters::registry($viewer)->apply($query, $filter);
 
-        return self::for($incident, $viewer, $role, $query->orderByDesc('created_at')->orderByDesc('code')->get());
+        return $query->orderByDesc('created_at')->orderByDesc('code');
     }
 
     /**

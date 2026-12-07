@@ -69,6 +69,9 @@ list: App.Data.CourseOfActionListData,
 filter: string,
 filter_error: string | null,
 can_write: boolean,
+total: number,
+offset: number,
+limit: number,
 };
 export type ActionPageData = {
 detail: App.Data.CourseOfActionDetailData,
@@ -383,6 +386,12 @@ summary: string,
 export type EvidenceCitedByData = {
 citations: App.Data.EvidenceCitationData[],
 };
+export type EvidenceCountsData = {
+registered: number,
+pending: number,
+failed: number,
+restricted: number,
+};
 export type EvidenceData = {
 code: string,
 title: string,
@@ -426,6 +435,10 @@ cited_by: App.Data.EvidenceCitedByData,
 export type EvidenceListPageData = {
 items: (App.Data.EvidenceData | App.Data.RestrictedEvidenceData)[],
 can_add: boolean,
+total: number,
+offset: number,
+limit: number,
+counts: App.Data.EvidenceCountsData,
 filter: string,
 filter_error: string | null,
 };
@@ -531,6 +544,12 @@ items: App.Data.FindingData[],
 counts: App.Data.FindingCountsData,
 filter: string,
 filter_error: string | null,
+};
+export type FindingListPageData = {
+list: App.Data.FindingListData,
+total: number,
+offset: number,
+limit: number,
 };
 export type FindingPageData = {
 finding: App.Data.FindingDetailData,
@@ -665,6 +684,9 @@ imports: App.Data.ImportData[],
 status: string,
 counts: Record<string, number>,
 can_push: boolean,
+total: number,
+offset: number,
+limit: number,
 };
 export type ImportPageData = {
 import: App.Data.ImportData,
@@ -807,6 +829,9 @@ valid: App.Indicators.Validity | null,
 filter: string,
 filter_error: string | null,
 can_write: boolean,
+total: number,
+offset: number,
+limit: number,
 };
 export type IndicatorPageData = {
 detail: App.Data.IndicatorDetailData,

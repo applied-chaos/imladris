@@ -10,6 +10,7 @@ use App\Incidents\Role;
 use App\Indicators\PatternType;
 use App\Indicators\Validity;
 use App\Web\IndicatorPages;
+use App\Web\Paging;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -25,6 +26,7 @@ final class IndicatorListController extends Controller
             $request->enum('pattern_type', PatternType::class),
             $request->enum('valid', Validity::class),
             $request->string('filter')->toString(),
+            Paging::from($request),
         )]);
     }
 }

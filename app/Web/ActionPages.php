@@ -24,7 +24,7 @@ final class ActionPages
 {
     public function __construct(private readonly CourseOfActions $actions, private readonly CourseOfActionViews $views) {}
 
-    public function list(IncidentAccess $access, Principal $viewer, string $filter): ActionListPageData
+    public function list(IncidentAccess $access, Principal $viewer, string $filter, Paging $paging): ActionListPageData
     {
         $error = null;
         try {
@@ -33,8 +33,9 @@ final class ActionPages
             $error = $e->getMessage();
             $list = new CourseOfActionListData([], $this->views->list($access->incident, null, null)->counts);
         }
+        $page = $paging->slice($list->items);
 
-        return new ActionListPageData($list, $filter, $error, Capabilities::of($access, $viewer)->write());
+        return new ActionListPageData(new CourseOfActionListData($page['rows'], $list->counts), $filter, $error, Capabilities::of($access, $viewer)->write(), $page['total'], $page['offset'], $paging->limit);
     }
 
     public function show(IncidentAccess $access, Principal $viewer, string $code): ActionPageData
