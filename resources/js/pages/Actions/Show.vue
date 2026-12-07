@@ -131,7 +131,7 @@ function cited(): void {
                         <span v-if="t.reference" class="muted small">Reference Data</span>
                     </li>
                 </ul>
-                <EmptyState v-else title="No targets" icon="shield">Edit the action to say what it mitigates or remediates.</EmptyState>
+                <EmptyState v-else title="No targets" icon="shield" :level="3">Edit the action to say what it mitigates or remediates.</EmptyState>
             </Panel>
 
             <section aria-labelledby="h-cites">
@@ -155,7 +155,7 @@ function cited(): void {
                     </tr>
                 </DataTable>
                 <div v-else class="panel">
-                    <EmptyState title="No Evidence cited" icon="evidence">
+                    <EmptyState title="No Evidence cited" icon="evidence" :level="3">
                         {{ a.status === 'done' ? 'A Done action needs Evidence of the act to be Supported.' : 'A planned, in-progress or abandoned action needs no Evidence.' }}
                     </EmptyState>
                 </div>

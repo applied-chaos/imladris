@@ -22,7 +22,15 @@ const page = {
                 default_tlp: 'AMBER',
                 your_role: 'lead',
             },
-            counts: { observations: 48, evidence: 22, findings: 9, events: 113, review: 9 },
+            counts: {
+                observations: 48,
+                evidence: 22,
+                findings: 9,
+                events: 113,
+                review: 9,
+                indicators: 4,
+                actions: 6,
+            },
         },
     },
 };
@@ -68,6 +76,13 @@ describe('IncidentLayout', () => {
             'Resources',
             'Manage',
         ]);
+    });
+
+    it('counts Indicators and Actions beside their links', () => {
+        const link = (label: string) =>
+            wrapper.findAll('.sidenav nav a').find((a) => a.text().startsWith(label));
+        expect(link('Indicators')?.find('.count').text()).toBe('4');
+        expect(link('Actions')?.find('.count').text()).toBe('6');
     });
 
     it('has a skip link, a labelled main landmark, the user and the page body', () => {

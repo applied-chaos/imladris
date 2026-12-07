@@ -271,7 +271,7 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                 <p v-if="item.view === 'restricted' && item.leads.length > 0" class="mt-8">To get access, ask a Lead of {{ code }}: <template v-for="lead in item.leads" :key="lead"><Author :username="lead" /> </template></p>
             </Alert>
             <Panel title="Content" bare class="mb-20">
-                <EmptyState title="Content hidden" icon="lock">No preview or download is offered for Restricted Evidence you are not named on. Findings that cite it show its code and hash only.</EmptyState>
+                <EmptyState title="Content hidden" icon="lock" :level="3">No preview or download is offered for Restricted Evidence you are not named on. Findings that cite it show its code and hash only.</EmptyState>
             </Panel>
         </template>
         <template v-else>

@@ -128,7 +128,7 @@ function cited(): void {
                         <span v-if="l.reference" class="muted small">Reference Data</span>
                     </li>
                 </ul>
-                <EmptyState v-else title="No links" icon="link">Edit the Indicator to say what it is based on or indicates.</EmptyState>
+                <EmptyState v-else title="No links" icon="link" :level="3">Edit the Indicator to say what it is based on or indicates.</EmptyState>
             </Panel>
 
             <section aria-labelledby="h-cites">
@@ -152,7 +152,7 @@ function cited(): void {
                     </tr>
                 </DataTable>
                 <div v-else class="panel">
-                    <EmptyState title="No Evidence cited" icon="evidence">An Indicator needs Evidence behind it to be Supported.</EmptyState>
+                    <EmptyState title="No Evidence cited" icon="evidence" :level="3">An Indicator needs Evidence behind it to be Supported.</EmptyState>
                 </div>
             </section>
         </div>

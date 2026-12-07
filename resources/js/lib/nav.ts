@@ -81,6 +81,7 @@ export const sections: Section[] = [
         icon: 'fingerprint',
         group: 'resources',
         path: 'indicators',
+        count: 'indicators',
     },
     {
         id: 'findings',
@@ -90,7 +91,14 @@ export const sections: Section[] = [
         path: 'findings',
         count: 'findings',
     },
-    { id: 'actions', label: 'Actions', icon: 'shield', group: 'resources', path: 'actions' },
+    {
+        id: 'actions',
+        label: 'Actions',
+        icon: 'shield',
+        group: 'resources',
+        path: 'actions',
+        count: 'actions',
+    },
     { id: 'imports', label: 'Imports', icon: 'import', group: 'manage', path: 'imports' },
     { id: 'exports', label: 'Exports', icon: 'export', group: 'manage', path: 'exports' },
     {
