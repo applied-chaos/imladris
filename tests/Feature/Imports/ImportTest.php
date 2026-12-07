@@ -315,3 +315,17 @@ it('accepts warnings_only as true, 1, false or 0 and refuses anything else', fun
     }
     $s->analyst->get("{$records}?warnings_only=maybe")->assertUnprocessable();
 });
+
+it('warns when a new Host, Domain or account looks like one already recorded, in the Incident or earlier in the bundle', function (): void {
+    $s = ObservationScene::make();
+    pushBundle($s, Bundles::make([Bundles::host('h1', 'FS-01.corp.example')]))->assertCreated();
+    pushBundle($s, Bundles::make([
+        Bundles::host('h2', 'fs-01'),
+        Bundles::host('h3', 'web-02'),
+        Bundles::host('h4', 'WEB-02.lab'),
+        Bundles::host('h5', 'db-03'),
+    ]))->assertCreated();
+
+    $items = Json::rows($s->analyst->get(Bundles::IMPORTS.'/IM-002/records')->assertOk(), 'items');
+    expect(array_column($items, 'warnings', 'code'))->toBe(['HO-002' => ['duplicates HO-001'], 'HO-003' => [], 'HO-004' => ['duplicates HO-003'], 'HO-005' => []]);
+});

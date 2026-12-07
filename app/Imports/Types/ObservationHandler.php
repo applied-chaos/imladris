@@ -102,7 +102,7 @@ final class ObservationHandler extends RecordHandler
         $this->claimCitations->addAll($ctx->incident, ClaimType::Observation, $created->id, $this->citations($record), $ctx->author);
         $settled = $ctx->settle($created, $record);
         assert($settled instanceof Observation);
-        $twin = $this->likelyDuplicate($settled);
+        $twin = $this->likelyDuplicate($settled, $ctx);
 
         return new Applied($settled, $settled->code, Outcome::Created, $twin === null ? [] : ["duplicates {$twin}"]);
     }
@@ -144,19 +144,19 @@ final class ObservationHandler extends RecordHandler
         return array_merge(...array_map(static fn (string|array $v): array => is_array($v) ? $v : [$v], array_values($this->references($record))));
     }
 
-    private function likelyDuplicate(Observation $new): ?string
+    private function likelyDuplicate(Observation $new, ApplyContext $ctx): ?string
     {
         if (! in_array($new->kind, self::FUZZY, true)) {
             return null;
         }
-        $wanted = $this->fold($new->kind, $new->name);
-        foreach (Observation::query()->live()->where('incident_id', $new->incident_id)->where('kind', $new->kind)->whereKeyNot($new->id)->orderBy('code')->get() as $other) {
-            if ($this->fold($new->kind, $other->name) === $wanted) {
-                return $other->code;
-            }
-        }
 
-        return null;
+        return $ctx->foldedTwin($new->kind, $this->fold($new->kind, $new->name), $new->code, function () use ($new): iterable {
+            $others = Observation::query()->live()->where('incident_id', $new->incident_id)->where('kind', $new->kind)->whereKeyNot($new->id)
+                ->get(['name', 'code']);
+            foreach ($others as $other) {
+                yield [$this->fold($new->kind, $other->name), $other->code];
+            }
+        });
     }
 
     /** A Host is the same machine with or without its domain suffix. */

@@ -7,8 +7,10 @@ namespace App\Imports;
 use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Models\PrincipalKind;
+use App\Observations\Kind;
 use App\Records\Record;
 use App\Records\ReviewState;
+use Closure;
 
 /** The state shared by the handlers while one bundle is applied: who is importing where, and what each bundle id became. */
 final class ApplyContext
@@ -24,6 +26,9 @@ final class ApplyContext
 
     private int $position = 0;
 
+    /** @var array<string, array<string, string>> per Observation kind, folded name to the lowest code bearing it */
+    private array $folded = [];
+
     /** @param array<string, BundleRecord> $records the bundle's records by bundle id */
     public function __construct(
         public readonly Incident $incident,
@@ -32,6 +37,34 @@ final class ApplyContext
         public readonly array $records,
         private readonly MarkingPolicy $markings,
     ) {}
+
+    /**
+     * The lowest code already holding this folded name, then $code joins the index.
+     * $stored is called at most once per kind per bundle.
+     *
+     * @param  Closure(): iterable<array{string, string}>  $stored  (folded name, code) of the live Observations stored before $code
+     */
+    public function foldedTwin(Kind $kind, string $folded, string $code, Closure $stored): ?string
+    {
+        if (! isset($this->folded[$kind->value])) {
+            $this->folded[$kind->value] = [];
+            foreach ($stored() as [$name, $other]) {
+                $this->fold($kind, $name, $other);
+            }
+        }
+        $twin = $this->folded[$kind->value][$folded] ?? null;
+        $this->fold($kind, $folded, $code);
+
+        return $twin;
+    }
+
+    private function fold(Kind $kind, string $name, string $code): void
+    {
+        $held = $this->folded[$kind->value][$name] ?? null;
+        if ($held === null || strcmp($code, $held) < 0) {
+            $this->folded[$kind->value][$name] = $code;
+        }
+    }
 
     public function fail(string $localId): void
     {
