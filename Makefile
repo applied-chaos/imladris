@@ -10,6 +10,7 @@ REDIS_HOST ?= 127.0.0.1
 REDIS_PORT ?= 6379
 REDIS_DB ?= 0
 REDIS_PREFIX ?= imladris-test:
+PEST_PROCESSES ?= 4
 
 SERVICE_ENV := DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD REDIS_HOST REDIS_PORT REDIS_DB REDIS_PREFIX
 S3_ENV := S3_TEST_ENDPOINT S3_TEST_KEY S3_TEST_SECRET S3_TEST_REGION S3_TEST_BUCKET
@@ -21,7 +22,7 @@ PHP := docker run --rm --network host --user $(shell id -u):$(shell id -g) \
 
 CONTRACTS := openapi.json resources/js/types/generated.d.ts
 
-.PHONY: s3-check check php-check js-check cli-check release-check check-generated gen fmt install database
+.PHONY: s3-check check php-check php-lint php-test check-rest js-check cli-check release-check check-generated gen fmt install database
 
 check: php-check check-generated js-check cli-check release-check
 
@@ -38,10 +39,16 @@ node_modules/.package-lock.json: package.json package-lock.json
 database: vendor/autoload.php
 	$(PHP) php bin/ensure-database.php
 
-php-check: vendor/autoload.php database
+php-check: php-lint php-test
+
+php-lint: vendor/autoload.php
 	$(PHP) vendor/bin/pint --test
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G --no-progress
-	$(PHP) vendor/bin/pest
+
+php-test: vendor/autoload.php database
+	$(PHP) vendor/bin/pest --parallel --processes=$(PEST_PROCESSES)
+
+check-rest: php-lint check-generated js-check cli-check release-check
 
 # Opt-in, not in `check`: Evidence against a real S3-compatible store. Needs S3_TEST_ENDPOINT (and KEY, SECRET, BUCKET).
 s3-check: vendor/autoload.php database
@@ -58,7 +65,7 @@ gen: vendor/autoload.php
 check-generated: vendor/autoload.php
 	@tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; \
 	for f in $(CONTRACTS); do mkdir -p $$tmp/$$(dirname $$f); cp $$f $$tmp/$$f; done; \
-	$(MAKE) -s gen >/dev/null; \
+	$(MAKE) -s gen >/dev/null || exit 1; \
 	status=0; \
 	for f in $(CONTRACTS); do \
 		cmp -s $$tmp/$$f $$f || { echo "$$f is stale: run 'make gen' and commit the result"; status=1; }; \

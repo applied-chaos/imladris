@@ -4,40 +4,9 @@ declare(strict_types=1);
 
 use App\Models\Principal;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api;
-
-/** @return array{analyst: Api, viewer: Api} */
-function evidenceScene(): array
-{
-    config(['evidence.disk' => 'evidence', 'broadcasting.default' => 'null']);
-    Storage::fake('evidence');
-    $lead = Api::as(Principal::factory()->create(['username' => 'lead']));
-    Principal::factory()->create(['username' => 'ann']);
-    Principal::factory()->create(['username' => 'vic']);
-    $lead->post('/api/incidents', ['title' => 'Finance intrusion'])->assertCreated();
-    $lead->post('/api/incidents/INC-0001/members', ['username' => 'ann', 'role' => 'analyst'])->assertCreated();
-    $lead->post('/api/incidents/INC-0001/members', ['username' => 'vic', 'role' => 'viewer'])->assertCreated();
-
-    return [
-        'analyst' => Api::as(Principal::query()->where('username', 'ann')->firstOrFail()),
-        'viewer' => Api::as(Principal::query()->where('username', 'vic')->firstOrFail()),
-    ];
-}
-
-/** @return array<string, mixed> */
-function evidenceMeta(): array
-{
-    return [
-        'title' => 'VPN authentication log',
-        'type' => 'log_extract',
-        'source_system' => 'fw-edge-02',
-        'collection_method' => 'Exported from the console',
-        'collected_at' => '2026-11-29T01:12:00Z',
-    ];
-}
 
 /**
  * @param  array<string, mixed>  $extra
@@ -53,8 +22,6 @@ function uploadWith(Api $api, string $body, array $extra = []): TestResponse
 
     return $api->postFile('/api/incidents/INC-0001/evidence', $data);
 }
-
-const LOG = "line1\nline2\nline3\n";
 
 it('tells the client to upload inline up to the threshold and by multipart above it', function (): void {
     ['analyst' => $analyst] = evidenceScene();

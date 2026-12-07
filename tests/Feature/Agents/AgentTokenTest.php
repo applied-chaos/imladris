@@ -43,21 +43,6 @@ function agentScene(): array
     ];
 }
 
-/** @return array{api: Api, id: string} */
-function issueAgent(Api $by, string $code = 'INC-0001', string $agent = 'agent:triage-bot', int $hours = 48): array
-{
-    $response = $by->post("/api/incidents/{$code}/agent-tokens", [
-        'agent' => $agent,
-        'expires_at' => Date::now()->addHours($hours)->toIso8601String(),
-    ])->assertCreated();
-    $token = $response->json('token');
-    assert(is_string($token));
-    $id = $response->json('id');
-    assert(is_string($id));
-
-    return ['api' => Api::bearer($token), 'id' => $id];
-}
-
 it('lets a Lead or Analyst issue a token that works in its one Incident only', function (string $issuer): void {
     $scene = agentScene();
     $issued = $scene[$issuer]->post('/api/incidents/INC-0001/agent-tokens', [

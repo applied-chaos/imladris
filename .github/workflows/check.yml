@@ -1,5 +1,6 @@
 name: Check
 
+# Both parts need the services: Scramble reads the schema when `check-generated` exports openapi.json.
 on:
   workflow_call:
     inputs:
@@ -12,7 +13,12 @@ permissions:
 
 jobs:
   check:
+    name: ${{ matrix.part }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [php-test, check-rest]
     services:
       postgres:
         image: postgres:17
@@ -34,8 +40,13 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
       - uses: actions/setup-node@v4
+        if: matrix.part == 'check-rest'
         with:
           node-version: 22
           cache: npm
       - uses: astral-sh/setup-uv@v6
-      - run: make check
+        if: matrix.part == 'check-rest'
+        with:
+          enable-cache: true
+          cache-dependency-glob: cli/uv.lock
+      - run: make ${{ matrix.part }}

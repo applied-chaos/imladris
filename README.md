@@ -247,7 +247,7 @@ docker compose run --rm artisan reference-data:import kev --as=j.okafor
 make check
 ```
 
-It runs Pint, Larastan and Pest in a PHP container against real PostgreSQL and Valkey, `check-generated`, the JavaScript checks on the host and the CLI checks, in that order. The parts: `make php-check`, `make js-check`, `make cli-check`, `make release-check`, `make check-generated`. The tests use a separate database and Valkey index from the dev stack, set only by environment variables (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`, `REDIS_PREFIX`; defaults in the `Makefile` and [AGENTS.md](AGENTS.md)). They need a PostgreSQL and a Valkey you can reach (defaults `127.0.0.1:5432` and `6379`); `make check` never touches the dev stack.
+It runs Pint, Larastan and Pest in a PHP container against real PostgreSQL and Valkey, `check-generated`, the JavaScript checks on the host and the CLI checks, in that order. Pest runs in parallel (`PEST_PROCESSES`, default 4), each worker on its own database `<DB_DATABASE>_test_<n>`. The parts: `make php-check`, `make check-rest`, `make js-check`, `make cli-check`, `make release-check`, `make check-generated`. The tests use a separate database and Valkey index from the dev stack, set only by environment variables (`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `REDIS_HOST`, `REDIS_PORT`, `REDIS_DB`, `REDIS_PREFIX`; defaults in the `Makefile` and [AGENTS.md](AGENTS.md)). They need a PostgreSQL and a Valkey you can reach (defaults `127.0.0.1:5432` and `6379`); `make check` never touches the dev stack.
 
 ### Parallel worktrees
 

@@ -23,11 +23,16 @@ concurrency:
 jobs:
   version:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.v.outputs.version }}
       python_version: ${{ steps.v.outputs.python_version }}
       prerelease: ${{ steps.v.outputs.prerelease }}
       sha: ${{ steps.v.outputs.sha }}
+      short_sha: ${{ steps.v.outputs.short_sha }}
+      reuse_ci: ${{ steps.ci.outputs.passed }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,17 +46,36 @@ jobs:
           args=("$VERSION" "$sha")
           if [ "$DISPATCH" = true ]; then args+=(--new); fi
           if ! out=$(python3 .github/scripts/release_version.py "${args[@]}"); then echo "$out"; exit 1; fi
-          echo "$out" >> "$GITHUB_OUTPUT"
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          { echo "$out"; echo "sha=$sha"; echo "short_sha=$(git rev-parse --short=7 HEAD)"; } >> "$GITHUB_OUTPUT"
+      - name: Wait for this commit's CI run, to reuse its check and images
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.v.outputs.sha }}
+        run: |
+          id=$(gh run list --workflow ci.yml --event push --commit "$SHA" --limit 20 \
+            --json databaseId,status,conclusion \
+            --jq '[.[] | select(.status != "completed" or .conclusion == "success")][0].databaseId // empty')
+          passed=false
+          if [ -n "$id" ]; then
+            echo "Waiting for CI run $id on $SHA"
+            if gh run watch "$id" --exit-status --interval 30 >/dev/null; then passed=true; fi
+          fi
+          echo "CI passed on $SHA: $passed"
+          echo "passed=$passed" >> "$GITHUB_OUTPUT"
 
   check:
     needs: [version]
+    if: needs.version.outputs.reuse_ci != 'true'
     uses: ./.github/workflows/check.yml
     with:
       ref: ${{ needs.version.outputs.sha }}
 
   image:
     needs: [version, check]
+    if: >-
+      !cancelled() && needs.version.result == 'success'
+      && (needs.check.result == 'success' || needs.version.outputs.reuse_ci == 'true')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -68,6 +92,7 @@ jobs:
         with:
           ref: ${{ needs.version.outputs.sha }}
       - uses: docker/setup-qemu-action@v3
+        if: needs.version.outputs.reuse_ci != 'true'
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
         with:
@@ -83,7 +108,17 @@ jobs:
             type=semver,pattern={{major}}.{{minor}},value=${{ needs.version.outputs.version }},enable=${{ needs.version.outputs.prerelease == 'false' }}
             type=raw,value=latest,enable=${{ needs.version.outputs.prerelease == 'false' }}
           flavor: latest=false
-      - uses: docker/build-push-action@v6
+      - name: Retag CI's sha-<short> image
+        if: needs.version.outputs.reuse_ci == 'true'
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+          SOURCE: ${{ matrix.image }}:sha-${{ needs.version.outputs.short_sha }}
+        run: |
+          args=()
+          while read -r tag; do [ -n "$tag" ] && args+=(-t "$tag"); done <<< "$TAGS"
+          docker buildx imagetools create "${args[@]}" "$SOURCE"
+      - if: needs.version.outputs.reuse_ci != 'true'
+        uses: docker/build-push-action@v6
         with:
           context: .
           target: ${{ matrix.target }}
@@ -97,6 +132,9 @@ jobs:
   # The CLI is stamped with the release version, so the wheel always matches its tag.
   cli:
     needs: [version, check]
+    if: >-
+      !cancelled() && needs.version.result == 'success'
+      && (needs.check.result == 'success' || needs.version.outputs.reuse_ci == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -119,6 +157,7 @@ jobs:
 
   publish:
     needs: [version, image, cli]
+    if: ${{ !cancelled() && needs.image.result == 'success' && needs.cli.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
