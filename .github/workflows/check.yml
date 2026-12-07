@@ -55,4 +55,6 @@ jobs:
           cache-dependency-glob: cli/uv.lock
       - run: make ${{ matrix.part }}
         env:
+          # Pest's --shard rejects --processes; empty means one worker per CPU.
+          PEST_PROCESSES: ''
           PEST_ARGS: ${{ matrix.shard && format('--shard={0}', matrix.shard) || '' }}

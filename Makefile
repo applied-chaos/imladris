@@ -47,7 +47,7 @@ php-lint: vendor/autoload.php
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
 php-test: vendor/autoload.php database
-	$(PHP) vendor/bin/pest --parallel --processes=$(PEST_PROCESSES) $(PEST_ARGS)
+	$(PHP) vendor/bin/pest --parallel $(if $(PEST_PROCESSES),--processes=$(PEST_PROCESSES)) $(PEST_ARGS)
 
 check-rest: php-lint check-generated js-check cli-check release-check
 
