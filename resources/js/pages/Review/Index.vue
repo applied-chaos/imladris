@@ -10,6 +10,7 @@ import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
+import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import FilterChip from '@/components/ui/FilterChip.vue';
 import Icon from '@/components/ui/Icon.vue';
@@ -158,20 +159,17 @@ function decided(claim: string): void {
                 <ChipSelect v-else-if="importOptions.length > 0" v-model="importCode" label="Import" :options="importOptions" any-label="any" />
             </div>
 
-            <div class="table-wrap">
-                <div v-if="selected.length > 0" class="row review-selected">
+            <div v-if="selected.length > 0" class="row review-selected">
                     <span class="grow small"><b>{{ selected.length }} selected</b> · <button class="link-btn" type="button" @click="picked = []">Clear selection</button></span>
                     <Btn variant="primary" icon="check" :disabled="busy" @click="acceptSelected">Accept {{ plural(selected.length, 'claim') }}</Btn>
-                </div>
-                <table class="table">
-                    <caption class="sr">Proposed claims in {{ incident.code }}</caption>
-                    <thead>
+            </div>
+            <DataTable :caption="`Proposed claims in ${incident.code}`">
+                    <template #head>
                         <tr>
                             <th v-if="canDecide" scope="col" class="check"><input type="checkbox" aria-label="Select all claims" :checked="allPicked" @change="toggleAll" /></th>
                             <th scope="col">Claim</th><th scope="col">Summary</th><th scope="col">Author</th><th scope="col">Support</th><th scope="col" class="num">Decision</th>
                         </tr>
-                    </thead>
-                    <tbody>
+                    </template>
                         <tr v-for="c in rows" :key="c.code" :class="[highlightClass(c.tags), { 'is-selected': active === c.code }]" :aria-current="active === c.code ? 'true' : undefined">
                             <td v-if="canDecide" class="check"><input type="checkbox" :aria-label="`Select ${c.code}`" :checked="picked.includes(c.code)" @change="toggle(c.code)" /></td>
                             <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
@@ -183,9 +181,7 @@ function decided(claim: string): void {
                         <tr v-if="rows.length === 0">
                             <td :colspan="canDecide ? 6 : 5"><EmptyState title="Nothing to review" icon="review">Claims Agents propose, and Imports that need a person, wait here.</EmptyState></td>
                         </tr>
-                    </tbody>
-                </table>
-            </div>
+            </DataTable>
             <p class="small muted mt-12">Agents' claims start Proposed. Accepting needs the claim Supported (Observations excepted); Reviewers are Analysts and Leads who are people.</p>
         </div>
 
