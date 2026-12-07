@@ -87,8 +87,8 @@ async function remove(): Promise<void> {
                 <td class="num">{{ tag.uses }}</td>
                 <td v-if="page.can_manage" class="num">
                     <div v-if="tag.scope === 'incident'" class="row justify-end">
-                        <Btn size="sm" variant="ghost" icon="pencil" icon-only :aria-label="`Edit ${tag.name}`" title="Rename or recolour" @click="editing = tag" />
-                        <Btn size="sm" variant="ghost" icon="trash" icon-only :aria-label="`Delete ${tag.name}`" title="Delete" @click="removing = tag" />
+                        <Btn size="sm" icon="pencil" title="Rename or recolour" @click="editing = tag">Edit<span class="sr">{{ ` ${tag.name}` }}</span></Btn>
+                        <Btn size="sm" variant="danger-outline" icon="trash" @click="removing = tag">Delete<span class="sr">{{ ` ${tag.name}` }}</span></Btn>
                     </div>
                 </td>
             </tr>

@@ -7,12 +7,20 @@ export interface TopNavItem {
     label: string;
     href: string;
     adminOnly?: boolean;
+    /** Other paths that belong to this area. */
+    alsoPaths?: string[];
 }
 
 export const topNav: TopNavItem[] = [
     { id: 'incidents', label: 'Incidents', href: '/incidents' },
     { id: 'reference', label: 'Reference Data', href: '/reference-data' },
-    { id: 'admin', label: 'Admin', href: '/settings', adminOnly: true },
+    {
+        id: 'admin',
+        label: 'System settings',
+        href: '/settings',
+        adminOnly: true,
+        alsoPaths: ['/admin'],
+    },
 ];
 
 /** One entry of the Incident side navigation; `count` names a field of `App.Data.SectionCountsData`. */

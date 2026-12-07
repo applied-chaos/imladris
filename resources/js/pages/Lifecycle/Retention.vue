@@ -137,11 +137,11 @@ const endsLabel = (row: App.Data.ClosedIncidentData): string => `${yearsLabel(ro
 </script>
 
 <template>
-    <PageHeader title="Retention and Purge">
+    <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Retention and Purge' }]" title="Retention and Purge">
         <template #meta><span>{{ counts }}</span></template>
     </PageHeader>
     <Alert icon="eye-off" role="note" class="mb-20">
-        <p><b>Metadata only.</b> Admins see no Incident contents: only code, title, status, dates and sizes appear here.</p>
+        <p class="prose"><b>Metadata only.</b> Admins see no Incident contents: only code, title, status, dates and sizes appear here.</p>
     </Alert>
     <Alert v-if="failure" tone="bad" role="alert" class="mb-20"><p>{{ failure }}</p></Alert>
     <Panel title="Default Retention Period" class="mb-20">

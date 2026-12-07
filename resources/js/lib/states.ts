@@ -110,6 +110,11 @@ export const purgeState: Record<'not_yet' | 'eligible' | 'removing' | 'purged', 
     purged: { tone: 'ok', icon: 'check', label: 'Purged' },
 };
 
+export const categoryStatus: Record<'active' | 'retired', BadgeSpec> = {
+    active: { tone: 'ok', icon: 'check', label: 'Active' },
+    retired: { tone: 'plain', icon: 'archive', label: 'Retired' },
+};
+
 export const hashCheck: Record<'verifying' | 'awaiting', BadgeSpec> = {
     verifying: { tone: 'info', icon: 'clock', label: 'Verifying hash' },
     awaiting: { tone: 'info', icon: 'clock', label: 'Awaiting verification' },
