@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
-import ChipSelect from '@/components/claims/ChipSelect.vue';
-import { kindLabel, reviewKinds } from '@/components/claims/claims';
+import { computed, onMounted, ref } from 'vue';
+import { kindLabel } from '@/components/claims/claims';
 import ReviewDecision from '@/components/claims/ReviewDecision.vue';
+import FilterBar from '@/components/filters/FilterBar.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -12,13 +12,12 @@ import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import FilterChip from '@/components/ui/FilterChip.vue';
-import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, conflictCodes } from '@/lib/api';
+import { termValue, withTerm } from '@/lib/filter';
 import { errorMessage, plural } from '@/lib/format';
 import { mayWrite, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -34,31 +33,26 @@ const canDecide = computed(() => mayWrite(incident.value));
 const base = computed(() => `/api/incidents/${code.value}/review`);
 
 const query = new URLSearchParams(window.location.search);
-const draft = ref(props.filter);
-const kind = ref('');
-const agent = ref('');
-const importCode = ref(query.get('import') ?? '');
 const active = ref<string | null>(query.get('select'));
 const picked = ref<string[]>([]);
 const refusal = ref<{ message: string; fix: string | null } | null>(null);
 const busy = ref(false);
 
-const kindOptions = computed(() => reviewKinds.map((k) => ({ value: k, label: `${kindLabel[k]} ${props.queue.counts[k]}` })));
-const agentOptions = computed(() => props.queue.agents.map((a) => ({ value: a.name, label: `${a.name} ${a.count}` })));
-const importOptions = computed(() => props.queue.imports.map((i) => ({ value: i.import_code, label: `${i.import_code} (${i.count})` })));
-
-const rows = computed(() =>
-    props.queue.items.filter(
-        (c) => (kind.value === '' || c.kind === kind.value) && (agent.value === '' || c.author === agent.value) && (importCode.value === '' || c.import_code === importCode.value),
-    ),
-);
+/** An older `?import=IM-001` link becomes the grammar term, which the server applies. */
+const fromLink = query.get('import');
+onMounted(() => {
+    if (fromLink !== null && fromLink !== '' && termValue(props.filter, 'import') === null) {
+        search(withTerm(props.filter, 'import', fromLink));
+    }
+});
+const known = computed(() => ({ agent: props.queue.agents.map((a) => a.name), import: props.queue.imports.map((i) => i.import_code) }));
+const rows = computed(() => props.queue.items);
 const byAgent = computed(() => props.queue.agents.map((a) => `${a.count} from ${a.name}`).join(', '));
 const selected = computed(() => picked.value.filter((c) => rows.value.some((r) => r.code === c)));
 const allPicked = computed(() => rows.value.length > 0 && rows.value.every((r) => picked.value.includes(r.code)));
 
-function search(): void {
-    const text = draft.value.trim();
-    router.get(`/incidents/${code.value}/review`, text === '' ? {} : { filter: text }, { preserveScroll: true, preserveState: true, only: ['queue', 'filter', 'filter_error'] });
+function search(filter: string): void {
+    router.get(`/incidents/${code.value}/review`, filter === '' ? {} : { filter }, { preserveScroll: true, preserveState: true, only: ['queue', 'filter', 'filter_error'] });
 }
 
 function toggle(claim: string): void {
@@ -144,20 +138,17 @@ function decided(claim: string): void {
                 <template v-if="refusal.fix" #action><Btn size="sm" @click="selectFix(refusal.fix)">Select {{ refusal.fix }}</Btn></template>
             </Alert>
 
-            <form class="toolbar" @submit.prevent="search">
-                <label class="input-icon search">
-                    <Icon name="search" />
-                    <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (kind:finding, agent:agent, tag:x, import:IM-001)" aria-label="Filter the review queue" />
-                </label>
-                <Btn size="sm" type="submit">Filter</Btn>
-            </form>
-            <p v-if="filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ filter_error }}</p>
-            <div class="toolbar" role="toolbar" aria-label="Filter the queue">
-                <ChipSelect v-model="kind" label="Kind" :options="kindOptions" any-label="any" />
-                <ChipSelect v-model="agent" label="Agent" :options="agentOptions" any-label="any" />
-                <FilterChip v-if="importCode !== ''" :label="`Import: ${importCode}`" @remove="importCode = ''" />
-                <ChipSelect v-else-if="importOptions.length > 0" v-model="importCode" label="Import" :options="importOptions" any-label="any" />
-            </div>
+            <FilterBar
+                :filter="filter"
+                list="review"
+                :incident="code"
+                label="Filter the review queue"
+                placeholder="Search claims, or field:value"
+                :error="filter_error"
+                :more="['kind', 'agent', 'import', 'tag', 'highlighted']"
+                :values="known"
+                @apply="search"
+            />
 
             <div v-if="selected.length > 0" class="row review-selected">
                     <span class="grow small"><b>{{ selected.length }} selected</b> · <button class="link-btn" type="button" @click="picked = []">Clear selection</button></span>

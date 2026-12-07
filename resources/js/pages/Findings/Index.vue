@@ -2,8 +2,9 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import ConfidenceBar from '@/components/claims/ConfidenceBar.vue';
-import { findingSupportKey, isSupportFilter, type SupportFilter, supportFilterLabel, supportFilters } from '@/components/claims/claims';
+import { findingSupportKey, supportFilterLabel, supportFilters } from '@/components/claims/claims';
 import FindingFormDialog from '@/components/claims/FindingFormDialog.vue';
+import FilterBar from '@/components/filters/FilterBar.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
@@ -15,13 +16,11 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { incidentPath } from '@/lib/codes';
-import { termValue, withTerm } from '@/lib/filter';
 import { plural } from '@/lib/format';
 import { mayWrite, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -40,7 +39,6 @@ const code = computed(() => incident.value.code);
 const selection = ref<Selection>(emptySelection);
 const rows = computed(() => findings.value.items);
 const selectable = computed(() => rows.value.map((f) => f.code));
-const draft = ref(findings.value.filter);
 
 const options = computed(() =>
     supportFilters.map((value) => ({
@@ -49,16 +47,7 @@ const options = computed(() =>
         count: findings.value.counts[value],
     })),
 );
-const support = computed({
-    get: () => {
-        const value = termValue(findings.value.filter, 'support');
-        return isSupportFilter(value) ? value : 'all';
-    },
-    set: (value: SupportFilter) => visit(withTerm(findings.value.filter, 'support', value === 'all' ? null : value)),
-});
-
 function visit(filter: string): void {
-    draft.value = filter;
     router.get(incidentPath(code.value, 'findings'), filter === '' ? {} : { filter }, { preserveState: true, preserveScroll: true, replace: true });
 }
 
@@ -81,14 +70,19 @@ function created(code: string): void {
 
     <LiveBanner />
 
-    <form class="toolbar" aria-label="Filter Findings" @submit.prevent="visit(draft.trim())">
-        <label class="input-icon search">
-            <Icon name="search" />
-            <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (support:refuted confidence:>=60 tag:key)" aria-label="Filter Findings" />
-        </label>
-        <Segmented v-model="support" :options="options" label="Support" />
-    </form>
-    <p v-if="findings.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ findings.filter_error }}</p>
+    <FilterBar
+        :filter="findings.filter"
+        list="findings"
+        :incident="code"
+        label="Filter Findings"
+        placeholder="Search statements, or field:value"
+        :error="findings.filter_error"
+        :segments="options"
+        segment-field="support"
+        segment-label="Support"
+        :more="['state', 'tag', 'highlighted', 'author']"
+        @apply="visit"
+    />
 
     <RecordBulkBar v-if="canWrite" :incident="code" :category-subject="null" v-model:selection="selection" />
     <SelectionNote v-if="canWrite" v-model:selection="selection" :codes="selectable" />

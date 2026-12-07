@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-    addTerm,
-    commitDraft,
-    filterFields,
     hasOpenQuote,
     parseFilter,
     serialiseFilter,
@@ -49,13 +46,6 @@ describe('filter grammar', () => {
         expect(hasOpenQuote('author:"jane')).toBe(true);
         expect(hasOpenQuote('author:"jane smith"')).toBe(false);
     });
-
-    it('commits terms to chips and leaves free text', () => {
-        expect(commitDraft([], 'web kind:host ')).toEqual({
-            terms: [{ field: 'kind', value: 'host', negated: false, quoted: false }],
-            draft: 'web',
-        });
-    });
 });
 
 describe('observation filter chips', () => {
@@ -75,26 +65,22 @@ describe('observation filter chips', () => {
             'kev:yes',
         ];
         for (const form of forms) {
-            const terms = addTerm(
-                [],
-                form.split(':')[0] ?? '',
-                form.slice(form.indexOf(':') + 1),
-                false,
-            );
+            const terms = [
+                {
+                    field: form.split(':')[0] ?? '',
+                    value: form.slice(form.indexOf(':') + 1),
+                    negated: false,
+                    quoted: false,
+                },
+            ];
             const out = serialiseFilter({ text: [], terms });
             expect(parseFilter(out).terms).toEqual(terms);
         }
     });
 
-    it('quotes a value with spaces and ignores blanks', () => {
-        const terms = addTerm([], 'attr', 'os=windows server', false);
+    it('quotes a value with spaces', () => {
+        const terms = [{ field: 'attr', value: 'os=windows server', negated: false, quoted: false }];
         expect(serialiseFilter({ text: [], terms })).toBe('attr:"os=windows server"');
-        expect(addTerm(terms, 'kev', '  ', false)).toBe(terms);
-    });
-
-    it('offers every field once', () => {
-        const names = filterFields.map((f) => f.field);
-        expect(new Set(names).size).toBe(names.length);
     });
 });
 

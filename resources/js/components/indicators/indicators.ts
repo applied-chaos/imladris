@@ -127,14 +127,6 @@ export function listUrl(incident: string, f: IndicatorFilter): string {
     return `/incidents/${incident}/indicators${text === '' ? '' : `?${text}`}`;
 }
 
-export function narrowPattern(value: string): PatternType | '' {
-    return patternTypes.find((t) => t === value) ?? '';
-}
-
-export function narrowValidity(value: string): Validity | '' {
-    return value === 'current' || value === 'expired' ? value : '';
-}
-
 /** One line of a rule for a table cell: the first non-empty line, cut with an ellipsis. */
 export function patternExcerpt(pattern: string, max = 90): string {
     const line = pattern.split('\n').find((l) => l.trim() !== '') ?? '';

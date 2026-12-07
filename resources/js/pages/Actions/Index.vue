@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { computed, reactive, ref } from 'vue';
-import { type ActionFilter, dueText, filterActions, statusOrder } from '@/components/actions/actions';
-import ChipSelect from '@/components/claims/ChipSelect.vue';
+import { computed, ref } from 'vue';
+import { dueText, statusOrder } from '@/components/actions/actions';
+import FilterBar from '@/components/filters/FilterBar.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
@@ -15,7 +15,6 @@ import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
 import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
-import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
@@ -31,29 +30,15 @@ const props = defineProps<{ page: App.Data.ActionListPageData }>();
 const incident = useIncident();
 const code = computed(() => incident.value.code);
 const counts = computed(() => props.page.list.counts);
-const filter = reactive<ActionFilter>({ status: '', owner: '', query: '', overdue: false });
-
-const draft = ref(props.page.filter);
-function search(): void {
-    const text = draft.value.trim();
-    router.get(`/incidents/${code.value}/actions`, text === '' ? {} : { filter: text }, { preserveScroll: true, preserveState: true, only: ['page'] });
+function visit(filter: string): void {
+    router.get(`/incidents/${code.value}/actions`, filter === '' ? {} : { filter }, { preserveScroll: true, preserveState: true, only: ['page'] });
 }
 
-const statusFilter = computed({
-    get: () => filter.status,
-    set: (value: string) => {
-        filter.status = statusOrder.find((s) => s === value) ?? '';
-    },
-});
 const segments = computed(() => [
-    { value: '', label: 'All', count: counts.value.all },
+    { value: 'all', label: 'All', count: counts.value.all },
     ...statusOrder.map((s) => ({ value: s, label: states.actionStatus[s].label, count: counts.value[s] })),
 ]);
-const owners = computed(() => {
-    const names = [...new Set(props.page.list.items.flatMap((a) => (a.owner === null ? [] : [a.owner])))].sort();
-    return [{ value: '-', label: 'No owner' }, ...names.map((v) => ({ value: v, label: v }))];
-});
-const rows = computed(() => filterActions(props.page.list.items, filter));
+const rows = computed(() => props.page.list.items);
 const selection = ref<Selection>(emptySelection);
 const selectable = computed(() => rows.value.map((a) => a.code));
 const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdue).length);
@@ -73,23 +58,19 @@ const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdu
 
     <LiveBanner />
 
-    <form class="toolbar" @submit.prevent="search">
-        <label class="input-icon search">
-            <Icon name="search" />
-            <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (status:done, owner:name, tag:x)" aria-label="Filter actions" />
-        </label>
-        <Btn size="sm" type="submit">Filter</Btn>
-    </form>
-    <p v-if="page.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ page.filter_error }}</p>
-    <div class="toolbar" role="toolbar" aria-label="Filter actions">
-        <div class="input-icon search">
-            <Icon name="search" />
-            <input v-model="filter.query" class="input" type="search" placeholder="Search names, codes and targets" aria-label="Search actions" />
-        </div>
-        <Segmented v-model="statusFilter" :options="segments" label="Status" />
-        <ChipSelect v-model="filter.owner" label="Owner" :options="owners" />
-        <label class="check"><input v-model="filter.overdue" type="checkbox" /> Overdue only</label>
-    </div>
+    <FilterBar
+        :filter="page.filter"
+        list="actions"
+        :incident="code"
+        label="Filter actions"
+        placeholder="Search name, code, or field:value"
+        :error="page.filter_error"
+        :segments="segments"
+        segment-field="status"
+        segment-label="Status"
+        :more="['owner', 'overdue', 'state', 'tag', 'highlighted', 'author']"
+        @apply="visit"
+    />
 
     <RecordBulkBar v-if="page.can_write" :incident="code" :category-subject="null" v-model:selection="selection" />
     <SelectionNote v-if="page.can_write" v-model:selection="selection" :codes="selectable" />

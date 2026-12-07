@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { type EvidenceView, isFull, typeLabel, typeOptions } from '@/components/evidence/evidence';
+import { type EvidenceView, isFull, typeLabel } from '@/components/evidence/evidence';
+import FilterBar from '@/components/filters/FilterBar.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import DefaultMarkingNote from '@/components/markings/DefaultMarkingNote.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
@@ -14,11 +15,9 @@ import Code from '@/components/ui/Code.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Hash from '@/components/ui/Hash.vue';
-import Icon from '@/components/ui/Icon.vue';
 import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
-import Segmented from '@/components/ui/Segmented.vue';
 import Stat from '@/components/ui/Stat.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import StatsStrip from '@/components/ui/StatsStrip.vue';
@@ -26,7 +25,6 @@ import Time from '@/components/ui/Time.vue';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { incidentPath } from '@/lib/codes';
-import { termValue, withTerm } from '@/lib/filter';
 import { formatBytes, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
@@ -41,24 +39,9 @@ const code = computed(() => incident.value.code);
 const items = computed<EvidenceView[]>(() => props.page.items);
 const full = computed(() => items.value.filter(isFull));
 
-const draft = ref(props.page.filter);
-
 function visit(filter: string): void {
-    draft.value = filter;
     router.get(incidentPath(code.value, 'evidence'), filter === '' ? {} : { filter }, { preserveState: true, preserveScroll: true, replace: true });
 }
-function term(field: string, fallback: string) {
-    return computed({
-        get: () => termValue(props.page.filter, field) ?? fallback,
-        set: (value: string) => visit(withTerm(props.page.filter, field, value === fallback ? null : value)),
-    });
-}
-const status = term('status', 'all');
-const type = term('type', 'all');
-const restricted = computed({
-    get: () => termValue(props.page.filter, 'restricted') === 'yes',
-    set: (on: boolean) => visit(withTerm(props.page.filter, 'restricted', on ? 'yes' : null)),
-});
 
 const pending = computed(() => full.value.filter((e) => e.status === 'pending'));
 const options = [
@@ -107,19 +90,19 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
         </div>
     </Panel>
 
-    <form class="toolbar" @submit.prevent="visit(draft.trim())">
-        <label class="input-icon search">
-            <Icon name="search" />
-            <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (status:registered type:file tag:key)" aria-label="Filter Evidence" />
-        </label>
-        <Segmented v-model="status" label="Filter by status" :options="options" />
-        <select v-model="type" class="select w-auto" aria-label="Filter by type">
-            <option value="all">All types</option>
-            <option v-for="t in typeOptions" :key="t.value" :value="t.value">{{ t.label }}</option>
-        </select>
-        <button type="button" class="filter-chip" :class="{ 'is-set': restricted }" :aria-pressed="restricted" @click="restricted = !restricted">Restricted only</button>
-    </form>
-    <p v-if="page.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ page.filter_error }}</p>
+    <FilterBar
+        :filter="page.filter"
+        list="evidence"
+        :incident="code"
+        label="Filter Evidence"
+        placeholder="Search title, filename, hash, or field:value"
+        :error="page.filter_error"
+        :segments="options"
+        segment-field="status"
+        segment-label="Status"
+        :more="['type', 'restricted', 'tag', 'highlighted', 'author', 'tlp']"
+        @apply="visit"
+    />
 
     <RecordBulkBar v-if="page.can_add" :incident="code" :category-subject="null" v-model:selection="selection" />
     <SelectionNote v-if="page.can_add" v-model:selection="selection" :codes="selectable" />

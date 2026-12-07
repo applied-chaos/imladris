@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    actionsFor,
-    addTarget,
-    disclosed,
-    dueText,
-    filterActions,
-    targetErrors,
-    targetKey,
-} from './actions';
+import { actionsFor, addTarget, disclosed, dueText, targetErrors, targetKey } from './actions';
 
 function action(over: Partial<App.Data.CourseOfActionData>): App.Data.CourseOfActionData {
     return {
@@ -46,42 +38,6 @@ const host = {
     name: 'fs-01',
     reference: false,
 } as const;
-
-describe('filterActions', () => {
-    const items = [
-        action({ code: 'CA-001', owner: 'ann', targets: [host] }),
-        action({ code: 'CA-002', name: 'Reset passwords', status: 'done', overdue: false }),
-        action({
-            code: 'CA-003',
-            name: 'Block domain',
-            owner: 'bob',
-            overdue: true,
-            due: '2020-01-01',
-        }),
-    ];
-    const none = { status: '', owner: '', query: '', overdue: false } as const;
-
-    it('filters by status, owner, overdue and text over name, code and targets', () => {
-        expect(filterActions(items, { ...none, status: 'done' }).map((a) => a.code)).toEqual([
-            'CA-002',
-        ]);
-        expect(filterActions(items, { ...none, owner: 'ann' }).map((a) => a.code)).toEqual([
-            'CA-001',
-        ]);
-        expect(filterActions(items, { ...none, owner: '-' }).map((a) => a.code)).toEqual([
-            'CA-002',
-        ]);
-        expect(filterActions(items, { ...none, overdue: true }).map((a) => a.code)).toEqual([
-            'CA-003',
-        ]);
-        expect(filterActions(items, { ...none, query: 'fs-01' }).map((a) => a.code)).toEqual([
-            'CA-001',
-        ]);
-        expect(filterActions(items, { ...none, query: 'ca-003' }).map((a) => a.code)).toEqual([
-            'CA-003',
-        ]);
-    });
-});
 
 describe('targets', () => {
     it('finds actions by target code', () => {

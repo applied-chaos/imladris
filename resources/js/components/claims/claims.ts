@@ -84,10 +84,6 @@ export const supportFilterLabel: Record<SupportFilter, string> = {
 
 export const supportFilters = Object.keys(supportFilterLabel) as SupportFilter[];
 
-export function isSupportFilter(value: string | null): value is SupportFilter {
-    return value !== null && value in supportFilterLabel;
-}
-
 /** The Support key the list and header use: a Finding whose only break is a cycle shows as Cycle. */
 export function findingSupportKey(
     f: Pick<App.Data.FindingData, 'state' | 'problems'>,

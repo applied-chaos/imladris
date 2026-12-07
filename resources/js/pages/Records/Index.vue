@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed } from 'vue';
+import FilterBar from '@/components/filters/FilterBar.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import DataTable from '@/components/ui/DataTable.vue';
-import Icon from '@/components/ui/Icon.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Pagination from '@/components/ui/Pagination.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -34,7 +34,6 @@ const typeLabel: Record<App.Tags.Taggable, string> = {
 
 const incident = useIncident();
 const code = computed(() => incident.value.code);
-const draft = ref(props.list.filter);
 
 function visit(filter: string, offset?: number): void {
     const data: Record<string, string | number> = {};
@@ -57,13 +56,16 @@ function visit(filter: string, offset?: number): void {
 
     <LiveBanner />
 
-    <form class="toolbar" @submit.prevent="visit(draft.trim())">
-        <label class="input-icon search">
-            <Icon name="search" />
-            <input v-model="draft" class="input" type="search" placeholder="Search, or field:value (type:finding tag:key)" aria-label="Filter Records" />
-        </label>
-    </form>
-    <p v-if="list.filter_error" class="small mb-12" role="alert" style="color: var(--danger, #b42318)">{{ list.filter_error }}</p>
+    <FilterBar
+        :filter="list.filter"
+        list="records"
+        :incident="code"
+        label="Filter Records"
+        placeholder="Search code, title, or field:value"
+        :error="list.filter_error"
+        :more="['type', 'state', 'tag', 'highlighted', 'author', 'tlp']"
+        @apply="(filter) => visit(filter)"
+    />
 
     <DataTable :caption="`Records in ${code}`">
         <template #head>

@@ -58,30 +58,6 @@ export function fromTargetData(target: App.Data.ActionTargetData): TargetDraft {
     return { relation: target.relation, code: target.code, name: target.name };
 }
 
-export interface ActionFilter {
-    status: ActionStatus | '';
-    owner: string;
-    query: string;
-    overdue: boolean;
-}
-
-export function filterActions(
-    items: App.Data.CourseOfActionData[],
-    f: ActionFilter,
-): App.Data.CourseOfActionData[] {
-    const q = f.query.trim().toLowerCase();
-    return items.filter(
-        (a) =>
-            (f.status === '' || a.status === f.status) &&
-            (f.owner === '' || (f.owner === '-' ? a.owner === null : a.owner === f.owner)) &&
-            (!f.overdue || a.overdue) &&
-            (q === '' ||
-                a.code.toLowerCase().includes(q) ||
-                a.name.toLowerCase().includes(q) ||
-                a.targets.some((t) => `${t.code} ${t.name}`.toLowerCase().includes(q))),
-    );
-}
-
 /** Actions whose targets include `code`, for the panel on a Host, User Account or Exposure. */
 export function actionsFor(
     items: App.Data.CourseOfActionData[],

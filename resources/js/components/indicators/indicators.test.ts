@@ -5,8 +5,6 @@ import {
     linkErrors,
     linkKey,
     listUrl,
-    narrowPattern,
-    narrowValidity,
     patternExcerpt,
 } from './indicators';
 
@@ -34,13 +32,6 @@ describe('indicator helpers', () => {
         expect(listUrl('INC-0001', { pattern_type: 'stix', valid: 'expired' })).toBe(
             '/incidents/INC-0001/indicators?pattern_type=stix&valid=expired',
         );
-    });
-
-    it('narrows filter values', () => {
-        expect(narrowPattern('yara')).toBe('yara');
-        expect(narrowPattern('x')).toBe('');
-        expect(narrowValidity('expired')).toBe('expired');
-        expect(narrowValidity('x')).toBe('');
     });
 
     it('cuts a pattern to its first line', () => {
