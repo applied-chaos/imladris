@@ -26,6 +26,7 @@ final class Fields
                 assert($value instanceof BackedEnum);
                 $q->where($column, $value->value);
             },
+            values: array_map(static fn (BackedEnum $case): string => (string) $case->value, $enum::cases()),
         );
     }
 
@@ -70,6 +71,8 @@ final class Fields
                 $q->whereRaw($sql, $values);
             },
             [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt],
+            array_map(static fn (BackedEnum $case): string => strtolower((string) $case->value), $cases),
+            '>=amber',
         );
     }
 
@@ -90,6 +93,7 @@ final class Fields
                 };
             },
             [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt, Comparator::Range],
+            hint: '>=60 or 20..80',
         );
     }
 
@@ -102,8 +106,13 @@ final class Fields
                 self::inDays($q, $column, $c, $day, $upper);
             },
             self::DATE_COMPARATORS,
+            hint: self::DAY_HINT,
         );
     }
+
+    public const string DAY_HINT = '2026-01-31, >=2026-01-01 or 2026-01-01..2026-01-31';
+
+    public const array YES_NO = ['yes', 'no'];
 
     public const array DATE_COMPARATORS = [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt, Comparator::Range];
 

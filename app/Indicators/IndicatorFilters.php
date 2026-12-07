@@ -49,6 +49,7 @@ final class IndicatorFilters
                 assert($value instanceof Validity);
                 self::expired($q, $value === Validity::Expired);
             },
+            values: array_map(static fn (Validity $v): string => $v->value, Validity::cases()),
         );
     }
 }

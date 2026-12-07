@@ -61,6 +61,7 @@ final class ObservationFilters
                     static fn (Builder $p) => $p->whereRaw('lower(username) = ?', [$name]),
                 ));
             },
+            hint: 'username, or agent',
         );
     }
 
@@ -82,6 +83,7 @@ final class ObservationFilters
                 $q->whereIn($idColumn, $ledger
                     ->select('import_records.record_id'));
             },
+            hint: 'IM-001',
         );
     }
 
@@ -98,6 +100,7 @@ final class ObservationFilters
                 $citations = Citation::query()->where('claim_type', ClaimType::Observation)->select('claim_id');
                 $wanted === true ? $q->whereIn('observations.id', $citations) : $q->whereNotIn('observations.id', $citations);
             },
+            values: Fields::YES_NO,
         );
     }
 }

@@ -43,6 +43,7 @@ final class CommonFields
                 assert(is_array($names));
                 $q->whereExists(self::tagged($type, $table)->whereIn('t.name', $names));
             },
+            hint: 'key',
         );
     }
 
@@ -62,6 +63,7 @@ final class CommonFields
                     ->whereColumn('categories.id', "{$table}.category_id")
                     ->where('subject', $subject->value)->where('name', $name)->whereNull('deleted_at'));
             },
+            hint: 'initial-access',
         );
     }
 
@@ -79,6 +81,7 @@ final class CommonFields
                 $coloured = self::tagged($type, $table)->whereNotNull('t.color');
                 $yes === true ? $q->whereExists($coloured) : $q->whereNotExists($coloured);
             },
+            values: Fields::YES_NO,
         );
     }
 
@@ -95,6 +98,7 @@ final class CommonFields
                     static fn (Builder $p) => $p->whereRaw('lower(username) = ?', [$name]),
                 ));
             },
+            hint: 'username, or agent',
         );
     }
 

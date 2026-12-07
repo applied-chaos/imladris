@@ -40,6 +40,7 @@ final class FindingFilters
                     assert($support instanceof SupportFilter);
                     $q->whereIn('findings.code', $codesBySupport($support));
                 },
+                values: ['supported', 'unsupported', 'refuted', 'cycle'],
             ),
             ...TagFilters::fields('findings.id', 'findings.incident_id', Taggable::Finding),
         ], ['findings.code', 'findings.statement']);

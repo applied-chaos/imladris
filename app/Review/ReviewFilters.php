@@ -66,6 +66,7 @@ final class ReviewFilters
             static function (Builder $q, mixed $c, mixed $wanted) use ($own): void {
                 $wanted === $own ? $q->whereRaw('true') : $q->whereRaw('false');
             },
+            values: array_map(static fn (ReviewKind $k): string => $k->value, ReviewKind::cases()),
         );
     }
 
@@ -82,6 +83,7 @@ final class ReviewFilters
                     static fn (Builder $p) => $p->whereRaw('lower(username) = ?', [$name]),
                 ));
             },
+            hint: 'username, or agent',
         );
     }
 
@@ -97,6 +99,7 @@ final class ReviewFilters
                     ->where('import_records.outcome', 'created')->whereNull('imports.deleted_at')
                     ->where('imports.code', $code)->select('import_records.record_id'));
             },
+            hint: 'IM-001',
         );
     }
 }

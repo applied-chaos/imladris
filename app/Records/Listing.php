@@ -110,6 +110,8 @@ final class Listing
                 assert(is_array($values));
                 $q->whereIn('records.type', $values);
             },
+            values: array_map(static fn (Taggable $t): string => $t->value, Taggable::cases()),
+            hint: 'finding,event',
         );
     }
 

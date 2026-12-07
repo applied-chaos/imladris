@@ -461,6 +461,16 @@ can_bundle: boolean,
 can_name_individuals: boolean,
 closed: boolean,
 };
+export type FilterFieldData = {
+name: string,
+values: string[],
+hint: string,
+compares: boolean,
+};
+export type FilterFieldsData = {
+list: App.Filters.FilterList,
+fields: App.Data.FilterFieldData[],
+};
 export type FindingCitationData = {
 id: string,
 target: string,

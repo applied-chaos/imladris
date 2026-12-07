@@ -16,6 +16,7 @@ use App\Http\Controllers\EventCitationController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\EvidenceUploadController;
+use App\Http\Controllers\FilterFieldsController;
 use App\Http\Controllers\FindingCitationController;
 use App\Http\Controllers\FindingController;
 use App\Http\Controllers\GraphController;
@@ -263,6 +264,7 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
         });
         Route::prefix('/filters')->group(function (): void {
             Route::get('/', [SavedFilterController::class, 'index'])->name('api.filters.index');
+            Route::get('/fields', FilterFieldsController::class)->name('api.filters.fields');
             Route::post('/', [SavedFilterController::class, 'store'])->name('api.filters.store');
             Route::put('/{filter}', [SavedFilterController::class, 'update'])->whereUuid('filter')->name('api.filters.update');
             Route::delete('/{filter}', [SavedFilterController::class, 'destroy'])->whereUuid('filter')->name('api.filters.destroy');

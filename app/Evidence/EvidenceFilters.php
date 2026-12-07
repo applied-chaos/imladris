@@ -47,6 +47,7 @@ final class EvidenceFilters
                     $named = DB::table('evidence_named_members')->whereColumn('evidence_named_members.evidence_id', 'evidence.id')->whereNull('evidence_named_members.deleted_at');
                     $wanted === true ? $q->whereExists($named) : $q->whereNotExists($named);
                 },
+                values: Fields::YES_NO,
             ),
             ...TagFilters::fields('evidence.id', 'evidence.incident_id', Taggable::Evidence, $hiddenExpression),
         ], ['evidence.code', 'evidence.sha256', $visible('title'), $visible('description'), $visible('filename')]);
@@ -92,6 +93,7 @@ final class EvidenceFilters
                     static fn (Builder $p) => $p->whereRaw('lower(username) = ?', [$name]),
                 ));
             },
+            hint: 'username, or agent',
         );
     }
 }
