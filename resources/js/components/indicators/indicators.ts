@@ -170,7 +170,7 @@ export function disclosed(
         validUntil: string;
         types: string[];
         phases: string[];
-        confidence: string;
+        confidence: number | null;
         indicates: number;
     },
     errors: Record<string, string[]>,
@@ -189,6 +189,6 @@ export function disclosed(
             values.phases.length > 0 ||
             failed('indicator_types', 'kill_chain_phases'),
         indicates: values.indicates > 0 || failed('links'),
-        more: values.confidence !== '' || failed('confidence'),
+        more: values.confidence !== null || failed('confidence'),
     };
 }

@@ -19,6 +19,9 @@ defineProps<{ title: string; id?: string }>();
 .settings-section {
     max-width: var(--settings-w);
 }
+.settings-section :deep(p) {
+    max-width: 70ch;
+}
 .settings-section + .settings-section {
     margin-top: 40px;
 }
@@ -38,7 +41,7 @@ h2 {
     align-items: center;
     gap: 4px 12px;
     margin: 4px 0 0;
-    max-width: 75ch;
+    max-width: 70ch;
     font-size: var(--t-sm);
     color: var(--text-2);
 }

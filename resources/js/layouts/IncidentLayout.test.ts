@@ -89,7 +89,7 @@ describe('IncidentLayout', () => {
         expect(wrapper.find('a.skip-link').attributes('href')).toBe('#main');
         expect(wrapper.find('main#main #body').exists()).toBe(true);
         expect(wrapper.find('.top-user').text()).toContain('Jo Okafor');
-        expect(wrapper.find('.top-user small').text()).toBe('Lead');
+        expect(wrapper.find('.top-user small').text()).toBe('Lead in INC-0031');
         expect(wrapper.find('header nav[aria-label="Main"]').exists()).toBe(true);
     });
 });

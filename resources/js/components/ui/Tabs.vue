@@ -9,6 +9,8 @@ export interface TabItem {
     href?: string;
 }
 
+// Two roots (list and panel): attributes go on the list.
+defineOptions({ inheritAttrs: false });
 const model = defineModel<string>({ required: true });
 const props = defineProps<{ tabs: TabItem[]; label: string }>();
 const base = useId();
@@ -28,7 +30,7 @@ async function onKey(event: KeyboardEvent, index: number): Promise<void> {
 </script>
 
 <template>
-    <div class="tabs" :role="tabs.some((tab) => tab.href !== undefined) ? undefined : 'tablist'" :aria-label="label">
+    <div v-bind="$attrs" class="tabs" :role="tabs.some((tab) => tab.href !== undefined) ? undefined : 'tablist'" :aria-label="label">
         <template v-for="(tab, index) in tabs" :key="tab.id">
         <Link
             v-if="tab.href !== undefined"
