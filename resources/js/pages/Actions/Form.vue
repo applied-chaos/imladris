@@ -9,6 +9,7 @@ import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
@@ -48,7 +49,7 @@ const initial = {
     due: existing.value?.due ?? '',
     doneAt: localTime(existing.value?.done_at ?? null),
     description: existing.value?.description ?? '',
-    confidence: existing.value?.confidence?.toString() ?? '',
+    confidence: existing.value?.confidence ?? null,
 };
 const form = reactive({ ...initial });
 const targets = ref<TargetDraft[]>(
@@ -76,7 +77,7 @@ async function startCiting(): Promise<void> {
 }
 
 function body(): Record<string, unknown> {
-    const confidence = form.confidence.trim() === '' ? null : Number(form.confidence);
+    const confidence = form.confidence;
     const fields: Record<string, unknown> = {
         name: form.name.trim(),
         status: form.status,
@@ -197,7 +198,7 @@ async function save(): Promise<void> {
 
                     <div v-if="open.more" class="form-grid">
                         <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Empty means none." :error="errors.confidence?.[0]">
-                            <input :id="id" v-model="form.confidence" class="input" type="number" min="0" max="100" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                            <ConfidenceInput :id="id" v-model="form.confidence" :described-by="describedBy" :invalid="invalid" />
                         </Field>
                         <div class="field">
                             <span class="label">Markings</span>

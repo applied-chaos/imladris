@@ -52,6 +52,7 @@ import {
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
@@ -436,7 +437,7 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const blankAdd = () => ({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null, actor: '' as App.Timeline.ActorSide | '', basis: '' as App.Timeline.EventBasis | '', confidence: '' as string | number, sources: [] as string[], targets: [] as string[] });
+const blankAdd = () => ({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null, actor: '' as App.Timeline.ActorSide | '', basis: '' as App.Timeline.EventBasis | '', confidence: null as number | null, sources: [] as string[], targets: [] as string[] });
 const add = reactive(blankAdd());
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
@@ -481,8 +482,8 @@ async function addEvent(): Promise<void> {
     if (add.basis !== '') {
         body.basis = add.basis;
     }
-    if (add.confidence !== '') {
-        body.confidence = Number(add.confidence);
+    if (add.confidence !== null) {
+        body.confidence = add.confidence;
     }
     if (add.sources.length > 0) {
         body.sources = add.sources;
@@ -755,7 +756,7 @@ function note(e: App.Data.EventData): string | null {
                 <div class="grid-3">
                     <Field label="Actor" optional :error="addErrors.actor_side?.[0]" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="add.actor" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="a in actorSides" :key="a" :value="a">{{ states.actorSide[a].label }}</option></select></Field>
                     <Field label="Basis" optional hint="How we know" :error="addErrors.basis?.[0]" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="add.basis" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="b in bases" :key="b" :value="b">{{ basisLabel(b) }}</option></select></Field>
-                    <Field label="Confidence" optional hint="0 to 100" :error="addErrors.confidence?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.confidence" class="input mono" type="number" min="0" max="100" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                    <Field label="Confidence" optional hint="0 to 100" :error="addErrors.confidence?.[0]" v-slot="{ id, describedBy, invalid }"><ConfidenceInput :id="id" v-model="add.confidence" :described-by="describedBy" :invalid="invalid" /></Field>
                 </div>
                 <Field label="Source" optional hint="Where the action came from" :error="roleError(addErrors, 'sources')" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.sources" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
                 <Field label="Target" optional hint="What the action was done to" :error="roleError(addErrors, 'targets')" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.targets" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
