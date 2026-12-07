@@ -8,7 +8,7 @@ import DefaultMarkingNote from '@/components/markings/DefaultMarkingNote.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
-import TagChips from '@/components/tags/TagChips.vue';
+import RowTags from '@/components/tags/RowTags.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
@@ -26,6 +26,7 @@ import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { incidentPath } from '@/lib/codes';
 import { formatBytes, formatUtc, plural } from '@/lib/format';
+import { anyOwnMarking } from '@/lib/markings';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 import { stripeClass } from '@/lib/tags';
@@ -43,6 +44,7 @@ function visit(filter: string): void {
     router.get(incidentPath(code.value, 'evidence'), filter === '' ? {} : { filter }, { preserveState: true, preserveScroll: true, replace: true });
 }
 
+const showMarkings = computed(() => anyOwnMarking(full.value));
 const pending = computed(() => full.value.filter((e) => e.status === 'pending'));
 const options = [
     { value: 'all', label: 'All' },
@@ -112,7 +114,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
             <tr>
                 <th v-if="page.can_add" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <th scope="col">Code</th><th scope="col">Title and filename</th><th scope="col">Type</th><th scope="col" class="num">Size</th><th scope="col">SHA-256</th>
-                <th scope="col">Collected by and at (UTC)</th><th scope="col">Status</th><th scope="col">Markings</th>
+                <th scope="col">Collected (UTC)</th><th scope="col">Status</th><th v-if="showMarkings" scope="col">Markings</th>
             </tr>
         </template>
         <tr v-for="item in shown" :key="item.code" :class="isFull(item) ? stripeClass(item.highlight) : ''">
@@ -120,34 +122,32 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
             <td><Link class="code nowrap" :href="href(item)">{{ item.code }}</Link></td>
             <template v-if="isFull(item)">
                 <td class="wrap">
-                    {{ item.title }}<span v-if="item.filename" class="sub nowrap">{{ item.filename }}</span>
+                    {{ item.title }}<template v-if="item.restricted"> <StateBadge :table="states.evidenceStatus" state="restricted" /></template><span v-if="item.filename" class="sub nowrap">{{ item.filename }}</span>
                     <span v-if="item.status === 'pending'" class="sub">Not citable until registered</span>
                     <span v-else-if="item.status === 'failed'" class="sub">Hash did not match the declared hash. Upload again</span>
                     <span v-if="item.supersedes" class="sub">Supersedes {{ item.supersedes }}</span>
                     <span v-if="item.superseded_by.length > 0" class="sub">Superseded by {{ item.superseded_by.join(', ') }}</span>
                     <span v-if="item.redacted_from" class="sub">Redacted from {{ item.redacted_from }}</span>
-                    <span v-if="item.restricted" class="sub">Named members only</span>
-                    <TagChips :tags="item.tags" />
+                    <RowTags :tags="item.tags" />
                 </td>
-                <td>{{ typeLabel(item.type) }}</td>
+                <td class="nowrap">{{ typeLabel(item.type) }}</td>
                 <td class="num">{{ formatBytes(item.size_bytes) }}</td>
                 <td><Hash :value="item.sha256" :length="6" /></td>
                 <td><Author :username="item.collected_by" /><span class="sub"><Time :at="item.collected_at" /></span></td>
-                <td>
+                <td class="nowrap">
                     <StateBadge v-if="item.status === 'pending'" :table="states.hashCheck" state="verifying" />
                     <StateBadge v-else :table="states.evidenceStatus" :state="item.status" />
-                    <template v-if="item.restricted"> <StateBadge :table="states.evidenceStatus" state="restricted" /></template>
                 </td>
-                <td><RecordMarkings own-only :tlp="item.tlp" :pap="item.pap" :tlp-inherited="item.tlp_inherited" :pap-inherited="item.pap_inherited" :incident="code" /></td>
+                <td v-if="showMarkings"><RecordMarkings own-only :tlp="item.tlp" :pap="item.pap" :tlp-inherited="item.tlp_inherited" :pap-inherited="item.pap_inherited" :incident="code" /></td>
             </template>
             <template v-else>
-                <td class="wrap">Restricted Evidence<span class="sub">Named members only</span></td>
+                <td class="wrap"><span class="muted">Title hidden</span> <StateBadge :table="states.evidenceStatus" state="restricted" /></td>
                 <td></td>
                 <td class="num"></td>
                 <td><Hash :value="item.sha256" :length="6" /></td>
                 <td></td>
-                <td><StateBadge :table="states.evidenceStatus" state="restricted" /></td>
                 <td></td>
+                <td v-if="showMarkings"></td>
             </template>
         </tr>
         <template #foot>Types: file, log extract, command output, screenshot, written observation. <DefaultMarkingNote /></template>

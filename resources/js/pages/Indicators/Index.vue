@@ -6,7 +6,7 @@ import { listUrl, patternExcerpt, patternLabel } from '@/components/indicators/i
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
-import TagChips from '@/components/tags/TagChips.vue';
+import RowTags from '@/components/tags/RowTags.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -96,7 +96,7 @@ const segments = computed(() => [
             <td class="wrap">
                 {{ i.name }}
                 <span class="sub mono">{{ patternExcerpt(i.pattern) }}</span>
-                <TagChips :tags="i.tags" />
+                <RowTags :tags="i.tags" />
             </td>
             <td class="nowrap">{{ patternLabel[i.pattern_type] }}</td>
             <td class="hide-narrow nowrap"><Badge v-if="i.expired" tone="warn" icon="clock">Expired</Badge><span v-else class="muted">Current</span></td>

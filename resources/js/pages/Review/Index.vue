@@ -5,7 +5,7 @@ import { kindLabel } from '@/components/claims/claims';
 import ReviewDecision from '@/components/claims/ReviewDecision.vue';
 import FilterBar from '@/components/filters/FilterBar.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
-import TagChips from '@/components/tags/TagChips.vue';
+import RowTags from '@/components/tags/RowTags.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -164,7 +164,7 @@ function decided(claim: string): void {
                         <tr v-for="c in rows" :key="c.code" :class="[highlightClass(c.tags), { 'is-selected': active === c.code }]" :aria-current="active === c.code ? 'true' : undefined">
                             <td v-if="canDecide" class="check"><input type="checkbox" :aria-label="`Select ${c.code}`" :checked="picked.includes(c.code)" @change="toggle(c.code)" /></td>
                             <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
-                            <td class="wrap">{{ c.claim }}<span v-if="c.import_code" class="sub">Import {{ c.import_code }}</span><TagChips :tags="c.tags" /></td>
+                            <td class="wrap">{{ c.claim }}<span v-if="c.import_code" class="sub">Import {{ c.import_code }}</span><RowTags :tags="c.tags" /></td>
                             <td><Author :username="c.author" /></td>
                             <td><StateBadge :table="states.supportState" v-if="c.support !== null" :state="c.support" /><span v-else class="muted small">Not needed</span></td>
                             <td class="num"><Btn size="sm" :aria-label="`Review ${c.code}`" @click="active = c.code">Review</Btn></td>

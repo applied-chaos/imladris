@@ -371,6 +371,12 @@ a.stat:hover { border-color: var(--accent-line); text-decoration: none; }
 .table .nowrap { white-space: nowrap; }
 .table .clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .table .sub { display: block; margin-top: 4px; font-size: var(--t-xs); color: var(--text-3); }
+/* One-line cell: takes the spare width, truncates its parts, keeps Tags at the end. */
+.table td.line { width: 100%; max-width: 0; }
+.cell-line { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+.cell-line > .trunc { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.cell-line > .aside { flex: 0 1000 auto; font-size: var(--t-xs); color: var(--text-3); }
+.cell-line > .end { margin-left: auto; flex-shrink: 0; }
 .table .check { width: 36px; }
 .table-foot { display: flex; align-items: center; gap: 12px; padding: 12px; border-top: 1px solid var(--line); font-size: var(--t-xs); color: var(--text-3); background: var(--panel); }
 th[aria-sort] { color: var(--text); }

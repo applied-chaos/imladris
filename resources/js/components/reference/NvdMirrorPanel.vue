@@ -75,36 +75,51 @@ onMounted(async () => {
 </script>
 
 <template>
-    <section class="panel mb-16" aria-labelledby="h-nvd">
-        <div class="panel-body">
-            <div class="row row--wrap gap-12-20">
-                <b id="h-nvd" class="small">NVD Mirror</b>
+    <section class="ref-status mt-16 mb-20" aria-label="Reference Data sources">
+        <div class="row row--wrap gap-12-20">
+            <slot name="lead" />
+            <span class="row gap-6 small">
+                <b id="h-nvd">NVD Mirror</b>
                 <template v-if="status">
-                    <span class="small">{{ status.cve_count }} CVEs held</span>
-                    <template v-if="status.last_run">
-                        <StateBadge :table="states.job" :state="status.last_run.status" />
-                        <span v-if="status.last_run.started_at" class="small muted">Started <Time :at="status.last_run.started_at" suffix /></span>
-                        <span v-if="runSummary(status.last_run)" class="small" :class="{ 'text-bad': status.last_run.status === 'failed' }">{{ runSummary(status.last_run) }}</span>
-                    </template>
-                    <span v-else class="small muted">No run yet</span>
-                    <span class="small ml-auto">{{ status.items_created }} created, {{ status.items_updated }} updated from NVD</span>
+                    <span>{{ status.cve_count }} CVEs</span>
+                    <StateBadge v-if="status.last_run" :table="states.job" :state="status.last_run.status" />
+                    <span v-else class="muted">no run yet</span>
                 </template>
-                <Btn v-if="canRefresh" size="sm" icon="refresh" :disabled="starting || (status !== null && runInFlight(status.last_run))" @click="refresh">Refresh Mirror</Btn>
-            </div>
-            <Alert v-if="failure" tone="bad" role="alert" class="mt-8"><p>{{ failure }}</p><template #action><Btn size="sm" @click="load">Retry</Btn></template></Alert>
-            <DataTable v-if="status && status.feeds.length > 0" caption="NVD feeds" class="mt-8">
-                <template #head>
-                    <tr><th scope="col">Feed</th><th scope="col" class="num">CVEs</th><th scope="col" class="num">Last modified (UTC)</th><th scope="col" class="num">Fetched (UTC)</th><th scope="col">SHA-256</th></tr>
-                </template>
-                <tr v-for="feed in status.feeds" :key="feed.name">
-                    <td><span class="code">{{ feed.name }}</span></td>
-                    <td class="num">{{ feed.cve_count }}</td>
-                    <td class="num"><Time v-if="feed.last_modified" :at="feed.last_modified" /></td>
-                    <td class="num"><Time :at="feed.fetched_at" /></td>
-                    <td><span class="hash">{{ feed.sha256.slice(0, 12) }}</span></td>
-                </tr>
-            </DataTable>
-            <p v-else-if="status" class="hint mt-8">The Mirror is empty. A Lead or Admin can refresh it; CVEs named before then come from the NVD API.</p>
+            </span>
+            <span class="grow"></span>
+            <Btn v-if="canRefresh" size="sm" icon="refresh" :disabled="starting || (status !== null && runInFlight(status.last_run))" @click="refresh">Refresh Mirror</Btn>
         </div>
+        <Alert v-if="failure" tone="bad" role="alert" class="mt-8"><p>{{ failure }}</p><template #action><Btn size="sm" @click="load">Retry</Btn></template></Alert>
+        <details class="ref-details">
+            <summary>Details</summary>
+            <div class="stack stack--sm mt-8">
+                <slot name="details" />
+                <p v-if="status" class="small">
+                    <template v-if="status.last_run">
+                        <span v-if="status.last_run.started_at" class="muted">NVD run started <Time :at="status.last_run.started_at" suffix />. </span>
+                        <span v-if="runSummary(status.last_run)" :class="{ 'text-bad': status.last_run.status === 'failed' }">{{ runSummary(status.last_run) }}. </span>
+                    </template>
+                    {{ status.items_created }} created, {{ status.items_updated }} updated from NVD.
+                </p>
+                <DataTable v-if="status && status.feeds.length > 0" caption="NVD feeds">
+                    <template #head>
+                        <tr><th scope="col">Feed</th><th scope="col" class="num">CVEs</th><th scope="col" class="num">Last modified (UTC)</th><th scope="col" class="num">Fetched (UTC)</th><th scope="col">SHA-256</th></tr>
+                    </template>
+                    <tr v-for="feed in status.feeds" :key="feed.name">
+                        <td><span class="code">{{ feed.name }}</span></td>
+                        <td class="num">{{ feed.cve_count }}</td>
+                        <td class="num"><Time v-if="feed.last_modified" :at="feed.last_modified" /></td>
+                        <td class="num"><Time :at="feed.fetched_at" /></td>
+                        <td><span class="hash">{{ feed.sha256.slice(0, 12) }}</span></td>
+                    </tr>
+                </DataTable>
+                <p v-else-if="status" class="hint">The Mirror is empty. A Lead or Admin can refresh it; CVEs named before then come from the NVD API.</p>
+            </div>
+        </details>
     </section>
 </template>
+
+<style scoped>
+.ref-status { padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.ref-details > summary { cursor: pointer; font-size: var(--t-xs); color: var(--text-3); padding-top: 4px; }
+</style>

@@ -8,7 +8,7 @@ import FilterBar from '@/components/filters/FilterBar.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
-import TagChips from '@/components/tags/TagChips.vue';
+import RowTags from '@/components/tags/RowTags.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -97,7 +97,7 @@ function created(code: string): void {
         <tr v-for="f in rows" :key="f.code" :class="stripeClass(f.highlight)">
             <td v-if="canWrite" class="check"><input type="checkbox" :aria-label="`Select ${f.code}`" :checked="selection.codes.has(f.code)" @change="selection = toggleOne(selection, f.code)" /></td>
             <td><Link class="code" :href="`/incidents/${incident.code}/findings/${f.code}`">{{ f.code }}</Link></td>
-            <td class="wrap"><span class="clamp-2" :title="f.statement">{{ f.statement }}</span><span v-if="f.why" class="sub">{{ f.why }}</span><TagChips :tags="f.tags" /></td>
+            <td class="wrap"><span class="clamp-2" :title="f.statement">{{ f.statement }}</span><span v-if="f.why" class="sub">{{ f.why }}</span><RowTags :tags="f.tags" /></td>
             <td><StateBadge :table="states.supportState" :state="findingSupportKey(f)" /></td>
             <td><ConfidenceBar :value="f.confidence" /></td>
             <td><StateBadge :table="states.reviewState" :state="f.review_state" /></td>

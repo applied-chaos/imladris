@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import RowTags from './RowTags.vue';
 import TagChips from './TagChips.vue';
 import TagEditor from './TagEditor.vue';
 
@@ -29,6 +30,38 @@ describe('TagChips', () => {
         expect(chips[0]?.classes()).toContain('tag-red');
         expect(chips[1]?.classes()).not.toContain('tag-red');
         expect(chips[1]?.attributes('data-colour')).toBe('none');
+    });
+});
+
+describe('RowTags', () => {
+    const coloured = (name: string): App.Data.TagData => ({
+        name,
+        color: 'teal',
+        scope: 'incident',
+    });
+
+    it('shows only coloured Tags, two then +N naming the rest', () => {
+        const wrapper = mount(RowTags, {
+            props: {
+                tags: [
+                    { name: 'grey', color: null, scope: 'incident' },
+                    coloured('a'),
+                    coloured('b'),
+                    coloured('c'),
+                ],
+            },
+        });
+        expect(wrapper.findAll('.tag-chip').map((c) => c.text())).toEqual(['a', 'b']);
+        expect(wrapper.find('.more').text()).toBe('+1');
+        expect(wrapper.find('.more').attributes('title')).toBe('c');
+    });
+
+    it('renders nothing when no Tag is coloured', () => {
+        const wrapper = mount(RowTags, {
+            props: { tags: [{ name: 'grey', color: null, scope: 'incident' }] },
+        });
+        expect(wrapper.find('.tag-chip').exists()).toBe(false);
+        expect(wrapper.text()).toBe('');
     });
 });
 

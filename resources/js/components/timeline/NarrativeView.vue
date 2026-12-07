@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import TagChips from '@/components/tags/TagChips.vue';
+import RowTags from '@/components/tags/RowTags.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import ColResizeHandle from '@/components/ui/ColResizeHandle.vue';
@@ -79,7 +79,6 @@ function statusChange(e: E): StatusChange | null {
 }
 const actorLabel = (e: E): string => states.actorSide[actorOf(e)].label;
 const flaggedBasis = (e: E): App.Timeline.EventBasis | null => (e.basis !== null && e.basis !== 'measured' ? e.basis : null);
-const coloured = (e: E): App.Data.TagData[] => e.tags.filter((t) => t.color !== null);
 function firstOf(refs: readonly App.Data.ObservationRefData[]): { text: string; more: number; title: string } | null {
     const [first] = refs;
     return first === undefined ? null : { text: first.name, more: refs.length - 1, title: refs.map((r) => `${r.code} ${r.name}`).join('\n') };
@@ -151,7 +150,7 @@ const keyOthers = computed(() => TLP_KEY.filter((t) => !sameColour(t, props.defa
                                 <span v-if="flaggedBasis(item.event)" class="basis">{{ basisLabel(flaggedBasis(item.event) ?? 'measured').toLowerCase() }}</span>
                                 <StateBadge v-if="item.event.review_state !== 'accepted'" class="flag" :table="states.reviewState" :state="item.event.review_state" />
                                 <Badge v-if="item.event.uncited" class="flag" tone="warn" icon="alert">Uncited</Badge>
-                                <span v-if="coloured(item.event).length > 0" class="r-tags"><TagChips :tags="coloured(item.event).slice(0, 2)" /><span v-if="coloured(item.event).length > 2" class="more">+{{ coloured(item.event).length - 2 }}</span></span>
+                                <RowTags class="r-tags" :tags="item.event.tags" />
                             </span>
                             <span class="c-src mono" :title="firstOf(item.event.sources)?.title">
                                 <span class="sr">Source </span>

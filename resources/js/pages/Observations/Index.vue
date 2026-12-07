@@ -7,7 +7,7 @@ import DefaultMarkingNote from '@/components/markings/DefaultMarkingNote.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import BulkBar from '@/components/observations/BulkBar.vue';
 import { describe, kindLabel, kinds } from '@/components/observations/kinds';
-import TagChips from '@/components/tags/TagChips.vue';
+import RowTags from '@/components/tags/RowTags.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -22,6 +22,7 @@ import { canOfferAll, emptySelection, pageSelected, type Selection, selectionCou
 import { incidentPath } from '@/lib/codes';
 import { parseFilter, serialiseFilter, termValue, withTerm } from '@/lib/filter';
 import { plural } from '@/lib/format';
+import { anyOwnMarking } from '@/lib/markings';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 import { highlightClass } from '@/lib/tags';
@@ -84,6 +85,8 @@ watch(
 );
 
 const href = (observation: string): string => `${base.value}/${observation}`;
+const showMarkings = computed(() => anyOwnMarking(props.list.rows));
+const columns = computed(() => 8 + (props.list.can_write ? 1 : 0) + (showMarkings.value ? 1 : 0));
 const filtered = computed(() => effective.value !== '' || props.list.kind !== null);
 </script>
 
@@ -138,12 +141,12 @@ const filtered = computed(() => effective.value !== '' || props.list.kind !== nu
                 <th v-if="list.can_write" scope="col">
                     <input type="checkbox" aria-label="Select this page" :checked="selection.allMatching || pageSelected(selection, pageCodes)" @change="selection = togglePage(selection, pageCodes)" />
                 </th>
-                <th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th>
-                <th scope="col" class="hide-narrow">Markings</th><th scope="col" class="num">Events</th><th scope="col" class="num">Updated (UTC)</th>
+                <th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th><th scope="col" class="hide-narrow">Author</th>
+                <th v-if="showMarkings" scope="col" class="hide-narrow">Markings</th><th scope="col" class="num">Events</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
         <tr v-if="list.rows.length === 0">
-            <td :colspan="list.can_write ? 9 : 8" class="muted">{{ filtered ? 'No Observation matches these filters.' : 'No Observations yet.' }}</td>
+            <td :colspan="columns" class="muted">{{ filtered ? 'No Observation matches these filters.' : 'No Observations yet.' }}</td>
         </tr>
         <tr v-for="row in list.rows" :key="row.observation.code" :class="highlightClass(row.observation.tags)">
             <td v-if="list.can_write">
@@ -151,16 +154,18 @@ const filtered = computed(() => effective.value !== '' || props.list.kind !== nu
             </td>
             <td><Link class="code" :href="href(row.observation.code)">{{ row.observation.code }}</Link></td>
             <td class="nowrap">{{ kindLabel[row.observation.kind] }}</td>
-            <td class="wrap">
-                <b>{{ row.observation.name }}</b>
-                <span v-if="row.observation.merged_into" class="sub">Merged into <Link class="code" :href="href(row.observation.merged_into)">{{ row.observation.merged_into }}</Link></span>
-                <span v-else-if="describe(row.observation)" class="sub">{{ describe(row.observation) }}</span>
-                <span v-if="row.observation.author_kind === 'agent'" class="sub">Recorded by <Author :username="row.observation.created_by" /></span>
-                <TagChips :tags="row.observation.tags" />
+            <td class="line">
+                <span class="cell-line">
+                    <b class="trunc" :title="row.observation.name">{{ row.observation.name }}</b>
+                    <span v-if="row.observation.merged_into" class="trunc aside">Merged into <Link class="code" :href="href(row.observation.merged_into)">{{ row.observation.merged_into }}</Link></span>
+                    <span v-else-if="describe(row.observation)" class="trunc aside" :title="describe(row.observation)">{{ describe(row.observation) }}</span>
+                    <RowTags class="end" :tags="row.observation.tags" />
+                </span>
             </td>
             <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
             <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
-            <td class="hide-narrow">
+            <td class="hide-narrow nowrap"><Author :username="row.observation.created_by" /></td>
+            <td v-if="showMarkings" class="hide-narrow">
                 <RecordMarkings own-only :tlp="row.observation.tlp" :pap="row.observation.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" />
             </td>
             <td class="num">{{ row.events }}</td>

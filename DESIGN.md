@@ -361,6 +361,7 @@ Mono 11px semibold, 20px tall, 4px radius, always the full word (`TLP:AMBER`, `P
 - **Panel:** white, hairline border, 8px radius; head (12px by 16px, bottom rule), body 16px, optional tinted footer with right-aligned buttons.
 - **Stat tile:** muted 12px label with icon, 20px semibold value, optional note; linked tiles take an accent-line border on hover.
 - **Definition list:** 104px muted term column, 10px by 12px gaps, 13px.
+- **List rows:** one line where the record allows it (name, then a muted truncated detail, Tags at the end; `td.line` with `.cell-line`). Rows show coloured Tags only, two then +N (`RowTags`); the record view shows them all. A list hides its Markings column when no row on the page has its own marking.
 
 ### Inputs / Fields
 36px, 6px radius, firm-line border, rest shadow; focus swaps the border to Focus Violet with a 3px Violet Wash ring; invalid uses the danger text colour for border and message. Labels 13px medium above, hints and errors 12px below; "(optional)" in muted weight. Selects use a drawn chevron. Choice cards (radio or checkbox) are bordered tiles that turn Violet Wash when checked.
