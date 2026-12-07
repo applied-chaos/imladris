@@ -186,9 +186,10 @@ function rolledBack(): void {
             <Stat label="Refused" :value="0" note="any refusal fails the whole bundle" />
         </StatsStrip>
 
-        <Alert v-if="batch.author_kind === 'agent'" tone="info">
+        <Alert v-if="batch.author_kind === 'agent' && proposed > 0" tone="info">
             <p><b>Agent claims stay Proposed.</b> The token belongs to {{ batch.author }}, so every record needs a person to accept it. Accepting needs Support, exactly as in the review queue.</p>
         </Alert>
+        <p v-else-if="batch.author_kind === 'agent'" class="muted small" role="status">{{ batch.review.rejected === 0 ? 'All accepted.' : `None left Proposed: ${batch.review.accepted} accepted, ${batch.review.rejected} rejected.` }}</p>
         <Alert v-if="skipped.length > 0" tone="warn" role="status">
             <p><b>{{ plural(skipped.length, 'claim') }} left Proposed.</b></p>
             <ul><li v-for="row in skipped" :key="row.code"><Code :code="row.code" :incident="incident" />: {{ row.reason }}</li></ul>
@@ -213,7 +214,7 @@ function rolledBack(): void {
         <DataTable :caption="`Records of ${batch.code}`">
             <template #head>
                 <tr>
-                    <th scope="col">Type</th><th scope="col">Bundle id</th><th scope="col">Code</th>
+                    <th scope="col">Type</th><th scope="col">Record</th><th scope="col">Code</th>
                     <th scope="col">Outcome</th><th scope="col">Review State</th><th scope="col">Warnings</th>
                     <th v-if="page.can_restore" scope="col"><span class="sr">Actions</span></th>
                 </tr>
