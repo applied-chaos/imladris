@@ -2,7 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import ActionTargetPicker from '@/components/actions/ActionTargetPicker.vue';
-import { addTarget, disclosed, doneAtToUtc, fromTargetData, statusHint, statusOrder, type TargetDraft, targetErrors } from '@/components/actions/actions';
+import { addTarget, disclosed, fromTargetData, statusHint, statusOrder, type TargetDraft, targetErrors } from '@/components/actions/actions';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import MarkdownField from '@/components/text/MarkdownField.vue';
@@ -13,12 +13,13 @@ import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
+import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
-import { errorMessage } from '@/lib/format';
+import { errorMessage, formatUtc, isIsoDate, parseUtc } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
 import { actionStatus } from '@/lib/states';
 
@@ -32,22 +33,12 @@ const existing = computed(() => props.page.detail?.action ?? null);
 const list = computed(() => `/incidents/${code.value}/actions`);
 const back = computed(() => (existing.value === null ? list.value : `${list.value}/${existing.value.code}`));
 
-/** `YYYY-MM-DDTHH:mm` in the browser's zone, which is what datetime-local takes. */
-function localTime(iso: string | null): string {
-    if (iso === null) {
-        return '';
-    }
-    const at = new Date(iso);
-    const pad = (n: number): string => String(n).padStart(2, '0');
-    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
-}
-
 const initial = {
     name: existing.value?.name ?? '',
     status: existing.value?.status ?? ('planned' as App.Actions.ActionStatus),
     owner: existing.value?.owner ?? '',
     due: existing.value?.due ?? '',
-    doneAt: localTime(existing.value?.done_at ?? null),
+    doneAt: existing.value?.done_at ? formatUtc(existing.value.done_at) : '',
     description: existing.value?.description ?? '',
     confidence: existing.value?.confidence ?? null,
 };
@@ -62,7 +53,8 @@ const errors = ref<Record<string, string[]>>({});
 const busy = ref(false);
 const stale = ref(false);
 
-const open = reactive(disclosed(form, {}));
+const anyOptional = (errs: Record<string, string[]>): boolean => Object.values(disclosed(form, errs)).some(Boolean) || Object.keys(errs).some((k) => k.startsWith('citations'));
+const moreOpen = ref(anyOptional({}));
 const citing = ref(false);
 const targetProblems = computed(() => targetErrors(errors.value));
 
@@ -83,11 +75,11 @@ function body(): Record<string, unknown> {
         status: form.status,
         description: form.description,
         owner: form.owner === '' ? null : form.owner,
-        due: form.due === '' ? null : form.due,
+        due: form.due.trim() === '' ? null : form.due.trim(),
         confidence,
         targets: targets.value.map((t) => ({ relation: t.relation, code: t.code })),
     };
-    const doneAt = doneAtToUtc(form.doneAt);
+    const doneAt = parseUtc(form.doneAt);
     if (form.status === 'done' && doneAt !== null && (existing.value === null || form.doneAt !== initial.doneAt || initial.status !== 'done')) {
         fields.done_at = doneAt;
     }
@@ -97,8 +89,19 @@ function body(): Record<string, unknown> {
 async function save(): Promise<void> {
     errors.value = {};
     stale.value = false;
+    const problems: Record<string, string[]> = {};
     if (form.name.trim() === '') {
-        errors.value = { name: ['The name field is required.'] };
+        problems.name = ['The name field is required.'];
+    }
+    if (form.status === 'done' && form.doneAt.trim() !== '' && parseUtc(form.doneAt) === null) {
+        problems.done_at = ['Use the form 2026-12-03 07:30.'];
+    }
+    if (form.due.trim() !== '' && !isIsoDate(form.due.trim())) {
+        problems.due = ['Use the form 2026-12-03.'];
+    }
+    if (Object.keys(problems).length > 0) {
+        errors.value = problems;
+        moreOpen.value ||= anyOptional(problems);
         return;
     }
     busy.value = true;
@@ -118,10 +121,7 @@ async function save(): Promise<void> {
             stale.value = true;
         } else if (error instanceof ApiError && error.status === 422) {
             errors.value = error.errors;
-            const wanted = disclosed(form, error.errors);
-            open.owner ||= wanted.owner;
-            open.description ||= wanted.description;
-            open.more ||= wanted.more;
+            moreOpen.value ||= anyOptional(error.errors);
         } else {
             toast(errorMessage(error), 'bad');
         }
@@ -166,41 +166,25 @@ async function save(): Promise<void> {
                     <Field v-slot="{ id, describedBy }" label="Targets" hint="Pick from the Incident's Observations and Reference Data. Optional, and you can add them later." :error="errors.targets?.[0]">
                         <ActionTargetPicker v-model="targets" :incident="code" :id="id" :errors="targetProblems" :described-by="describedBy" />
                     </Field>
-                </div>
-            </Panel>
 
-            <Panel title="More">
-                <div class="stack">
-                    <div class="disclosures row row--wrap">
-                        <Btn v-if="!open.owner" size="sm" icon="plus" :aria-expanded="false" @click="open.owner = true">Owner and dates</Btn>
-                        <Btn v-if="!open.description" size="sm" icon="plus" :aria-expanded="false" @click="open.description = true">Description</Btn>
-                        <Btn v-if="!open.more" size="sm" icon="plus" :aria-expanded="false" @click="open.more = true">Confidence and markings</Btn>
-                        <Btn v-if="!existing && !citing" size="sm" icon="plus" :aria-expanded="false" @click="startCiting">Cite Evidence</Btn>
-                    </div>
-                    <p v-if="!open.owner && !open.description && !open.more && !citing" class="small muted">Optional details stay closed until you need them.</p>
-
-                    <div v-if="open.owner" class="form-grid">
+                    <MoreFields v-model:open="moreOpen" :count="5">
                         <Field v-slot="{ id, describedBy, invalid }" label="Owner" optional hint="A person who is a member of this Incident." :error="errors.owner?.[0]">
                             <select :id="id" v-model="form.owner" class="select" :aria-describedby="describedBy" :aria-invalid="invalid">
                                 <option value="">No owner</option>
                                 <option v-for="name in page.owners" :key="name" :value="name">{{ name }}</option>
                             </select>
                         </Field>
-                        <Field v-slot="{ id, describedBy, invalid }" label="Due" optional :error="errors.due?.[0]">
-                            <input :id="id" v-model="form.due" class="input" type="date" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                        <Field v-slot="{ id, describedBy, invalid }" label="Due" optional hint="A date, for example 2026-12-03." :error="errors.due?.[0]">
+                            <input :id="id" v-model="form.due" class="input input--time mono" placeholder="2026-12-03" inputmode="numeric" :aria-describedby="describedBy" :aria-invalid="invalid" />
                         </Field>
-                        <Field v-if="form.status === 'done'" v-slot="{ id, describedBy, invalid }" label="Done at" optional hint="Your local time. Empty means now." :error="errors.done_at?.[0]">
-                            <input :id="id" v-model="form.doneAt" class="input" type="datetime-local" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                        <Field v-if="form.status === 'done'" v-slot="{ id, describedBy, invalid }" label="Done at (UTC)" optional hint="For example 2026-12-03 07:30. Empty means now." :error="errors.done_at?.[0]">
+                            <input :id="id" v-model="form.doneAt" class="input input--time mono" placeholder="2026-12-03 07:30" :aria-describedby="describedBy" :aria-invalid="invalid" />
                         </Field>
-                    </div>
-
-                    <MarkdownField v-if="open.description" v-model="form.description" label="Description" optional :error="errors.description?.[0]" :rows="4" />
-
-                    <div v-if="open.more" class="form-grid">
                         <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Empty means none." :error="errors.confidence?.[0]">
                             <ConfidenceInput :id="id" v-model="form.confidence" :described-by="describedBy" :invalid="invalid" />
                         </Field>
-                        <div class="field">
+                        <MarkdownField v-model="form.description" class="full" label="Description" optional :error="errors.description?.[0]" :rows="4" />
+                        <div class="field full">
                             <span class="label">Markings</span>
                             <div class="row row--wrap">
                                 <MarkingGroup
@@ -211,13 +195,16 @@ async function save(): Promise<void> {
                             </div>
                             <span class="hint">Inherited from {{ code }} unless overridden. Change them from the action's page after saving; only a Lead can loosen them.</span>
                         </div>
-                    </div>
-
-                    <div v-if="citing" class="stack">
-                        <Alert v-if="evidenceFailure" tone="bad" role="alert"><p>{{ evidenceFailure }}</p></Alert>
-                        <p class="small muted">A Done action rests on Evidence of the act (ticket, command output, screenshot). Planned and in-progress ones need none.</p>
-                        <CitationFields v-model="citations" :evidence="evidence" :errors="errors" />
-                    </div>
+                        <div v-if="!existing" class="field full">
+                            <span class="label">Citations <span class="opt">optional</span></span>
+                            <p class="hint">A Done action rests on Evidence of the act (ticket, command output, screenshot). Planned and in-progress ones need none.</p>
+                            <div v-if="!citing"><Btn size="sm" icon="plus" @click="startCiting">Cite Evidence</Btn></div>
+                            <template v-else>
+                                <Alert v-if="evidenceFailure" tone="bad" role="alert"><p>{{ evidenceFailure }}</p></Alert>
+                                <CitationFields v-model="citations" :evidence="evidence" :errors="errors" />
+                            </template>
+                        </div>
+                    </MoreFields>
                 </div>
             </Panel>
 

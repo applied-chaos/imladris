@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { capitalise, expiresIn, formatBytes, humanise } from './format';
+import { capitalise, expiresIn, formatBytes, humanise, isIsoDate, parseUtc } from './format';
 
 describe('format', () => {
+    it('reads a typed UTC time and refuses nonsense', () => {
+        expect(parseUtc('2026-12-03 07:30')).toBe('2026-12-03T07:30:00Z');
+        expect(parseUtc('2026-12-03T07:30:15Z')).toBe('2026-12-03T07:30:15Z');
+        expect(parseUtc('yesterday')).toBeNull();
+        expect(parseUtc('2026-13-40 07:30')).toBeNull();
+    });
+
+    it('reads only ISO calendar dates', () => {
+        expect(isIsoDate('2026-12-05')).toBe(true);
+        expect(isIsoDate('05/12/2026')).toBe(false);
+        expect(isIsoDate('2026-13-01')).toBe(false);
+    });
+
     it('prints one size style everywhere, decimal units', () => {
         expect(formatBytes(512)).toBe('512 B');
         expect(formatBytes(14_500)).toBe('14.5 KB');

@@ -32,16 +32,6 @@ export const collectionMethods = [
     'Other (describe in Source)',
 ] as const;
 
-/** `2026-12-03 07:30` or ISO-like text typed as UTC to the offset-carrying ISO string the API requires; null when unreadable. */
-export function toUtcIso(text: string): string | null {
-    const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?Z?$/.exec(text.trim());
-    if (match === null) {
-        return null;
-    }
-    const iso = `${match[1]}T${match[2]}:${match[3] ?? '00'}Z`;
-    return Number.isNaN(new Date(iso).getTime()) ? null : iso;
-}
-
 export const custodyIcons: Record<App.Evidence.CustodyAction, IconId> = {
     collected: 'fingerprint',
     accessed: 'eye',

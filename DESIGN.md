@@ -299,6 +299,8 @@ Every screen opens the same way: breadcrumbs where the Breadcrumb Rule asks for 
 
 **The List and View Rule.** Every section that holds records of its own has two pages: a list at `/incidents/{code}/<section>` and a view page per record at `/incidents/{code}/<section>/{CODE}` (Observations, Evidence, Findings, Actions, Indicators, Imports). The list never shows a record's detail and the view page never shows the list. List filters live in the query string (`?status=`, `?filter=`), so a link or the back button restores them; the list remembers its URL and scroll position (`lib/listMemory.ts`) and the view page's list breadcrumb returns to that URL. Sections that are one page by nature (Overview, Review queue, Timeline, Members, Status, Markings, Exports) are exempt.
 
+**The Form Rule.** Required fields show; every optional field sits behind one `components/ui/MoreFields.vue` disclosure ("More fields, N optional"), open when any of them holds a value or has an error. Markings on a new record show as the inherited group; pickers appear only behind "Change markings". Times are typed and shown as UTC ISO text (`2026-12-03 07:30`, label "(UTC)", `lib/format.ts` `parseUtc`), dates as `2026-12-03`; never `datetime-local` or `date` inputs, which show the browser's zone and locale.
+
 Tables: 12px header labels on `panel-2`, 13px cells, hairline row dividers, hover row tint, numbers and times right-aligned with tabular figures, a footer with counts and paging.
 
 Spacing steps are 4, 8, 12, 16, 20, 24, 32px; 16px is the default gap between blocks, 20px under the page header and stats strip, 28px above section titles.
