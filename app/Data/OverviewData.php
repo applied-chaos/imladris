@@ -16,6 +16,7 @@ final class OverviewData extends Data
      * @param  list<ActivityData>  $activity  newest first
      * @param  list<MemberData>  $members
      * @param  list<AgentTokenData>  $agents  active tokens only
+     * @param  list<FindingData>  $key_findings  accepted and Supported, highest confidence first
      */
     public function __construct(
         public ?string $lead,
@@ -28,5 +29,8 @@ final class OverviewData extends Data
         public array $members,
         #[DataCollectionOf(AgentTokenData::class)]
         public array $agents,
+        #[DataCollectionOf(FindingData::class)]
+        public array $key_findings,
+        public OverviewStoryData $story,
     ) {}
 }

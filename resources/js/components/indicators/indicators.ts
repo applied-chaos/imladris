@@ -127,14 +127,6 @@ export function listUrl(incident: string, f: IndicatorFilter): string {
     return `/incidents/${incident}/indicators${text === '' ? '' : `?${text}`}`;
 }
 
-export function narrowPattern(value: string): PatternType | '' {
-    return patternTypes.find((t) => t === value) ?? '';
-}
-
-export function narrowValidity(value: string): Validity | '' {
-    return value === 'current' || value === 'expired' ? value : '';
-}
-
 /** One line of a rule for a table cell: the first non-empty line, cut with an ellipsis. */
 export function patternExcerpt(pattern: string, max = 90): string {
     const line = pattern.split('\n').find((l) => l.trim() !== '') ?? '';
@@ -142,17 +134,7 @@ export function patternExcerpt(pattern: string, max = 90): string {
     return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
 }
 
-/** `YYYY-MM-DDTHH:mm` in the browser's zone, which is what datetime-local takes. */
-export function localTime(iso: string | null): string {
-    if (iso === null) {
-        return '';
-    }
-    const at = new Date(iso);
-    const pad = (n: number): string => String(n).padStart(2, '0');
-    return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`;
-}
-
-/** Which optional groups of the form start open: only those that already hold something or failed. */
+/** Which optional groups hold something or failed; any of them opens More fields. */
 export interface Disclosed {
     name: boolean;
     description: boolean;
@@ -170,7 +152,7 @@ export function disclosed(
         validUntil: string;
         types: string[];
         phases: string[];
-        confidence: string;
+        confidence: number | null;
         indicates: number;
     },
     errors: Record<string, string[]>,
@@ -189,6 +171,6 @@ export function disclosed(
             values.phases.length > 0 ||
             failed('indicator_types', 'kill_chain_phases'),
         indicates: values.indicates > 0 || failed('links'),
-        more: values.confidence !== '' || failed('confidence'),
+        more: values.confidence !== null || failed('confidence'),
     };
 }

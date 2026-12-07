@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tags;
 
+use App\Filters\Fields;
 use App\Filters\FilterField;
 use Illuminate\Contracts\Database\Query\Expression;
 use Illuminate\Database\Eloquent\Builder;
@@ -40,6 +41,7 @@ final class TagFilters
                 'tag',
                 static fn (string $v): ?string => preg_match('/^[a-z0-9:-]{1,50}$/', $lower = strtolower($v)) === 1 ? $lower : null,
                 static fn (Builder $q, mixed $c, mixed $name) => $uses($q, true, is_string($name) ? $name : null),
+                hint: 'key',
             ),
             new FilterField(
                 'highlighted',
@@ -49,6 +51,7 @@ final class TagFilters
                     default => null,
                 },
                 static fn (Builder $q, mixed $c, mixed $wanted) => $uses($q, $wanted === true, null),
+                values: Fields::YES_NO,
             ),
         ];
     }

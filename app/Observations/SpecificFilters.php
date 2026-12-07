@@ -60,6 +60,8 @@ final class SpecificFilters
                 assert(is_array($kinds));
                 $q->whereIn('observations.kind', $kinds);
             },
+            values: array_map(static fn (Kind $k): string => $k->value, Kind::cases()),
+            hint: 'host,ip_address',
         );
     }
 
@@ -89,6 +91,7 @@ final class SpecificFilters
                     [$name, $name, $value, $name, $value],
                 );
             },
+            hint: 'NAME=VALUE or NAME~VALUE',
         );
     }
 
@@ -116,6 +119,7 @@ final class SpecificFilters
                     [$cidr],
                 );
             },
+            hint: '192.0.2.0/24',
         );
     }
 
@@ -129,6 +133,7 @@ final class SpecificFilters
                     ->when($value instanceof VerdictValue, static fn (Builder $v) => $v->where('verdict', $value instanceof VerdictValue ? $value->value : ''));
                 $value === 'none' ? $q->whereNotIn('observations.id', $judged) : $q->whereIn('observations.id', $judged);
             },
+            values: [...array_map(static fn (VerdictValue $v): string => $v->value, VerdictValue::cases()), 'none'],
         );
     }
 
@@ -161,6 +166,7 @@ final class SpecificFilters
                         ->where(static fn (Builder $a) => $a->whereColumn('relationships.source_id', 'observations.id')->whereIn('relationships.target_id', $other()))
                         ->orWhere(static fn (Builder $b) => $b->whereColumn('relationships.target_id', 'observations.id')->whereIn('relationships.source_id', $other())))->toBase());
             },
+            hint: 'HO-001 or HO-001/uses',
         );
     }
 
@@ -174,6 +180,7 @@ final class SpecificFilters
                     ->where('host.code', $code)->where('host.kind', Kind::Host->value)
                     ->whereColumn('host.incident_id', 'observations.incident_id'));
             },
+            hint: 'HO-001',
         );
     }
 
@@ -194,6 +201,7 @@ final class SpecificFilters
                 $q->whereIn('observations.id', EventLink::query()->select('event_links.observation_id')->whereIn('event_links.event_id', $events));
             },
             Fields::DATE_COMPARATORS,
+            hint: Fields::DAY_HINT,
         );
     }
 
@@ -209,6 +217,7 @@ final class SpecificFilters
                     default => $q->whereRaw('true'),
                 };
             },
+            values: ['include', 'only', 'no'],
         );
     }
 
@@ -220,6 +229,7 @@ final class SpecificFilters
             static function (Builder $q, Comparator $c, mixed $cve): void {
                 $q->where('observations.kind', Kind::Exposure->value)->whereRaw("upper(observations.details ->> 'vulnerability') = ?", [$cve]);
             },
+            hint: 'CVE-2024-1234',
         );
     }
 
@@ -243,6 +253,7 @@ final class SpecificFilters
                 }));
             },
             [Comparator::Gte, Comparator::Lte, Comparator::Gt, Comparator::Lt, Comparator::Range],
+            hint: '>=7 or 4..6.9',
         );
     }
 
@@ -262,6 +273,7 @@ final class SpecificFilters
                 $q->where('observations.kind', Kind::Exposure->value);
                 $wanted === true ? $q->whereIn('observations.id', $listed) : $q->whereNotIn('observations.id', $listed);
             },
+            values: Fields::YES_NO,
         );
     }
 

@@ -9,6 +9,7 @@ import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MoreFields from '@/components/ui/MoreFields.vue';
@@ -383,34 +384,11 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         <UploadProgress :name="transfer.name" :size="transfer.size" :loaded="transfer.loaded" :stage="transfer.stage" :message="transfer.message" :cancellable="transfer.stage === 'uploading'" @cancel="controller?.abort()" />
     </div>
 
-    <section v-if="run || sync" class="panel mb-16" aria-label="Last sync">
-        <div class="panel-body row row--wrap gap-12-20">
-            <b class="small">{{ run && (run.status === 'queued' || run.status === 'running') ? 'Importing' : 'Last sync' }}</b>
-            <template v-if="run">
-                <StateBadge :table="states.job" :state="run.status" />
-                <span class="small">{{ run.source }}</span>
-                <span v-if="run.error" class="small text-bad">{{ run.error }}</span>
-            </template>
-            <template v-else-if="sync">
-                <StateBadge :table="states.job" state="succeeded" />
-                <span class="small">{{ sync.source }}<template v-if="syncCounts">, {{ syncCounts }}</template></span>
-                <span class="small muted">Matched by stix_id, then natural key; a rerun changes nothing.</span>
-                <span class="small muted ml-auto"><Time :at="sync.at" suffix /></span>
-            </template>
-        </div>
-    </section>
-
-    <NvdMirrorPanel :can-refresh="can_edit" @refreshed="load" />
-
-    <Alert icon="info" class="mb-20">
-        <p>
-            Everyone signed in can read.
-            <template v-if="can_edit">You are a Lead or Admin, so your edits apply at once and you accept or reject proposals.</template>
-            <template v-else-if="can_propose">Analysts of any Incident propose changes; a Lead or Admin accepts or rejects them.</template>
-            <template v-else>Analysts propose changes; Leads and Admins change items directly. Your role here is read-only.</template>
-            Agents only read.
-        </p>
-    </Alert>
+    <Explainer id="reference-data">
+        <template v-if="can_edit">Your edits apply at once, and you accept or reject Analysts' proposals.</template>
+        <template v-else-if="can_propose">Your changes are proposals until a Lead or Admin accepts them.</template>
+        <template v-else>Read only: Analysts propose changes, Leads and Admins make them.</template>
+    </Explainer>
 
     <div class="toolbar"><Segmented v-model="kind" :options="tabs" label="Reference Data kinds" /></div>
 
@@ -463,6 +441,28 @@ const text = (item: App.Data.ReferenceItemData, key: string): string => {
         </tr>
     </DataTable>
     <div v-if="data && data.total > 0" class="mt-12"><Pagination :offset="offset" :limit="LIMIT" :total="data.total" @page="page" /></div>
+
+    <NvdMirrorPanel :can-refresh="can_edit" @refreshed="load">
+        <template #lead>
+            <span v-if="run" class="row gap-6 small">
+                <b>{{ run.status === 'queued' || run.status === 'running' ? 'Importing' : 'Last import' }}</b>
+                <StateBadge :table="states.job" :state="run.status" />
+                <span v-if="run.error" class="text-bad">{{ run.error }}</span>
+            </span>
+            <span v-else-if="sync" class="row gap-6 small">
+                <b>Last sync</b>
+                <StateBadge :table="states.job" state="succeeded" />
+                <span class="muted"><Time :at="sync.at" suffix /></span>
+            </span>
+        </template>
+        <template #details>
+            <p v-if="run" class="small">Import source: <span class="code">{{ run.source }}</span></p>
+            <p v-if="sync" class="small">
+                Last sync from <span class="code">{{ sync.source }}</span><template v-if="syncCounts">: {{ syncCounts }}</template>.
+                <span class="muted">Matched by stix_id, then natural key; a rerun changes nothing.</span>
+            </p>
+        </template>
+    </NvdMirrorPanel>
 
     <section v-if="proposals.length > 0 || can_edit" aria-labelledby="h-prop">
         <Alert v-if="proposalsFailure" tone="warn" role="alert" class="mb-12"><p>Proposals did not load: {{ proposalsFailure }}</p><template #action><Btn size="sm" @click="loadProposals">Retry</Btn></template></Alert>

@@ -2862,6 +2862,60 @@
                 }
             }
         },
+        "/incidents/{code}/filters/fields": {
+            "get": {
+                "operationId": "filters.fields",
+                "summary": "The fields a list's filter grammar understands (`?list=`, not `timeline`), with values to pick from where they are\nknown: enum values, and this Incident's Tags, members, Imports and Categories",
+                "tags": [
+                    "FilterFields"
+                ],
+                "parameters": [
+                    {
+                        "name": "code",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "list",
+                        "in": "query",
+                        "required": true,
+                        "description": "The lists a saved filter can belong to. Timeline keeps structured filters; every other list saves a grammar string.\n",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "observations",
+                                "findings",
+                                "evidence",
+                                "indicators",
+                                "actions",
+                                "relationships",
+                                "verdicts",
+                                "review",
+                                "records"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The list's filter fields",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/FilterFieldsData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
         "/incidents/{code}/findings": {
             "get": {
                 "operationId": "findings.index",
@@ -13793,6 +13847,52 @@
                     "conflict"
                 ],
                 "title": "FieldState"
+            },
+            "FilterFieldData": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "values": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "hint": {
+                        "type": "string"
+                    },
+                    "compares": {
+                        "type": "boolean"
+                    }
+                },
+                "required": [
+                    "name",
+                    "values",
+                    "hint",
+                    "compares"
+                ],
+                "title": "FilterFieldData"
+            },
+            "FilterFieldsData": {
+                "type": "object",
+                "properties": {
+                    "list": {
+                        "$ref": "#/components/schemas/FilterList"
+                    },
+                    "fields": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/FilterFieldData"
+                        }
+                    }
+                },
+                "required": [
+                    "list",
+                    "fields"
+                ],
+                "title": "FilterFieldsData"
             },
             "FilterList": {
                 "type": "string",

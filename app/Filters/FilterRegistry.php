@@ -29,6 +29,12 @@ final readonly class FilterRegistry
         $this->fields = $byName;
     }
 
+    /** @return list<FilterField> */
+    public function fields(): array
+    {
+        return array_values($this->fields);
+    }
+
     /** @return list<string> */
     public function fieldNames(): array
     {

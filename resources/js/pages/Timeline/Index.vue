@@ -52,6 +52,7 @@ import {
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
@@ -72,6 +73,7 @@ import type { ConflictField } from '@/lib/conflict';
 import { useDismiss } from '@/lib/dismiss';
 import { errorMessage, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
+import { ignored, usePageKeys } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { stripeClass } from '@/lib/tags';
 
@@ -157,9 +159,7 @@ function step(by: 1 | -1): void {
     }
 }
 function onNavKey(event: KeyboardEvent): void {
-    const target = event.target;
-    const typing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-    if (typing || event.ctrlKey || event.metaKey || event.altKey || openCode.value === null) {
+    if (ignored(event) || openCode.value === null) {
         return;
     }
     const key = event.key.toLowerCase();
@@ -170,6 +170,18 @@ function onNavKey(event: KeyboardEvent): void {
         void closeEvent();
     }
 }
+usePageKeys({
+    shortcuts: () => [
+        { keys: ['Enter'], label: 'Open the focused Event' },
+        { keys: ['j', 'k'], label: 'Next or previous Event, while one is open' },
+        { keys: ['Esc'], label: 'Close the open Event' },
+    ],
+    focusFilter: () => {
+        const input = document.querySelector<HTMLInputElement>('.tl-bar input[type="search"]');
+        input?.focus();
+        return input !== null;
+    },
+});
 function reloadPage(): void {
     router.reload({ only: ['page'] });
 }
@@ -436,7 +448,7 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const blankAdd = () => ({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null, actor: '' as App.Timeline.ActorSide | '', basis: '' as App.Timeline.EventBasis | '', confidence: '' as string | number, sources: [] as string[], targets: [] as string[] });
+const blankAdd = () => ({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null, actor: '' as App.Timeline.ActorSide | '', basis: '' as App.Timeline.EventBasis | '', confidence: null as number | null, sources: [] as string[], targets: [] as string[] });
 const add = reactive(blankAdd());
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
@@ -481,8 +493,8 @@ async function addEvent(): Promise<void> {
     if (add.basis !== '') {
         body.basis = add.basis;
     }
-    if (add.confidence !== '') {
-        body.confidence = Number(add.confidence);
+    if (add.confidence !== null) {
+        body.confidence = add.confidence;
     }
     if (add.sources.length > 0) {
         body.sources = add.sources;
@@ -562,7 +574,7 @@ function note(e: App.Data.EventData): string | null {
 
     <div class="tl-bar-wrap">
     <form class="toolbar tl-bar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
-        <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search title, description and code" aria-label="Search Events" /></label>
+        <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search Events" aria-label="Search Events" /></label>
         <FilterPopover label="Actor" empty="Any" :summary="summaries.actor" @open="openDraft" @apply="commit({ actor_side: actorSides.filter((a) => draft.actors.includes(a)) })" @clear="commit({ actor_side: [] })">
             <fieldset class="stack stack--sm plain">
                 <legend class="label">Actor side</legend>
@@ -755,7 +767,7 @@ function note(e: App.Data.EventData): string | null {
                 <div class="grid-3">
                     <Field label="Actor" optional :error="addErrors.actor_side?.[0]" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="add.actor" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="a in actorSides" :key="a" :value="a">{{ states.actorSide[a].label }}</option></select></Field>
                     <Field label="Basis" optional hint="How we know" :error="addErrors.basis?.[0]" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="add.basis" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="b in bases" :key="b" :value="b">{{ basisLabel(b) }}</option></select></Field>
-                    <Field label="Confidence" optional hint="0 to 100" :error="addErrors.confidence?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.confidence" class="input mono" type="number" min="0" max="100" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                    <Field label="Confidence" optional hint="0 to 100" :error="addErrors.confidence?.[0]" v-slot="{ id, describedBy, invalid }"><ConfidenceInput :id="id" v-model="add.confidence" :described-by="describedBy" :invalid="invalid" /></Field>
                 </div>
                 <Field label="Source" optional hint="Where the action came from" :error="roleError(addErrors, 'sources')" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.sources" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
                 <Field label="Target" optional hint="What the action was done to" :error="roleError(addErrors, 'targets')" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.targets" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
@@ -802,9 +814,10 @@ function note(e: App.Data.EventData): string | null {
 .saved { position: relative; }
 .tl-bar-wrap { container-type: inline-size; }
 .tl-bar { flex-wrap: wrap; }
-.tl-bar .search { flex: 1 1 200px; min-width: 180px; }
+.tl-bar .search { flex: 1 1 200px; min-width: 200px; }
 .tl-bar :deep(.filter-chip) { gap: 6px; padding: 0 8px 0 10px; }
-.tl-bar .saved { margin-left: auto; }
+.tl-bar .saved { flex: none; margin-left: auto; }
+.saved > .btn { white-space: nowrap; }
 .tl-bar :deep(.btn--ghost) { padding: 0 10px; }
 /* Below the width the one-row bar needs, search takes its own row and the filters follow. */
 @container (max-width: 1125px) {

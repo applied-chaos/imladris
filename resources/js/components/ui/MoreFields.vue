@@ -1,9 +1,10 @@
 <script setup lang="ts">
-defineProps<{ count: number; open?: boolean | undefined }>();
+defineProps<{ count: number }>();
+const open = defineModel<boolean>('open', { default: false });
 </script>
 
 <template>
-    <details class="more" :open="open || undefined">
+    <details class="more" :open="open" @toggle="open = ($event.target as HTMLDetailsElement).open">
         <summary class="more-toggle">More fields <span class="muted small">{{ count }} optional</span></summary>
         <div class="form-grid more-body"><slot /></div>
     </details>

@@ -27,7 +27,6 @@ const props = defineProps<{ subject: App.Data.ObservationChoiceData; candidates:
 
 const incident = useIncident();
 const auth = useAuth();
-const me = computed(() => auth.value.username);
 /** Merge is for people with Analyst or above; the server refuses anyone else with 403. */
 const mayMerge = computed(() => auth.value.kind === 'human' && incident.value.your_role !== 'viewer');
 const code = computed(() => incident.value.code);
@@ -158,15 +157,12 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
             </template>
         </PageHeader>
 
-        <Alert icon="user" class="mb-20">
-            <p><b>Merging is for people.</b> Agents can record and cite but cannot merge or reverse. You are <Author :username="me" />, so you can do both.</p>
-        </Alert>
         <Alert v-if="!mayMerge" tone="warn" role="alert" class="mb-20"><p>Merging needs an Analyst or Lead who is a person. You can compare, but not merge.</p></Alert>
         <Alert v-if="mergesFailure" tone="warn" role="alert" class="mb-20"><p>The Merge list did not load: {{ mergesFailure }}</p><template #action><Btn size="sm" @click="loadMerges">Retry</Btn></template></Alert>
         <Alert v-if="closed" tone="warn" class="mb-20"><p>{{ code }} is closed. Merges are read-only until the Incident is reopened.</p></Alert>
         <Alert v-if="problem" tone="bad" role="alert" icon="alert-octagon" class="mb-20"><p>{{ problem }}</p></Alert>
 
-        <h2 class="mb-12">1. Compare</h2>
+        <h2 class="mb-12">Compare</h2>
         <div class="panel mb-16">
             <div class="panel-body">
                 <Field v-slot="{ id }" label="Observation to absorb" :hint="candidates.length === 0 ? `There is no other ${kindLabel[subject.kind]} in ${code}.` : `Its Relationships, Citations and dependants move to ${subject.code}.`">
@@ -224,7 +220,7 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
             </DataTable>
             <p v-else class="muted mb-28">No field conflicts. Nothing to choose.</p>
 
-            <h2 class="mb-12">2. Cite the duplicate-of Relationship</h2>
+            <h2 class="mb-12">Cite the duplicate-of Relationship</h2>
             <section class="panel mb-28">
                 <div class="panel-body stack">
                     <p class="small muted">A Merge records <code>{{ absorbed }} duplicate-of {{ subject.code }}</code>. It needs at least one supporting Citation so the claim traces to Evidence.</p>
@@ -233,7 +229,7 @@ async function reverse(record: App.Data.MergeRecordData): Promise<void> {
                 </div>
             </section>
 
-            <h2 class="mb-12">3. What will move</h2>
+            <h2 class="mb-12">What will move</h2>
             <section class="panel mb-28">
                 <div class="panel-body stack">
                     <div class="stats moves mb-0">

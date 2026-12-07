@@ -16,6 +16,7 @@ import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
 import { changeLines } from '@/components/observations/historyText';
 import { attributeText, kindFields, kindIcon, kindLabel, payloadFrom, valuesFrom } from '@/components/observations/kinds';
+import { noneYet } from '@/components/observations/sections';
 import TagEditor from '@/components/tags/TagEditor.vue';
 import MarkdownField from '@/components/text/MarkdownField.vue';
 import ClockSkewPanel from '@/components/timeline/ClockSkewPanel.vue';
@@ -26,11 +27,13 @@ import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
+import Excerpt from '@/components/ui/Excerpt.vue';
 import Field from '@/components/ui/Field.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
+import RecordView from '@/components/ui/RecordView.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
+import Term from '@/components/ui/Term.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
@@ -74,6 +77,16 @@ function reload(): void {
 
 /* Lazy panels: Events, Clock Skew, Merges and History come from the API. */
 const events = ref<App.Data.GraphEventData[] | null>(null);
+const reachLabel = computed(() => (isHost.value ? 'Exposures reaching this Host' : 'Hosts reached'));
+const emptyLine = computed(() =>
+    noneYet([
+        ...(isHost.value ? [{ label: 'Services and Files', rows: props.page.children.length }, { label: 'Software installed', rows: props.page.installs.length }] : []),
+        ...(isHost.value || isExposure.value || isSoftware.value ? [{ label: reachLabel.value, rows: props.page.reach.length }] : []),
+        ...(isSoftware.value ? [{ label: 'Hosts', rows: props.page.installs.length }, { label: 'Services', rows: props.page.children.length }] : []),
+        { label: 'Events linked', rows: events.value?.length ?? null },
+    ]),
+);
+const reachEmpty = computed(() => (isHost.value || isExposure.value || isSoftware.value) && props.page.reach.length === 0);
 const skew = ref<App.Data.SkewData | null>(null);
 const merges = ref<App.Data.MergeRecordData[]>([]);
 const history = ref<App.Data.HistoryEntryData[]>([]);
@@ -321,21 +334,18 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
 </script>
 
 <template>
-    <div class="main--split">
-    <div>
-        <PageHeader :crumbs="[{ label: 'Observations', href: list }, { label: o.code }]" :code="o.code" :title="o.name">
-            <template #meta>
-                <Badge tone="plain" :icon="kindIcon[o.kind]">{{ kindLabel[o.kind] }}</Badge>
-                <StateBadge :table="states.reviewState" :state="o.review_state" />
-                <RecordMarkings :tlp="page.tlp" :pap="page.pap" :tlp-inherited="page.tlp_inherited" :pap-inherited="page.pap_inherited" :incident="code" />
-                <Author :username="o.created_by" />
-                <span>Updated <Time :at="o.updated_at" suffix /></span>
-            </template>
-            <template v-if="canWrite && o.merged_into === null" #actions>
-                <Btn icon="pencil" @click="openEdit">Edit</Btn>
-                <Btn variant="primary" icon="plus" @click="openRelation">Add Relationship</Btn>
-            </template>
-        </PageHeader>
+    <RecordView section="Observations" :list="list" :code="o.code" :title="o.name">
+        <template #meta>
+            <Badge tone="plain" :icon="kindIcon[o.kind]">{{ kindLabel[o.kind] }}</Badge>
+            <StateBadge :table="states.reviewState" :state="o.review_state" />
+            <RecordMarkings :tlp="page.tlp" :pap="page.pap" :tlp-inherited="page.tlp_inherited" :pap-inherited="page.pap_inherited" :incident="code" />
+            <Author :username="o.created_by" />
+            <span>Updated <Time :at="o.updated_at" suffix /></span>
+        </template>
+        <template v-if="canWrite && o.merged_into === null" #actions>
+            <Btn icon="pencil" @click="openEdit">Edit</Btn>
+            <Btn variant="primary" icon="plus" @click="openRelation">Add Relationship</Btn>
+        </template>
 
         <LiveBanner />
 
@@ -378,7 +388,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
 
         <nav class="tabs" :aria-label="`Sections of ${o.code}`">
             <a href="#relationships">Relationships <span class="count">{{ links.length }}</span></a>
-            <a href="#events">Events <span class="count">{{ events?.length ?? 0 }}</span></a>
+            <a v-if="events !== null && events.length > 0" href="#events">Events <span class="count">{{ events.length }}</span></a>
             <a href="#citations">Citations <span class="count">{{ o.citations.length }}</span></a>
             <a href="#history">History <span class="count">{{ historyTotal }}</span></a>
         </nav>
@@ -397,13 +407,12 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
 
         <SampleOfPanel v-if="o.kind === 'file'" :incident="code" :observation="o.code" :can-write="canWrite && o.merged_into === null" :focus="focus" />
 
-        <section v-if="isHost" aria-labelledby="h-svc" class="mb-28">
+        <section v-if="isHost && page.children.length > 0" aria-labelledby="h-svc" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-svc">Services and Files on this Host</h2></div>
             <DataTable :caption="`Services and Files on ${o.code}`">
                 <template #head>
                     <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
                 </template>
-                <tr v-if="page.children.length === 0"><td colspan="5" class="muted">No Service or File is recorded on this Host.</td></tr>
                 <tr v-for="row in page.children" :key="row.observation.code">
                     <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
                     <td>{{ kindLabel[row.observation.kind] }}</td>
@@ -414,13 +423,12 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             </DataTable>
         </section>
 
-        <section v-if="isHost" aria-labelledby="h-sw" class="mb-28">
+        <section v-if="isHost && page.installs.length > 0" aria-labelledby="h-sw" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-sw">Software installed</h2></div>
             <DataTable :caption="`Software installed on ${o.code}`">
                 <template #head>
                     <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
                 </template>
-                <tr v-if="page.installs.length === 0"><td colspan="5" class="muted">No Software is recorded as installed on this Host.</td></tr>
                 <tr v-for="row in page.installs" :key="row.observation.code">
                     <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
                     <td>{{ kindLabel[row.observation.kind] }}</td>
@@ -431,8 +439,8 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             </DataTable>
         </section>
 
-        <section v-if="isHost || isExposure || isSoftware" aria-labelledby="h-reach" class="mb-28">
-            <div class="section-title mt-0"><h2 id="h-reach">{{ isHost ? 'Exposures reaching this Host' : 'Hosts reached' }}</h2></div>
+        <section v-if="(isHost || isExposure || isSoftware) && page.reach.length > 0" aria-labelledby="h-reach" class="mb-28">
+            <div class="section-title mt-0"><h2 id="h-reach">{{ reachLabel }}</h2></div>
             <p class="muted">
                 Derived from {{ withProposed ? 'accepted and proposed' : 'accepted' }} installed-on Relationships and Services naming the Software. Not a claim.
                 <Link :href="withProposed ? `${list}/${o.code}` : `${list}/${o.code}?review=include_proposed`">{{ withProposed ? 'Accepted only' : 'Include proposed' }}</Link>
@@ -441,7 +449,6 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                 <template #head>
                     <tr><th scope="col">Exposure</th><th scope="col">Software</th><th scope="col">Host</th><th scope="col">Via</th></tr>
                 </template>
-                <tr v-if="page.reach.length === 0"><td colspan="4" class="muted">{{ isHost ? 'No Exposure on Software reaches this Host.' : 'No Host is reached.' }}</td></tr>
                 <tr v-for="r in page.reach" :key="`${r.exposure}-${r.host}-${r.via}`">
                     <td><Link class="code" :href="`${list}/${r.exposure}`">{{ r.exposure }}</Link> <span class="wrap">{{ r.exposure_name }}</span></td>
                     <td><Link class="code" :href="`${list}/${r.software}`">{{ r.software }}</Link></td>
@@ -451,13 +458,12 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             </DataTable>
         </section>
 
-        <section v-if="isSoftware" aria-labelledby="h-hosts" class="mb-28">
+        <section v-if="isSoftware && page.installs.length > 0" aria-labelledby="h-hosts" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-hosts">Hosts</h2></div>
             <DataTable :caption="`Hosts running ${o.code}`">
                 <template #head>
                     <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
                 </template>
-                <tr v-if="page.installs.length === 0"><td colspan="5" class="muted">No Host is recorded as running this Software.</td></tr>
                 <tr v-for="row in page.installs" :key="row.observation.code">
                     <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
                     <td>{{ kindLabel[row.observation.kind] }}</td>
@@ -468,13 +474,12 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             </DataTable>
         </section>
 
-        <section v-if="isSoftware" aria-labelledby="h-svcs" class="mb-28">
+        <section v-if="isSoftware && page.children.length > 0" aria-labelledby="h-svcs" class="mb-28">
             <div class="section-title mt-0"><h2 id="h-svcs">Services</h2></div>
             <DataTable :caption="`Services naming ${o.code}`">
                 <template #head>
                     <tr><th scope="col">Code</th><th scope="col">Kind</th><th scope="col">Name</th><th scope="col">Verdict</th><th scope="col">Review State</th></tr>
                 </template>
-                <tr v-if="page.children.length === 0"><td colspan="5" class="muted">No Service names this Software.</td></tr>
                 <tr v-for="row in page.children" :key="row.observation.code">
                     <td><Link class="code" :href="`${list}/${row.observation.code}`">{{ row.observation.code }}</Link></td>
                     <td>{{ kindLabel[row.observation.kind] }}</td>
@@ -489,7 +494,7 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
             <ClockSkewPanel :incident="code" :host="o.code" :skew="skew" :can-write="canWrite" :linked-events="events?.length ?? 0" @changed="loadLazy" />
         </section>
 
-        <section id="events" aria-labelledby="h-ev" class="mb-28">
+        <section v-if="events === null || events.length > 0" id="events" aria-labelledby="h-ev" class="mb-28">
             <div class="section-title mt-0">
                 <h2 id="h-ev">Events linked</h2>
             </div>
@@ -498,7 +503,6 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                     <tr><th scope="col">Code</th><th scope="col">Title</th><th scope="col">Review State</th><th scope="col" class="num">Time, skew applied (UTC)</th></tr>
                 </template>
                 <tr v-if="events === null"><td colspan="4" class="muted">Loading Events.</td></tr>
-                <tr v-else-if="events.length === 0"><td colspan="4" class="muted">No Event is linked to this Observation.</td></tr>
                 <tr v-for="event in events ?? []" :key="event.code">
                     <td><Link class="code" :href="pathFor(code, event.code)">{{ event.code }}</Link></td>
                     <td class="wrap">{{ event.title }}</td>
@@ -507,6 +511,11 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                 </tr>
             </DataTable>
         </section>
+
+        <p v-if="emptyLine" class="muted small mb-28" data-test="none-yet">
+            {{ emptyLine }}
+            <Link v-if="reachEmpty && !withProposed" :href="`${list}/${o.code}?review=include_proposed`">Include proposed in {{ reachLabel }}</Link>
+        </p>
 
         <section id="citations" aria-labelledby="h-ci" class="mb-28">
             <div class="section-title mt-0">
@@ -521,11 +530,11 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                 <tr v-for="item in o.citations" :key="item.id">
                     <td>
                         <Link class="code" :href="pathFor(code, item.evidence)">{{ item.evidence }}</Link>
-                        <span class="sub nowrap">{{ item.restricted ? 'Restricted Evidence' : item.evidence_title }}</span>
+                        <span class="sub">{{ item.restricted ? 'Restricted Evidence' : item.evidence_title }}</span>
                     </td>
                     <td><StateBadge :table="states.stance" :state="item.stance" /></td>
-                    <td class="wrap">{{ item.locator }}<span v-if="item.excerpt" class="sub mono">{{ item.excerpt }}</span></td>
-                    <td class="num"><Hash :value="item.sha256" /></td>
+                    <td class="wrap">{{ item.locator }}<Excerpt v-if="item.excerpt" :text="item.excerpt" /></td>
+                    <td class="num"><Hash :value="item.sha256" copy /></td>
                     <td><Author :username="item.cited_by" /><span class="sub"><Time :at="item.cited_at" /></span></td>
                     <td class="num"><Btn v-if="canWrite" size="sm" variant="danger-outline" icon="x" :aria-label="`Withdraw Citation of ${item.evidence}`" @click="withdraw(item)">Withdraw</Btn></td>
                 </tr>
@@ -553,41 +562,40 @@ const historyIcon = (action: string): 'plus' | 'pencil' | 'trash' | 'link' => hi
                 <div v-if="historyNext !== null" class="panel-foot"><Btn size="sm" @click="moreHistory">Show older</Btn></div>
             </div>
         </section>
-    </div>
 
-    <aside class="aside" aria-label="Observation details">
-        <section class="panel">
-            <div class="panel-head"><h2>Details</h2></div>
-            <div class="panel-body">
-                <dl class="dl">
-                    <dt>Kind</dt><dd>{{ kindLabel[o.kind] }}</dd>
-                    <dt>Code</dt><dd class="code">{{ o.code }}</dd>
-                    <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="o.review_state" /></dd>
-                    <dt>Author</dt><dd><Author :username="o.created_by" /></dd>
-                    <dt>Created</dt><dd class="time">{{ formatUtc(o.created_at) }} UTC</dd>
-                    <dt>Version</dt><dd class="mono">{{ o.version }}</dd>
-                    <dt>Events</dt><dd>{{ events === null ? 'Loading' : `${events.length} linked` }}</dd>
-                </dl>
-            </div>
-        </section>
-        <section class="panel">
-            <div class="panel-head"><h2>Markings</h2></div>
-            <div class="panel-body">
-                <RecordMarkings :tlp="page.tlp" :pap="page.pap" :tlp-inherited="page.tlp_inherited" :pap-inherited="page.pap_inherited" :incident="code" />
-                <p class="hint mt-8">{{ page.tlp_inherited && page.pap_inherited ? `Inherited from ${code}.` : 'At least one marking is set on this record.' }} Only a Lead can loosen a marking.</p>
-            </div>
-        </section>
-        <section v-if="o.merged_into === null" class="panel">
-            <div class="panel-head"><h2>Merge</h2></div>
-            <div class="panel-body stack--sm stack">
-                <p class="small muted">Two Observations of the same Kind that describe the same thing. Recorded as a <code>duplicate-of</code> Relationship with a Citation, and reversible. People only.</p>
-                <Btn v-if="page.can_merge && !closed" icon="merge" :href="`${here}/merge`">Merge with another {{ kindLabel[o.kind] }}</Btn>
-                <p v-else class="small muted">{{ closed ? 'Closed Incidents are read-only.' : 'Merging needs an Analyst or Lead who is a person.' }}</p>
-                <Link v-if="merges.length > 0" class="small" :href="`${here}/merge#merges`">{{ plural(merges.length, 'earlier Merge') }}</Link>
-            </div>
-        </section>
-    </aside>
-    </div>
+        <template #aside>
+            <section class="panel">
+                <div class="panel-head"><h2>Details</h2></div>
+                <div class="panel-body">
+                    <dl class="dl">
+                        <dt>Kind</dt><dd>{{ kindLabel[o.kind] }}</dd>
+                        <dt>Code</dt><dd class="code">{{ o.code }}</dd>
+                        <dt><Term term="Review State" /></dt><dd><StateBadge :table="states.reviewState" :state="o.review_state" /></dd>
+                        <dt>Author</dt><dd><Author :username="o.created_by" /></dd>
+                        <dt>Created</dt><dd class="time">{{ formatUtc(o.created_at) }} UTC</dd>
+                        <dt>Version</dt><dd class="mono">{{ o.version }}</dd>
+                        <dt>Events</dt><dd>{{ events === null ? 'Loading' : `${events.length} linked` }}</dd>
+                    </dl>
+                </div>
+            </section>
+            <section class="panel">
+                <div class="panel-head"><h2>Markings</h2></div>
+                <div class="panel-body">
+                    <RecordMarkings :tlp="page.tlp" :pap="page.pap" :tlp-inherited="page.tlp_inherited" :pap-inherited="page.pap_inherited" :incident="code" />
+                    <p class="hint mt-8">{{ page.tlp_inherited && page.pap_inherited ? `Inherited from ${code}.` : 'At least one marking is set on this record.' }} Only a Lead can loosen a marking.</p>
+                </div>
+            </section>
+            <section v-if="o.merged_into === null" class="panel">
+                <div class="panel-head"><h2>Merge</h2></div>
+                <div class="panel-body stack--sm stack">
+                    <p class="small muted">Two Observations of the same Kind that describe the same thing. Recorded as a <code>duplicate-of</code> Relationship with a Citation, and reversible. People only.</p>
+                    <Btn v-if="page.can_merge && !closed" icon="merge" :href="`${here}/merge`">Merge with another {{ kindLabel[o.kind] }}</Btn>
+                    <p v-else class="small muted">{{ closed ? 'Closed Incidents are read-only.' : 'Merging needs an Analyst or Lead who is a person.' }}</p>
+                    <Link v-if="merges.length > 0" class="small" :href="`${here}/merge#merges`">{{ plural(merges.length, 'earlier Merge') }}</Link>
+                </div>
+            </section>
+        </template>
+    </RecordView>
 
     <ConflictDialog
         v-if="editConflict"

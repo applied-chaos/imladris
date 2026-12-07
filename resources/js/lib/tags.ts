@@ -27,6 +27,10 @@ export function tagClass(color: App.Tags.TagColour | null): string {
     return color === null ? '' : `tag-${color}`;
 }
 
+export function colouredTags(tags: readonly App.Data.TagData[]): App.Data.TagData[] {
+    return tags.filter((tag) => tag.color !== null);
+}
+
 export function highlightColour(tags: readonly App.Data.TagData[]): App.Tags.TagColour | null {
     return tags.find((tag) => tag.color !== null)?.color ?? null;
 }

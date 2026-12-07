@@ -7,6 +7,7 @@ import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -16,6 +17,7 @@ import { formatUtc, plural } from '@/lib/format';
 import { recallList, rememberList } from '@/lib/listMemory';
 import { usePolling } from '@/lib/polling';
 import { useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -95,6 +97,8 @@ function sourceNote(batch: App.Data.ImportData): string | null {
     if (batch.status === 'failed') return plural(batch.problems.length, 'problem');
     return batch.parser === null ? null : `${batch.parser.name} ${batch.parser.version}`;
 }
+
+const keys = useListShortcuts();
 </script>
 
 <template>
@@ -126,7 +130,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                     <th scope="col">Status</th><th scope="col" class="num">Records</th><th scope="col">Review</th><th scope="col">Received</th>
                 </tr>
             </template>
-            <tr v-for="batch in list.imports" :key="batch.code">
+            <tr v-for="batch in list.imports" :key="batch.code" v-bind="keys.row(batch.code)">
                 <td><Link class="code" :href="`${listUrl}/${batch.code}`">{{ batch.code }}</Link></td>
                 <td>
                     {{ batch.source ?? 'No source' }}
@@ -139,7 +143,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                     <template v-if="batch.status !== 'succeeded'"><span class="muted">None</span></template>
                     <template v-else-if="batch.rolled_back_at !== null">{{ batch.rolled_back }} rolled back</template>
                     <template v-else>
-                        <div class="progress" role="img" :aria-label="`${batch.review.accepted} of ${reviewed(batch)} accepted`">
+                        <div class="progress progress--ok" role="img" :aria-label="`${batch.review.accepted} of ${reviewed(batch)} accepted`">
                             <i :style="{ width: `${percentAccepted(batch)}%` }"></i>
                         </div>
                         <span class="sub">{{ batch.review.accepted }} accepted, {{ batch.review.proposed }} proposed, {{ batch.review.rejected }} rejected</span>
@@ -151,6 +155,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                 <td colspan="7" class="muted">No Imports match</td>
             </tr>
         </DataTable>
+        <ListPager v-if="list.imports.length > 0" :page="list" />
     </template>
 
     <PushBundleDialog :open="pushing" :base="base" @close="pushing = false" @pushed="pushed" />

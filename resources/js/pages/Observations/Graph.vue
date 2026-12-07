@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
-import { anchor, bounds, force as forceLayout, type LayoutName, layered, NODE_H, NODE_W, type Placed } from '@/components/observations/graphLayout';
+import GraphDisplayMenu from '@/components/observations/GraphDisplayMenu.vue';
+import { draw, fitScale, force as forceLayout, LABEL_H, type LayoutName, layered, NODE_H, NODE_W, type Placed } from '@/components/observations/graphLayout';
 import { kindIcon, kindLabel, kinds } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -71,7 +72,7 @@ async function load(): Promise<void> {
             selected.value = root.value;
         }
         await nextTick();
-        fit();
+        fitView();
     } catch (error) {
         if (mine === ticket) {
             failure.value = errorMessage(error);
@@ -100,48 +101,26 @@ const visibleNodes = computed(() => graph.value?.nodes.filter((node) => !hiddenK
 const visibleCodes = computed(() => new Set(visibleNodes.value.map((node) => node.code)));
 const visibleEdges = computed(() => graph.value?.edges.filter((edge) => visibleCodes.value.has(edge.source) && visibleCodes.value.has(edge.target)) ?? []);
 const placed = computed<Placed[]>(() =>
-    layoutName.value === 'layered' ? layered(visibleNodes.value) : forceLayout(visibleNodes.value, visibleEdges.value),
+    layoutName.value === 'layered' ? layered(visibleNodes.value, visibleEdges.value) : forceLayout(visibleNodes.value, visibleEdges.value),
 );
 const at = computed(() => new Map(placed.value.map((point) => [point.code, point])));
-const box = computed(() => bounds(placed.value));
+const drawing = computed(() =>
+    draw(
+        placed.value,
+        visibleEdges.value.map((edge) => ({ source: edge.source, target: edge.target, type: edge.type, proposed: edge.review_state === 'proposed' })),
+        layoutName.value,
+    ),
+);
+const box = computed(() => drawing.value.box);
 const proposedEdges = computed(() => visibleEdges.value.filter((edge) => edge.review_state === 'proposed').length);
 const present = computed(() => kinds.filter((kind) => graph.value?.nodes.some((node) => node.kind === kind)));
 
-interface DrawnEdge {
-    edge: App.Data.GraphEdgeData;
-    d: string;
-    lx: number;
-    ly: number;
-    width: number;
-    tag: boolean;
-}
-
-const drawn = computed<DrawnEdge[]>(() => {
-    const groups = new Map<string, App.Data.GraphEdgeData[]>();
-    for (const edge of visibleEdges.value) {
-        const key = [edge.source, edge.target].sort().join('|');
-        groups.set(key, [...(groups.get(key) ?? []), edge]);
-    }
-    const out: DrawnEdge[] = [];
-    for (const group of groups.values()) {
-        group.forEach((edge, index) => {
-            const a = at.value.get(edge.source);
-            const b = at.value.get(edge.target);
-            if (a === undefined || b === undefined) {
-                return;
-            }
-            const offset = (index - (group.length - 1) / 2) * 30;
-            const length = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-            const nx = (-(b.y - a.y) / length) * offset;
-            const ny = ((b.x - a.x) / length) * offset;
-            const start = anchor({ ...a, x: a.x + nx, y: a.y + ny }, { ...b, x: b.x + nx, y: b.y + ny });
-            const end = anchor({ ...b, x: b.x + nx, y: b.y + ny }, { ...a, x: a.x + nx, y: a.y + ny });
-            const width = edge.type.length * 6.6 + 18;
-            out.push({ edge, d: `M${start.x} ${start.y} L${end.x} ${end.y}`, lx: (start.x + end.x) / 2, ly: (start.y + end.y) / 2, width, tag: edge.review_state === 'proposed' });
-        });
-    }
-    return out;
-});
+const drawn = computed(() =>
+    visibleEdges.value.map((edge, index) => {
+        const path = drawing.value.edges[index] ?? { d: '', label: { x: 0, y: 0, width: 0, height: 0 } };
+        return { edge, d: path.d, label: path.label, tag: edge.review_state === 'proposed' };
+    }),
+);
 
 function worst(node: App.Data.GraphNodeData): App.Observations.VerdictValue | null {
     const live = node.verdicts.filter((item) => item.review_state !== 'rejected');
@@ -168,21 +147,11 @@ function setZoom(next: number): void {
     scale.value = Math.max(0.4, Math.min(2.5, Math.round(next * 100) / 100));
 }
 
-function fit(): void {
-    const width = view.value?.clientWidth ?? box.value.width;
-    setZoom(Math.min(1.4, width / box.value.width));
-}
+/** The viewport's `max-height`. */
+const VIEW_H = 640;
 
-function toggleKind(kind: string): void {
-    const next = new Set(hiddenKinds.value);
-    next.has(kind) ? next.delete(kind) : next.add(kind);
-    hiddenKinds.value = next;
-}
-
-function toggleType(type: string): void {
-    const next = new Set(types.value);
-    next.has(type) ? next.delete(type) : next.add(type);
-    types.value = next;
+function fitView(): void {
+    setZoom(fitScale(box.value, view.value?.clientWidth ?? box.value.width, VIEW_H));
 }
 
 function expand(node: string): void {
@@ -268,25 +237,14 @@ const filteredRoots = computed(() => {
                         <button v-for="hops in [1, 2, 3]" :key="hops" type="button" :aria-pressed="depth === hops" @click="depth = hops">{{ hops }} {{ hops === 1 ? 'hop' : 'hops' }}</button>
                     </fieldset>
                     <label class="row small gap-6 ml-8"><input v-model="includeProposed" type="checkbox" /> Include proposed</label>
-                    <label class="row small gap-6"><input v-model="showVerdicts" type="checkbox" /> Show Verdicts</label>
+                    <GraphDisplayMenu v-model:hidden-kinds="hiddenKinds" v-model:types="types" v-model:show-verdicts="showVerdicts" :kinds="present" :available-types="graph?.available_types ?? []" />
                     <span class="row ml-auto gap-4">
                         <Btn size="sm" icon="zoom-out" icon-only aria-label="Zoom out" @click="setZoom(scale - 0.1)" />
                         <span class="small muted min-40 text-center" aria-live="polite">{{ Math.round(scale * 100) }}%</span>
                         <Btn size="sm" icon="zoom-in" icon-only aria-label="Zoom in" @click="setZoom(scale + 0.1)" />
-                        <Btn size="sm" icon="maximize" icon-only aria-label="Fit to view" @click="fit" />
+                        <Btn size="sm" icon="maximize" icon-only aria-label="Fit to view" @click="fitView" />
                     </span>
                 </div>
-                <div class="toolbar">
-                    <span class="small muted">Kind</span>
-                    <button v-for="kind in present" :key="kind" type="button" class="filter-chip" :class="{ 'is-set': !hiddenKinds.has(kind) }" :aria-pressed="!hiddenKinds.has(kind)" @click="toggleKind(kind)">
-                        <Icon :name="kindIcon[kind]" size="sm" />{{ kindLabel[kind] }}
-                    </button>
-                    <template v-if="(graph?.available_types.length ?? 0) > 0">
-                        <span class="small muted ml-8">Type</span>
-                        <button v-for="type in graph?.available_types ?? []" :key="type" type="button" class="filter-chip" :class="{ 'is-set': types.has(type) }" :aria-pressed="types.has(type)" @click="toggleType(type)">{{ type }}</button>
-                    </template>
-                </div>
-
                 <Alert v-if="failure" tone="bad" role="alert" class="mb-12"><p>{{ failure }}</p><template #action><Btn size="sm" @click="load">Retry</Btn></template></Alert>
 
                 <section class="panel overflow-hidden" aria-label="Relationship graph">
@@ -308,11 +266,13 @@ const filteredRoots = computed(() => {
                             <g v-for="item in drawn" :key="item.edge.code">
                                 <path class="e" :class="{ p: item.tag, sel: item.edge.source === selected || item.edge.target === selected }" :d="item.d" :marker-end="item.edge.source === selected || item.edge.target === selected ? 'url(#ars)' : 'url(#ar)'" />
                                 <title>{{ item.edge.code }} {{ item.edge.source }} {{ item.edge.type }} {{ item.edge.target }}{{ item.tag ? ', Proposed' : '' }}</title>
-                                <rect class="lb" :x="item.lx - item.width / 2" :y="item.ly - 10" :width="item.width" height="20" rx="4" />
-                                <text class="lt" :x="item.lx" :y="item.ly + 4" text-anchor="middle">{{ item.edge.type }}</text>
+                            </g>
+                            <g v-for="item in drawn" :key="`l-${item.edge.code}`" aria-hidden="true">
+                                <rect class="lb" :x="item.label.x" :y="item.label.y" :width="item.label.width" :height="LABEL_H" rx="4" />
+                                <text class="lt" :x="item.label.x + item.label.width / 2" :y="item.label.y + 14" text-anchor="middle">{{ item.edge.type }}</text>
                                 <template v-if="item.tag">
-                                    <rect class="tg" :x="item.lx - 31" :y="item.ly + 13" width="62" height="18" rx="4" />
-                                    <text class="tt" :x="item.lx" :y="item.ly + 26" text-anchor="middle">Proposed</text>
+                                    <rect class="tg" :x="item.label.x + item.label.width / 2 - 31" :y="item.label.y + LABEL_H + 3" width="62" height="18" rx="4" />
+                                    <text class="tt" :x="item.label.x + item.label.width / 2" :y="item.label.y + LABEL_H + 16" text-anchor="middle">Proposed</text>
                                 </template>
                             </g>
                             <g

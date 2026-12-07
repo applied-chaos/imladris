@@ -16,6 +16,7 @@ import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Code from '@/components/ui/Code.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import Hash from '@/components/ui/Hash.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
@@ -107,7 +108,7 @@ interface Draft {
     category: string | null;
     actor: App.Timeline.ActorSide | '';
     basis: App.Timeline.EventBasis | '';
-    confidence: string | number;
+    confidence: number | null;
     sources: string[];
     targets: string[];
 }
@@ -123,7 +124,7 @@ function draftOf(ev: App.Data.EventDetailData): Draft {
         category: ev.category,
         actor: ev.actor_side ?? '',
         basis: ev.basis ?? '',
-        confidence: ev.confidence ?? '',
+        confidence: ev.confidence,
         sources: ev.sources.map((o) => o.code),
         targets: ev.targets.map((o) => o.code),
     };
@@ -149,7 +150,7 @@ function changes(from: Draft, to: Draft): Record<string, unknown> {
     if (to.category !== from.category) out.category = to.category;
     if (to.actor !== from.actor) out.actor_side = to.actor === '' ? null : to.actor;
     if (to.basis !== from.basis) out.basis = to.basis === '' ? null : to.basis;
-    if (String(to.confidence) !== String(from.confidence)) out.confidence = to.confidence === '' ? null : Number(to.confidence);
+    if (to.confidence !== from.confidence) out.confidence = to.confidence;
     if (!same(to.sources, from.sources)) out.sources = to.sources;
     if (!same(to.targets, from.targets)) out.targets = to.targets;
     return out;
@@ -257,7 +258,7 @@ function onKey(event: KeyboardEvent): void {
                     <Field label="End time (UTC, as recorded)" optional :error="fieldError('end_time')" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.end" class="input input--time mono" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
                     <div class="two">
                         <Field label="Precision" v-slot="{ id }"><select :id="id" v-model="draft.precision" class="select"><option v-for="p in precisions" :key="p" :value="p">{{ p }}</option></select></Field>
-                        <Field label="Confidence" optional hint="0 to 100" :error="fieldError('confidence')" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.confidence" class="input mono" type="number" min="0" max="100" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                        <Field label="Confidence" optional hint="0 to 100" :error="fieldError('confidence')" v-slot="{ id, describedBy, invalid }"><ConfidenceInput :id="id" v-model="draft.confidence" :described-by="describedBy" :invalid="invalid" /></Field>
                         <Field label="Actor" optional :error="fieldError('actor_side')" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="draft.actor" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="a in actorSides" :key="a" :value="a">{{ states.actorSide[a].label }}</option></select></Field>
                         <Field label="Basis" optional :error="fieldError('basis')" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="draft.basis" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="b in bases" :key="b" :value="b">{{ basisLabel(b) }}</option></select></Field>
                     </div>

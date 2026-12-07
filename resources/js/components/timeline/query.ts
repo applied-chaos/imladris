@@ -1,5 +1,7 @@
 /** The Timeline filter as the page's query string and as chips; the server is the one source of truth. */
 
+import * as states from '@/lib/states';
+
 export type Filter = App.Data.TimelineFilterData;
 export type Query = Record<string, string | string[]>;
 
@@ -392,4 +394,54 @@ export function addressesByHost(
         }
     }
     return new Map([...byHost].map(([host, addresses]) => [host, addresses.join(' ')]));
+}
+
+const CITATION_LABELS: Record<App.Timeline.CitationFilter, string> = {
+    all: 'All',
+    cites: 'Cited',
+    without: 'Uncited',
+};
+
+/** The export page's filter (only the keys that narrow) as a whole Filter. */
+export function exportFilter(narrowing: Partial<Filter>): Filter {
+    return { ...emptyFilter(), ...narrowing };
+}
+
+/** `Label: value` per part of the filter that narrows the Timeline; defaults are left out. */
+export function filterTerms(filter: Filter): string[] {
+    const list = (label: string, values: readonly string[]): string[] =>
+        values.length === 0 ? [] : [`${label}: ${values.join(', ')}`];
+    const one = (label: string, value: string): string[] =>
+        value === '' ? [] : [`${label}: ${value}`];
+    return [
+        ...(filter.time_from === null && filter.time_to === null
+            ? []
+            : [`When: ${rangeLabel(filter)}`]),
+        ...list('Kind', filter.kind.map(kindLabel)),
+        ...list(
+            'Review State',
+            filter.review_state.map((s) => states.reviewState[s].label),
+        ),
+        ...list(
+            'Actor side',
+            (filter.actor_side ?? []).map((a) => states.actorSide[a].label),
+        ),
+        ...list('Basis', (filter.basis ?? []).map(basisLabel)),
+        ...list('Host', filter.host),
+        ...(filter.host.length > 0 && !filter.include_host_ips
+            ? ["Not on the Host's IP Addresses"]
+            : []),
+        ...list('User Account', filter.user_account),
+        ...list('Observation', filter.observation),
+        ...one('Threat Actor', filter.threat_actor),
+        ...one('Attack Pattern', filter.attack_pattern),
+        ...one('Author', filter.author),
+        ...(filter.citations === 'all' ? [] : [`Citations: ${CITATION_LABELS[filter.citations]}`]),
+        ...list('Tag', filter.tag ?? []),
+        ...one('Category', filter.category ? categoryText(filter.category) : ''),
+        ...(filter.highlighted ? ['Highlighted only'] : []),
+        ...(filter.facts ? ['Facts only'] : []),
+        ...one('Search', filter.text),
+        ...one('Filter', filter.filter ?? ''),
+    ];
 }

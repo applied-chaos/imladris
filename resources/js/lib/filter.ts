@@ -54,49 +54,6 @@ export function hasOpenQuote(input: string): boolean {
     return open;
 }
 
-export function commitDraft(
-    chips: FilterTerm[],
-    draft: string,
-): { terms: FilterTerm[]; draft: string } {
-    const closed = hasOpenQuote(draft) ? `${draft}"` : draft;
-    const parsed = parseFilter(closed);
-    return { terms: [...chips, ...parsed.terms], draft: parsed.text.map(serialiseText).join(' ') };
-}
-
-export const termLabel = (term: FilterTerm): string => serialiseTerm(term);
-
-export type FilterFieldSpec = { field: string; label: string; hint: string; options?: string[] };
-
-export const filterFields: FilterFieldSpec[] = [
-    { field: 'kind', label: 'Kind', hint: 'host,ip_address' },
-    { field: 'attr', label: 'Attribute', hint: 'NAME=VALUE or NAME~VALUE' },
-    { field: 'ip', label: 'IP in CIDR', hint: '10.0.0.0/8' },
-    {
-        field: 'verdict',
-        label: 'Verdict',
-        hint: 'malicious',
-        options: ['malicious', 'suspicious', 'benign', 'unknown', 'none'],
-    },
-    { field: 'related', label: 'Related to', hint: 'HO-001 or HO-001/uses' },
-    { field: 'on', label: 'On Host', hint: 'HO-003' },
-    { field: 'seen', label: 'Seen (UTC day)', hint: '>=2026-01-01 or A..B' },
-    { field: 'merged', label: 'Merged', hint: 'include', options: ['include', 'only', 'no'] },
-    { field: 'cve', label: 'CVE', hint: 'CVE-2024-1234' },
-    { field: 'cvss', label: 'CVSS', hint: '>=7' },
-    { field: 'kev', label: 'In KEV', hint: 'yes', options: ['yes', 'no'] },
-];
-
-// An empty value is dropped so a blank submit never adds a term the server would refuse.
-export function addTerm(
-    chips: FilterTerm[],
-    field: string,
-    value: string,
-    negated: boolean,
-): FilterTerm[] {
-    const trimmed = value.trim();
-    return trimmed === '' ? chips : [...chips, { field, value: trimmed, negated, quoted: false }];
-}
-
 export function termValue(filter: string, field: string): string | null {
     return parseFilter(filter).terms.find((t) => t.field === field && !t.negated)?.value ?? null;
 }

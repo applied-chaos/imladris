@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
 import { incidentStatus } from '@/lib/states';
 import Dialog from './Dialog.vue';
@@ -99,5 +99,16 @@ describe('Tabs', () => {
         await nextTick();
         expect(wrapper.props('modelValue')).toBe('b');
         wrapper.unmount();
+    });
+
+    it('puts a class on the tab list without a fragment warning', () => {
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+        const wrapper = mount(Tabs, {
+            props: { tabs: [{ id: 'a', label: 'A' }], label: 'Views', modelValue: 'a' },
+            attrs: { class: 'settings-tabs' },
+        });
+        expect(wrapper.find('.tabs').classes()).toContain('settings-tabs');
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
     });
 });

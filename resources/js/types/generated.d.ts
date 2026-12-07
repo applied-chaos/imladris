@@ -69,6 +69,9 @@ list: App.Data.CourseOfActionListData,
 filter: string,
 filter_error: string | null,
 can_write: boolean,
+total: number,
+offset: number,
+limit: number,
 };
 export type ActionPageData = {
 detail: App.Data.CourseOfActionDetailData,
@@ -90,6 +93,8 @@ entity_type: string,
 action: App.Records.AuditAction,
 code: string | null,
 review_state: App.Records.ReviewState | null,
+count: number,
+records: number,
 };
 export type AgentTokenData = {
 id: string,
@@ -381,6 +386,12 @@ summary: string,
 export type EvidenceCitedByData = {
 citations: App.Data.EvidenceCitationData[],
 };
+export type EvidenceCountsData = {
+registered: number,
+pending: number,
+failed: number,
+restricted: number,
+};
 export type EvidenceData = {
 code: string,
 title: string,
@@ -424,6 +435,10 @@ cited_by: App.Data.EvidenceCitedByData,
 export type EvidenceListPageData = {
 items: (App.Data.EvidenceData | App.Data.RestrictedEvidenceData)[],
 can_add: boolean,
+total: number,
+offset: number,
+limit: number,
+counts: App.Data.EvidenceCountsData,
 filter: string,
 filter_error: string | null,
 };
@@ -445,6 +460,16 @@ reports: App.Data.ReportExportData[],
 can_bundle: boolean,
 can_name_individuals: boolean,
 closed: boolean,
+};
+export type FilterFieldData = {
+name: string,
+values: string[],
+hint: string,
+compares: boolean,
+};
+export type FilterFieldsData = {
+list: App.Filters.FilterList,
+fields: App.Data.FilterFieldData[],
 };
 export type FindingCitationData = {
 id: string,
@@ -529,6 +554,12 @@ items: App.Data.FindingData[],
 counts: App.Data.FindingCountsData,
 filter: string,
 filter_error: string | null,
+};
+export type FindingListPageData = {
+list: App.Data.FindingListData,
+total: number,
+offset: number,
+limit: number,
 };
 export type FindingPageData = {
 finding: App.Data.FindingDetailData,
@@ -663,6 +694,9 @@ imports: App.Data.ImportData[],
 status: string,
 counts: Record<string, number>,
 can_push: boolean,
+total: number,
+offset: number,
+limit: number,
 };
 export type ImportPageData = {
 import: App.Data.ImportData,
@@ -805,6 +839,9 @@ valid: App.Indicators.Validity | null,
 filter: string,
 filter_error: string | null,
 can_write: boolean,
+total: number,
+offset: number,
+limit: number,
 };
 export type IndicatorPageData = {
 detail: App.Data.IndicatorDetailData,
@@ -1039,6 +1076,13 @@ attention: App.Data.AttentionItemData[],
 activity: App.Data.ActivityData[],
 members: App.Data.MemberData[],
 agents: App.Data.AgentTokenData[],
+key_findings: App.Data.FindingData[],
+story: App.Data.OverviewStoryData,
+};
+export type OverviewEventData = {
+code: string,
+title: string,
+time: string,
 };
 export type OverviewStatsData = {
 observations: number,
@@ -1054,6 +1098,11 @@ findings_refuted: number,
 events: number,
 clock_skews: number,
 review: number,
+};
+export type OverviewStoryData = {
+first: App.Data.OverviewEventData | null,
+last: App.Data.OverviewEventData | null,
+events: number,
 };
 export type PreviewData = {
 filename: string | null,
@@ -1590,6 +1639,8 @@ evidence: number,
 findings: number,
 events: number,
 review: number,
+indicators: number,
+actions: number,
 };
 export type SettingsData = {
 default_tlp: App.Records.Tlp,

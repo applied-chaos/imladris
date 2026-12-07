@@ -58,30 +58,6 @@ export function fromTargetData(target: App.Data.ActionTargetData): TargetDraft {
     return { relation: target.relation, code: target.code, name: target.name };
 }
 
-export interface ActionFilter {
-    status: ActionStatus | '';
-    owner: string;
-    query: string;
-    overdue: boolean;
-}
-
-export function filterActions(
-    items: App.Data.CourseOfActionData[],
-    f: ActionFilter,
-): App.Data.CourseOfActionData[] {
-    const q = f.query.trim().toLowerCase();
-    return items.filter(
-        (a) =>
-            (f.status === '' || a.status === f.status) &&
-            (f.owner === '' || (f.owner === '-' ? a.owner === null : a.owner === f.owner)) &&
-            (!f.overdue || a.overdue) &&
-            (q === '' ||
-                a.code.toLowerCase().includes(q) ||
-                a.name.toLowerCase().includes(q) ||
-                a.targets.some((t) => `${t.code} ${t.name}`.toLowerCase().includes(q))),
-    );
-}
-
 /** Actions whose targets include `code`, for the panel on a Host, User Account or Exposure. */
 export function actionsFor(
     items: App.Data.CourseOfActionData[],
@@ -98,15 +74,6 @@ export function dueText(action: Pick<App.Data.CourseOfActionData, 'due' | 'overd
     return action.overdue ? `${action.due}, overdue` : action.due;
 }
 
-/** `datetime-local` text (browser local time) as the UTC timestamp the API takes; null when empty or invalid. */
-export function doneAtToUtc(local: string): string | null {
-    if (local.trim() === '') {
-        return null;
-    }
-    const at = new Date(local);
-    return Number.isNaN(at.getTime()) ? null : at.toISOString();
-}
-
 /** Field errors for one picked target, from `targets.N.code` / `targets.N.relation` keys. */
 export function targetErrors(errors: Record<string, string[]>): Map<number, string> {
     const out = new Map<number, string>();
@@ -120,7 +87,7 @@ export function targetErrors(errors: Record<string, string[]>): Map<number, stri
     return out;
 }
 
-/** Which optional groups of the form start open: only those that already hold something or failed. */
+/** Which optional groups hold something or failed; any of them opens More fields. */
 export interface Disclosed {
     owner: boolean;
     description: boolean;
@@ -128,7 +95,13 @@ export interface Disclosed {
 }
 
 export function disclosed(
-    values: { owner: string; due: string; doneAt: string; description: string; confidence: string },
+    values: {
+        owner: string;
+        due: string;
+        doneAt: string;
+        description: string;
+        confidence: number | null;
+    },
     errors: Record<string, string[]>,
 ): Disclosed {
     const failed = (...keys: string[]): boolean => keys.some((k) => errors[k] !== undefined);
@@ -139,6 +112,6 @@ export function disclosed(
             values.doneAt !== '' ||
             failed('owner', 'due', 'done_at'),
         description: values.description !== '' || failed('description'),
-        more: values.confidence !== '' || failed('confidence'),
+        more: values.confidence !== null || failed('confidence'),
     };
 }

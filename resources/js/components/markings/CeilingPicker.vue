@@ -2,6 +2,7 @@
 import { useId } from 'vue';
 import Choice from '@/components/ui/Choice.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
+import Term from '@/components/ui/Term.vue';
 import { CEILING_HINTS, type Tlp, tlpOptions } from './markings';
 
 const model = defineModel<Tlp>({ required: true });
@@ -12,7 +13,7 @@ const hintId = useId();
 
 <template>
     <fieldset class="field plain ceiling" :aria-describedby="hintId">
-        <legend class="label">Export Ceiling</legend>
+        <legend class="label"><Term term="Export Ceiling" /></legend>
         <div class="grid-3" :class="columns === 2 ? 'two' : 'five'">
             <Choice v-for="option in tlpOptions" :key="option.value" v-model="model" :name="name" :value="option.value">
                 <template #title><MarkingBadge kind="TLP" :value="option.value" /></template>

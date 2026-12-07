@@ -21,12 +21,16 @@ final readonly class FilterField
      * @param  Parse  $parse
      * @param  Compile  $compile
      * @param  list<Comparator>  $comparators  what the field accepts besides plain equality
+     * @param  list<string>  $values  the values a person can pick from, for autocomplete; empty when open-ended
+     * @param  string  $hint  an example value, shown where `values` is empty
      */
     public function __construct(
         public string $name,
         private Closure $parse,
         private Closure $compile,
         public array $comparators = [],
+        public array $values = [],
+        public string $hint = '',
     ) {}
 
     /**

@@ -42,17 +42,42 @@ enum FilterList: string
      */
     public function check(string $query, Principal $viewer): void
     {
-        match ($this) {
-            self::Timeline => null,
-            self::Observations => ObservationFilters::registry()->check($query),
-            self::Findings => FindingFilters::registry(static fn (): array => [])->check($query),
-            self::Evidence => EvidenceFilters::registry($viewer)->check($query),
-            self::Indicators => IndicatorFilters::registry()->check($query),
-            self::Actions => ActionFilters::registry()->check($query),
-            self::Relationships => RelationshipFilters::registry()->check($query),
-            self::Verdicts => VerdictFilters::registry()->check($query),
-            self::Review => $this->checkReview($query),
-            self::Records => Listing::registry()->check($query),
+        $this === self::Review ? $this->checkReview($query) : $this->registry($viewer)?->check($query);
+    }
+
+    /**
+     * The fields the list's registry understands, for autocomplete and help. The Review queue's are those of every kind.
+     *
+     * @return list<FilterField>
+     */
+    public function fields(Principal $viewer): array
+    {
+        if ($this !== self::Review) {
+            return $this->registry($viewer)?->fields() ?? [];
+        }
+        $byName = [];
+        foreach (ReviewKind::cases() as $kind) {
+            foreach (ReviewFilters::registry($kind)->fields() as $field) {
+                $byName[$field->name] ??= $field;
+            }
+        }
+
+        return array_values($byName);
+    }
+
+    /** Null for the Timeline (structured filters) and the Review queue (one registry per kind). */
+    private function registry(Principal $viewer): ?FilterRegistry
+    {
+        return match ($this) {
+            self::Timeline, self::Review => null,
+            self::Observations => ObservationFilters::registry(),
+            self::Findings => FindingFilters::registry(static fn (): array => []),
+            self::Evidence => EvidenceFilters::registry($viewer),
+            self::Indicators => IndicatorFilters::registry(),
+            self::Actions => ActionFilters::registry(),
+            self::Relationships => RelationshipFilters::registry(),
+            self::Verdicts => VerdictFilters::registry(),
+            self::Records => Listing::registry(),
         };
     }
 

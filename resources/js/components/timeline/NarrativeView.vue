@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import TagChips from '@/components/tags/TagChips.vue';
+import RowTags from '@/components/tags/RowTags.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import ColResizeHandle from '@/components/ui/ColResizeHandle.vue';
@@ -79,7 +79,6 @@ function statusChange(e: E): StatusChange | null {
 }
 const actorLabel = (e: E): string => states.actorSide[actorOf(e)].label;
 const flaggedBasis = (e: E): App.Timeline.EventBasis | null => (e.basis !== null && e.basis !== 'measured' ? e.basis : null);
-const coloured = (e: E): App.Data.TagData[] => e.tags.filter((t) => t.color !== null);
 function firstOf(refs: readonly App.Data.ObservationRefData[]): { text: string; more: number; title: string } | null {
     const [first] = refs;
     return first === undefined ? null : { text: first.name, more: refs.length - 1, title: refs.map((r) => `${r.code} ${r.name}`).join('\n') };
@@ -148,10 +147,10 @@ const keyOthers = computed(() => TLP_KEY.filter((t) => !sameColour(t, props.defa
                             </span>
                             <span class="c-ev">
                                 <span class="tt">{{ item.event.title }}</span>
-                                <span v-if="flaggedBasis(item.event)" class="basis" :class="{ 'is-weak': item.event.basis === 'assumed' || item.event.basis === 'unresolved' }">{{ basisLabel(flaggedBasis(item.event) ?? 'measured').toLowerCase() }}</span>
+                                <span v-if="flaggedBasis(item.event)" class="basis">{{ basisLabel(flaggedBasis(item.event) ?? 'measured').toLowerCase() }}</span>
                                 <StateBadge v-if="item.event.review_state !== 'accepted'" class="flag" :table="states.reviewState" :state="item.event.review_state" />
                                 <Badge v-if="item.event.uncited" class="flag" tone="warn" icon="alert">Uncited</Badge>
-                                <span v-if="coloured(item.event).length > 0" class="r-tags"><TagChips :tags="coloured(item.event).slice(0, 2)" /><span v-if="coloured(item.event).length > 2" class="more">+{{ coloured(item.event).length - 2 }}</span></span>
+                                <RowTags class="r-tags" :tags="item.event.tags" />
                             </span>
                             <span class="c-src mono" :title="firstOf(item.event.sources)?.title">
                                 <span class="sr">Source </span>
@@ -163,7 +162,7 @@ const keyOthers = computed(() => TLP_KEY.filter((t) => !sameColour(t, props.defa
                                 <template v-if="firstOf(item.event.targets)">{{ firstOf(item.event.targets)?.text }}<span v-if="(firstOf(item.event.targets)?.more ?? 0) > 0" class="more"> +{{ firstOf(item.event.targets)?.more }}</span></template>
                                 <span v-else class="none">–</span>
                             </span>
-                            <span class="c-conf mono" :class="{ low: item.event.confidence !== null && item.event.confidence < 50 }"><template v-if="item.event.confidence !== null"><span class="sr">Confidence </span>{{ item.event.confidence }}</template></span>
+                            <span class="c-conf mono"><template v-if="item.event.confidence !== null"><span class="sr">Confidence </span>{{ item.event.confidence }}</template></span>
                         </a>
                     </li>
                 </template>
@@ -198,7 +197,7 @@ const keyOthers = computed(() => TLP_KEY.filter((t) => !sameColour(t, props.defa
 .band-body { padding: 0 12px 10px; }
 .band-axis, .band-row { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr); gap: 12px; align-items: center; }
 .band-ticks { position: relative; height: 18px; border-bottom: 1px solid var(--line); }
-.band-ticks > span { position: absolute; top: 0; font-size: 11px; color: var(--text-3); white-space: nowrap; }
+.band-ticks > span { position: absolute; top: 0; font-size: var(--t-xs); color: var(--text-3); white-space: nowrap; }
 .band-ticks > span.last { transform: translateX(-100%); }
 .band-list { margin: 4px 0 0; padding: 0; list-style: none; }
 .band-row { height: 26px; padding: 0 4px; margin: 0 -4px; border-radius: 4px; color: inherit; text-decoration: none; font-size: var(--t-xs); }
@@ -218,7 +217,6 @@ a.r:hover { background: var(--hover); text-decoration: none; }
 a.r.is-open { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 a.r:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .c-conf { font-size: var(--t-xs); color: var(--text-2); text-align: right; }
-.c-conf.low { color: var(--warn-text); }
 .r-head > .hc { position: relative; display: flex; align-items: center; align-self: stretch; overflow: visible; }
 .r-head > .c-conf { justify-content: flex-end; }
 .r-head .hl { display: block; overflow: hidden; text-overflow: ellipsis; }
@@ -237,7 +235,6 @@ a.r:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .r.is-proposed .tt { color: var(--text-2); }
 .c-ev > :not(.tt) { flex: none; }
 .basis { font-size: var(--t-xs); color: var(--text-3); }
-.basis.is-weak { color: var(--warn-text); }
 .flag { height: 20px; }
 .r-tags { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .r-tags :deep(.tag-chips) { flex-wrap: nowrap; }
@@ -257,7 +254,7 @@ a.r:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .s-day { position: sticky; top: var(--top-h); z-index: 3; display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 8px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line); font-size: var(--t-sm); font-weight: 600; }
 .s-day .muted { font-size: var(--t-xs); font-weight: 400; }
 .s-list { margin: 0; padding: 0; list-style: none; }
-.s-gap { padding: 2px 12px 2px 136px; border-bottom: 1px dashed var(--line); font: 11px/1.5 var(--mono); color: var(--text-3); }
+.s-gap { padding: 2px 12px 2px 136px; border-bottom: 1px dashed var(--line); font: var(--t-xs)/1.5 var(--mono); color: var(--text-3); }
 .s-more { display: flex; align-items: center; gap: 12px; padding: 12px; border-bottom: 1px solid var(--line); }
 
 .key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 9px 12px; background: var(--panel-2); font-size: var(--t-xs); color: var(--text-2); }

@@ -8,6 +8,7 @@ import Btn from '@/components/ui/Btn.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Explainer from '@/components/ui/Explainer.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
@@ -131,11 +132,9 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-    <PageHeader :crumbs="[{ label: 'Settings', href: '/settings' }, { label: 'Sign-in allowlist' }]" title="Sign-in allowlist" />
+    <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Sign-in allowlist' }]" title="Sign-in allowlist" />
     <div class="stack">
-        <Alert>
-            <p>Sign-in is denied by default: an empty allowlist lets nobody in. Email entries match only addresses the provider has verified. Removing an entry ends that person's sessions and tokens within 15 minutes.</p>
-        </Alert>
+        <Explainer id="allowlist">Nobody signs in without a matching entry; email entries match only addresses the provider has verified.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
         <Alert v-if="stale" tone="warn" role="alert">
             <p>Someone else changed {{ stale.value }} first. It is now {{ stale.is_admin ? 'an Admin' : 'not an Admin' }}. The list has been refreshed; try again if you still want the change.</p>

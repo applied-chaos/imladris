@@ -11,6 +11,23 @@ export function formatDate(iso: string): string {
     return formatUtc(iso).slice(0, 10);
 }
 
+/** `2026-12-03 07:30` or ISO-like text typed as UTC to the offset-carrying ISO string the API requires; null when unreadable. */
+export function parseUtc(text: string): string | null {
+    const match = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2}))?Z?$/.exec(text.trim());
+    if (match === null) {
+        return null;
+    }
+    const iso = `${match[1]}T${match[2]}:${match[3] ?? '00'}Z`;
+    return Number.isNaN(new Date(iso).getTime()) ? null : iso;
+}
+
+/** A typed `YYYY-MM-DD` calendar date; false for anything else, including impossible days. */
+export function isIsoDate(text: string): boolean {
+    return (
+        /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(new Date(`${text}T00:00:00Z`).getTime())
+    );
+}
+
 export function initials(username: string): string {
     const parts = username.split(/[.\-_@ ]+/).filter((part) => part !== '');
     const first = parts[0]?.[0] ?? '?';
