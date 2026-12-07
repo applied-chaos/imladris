@@ -47,7 +47,7 @@ it('saves, lists, replaces and deletes a filter for every grammar list', functio
     $s->analyst->delete(ALL_FILTERS."/{$id}")->assertUnprocessable();
     $s->analyst->delete(ALL_FILTERS."/{$id}?version=2")->assertNoContent();
     $s->viewer->get(ALL_FILTERS.'?list='.$list)->assertJsonCount(0);
-    expect(DB::table('audit_log')->where('entity_type', 'saved_filters')->pluck('action')->all())->toBe(['created', 'updated', 'deleted']);
+    expect(DB::table('audit_log')->where('entity_type', 'saved_filters')->orderBy('sequence')->pluck('action')->all())->toBe(['created', 'updated', 'deleted']);
 })->with(fn (): array => array_map(null, array_keys(queries()), array_values(queries())));
 
 it('keeps names unique ignoring case per list, not across lists', function (): void {

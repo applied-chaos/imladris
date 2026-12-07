@@ -90,7 +90,7 @@ it('withdraws a Verdict by version with its Citations and keeps it in the audit 
     $s->get('verdicts/VD-001')->assertNotFound();
     $s->get('verdicts')->assertJsonCount(0);
     expect(DB::table('citations')->whereNull('deleted_at')->count())->toBe(0)
-        ->and(DB::table('audit_log')->where('entity_type', 'verdicts')->pluck('action')->all())->toBe(['created', 'deleted']);
+        ->and(DB::table('audit_log')->where('entity_type', 'verdicts')->orderBy('sequence')->pluck('action')->all())->toBe(['created', 'deleted']);
 });
 
 it('is for Analysts and Agents to write, members to read', function (): void {
