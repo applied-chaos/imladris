@@ -5,9 +5,23 @@ import { defineComponent, h } from 'vue';
 const page = {
     url: '/incidents/INC-0001/actions',
     props: {
-        auth: { user: { username: 'analyst', display_name: 'Analyst', is_admin: false, avatar_url: null } },
+        auth: {
+            user: {
+                username: 'analyst',
+                display_name: 'Analyst',
+                is_admin: false,
+                avatar_url: null,
+            },
+        },
         incident: {
-            incident: { code: 'INC-0001', title: 'File-server intrusion', status: 'open', default_tlp: 'AMBER', default_pap: 'AMBER', your_role: 'analyst' },
+            incident: {
+                code: 'INC-0001',
+                title: 'File-server intrusion',
+                status: 'open',
+                default_tlp: 'AMBER',
+                default_pap: 'AMBER',
+                your_role: 'analyst',
+            },
             counts: {},
         },
     },
@@ -17,7 +31,12 @@ const get = vi.fn();
 vi.mock('@inertiajs/vue3', () => ({
     usePage: () => page,
     Head: defineComponent({ setup: () => () => null }),
-    router: { get: (...args: unknown[]) => get(...args), visit: vi.fn(), reload: vi.fn(), on: () => () => undefined },
+    router: {
+        get: (...args: unknown[]) => get(...args),
+        visit: vi.fn(),
+        reload: vi.fn(),
+        on: () => () => undefined,
+    },
     Link: defineComponent({
         props: { href: { type: String, default: '' } },
         setup:
@@ -26,7 +45,10 @@ vi.mock('@inertiajs/vue3', () => ({
                 h('a', { href: props.href }, slots.default?.()),
     }),
 }));
-vi.mock('@/lib/api', () => ({ ApiError: class extends Error {}, api: { get: async () => ({ list: 'actions', fields: [] }), post: vi.fn() } }));
+vi.mock('@/lib/api', () => ({
+    ApiError: class extends Error {},
+    api: { get: async () => ({ list: 'actions', fields: [] }), post: vi.fn() },
+}));
 
 const { default: Actions } = await import('./Actions/Index.vue');
 const { default: Observations } = await import('./Observations/Index.vue');
@@ -41,7 +63,9 @@ const actionPage = (filter: string): App.Data.ActionListPageData => ({
     limit: 50,
 });
 
-const observationList = (over: Partial<App.Data.ObservationListPageData> = {}): App.Data.ObservationListPageData => ({
+const observationList = (
+    over: Partial<App.Data.ObservationListPageData> = {},
+): App.Data.ObservationListPageData => ({
     rows: [],
     total: 0,
     offset: 0,
@@ -70,7 +94,11 @@ describe('Actions list filter', () => {
         expect(w.findAll('.filter-chip.is-set').map((c) => c.text())).toEqual(['owner:analyst']);
         const done = w.findAll('.seg button').find((b) => b.text().startsWith('Done'));
         await done?.trigger('click');
-        expect(get).toHaveBeenLastCalledWith('/incidents/INC-0001/actions', { filter: 'owner:analyst status:done' }, expect.anything());
+        expect(get).toHaveBeenLastCalledWith(
+            '/incidents/INC-0001/actions',
+            { filter: 'owner:analyst status:done' },
+            expect.anything(),
+        );
     });
 });
 
@@ -80,16 +108,36 @@ describe('Observations list filter', () => {
         expect(w.find('[aria-label="Filter field"]').exists()).toBe(false);
         expect(w.text()).not.toContain('Add filter');
         expect(w.text()).not.toContain('Other:');
-        expect(w.findAll('.seg button').map((b) => b.text())).toEqual(['All 6', 'Host 2', 'Identity 4']);
+        expect(w.findAll('.seg button').map((b) => b.text())).toEqual([
+            'All 6',
+            'Host 2',
+            'Identity 4',
+        ]);
         expect(w.findAll('select')).toHaveLength(0);
     });
 
     it('folds the old review_state, verdict and q parameters into the grammar and drops them on apply', async () => {
         get.mockClear();
-        const w = mount(Observations, { props: { list: observationList({ kind: 'host', review_state: 'proposed', verdict: 'malicious', q: 'web' }) } });
-        expect(w.findAll('.filter-chip.is-set').map((c) => c.text())).toEqual(['state:proposed', 'verdict:malicious']);
-        expect(w.get('input[type=search]').element.value).toBe('web');
+        const w = mount(Observations, {
+            props: {
+                list: observationList({
+                    kind: 'host',
+                    review_state: 'proposed',
+                    verdict: 'malicious',
+                    q: 'web',
+                }),
+            },
+        });
+        expect(w.findAll('.filter-chip.is-set').map((c) => c.text())).toEqual([
+            'state:proposed',
+            'verdict:malicious',
+        ]);
+        expect(w.get<HTMLInputElement>('input[type=search]').element.value).toBe('web');
         await w.get('form').trigger('submit');
-        expect(get).toHaveBeenLastCalledWith('/incidents/INC-0001/observations', { kind: 'host', filter: 'state:proposed verdict:malicious web' }, expect.anything());
+        expect(get).toHaveBeenLastCalledWith(
+            '/incidents/INC-0001/observations',
+            { kind: 'host', filter: 'state:proposed verdict:malicious web' },
+            expect.anything(),
+        );
     });
 });
