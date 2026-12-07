@@ -13,6 +13,7 @@ import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
+import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -126,4 +127,5 @@ const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdu
             <span>Status is progress; Review State is whether the claim is accepted. Only a Done action needs Evidence (Support). Finishing an action never changes an Exposure's status by itself.</span>
         </template>
     </DataTable>
+    <ListPager v-if="page.list.items.length > 0" :page="page" />
 </template>

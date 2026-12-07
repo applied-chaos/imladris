@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
-import { type EvidenceView, isFull, isRestricted, typeLabel, typeOptions } from '@/components/evidence/evidence';
+import { type EvidenceView, isFull, typeLabel, typeOptions } from '@/components/evidence/evidence';
 import LiveBanner from '@/components/live/LiveBanner.vue';
 import DefaultMarkingNote from '@/components/markings/DefaultMarkingNote.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
@@ -15,6 +15,7 @@ import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
+import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Segmented from '@/components/ui/Segmented.vue';
@@ -60,12 +61,6 @@ const restricted = computed({
 });
 
 const pending = computed(() => full.value.filter((e) => e.status === 'pending'));
-const counts = computed(() => ({
-    registered: full.value.filter((e) => e.status === 'registered').length,
-    pending: pending.value.length,
-    failed: full.value.filter((e) => e.status === 'failed').length,
-    restricted: items.value.filter(isRestricted).length,
-}));
 const options = [
     { value: 'all', label: 'All' },
     { value: 'registered', label: 'Registered' },
@@ -80,17 +75,17 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
 
 <template>
     <PageHeader title="Evidence">
-        <template #meta><span>{{ plural(items.length, 'item') }} shown in {{ code }}</span><span>Immutable once registered</span></template>
+        <template #meta><span>{{ plural(page.total, 'item') }} in {{ code }}</span><span>Newest first</span><span>Immutable once registered</span></template>
         <template v-if="page.can_add" #actions><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>
     </PageHeader>
 
     <LiveBanner />
 
     <StatsStrip label="Evidence in this view by status">
-        <Stat label="Registered" :value="counts.registered" note="citable" />
-        <Stat label="Pending" :value="counts.pending" note="not citable" />
-        <Stat label="Failed" :value="counts.failed" note="never citable" />
-        <Stat label="Restricted" :value="counts.restricted" note="named members only" />
+        <Stat label="Registered" :value="page.counts.registered" note="citable" />
+        <Stat label="Pending" :value="page.counts.pending" note="not citable" />
+        <Stat label="Failed" :value="page.counts.failed" note="never citable" />
+        <Stat label="Restricted" :value="page.counts.restricted" note="named members only" />
     </StatsStrip>
 
     <Panel v-if="pending.length > 0" title="Uploads in progress" class="mb-20">
@@ -172,8 +167,9 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                 <td></td>
             </template>
         </tr>
-        <template #foot>Showing {{ shown.length }} matching items. Types: file, log extract, command output, screenshot, written observation. <DefaultMarkingNote /></template>
+        <template #foot>Types: file, log extract, command output, screenshot, written observation. <DefaultMarkingNote /></template>
     </DataTable>
+    <ListPager v-if="shown.length > 0" :page="page" />
     <EmptyState v-else title="No Evidence" icon="evidence">
         {{ page.filter === '' ? 'Nothing has been added to this Incident yet.' : 'No Evidence matches this filter.' }}
         <template v-if="page.filter === '' && page.can_add" #action><Btn variant="primary" icon="plus" :href="incidentPath(code, 'evidence/new')">Add Evidence</Btn></template>

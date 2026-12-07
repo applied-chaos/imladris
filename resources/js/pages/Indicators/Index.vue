@@ -13,6 +13,7 @@ import Btn from '@/components/ui/Btn.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Icon from '@/components/ui/Icon.vue';
+import ListPager from '@/components/ui/ListPager.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Segmented from '@/components/ui/Segmented.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
@@ -122,4 +123,5 @@ const typeFilter = computed({
             <span>An Indicator is a claim beside Verdicts, not a replacement. It needs Support from Evidence to be accepted or exported. An expired one is still exported with its validity window.</span>
         </template>
     </DataTable>
+    <ListPager v-if="page.list.items.length > 0" :page="page" />
 </template>

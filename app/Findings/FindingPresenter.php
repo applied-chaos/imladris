@@ -43,7 +43,7 @@ final class FindingPresenter
     public function list(Incident $incident, Principal $viewer, SupportFilter $filter, string $text = ''): FindingListData
     {
         $graph = $this->graph($incident, $viewer);
-        $findings = Finding::query()->where('incident_id', $incident->id)->orderBy('position')->get()->all();
+        $findings = Finding::query()->where('incident_id', $incident->id)->orderByDesc('position')->get()->all();
         $rows = $this->summaries($incident, array_values($findings), $graph);
         usort($rows, static fn (FindingData $a, FindingData $b): int => strcmp($b->updated_at, $a->updated_at));
 

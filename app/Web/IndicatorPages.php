@@ -22,7 +22,7 @@ final class IndicatorPages
 {
     public function __construct(private readonly Indicators $indicators, private readonly IndicatorViews $views) {}
 
-    public function list(IncidentAccess $access, Principal $viewer, ?PatternType $type, ?Validity $valid, string $filter): IndicatorListPageData
+    public function list(IncidentAccess $access, Principal $viewer, ?PatternType $type, ?Validity $valid, string $filter, Paging $paging): IndicatorListPageData
     {
         $error = null;
         try {
@@ -31,8 +31,9 @@ final class IndicatorPages
             $error = $e->getMessage();
             $list = new IndicatorListData([], $this->views->list($access->incident, null, null)->counts);
         }
+        $page = $paging->slice($list->items);
 
-        return new IndicatorListPageData($list, $type, $valid, $filter, $error, Capabilities::of($access, $viewer)->write());
+        return new IndicatorListPageData(new IndicatorListData($page['rows'], $list->counts), $type, $valid, $filter, $error, Capabilities::of($access, $viewer)->write(), $page['total'], $page['offset'], $paging->limit);
     }
 
     public function show(IncidentAccess $access, Principal $viewer, string $code): IndicatorPageData
