@@ -7,12 +7,20 @@ export interface TopNavItem {
     label: string;
     href: string;
     adminOnly?: boolean;
+    /** Other paths that belong to this area. */
+    alsoPaths?: string[];
 }
 
 export const topNav: TopNavItem[] = [
     { id: 'incidents', label: 'Incidents', href: '/incidents' },
     { id: 'reference', label: 'Reference Data', href: '/reference-data' },
-    { id: 'admin', label: 'Admin', href: '/settings', adminOnly: true },
+    {
+        id: 'admin',
+        label: 'System settings',
+        href: '/settings',
+        adminOnly: true,
+        alsoPaths: ['/admin'],
+    },
 ];
 
 /** One entry of the Incident side navigation; `count` names a field of `App.Data.SectionCountsData`. */
@@ -73,6 +81,7 @@ export const sections: Section[] = [
         icon: 'fingerprint',
         group: 'resources',
         path: 'indicators',
+        count: 'indicators',
     },
     {
         id: 'findings',
@@ -82,7 +91,14 @@ export const sections: Section[] = [
         path: 'findings',
         count: 'findings',
     },
-    { id: 'actions', label: 'Actions', icon: 'shield', group: 'resources', path: 'actions' },
+    {
+        id: 'actions',
+        label: 'Actions',
+        icon: 'shield',
+        group: 'resources',
+        path: 'actions',
+        count: 'actions',
+    },
     { id: 'imports', label: 'Imports', icon: 'import', group: 'manage', path: 'imports' },
     { id: 'exports', label: 'Exports', icon: 'export', group: 'manage', path: 'exports' },
     {

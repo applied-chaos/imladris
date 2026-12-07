@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Web;
 
+use App\Actions\CourseOfAction;
 use App\Data\IncidentContextData;
 use App\Data\SectionCountsData;
 use App\Evidence\Evidence;
@@ -11,6 +12,7 @@ use App\Findings\Finding;
 use App\Incidents\Incident;
 use App\Incidents\IncidentAccess;
 use App\Incidents\IncidentPresenter;
+use App\Indicators\Indicator;
 use App\Observations\Observation;
 use App\Review\Reviews;
 use App\Timeline\Event;
@@ -34,6 +36,8 @@ final class IncidentContext
             Finding::query()->where('incident_id', $incident->id)->count(),
             Event::query()->where('incident_id', $incident->id)->where('kind', '!=', EventKind::IncidentStatus)->count(),
             $this->reviews->proposedCount($incident),
+            Indicator::query()->where('incident_id', $incident->id)->count(),
+            CourseOfAction::query()->where('incident_id', $incident->id)->count(),
         );
     }
 }

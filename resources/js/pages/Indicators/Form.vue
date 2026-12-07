@@ -24,6 +24,7 @@ import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/compon
 import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -53,7 +54,7 @@ const initial = {
     validUntil: localTime(existing.value?.valid_until ?? null),
     types: [...(existing.value?.indicator_types ?? [])] as IndicatorType[],
     phases: [...(existing.value?.kill_chain_phases ?? [])] as Tactic[],
-    confidence: existing.value?.confidence?.toString() ?? '',
+    confidence: existing.value?.confidence ?? null,
 };
 const form = reactive({ ...initial });
 const links = ref<LinkDraft[]>((existing.value?.links ?? []).map(fromLinkData));
@@ -93,7 +94,7 @@ function body(): Record<string, unknown> {
         description: form.description,
         indicator_types: form.types,
         kill_chain_phases: form.phases,
-        confidence: form.confidence.trim() === '' ? null : Number(form.confidence),
+        confidence: form.confidence,
         valid_until: doneAtToUtc(form.validUntil),
         links: links.value.map((l) => ({ relation: l.relation, code: l.code })),
     };
@@ -236,7 +237,7 @@ async function save(): Promise<void> {
 
                     <div v-if="open.more" class="form-grid">
                         <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Empty means none." :error="errors.confidence?.[0]">
-                            <input :id="id" v-model="form.confidence" class="input" type="number" min="0" max="100" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                            <ConfidenceInput :id="id" v-model="form.confidence" :described-by="describedBy" :invalid="invalid" />
                         </Field>
                         <div class="field">
                             <span class="label">Markings</span>

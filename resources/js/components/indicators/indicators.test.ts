@@ -56,7 +56,7 @@ describe('indicator helpers', () => {
             validUntil: '',
             types: [],
             phases: [],
-            confidence: '',
+            confidence: null,
             indicates: 0,
         };
         expect(Object.values(disclosed(empty, {})).some(Boolean)).toBe(false);

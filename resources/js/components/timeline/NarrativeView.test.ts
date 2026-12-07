@@ -89,15 +89,28 @@ describe('NarrativeView', () => {
         expect(row.find('.c-conf').classes()).not.toContain('low');
     });
 
-    it('shows the kind when there is no Category, a dash for no Source, and flags low confidence', () => {
+    it('shows the kind when there is no Category, a dash for no Source, and low confidence plain', () => {
         const row = mountView([event(0, { confidence: 35 })]).find('a.r');
         expect(row.find('.c-cat').text()).toContain('Unknown');
         expect(row.find('.c-cat .cat').text()).toBe('Execution');
         expect(row.find('.c-src .none').text()).toBe('–');
-        expect(row.find('.c-conf').classes()).toContain('low');
+        expect(row.find('.c-conf').text()).toContain('35');
+        expect(row.find('.c-conf').classes()).not.toContain('low');
     });
 
-    it('flags only exceptions: weak basis, review state, uncited; colour Tags only, two then +N', () => {
+    it('names every linked Source and Target in full on hover', () => {
+        const long = 'very-long-hostname-01.example.test';
+        const row = mountView([
+            event(0, {
+                sources: [host('HO-003', long)],
+                targets: [host('HO-001', 'app-01'), host('HO-002', long)],
+            }),
+        ]).find('a.r');
+        expect(row.find('.c-src').attributes('title')).toBe(`HO-003 ${long}`);
+        expect(row.find('.c-tgt').attributes('title')).toBe(`HO-001 app-01\nHO-002 ${long}`);
+    });
+
+    it('flags only exceptions: basis other than measured (muted), review state, uncited; colour Tags only, two then +N', () => {
         const coloured = (name: string): App.Data.TagData => ({
             name,
             color: 'amber',
@@ -118,7 +131,7 @@ describe('NarrativeView', () => {
         const rows = wrapper.findAll('a.r');
         expect(rows[0]?.find('.c-ev').text()).toBe('Event 1');
         expect(rows[1]?.find('.basis').text()).toBe('assumed');
-        expect(rows[1]?.find('.basis').classes()).toContain('is-weak');
+        expect(rows[1]?.find('.basis').classes()).not.toContain('is-weak');
         expect(rows[1]?.find('.c-ev').text()).toContain('Uncited');
         expect(rows[2]?.find('.basis').classes()).not.toContain('is-weak');
         expect(rows[2]?.find('.c-ev').text()).toContain('Proposed');

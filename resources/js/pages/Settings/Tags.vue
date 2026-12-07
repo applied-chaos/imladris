@@ -68,10 +68,10 @@ function onStale(current: App.Data.ManagedTagData): void {
 </script>
 
 <template>
-    <PageHeader :crumbs="[{ label: 'Settings', href: '/settings' }, { label: 'Tags' }]" title="Tags" />
+    <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Tags' }]" title="Tags" />
     <div class="stack">
         <Alert>
-            <p>System Tags are available in every Incident. Only exportable Tags leave the system in exports. A name cannot also be an Incident-local Tag or a Verdict value.</p>
+            <p class="prose">System Tags are available in every Incident. Only exportable Tags leave the system in exports. A name cannot also be an Incident-local Tag or a Verdict value.</p>
         </Alert>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
         <Alert v-if="stale" tone="warn" role="alert">

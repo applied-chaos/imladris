@@ -2,13 +2,14 @@
 import Icon from './Icon.vue';
 import type { IconId } from './icons';
 
-defineProps<{ title: string; icon?: IconId }>();
+/** `level` 3 inside a section that already has an h2. */
+withDefaults(defineProps<{ title: string; icon?: IconId; level?: 2 | 3 }>(), { level: 2 });
 </script>
 
 <template>
     <div class="empty">
         <Icon v-if="icon" :name="icon" size="lg" />
-        <h3>{{ title }}</h3>
+        <component :is="`h${level}`" class="empty-title">{{ title }}</component>
         <p v-if="$slots.default"><slot /></p>
         <slot name="action" />
     </div>

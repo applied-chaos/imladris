@@ -1615,6 +1615,8 @@ evidence: number,
 findings: number,
 events: number,
 review: number,
+indicators: number,
+actions: number,
 };
 export type SettingsData = {
 default_tlp: App.Records.Tlp,
