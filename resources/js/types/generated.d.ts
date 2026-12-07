@@ -90,6 +90,8 @@ entity_type: string,
 action: App.Records.AuditAction,
 code: string | null,
 review_state: App.Records.ReviewState | null,
+count: number,
+records: number,
 };
 export type AgentTokenData = {
 id: string,
@@ -1039,6 +1041,13 @@ attention: App.Data.AttentionItemData[],
 activity: App.Data.ActivityData[],
 members: App.Data.MemberData[],
 agents: App.Data.AgentTokenData[],
+key_findings: App.Data.FindingData[],
+story: App.Data.OverviewStoryData,
+};
+export type OverviewEventData = {
+code: string,
+title: string,
+time: string,
 };
 export type OverviewStatsData = {
 observations: number,
@@ -1054,6 +1063,11 @@ findings_refuted: number,
 events: number,
 clock_skews: number,
 review: number,
+};
+export type OverviewStoryData = {
+first: App.Data.OverviewEventData | null,
+last: App.Data.OverviewEventData | null,
+events: number,
 };
 export type PreviewData = {
 filename: string | null,
