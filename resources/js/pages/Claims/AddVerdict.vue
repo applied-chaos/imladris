@@ -3,10 +3,11 @@ import { Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, reactive, ref } from 'vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, emptyCitation, loadCitableEvidence } from '@/components/observations/citations';
-import { type ConfidenceLabel, confidenceLabels, confidenceScore, kindLabel as observationKindLabel } from '@/components/observations/kinds';
+import { kindLabel as observationKindLabel } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
@@ -36,7 +37,7 @@ const choices = [
     { value: 'unknown', hint: 'No conclusion possible' },
 ] as const;
 
-const form = reactive<{ verdict: App.Observations.VerdictValue; confidence: ConfidenceLabel }>({ verdict: 'malicious', confidence: 'high' });
+const form = reactive<{ verdict: App.Observations.VerdictValue | ''; confidence: number | null }>({ verdict: '', confidence: null });
 const citations = ref<CitationDraft[]>([emptyCitation()]);
 const evidence = ref<App.Data.EvidenceChoiceData[]>([]);
 const evidenceFailure = ref('');
@@ -44,12 +45,12 @@ const existing = ref<App.Data.VerdictData[]>([]);
 const errors = ref<Record<string, string[]>>({});
 const busy = ref(false);
 const supporting = computed(() => citations.value.filter((c) => c.stance === 'supports' && c.evidence !== '').length);
+const ready = computed(() => form.verdict !== '' && supporting.value > 0);
 
 onMounted(async () => {
     const base = `/api/incidents/${code.value}`;
     try {
         evidence.value = await loadCitableEvidence(code.value);
-        citations.value = [emptyCitation(evidence.value[0]?.code)];
     } catch (error) {
         evidenceFailure.value = `The Evidence list did not load: ${errorMessage(error)}`;
     }
@@ -66,7 +67,7 @@ async function save(): Promise<void> {
     try {
         await api.post(`/api/incidents/${code.value}/observations/${props.target.code}/verdicts`, {
             verdict: form.verdict,
-            confidence: confidenceScore[form.confidence],
+            confidence: form.confidence,
             citations: citations.value.map((c) => ({ evidence: c.evidence, stance: c.stance, locator: c.locator, excerpt: c.excerpt })),
         });
         toast(`Verdict added to ${props.target.code}.`);
@@ -110,10 +111,8 @@ async function save(): Promise<void> {
                         <span v-if="errors.verdict" class="error-text">{{ errors.verdict[0] }}</span>
                     </div>
                     <div class="form-grid">
-                        <Field v-slot="{ id }" label="Confidence" :error="errors.confidence?.[0]">
-                            <select :id="id" v-model="form.confidence" class="select">
-                                <option v-for="name in confidenceLabels" :key="name" :value="name">{{ name }}</option>
-                            </select>
+                        <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Empty means none." :error="errors.confidence?.[0]">
+                            <ConfidenceInput :id="id" v-model="form.confidence" :described-by="describedBy" :invalid="invalid" />
                         </Field>
                     </div>
                     <div class="field">
@@ -127,7 +126,7 @@ async function save(): Promise<void> {
             </Panel>
 
             <Panel title="Supporting Citation">
-                <template #head><span class="badge" :class="supporting > 0 ? 'badge--ok' : 'badge--warn'"><Icon :name="supporting > 0 ? 'check' : 'alert'" />{{ supporting }} supports added</span></template>
+                <template #head><span class="badge" :class="supporting > 0 ? 'badge--ok' : 'badge--warn'"><Icon :name="supporting > 0 ? 'check' : 'alert'" />{{ supporting === 0 ? 'No supporting Citation yet' : `${supporting} supporting` }}</span></template>
                 <div class="stack">
                     <p class="small muted">At least one Citation with stance Supports is required, and the last one cannot be withdrawn later.</p>
                     <CitationFields v-model="citations" :evidence="evidence" :errors="errors" :min="1" />
@@ -137,7 +136,7 @@ async function save(): Promise<void> {
 
             <div class="row justify-between">
                 <span class="small muted">Author {{ me }} (you). Review State on save: Accepted. Verdicts from Agents start Proposed until a person accepts them.</span>
-                <span class="row"><Link class="btn" :href="back">Cancel</Link><Btn type="submit" :disabled="busy">Add Verdict</Btn></span>
+                <span class="row"><Link class="btn" :href="back">Cancel</Link><Btn type="submit" variant="primary" :disabled="busy || !ready">Add Verdict</Btn></span>
             </div>
         </form>
     </div>

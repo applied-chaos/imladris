@@ -39,6 +39,7 @@ function remove(index: number): void {
                 <div class="form-grid">
                     <Field v-slot="{ id, describedBy, invalid }" label="Evidence" hint="Only registered Evidence in this Incident can be cited." :error="error(index, 'evidence')">
                         <select :id="id" v-model="draft.evidence" class="select" :class="{ 'is-invalid': invalid }" :aria-describedby="describedBy" :aria-invalid="invalid">
+                            <option value="" disabled>Choose Evidence</option>
                             <option v-for="item in evidence" :key="item.code" :value="item.code">{{ item.code }} {{ item.title }}</option>
                         </select>
                     </Field>
