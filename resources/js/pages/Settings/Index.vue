@@ -133,7 +133,7 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
                             </Choice>
                         </div>
                     </fieldset>
-                    <Alert><p>New Incidents start at <MarkingGroup :tlp="settings.default_tlp" :pap="settings.default_pap" />. A Lead can set a different default on any Incident, and a human Lead can loosen or tighten the marking of a single record. Records without an override inherit the Incident default. Existing Incidents are not changed.</p></Alert>
+                    <Alert><p class="prose">New Incidents start at <MarkingGroup :tlp="settings.default_tlp" :pap="settings.default_pap" />. A Lead can set a different default on any Incident, and a human Lead can loosen or tighten the marking of a single record. Records without an override inherit the Incident default. Existing Incidents are not changed.</p></Alert>
                 </div>
                 <div class="panel-foot panel-foot--sticky"><Btn variant="primary" type="submit">Save settings</Btn></div>
             </form>
@@ -144,11 +144,11 @@ function settle(next: Values<SettingKey>, to: App.Data.SettingsData): void {
                 </Field>
             </Panel>
             <Panel id="sign-in" title="Sign-in allowlist">
-                <p class="measure">Choose who may sign in and who is an Admin. Sign-in is denied by default.</p>
+                <p class="prose">Choose who may sign in and who is an Admin. Sign-in is denied by default.</p>
                 <Btn class="mt-12" href="/settings/allowlist" icon="key">Manage sign-in allowlist</Btn>
             </Panel>
             <Panel id="categories" title="Categories">
-                <p class="measure">Manage the lists of Categories that Events and each Observation kind can take.</p>
+                <p class="prose">Manage the lists of Categories that Events and each Observation kind can take.</p>
                 <Btn class="mt-12" href="/settings/categories" icon="tag">Manage Categories</Btn>
             </Panel>
         </div>

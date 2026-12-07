@@ -123,7 +123,7 @@ function cancel(): void {
 
     <LiveBanner />
             <Alert v-if="closed" tone="info" role="status" class="mb-20">
-                <p><b>{{ incident.code }} is closed.</b> Records are read-only; exports and the Report still work. Changes to its records are refused until a Lead reopens it.</p>
+                <p class="prose"><b>{{ incident.code }} is closed.</b> Records are read-only; exports and the Report still work. Changes to its records are refused until a Lead reopens it.</p>
                 <template v-if="status.can_change" #action>
                     <Btn size="sm" icon="undo" :disabled="busy" @click="change(reopenTo, '')">Reopen</Btn>
                 </template>
@@ -140,10 +140,16 @@ function cancel(): void {
                     <fieldset class="plain">
                         <legend class="label">New status</legend>
                         <div class="status-list">
-                            <Choice v-for="item in statusOrder" :key="item" v-model="target" name="status" :value="item" :disabled="item === incident.status">
-                                <template #title><span class="opt-title"><Icon :name="statusIcon(item)" />{{ incidentStatus[item].label }}</span></template>
-                                {{ item === incident.status ? 'Current status' : statusHint[item] }}
-                            </Choice>
+                            <template v-for="item in statusOrder" :key="item">
+                                <div v-if="item === incident.status" class="status-current">
+                                    <span class="opt-title"><Icon :name="statusIcon(item)" />{{ incidentStatus[item].label }}</span>
+                                    <span class="small muted">Current status</span>
+                                </div>
+                                <Choice v-else v-model="target" name="status" :value="item">
+                                    <template #title><span class="opt-title"><Icon :name="statusIcon(item)" />{{ incidentStatus[item].label }}</span></template>
+                                    {{ statusHint[item] }}
+                                </Choice>
+                            </template>
                         </div>
                     </fieldset>
                     <div class="form-grid">
@@ -192,7 +198,8 @@ function cancel(): void {
 .status-form { max-width: 720px; }
 .status-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
 .status-list :deep(.choice) { align-items: center; padding: 10px 12px; border: 0; border-radius: 0; background: transparent; }
-.status-list :deep(.choice + .choice) { border-top: 1px solid var(--line); }
+.status-list > * + * { border-top: 1px solid var(--line); }
+.status-current { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 10px 12px 10px 37px; font-size: var(--t-sm); font-weight: 600; background: var(--panel-2, var(--panel)); }
 .status-list :deep(.choice.is-checked) { background: var(--accent-soft); }
 .status-list :deep(.choice > div) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .opt-title { display: inline-flex; align-items: center; gap: 8px; }
