@@ -73,6 +73,7 @@ import type { ConflictField } from '@/lib/conflict';
 import { useDismiss } from '@/lib/dismiss';
 import { errorMessage, formatUtc, plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
+import { ignored, usePageKeys } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { stripeClass } from '@/lib/tags';
 
@@ -158,9 +159,7 @@ function step(by: 1 | -1): void {
     }
 }
 function onNavKey(event: KeyboardEvent): void {
-    const target = event.target;
-    const typing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-    if (typing || event.ctrlKey || event.metaKey || event.altKey || openCode.value === null) {
+    if (ignored(event) || openCode.value === null) {
         return;
     }
     const key = event.key.toLowerCase();
@@ -171,6 +170,18 @@ function onNavKey(event: KeyboardEvent): void {
         void closeEvent();
     }
 }
+usePageKeys({
+    shortcuts: () => [
+        { keys: ['Enter'], label: 'Open the focused Event' },
+        { keys: ['j', 'k'], label: 'Next or previous Event, while one is open' },
+        { keys: ['Esc'], label: 'Close the open Event' },
+    ],
+    focusFilter: () => {
+        const input = document.querySelector<HTMLInputElement>('.tl-bar input[type="search"]');
+        input?.focus();
+        return input !== null;
+    },
+});
 function reloadPage(): void {
     router.reload({ only: ['page'] });
 }

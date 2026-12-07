@@ -23,6 +23,7 @@ import { incidentPath } from '@/lib/codes';
 import { parseFilter, serialiseFilter, termValue, withTerm } from '@/lib/filter';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { highlightClass } from '@/lib/tags';
 
@@ -85,6 +86,8 @@ watch(
 
 const href = (observation: string): string => `${base.value}/${observation}`;
 const filtered = computed(() => effective.value !== '' || props.list.kind !== null);
+
+const keys = useListShortcuts({ select: () => props.list.can_write });
 </script>
 
 <template>
@@ -100,6 +103,7 @@ const filtered = computed(() => effective.value !== '' || props.list.kind !== nu
     <LiveBanner />
 
     <FilterBar
+        ref="filterBar"
         v-model:segment="kind"
         :filter="effective"
         list="observations"
@@ -145,7 +149,7 @@ const filtered = computed(() => effective.value !== '' || props.list.kind !== nu
         <tr v-if="list.rows.length === 0">
             <td :colspan="list.can_write ? 9 : 8" class="muted">{{ filtered ? 'No Observation matches these filters.' : 'No Observations yet.' }}</td>
         </tr>
-        <tr v-for="row in list.rows" :key="row.observation.code" :class="highlightClass(row.observation.tags)">
+        <tr v-for="row in list.rows" :key="row.observation.code" v-bind="keys.row(row.observation.code)" :class="highlightClass(row.observation.tags)">
             <td v-if="list.can_write">
                 <input type="checkbox" :aria-label="`Select ${row.observation.code}`" :checked="selection.allMatching || selection.codes.has(row.observation.code)" :disabled="selection.allMatching" @change="selection = toggleOne(selection, row.observation.code)" />
             </td>

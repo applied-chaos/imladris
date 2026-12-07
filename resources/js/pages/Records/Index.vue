@@ -12,6 +12,7 @@ import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { highlightClass } from '@/lib/tags';
 
@@ -45,6 +46,8 @@ function visit(filter: string, offset?: number): void {
     }
     router.get(incidentPath(code.value, 'records'), data, { preserveState: true, preserveScroll: true, replace: true });
 }
+
+const keys = useListShortcuts();
 </script>
 
 <template>
@@ -57,6 +60,7 @@ function visit(filter: string, offset?: number): void {
     <LiveBanner />
 
     <FilterBar
+        ref="filterBar"
         :filter="list.filter"
         list="records"
         :incident="code"
@@ -76,7 +80,7 @@ function visit(filter: string, offset?: number): void {
         <tr v-if="list.rows.length === 0">
             <td colspan="5" class="muted">{{ list.filter !== '' ? 'No record matches this filter.' : 'No records yet.' }}</td>
         </tr>
-        <tr v-for="row in list.rows" :key="`${row.type}:${row.code}`" :class="highlightClass(row.tags)">
+        <tr v-for="row in list.rows" :key="`${row.type}:${row.code}`" v-bind="keys.row(`${row.type}:${row.code}`)" :class="highlightClass(row.tags)">
             <td class="nowrap">{{ typeLabel[row.type] }}</td>
             <td><Link class="code" :href="row.path">{{ row.code }}</Link></td>
             <td class="wrap">{{ row.title ?? '' }}</td>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
-import { computed, onMounted, ref } from 'vue';
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { kindLabel } from '@/components/claims/claims';
 import ReviewDecision from '@/components/claims/ReviewDecision.vue';
 import FilterBar from '@/components/filters/FilterBar.vue';
@@ -20,6 +20,7 @@ import { ApiError, api, conflictCodes } from '@/lib/api';
 import { termValue, withTerm } from '@/lib/filter';
 import { errorMessage, plural } from '@/lib/format';
 import { mayWrite, useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { highlightClass } from '@/lib/tags';
 
@@ -37,6 +38,27 @@ const active = ref<string | null>(query.get('select'));
 const picked = ref<string[]>([]);
 const refusal = ref<{ message: string; fix: string | null } | null>(null);
 const busy = ref(false);
+
+const decision = useTemplateRef<InstanceType<typeof ReviewDecision>>('decision');
+async function decideKey(claim: string, verb: 'accept' | 'reject'): Promise<void> {
+    active.value = claim;
+    await nextTick();
+    await (verb === 'accept' ? decision.value?.accept() : decision.value?.startReject());
+}
+const keys = useListShortcuts({
+    open: (claim) => {
+        active.value = claim;
+    },
+    openLabel: 'Review the active claim',
+    select: () => canDecide.value,
+    keys: [
+        { key: 'a', label: 'Accept the active claim', when: () => canDecide.value, run: (claim) => void decideKey(claim, 'accept') },
+        { key: 'r', label: 'Reject the active claim (asks for the reason first)', when: () => canDecide.value, run: (claim) => void decideKey(claim, 'reject') },
+    ],
+});
+watch(active, (claim) => {
+    keys.active.value = claim;
+}, { immediate: true });
 
 /** An older `?import=IM-001` link becomes the grammar term, which the server applies. */
 const fromLink = query.get('import');
@@ -139,6 +161,7 @@ function decided(claim: string): void {
             </Alert>
 
             <FilterBar
+                ref="filterBar"
                 :filter="filter"
                 list="review"
                 :incident="code"
@@ -161,7 +184,7 @@ function decided(claim: string): void {
                             <th scope="col">Claim</th><th scope="col">Summary</th><th scope="col">Author</th><th scope="col">Support</th><th scope="col" class="num">Decision</th>
                         </tr>
                     </template>
-                        <tr v-for="c in rows" :key="c.code" :class="[highlightClass(c.tags), { 'is-selected': active === c.code }]" :aria-current="active === c.code ? 'true' : undefined">
+                        <tr v-for="c in rows" :key="c.code" v-bind="keys.row(c.code)" :class="[highlightClass(c.tags), { 'is-selected': active === c.code }]">
                             <td v-if="canDecide" class="check"><input type="checkbox" :aria-label="`Select ${c.code}`" :checked="picked.includes(c.code)" @change="toggle(c.code)" /></td>
                             <td><Code :code="c.code" :incident="code" /><span class="sub">{{ kindLabel[c.kind] }}</span></td>
                             <td class="wrap">{{ c.claim }}<span v-if="c.import_code" class="sub">Import {{ c.import_code }}</span><TagChips :tags="c.tags" /></td>
@@ -176,6 +199,6 @@ function decided(claim: string): void {
             <p class="small muted mt-12">Agents' claims start Proposed. Accepting needs the claim Supported (Observations excepted); Reviewers are Analysts and Leads who are people.</p>
         </div>
 
-        <ReviewDecision :incident="code" :claim="active" :can-decide="canDecide" @decided="decided" />
+        <ReviewDecision ref="decision" :incident="code" :claim="active" :can-decide="canDecide" @decided="decided" />
     </div>
 </template>

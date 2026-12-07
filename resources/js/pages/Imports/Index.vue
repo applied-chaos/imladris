@@ -17,6 +17,7 @@ import { formatUtc, plural } from '@/lib/format';
 import { recallList, rememberList } from '@/lib/listMemory';
 import { usePolling } from '@/lib/polling';
 import { useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
@@ -96,6 +97,8 @@ function sourceNote(batch: App.Data.ImportData): string | null {
     if (batch.status === 'failed') return plural(batch.problems.length, 'problem');
     return batch.parser === null ? null : `${batch.parser.name} ${batch.parser.version}`;
 }
+
+const keys = useListShortcuts();
 </script>
 
 <template>
@@ -127,7 +130,7 @@ function sourceNote(batch: App.Data.ImportData): string | null {
                     <th scope="col">Status</th><th scope="col" class="num">Records</th><th scope="col">Review</th><th scope="col">Received</th>
                 </tr>
             </template>
-            <tr v-for="batch in list.imports" :key="batch.code">
+            <tr v-for="batch in list.imports" :key="batch.code" v-bind="keys.row(batch.code)">
                 <td><Link class="code" :href="`${listUrl}/${batch.code}`">{{ batch.code }}</Link></td>
                 <td>
                     {{ batch.source ?? 'No source' }}
