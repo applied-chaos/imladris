@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    addLink,
-    disclosed,
-    linkErrors,
-    linkKey,
-    listUrl,
-    patternExcerpt,
-} from './indicators';
+import { addLink, disclosed, linkErrors, linkKey, listUrl, patternExcerpt } from './indicators';
 
 describe('indicator helpers', () => {
     it('does not add the same link twice, ignoring code case', () => {

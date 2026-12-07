@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-    hasOpenQuote,
-    parseFilter,
-    serialiseFilter,
-    termValue,
-    withTerm,
-} from './filter';
+import { hasOpenQuote, parseFilter, serialiseFilter, termValue, withTerm } from './filter';
 
 describe('filter grammar', () => {
     it('splits text and field terms', () => {
@@ -79,7 +73,9 @@ describe('observation filter chips', () => {
     });
 
     it('quotes a value with spaces', () => {
-        const terms = [{ field: 'attr', value: 'os=windows server', negated: false, quoted: false }];
+        const terms = [
+            { field: 'attr', value: 'os=windows server', negated: false, quoted: false },
+        ];
         expect(serialiseFilter({ text: [], terms })).toBe('attr:"os=windows server"');
     });
 });
