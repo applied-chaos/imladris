@@ -11,6 +11,7 @@ REDIS_PORT ?= 6379
 REDIS_DB ?= 0
 REDIS_PREFIX ?= imladris-test:
 PEST_PROCESSES ?= 4
+PEST_ARGS ?=
 
 SERVICE_ENV := DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD REDIS_HOST REDIS_PORT REDIS_DB REDIS_PREFIX
 S3_ENV := S3_TEST_ENDPOINT S3_TEST_KEY S3_TEST_SECRET S3_TEST_REGION S3_TEST_BUCKET
@@ -46,7 +47,7 @@ php-lint: vendor/autoload.php
 	$(PHP) vendor/bin/phpstan analyse --memory-limit=1G --no-progress
 
 php-test: vendor/autoload.php database
-	$(PHP) vendor/bin/pest --parallel --processes=$(PEST_PROCESSES)
+	$(PHP) vendor/bin/pest --parallel --processes=$(PEST_PROCESSES) $(PEST_ARGS)
 
 check-rest: php-lint check-generated js-check cli-check release-check
 
@@ -56,7 +57,7 @@ s3-check: vendor/autoload.php database
 	$(PHP) vendor/bin/pest --filter="real S3-compatible"
 
 # The transformer skips output its manifest calls unchanged, even after a hand edit.
-gen: vendor/autoload.php
+gen: vendor/autoload.php database
 	rm -f resources/js/types/typescript-transformer-manifest.json
 	$(PHP) php artisan typescript:transform
 	$(PHP) php artisan wayfinder:generate
