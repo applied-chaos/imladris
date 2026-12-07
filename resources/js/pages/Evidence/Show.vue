@@ -19,8 +19,8 @@ import Dialog from '@/components/ui/Dialog.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
+import RecordView from '@/components/ui/RecordView.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
@@ -34,7 +34,7 @@ import { useAuth, useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
 import { isAbort, upload, useUnloadGuard } from '@/lib/upload';
 
-defineOptions({ layout: [IncidentLayout, { split: true }] });
+defineOptions({ layout: IncidentLayout });
 
 const props = defineProps<{ page: App.Data.EvidenceDetailPageData }>();
 
@@ -225,36 +225,34 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
 </script>
 
 <template>
-    <div>
-        <PageHeader :crumbs="[{ label: 'Evidence', href: incidentPath(code, 'evidence') }, { label: evidenceCode }]" :code="evidenceCode" :title="full ? full.title : 'Restricted Evidence'">
-            <template #meta>
-                <template v-if="full">
-                    <StateBadge :table="states.evidenceStatus" :state="full.status" />
-                    <StateBadge v-if="full.restricted" :table="states.evidenceStatus" state="restricted" />
-                    <Badge>{{ typeLabel(full.type) }}</Badge>
-                    <span v-if="full.filename" class="nowrap mono">{{ full.filename }}</span>
-                    <span>from {{ full.source_system }}</span>
-                </template>
-                <template v-else>
-                    <StateBadge :table="states.evidenceStatus" state="restricted" />
-                    <span>Viewing as {{ me }}, {{ capitalise(role) }}</span>
-                </template>
-                <span v-if="full?.restricted">Viewing as {{ me }}, {{ capitalise(role) }}</span>
+    <RecordView section="Evidence" noun="Evidence" :list="incidentPath(code, 'evidence')" :code="evidenceCode" :title="full ? full.title : 'Restricted Evidence'">
+        <template #meta>
+            <template v-if="full">
+                <StateBadge :table="states.evidenceStatus" :state="full.status" />
+                <StateBadge v-if="full.restricted" :table="states.evidenceStatus" state="restricted" />
+                <Badge>{{ typeLabel(full.type) }}</Badge>
+                <span v-if="full.filename" class="nowrap mono">{{ full.filename }}</span>
+                <span>from {{ full.source_system }}</span>
             </template>
-            <template #actions>
-                <template v-if="full">
-                    <Btn v-if="registered" icon="fingerprint" :disabled="busy === 'verify'" @click="verify">Verify hash</Btn>
-                    <Btn v-if="registered && page.can_write" icon="scissors" @click="openRedact">Create redaction</Btn>
-                    <Btn v-if="registered && page.can_manage && !full.restricted" icon="lock" @click="restrictDialog = true">Restrict</Btn>
-                    <Btn v-if="page.can_manage && full.restricted" variant="danger-outline" icon="unlock" @click="liftDialog = true">Lift restriction</Btn>
-                    <Btn v-if="registered" variant="primary" icon="download" :href="contentUrl" download>Download</Btn>
-                </template>
-                <template v-else>
-                    <Btn icon="download" disabled aria-disabled="true">Download</Btn>
-                    <Btn icon="fingerprint" disabled aria-disabled="true">Verify hash</Btn>
-                </template>
+            <template v-else>
+                <StateBadge :table="states.evidenceStatus" state="restricted" />
+                <span>Viewing as {{ me }}, {{ capitalise(role) }}</span>
             </template>
-        </PageHeader>
+            <span v-if="full?.restricted">Viewing as {{ me }}, {{ capitalise(role) }}</span>
+        </template>
+        <template #actions>
+            <template v-if="full">
+                <Btn v-if="registered" icon="fingerprint" :disabled="busy === 'verify'" @click="verify">Verify hash</Btn>
+                <Btn v-if="registered && page.can_write" icon="scissors" @click="openRedact">Create redaction</Btn>
+                <Btn v-if="registered && page.can_manage && !full.restricted" icon="lock" @click="restrictDialog = true">Restrict</Btn>
+                <Btn v-if="page.can_manage && full.restricted" variant="danger-outline" icon="unlock" @click="liftDialog = true">Lift restriction</Btn>
+                <Btn v-if="registered" variant="primary" icon="download" :href="contentUrl" download>Download</Btn>
+            </template>
+            <template v-else>
+                <Btn icon="download" disabled aria-disabled="true">Download</Btn>
+                <Btn icon="fingerprint" disabled aria-disabled="true">Verify hash</Btn>
+            </template>
+        </template>
 
         <Alert v-if="failure" tone="bad" role="alert" class="mb-20"><p>{{ failure }}</p></Alert>
         <Alert v-if="verification?.status === 'complete' && verification.matches" tone="ok" role="status" class="mb-20">
@@ -343,49 +341,49 @@ const lines = computed(() => preview.data?.lines.map((line, i) => `${preview.sta
                 <template v-if="hidden.length > 0" #foot>Entries {{ hidden.join(', ') }} {{ hidden.length === 1 ? 'is' : 'are' }} not shown to you. Numbers keep their true position, so the gap is the only trace of them.</template>
             </DataTable>
         </template>
-    </div>
 
-    <aside class="aside" aria-label="Evidence details">
-        <Panel title="Details">
-            <dl class="dl">
-                <dt>Status</dt>
-                <dd>
-                    <template v-if="full"><StateBadge :table="states.evidenceStatus" :state="full.status" /> <StateBadge v-if="full.restricted" :table="states.evidenceStatus" state="restricted" /></template>
-                    <StateBadge v-else :table="states.evidenceStatus" state="restricted" />
-                </dd>
-                <dt>SHA-256</dt>
-                <dd class="block"><span class="copy"><span class="hash mono break-all">{{ item.sha256 }}</span><CopyButton :text="item.sha256" /></span></dd>
-                <template v-if="full">
-                    <dt>Size</dt><dd>{{ formatBytes(full.size_bytes) }} ({{ full.size_bytes.toLocaleString('en-GB') }} bytes)</dd>
-                    <dt>Collected by</dt><dd><Author :username="full.collected_by" /></dd>
-                    <dt>Collected at</dt><dd><Time :at="full.collected_at" suffix /></dd>
-                    <dt>Collection method</dt><dd>{{ full.collection_method }}</dd>
-                    <dt>Saved</dt><dd><Time :at="full.saved_at" suffix /></dd>
-                    <dt>Markings</dt><dd><RecordMarkings :tlp="full.tlp" :pap="full.pap" :tlp-inherited="full.tlp_inherited" :pap-inherited="full.pap_inherited" :incident="code" /><button v-if="page.can_write" type="button" class="link-btn block" @click="changingMarkings = true">Change</button></dd>
-                    <template v-if="full.supersedes"><dt>Supersedes</dt><dd><Code :code="full.supersedes" :incident="code" /></dd></template>
-                    <template v-if="full.superseded_by.length > 0"><dt>Superseded by</dt><dd><Code v-for="c in full.superseded_by" :key="c" :code="c" :incident="code" /></dd></template>
-                    <template v-if="full.redacted_from"><dt>Redacted from</dt><dd><Code :code="full.redacted_from" :incident="code" /></dd></template>
-                    <template v-if="full.redacted_copies.length > 0"><dt>Redacted copies</dt><dd><Code v-for="c in full.redacted_copies" :key="c" :code="c" :incident="code" /></dd></template>
-                    <dt>Cited by</dt><dd>{{ plural(page.cited_by.citations.length, 'record') }}</dd>
-                    <dt>Version</dt><dd class="mono">{{ full.version }}</dd>
-                </template>
-            </dl>
-        </Panel>
+        <template #aside>
+            <Panel title="Details">
+                <dl class="dl">
+                    <dt>Status</dt>
+                    <dd>
+                        <template v-if="full"><StateBadge :table="states.evidenceStatus" :state="full.status" /> <StateBadge v-if="full.restricted" :table="states.evidenceStatus" state="restricted" /></template>
+                        <StateBadge v-else :table="states.evidenceStatus" state="restricted" />
+                    </dd>
+                    <dt>SHA-256</dt>
+                    <dd class="block"><span class="copy"><span class="hash mono break-all">{{ item.sha256 }}</span><CopyButton :text="item.sha256" /></span></dd>
+                    <template v-if="full">
+                        <dt>Size</dt><dd>{{ formatBytes(full.size_bytes) }} ({{ full.size_bytes.toLocaleString('en-GB') }} bytes)</dd>
+                        <dt>Collected by</dt><dd><Author :username="full.collected_by" /></dd>
+                        <dt>Collected at</dt><dd><Time :at="full.collected_at" suffix /></dd>
+                        <dt>Collection method</dt><dd>{{ full.collection_method }}</dd>
+                        <dt>Saved</dt><dd><Time :at="full.saved_at" suffix /></dd>
+                        <dt>Markings</dt><dd><RecordMarkings :tlp="full.tlp" :pap="full.pap" :tlp-inherited="full.tlp_inherited" :pap-inherited="full.pap_inherited" :incident="code" /><button v-if="page.can_write" type="button" class="link-btn block" @click="changingMarkings = true">Change</button></dd>
+                        <template v-if="full.supersedes"><dt>Supersedes</dt><dd><Code :code="full.supersedes" :incident="code" /></dd></template>
+                        <template v-if="full.superseded_by.length > 0"><dt>Superseded by</dt><dd><Code v-for="c in full.superseded_by" :key="c" :code="c" :incident="code" /></dd></template>
+                        <template v-if="full.redacted_from"><dt>Redacted from</dt><dd><Code :code="full.redacted_from" :incident="code" /></dd></template>
+                        <template v-if="full.redacted_copies.length > 0"><dt>Redacted copies</dt><dd><Code v-for="c in full.redacted_copies" :key="c" :code="c" :incident="code" /></dd></template>
+                        <dt>Cited by</dt><dd>{{ plural(page.cited_by.citations.length, 'record') }}</dd>
+                        <dt>Version</dt><dd class="mono">{{ full.version }}</dd>
+                    </template>
+                </dl>
+            </Panel>
 
-        <Panel v-if="full === null && item.view === 'restricted'" title="Who can open it">
-            <div class="stack stack--sm">
-                <div class="small muted">Leads of {{ code }}</div>
-                <div v-for="lead in item.leads" :key="lead"><Author :username="lead" /></div>
-                <p v-if="!page.can_manage" class="small muted">Named members are listed to Leads only.</p>
-            </div>
-        </Panel>
+            <Panel v-if="full === null && item.view === 'restricted'" title="Who can open it">
+                <div class="stack stack--sm">
+                    <div class="small muted">Leads of {{ code }}</div>
+                    <div v-for="lead in item.leads" :key="lead"><Author :username="lead" /></div>
+                    <p v-if="!page.can_manage" class="small muted">Named members are listed to Leads only.</p>
+                </div>
+            </Panel>
 
-        <Panel v-if="full" title="Chain of Custody">
-            <template #head><span class="small muted">Append-only</span></template>
-            <CustodyFeed :entries="page.custody" :label="`Chain of Custody of ${evidenceCode}`" />
-            <template v-if="registered && page.can_write" #foot><Btn size="sm" icon="plus" @click="custody.open = true">Record transfer or export</Btn></template>
-        </Panel>
-    </aside>
+            <Panel v-if="full" title="Chain of Custody">
+                <template #head><span class="small muted">Append-only</span></template>
+                <CustodyFeed :entries="page.custody" :label="`Chain of Custody of ${evidenceCode}`" />
+                <template v-if="registered && page.can_write" #foot><Btn size="sm" icon="plus" @click="custody.open = true">Record transfer or export</Btn></template>
+            </Panel>
+        </template>
+    </RecordView>
 
     <MarkingsDialog v-if="full && changingMarkings" open :incident="code" :record="markingsRecord(full)" :label="evidenceCode" :may-loosen="page.can_manage" @close="changingMarkings = false" @saved="markingsSaved" @stale="markingsSaved" />
 

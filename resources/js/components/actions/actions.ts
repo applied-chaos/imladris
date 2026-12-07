@@ -128,7 +128,13 @@ export interface Disclosed {
 }
 
 export function disclosed(
-    values: { owner: string; due: string; doneAt: string; description: string; confidence: string },
+    values: {
+        owner: string;
+        due: string;
+        doneAt: string;
+        description: string;
+        confidence: number | null;
+    },
     errors: Record<string, string[]>,
 ): Disclosed {
     const failed = (...keys: string[]): boolean => keys.some((k) => errors[k] !== undefined);
@@ -139,6 +145,6 @@ export function disclosed(
             values.doneAt !== '' ||
             failed('owner', 'due', 'done_at'),
         description: values.description !== '' || failed('description'),
-        more: values.confidence !== '' || failed('confidence'),
+        more: values.confidence !== null || failed('confidence'),
     };
 }

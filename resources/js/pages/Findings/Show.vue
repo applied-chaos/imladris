@@ -18,8 +18,8 @@ import DataTable from '@/components/ui/DataTable.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import Menu from '@/components/ui/Menu.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
+import RecordView from '@/components/ui/RecordView.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Tabs from '@/components/ui/Tabs.vue';
 import Time from '@/components/ui/Time.vue';
@@ -101,26 +101,25 @@ function cited(): void {
 </script>
 
 <template>
-    <div class="main--split">
-        <div>
-        <PageHeader :crumbs="[{ label: 'Findings', href: `/incidents/${code}/findings` }, { label: f.code }]" :code="f.code" :title="f.statement">
-            <template #meta>
-                <StateBadge :table="states.supportState" :state="supportKey" />
-                <StateBadge :table="states.reviewState" :state="f.review_state" />
-                <MarkingGroup :tlp="f.tlp" :pap="f.pap" />
-                <Author :username="f.created_by" />
-                <span>Updated <Time :at="f.updated_at" suffix /></span>
-            </template>
-            <template v-if="canWrite" #actions>
-                <Btn icon="pencil" @click="editing = true">Edit</Btn>
-                <Btn variant="primary" icon="plus" @click="citing = true">Add Citation</Btn>
-                <Menu label="More actions" :items="[{ label: 'Remove Finding', onSelect: () => (removing = true) }]">
-                    <template #trigger><span class="sr">More actions</span>…</template>
-                </Menu>
-            </template>
-        </PageHeader>
+    <RecordView section="Findings" :list="`/incidents/${code}/findings`" :code="f.code" :title="f.statement" clamp-title>
+        <template #meta>
+            <StateBadge :table="states.supportState" :state="supportKey" />
+            <StateBadge :table="states.reviewState" :state="f.review_state" />
+            <MarkingGroup :tlp="f.tlp" :pap="f.pap" />
+            <Author :username="f.created_by" />
+            <span>Updated <Time :at="f.updated_at" suffix /></span>
+        </template>
+        <template v-if="canWrite" #actions>
+            <Btn icon="pencil" @click="editing = true">Edit</Btn>
+            <Btn variant="primary" icon="plus" @click="citing = true">Add Citation</Btn>
+            <Menu label="More actions" :items="[{ label: 'Remove Finding', onSelect: () => (removing = true) }]">
+                <template #trigger><span class="sr">More actions</span>…</template>
+            </Menu>
+        </template>
 
         <LiveBanner />
+
+        <p class="statement">{{ f.statement }}</p>
 
         <Alert v-if="refuting.length > 0" tone="bad" icon="s-refuted" class="mb-20">
             <p>
@@ -181,9 +180,8 @@ function cited(): void {
                 <Link class="code" :href="`/incidents/${code}/findings/${c.code}`">{{ c.code }}</Link><span class="grow small">{{ c.statement }}</span>
             </div>
         </Panel>
-        </div>
 
-        <aside class="aside" aria-label="Finding details">
+        <template #aside>
             <Panel title="Details">
                 <dl class="dl">
                     <dt>Support</dt><dd><StateBadge :table="states.supportState" :state="supportKey" /></dd>
@@ -206,8 +204,8 @@ function cited(): void {
                 <p class="small">Every supporting chain must end in Evidence. A proposed link is not counted, a rejected link or a cycle breaks the chain, and a missing Evidence citation leaves it open. Refuting Citations are listed apart.</p>
             </Panel>
             </component>
-        </aside>
-    </div>
+        </template>
+    </RecordView>
 
     <FindingFormDialog :open="editing" :incident="code" :finding="f" @close="editing = false" @saved="saved" />
     <AddCitationDialog :open="citing" :incident="code" :finding="f.code" @close="citing = false" @saved="cited" />
@@ -218,6 +216,7 @@ function cited(): void {
 </template>
 
 <style scoped>
+.statement { margin: 0 0 20px; font-size: var(--t-lg, 16px); line-height: 1.5; }
 .aside-fold > * + * { margin-top: 16px; }
 .aside-fold > summary { cursor: pointer; font-weight: 500; }
 .aside-fold > summary + * { margin-top: 12px; }
