@@ -562,7 +562,7 @@ function note(e: App.Data.EventData): string | null {
 
     <div class="tl-bar-wrap">
     <form class="toolbar tl-bar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
-        <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search title, description and code" aria-label="Search Events" /></label>
+        <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search Events" aria-label="Search Events" /></label>
         <FilterPopover label="Actor" empty="Any" :summary="summaries.actor" @open="openDraft" @apply="commit({ actor_side: actorSides.filter((a) => draft.actors.includes(a)) })" @clear="commit({ actor_side: [] })">
             <fieldset class="stack stack--sm plain">
                 <legend class="label">Actor side</legend>
@@ -802,9 +802,10 @@ function note(e: App.Data.EventData): string | null {
 .saved { position: relative; }
 .tl-bar-wrap { container-type: inline-size; }
 .tl-bar { flex-wrap: wrap; }
-.tl-bar .search { flex: 1 1 200px; min-width: 180px; }
+.tl-bar .search { flex: 1 1 200px; min-width: 200px; }
 .tl-bar :deep(.filter-chip) { gap: 6px; padding: 0 8px 0 10px; }
-.tl-bar .saved { margin-left: auto; }
+.tl-bar .saved { flex: none; margin-left: auto; }
+.saved > .btn { white-space: nowrap; }
 .tl-bar :deep(.btn--ghost) { padding: 0 10px; }
 /* Below the width the one-row bar needs, search takes its own row and the filters follow. */
 @container (max-width: 1125px) {
