@@ -41,6 +41,61 @@ export function kindLabel(kind: EventKind): string {
     return KIND_LABELS[kind];
 }
 
+type ActorSide = App.Timeline.ActorSide;
+type EventBasis = App.Timeline.EventBasis;
+
+export const actorSides: readonly ActorSide[] = ['attacker', 'responder', 'other', 'unknown'];
+export const bases: readonly EventBasis[] = [
+    'measured',
+    'inferred',
+    'assumed',
+    'owner-stated',
+    'unresolved',
+];
+
+const BASIS_LABELS: Record<EventBasis, string> = {
+    measured: 'Measured',
+    inferred: 'Inferred',
+    assumed: 'Assumed',
+    'owner-stated': 'Owner-stated',
+    unresolved: 'Unresolved',
+};
+
+export function basisLabel(basis: EventBasis): string {
+    return BASIS_LABELS[basis];
+}
+
+/** Null reads as `unknown` (ADR 0040). */
+export function actorOf(e: { actor_side: ActorSide | null }): ActorSide {
+    return e.actor_side ?? 'unknown';
+}
+
+/** `initial-access` as `Initial access`. */
+export function categoryText(name: string): string {
+    const text = name.replace(/-/g, ' ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+export type RoleField = 'source' | 'target';
+
+const roleTerm = (field: RoleField): RegExp => new RegExp(`(^|\\s)${field}:(\\S+)`, 'gi');
+
+/** Codes of the `source:` or `target:` term in the free grammar text; the struct has no key for link roles. */
+export function roleCodes(text: string, field: RoleField): string[] {
+    return [...text.matchAll(roleTerm(field))].flatMap((m) =>
+        (m[2] ?? '')
+            .split(',')
+            .map((c) => c.trim().toUpperCase())
+            .filter((c) => c !== ''),
+    );
+}
+
+/** The grammar text with its `source:`/`target:` term replaced by `codes` (removed when empty). */
+export function withRoleCodes(text: string, field: RoleField, codes: readonly string[]): string {
+    const rest = text.replace(roleTerm(field), ' ').replace(/\s+/g, ' ').trim();
+    return codes.length === 0 ? rest : `${rest} ${field}:${codes.join(',')}`.trim();
+}
+
 /** The count shown beside a filter option; zero when the server listed none. */
 export function countOf(options: readonly App.Data.TimelineCountData[], value: string): number {
     return options.find((o) => o.value === value)?.count ?? 0;
@@ -65,6 +120,9 @@ export function emptyFilter(): Filter {
         category: '',
         highlighted: false,
         filter: '',
+        actor_side: [],
+        basis: [],
+        facts: false,
     };
 }
 
@@ -78,6 +136,8 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
         user_account: filter.user_account,
         observation: filter.observation,
         tag: filter.tag,
+        actor_side: filter.actor_side ?? [],
+        basis: filter.basis ?? [],
     };
     for (const [key, values] of Object.entries(lists)) {
         if (values.length > 0) {
@@ -93,6 +153,7 @@ export function filterQuery(filter: Filter, columns: readonly string[] = []): Qu
         author: filter.author,
         category: filter.category,
         highlighted: filter.highlighted ? '1' : null,
+        facts: filter.facts ? '1' : null,
         filter: filter.filter,
         citations: filter.citations === 'all' ? null : filter.citations,
         include_host_ips: filter.include_host_ips ? null : '0',
@@ -229,9 +290,13 @@ export function parseTags(text: string): string[] {
     ];
 }
 
-/** Saved filters stored before Tags and Categories lack those keys. */
+/** Saved filters stored before Tags, Categories and ADR 0040 lack those keys. */
 export function normaliseFilter(
-    filter: Partial<Filter> & Omit<Filter, 'tag' | 'category' | 'highlighted' | 'filter'>,
+    filter: Partial<Filter> &
+        Omit<
+            Filter,
+            'tag' | 'category' | 'highlighted' | 'filter' | 'actor_side' | 'basis' | 'facts'
+        >,
 ): Filter {
     return {
         ...filter,
@@ -239,6 +304,9 @@ export function normaliseFilter(
         category: filter.category ?? '',
         highlighted: filter.highlighted ?? false,
         filter: filter.filter ?? '',
+        actor_side: filter.actor_side ?? [],
+        basis: filter.basis ?? [],
+        facts: filter.facts ?? false,
     };
 }
 

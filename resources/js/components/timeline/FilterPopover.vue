@@ -4,8 +4,8 @@ import Btn from '@/components/ui/Btn.vue';
 import Icon from '@/components/ui/Icon.vue';
 import { useDismiss } from '@/lib/dismiss';
 
-/** A filter chip that opens a small form. `summary` is null while the filter is unset. */
-const props = withDefaults(defineProps<{ label: string; summary: string | null; valid?: boolean; startOpen?: boolean }>(), { valid: true, startOpen: false });
+/** A filter chip that opens a small form. `summary` is null while the filter is unset; `empty` makes it an always-shown select reading `Label Any`. */
+const props = withDefaults(defineProps<{ label: string; summary: string | null; valid?: boolean; startOpen?: boolean; empty?: string }>(), { valid: true, startOpen: false });
 const emit = defineEmits<{ open: []; apply: []; clear: []; closed: [] }>();
 
 const open = ref(false);
@@ -50,9 +50,10 @@ useDismiss(root, open, () => trigger.value);
 
 <template>
     <div ref="root" class="chip-wrap">
-        <span class="filter-chip" :class="{ 'is-set': summary !== null }">
+        <span class="filter-chip" :class="{ 'is-set': summary !== null, 'filter-chip--select': empty !== undefined }">
             <button ref="trigger" type="button" class="chip-btn" aria-haspopup="dialog" :aria-expanded="open" @click="toggle">
-                {{ summary === null ? label : `${label}: ${summary}` }}
+                <template v-if="empty !== undefined">{{ label }} <b class="value">{{ summary ?? empty }}</b></template>
+                <template v-else>{{ summary === null ? label : `${label}: ${summary}` }}</template>
                 <Icon v-if="summary === null" name="chevron-down" size="sm" />
             </button>
             <button v-if="summary !== null" type="button" class="chip-btn" :aria-label="`Remove filter ${label}`" @click="emit('clear')"><Icon name="x" size="sm" /></button>
@@ -71,6 +72,9 @@ useDismiss(root, open, () => trigger.value);
 .chip-wrap { position: relative; display: inline-block; }
 .chip-btn { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .filter-chip { cursor: default; }
+.filter-chip--select { border-style: solid; color: var(--text-2); }
+.filter-chip--select .value { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--text); }
+.filter-chip--select.is-set .value { color: var(--accent-text); }
 .pop { top: calc(100% + 4px); left: 0; width: 280px; padding: 12px; }
 .pop-foot { margin-top: 12px; justify-content: flex-end; }
 </style>

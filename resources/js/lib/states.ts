@@ -30,6 +30,13 @@ export const reviewState: Record<'accepted' | 'proposed' | 'rejected', BadgeSpec
     rejected: { tone: 'bad', icon: 's-rejected', label: 'Rejected' },
 };
 
+export const actorSide: Record<App.Timeline.ActorSide, BadgeSpec> = {
+    attacker: { tone: 'bad', icon: 'alert-octagon', label: 'Attacker' },
+    responder: { tone: 'info', icon: 'shield', label: 'Responder' },
+    other: { tone: 'plain', icon: 'user', label: 'Other' },
+    unknown: { tone: 'proposed', icon: 'help', label: 'Unknown' },
+};
+
 export const actionStatus: Record<App.Actions.ActionStatus, BadgeSpec> = {
     planned: { tone: 'plain', icon: 'calendar', label: 'Planned' },
     in_progress: { tone: 'info', icon: 'loader', label: 'In progress' },

@@ -2,10 +2,14 @@ import { describe, expect, it } from 'vitest';
 import {
     buildNarrative,
     formatSpan,
+    fullStamp,
     GAP_MINUTES,
     limitRows,
     type NarrativeEvent,
+    ongoingBand,
     parseStatusChange,
+    recordedEnd,
+    splitOngoing,
 } from './narrative';
 
 function ev(code: string, time: string, end: string | null = null): NarrativeEvent {
@@ -38,8 +42,8 @@ describe('buildNarrative', () => {
         ]);
         const days = rows.filter((r) => r.type === 'day');
         expect(days.map((d) => [d.label, d.count])).toEqual([
-            ['Friday 27 November', 2],
-            ['Saturday 28 November', 1],
+            ['Fri 27 Nov 2026', 2],
+            ['Sat 28 Nov 2026', 1],
         ]);
     });
 
@@ -123,7 +127,7 @@ describe('buildNarrative', () => {
 
     it('is deterministic UTC whatever the process zone', () => {
         const rows = buildNarrative([ev('A', '2026-03-29T00:30:00+01:00')]);
-        expect(rows[0]).toMatchObject({ type: 'day', label: 'Saturday 28 March' });
+        expect(rows[0]).toMatchObject({ type: 'day', label: 'Sat 28 Mar 2026' });
     });
 });
 
@@ -169,5 +173,56 @@ describe('parseStatusChange', () => {
     it('refuses other text and unknown statuses', () => {
         expect(parseStatusChange('Host isolated')).toBeNull();
         expect(parseStatusChange('Incident status changed from open to nowhere')).toBeNull();
+    });
+});
+
+describe('splitOngoing', () => {
+    it('takes Events spanning more than an hour out as windows, keeping order', () => {
+        const { windows, points } = splitOngoing([
+            ev('A', '2026-12-05T17:00:00Z', '2026-12-06T15:02:00Z'),
+            ev('B', '2026-12-05T21:31:00Z'),
+            ev('C', '2026-12-05T22:00:00Z', '2026-12-05T23:00:00Z'),
+            ev('D', '2026-12-05T22:10:00Z', '2026-12-05T23:10:01Z'),
+        ]);
+        expect(windows.map((e) => e.code)).toEqual(['A', 'D']);
+        expect(points.map((e) => e.code)).toEqual(['B', 'C']);
+    });
+});
+
+describe('ongoingBand', () => {
+    it('places each window over the axis of every Event and labels the windows span', () => {
+        const all = [
+            ev('P', '2026-12-05T12:00:00Z'),
+            ev('A', '2026-12-05T13:00:00Z', '2026-12-05T15:00:00Z'),
+            ev('Q', '2026-12-05T16:00:00Z'),
+        ];
+        const band = ongoingBand([all[1] as NarrativeEvent], all, 3);
+        expect(band?.label).toBe('5 Dec 13:00 to 5 Dec 15:00');
+        expect(band?.bars[0]).toMatchObject({
+            left: 25,
+            width: 50,
+            label: '5 Dec 13:00 to 5 Dec 15:00',
+        });
+        expect(band?.ticks.map((t) => t.label)).toEqual([
+            '5 Dec 12:00',
+            '5 Dec 14:00',
+            '5 Dec 16:00',
+        ]);
+    });
+
+    it('is null without windows', () => {
+        expect(ongoingBand([], [ev('P', '2026-12-05T12:00:00Z')])).toBeNull();
+    });
+});
+
+describe('fullStamp and recordedEnd', () => {
+    it('prints the full UTC day and time, seconds only when asked', () => {
+        expect(fullStamp('2026-12-05T21:31:47Z')).toBe('Sat 5 Dec 2026 21:31:47');
+        expect(fullStamp('2026-12-05T21:31:47Z', false)).toBe('Sat 5 Dec 2026 21:31');
+    });
+
+    it('takes the Clock Skew back off a shown end', () => {
+        expect(recordedEnd('2026-11-28T02:40:00Z', 94)).toBe('2026-11-28T02:38:26Z');
+        expect(recordedEnd(null, 94)).toBeNull();
     });
 });

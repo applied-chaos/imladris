@@ -53,6 +53,8 @@ describe('splitTimeline', () => {
             time: null,
             confidence: null,
             footnotes,
+            actor_side: null,
+            basis: null,
         });
         const note = (n: number, kind: string): App.Data.ReportFootnoteData => ({
             n,

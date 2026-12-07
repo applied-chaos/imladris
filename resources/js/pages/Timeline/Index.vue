@@ -10,7 +10,6 @@ import ObservationPicker from '@/components/observations/ObservationPicker.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
 import TagChips from '@/components/tags/TagChips.vue';
-import TagEditor from '@/components/tags/TagEditor.vue';
 import Markdown from '@/components/text/Markdown.vue';
 import MarkdownField from '@/components/text/MarkdownField.vue';
 import EventPanel from '@/components/timeline/EventPanel.vue';
@@ -18,12 +17,17 @@ import FilterPopover from '@/components/timeline/FilterPopover.vue';
 import NarrativeView from '@/components/timeline/NarrativeView.vue';
 import {
     type AuthorOption,
+    actorSides,
     addressesByHost,
     authorOptions,
     authorSummary,
+    bases,
+    basisLabel,
+    categoryText,
     clock,
     codeSummary,
     countOf,
+    emptyFilter,
     type Filter,
     filterQuery,
     fromInputTime,
@@ -40,8 +44,10 @@ import {
     recordableKinds,
     reviewStateFrom,
     reviewStates,
+    roleCodes,
     skewText,
     toInputTime,
+    withRoleCodes,
 } from '@/components/timeline/query';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
@@ -88,9 +94,11 @@ const selectable = computed(() => events.value.filter((e) => !isStatus(e)).map((
 
 const openCode = computed(() => props.page.event?.code ?? null);
 
-const views = ['table', 'timeline'] as const;
+const views = ['timeline', 'table'] as const;
 type View = (typeof views)[number];
-const [defaultView, narrativeView] = views;
+const [defaultView, tableView] = views;
+/** What the Table opens with when switched to; the narrative view ignores columns. */
+const LEAN_COLUMNS: readonly string[] = ['time', 'event', 'title', 'actor_side', 'target', 'citations', 'review_state'];
 const viewLabels: Record<View, string> = { table: 'Table', timeline: 'Timeline' };
 const viewOptions = views.map((value) => ({ value, label: viewLabels[value] }));
 const parseView = (raw: string | null): View => views.find((v) => v === raw) ?? defaultView;
@@ -98,7 +106,7 @@ const inertia = usePage();
 const view = computed<View>(() => parseView(new URLSearchParams(inertia.url.split('?')[1] ?? '').get('view')));
 
 function go(next: Filter, nextColumns: readonly string[] = columnKeys.value, event: string | null = openCode.value, nextView: View = view.value): void {
-    const query: Record<string, string | string[]> = filterQuery(next, nextColumns);
+    const query: Record<string, string | string[]> = filterQuery(next, nextView === tableView ? nextColumns : []);
     if (event !== null) {
         query.event = event;
     }
@@ -109,7 +117,21 @@ function go(next: Filter, nextColumns: readonly string[] = columnKeys.value, eve
 }
 const viewModel = computed({
     get: () => view.value,
-    set: (next: string) => go(filter.value, columnKeys.value, openCode.value, parseView(next)),
+    set: (next: string) => {
+        const target = parseView(next);
+        const switching = target === tableView && view.value !== tableView;
+        go(filter.value, switching ? leanColumns() : columnKeys.value, openCode.value, target);
+    },
+});
+
+const leanColumns = (): string[] => {
+    const available = props.page.timeline.available_columns.map((c) => c.key);
+    return LEAN_COLUMNS.filter((k) => available.includes(k));
+};
+onMounted(() => {
+    if (view.value === tableView && !/[?&]columns(\[|%5B)/.test(inertia.url)) {
+        go(filter.value, leanColumns());
+    }
 });
 
 function openEvent(code: string): void {
@@ -155,10 +177,10 @@ function patch(change: Partial<Filter>): void {
     go({ ...filter.value, ...change });
 }
 
-const uncitedHref = computed(() => `${base.value}${queryString({ ...filterQuery({ ...filter.value, citations: 'without' }, columnKeys.value), ...(view.value !== defaultView ? { view: view.value } : {}) })}`);
-const countsNote = computed(() => view.value === narrativeView
-    ? `UTC, Clock Skew applied. Rows without a badge are Accepted and marked TLP:${incident.value.default_tlp}, the Incident default.`
-    : 'UTC, Clock Skew applied, recorded times kept. Computed on every read from accepted and proposed Events.');
+const uncitedHref = computed(() => `${base.value}${queryString({ ...filterQuery({ ...filter.value, citations: 'without' }, view.value === tableView ? columnKeys.value : []), ...(view.value !== defaultView ? { view: view.value } : {}) })}`);
+const eventCount = computed(() => props.page.timeline.matched === props.page.timeline.total
+    ? plural(props.page.timeline.total, 'Event')
+    : `${props.page.timeline.matched} of ${plural(props.page.timeline.total, 'Event')}`);
 const exportHref = computed(() => `${base.value}/export${queryString(filterQuery(filter.value, columnKeys.value))}`);
 
 // Search box: apply once typing pauses, or at once on Enter.
@@ -179,7 +201,7 @@ function searchNow(): void {
 }
 
 // Chip drafts, reset when a chip opens.
-const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: [] as App.Timeline.EventKind[], attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter, tags: '', category: '', highlighted: false });
+const draft = reactive({ threatActor: [] as string[], userAccounts: [] as string[], observations: [] as string[], author: '', hosts: [] as string[], hostIps: true, kind: [] as App.Timeline.EventKind[], attack: '', review: [] as App.Records.ReviewState[], from: '', to: '', citations: 'all' as App.Timeline.CitationFilter, tags: '', category: null as string | null, highlighted: false, actors: [] as App.Timeline.ActorSide[], bases: [] as App.Timeline.EventBasis[], sources: [] as string[], targets: [] as string[] });
 function openDraft(): void {
     Object.assign(draft, {
         threatActor: filter.value.threat_actor === '' ? [] : [filter.value.threat_actor],
@@ -195,8 +217,12 @@ function openDraft(): void {
         to: toInputTime(filter.value.time_to),
         citations: filter.value.citations,
         tags: filter.value.tag.join(', '),
-        category: filter.value.category,
+        category: filter.value.category === '' ? null : filter.value.category,
         highlighted: filter.value.highlighted,
+        actors: [...filter.value.actor_side],
+        bases: [...filter.value.basis],
+        sources: roleCodes(filter.value.filter, 'source'),
+        targets: roleCodes(filter.value.filter, 'target'),
     });
 }
 const rangePresets: { value: RangePreset; label: string }[] = [
@@ -251,10 +277,16 @@ const summaries = computed(() => ({
     range: filter.value.time_from === null && filter.value.time_to === null ? null : rangeLabel(filter.value),
     citations: filter.value.citations === 'all' ? null : citationLabels[filter.value.citations],
     tag: filter.value.tag.length > 0 ? filter.value.tag.join(', ') : null,
-    category: filter.value.category === '' ? null : filter.value.category,
+    category: filter.value.category === '' ? null : categoryText(filter.value.category),
     highlighted: filter.value.highlighted ? 'Yes' : null,
+    actor: filter.value.actor_side.length > 0 ? filter.value.actor_side.map((a) => states.actorSide[a].label).join(', ') : null,
+    basis: filter.value.basis.length > 0 ? filter.value.basis.map(basisLabel).join(', ') : null,
+    source: nameSummary(roleCodes(filter.value.filter, 'source'), observationNames.value),
+    target: nameSummary(roleCodes(filter.value.filter, 'target'), observationNames.value),
+    facts: filter.value.facts ? 'Yes' : null,
 }));
-type FilterKey = 'host' | 'kind' | 'attack' | 'review' | 'citations' | 'threatActor' | 'userAccount' | 'observation' | 'author' | 'range' | 'tag' | 'category' | 'highlighted';
+type FilterKey = 'host' | 'kind' | 'attack' | 'review' | 'citations' | 'threatActor' | 'userAccount' | 'observation' | 'author' | 'tag' | 'highlighted' | 'basis';
+/** Behind More filters; Actor, Source, Target, Category, When and Facts only are always on the bar. */
 const filterKeys: { key: FilterKey; label: string }[] = [
     { key: 'host', label: 'Host' },
     { key: 'kind', label: 'Kind' },
@@ -265,9 +297,8 @@ const filterKeys: { key: FilterKey; label: string }[] = [
     { key: 'userAccount', label: 'User Account' },
     { key: 'observation', label: 'Observation' },
     { key: 'author', label: 'Author' },
-    { key: 'range', label: 'Time range' },
+    { key: 'basis', label: 'Basis' },
     { key: 'tag', label: 'Tag' },
-    { key: 'category', label: 'Category' },
     { key: 'highlighted', label: 'Highlighted only' },
 ];
 const addingFilter = ref<FilterKey | null>(null);
@@ -298,8 +329,19 @@ function addHost(code: string): void {
 function toggleReview(state: App.Records.ReviewState): void {
     draft.review = draft.review.includes(state) ? draft.review.filter((s) => s !== state) : [...draft.review, state];
 }
+function toggleIn<T>(list: readonly T[], value: T): T[] {
+    return list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
+}
+function commitRole(field: 'source' | 'target', codes: readonly string[]): void {
+    commit({ filter: withRoleCodes(filter.value.filter, field, codes) });
+}
+function clearAll(): void {
+    search.value = '';
+    go(emptyFilter());
+}
 
 // Columns dialog
+const eventTable = ref<{ resetAll: () => void; customised: boolean } | null>(null);
 const columnsOpen = ref(false);
 const pickedColumns = ref<string[]>([]);
 function openColumns(): void {
@@ -394,7 +436,8 @@ async function removeSaved(saved: App.Data.SavedFilterData): Promise<void> {
 const addOpen = ref(false);
 const addErrors = ref<Record<string, string[]>>({});
 const adding = ref(false);
-const add = reactive({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null });
+const blankAdd = () => ({ title: '', description: '', time: '', end: '', kind: 'other' as App.Timeline.EventKind, precision: 'second' as App.Timeline.Precision, observations: [] as string[], software: [] as string[], category: null as string | null, actor: '' as App.Timeline.ActorSide | '', basis: '' as App.Timeline.EventBasis | '', confidence: '' as string | number, sources: [] as string[], targets: [] as string[] });
+const add = reactive(blankAdd());
 const precisions: readonly App.Timeline.Precision[] = ['second', 'minute', 'hour', 'day'];
 
 interface EventBody {
@@ -407,6 +450,14 @@ interface EventBody {
     observations?: string[];
     software?: string[];
     category?: string;
+    actor_side?: App.Timeline.ActorSide;
+    basis?: App.Timeline.EventBasis;
+    confidence?: number;
+    sources?: string[];
+    targets?: string[];
+}
+function roleError(errors: Record<string, string[]>, key: string): string | undefined {
+    return errors[key]?.[0] ?? Object.entries(errors).find(([k]) => k.startsWith(`${key}.`))?.[1][0];
 }
 async function addEvent(): Promise<void> {
     addErrors.value = {};
@@ -424,11 +475,26 @@ async function addEvent(): Promise<void> {
     if (add.category !== null) {
         body.category = add.category;
     }
+    if (add.actor !== '') {
+        body.actor_side = add.actor;
+    }
+    if (add.basis !== '') {
+        body.basis = add.basis;
+    }
+    if (add.confidence !== '') {
+        body.confidence = Number(add.confidence);
+    }
+    if (add.sources.length > 0) {
+        body.sources = add.sources;
+    }
+    if (add.targets.length > 0) {
+        body.targets = add.targets;
+    }
     try {
         const created = await api.post<App.Data.EventData>(`${apiBase.value}/events`, body);
         toast(`${created.code} recorded.`);
         addOpen.value = false;
-        Object.assign(add, { title: '', description: '', time: '', end: '', observations: [], software: [], category: null });
+        Object.assign(add, blankAdd());
         router.reload({ only: ['page'] });
     } catch (error) {
         if (error instanceof ApiError && error.status === 422) {
@@ -472,13 +538,6 @@ function endText(e: App.Data.EventData): string {
     const end = formatUtc(e.end_time);
     return end.slice(0, 10) === formatUtc(e.time).slice(0, 10) ? end.slice(11) : end;
 }
-function rangeNote(e: App.Data.EventData): string | null {
-    if (e.end_time === null) {
-        return null;
-    }
-    const minutes = Math.round((new Date(e.end_time).getTime() - new Date(e.time).getTime()) / 60_000);
-    return `Range Event, ${minutes} min${e.skew === null ? '' : ', both ends shifted'}`;
-}
 function note(e: App.Data.EventData): string | null {
     if (isStatus(e)) {
         return 'Status Event, written by the Lead, cannot be edited or cited';
@@ -486,13 +545,14 @@ function note(e: App.Data.EventData): string | null {
     if (e.review_state === 'proposed' && e.author_kind === 'agent') {
         return `Proposed by ${e.author}, not counted in Support`;
     }
-    return rangeNote(e);
+    return null;
 }
 </script>
 
 <template>
     <PageHeader title="Timeline">
         <template #actions>
+            <Segmented v-model="viewModel" label="View" :options="viewOptions" />
             <Btn icon="export" :href="exportHref">Export</Btn>
             <Btn v-if="page.can_write" variant="primary" icon="plus" @click="addOpen = true">Add Event</Btn>
         </template>
@@ -500,8 +560,32 @@ function note(e: App.Data.EventData): string | null {
 
     <LiveBanner :show="() => router.reload({ only: ['page'] })" />
 
-    <form class="toolbar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
+    <div class="tl-bar-wrap">
+    <form class="toolbar tl-bar" aria-label="Filter the Timeline" @submit.prevent="searchNow">
         <label class="input-icon search"><Icon name="search" /><input v-model="search" class="input" type="search" placeholder="Search title, description and code" aria-label="Search Events" /></label>
+        <FilterPopover label="Actor" empty="Any" :summary="summaries.actor" @open="openDraft" @apply="commit({ actor_side: actorSides.filter((a) => draft.actors.includes(a)) })" @clear="commit({ actor_side: [] })">
+            <fieldset class="stack stack--sm plain">
+                <legend class="label">Actor side</legend>
+                <label v-for="a in actorSides" :key="a" class="row"><input type="checkbox" :checked="draft.actors.includes(a)" @change="draft.actors = toggleIn(draft.actors, a)" /><span class="actor-bar" :class="`actor--${a}`" aria-hidden="true"></span>{{ states.actorSide[a].label }}<span class="count">{{ countOf(counts.actor_side, a) }}</span></label>
+            </fieldset>
+        </FilterPopover>
+        <FilterPopover label="Source" empty="Any" :summary="summaries.source" @open="openDraft" @apply="commitRole('source', draft.sources)" @clear="commitRole('source', [])">
+            <Field label="Source is any of" hint="Where the action came from" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.sources" :incident="code" :id="id" :described-by="describedBy" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Target" empty="Any" :summary="summaries.target" @open="openDraft" @apply="commitRole('target', draft.targets)" @clear="commitRole('target', [])">
+            <Field label="Target is any of" hint="What the action was done to" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.targets" :incident="code" :id="id" :described-by="describedBy" /></Field>
+        </FilterPopover>
+        <FilterPopover label="Category" empty="Any" :summary="summaries.category" @open="openDraft" @apply="commit({ category: draft.category ?? '' })" @clear="commit({ category: '' })">
+            <CategoryPicker v-model="draft.category" subject="event" :kind="null" />
+        </FilterPopover>
+        <FilterPopover label="When" empty="Any" :summary="summaries.range" :valid="rangeValid" @open="openDraft" @apply="commit({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="commit({ time_from: null, time_to: null })">
+            <div class="row">
+                <Btn v-for="p in rangePresets" :key="p.value" size="sm" type="button" :disabled="p.value === 'event_day' && openEventTime === null" @click="applyPreset(p.value)">{{ p.label }}</Btn>
+            </div>
+            <Field label="From (UTC)" :error="rangeError.from ?? undefined" hint="For example 2026-12-04 09:00" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04 09:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
+            <Field label="To (UTC)" :error="rangeError.to ?? undefined" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04 17:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
+        </FilterPopover>
+        <label class="facts" title="Measured and accepted Events only"><input type="checkbox" :checked="filter.facts" @change="patch({ facts: ($event.target as HTMLInputElement).checked })" />Facts only</label>
         <FilterPopover v-if="show('host')" label="Host" :summary="summaries.host" :start-open="addingFilter === 'host'" @closed="chipClosed" @open="openDraft" @apply="commit({ host: draft.hosts, include_host_ips: draft.hostIps })" @clear="commit({ host: [], include_host_ips: true })">
             <Field label="Hosts" hint="Search by name, code or an assigned IP Address" v-slot="{ id, describedBy }"><ObservationPicker v-model="draft.hosts" :incident="code" :id="id" :described-by="describedBy" :kinds="['host']" :aliases="hostAddresses" /></Field>
             <label class="row"><input v-model="draft.hostIps" type="checkbox" />Include Events on this Host's IP Addresses</label>
@@ -526,9 +610,6 @@ function note(e: App.Data.EventData): string | null {
         </FilterPopover>
         <FilterPopover v-if="show('tag')" label="Tag" :summary="summaries.tag" :start-open="addingFilter === 'tag'" @closed="chipClosed" @open="openDraft" @apply="commit({ tag: parseTags(draft.tags) })" @clear="commit({ tag: [] })">
             <Field label="Tag names" hint="Any of these, for example phishing, c2" v-slot="{ id }"><input :id="id" v-model="draft.tags" class="input" /></Field>
-        </FilterPopover>
-        <FilterPopover v-if="show('category')" label="Category" :summary="summaries.category" :start-open="addingFilter === 'category'" @closed="chipClosed" @open="openDraft" @apply="commit({ category: draft.category.trim().toLowerCase() })" @clear="commit({ category: '' })">
-            <Field label="Category name" v-slot="{ id }"><input :id="id" v-model="draft.category" class="input" /></Field>
         </FilterPopover>
         <FilterPopover v-if="show('highlighted')" label="Highlighted only" :summary="summaries.highlighted" :start-open="addingFilter === 'highlighted'" @closed="chipClosed" @open="openDraft" @apply="commit({ highlighted: draft.highlighted })" @clear="commit({ highlighted: false })">
             <label class="row"><input v-model="draft.highlighted" type="checkbox" />Only Events with a coloured Tag</label>
@@ -555,17 +636,10 @@ function note(e: App.Data.EventData): string | null {
                 <select :id="id" v-model="draft.author" class="select"><option value="">Anyone</option><option v-for="a in authors" :key="a.value" :value="a.value">{{ a.label }}</option></select>
             </Field>
         </FilterPopover>
-        <FilterPopover v-if="show('range')" label="Time range" :summary="summaries.range" :valid="rangeValid" :start-open="addingFilter === 'range'" @closed="chipClosed" @open="openDraft" @apply="commit({ time_from: fromInputTime(draft.from), time_to: fromInputTime(draft.to) })" @clear="commit({ time_from: null, time_to: null })">
-            <div class="row">
-                <Btn v-for="p in rangePresets" :key="p.value" size="sm" type="button" :disabled="p.value === 'event_day' && openEventTime === null" @click="applyPreset(p.value)">{{ p.label }}</Btn>
-            </div>
-            <Field label="From (UTC)" :error="rangeError.from ?? undefined" hint="For example 2026-12-04 09:00" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.from" class="input input--time mono" placeholder="2026-12-04 09:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
-            <Field label="To (UTC)" :error="rangeError.to ?? undefined" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="draft.to" class="input input--time mono" placeholder="2026-12-04 17:00" :aria-invalid="invalid" :aria-describedby="describedBy" /></Field>
-        </FilterPopover>
-        <Menu v-if="addItems.length > 0" label="Add filter" trigger-class="filter-chip filter-chip--add" :items="addItems"><template #trigger><Icon name="plus" size="sm" />Filter</template></Menu>
-        <span class="grow"></span>
+        <Menu v-if="addItems.length > 0" label="More filters" trigger-class="btn btn--ghost" :items="addItems"><template #trigger><Icon name="filter" />More filters</template></Menu>
+        <Btn v-if="anyFilter" variant="ghost" @click="clearAll">Clear all</Btn>
         <div ref="savedRoot" class="saved">
-            <button ref="savedTrigger" class="btn" type="button" aria-haspopup="menu" :aria-expanded="savedOpen" @click="openSaved"><Icon name="filter" />Saved filters <Icon name="chevron-down" size="sm" /></button>
+            <button ref="savedTrigger" class="btn btn--ghost" type="button" aria-haspopup="menu" aria-label="Saved filters" title="Saved filters" :aria-expanded="savedOpen" @click="openSaved">Saved <Icon name="chevron-down" size="sm" /></button>
             <div v-if="savedOpen" class="menu saved-menu" role="menu" aria-label="Saved filters">
                 <p v-if="page.saved_filters.length === 0" class="small muted saved-empty">No saved filters yet.</p>
                 <div v-for="saved in page.saved_filters" :key="saved.id" class="saved-row">
@@ -578,29 +652,28 @@ function note(e: App.Data.EventData): string | null {
                 <template v-if="page.can_write"><hr /><button type="button" role="menuitem" @click="saveOpen = true; savedOpen = false"><Icon name="plus" />Save current filter</button></template>
             </div>
         </div>
-        <Btn icon="columns" @click="openColumns">Columns <span class="count">{{ columns.length + 1 }}</span></Btn>
-        <Segmented v-model="viewModel" label="View" :options="viewOptions" />
     </form>
+    </div>
 
-    <p class="tl-result" role="status">
-        <span><strong>{{ page.timeline.matched }}</strong> of {{ plural(page.timeline.total, 'Event') }}, <a v-if="filter.citations !== 'without' && page.timeline.uncited > 0" :href="uncitedHref" @click.prevent="patch({ citations: 'without' })">{{ page.timeline.uncited }} uncited</a><template v-else>{{ page.timeline.uncited }} uncited</template></span>
+    <div class="tl-summary">
+        <p role="status">{{ eventCount }}. UTC, corrected for clock skew.<template v-if="filter.citations !== 'without' && page.timeline.uncited > 0"> <a :href="uncitedHref" @click.prevent="patch({ citations: 'without' })">{{ page.timeline.uncited }} uncited</a></template></p>
         <span class="grow"></span>
-        <span class="quiet">{{ countsNote }}</span>
-    </p>
+        <Btn v-if="view === tableView" size="sm" icon="columns" @click="openColumns">Columns <span class="count">{{ columns.length + 1 }}</span></Btn>
+    </div>
 
     <div class="tl-split" role="group" aria-label="Events and details" :class="{ 'has-panel': page.event }" @keydown="onNavKey">
     <div class="tl-main">
     <RecordBulkBar v-if="canBulk" :incident="code" category-subject="event" v-model:selection="selection" />
     <SelectionNote v-if="canBulk" v-model:selection="selection" :codes="selectable" />
 
-    <NarrativeView v-if="events.length > 0 && view === narrativeView" :label="`Timeline of ${code}`" :events="events" :open-code="openCode" @open="openEvent" />
-    <DataTable v-else-if="events.length > 0" :caption="`Timeline of ${code}, skew applied`">
+    <NarrativeView v-if="events.length > 0 && view !== tableView" :label="`Timeline of ${code}`" :events="events" :open-code="openCode" :default-tlp="incident.default_tlp" :actor-counts="counts.actor_side" @open="openEvent" />
+    <DataTable v-else-if="events.length > 0" ref="eventTable" :caption="`Timeline of ${code}, skew applied`">
         <template #head>
             <tr>
                 <th v-if="canBulk" scope="col" class="check"><input type="checkbox" aria-label="Select all shown" :checked="pageSelected(selection, selectable)" @change="selection = togglePage(selection, selectable)" /></th>
                 <template v-for="col in columns" :key="col.key">
                     <th v-if="col.key === 'time'" scope="col">Time (UTC, skew applied)</th>
-                    <th v-else scope="col" :class="{ num: col.key === 'citations', 'hide-narrow': narrowHidden.includes(col.key) }">{{ col.label }}</th>
+                    <th v-else scope="col" :class="{ num: col.key === 'citations' || col.key === 'confidence', 'hide-narrow': narrowHidden.includes(col.key) }">{{ col.label }}</th>
                 </template>
                 <th scope="col">Markings</th>
             </tr>
@@ -611,10 +684,7 @@ function note(e: App.Data.EventData): string | null {
                 <td v-if="col.key === 'time'" class="nowrap"><Time :at="e.time" /><template v-if="e.end_time"> to <span class="time">{{ endText(e) }}</span></template><span v-if="timeSub(e)" class="sub muted">{{ timeSub(e) }}</span></td>
                 <td v-else-if="col.key === 'precision'" class="hide-narrow">{{ e.precision }}</td>
                 <td v-else-if="col.key === 'event'"><span class="code">{{ e.code }}</span><span class="sub">{{ kindLabel(e.kind) }}</span></td>
-                <td v-else-if="col.key === 'title'" class="wrap"><b>{{ e.title }}</b><span v-if="note(e)" class="sub">{{ note(e) }}</span>
-                    <CategoryLabel v-if="e.category !== null" class="sub" :category="e.category" :retired="e.category_retired" />
-                    <TagEditor :incident="code" :url="`/api/incidents/${code}/events/${e.code}/tags`" :tags="e.tags" :can-write="page.can_write && !closed && !isStatus(e)" @changed="router.reload({ only: ['page'] })" />
-                </td>
+                <td v-else-if="col.key === 'title'" class="wrap"><b>{{ e.title }}</b><span v-if="note(e)" class="sub">{{ note(e) }}</span></td>
                 <td v-else-if="col.key === 'description'" class="wrap"><Markdown :html="e.description_html" clamp /></td>
                 <td v-else-if="linkColumns.includes(col.key)" class="nowrap" :class="{ 'hide-narrow': narrowHidden.includes(col.key) }">
                     <template v-if="linksOf(e, col.key).length > 0"><span v-for="link in linksOf(e, col.key)" :key="link.text" class="code" :title="link.title">{{ link.text }} </span></template>
@@ -630,6 +700,10 @@ function note(e: App.Data.EventData): string | null {
                     <span v-else class="small">{{ e.citation_count }}</span>
                 </td>
                 <td v-else-if="col.key === 'review_state'"><StateBadge :table="states.reviewState" :state="e.review_state" /></td>
+                <td v-else-if="col.key === 'actor_side'"><StateBadge v-if="!isStatus(e)" :table="states.actorSide" :state="e.actor_side ?? 'unknown'" /></td>
+                <td v-else-if="col.key === 'basis'">{{ e.basis === null ? '' : basisLabel(e.basis) }}</td>
+                <td v-else-if="col.key === 'confidence'" class="num mono">{{ e.confidence ?? '' }}</td>
+                <td v-else-if="col.key === 'source' || col.key === 'target'" class="nowrap"><span v-for="o in col.key === 'source' ? e.sources : e.targets" :key="o.code" class="code" :title="`${o.code} ${o.name}`">{{ o.name }} </span></td>
                 <td v-else></td>
             </template>
             <td><MarkingGroup :tlp="e.tlp" :inherited-from="e.tlp_inherited ? code : undefined" /></td>
@@ -643,7 +717,7 @@ function note(e: App.Data.EventData): string | null {
     </EmptyState>
 
     </div>
-    <EventPanel v-if="page.event" :key="page.event.code" :incident="code" :event="page.event" :can-write="page.can_write" :closed="closed" @close="closeEvent" @changed="reloadPage" />
+    <EventPanel v-if="page.event" :key="page.event.code" :incident="code" :event="page.event" :can-write="page.can_write" :closed="closed" :may-loosen="incident.your_role === 'lead'" @close="closeEvent" @changed="reloadPage" />
     </div>
 
     <Dialog :open="columnsOpen" title="Columns" @close="columnsOpen = false">
@@ -652,7 +726,7 @@ function note(e: App.Data.EventData): string | null {
                 <p class="small muted">Time is always shown first. Markings are always shown last.</p>
                 <label v-for="c in page.timeline.available_columns" :key="c.key" class="row"><input type="checkbox" :checked="c.key === 'time' || pickedColumns.includes(c.key)" :disabled="c.key === 'time'" @change="toggleColumn(c.key)" />{{ c.label }}</label>
             </div>
-            <div class="dialog-foot"><Btn @click="columnsOpen = false">Cancel</Btn><Btn variant="primary" type="submit">Apply</Btn></div>
+            <div class="dialog-foot"><Btn v-if="eventTable?.customised" variant="ghost" class="foot-start" @click="eventTable?.resetAll()">Reset column widths</Btn><Btn @click="columnsOpen = false">Cancel</Btn><Btn variant="primary" type="submit">Apply</Btn></div>
         </form>
     </Dialog>
 
@@ -678,7 +752,14 @@ function note(e: App.Data.EventData): string | null {
                     <Field label="Precision" v-slot="{ id }"><select :id="id" v-model="add.precision" class="select"><option v-for="p in precisions" :key="p" :value="p">{{ p }}</option></select></Field>
                 </div>
                 <CategoryPicker v-model="add.category" subject="event" :kind="null" :error="addErrors.category?.[0]" />
-                <Field label="Linked Observations" optional hint="Hosts, accounts and anything else this Event is about" :error="addErrors['observations.0']?.[0] ?? addErrors.observations?.[0]" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.observations" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
+                <div class="grid-3">
+                    <Field label="Actor" optional :error="addErrors.actor_side?.[0]" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="add.actor" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="a in actorSides" :key="a" :value="a">{{ states.actorSide[a].label }}</option></select></Field>
+                    <Field label="Basis" optional hint="How we know" :error="addErrors.basis?.[0]" v-slot="{ id, describedBy, invalid }"><select :id="id" v-model="add.basis" class="select" :aria-describedby="describedBy" :aria-invalid="invalid"><option value="">Not set</option><option v-for="b in bases" :key="b" :value="b">{{ basisLabel(b) }}</option></select></Field>
+                    <Field label="Confidence" optional hint="0 to 100" :error="addErrors.confidence?.[0]" v-slot="{ id, describedBy, invalid }"><input :id="id" v-model="add.confidence" class="input mono" type="number" min="0" max="100" step="1" :aria-describedby="describedBy" :aria-invalid="invalid" /></Field>
+                </div>
+                <Field label="Source" optional hint="Where the action came from" :error="roleError(addErrors, 'sources')" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.sources" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
+                <Field label="Target" optional hint="What the action was done to" :error="roleError(addErrors, 'targets')" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.targets" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
+                <Field label="Also involved" optional hint="Accounts, files and anything else this Event is about" :error="roleError(addErrors, 'observations')" v-slot="{ id, describedBy, invalid }"><ObservationPicker v-model="add.observations" :incident="code" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
                 <MoreFields :count="1" :open="addErrors.software !== undefined || Object.keys(addErrors).some((key) => key.startsWith('software.'))">
                     <Field label="Malware and Tools" hint="Software this Event shows in use" :error="addErrors.software?.[0] ?? Object.entries(addErrors).find(([key]) => key.startsWith('software.'))?.[1][0]" class="full" v-slot="{ id, describedBy, invalid }"><SoftwarePicker v-model="add.software" :id="id" :described-by="describedBy" :invalid="invalid" /></Field>
                 </MoreFields>
@@ -715,18 +796,26 @@ function note(e: App.Data.EventData): string | null {
 @media (max-width: 1100px) {
     .tl-split.has-panel { display: block; }
 }
-.tl-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 12px; font-size: var(--t-sm); color: var(--text-2); }
-.tl-result strong { color: var(--text); font-variant-numeric: tabular-nums; }
-.tl-result a { color: var(--warn-text); text-decoration: underline; text-underline-offset: 2px; }
-.tl-result .quiet { font-size: var(--t-xs); color: var(--text-3); }
-.filter-chip--add { border-style: dashed; }
-@media (max-width: 720px) {
-    .tl-result .grow { display: none; }
+.tl-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.tl-summary p { margin: 0; font-size: var(--t-sm); color: var(--text-2); }
+.tl-summary a { color: var(--warn-text); text-decoration: underline; text-underline-offset: 2px; font-size: var(--t-xs); }
+.saved { position: relative; }
+.tl-bar-wrap { container-type: inline-size; }
+.tl-bar { flex-wrap: wrap; }
+.tl-bar .search { flex: 1 1 200px; min-width: 180px; }
+.tl-bar :deep(.filter-chip) { gap: 6px; padding: 0 8px 0 10px; }
+.tl-bar .saved { margin-left: auto; }
+.tl-bar :deep(.btn--ghost) { padding: 0 10px; }
+/* Below the width the one-row bar needs, search takes its own row and the filters follow. */
+@container (max-width: 1125px) {
+    .tl-bar .search { flex-basis: 100%; max-width: none; }
 }
+.foot-start { margin-right: auto; }
+.facts { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 4px; font-size: var(--t-sm); color: var(--text-2); cursor: pointer; }
+.actor-bar { height: 14px; }
 .two-col { grid-template-columns: 1fr 1fr; }
 .event-row { cursor: pointer; }
 .event-row.is-open { background: var(--accent-soft); }
-.saved { position: relative; }
 .saved-menu { right: 0; top: calc(100% + 4px); width: 300px; }
 .saved-row { display: flex; align-items: center; gap: 4px; }
 .saved-row .sub { display: block; }

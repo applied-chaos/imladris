@@ -3,6 +3,7 @@ import {
     addressesByHost,
     authorOptions,
     authorSummary,
+    categoryText,
     clock,
     codeSummary,
     emptyFilter,
@@ -16,10 +17,12 @@ import {
     queryString,
     rangeErrors,
     rangeLabel,
+    roleCodes,
     skewFor,
     skewText,
     timeError,
     toInputTime,
+    withRoleCodes,
 } from './query';
 
 describe('filterQuery', () => {
@@ -226,5 +229,38 @@ describe('Host filter helpers', () => {
             rel('uses', '10.0.0.4', 'HO-001', 'accepted'),
         ]);
         expect(map.get('HO-001')).toBe('10.0.0.1 10.0.0.2');
+    });
+});
+
+describe('Actor, Basis, Source and Target filters', () => {
+    it('reads and writes Source and Target as grammar terms, keeping the rest', () => {
+        expect(roleCodes('confidence:>50 source:ip-001,HO-002 target:HO-003', 'source')).toEqual([
+            'IP-001',
+            'HO-002',
+        ]);
+        expect(roleCodes('confidence:>50', 'target')).toEqual([]);
+        expect(withRoleCodes('confidence:>50 source:IP-001', 'source', ['HO-001'])).toBe(
+            'confidence:>50 source:HO-001',
+        );
+        expect(withRoleCodes('source:IP-001 target:HO-001', 'source', [])).toBe('target:HO-001');
+        expect(withRoleCodes('', 'target', ['HO-001', 'HO-002'])).toBe('target:HO-001,HO-002');
+    });
+
+    it('sends actor side, basis and facts and defaults them on older saved filters', () => {
+        expect(
+            filterQuery({
+                ...emptyFilter(),
+                actor_side: ['attacker'],
+                basis: ['assumed'],
+                facts: true,
+            }),
+        ).toEqual({ actor_side: ['attacker'], basis: ['assumed'], facts: '1' });
+        const { actor_side, basis, facts, ...old } = emptyFilter();
+        expect(normaliseFilter(old)).toEqual(emptyFilter());
+    });
+
+    it('prints a Category name in sentence case', () => {
+        expect(categoryText('initial-access')).toBe('Initial access');
+        expect(categoryText('command-and-control')).toBe('Command and control');
     });
 });

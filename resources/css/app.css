@@ -71,7 +71,7 @@ fieldset.plain { border: 0; padding: 0; margin: 0; min-width: 0; }
 .contents { display: contents; }
 .fill-muted { fill: var(--text-3); }
 .fill-accent { fill: var(--accent); }
-.review-selected { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--accent-soft); }
+.review-selected { margin-bottom: 8px; padding: 10px 12px; border: 1px solid var(--accent-line); border-radius: var(--r); background: var(--accent-soft); }
 .btn--flat { justify-content: flex-start; border-radius: 0; }
 .merge-card--survivor { border-color: var(--ok-line); }
 .select--inline { width: 112px; height: 30px; }
@@ -125,7 +125,10 @@ fieldset.plain > legend { padding: 0; }
 .tag-remove:hover, .tag-remove:focus-visible { color: var(--text); }
 .tag-editor { display: flex; flex-direction: column; gap: 6px; }
 .tag-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.tag-input { width: 160px; }
+.tag-input { width: 160px; height: 28px; }
+.tag-chip--add { cursor: pointer; border-style: dashed; background: transparent; color: var(--text-3); font: inherit; font-size: var(--t-xs); }
+.tag-chip--add::before { display: none; }
+.tag-chip--add:hover, .tag-chip--add:focus-visible { color: var(--text); border-color: var(--line-strong); }
 .tag-colours { display: inline-flex; gap: 4px; }
 .tag-swatch { width: 18px; height: 18px; padding: 0; border-radius: 50%; border: 2px solid var(--panel); background: var(--tag); box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; }
 .tag-swatch--none { background: var(--panel); }
