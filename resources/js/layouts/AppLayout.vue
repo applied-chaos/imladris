@@ -21,11 +21,14 @@ const items = computed(() => topNav.filter((item) => !item.adminOnly || user.val
 const reviewCount = computed(() => page.props.review_total ?? 0);
 // There is no cross-Incident queue page: in an Incident the link opens its queue, elsewhere the Incident list.
 const reviewHref = computed(() => (incident.value ? incidentPath(incident.value.incident.code, 'review') : '/incidents'));
-const roleLabel = computed(() => (incident.value ? capitalise(incident.value.incident.your_role) : user.value?.is_admin ? 'Admin' : ''));
+const roleLabel = computed(() => {
+    const here = incident.value?.incident;
+    return here ? `${capitalise(here.your_role)} in ${here.code}` : user.value?.is_admin ? 'Admin' : '';
+});
 
-function current(href: string): boolean {
+function current(href: string, also: string[] = []): boolean {
     const path = page.url.split('?')[0] ?? '';
-    return path === href || path.startsWith(`${href}/`);
+    return [href, ...also].some((base) => path === base || path.startsWith(`${base}/`));
 }
 
 function focusSearch(event: KeyboardEvent): void {
@@ -65,7 +68,7 @@ onBeforeUnmount(() => {
                     v-for="item in items"
                     :key="item.id"
                     :href="item.href"
-                    :aria-current="current(item.href) && (props.global || item.id !== 'incidents') ? 'page' : undefined"
+                    :aria-current="current(item.href, item.alsoPaths) && (props.global || item.id !== 'incidents') ? 'page' : undefined"
                     :class="{ 'is-section': item.id === 'incidents' && !props.global && current(item.href) }"
                 >{{ item.label }}</Link>
                 <Link v-if="reviewCount > 0 || incident" :href="reviewHref" :aria-current="incident && current(reviewHref) ? 'page' : undefined">Review queue <span class="count" :aria-label="`${reviewCount} proposed claims`">{{ reviewCount }}</span></Link>
