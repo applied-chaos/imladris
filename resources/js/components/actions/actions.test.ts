@@ -121,10 +121,10 @@ describe('form helpers', () => {
     });
 
     it('opens only the groups that hold something or failed', () => {
-        const empty = { owner: '', due: '', doneAt: '', description: '', confidence: '' };
+        const empty = { owner: '', due: '', doneAt: '', description: '', confidence: null };
         expect(disclosed(empty, {})).toEqual({ owner: false, description: false, more: false });
         expect(disclosed({ ...empty, due: '2026-12-01' }, {}).owner).toBe(true);
         expect(disclosed(empty, { owner: ['bad'] }).owner).toBe(true);
-        expect(disclosed({ ...empty, confidence: '50' }, {}).more).toBe(true);
+        expect(disclosed({ ...empty, confidence: 50 }, {}).more).toBe(true);
     });
 });

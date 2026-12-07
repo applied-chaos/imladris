@@ -4,11 +4,12 @@ import { computed, onMounted, ref } from 'vue';
 import ReferenceItemPicker from '@/components/claims/ReferenceItemPicker.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import { type CitationDraft, loadCitableEvidence } from '@/components/observations/citations';
-import { type ConfidenceLabel, confidenceLabels, confidenceScore, kindLabel as observationKindLabel } from '@/components/observations/kinds';
+import { kindLabel as observationKindLabel } from '@/components/observations/kinds';
 import MarkdownField from '@/components/text/MarkdownField.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import MoreFields from '@/components/ui/MoreFields.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
@@ -31,7 +32,7 @@ const back = computed(() => `/incidents/${code.value}/observations/${props.targe
 
 const kind = ref<'malware' | 'tool'>('malware');
 const reference = ref('');
-const confidence = ref<ConfidenceLabel | ''>('');
+const confidence = ref<number | null>(null);
 const description = ref('');
 const citations = ref<CitationDraft[]>([]);
 const evidence = ref<App.Data.EvidenceChoiceData[]>([]);
@@ -59,7 +60,7 @@ async function save(): Promise<void> {
             type: 'sample-of',
             source: props.target.code,
             reference: reference.value,
-            ...(confidence.value === '' ? {} : { confidence: confidenceScore[confidence.value] }),
+            ...(confidence.value === null ? {} : { confidence: confidence.value }),
             ...(description.value.trim() === '' ? {} : { description: description.value }),
             ...(citations.value.length === 0 ? {} : { citations: citations.value.map((c) => ({ evidence: c.evidence, stance: c.stance, locator: c.locator, excerpt: c.excerpt })) }),
         });
@@ -100,8 +101,8 @@ async function save(): Promise<void> {
                         <ReferenceItemPicker :id="id" v-model="reference" :kind="kind" :label="kind === 'malware' ? 'Malware' : 'Tool'" :described-by="describedBy" :invalid="invalid" />
                     </Field>
                     <MoreFields :count="3" :open="moreErrors">
-                        <Field v-slot="{ id }" label="Confidence" optional :error="errors.confidence?.[0]">
-                            <select :id="id" v-model="confidence" class="select"><option value="">Not stated</option><option v-for="name in confidenceLabels" :key="name" :value="name">{{ name }}</option></select>
+                        <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Empty means none." :error="errors.confidence?.[0]">
+                            <ConfidenceInput :id="id" v-model="confidence" :described-by="describedBy" :invalid="invalid" />
                         </Field>
                         <MarkdownField v-model="description" label="Description" optional :error="errors.description?.[0]" :rows="3" class="full" />
                         <div class="field full">

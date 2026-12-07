@@ -119,8 +119,8 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         </DataTable>
 
         <form v-if="members.can_mint_tokens" class="inline-form" aria-label="Create Agent token" @submit.prevent="mint">
-            <Field v-slot="{ id, describedBy, invalid }" class="grow" label="New token for Agent" :hint="`Becomes agent:${tokenForm.slug || 'name'}.`" :error="tokenErrors.agent?.[0]">
-                <input :id="id" v-model="tokenForm.slug" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]*" placeholder="slug" :aria-describedby="describedBy" :aria-invalid="invalid" />
+            <Field v-slot="{ id, describedBy, invalid }" class="grow" label="New token for Agent" :hint="`Shown as agent:${tokenForm.slug || 'enrichment'}. Lower-case letters, digits and hyphens.`" :error="tokenErrors.agent?.[0]">
+                <input :id="id" v-model="tokenForm.slug" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]*" placeholder="Agent name, e.g. enrichment" :aria-describedby="describedBy" :aria-invalid="invalid" />
             </Field>
             <Field v-slot="{ id }" label="Expires in (days)" hint="At most 90." :error="tokenErrors.expires_at?.[0]">
                 <input :id="id" v-model.number="tokenForm.days" class="input input--num" type="number" min="1" max="90" />

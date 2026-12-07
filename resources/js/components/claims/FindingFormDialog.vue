@@ -3,6 +3,7 @@ import { reactive, ref, watch } from 'vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import MarkdownField from '@/components/text/MarkdownField.vue';
 import Btn from '@/components/ui/Btn.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Dialog from '@/components/ui/Dialog.vue';
 import Field from '@/components/ui/Field.vue';
 import { toast } from '@/components/ui/toast';
@@ -14,7 +15,7 @@ import { errorMessage } from '@/lib/format';
 const props = defineProps<{ open: boolean; incident: string; finding?: App.Data.FindingDetailData | undefined }>();
 const emit = defineEmits<{ close: []; saved: [code: string] }>();
 
-const form = reactive({ statement: '', narrative: '', confidence: '' });
+const form = reactive<{ statement: string; narrative: string; confidence: number | null }>({ statement: '', narrative: '', confidence: null });
 const errors = ref<Record<string, string[]>>({});
 const busy = ref(false);
 type Key = 'statement' | 'narrative' | 'confidence';
@@ -27,12 +28,12 @@ const values = (row: { statement: string; narrative: string; confidence: number 
 const version = ref(0);
 const base = ref<Values<Key>>({ statement: '', narrative: '', confidence: null });
 const conflict = ref<App.Data.FindingDetailData | null>(null);
-const mine = (): Values<Key> => ({ statement: form.statement, narrative: form.narrative, confidence: form.confidence.trim() === '' ? null : Number(form.confidence) });
+const mine = (): Values<Key> => ({ statement: form.statement, narrative: form.narrative, confidence: form.confidence });
 
 function settle(next: Values<Key>, to: App.Data.FindingDetailData): void {
     form.statement = String(next.statement);
     form.narrative = String(next.narrative);
-    form.confidence = next.confidence === null ? '' : String(next.confidence);
+    form.confidence = next.confidence === null ? null : Number(next.confidence);
     version.value = to.version;
     base.value = values(to);
     conflict.value = null;
@@ -44,7 +45,7 @@ watch(
         if (open) {
             form.statement = props.finding?.statement ?? '';
             form.narrative = props.finding?.narrative ?? '';
-            form.confidence = props.finding?.confidence?.toString() ?? '';
+            form.confidence = props.finding?.confidence ?? null;
             errors.value = {};
             conflict.value = null;
             version.value = props.finding?.version ?? 0;
@@ -57,7 +58,7 @@ watch(
 async function save(): Promise<void> {
     busy.value = true;
     errors.value = {};
-    const confidence = form.confidence.trim() === '' ? null : Number(form.confidence);
+    const confidence = form.confidence;
     const base = `/api/incidents/${props.incident}/findings`;
     try {
         const saved =
@@ -109,7 +110,7 @@ async function save(): Promise<void> {
             </Field>
             <MarkdownField v-model="form.narrative" label="Narrative" optional :error="errors.narrative?.[0]" :rows="5" />
             <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Leave empty for none." :error="errors.confidence?.[0]">
-                <input :id="id" v-model="form.confidence" class="input" type="number" min="0" max="100" :aria-describedby="describedBy" :aria-invalid="invalid" />
+                <ConfidenceInput :id="id" v-model="form.confidence" :described-by="describedBy" :invalid="invalid" />
             </Field>
         </form>
         <div class="dialog-foot">

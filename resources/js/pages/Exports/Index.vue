@@ -120,7 +120,7 @@ async function start(type: 'stix' | 'bundle'): Promise<void> {
     </Alert>
 
     <div class="section-title"><h2>Export history</h2></div>
-    <EmptyState v-if="rows.length === 0" icon="export" title="No exports yet">Nothing has been exported from {{ code }}. Exports you start above appear here.</EmptyState>
+    <EmptyState v-if="rows.length === 0" icon="export" title="No exports yet" :level="3">Nothing has been exported from {{ code }}. Exports you start above appear here.</EmptyState>
     <template v-else>
         <div class="toolbar"><Segmented v-model="filter" :options="options" label="Export type" /></div>
         <ExportHistory v-if="shown.length > 0" :rows="shown" :caption="`Export history of ${code}`" />

@@ -158,7 +158,7 @@ h2 { font-size: var(--t-lg); line-height: 24px; }
 h3 { font-size: var(--t-md); line-height: 20px; }
 p { margin: 0; }
 p + p { margin-top: 8px; }
-.prose { max-width: 72ch; }
+.prose { max-width: 70ch; }
 .muted { color: var(--text-3); }
 .small { font-size: var(--t-sm); }
 .xs { font-size: var(--t-xs); }
@@ -642,7 +642,7 @@ kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; 
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 24px; text-align: center; color: var(--text-2); }
 .empty .icon { width: 28px; height: 28px; color: var(--text-3); }
-.empty h3 { font-size: var(--t-md); }
+.empty .empty-title { font-size: var(--t-md); line-height: 20px; }
 .empty p { max-width: 48ch; font-size: var(--t-sm); color: var(--text-3); }
 .divider { border: 0; border-top: 1px solid var(--line); margin: 16px 0; }
 .quote { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--panel-2); font-size: var(--t-sm); color: var(--text-2); }

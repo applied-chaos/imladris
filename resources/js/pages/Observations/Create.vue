@@ -6,12 +6,13 @@ import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import AttributeFields, { type Values } from '@/components/observations/AttributeFields.vue';
 import CitationFields from '@/components/observations/CitationFields.vue';
 import type { CitationDraft } from '@/components/observations/citations';
-import { type AttributePayload, type ConfidenceLabel, confidenceLabels, confidenceScore, kindFields, kindIcon, kindLabel, kindPrefix, kinds, payloadFrom, valuesFrom } from '@/components/observations/kinds';
+import { type AttributePayload, kindFields, kindIcon, kindLabel, kindPrefix, kinds, payloadFrom, valuesFrom } from '@/components/observations/kinds';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
+import ConfidenceInput from '@/components/ui/ConfidenceInput.vue';
 import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import { toast } from '@/components/ui/toast';
@@ -34,7 +35,7 @@ const base = computed(() => `/api/incidents/${code.value}`);
 
 const kind = ref<App.Observations.Kind>('host');
 const values = ref<Values>(valuesFrom('host', {}));
-const confidence = ref<ConfidenceLabel>('med');
+const confidence = ref<number | null>(null);
 const category = ref<string | null>(null);
 const citations = ref<CitationDraft[]>([]);
 const relations = ref<{ type: App.Observations.RelationshipType; other: string }[]>([]);
@@ -51,7 +52,7 @@ watch(kind, (next) => {
 });
 
 const reviewOnSave = computed(() => (props.form.agent ? 'Proposed' : 'Accepted'));
-const flat = computed(() => Object.entries(errors.value).filter(([key]) => !kindFields[kind.value].some((field) => field.name === key) && !key.startsWith('citations')));
+const flat = computed(() => Object.entries(errors.value).filter(([key]) => !kindFields[kind.value].some((field) => field.name === key) && key !== 'confidence' && !key.startsWith('citations')));
 
 function reset(): void {
     errors.value = {};
@@ -65,7 +66,7 @@ async function save(): Promise<void> {
     const body: AttributePayload = {
         kind: kind.value,
         ...payloadFrom(kind.value, values.value),
-        ...(kind.value === 'exposure' ? { confidence: confidenceScore[confidence.value] } : {}),
+        ...(kind.value === 'exposure' && confidence.value !== null ? { confidence: confidence.value } : {}),
         ...(category.value === null ? {} : { category: category.value }),
     };
     let created: App.Data.ObservationData;
@@ -137,8 +138,8 @@ async function save(): Promise<void> {
                 <div class="panel-body stack">
                     <AttributeFields v-model="values" :kind="kind" :choices="form.observations" :errors="errors" />
                     <div v-if="kind === 'exposure'" class="form-grid">
-                        <Field v-slot="{ id }" label="Confidence">
-                            <select :id="id" v-model="confidence" class="select"><option v-for="label in confidenceLabels" :key="label" :value="label">{{ label }}</option></select>
+                        <Field v-slot="{ id, describedBy, invalid }" label="Confidence" optional hint="0 to 100. Empty means none." :error="errors.confidence?.[0]">
+                            <ConfidenceInput :id="id" v-model="confidence" :described-by="describedBy" :invalid="invalid" />
                         </Field>
                     </div>
                     <div class="form-grid"><CategoryPicker v-model="category" subject="observation" :kind="kind" :error="errors.category?.[0]" /></div>

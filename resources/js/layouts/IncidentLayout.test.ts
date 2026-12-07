@@ -22,7 +22,15 @@ const page = {
                 default_tlp: 'AMBER',
                 your_role: 'lead',
             },
-            counts: { observations: 48, evidence: 22, findings: 9, events: 113, review: 9 },
+            counts: {
+                observations: 48,
+                evidence: 22,
+                findings: 9,
+                events: 113,
+                review: 9,
+                indicators: 4,
+                actions: 6,
+            },
         },
     },
 };
@@ -70,11 +78,18 @@ describe('IncidentLayout', () => {
         ]);
     });
 
+    it('counts Indicators and Actions beside their links', () => {
+        const link = (label: string) =>
+            wrapper.findAll('.sidenav nav a').find((a) => a.text().startsWith(label));
+        expect(link('Indicators')?.find('.count').text()).toBe('4');
+        expect(link('Actions')?.find('.count').text()).toBe('6');
+    });
+
     it('has a skip link, a labelled main landmark, the user and the page body', () => {
         expect(wrapper.find('a.skip-link').attributes('href')).toBe('#main');
         expect(wrapper.find('main#main #body').exists()).toBe(true);
         expect(wrapper.find('.top-user').text()).toContain('Jo Okafor');
-        expect(wrapper.find('.top-user small').text()).toBe('Lead');
+        expect(wrapper.find('.top-user small').text()).toBe('Lead in INC-0031');
         expect(wrapper.find('header nav[aria-label="Main"]').exists()).toBe(true);
     });
 });

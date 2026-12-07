@@ -14,11 +14,12 @@ import Code from '@/components/ui/Code.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
+import Excerpt from '@/components/ui/Excerpt.vue';
 import Hash from '@/components/ui/Hash.vue';
 import MarkingGroup from '@/components/ui/MarkingGroup.vue';
 import Menu from '@/components/ui/Menu.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
+import RecordView from '@/components/ui/RecordView.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
@@ -77,24 +78,22 @@ function cited(): void {
 </script>
 
 <template>
-    <div>
-        <PageHeader :crumbs="[{ label: 'Indicators', href: list }, { label: i.code }]" :code="i.code" :title="i.name">
-            <template #meta>
-                <StateBadge :table="states.reviewState" :state="i.review_state" />
-                <StateBadge :table="states.supportState" :state="i.support" />
-                <Badge v-if="i.expired" tone="warn" icon="clock">Expired</Badge>
-                <MarkingGroup :tlp="i.tlp" :pap="i.pap" />
-                <Author :username="i.author" />
-                <span>Updated <Time :at="i.updated_at" suffix /></span>
-            </template>
-            <template v-if="page.can_write" #actions>
-                <Btn icon="pencil" :href="`${list}/${i.code}/edit`">Edit</Btn>
-                <Btn variant="primary" icon="plus" @click="citing = true">Cite Evidence</Btn>
-                <Menu label="More actions" :items="[{ label: 'Remove Indicator', onSelect: () => (removing = true) }]">
-                    <template #trigger><span class="sr">More actions</span>…</template>
-                </Menu>
-            </template>
-        </PageHeader>
+    <RecordView section="Indicators" :list="list" :code="i.code" :title="i.name">
+        <template #meta>
+            <StateBadge :table="states.reviewState" :state="i.review_state" />
+            <StateBadge :table="states.supportState" :state="i.support" />
+            <Badge v-if="i.expired" tone="warn" icon="clock">Expired</Badge>
+            <MarkingGroup :tlp="i.tlp" :pap="i.pap" />
+            <Author :username="i.author" />
+            <span>Updated <Time :at="i.updated_at" suffix /></span>
+        </template>
+        <template v-if="page.can_write" #actions>
+            <Btn icon="pencil" :href="`${list}/${i.code}/edit`">Edit</Btn>
+            <Btn variant="primary" icon="plus" @click="citing = true">Cite Evidence</Btn>
+            <Menu label="More actions" :items="[{ label: 'Remove Indicator', onSelect: () => (removing = true) }]">
+                <template #trigger><span class="sr">More actions</span>…</template>
+            </Menu>
+        </template>
 
         <LiveBanner />
 
@@ -116,19 +115,8 @@ function cited(): void {
                 <TagEditor :incident="code" :url="`${base}/tags`" :tags="i.tags" :can-write="page.can_write" />
             </Panel>
 
-            <Panel title="Details">
-                <dl class="dl dl--wide">
-                    <dt>Valid from</dt><dd><Time :at="i.valid_from" suffix /></dd>
-                    <dt>Valid until</dt><dd><template v-if="i.valid_until"><Time :at="i.valid_until" suffix /><Badge v-if="i.expired" tone="warn" icon="clock">Expired</Badge></template><span v-else class="muted">No end</span></dd>
-                    <dt>Indicator types</dt><dd><template v-if="i.indicator_types.length > 0">{{ i.indicator_types.map((t) => typeLabel[t]).join(', ') }}</template><span v-else class="muted">None</span></dd>
-                    <dt>Kill chain</dt><dd><template v-if="i.kill_chain_phases.length > 0">{{ i.kill_chain_phases.map((t) => tacticLabel[t]).join(', ') }}</template><span v-else class="muted">None</span></dd>
-                    <dt>Confidence</dt><dd>{{ i.confidence ?? 'None' }}</dd>
-                    <dt>Recorded</dt><dd><Time :at="i.recorded_at" suffix /> by <Author :username="i.author" /></dd>
-                    <template v-if="page.detail.cited_by.length > 0">
-                        <dt>Cited by</dt><dd><Code v-for="f in page.detail.cited_by" :key="f" :code="f" :incident="code" /></dd>
-                    </template>
-                </dl>
-                <Markdown v-if="i.description" class="description" :html="i.description_html" />
+            <Panel v-if="i.description" title="Description">
+                <Markdown :html="i.description_html" />
             </Panel>
 
             <Panel title="Links" :count="i.links.length">
@@ -140,7 +128,7 @@ function cited(): void {
                         <span v-if="l.reference" class="muted small">Reference Data</span>
                     </li>
                 </ul>
-                <EmptyState v-else title="No links" icon="link">Edit the Indicator to say what it is based on or indicates.</EmptyState>
+                <EmptyState v-else title="No links" icon="link" :level="3">Edit the Indicator to say what it is based on or indicates.</EmptyState>
             </Panel>
 
             <section aria-labelledby="h-cites">
@@ -157,29 +145,49 @@ function cited(): void {
                         <td><StateBadge :table="states.stance" :state="c.stance" square /></td>
                         <td class="wrap">
                             <template v-if="c.restricted">Restricted Evidence</template>
-                            <template v-else>{{ c.locator }}<span v-if="c.excerpt" class="sub mono">{{ c.excerpt }}</span></template>
+                            <template v-else>{{ c.locator }}<Excerpt v-if="c.excerpt" :text="c.excerpt" /></template>
                         </td>
-                        <td class="num"><Hash :value="c.sha256" /></td>
+                        <td class="num"><Hash :value="c.sha256" copy /></td>
                         <td v-if="page.can_write" class="num"><Btn size="sm" variant="ghost" @click="withdraw(c)">Withdraw</Btn></td>
                     </tr>
                 </DataTable>
                 <div v-else class="panel">
-                    <EmptyState title="No Evidence cited" icon="evidence">An Indicator needs Evidence behind it to be Supported.</EmptyState>
+                    <EmptyState title="No Evidence cited" icon="evidence" :level="3">An Indicator needs Evidence behind it to be Supported.</EmptyState>
                 </div>
             </section>
         </div>
+
+        <template #aside>
+            <Panel title="Details">
+                <dl class="dl">
+                    <dt>Review State</dt><dd><StateBadge :table="states.reviewState" :state="i.review_state" /></dd>
+                    <dt>Support</dt><dd><StateBadge :table="states.supportState" :state="i.support" /></dd>
+                    <dt>Valid from</dt><dd><Time :at="i.valid_from" suffix /></dd>
+                    <dt>Valid until</dt><dd><template v-if="i.valid_until"><Time :at="i.valid_until" suffix /> <Badge v-if="i.expired" tone="warn" icon="clock">Expired</Badge></template><span v-else class="muted">No end</span></dd>
+                    <dt>Indicator types</dt><dd><template v-if="i.indicator_types.length > 0">{{ i.indicator_types.map((t) => typeLabel[t]).join(', ') }}</template><span v-else class="muted">None</span></dd>
+                    <dt>Kill chain</dt><dd><template v-if="i.kill_chain_phases.length > 0">{{ i.kill_chain_phases.map((t) => tacticLabel[t]).join(', ') }}</template><span v-else class="muted">None</span></dd>
+                    <dt>Confidence</dt><dd>{{ i.confidence ?? 'None' }}</dd>
+                    <dt>Markings</dt><dd><MarkingGroup :tlp="i.tlp" :pap="i.pap" /></dd>
+                    <dt>Author</dt><dd><Author :username="i.author" /></dd>
+                    <dt>Recorded</dt><dd><Time :at="i.recorded_at" suffix /></dd>
+                    <template v-if="page.detail.cited_by.length > 0">
+                        <dt>Cited by</dt><dd><Code v-for="f in page.detail.cited_by" :key="f" :code="f" :incident="code" /></dd>
+                    </template>
+                    <dt>Version</dt><dd class="mono">{{ i.version }}</dd>
+                </dl>
+            </Panel>
+        </template>
 
         <ActionCitationDialog :open="citing" :incident="code" :action="i.code" section="indicators" @close="citing = false" @saved="cited" />
         <ConfirmDialog :open="removing" :title="`Remove ${i.code}?`" :confirm="`Remove ${i.code}`" :busy="busy" @confirm="remove" @close="removing = false">
             <p>The Indicator, its links and Citations stay in the audit history. A Finding that cites it blocks removal.</p>
         </ConfirmDialog>
-    </div>
+    </RecordView>
 </template>
 
 <style scoped>
 .links { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
-.description { margin: 16px 0 0; }
 .pattern { margin: 12px 0 0; padding: 8px 12px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--r-sm); font-family: var(--mono, monospace); font-size: var(--t-sm); }
 .pattern-note { margin: 8px 0 0; }
 </style>

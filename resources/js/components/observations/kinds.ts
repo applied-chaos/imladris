@@ -627,7 +627,6 @@ export const kindFields: Record<Kind, FieldSpec[]> = {
 };
 
 export type ConfidenceLabel = 'none' | 'low' | 'med' | 'high';
-export const confidenceLabels: ConfidenceLabel[] = ['none', 'low', 'med', 'high'];
 /** The STIX scale bands (None 0, Low 1-29, Med 30-69, High 70-100); the form sends one representative score. */
 export const confidenceScore: Record<ConfidenceLabel, number> = {
     none: 0,
