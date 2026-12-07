@@ -81,6 +81,21 @@ final class TimelineFilters
                 $q->whereIn('events.category_id', DB::table('categories')->select('id')
                     ->where('subject', CategorySubject::Event->value)->where('name', $name)->whereNull('deleted_at'));
             }),
+            // Null reads as `unknown` (Actor side) and `none` (Basis), so a negated term keeps the rows with none.
+            self::codes('actor', static fn (string $v): ?string => ActorSide::tryFrom(strtolower($v))?->value, null, static function (Builder $q, array $sides): void {
+                $q->whereIn(new Expression("coalesce(events.actor_side, 'unknown')"), $sides);
+            }),
+            self::codes('basis', static fn (string $v): ?string => strtolower($v) === 'none' ? 'none' : EventBasis::tryFrom(strtolower($v))?->value, null, static function (Builder $q, array $bases): void {
+                $q->whereIn(new Expression("coalesce(events.basis, 'none')"), $bases);
+            }),
+            Fields::integer('confidence', 'events.confidence'),
+            self::linked('source', '/^[A-Z]{2}-\d+$/', null, EventLinkRole::Source),
+            self::linked('target', '/^[A-Z]{2}-\d+$/', null, EventLinkRole::Target),
+            self::yesNo('facts', static function (Builder $q, bool $yes): void {
+                $facts = "coalesce(events.basis, '') = ? and events.review_state = ?";
+                $values = [EventBasis::Measured->value, ReviewState::Accepted->value];
+                $yes ? $q->whereRaw($facts, $values) : $q->whereRaw("not ({$facts})", $values);
+            }),
             self::yesNo('highlighted', static function (Builder $q, bool $yes): void {
                 $yes ? $q->whereExists(self::tagged()->whereNotNull('t.color')) : $q->whereNotExists(self::tagged()->whereNotNull('t.color'));
             }),
@@ -137,10 +152,12 @@ final class TimelineFilters
         );
     }
 
-    private static function linked(string $name, string $pattern, ?Kind $kind): FilterField
+    private static function linked(string $name, string $pattern, ?Kind $kind, ?EventLinkRole $role = null): FilterField
     {
-        return self::codes($name, static fn (string $v): ?string => preg_match($pattern, strtoupper($v)) === 1 ? strtoupper($v) : null, null, static function (Builder $q, array $codes) use ($kind): void {
-            $q->whereExists(self::observations($codes, $kind));
+        return self::codes($name, static fn (string $v): ?string => preg_match($pattern, strtoupper($v)) === 1 ? strtoupper($v) : null, null, static function (Builder $q, array $codes) use ($kind, $role): void {
+            $links = self::observations($codes, $kind);
+            $role === null || $links->where('el.role', $role->value);
+            $q->whereExists($links);
         });
     }
 

@@ -6,7 +6,9 @@ namespace App\Data;
 
 use App\OpenApi\StringList;
 use App\Records\ReviewState;
+use App\Timeline\ActorSide;
 use App\Timeline\CitationFilter;
+use App\Timeline\EventBasis;
 use App\Timeline\EventKind;
 use App\Timeline\TimelineFilter;
 use Spatie\LaravelData\Data;
@@ -24,6 +26,9 @@ final class TimelineFilterData extends Data
      * @param  list<string>  $observation  linked to any of these Observation codes
      * @param  list<string>  $tag  carrying any of these Tag names
      * @param  string|null  $time_from  UTC, Clock Skew applied
+     * @param  list<string>  $actor_side  Actor sides, any of; `unknown` also matches none
+     * @param  list<string>  $basis  Bases, any of
+     * @param  bool  $facts  Facts only: Basis measured and accepted
      */
     public function __construct(
         #[StringList, LiteralTypeScriptType('("proposed" | "accepted" | "rejected")[]')]
@@ -49,6 +54,11 @@ final class TimelineFilterData extends Data
         public string $category,
         public bool $highlighted,
         public string $filter,
+        #[StringList, LiteralTypeScriptType('("attacker" | "responder" | "other" | "unknown")[]')]
+        public array $actor_side,
+        #[StringList, LiteralTypeScriptType('("measured" | "inferred" | "assumed" | "owner-stated" | "unresolved")[]')]
+        public array $basis,
+        public bool $facts,
     ) {}
 
     public static function fromFilter(TimelineFilter $f): self
@@ -71,6 +81,9 @@ final class TimelineFilterData extends Data
             $f->category,
             $f->highlighted,
             $f->filter,
+            array_map(static fn (ActorSide $a): string => $a->value, $f->actorSides),
+            array_map(static fn (EventBasis $b): string => $b->value, $f->bases),
+            $f->facts,
         );
     }
 }

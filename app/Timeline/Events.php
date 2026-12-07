@@ -37,6 +37,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /** Recording Events, linking them to Observations and citing Evidence for them. */
 final class Events
 {
+    /** Link list fields in the order they claim a code, with the role each gives. */
+    private const array LINK_FIELDS = [
+        'observations' => EventLinkRole::Involved,
+        'threat_actors' => EventLinkRole::Involved,
+        'sources' => EventLinkRole::Source,
+        'targets' => EventLinkRole::Target,
+    ];
+
     public function __construct(private readonly Citations $citations, private readonly ReferenceLinks $links, private readonly ReferenceItems $items, private readonly Categories $categories) {}
 
     /** @throws NotFoundHttpException */
@@ -66,10 +74,13 @@ final class Events
                 'precision' => $new->precision,
                 'original_timestamp' => $new->originalTimestamp,
                 'source_zone' => $new->sourceZone,
+                'actor_side' => $new->actorSide,
+                'basis' => $new->basis,
+                'confidence' => $new->confidence,
                 'review_state' => ReviewState::initialFor($author),
                 'author_id' => $author->id,
             ]);
-            $this->syncLinks($incident, $event, $new->observations, $new->threatActors, $author);
+            $this->syncLinks($incident, $event, ['observations' => $new->observations, 'threat_actors' => $new->threatActors, 'sources' => $new->sources, 'targets' => $new->targets], $author);
             $this->syncUses($incident, $event, $new->attackPatterns, [RefKind::AttackPattern], 'attack_patterns', $author);
             $this->syncUses($incident, $event, $new->software, [RefKind::Malware, RefKind::Tool], 'software', $author);
             foreach ($new->citations as $i => $citation) {
@@ -86,16 +97,18 @@ final class Events
      * @param  list<string>|null  $threatActors  replaces the Threat Actor links when given
      * @param  list<string>|null  $attackPatterns  replaces the Attack Pattern links when given
      * @param  list<string>|null  $software  replaces the Malware and Tool links when given
+     * @param  list<string>|null  $sources  replaces the source links when given
+     * @param  list<string>|null  $targets  replaces the target links when given
      *
      * @throws StaleRecord
      * @throws ValidationException
      */
-    public function edit(Event $event, int $version, array $columns, ?array $observations, ?array $threatActors, ?array $attackPatterns, ?array $software, Principal $author): Event
+    public function edit(Event $event, int $version, array $columns, ?array $observations, ?array $threatActors, ?array $attackPatterns, ?array $software, Principal $author, ?array $sources = null, ?array $targets = null): Event
     {
         self::refuseStatusChange($event);
         $incident = Incident::query()->findOrFail($event->incident_id);
 
-        return DB::transaction(function () use ($incident, $event, $version, $columns, $observations, $threatActors, $attackPatterns, $software, $author): Event {
+        return DB::transaction(function () use ($incident, $event, $version, $columns, $observations, $threatActors, $attackPatterns, $software, $author, $sources, $targets): Event {
             $stored = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
             if ($stored->version !== $version) {
                 throw new StaleRecord($stored);
@@ -106,8 +119,9 @@ final class Events
             $this->checkRange($start, $end);
 
             $changed = false;
-            if ($observations !== null || $threatActors !== null) {
-                $changed = $this->syncLinks($incident, $stored, $observations, $threatActors, $author);
+            $lists = ['observations' => $observations, 'threat_actors' => $threatActors, 'sources' => $sources, 'targets' => $targets];
+            if (array_filter($lists, static fn (?array $l): bool => $l !== null) !== []) {
+                $changed = $this->syncLinks($incident, $stored, $lists, $author);
             }
             if ($attackPatterns !== null) {
                 $changed = $this->syncUses($incident, $stored, $attackPatterns, [RefKind::AttackPattern], 'attack_patterns', $author) || $changed;
@@ -175,33 +189,62 @@ final class Events
     }
 
     /**
-     * @param  list<string>|null  $observations
-     * @param  list<string>|null  $threatActors
+     * Each list given replaces the links of its role (Threat Actors and other involved Observations apart); a code moved
+     * into a given list leaves the list it was in. A code may hold one role per Event.
+     *
+     * @param  array<string, list<string>|null>  $lists  by `LINK_FIELDS` key, null keeps that list
      *
      * @throws ValidationException
      */
-    private function syncLinks(Incident $incident, Event $event, ?array $observations, ?array $threatActors, Principal $author): bool
+    private function syncLinks(Incident $incident, Event $event, array $lists, Principal $author): bool
     {
         $live = EventLink::query()->with('observation')->where('event_id', $event->id)->get();
-        $keep = static fn (bool $actors): array => $live->filter(static fn (EventLink $l): bool => ($l->observation->kind === Kind::ThreatActor) === $actors)
-            ->map(static fn (EventLink $l): string => $l->observation_id)->values()->all();
+        $field = static fn (EventLink $l): string => match ($l->role) {
+            EventLinkRole::Source => 'sources',
+            EventLinkRole::Target => 'targets',
+            EventLinkRole::Involved => $l->observation->kind === Kind::ThreatActor ? 'threat_actors' : 'observations',
+        };
 
-        $plain = $observations === null ? $keep(false) : $this->resolve($incident, $observations, 'observations');
-        $actors = $threatActors === null ? $keep(true) : $this->resolve($incident, $threatActors, 'threat_actors', Kind::ThreatActor);
-        $wanted = array_values(array_unique([...$plain, ...$actors]));
-
+        /** @var array<string, EventLinkRole> $wanted Observation id to role */
+        $wanted = [];
+        foreach (self::LINK_FIELDS as $name => $role) {
+            $codes = $lists[$name] ?? null;
+            if ($codes === null) {
+                continue;
+            }
+            foreach ($this->resolve($incident, $codes, $name, $name === 'threat_actors' ? Kind::ThreatActor : null) as $i => $id) {
+                if (isset($wanted[$id]) && $wanted[$id] !== $role) {
+                    throw ValidationException::withMessages(["{$name}.{$i}" => ["{$codes[$i]} is already linked as {$wanted[$id]->value}; an Observation takes one role per Event."]]);
+                }
+                $wanted[$id] = $role;
+            }
+        }
         foreach ($live as $link) {
-            if (! in_array($link->observation_id, $wanted, true)) {
+            if (($lists[$field($link)] ?? null) === null && ! isset($wanted[$link->observation_id])) {
+                $wanted[$link->observation_id] = $link->role;
+            }
+        }
+
+        $changed = false;
+        foreach ($live as $link) {
+            $role = $wanted[$link->observation_id] ?? null;
+            if ($role === null) {
                 $link->tombstone($link->version, $author);
+                $changed = true;
+            } elseif ($role !== $link->role) {
+                $link->change($link->version, ['role' => $role], $author);
+                $changed = true;
             }
         }
         $have = $live->map(static fn (EventLink $l): string => $l->observation_id)->all();
-        $added = array_diff($wanted, $have);
-        foreach ($added as $id) {
-            EventLink::query()->create(['incident_id' => $incident->id, 'event_id' => $event->id, 'observation_id' => $id, 'author_id' => $author->id]);
+        foreach ($wanted as $id => $role) {
+            if (! in_array($id, $have, true)) {
+                EventLink::query()->create(['incident_id' => $incident->id, 'event_id' => $event->id, 'observation_id' => $id, 'role' => $role, 'author_id' => $author->id]);
+                $changed = true;
+            }
         }
 
-        return $added !== [] || array_diff($have, $wanted) !== [];
+        return $changed;
     }
 
     /**

@@ -18,6 +18,8 @@ final class TimelineCountsData extends Data
      * @param  list<TimelineCountData>  $citations  `cites` and `without`
      * @param  list<TimelineCountData>  $host  Host codes on matching Events, most Events first
      * @param  list<TimelineCountData>  $threat_actor  Threat Actor codes on matching Events, most Events first
+     * @param  list<TimelineCountData>  $actor_side  every Actor side; Events without one count as `unknown`
+     * @param  list<TimelineCountData>  $basis  every Basis, then `none` for Events without one
      */
     public function __construct(
         #[DataCollectionOf(TimelineCountData::class)]
@@ -30,5 +32,9 @@ final class TimelineCountsData extends Data
         public array $host,
         #[DataCollectionOf(TimelineCountData::class)]
         public array $threat_actor,
+        #[DataCollectionOf(TimelineCountData::class)]
+        public array $actor_side,
+        #[DataCollectionOf(TimelineCountData::class)]
+        public array $basis,
     ) {}
 }

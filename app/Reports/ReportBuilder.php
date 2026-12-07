@@ -212,7 +212,7 @@ final class ReportBuilder
             $node = new Node(NodeKind::Event, $event->id);
             $hosts = implode(', ', array_map(static fn (ObservationRefData $h): string => $h->name, $view->hosts));
             $notes = $event->isStatusChange() ? [$this->auditNote($event, $view)] : $this->footnoteNumbersIncludingSupport($graph, $node, []);
-            $events[] = new ReportStatementData($event->code, $event->title, $event->description, $view->time, null, $notes, $event->title, $hosts === '' ? '' : "Hosts: {$hosts}", $view->category);
+            $events[] = new ReportStatementData($event->code, $event->title, $event->description, $view->time, null, $notes, $event->title, $hosts === '' ? '' : "Hosts: {$hosts}", $view->category, $event->actor_side, $event->basis);
             $strictest = $this->stricter($strictest, $event, $incident);
         }
 

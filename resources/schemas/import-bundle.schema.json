@@ -102,7 +102,7 @@
           "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -258,7 +258,7 @@
           "type": "string"
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -356,6 +356,24 @@
         }
       ],
       "properties": {
+        "actor_side": {
+          "anyOf": [
+            {
+              "enum": [
+                "attacker",
+                "responder",
+                "other",
+                "unknown"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who acted; absent or null reads as unknown. A matched Event keeps its own. Needs `bundle_version` 2.2.",
+          "title": "Actor Side"
+        },
         "attack_patterns": {
           "items": {
             "maxLength": 100,
@@ -365,8 +383,27 @@
           "title": "Attack Patterns",
           "type": "array"
         },
+        "basis": {
+          "anyOf": [
+            {
+              "enum": [
+                "measured",
+                "inferred",
+                "assumed",
+                "owner-stated",
+                "unresolved"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How the Event is known. A matched Event keeps its own. Needs `bundle_version` 2.2.",
+          "title": "Basis"
+        },
         "category": {
-          "description": "The name of a Category on the list for this record type; one not on the list refuses the record, and a matched record keeps its own. Needs `bundle_version` 2.1.",
+          "description": "The name of a Category on the list for this record type; one not on the list refuses the record, and a matched record keeps its own. Needs `bundle_version` 2.1 or later.",
           "pattern": "^[a-z0-9:-]{1,50}$",
           "title": "Category",
           "type": "string"
@@ -377,6 +414,21 @@
           },
           "title": "Citations",
           "type": "array"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 100,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "0 to 100, as on a Finding. Needs `bundle_version` 2.2.",
+          "title": "Confidence"
         },
         "description": {
           "description": "Markdown (CommonMark with GitHub extensions).",
@@ -409,7 +461,7 @@
           "default": "other"
         },
         "observations": {
-          "description": "Observation ids or codes",
+          "description": "Observation ids or codes, linked as involved",
           "items": {
             "maxLength": 64,
             "minLength": 1,
@@ -456,13 +508,23 @@
           "title": "Software",
           "type": "array"
         },
+        "sources": {
+          "description": "Observation ids or codes linked as the source; an Observation takes one role per Event. Needs `bundle_version` 2.2.",
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
         "source_zone": {
           "default": "UTC",
           "title": "Source Zone",
           "type": "string"
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -471,6 +533,16 @@
           "title": "Tags",
           "type": "array",
           "uniqueItems": true
+        },
+        "targets": {
+          "description": "Observation ids or codes linked as the target; an Observation takes one role per Event. Needs `bundle_version` 2.2.",
+          "items": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Targets",
+          "type": "array"
         },
         "threat_actors": {
           "items": {
@@ -631,7 +703,7 @@
           "type": "string"
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -831,7 +903,7 @@
           "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -912,7 +984,7 @@
       "additionalProperties": false,
       "properties": {
         "category": {
-          "description": "The name of a Category on the list for this record type; one not on the list refuses the record, and a matched record keeps its own. Needs `bundle_version` 2.1.",
+          "description": "The name of a Category on the list for this record type; one not on the list refuses the record, and a matched record keeps its own. Needs `bundle_version` 2.1 or later.",
           "pattern": "^[a-z0-9:-]{1,50}$",
           "title": "Category",
           "type": "string"
@@ -957,7 +1029,7 @@
           "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -1088,7 +1160,7 @@
           "type": "string"
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -1222,7 +1294,7 @@
           "title": "Stop Time"
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -1354,7 +1426,7 @@
           "description": "Review State the claim had where it was exported. Only a human Import can set `proposed` or `rejected`; an Agent's Import always starts claims proposed."
         },
         "tags": {
-          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1.",
+          "description": "Tag names (lower case letters, digits, `:` and `-`). A name the Incident does not know becomes a local Tag; a matched record gains them. Needs `bundle_version` 2.1 or later.",
           "items": {
             "pattern": "^[a-z0-9:-]{1,50}$",
             "type": "string"
@@ -1413,13 +1485,14 @@
   "description": "An Import Bundle (v2). Evidence bytes are uploaded separately; a bundle cites Evidence by code and SHA-256. Send it as JSON, or as NDJSON with the header (bundle_version, source) on the first line and one record per line.",
   "properties": {
     "bundle_version": {
-      "description": "`2.1`. Bundles of version 1.0, 1.2, 1.3 and 2.0 are still read; 1.x cannot carry `tlp` or `pap`, and only 2.1 carries an Event `title` or `tags` and `category` (Events and Observations only).",
+      "description": "`2.2`. Bundles of version 1.0, 1.2, 1.3, 2.0 and 2.1 are still read; 1.x cannot carry `tlp` or `pap`, only 2.1 and later carry an Event `title` or `tags` and `category` (Events and Observations only), and only 2.2 carries an Event `actor_side`, `basis`, `confidence`, `sources` or `targets`.",
       "enum": [
         "1.0",
         "1.2",
         "1.3",
         "2.0",
-        "2.1"
+        "2.1",
+        "2.2"
       ],
       "title": "Bundle Version",
       "type": "string"

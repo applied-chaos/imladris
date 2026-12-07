@@ -86,7 +86,7 @@ final class PdfRenderer implements Renderer
             }
             $out .= '<table style="width:100%; border-collapse: collapse"><tr><th align="left">Time</th><th align="left">Event</th><th align="left">Category</th><th align="left">Hosts</th></tr>';
             foreach ($group['events'] as $e) {
-                $out .= '<tr><td valign="top">'.$h($e->time ?? '').'</td><td valign="top"><b>'.$h($e->code).'</b> '.$h($e->title).self::sup($e->footnotes)
+                $out .= '<tr><td valign="top">'.$h($e->time ?? '').'</td><td valign="top"><b>'.$h($e->code).'</b> '.$h($e->title).self::sup($e->footnotes).($e->actorAndBasis() === '' ? '' : ' ('.$h($e->actorAndBasis()).')')
                     .(trim($e->detail) === '' ? '' : '<div class="detail">'.Markdown::toHtml($e->detail).'</div>').'</td><td valign="top">'.$h($e->category ?? '')
                     .'</td><td valign="top">'.$h((string) preg_replace('/^Hosts: /', '', $e->context)).'</td></tr>';
             }
@@ -109,6 +109,7 @@ final class PdfRenderer implements Renderer
         foreach ($statements as $s) {
             $marks = self::sup($s->footnotes);
             $out .= '<p>'.($s->time === null ? '' : $h($s->time).' ').'<b>'.$h($s->code).'</b> '.$h($s->title).$marks
+                .($s->actorAndBasis() === '' ? '' : ' ('.$h($s->actorAndBasis()).')')
                 .($s->confidence === null ? '' : ' (confidence '.$s->confidence.'%)').'</p>';
             if ($s->context !== '') {
                 $out .= '<p class="detail">'.$h($s->context).'</p>';

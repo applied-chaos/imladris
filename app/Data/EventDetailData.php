@@ -9,6 +9,8 @@ use App\OpenApi\StringList;
 use App\Records\Pap;
 use App\Records\ReviewState;
 use App\Records\Tlp;
+use App\Timeline\ActorSide;
+use App\Timeline\EventBasis;
 use App\Timeline\EventKind;
 use App\Timeline\Precision;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -25,6 +27,8 @@ final class EventDetailData extends Data
      * @param  list<ObservationRefData>  $hosts
      * @param  list<ObservationRefData>  $user_accounts
      * @param  list<ObservationRefData>  $observations
+     * @param  list<ObservationRefData>  $sources
+     * @param  list<ObservationRefData>  $targets
      * @param  list<string>  $threat_actors
      * @param  list<string>  $attack_patterns
      * @param  list<AttackPatternRefData>  $attack_pattern_names  the same Attack Patterns with their names
@@ -36,6 +40,9 @@ final class EventDetailData extends Data
     public function __construct(
         public string $code,
         public EventKind $kind,
+        public ?ActorSide $actor_side,
+        public ?EventBasis $basis,
+        public ?int $confidence,
         public string $title,
         public string $description,
         public string $description_html,
@@ -54,6 +61,10 @@ final class EventDetailData extends Data
         public array $user_accounts,
         #[DataCollectionOf(ObservationRefData::class)]
         public array $observations,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $sources,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $targets,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $threat_actors,
         #[StringList, LiteralTypeScriptType('string[]')]
@@ -91,8 +102,8 @@ final class EventDetailData extends Data
     public static function fromEvent(EventData $e, array $citations, array $citedBy, array $attackPatternNames): self
     {
         return new self(
-            $e->code, $e->kind, $e->title, $e->description, $e->description_html, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
-            $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->threat_actors, $e->attack_patterns, $attackPatternNames, $e->software,
+            $e->code, $e->kind, $e->actor_side, $e->basis, $e->confidence, $e->title, $e->description, $e->description_html, $e->time, $e->end_time, $e->recorded_time, $e->precision, $e->original_timestamp,
+            $e->source_zone, $e->skew, $e->other_skew_hosts, $e->hosts, $e->user_accounts, $e->observations, $e->sources, $e->targets, $e->threat_actors, $e->attack_patterns, $attackPatternNames, $e->software,
             $e->author, $e->author_kind, $e->recorded_at, $e->citation_count, $e->uncited, $e->review_state, $e->version, $e->tlp, $e->pap, $e->tlp_inherited, $e->pap_inherited,
             $citations, $citedBy, $e->tags, $e->category, $e->category_retired,
         );

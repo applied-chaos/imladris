@@ -12,7 +12,10 @@ use Opis\JsonSchema\Validator;
 /** Parses JSON or NDJSON and validates it against the published schema, each record against the definition its `type` names. */
 final class BundleReader
 {
-    public const string CURRENT = '2.1';
+    public const string CURRENT = '2.2';
+
+    /** Event fields of ADR 0040, read from bundle version 2.2. */
+    public const array EVENT_FIELDS_2_2 = ['actor_side', 'basis', 'confidence', 'sources', 'targets'];
 
     private const string SCHEMA_ID = 'urn:imladris:import-bundle';
 
@@ -67,13 +70,12 @@ final class BundleReader
             if ($found === [] && ! $this->v2($version) && (array_key_exists('tlp', $record) || array_key_exists('pap', $record))) {
                 $problems[] = "{$where}: tlp and pap need bundle_version 2.0 or later";
             }
-            if ($found === [] && $kind === RecordType::Event && $version !== self::CURRENT && array_key_exists('title', $record)) {
-                $problems[] = "{$where}: title: needs bundle_version ".self::CURRENT;
-            }
-            if ($found === [] && $version !== self::CURRENT) {
-                foreach (['tags', 'category'] as $field) {
-                    if (array_key_exists($field, $record)) {
-                        $problems[] = "{$where}: {$field}: needs bundle_version ".self::CURRENT;
+            if ($found === []) {
+                $later = [...($kind === RecordType::Event ? ['title' => '2.1'] : []), 'tags' => '2.1', 'category' => '2.1',
+                    ...($kind === RecordType::Event ? array_fill_keys(self::EVENT_FIELDS_2_2, '2.2') : [])];
+                foreach ($later as $field => $needs) {
+                    if (array_key_exists($field, $record) && ! self::atLeast($version, $needs)) {
+                        $problems[] = "{$where}: {$field}: needs bundle_version {$needs}";
                     }
                 }
             }
@@ -116,7 +118,12 @@ final class BundleReader
 
     private function v2(string $version): bool
     {
-        return $version === '2.0' || $version === self::CURRENT;
+        return self::atLeast($version, '2.0');
+    }
+
+    public static function atLeast(string $version, string $wanted): bool
+    {
+        return $version !== '' && version_compare($version, $wanted, '>=');
     }
 
     private function definition(RecordType $type): string

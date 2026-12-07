@@ -27,7 +27,7 @@ final class EventController extends Controller
     public function __construct(private readonly Events $events, private readonly EventViews $views) {}
 
     /**
-     * Record an Event with its time as the source clock recorded it (UTC or with an offset), optionally linked to Observations and citing Evidence. Agents' Events start `proposed`.
+     * Record an Event with its time as the source clock recorded it (UTC or with an offset), optionally linked to Observations (`observations` involved, `sources`, `targets`; one role per Observation) and citing Evidence. Agents' Events start `proposed`.
      */
     #[Response(201, 'The Event with Clock Skew applied', type: 'EventDetailData')]
     #[RequiresRole(Role::Analyst)]
@@ -53,7 +53,7 @@ final class EventController extends Controller
     }
 
     /**
-     * Change an Event; send the `version` you read. A list of links (`observations`, `threat_actors`) replaces that list; `end_time: null` makes it a point in time.
+     * Change an Event; send the `version` you read. A list of links (`observations`, `threat_actors`, `sources`, `targets`) replaces that list, and a code moved into a sent list leaves its old role; `confidence: null` clears it; `end_time: null` makes it a point in time.
      */
     #[Response(200, 'The updated Event', type: 'EventDetailData')]
     #[Response(409, 'Stale version; the body carries the current Event', type: StaleEvent::class)]
@@ -64,7 +64,7 @@ final class EventController extends Controller
         $access = $this->access($request);
         $item = $this->events->find($access->incident, $event);
 
-        $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $request->software(), $principal);
+        $changed = $this->events->edit($item, $request->integer('version'), $request->columns(), $request->observations(), $request->threatActors(), $request->attackPatterns(), $request->software(), $principal, $request->sources(), $request->targets());
 
         return $this->views->detail($access->incident, $changed, $principal);
     }

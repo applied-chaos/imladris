@@ -21,6 +21,6 @@ final readonly class Bundle
 
     public function isV2(): bool
     {
-        return $this->version === BundleReader::CURRENT;
+        return BundleReader::atLeast($this->version, '2.0');
     }
 }

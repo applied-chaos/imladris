@@ -28,6 +28,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property ReviewState $review_state
  * @property int $link_revision
  * @property string|null $category_id
+ * @property ActorSide|null $actor_side
+ * @property EventBasis|null $basis
+ * @property int|null $confidence
  * @property-read Principal $author
  */
 final class Event extends Record
@@ -48,6 +51,8 @@ final class Event extends Record
             ...parent::casts(),
             'kind' => EventKind::class,
             'precision' => Precision::class,
+            'actor_side' => ActorSide::class,
+            'basis' => EventBasis::class,
             'review_state' => ReviewState::class,
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',

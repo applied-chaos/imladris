@@ -79,7 +79,7 @@ final class MarkdownRenderer implements Renderer
             $out[] = '| Time | Event | Category | Hosts |';
             $out[] = '| --- | --- | --- | --- |';
             foreach ($group['events'] as $e) {
-                $text = '**'.$line($e->code).'** '.$line($e->title).$this->marks($e->footnotes);
+                $text = '**'.$line($e->code).'** '.$line($e->title).$this->marks($e->footnotes).($e->actorAndBasis() === '' ? '' : ' ('.$line($e->actorAndBasis()).')');
                 trim($e->detail) === '' || $text .= ' '.self::escape(trim((string) preg_replace('/\s+/u', ' ', $e->detail)));
                 $hosts = preg_replace('/^Hosts: /', '', $e->context);
                 $out[] = '| '.$line($e->time ?? '').' | '.$text.' | '.$line($e->category ?? '').' | '.$line((string) $hosts).' |';
@@ -101,7 +101,7 @@ final class MarkdownRenderer implements Renderer
         foreach ($statements as $i => $s) {
             $marks = $this->marks($s->footnotes);
             $time = $s->time === null ? '' : "{$s->time} ";
-            $out[] = ($ordered ? ($i + 1).'. ' : '- ')."{$time}**".$line($s->code).'** '.$line($s->title).$marks.($s->confidence === null ? '' : " (confidence {$s->confidence}%)");
+            $out[] = ($ordered ? ($i + 1).'. ' : '- ')."{$time}**".$line($s->code).'** '.$line($s->title).$marks.($s->actorAndBasis() === '' ? '' : ' ('.$line($s->actorAndBasis()).')').($s->confidence === null ? '' : " (confidence {$s->confidence}%)");
             if ($s->context !== '') {
                 $out[] = '';
                 $out[] = '   '.$line($s->context);

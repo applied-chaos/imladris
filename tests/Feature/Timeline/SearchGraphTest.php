@@ -34,3 +34,15 @@ it('lists the Events linked to a node, with Clock Skew applied, and leaves rejec
     expect(array_column($events, 'description'))->toBe(['Early', 'Late'])->and($events[0]['time'])->toBe('2026-11-28T02:01:00Z')->and($events[1]['code'])->toBe($late);
     expect($graph->json('nodes.1.events'))->toBe([]);
 });
+
+it('gives each graph node the role its Events link it by, with actor side and basis', function (): void {
+    $s = ObservationScene::make();
+    $ip = $s->record('ip_address', ['address' => '198.51.100.7']);
+    $host = $s->record('host', ['name' => 'app-01']);
+    TimelineScene::event($s, ['description' => 'Login', 'actor_side' => 'attacker', 'basis' => 'measured', 'sources' => [$ip], 'targets' => [$host]]);
+
+    $source = Json::rows($s->viewer->get(TimelineScene::BASE."/graph?root={$ip}")->assertOk(), 'nodes.0.events');
+    $target = Json::rows($s->viewer->get(TimelineScene::BASE."/graph?root={$host}")->assertOk(), 'nodes.0.events');
+    expect($source[0])->toMatchArray(['role' => 'source', 'actor_side' => 'attacker', 'basis' => 'measured'])
+        ->and($target[0]['role'])->toBe('target');
+});

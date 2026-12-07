@@ -23,6 +23,9 @@ final readonly class TimelineFilter
      * @param  list<EventKind>  $kinds  any of these
      * @param  list<string>  $tags  carrying any of these Tag names
      * @param  bool  $highlighted  carrying a coloured Tag
+     * @param  list<ActorSide>  $actorSides  any of these; `unknown` also matches no Actor side
+     * @param  list<EventBasis>  $bases  any of these
+     * @param  bool  $facts  Facts only: Basis `measured` and Review State `accepted`
      * @param  string  $filter  more terms in the shared filter grammar, see `TimelineFilters`
      */
     public function __construct(
@@ -43,6 +46,9 @@ final readonly class TimelineFilter
         public string $category = '',
         public bool $highlighted = false,
         public string $filter = '',
+        public array $actorSides = [],
+        public array $bases = [],
+        public bool $facts = false,
     ) {}
 
     /** @return array<string, array<int, mixed>> */
@@ -72,6 +78,11 @@ final readonly class TimelineFilter
             "{$prefix}category" => ['nullable', 'string', 'max:50'],
             "{$prefix}highlighted" => ['nullable', 'boolean'],
             "{$prefix}filter" => ['nullable', 'string', 'max:500', new ValidTimelineFilter],
+            "{$prefix}actor_side" => ['sometimes', 'array'],
+            "{$prefix}actor_side.*" => [Rule::enum(ActorSide::class)],
+            "{$prefix}basis" => ['sometimes', 'array'],
+            "{$prefix}basis.*" => [Rule::enum(EventBasis::class)],
+            "{$prefix}facts" => ['nullable', 'boolean'],
         ];
     }
 
@@ -114,6 +125,9 @@ final readonly class TimelineFilter
             $string($input['category'] ?? ''),
             filter_var($input['highlighted'] ?? false, FILTER_VALIDATE_BOOLEAN),
             $string($input['filter'] ?? ''),
+            array_map(ActorSide::from(...), array_values(array_unique($strings($input['actor_side'] ?? [])))),
+            array_map(EventBasis::from(...), array_values(array_unique($strings($input['basis'] ?? [])))),
+            filter_var($input['facts'] ?? false, FILTER_VALIDATE_BOOLEAN),
         );
     }
 
@@ -138,6 +152,9 @@ final readonly class TimelineFilter
             'category' => $this->category,
             'highlighted' => $this->highlighted,
             'filter' => $this->filter,
+            'actor_side' => array_map(static fn (ActorSide $a): string => $a->value, $this->actorSides),
+            'basis' => array_map(static fn (EventBasis $b): string => $b->value, $this->bases),
+            'facts' => $this->facts,
         ];
     }
 
@@ -147,7 +164,8 @@ final readonly class TimelineFilter
         $input = $this->toArray();
         $input['time_from'] = $this->from?->toIso8601ZuluString();
         $input[$facet] = match ($facet) {
-            'review_state', 'host', 'kind', 'user_account', 'observation' => [],
+            'review_state', 'host', 'kind', 'user_account', 'observation', 'actor_side', 'basis' => [],
+            'facts' => false,
             'citations' => CitationFilter::All->value,
             default => '',
         };
@@ -174,6 +192,9 @@ final readonly class TimelineFilter
             $this->tags === [] ? '' : 'Tag '.implode(', ', $this->tags),
             $this->category === '' ? '' : "Category {$this->category}",
             $this->highlighted ? 'highlighted only' : '',
+            $this->actorSides === [] ? '' : 'Actor '.implode(', ', array_map(static fn (ActorSide $a): string => $a->value, $this->actorSides)),
+            $this->bases === [] ? '' : 'Basis '.implode(', ', array_map(static fn (EventBasis $b): string => $b->value, $this->bases)),
+            $this->facts ? 'facts only' : '',
             $this->filter === '' ? '' : "filter {$this->filter}",
         ]);
 
@@ -205,6 +226,9 @@ final readonly class TimelineFilter
             self::list('tag', $this->tags),
             $this->category === '' ? null : 'category:'.$q($this->category),
             $this->highlighted ? 'highlighted:yes' : null,
+            self::list('actor', array_map(static fn (ActorSide $a): string => $a->value, $this->actorSides)),
+            self::list('basis', array_map(static fn (EventBasis $b): string => $b->value, $this->bases)),
+            $this->facts ? 'facts:yes' : null,
             $this->filter === '' ? null : $this->filter,
         ];
 

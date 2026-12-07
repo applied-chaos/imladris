@@ -28,6 +28,7 @@ use App\Tags\Tags;
 use App\Timeline\ClockSkew;
 use App\Timeline\Event;
 use App\Timeline\EventLink;
+use App\Timeline\EventLinkRole;
 use Illuminate\Support\Collection;
 
 /**
@@ -36,7 +37,7 @@ use Illuminate\Support\Collection;
  */
 final class BundleBuilder
 {
-    public const string VERSION = '2.1';
+    public const string VERSION = '2.2';
 
     private const string LOCAL_PREFIX = 'x:';
 
@@ -124,11 +125,17 @@ final class BundleBuilder
 
         $cites = $this->citationsFor(ClaimType::Event, $events);
         $linked = [];
+        $roles = [];
         foreach (EventLink::query()->with('observation')->whereIn('event_id', $events->pluck('id'))->orderBy('created_at')->orderBy('id')->get() as $link) {
-            $linked[$link->event_id][] = $link->observation;
+            if (! isset($live[$link->observation_id])) {
+                continue;
+            }
+            $link->role === EventLinkRole::Involved
+                ? $linked[$link->event_id][] = $link->observation
+                : $roles[$link->event_id][$link->role->value][] = $this->ids[$link->observation_id];
         }
         foreach ($events as $e) {
-            $observed = array_values(array_filter($linked[$e->id] ?? [], static fn (Observation $o): bool => isset($live[$o->id])));
+            $observed = $linked[$e->id] ?? [];
             $isActor = static fn (Observation $o): bool => $o->kind === Kind::ThreatActor;
             $actors = array_values(array_filter($observed, $isActor));
             $plain = array_values(array_filter($observed, static fn (Observation $o): bool => ! $isActor($o)));
@@ -145,6 +152,13 @@ final class BundleBuilder
                 'source_zone' => $e->source_zone,
                 'observations' => array_map(fn (Observation $o): string => $this->ids[$o->id], $plain),
                 'threat_actors' => array_map(fn (Observation $o): string => $this->ids[$o->id], $actors),
+                ...array_filter([
+                    'sources' => $roles[$e->id][EventLinkRole::Source->value] ?? [],
+                    'targets' => $roles[$e->id][EventLinkRole::Target->value] ?? [],
+                    'actor_side' => $e->actor_side?->value,
+                    'basis' => $e->basis?->value,
+                    'confidence' => $e->confidence,
+                ], static fn (mixed $v): bool => $v !== null && $v !== []),
                 ...$this->claim($e, $e->review_state, $incident, $cites[$e->id] ?? []),
             ];
         }

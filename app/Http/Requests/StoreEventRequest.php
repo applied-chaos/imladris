@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Citations\NewCitation;
+use App\Timeline\ActorSide;
+use App\Timeline\EventBasis;
 use App\Timeline\EventKind;
 use App\Timeline\NewEvent;
 use App\Timeline\Precision;
@@ -32,6 +34,18 @@ final class StoreEventRequest extends FormRequest
             'source_zone' => ['sometimes', new SourceZone],
             'observations' => ['sometimes', 'array', 'max:200'],
             'observations.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
+            /** Who acted; null reads as unknown. */
+            'actor_side' => ['sometimes', 'nullable', Rule::enum(ActorSide::class)],
+            /** How the Event is known; `measured` only when read from a log or system record. */
+            'basis' => ['sometimes', 'nullable', Rule::enum(EventBasis::class)],
+            /** 0 to 100, as on a Finding; null clears it. */
+            'confidence' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
+            /** Observation codes linked as the source; a code takes one role per Event (`observations` are involved). */
+            'sources' => ['sometimes', 'array', 'max:200'],
+            'sources.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
+            /** Observation codes linked as the target; a code takes one role per Event. */
+            'targets' => ['sometimes', 'array', 'max:200'],
+            'targets.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
             'threat_actors' => ['sometimes', 'array', 'max:200'],
             'threat_actors.*' => ['string', 'regex:/^TA-\d+$/'],
             'attack_patterns' => ['sometimes', 'array', 'max:200'],

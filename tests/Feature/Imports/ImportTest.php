@@ -22,7 +22,7 @@ it('serves the published Import Bundle schema', function (): void {
     $s = ObservationScene::make();
 
     $s->viewer->get('/api/import-bundle/schema')->assertOk()
-        ->assertJsonPath('properties.bundle_version.enum', ['1.0', '1.2', '1.3', '2.0', '2.1'])
+        ->assertJsonPath('properties.bundle_version.enum', ['1.0', '1.2', '1.3', '2.0', '2.1', '2.2'])
         ->assertJsonPath('$defs.ObservationRecord.properties.tlp.default', null);
 });
 

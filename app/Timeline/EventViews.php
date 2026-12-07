@@ -49,8 +49,10 @@ final class EventViews
         EloquentCollection::make($events)->load('author');
         $ids = array_map(static fn (Event $e): string => $e->id, $events);
         $links = [];
+        $roles = [];
         foreach (EventLink::query()->with('observation')->whereIn('event_id', $ids)->orderBy('created_at')->orderBy('id')->get() as $link) {
             $links[$link->event_id][] = $link->observation;
+            $link->role === EventLinkRole::Involved || $roles[$link->event_id][$link->role->value][] = self::ref($link->observation);
         }
         $counts = Citation::query()->whereIn('claim_id', $ids)->where('claim_type', ClaimType::Event)
             ->selectRaw('claim_id, count(*) as n')->groupBy('claim_id')->pluck('n', 'claim_id');
@@ -87,6 +89,9 @@ final class EventViews
             $rows[] = new EventData(
                 $event->code,
                 $event->kind,
+                $event->actor_side,
+                $event->basis,
+                $event->confidence,
                 $event->title,
                 $event->description,
                 Markdown::toHtml($event->description),
@@ -101,6 +106,8 @@ final class EventViews
                 array_values(array_filter($refs, static fn (ObservationRefData $r): bool => $r->kind === Kind::Host)),
                 array_values(array_filter($refs, static fn (ObservationRefData $r): bool => $r->kind === Kind::UserAccount)),
                 $refs,
+                $roles[$event->id][EventLinkRole::Source->value] ?? [],
+                $roles[$event->id][EventLinkRole::Target->value] ?? [],
                 array_values(array_map(static fn (Observation $o): string => $o->code, array_filter($linked, static fn (Observation $o): bool => $o->kind === Kind::ThreatActor))),
                 $patterns[$event->id] ?? [],
                 $software[$event->id] ?? [],

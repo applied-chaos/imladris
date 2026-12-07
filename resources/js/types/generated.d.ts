@@ -284,6 +284,9 @@ failure: string | null,
 export type EventData = {
 code: string,
 kind: App.Timeline.EventKind,
+actor_side: App.Timeline.ActorSide | null,
+basis: App.Timeline.EventBasis | null,
+confidence: number | null,
 title: string,
 description: string,
 description_html: string,
@@ -298,6 +301,8 @@ other_skew_hosts: string[],
 hosts: App.Data.ObservationRefData[],
 user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
+sources: App.Data.ObservationRefData[],
+targets: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
 software: string[],
@@ -320,6 +325,9 @@ highlight: App.Tags.TagColour | null,
 export type EventDetailData = {
 code: string,
 kind: App.Timeline.EventKind,
+actor_side: App.Timeline.ActorSide | null,
+basis: App.Timeline.EventBasis | null,
+confidence: number | null,
 title: string,
 description: string,
 description_html: string,
@@ -334,6 +342,8 @@ other_skew_hosts: string[],
 hosts: App.Data.ObservationRefData[],
 user_accounts: App.Data.ObservationRefData[],
 observations: App.Data.ObservationRefData[],
+sources: App.Data.ObservationRefData[],
+targets: App.Data.ObservationRefData[],
 threat_actors: string[],
 attack_patterns: string[],
 attack_pattern_names: App.Data.AttackPatternRefData[],
@@ -556,6 +566,9 @@ description: string,
 time: string,
 review_state: App.Records.ReviewState,
 author_kind: App.Models.PrincipalKind,
+role: App.Timeline.EventLinkRole,
+actor_side: App.Timeline.ActorSide | null,
+basis: App.Timeline.EventBasis | null,
 };
 export type GraphNodeData = {
 code: string,
@@ -814,17 +827,6 @@ status: string,
 export type MarkdownPreviewData = {
 html: string,
 };
-export type MarkingRowData = {
-code: string,
-type: App.Records.MarkedType,
-type_label: string,
-label: string | null,
-tlp: App.Records.Tlp,
-pap: App.Records.Pap,
-tlp_inherited: boolean,
-pap_inherited: boolean,
-version: number,
-};
 export type MarkingsData = {
 code: string,
 tlp: App.Records.Tlp,
@@ -832,14 +834,6 @@ pap: App.Records.Pap,
 version: number,
 tlp_inherited: boolean,
 pap_inherited: boolean,
-};
-export type MarkingsPageData = {
-default_tlp: App.Records.Tlp,
-default_pap: App.Records.Pap,
-rows: App.Data.MarkingRowData[],
-inheriting: number,
-can_edit: boolean,
-can_loosen: boolean,
 };
 export type MemberData = {
 username: string,
@@ -1438,6 +1432,8 @@ footnotes: number[],
 title: string,
 context: string,
 category: string | null,
+actor_side: App.Timeline.ActorSide | null,
+basis: App.Timeline.EventBasis | null,
 };
 export type ReportStatementHtmlData = {
 code: string,
@@ -1796,6 +1792,8 @@ review_state: App.Data.TimelineCountData[],
 citations: App.Data.TimelineCountData[],
 host: App.Data.TimelineCountData[],
 threat_actor: App.Data.TimelineCountData[],
+actor_side: App.Data.TimelineCountData[],
+basis: App.Data.TimelineCountData[],
 };
 export type TimelineData = {
 total: number,
@@ -1844,6 +1842,9 @@ tag: string[],
 category: string,
 highlighted: boolean,
 filter: string,
+actor_side: ("attacker" | "responder" | "other" | "unknown")[],
+basis: ("measured" | "inferred" | "assumed" | "owner-stated" | "unresolved")[],
+facts: boolean,
 };
 export type TimelinePageData = {
 timeline: App.Data.TimelineData,
@@ -1964,7 +1965,6 @@ export type Resolution = 'survivor' | 'absorbed' | 'both';
 namespace Records {
 export type AuditAction = 'created' | 'updated' | 'deleted';
 export type Confidence = 'none' | 'low' | 'med' | 'high';
-export type MarkedType = 'evidence' | 'finding' | 'relationship' | 'verdict' | 'reference_link' | 'observation' | 'event' | 'clock_skew' | 'course_of_action' | 'indicator';
 export type Pap = 'CLEAR' | 'GREEN' | 'AMBER' | 'RED';
 export type ReviewState = 'proposed' | 'accepted' | 'rejected';
 export type Tlp = 'CLEAR' | 'GREEN' | 'AMBER' | 'AMBER+STRICT' | 'RED';
@@ -2007,8 +2007,11 @@ export type TagScope = 'system' | 'incident';
 export type Taggable = 'event' | 'observation' | 'finding' | 'indicator' | 'course_of_action' | 'relationship' | 'verdict' | 'reference_link' | 'evidence' | 'clock_skew';
 }
 namespace Timeline {
+export type ActorSide = 'attacker' | 'responder' | 'other' | 'unknown';
 export type CitationFilter = 'all' | 'cites' | 'without';
+export type EventBasis = 'measured' | 'inferred' | 'assumed' | 'owner-stated' | 'unresolved';
 export type EventKind = 'authentication' | 'execution' | 'network' | 'file' | 'other' | 'incident_status';
+export type EventLinkRole = 'source' | 'target' | 'involved';
 export type ExportFormat = 'csv' | 'json' | 'pdf' | 'stix';
 export type ExportStatus = 'queued' | 'running' | 'succeeded' | 'failed';
 export type Precision = 'second' | 'minute' | 'hour' | 'day';

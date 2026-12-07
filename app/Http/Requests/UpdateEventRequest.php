@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Timeline\ActorSide;
+use App\Timeline\EventBasis;
 use App\Timeline\EventKind;
 use App\Timeline\NewEvent;
 use App\Timeline\Precision;
@@ -30,6 +32,18 @@ final class UpdateEventRequest extends FormRequest
             'source_zone' => ['sometimes', 'required', new SourceZone],
             'observations' => ['sometimes', 'array', 'max:200'],
             'observations.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
+            /** Who acted; null reads as unknown. */
+            'actor_side' => ['sometimes', 'nullable', Rule::enum(ActorSide::class)],
+            /** How the Event is known; `measured` only when read from a log or system record. */
+            'basis' => ['sometimes', 'nullable', Rule::enum(EventBasis::class)],
+            /** 0 to 100, as on a Finding; null clears it. */
+            'confidence' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:100'],
+            /** Observation codes linked as the source; a code takes one role per Event (`observations` are involved). */
+            'sources' => ['sometimes', 'array', 'max:200'],
+            'sources.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
+            /** Observation codes linked as the target; a code takes one role per Event. */
+            'targets' => ['sometimes', 'array', 'max:200'],
+            'targets.*' => ['string', 'regex:/^[A-Z]{2}-\d+$/'],
             'threat_actors' => ['sometimes', 'array', 'max:200'],
             'threat_actors.*' => ['string', 'regex:/^TA-\d+$/'],
             'attack_patterns' => ['sometimes', 'array', 'max:200'],
@@ -48,7 +62,7 @@ final class UpdateEventRequest extends FormRequest
     {
         $in = $this->validated();
         $columns = [];
-        foreach (['title', 'kind', 'precision', 'source_zone', 'category'] as $field) {
+        foreach (['title', 'kind', 'precision', 'source_zone', 'category', 'actor_side', 'basis'] as $field) {
             if (array_key_exists($field, $in)) {
                 $columns[$field] = $in[$field];
             }
@@ -58,6 +72,9 @@ final class UpdateEventRequest extends FormRequest
         }
         if (array_key_exists('original_timestamp', $in)) {
             $columns['original_timestamp'] = is_string($in['original_timestamp']) ? $in['original_timestamp'] : '';
+        }
+        if (array_key_exists('confidence', $in)) {
+            $columns['confidence'] = is_numeric($in['confidence']) ? (int) $in['confidence'] : null;
         }
         if (is_string($in['time'] ?? null)) {
             $columns['starts_at'] = AwareTimestamp::read($in['time']);
@@ -85,6 +102,18 @@ final class UpdateEventRequest extends FormRequest
     public function software(): ?array
     {
         return $this->has('software') ? NewEvent::codes($this->validated('software')) : null;
+    }
+
+    /** @return list<string>|null */
+    public function sources(): ?array
+    {
+        return $this->has('sources') ? NewEvent::codes($this->validated('sources')) : null;
+    }
+
+    /** @return list<string>|null */
+    public function targets(): ?array
+    {
+        return $this->has('targets') ? NewEvent::codes($this->validated('targets')) : null;
     }
 
     /** @return list<string>|null */

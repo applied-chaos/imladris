@@ -11,7 +11,7 @@ use Illuminate\Foundation\Http\FormRequest;
 /** The Timeline's query string. List parameters work as `host=HO-001&host=HO-002` and as `host[]=HO-001`. */
 final class TimelineQueryRequest extends FormRequest
 {
-    private const LISTS = ['review_state', 'kind', 'host', 'user_account', 'observation', 'tag', 'columns'];
+    private const LISTS = ['review_state', 'kind', 'host', 'user_account', 'observation', 'tag', 'actor_side', 'basis', 'columns'];
 
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
@@ -37,7 +37,8 @@ final class TimelineQueryRequest extends FormRequest
             [$key, $value] = [...explode('=', $pair, 2), ''];
             $key = rawurldecode(str_replace('+', ' ', $key));
             $value = rawurldecode(str_replace('+', ' ', $value));
-            $name = str_ends_with($key, '[]') ? substr($key, 0, -2) : $key;
+            // `key[]` as sent, `key[0]` as the Inertia page URL echoes it back after a reload.
+            $name = preg_replace('/\[\d*\]$/', '', $key) ?? $key;
             if (in_array($name, self::LISTS, true)) {
                 $lists[$name][] = $value;
             } else {

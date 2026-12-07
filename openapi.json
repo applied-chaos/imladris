@@ -1705,7 +1705,7 @@
         "/incidents/{code}/events": {
             "post": {
                 "operationId": "events.store",
-                "summary": "Record an Event with its time as the source clock recorded it (UTC or with an offset), optionally linked to Observations and citing Evidence. Agents' Events start `proposed`",
+                "summary": "Record an Event with its time as the source clock recorded it (UTC or with an offset), optionally linked to Observations (`observations` involved, `sources`, `targets`; one role per Observation) and citing Evidence. Agents' Events start `proposed`",
                 "tags": [
                     "Event"
                 ],
@@ -1789,7 +1789,7 @@
             },
             "patch": {
                 "operationId": "events.update",
-                "summary": "Change an Event; send the `version` you read. A list of links (`observations`, `threat_actors`) replaces that list; `end_time: null` makes it a point in time",
+                "summary": "Change an Event; send the `version` you read. A list of links (`observations`, `threat_actors`, `sources`, `targets`) replaces that list, and a code moved into a sent list leaves its old role; `confidence: null` clears it; `end_time: null` makes it a point in time",
                 "tags": [
                     "Event"
                 ],
@@ -10445,6 +10445,36 @@
                         }
                     },
                     {
+                        "name": "actor_side[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/components/schemas/ActorSide"
+                            }
+                        }
+                    },
+                    {
+                        "name": "basis[]",
+                        "in": "query",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#/components/schemas/EventBasis"
+                            }
+                        }
+                    },
+                    {
+                        "name": "facts",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "boolean",
+                                "null"
+                            ]
+                        }
+                    },
+                    {
                         "name": "event",
                         "in": "query",
                         "schema": {
@@ -11325,6 +11355,17 @@
                     "reference"
                 ],
                 "title": "ActionTargetData"
+            },
+            "ActorSide": {
+                "type": "string",
+                "description": "Who acted in an Event (ADR 0040). A null Actor side reads as `unknown`.\n",
+                "enum": [
+                    "attacker",
+                    "responder",
+                    "other",
+                    "unknown"
+                ],
+                "title": "ActorSide"
             },
             "AddAllowlistEntryRequest": {
                 "type": "object",
@@ -12787,6 +12828,18 @@
                 ],
                 "title": "DependentRollbackPreviewData"
             },
+            "EventBasis": {
+                "type": "string",
+                "description": "How an Event is known (ADR 0040).\n",
+                "enum": [
+                    "measured",
+                    "inferred",
+                    "assumed",
+                    "owner-stated",
+                    "unresolved"
+                ],
+                "title": "EventBasis"
+            },
             "EventData": {
                 "type": "object",
                 "properties": {
@@ -12795,6 +12848,32 @@
                     },
                     "kind": {
                         "$ref": "#/components/schemas/EventKind"
+                    },
+                    "actor_side": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ActorSide"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "basis": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EventBasis"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "title": {
                         "type": "string"
@@ -12855,6 +12934,18 @@
                         }
                     },
                     "observations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ObservationRefData"
+                        }
+                    },
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ObservationRefData"
+                        }
+                    },
+                    "targets": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ObservationRefData"
@@ -12940,6 +13031,9 @@
                 "required": [
                     "code",
                     "kind",
+                    "actor_side",
+                    "basis",
+                    "confidence",
                     "title",
                     "description",
                     "description_html",
@@ -12954,6 +13048,8 @@
                     "hosts",
                     "user_accounts",
                     "observations",
+                    "sources",
+                    "targets",
                     "threat_actors",
                     "attack_patterns",
                     "software",
@@ -12983,6 +13079,32 @@
                     },
                     "kind": {
                         "$ref": "#/components/schemas/EventKind"
+                    },
+                    "actor_side": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ActorSide"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "basis": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EventBasis"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
                     },
                     "title": {
                         "type": "string"
@@ -13043,6 +13165,18 @@
                         }
                     },
                     "observations": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ObservationRefData"
+                        }
+                    },
+                    "sources": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ObservationRefData"
+                        }
+                    },
+                    "targets": {
                         "type": "array",
                         "items": {
                             "$ref": "#/components/schemas/ObservationRefData"
@@ -13136,6 +13270,9 @@
                 "required": [
                     "code",
                     "kind",
+                    "actor_side",
+                    "basis",
+                    "confidence",
                     "title",
                     "description",
                     "description_html",
@@ -13150,6 +13287,8 @@
                     "hosts",
                     "user_accounts",
                     "observations",
+                    "sources",
+                    "targets",
                     "threat_actors",
                     "attack_patterns",
                     "attack_pattern_names",
@@ -13184,6 +13323,16 @@
                     "incident_status"
                 ],
                 "title": "EventKind"
+            },
+            "EventLinkRole": {
+                "type": "string",
+                "description": "What a linked Observation is to its Event (ADR 0040); `involved` is every link made without a role.\n",
+                "enum": [
+                    "source",
+                    "target",
+                    "involved"
+                ],
+                "title": "EventLinkRole"
             },
             "EventsLayout": {
                 "type": "string",
@@ -13590,6 +13739,24 @@
                                     "null"
                                 ],
                                 "maxLength": 500
+                            },
+                            "actor_side": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/ActorSide"
+                                }
+                            },
+                            "basis": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/EventBasis"
+                                }
+                            },
+                            "facts": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
                             }
                         }
                     },
@@ -14194,6 +14361,29 @@
                     },
                     "author_kind": {
                         "$ref": "#/components/schemas/PrincipalKind"
+                    },
+                    "role": {
+                        "$ref": "#/components/schemas/EventLinkRole"
+                    },
+                    "actor_side": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ActorSide"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "basis": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EventBasis"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -14202,7 +14392,10 @@
                     "description",
                     "time",
                     "review_state",
-                    "author_kind"
+                    "author_kind",
+                    "role",
+                    "actor_side",
+                    "basis"
                 ],
                 "title": "GraphEventData"
             },
@@ -18375,6 +18568,26 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "actor_side": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/ActorSide"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "basis": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EventBasis"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -19927,6 +20140,55 @@
                     },
                     "observations": {
                         "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        },
+                        "maxItems": 200
+                    },
+                    "actor_side": {
+                        "anyOf": [
+                            {
+                                "description": "Who acted; null reads as unknown.",
+                                "$ref": "#/components/schemas/ActorSide"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "basis": {
+                        "anyOf": [
+                            {
+                                "description": "How the Event is known; `measured` only when read from a log or system record.",
+                                "$ref": "#/components/schemas/EventBasis"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "0 to 100, as on a Finding; null clears it.",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "sources": {
+                        "type": "array",
+                        "description": "Observation codes linked as the source; a code takes one role per Event (`observations` are involved).",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        },
+                        "maxItems": 200
+                    },
+                    "targets": {
+                        "type": "array",
+                        "description": "Observation codes linked as the target; a code takes one role per Event.",
                         "items": {
                             "type": "string",
                             "pattern": "^[A-Z]{2}-\\d+$"
@@ -21692,6 +21954,18 @@
                         "items": {
                             "$ref": "#/components/schemas/TimelineCountData"
                         }
+                    },
+                    "actor_side": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
+                    },
+                    "basis": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/TimelineCountData"
+                        }
                     }
                 },
                 "required": [
@@ -21699,7 +21973,9 @@
                     "review_state",
                     "citations",
                     "host",
-                    "threat_actor"
+                    "threat_actor",
+                    "actor_side",
+                    "basis"
                 ],
                 "title": "TimelineCountsData"
             },
@@ -21903,6 +22179,21 @@
                     },
                     "filter": {
                         "type": "string"
+                    },
+                    "actor_side": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "basis": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "facts": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
@@ -21922,7 +22213,10 @@
                     "tag",
                     "category",
                     "highlighted",
-                    "filter"
+                    "filter",
+                    "actor_side",
+                    "basis",
+                    "facts"
                 ],
                 "title": "TimelineFilterData"
             },
@@ -22184,6 +22478,55 @@
                     },
                     "observations": {
                         "type": "array",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        },
+                        "maxItems": 200
+                    },
+                    "actor_side": {
+                        "anyOf": [
+                            {
+                                "description": "Who acted; null reads as unknown.",
+                                "$ref": "#/components/schemas/ActorSide"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "basis": {
+                        "anyOf": [
+                            {
+                                "description": "How the Event is known; `measured` only when read from a log or system record.",
+                                "$ref": "#/components/schemas/EventBasis"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "confidence": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "0 to 100, as on a Finding; null clears it.",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "sources": {
+                        "type": "array",
+                        "description": "Observation codes linked as the source; a code takes one role per Event (`observations` are involved).",
+                        "items": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{2}-\\d+$"
+                        },
+                        "maxItems": 200
+                    },
+                    "targets": {
+                        "type": "array",
+                        "description": "Observation codes linked as the target; a code takes one role per Event.",
                         "items": {
                             "type": "string",
                             "pattern": "^[A-Z]{2}-\\d+$"

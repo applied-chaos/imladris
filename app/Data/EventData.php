@@ -10,6 +10,8 @@ use App\Records\Pap;
 use App\Records\ReviewState;
 use App\Records\Tlp;
 use App\Tags\TagColour;
+use App\Timeline\ActorSide;
+use App\Timeline\EventBasis;
 use App\Timeline\EventKind;
 use App\Timeline\Precision;
 use Spatie\LaravelData\Attributes\DataCollectionOf;
@@ -27,7 +29,11 @@ final class EventData extends Data
      * @param  list<string>  $other_skew_hosts  other linked Hosts with a Clock Skew; the lowest Host code's Skew is applied
      * @param  list<ObservationRefData>  $hosts
      * @param  list<ObservationRefData>  $user_accounts
-     * @param  list<ObservationRefData>  $observations  every linked Observation
+     * @param  ActorSide|null  $actor_side  who acted; null reads as unknown
+     * @param  int|null  $confidence  0 to 100
+     * @param  list<ObservationRefData>  $observations  every linked Observation, whatever its role
+     * @param  list<ObservationRefData>  $sources  linked as the source
+     * @param  list<ObservationRefData>  $targets  linked as the target
      * @param  list<string>  $threat_actors  codes
      * @param  list<string>  $attack_patterns  ATT&CK ids of the Attack Patterns it uses (links not rejected)
      * @param  list<string>  $software  ATT&CK ids (else codes) of the Malware and Tools it uses (links not rejected)
@@ -38,6 +44,9 @@ final class EventData extends Data
     public function __construct(
         public string $code,
         public EventKind $kind,
+        public ?ActorSide $actor_side,
+        public ?EventBasis $basis,
+        public ?int $confidence,
         public string $title,
         public string $description,
         public string $description_html,
@@ -56,6 +65,10 @@ final class EventData extends Data
         public array $user_accounts,
         #[DataCollectionOf(ObservationRefData::class)]
         public array $observations,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $sources,
+        #[DataCollectionOf(ObservationRefData::class)]
+        public array $targets,
         #[StringList, LiteralTypeScriptType('string[]')]
         public array $threat_actors,
         #[StringList, LiteralTypeScriptType('string[]')]

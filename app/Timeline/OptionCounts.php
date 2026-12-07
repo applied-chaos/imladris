@@ -27,6 +27,18 @@ final class OptionCounts
 
     /**
      * @param  list<EventData>  $events
+     * @return list<TimelineCountData> every Basis, then `none`
+     */
+    public static function basis(array $events): array
+    {
+        return [
+            ...self::enums(EventBasis::cases(), $events, static fn (EventData $e): string => $e->basis->value ?? ''),
+            new TimelineCountData('none', 'none', count(array_filter($events, static fn (EventData $e): bool => $e->basis === null))),
+        ];
+    }
+
+    /**
+     * @param  list<EventData>  $events
      * @return list<TimelineCountData>
      */
     public static function citations(array $events): array

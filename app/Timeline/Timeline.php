@@ -50,6 +50,8 @@ final class Timeline
             OptionCounts::citations($under('citations')),
             OptionCounts::refs($under('host'), static fn (EventData $e): array => $e->hosts),
             OptionCounts::refs($under('threat_actor'), static fn (EventData $e): array => array_values(array_filter($e->observations, static fn (ObservationRefData $r): bool => $r->kind === Kind::ThreatActor))),
+            OptionCounts::enums(ActorSide::cases(), $under('actor_side'), static fn (EventData $e): string => $e->actor_side->value ?? ActorSide::Unknown->value),
+            OptionCounts::basis($under('basis')),
         );
     }
 
@@ -110,6 +112,8 @@ final class Timeline
             $notHidden = static fn (ObservationRefData $r): bool => ! isset($hiddenObservations[$r->code]);
             $e->observations = array_values(array_filter($e->observations, $notHidden));
             $e->hosts = array_values(array_filter($e->hosts, $notHidden));
+            $e->sources = array_values(array_filter($e->sources, $notHidden));
+            $e->targets = array_values(array_filter($e->targets, $notHidden));
             $e->user_accounts = array_values(array_filter($e->user_accounts, $notHidden));
             $e->threat_actors = array_values(array_filter($e->threat_actors, static fn (string $code): bool => ! isset($hiddenObservations[$code])));
             if ($e->skew !== null && ! $ceiling->admitsTlp($e->skew->tlp)) {

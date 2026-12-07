@@ -206,6 +206,8 @@ final class StixMapper
             }
             $claim = $withCitations ? $citer->claim($event, ClaimType::Event, ['review_state' => $event->review_state->value]) : ['body' => ['code' => $event->code, 'pap' => $view->pap->value, 'review_state' => $event->review_state->value], 'refs' => []];
             $linked = array_values(array_unique(array_filter(array_map(static fn ($r): ?string => $byCode[$r->code] ?? null, $view->observations))));
+            $sources = array_values(array_unique(array_filter(array_map(static fn ($r): ?string => $byCode[$r->code] ?? null, $view->sources))));
+            $targets = array_values(array_unique(array_filter(array_map(static fn ($r): ?string => $byCode[$r->code] ?? null, $view->targets))));
             $id = Ids::own(Extensions::EVENT, $event->id);
             $observedRef = $linked === [] ? null : $this->observedData($run, $event, $view, $linked);
             $object = $run->withExtension([
@@ -218,7 +220,12 @@ final class StixMapper
                 'precision' => $view->precision->value,
                 'event_kind' => $event->kind->value,
                 ...($event->source_zone === '' ? [] : ['source_zone' => $event->source_zone]),
+                ...($event->actor_side === null ? [] : ['actor_side' => $event->actor_side->value]),
+                ...($event->basis === null ? [] : ['basis' => $event->basis->value]),
+                ...($event->confidence === null ? [] : ['confidence' => $event->confidence]),
                 ...($linked === [] ? [] : ['observable_refs' => $linked]),
+                ...($sources === [] ? [] : ['x_imladris_source_refs' => $sources]),
+                ...($targets === [] ? [] : ['x_imladris_target_refs' => $targets]),
                 ...($observedRef === null ? [] : ['observed_data_ref' => $observedRef]),
             ], Extensions::EVENT, 'new-sdo');
             $run->add($object);

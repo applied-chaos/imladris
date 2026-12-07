@@ -106,7 +106,8 @@ it('filters by more than one kind, as kind=a&kind=b or kind[]=a', function (): v
     $get = static fn (string $query): array => timelineCodes($s->viewer->get(TIMELINE.'?'.$query)->assertOk());
 
     expect($get('kind=authentication&kind=network'))->toBe([$c['dc'], $c['logon']])
-        ->and($get('kind[]=authentication&kind[]=execution'))->toBe([$c['logon'], $c['agent']]);
+        ->and($get('kind[]=authentication&kind[]=execution'))->toBe([$c['logon'], $c['agent']])
+        ->and($get('kind%5B0%5D=authentication&kind%5B1%5D=execution'))->toBe([$c['logon'], $c['agent']]);
     $s->viewer->get(TIMELINE.'?kind[]=network&kind[]=dance')->assertUnprocessable();
 });
 

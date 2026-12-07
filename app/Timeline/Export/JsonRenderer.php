@@ -33,6 +33,9 @@ final class JsonRenderer implements Renderer
         return [
             'code' => $e->code,
             'kind' => $e->kind->value,
+            'actor_side' => $e->actor_side?->value,
+            'basis' => $e->basis?->value,
+            'confidence' => $e->confidence,
             'title' => $e->title,
             'description' => $e->description,
             'time' => $e->time,
@@ -43,6 +46,8 @@ final class JsonRenderer implements Renderer
             'source_zone' => $e->source_zone,
             'clock_skew' => $e->skew === null ? null : ['host' => $e->skew->host->code, 'offset_seconds' => $e->skew->offset_seconds, 'evidence' => $e->skew->evidence],
             'observations' => array_map(static fn (ObservationRefData $r): array => ['code' => $r->code, 'kind' => $r->kind->value, 'name' => $r->name], $e->observations),
+            'sources' => array_map(static fn (ObservationRefData $r): string => $r->code, $e->sources),
+            'targets' => array_map(static fn (ObservationRefData $r): string => $r->code, $e->targets),
             'threat_actors' => $e->threat_actors,
             'attack_patterns' => $e->attack_patterns,
             'software' => $e->software,
