@@ -6,12 +6,11 @@ import ReportSelection from '@/components/lifecycle/ReportSelection.vue';
 import { omittedLines, splitTimeline } from '@/components/lifecycle/report';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import type { Tlp } from '@/components/markings/markings';
-import Markdown from '@/components/text/Markdown.vue';
+import ReportDocument from '@/components/reports/ReportDocument.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
-import DataTable from '@/components/ui/DataTable.vue';
 import Field from '@/components/ui/Field.vue';
 import Hash from '@/components/ui/Hash.vue';
 import Icon from '@/components/ui/Icon.vue';
@@ -23,14 +22,12 @@ import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { api, isStale } from '@/lib/api';
-import { pathFor } from '@/lib/codes';
 import type { ConflictField } from '@/lib/conflict';
 import { capitalise, errorMessage, formatBytes, plural } from '@/lib/format';
 import { recallList } from '@/lib/listMemory';
 import { usePolling } from '@/lib/polling';
 import { useIncident } from '@/lib/shared';
 import * as states from '@/lib/states';
-import { incidentStatus } from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -42,8 +39,6 @@ const backHref = computed(() => recallList(`reports:${incident.value.code}`)?.ur
 const report = computed(() => props.page.report);
 const content = computed(() => report.value.content);
 const approved = computed(() => report.value.status === 'approved');
-const html = computed(() => props.page.html);
-const detailHtml = (code: string): string => html.value.statements.find((s) => s.code === code)?.detail_html ?? '';
 const split = computed(() => splitTimeline(content.value));
 const left = computed(() => omittedLines(content.value.omitted));
 const refutes = computed(() => content.value.footnotes.filter((note) => note.stance === 'refutes').length);
@@ -198,50 +193,7 @@ function print(): void {
                 </template>
             </Panel>
             <ReportSelection v-if="selecting" :base="base" :ceiling="ceiling" :busy="busy" @generate="generate" @cancel="selecting = false" />
-            <article class="panel" aria-label="Report body">
-                <div class="panel-head"><h2>Incident Report: {{ content.incident_title }}</h2><span class="markings"><MarkingBadge kind="TLP" :value="content.banner" /></span></div>
-                <div class="panel-body prose">
-                    <p class="small muted">{{ content.incident_code }} · {{ incidentStatus[content.incident_status].label }} · Approved by: {{ report.approved_by ?? 'pending Lead' }}<template v-if="report.approved_at"> (<Time :at="report.approved_at" suffix />)</template></p>
-                    <h3>Summary</h3>
-                    <Markdown :html="html.summary_html" /><p v-if="content.summary_footnotes.length > 0">Sources:<sup v-for="n in content.summary_footnotes" :key="`s${n}`"><a :id="`r-s${n}`" :href="`#fn${n}`">{{ n }}</a></sup></p>
-                    <h3>Findings</h3>
-                    <p v-if="content.findings.length === 0" class="muted">No Finding is accepted and Supported yet.</p>
-                    <div v-for="finding in content.findings" :key="finding.code" class="statement">
-                        <p><a class="code" :href="pathFor(incident.code, finding.code)">{{ finding.code }}</a> {{ finding.text }}<sup v-for="n in finding.footnotes" :key="n"><a :href="`#fn${n}`">{{ n }}</a></sup></p>
-                        <Markdown v-if="finding.detail !== ''" :html="detailHtml(finding.code)" />
-                    </div>
-                    <h3>Timeline of accepted Events</h3>
-                    <p v-if="split.events.length === 0" class="muted">No Event is accepted and Supported yet.</p>
-                    <DataTable v-else :caption="`Accepted Events in ${report.code}`">
-                        <template #head><tr><th scope="col">Time (UTC)</th><th scope="col">Event</th><th scope="col">Title</th><th scope="col">Citations</th></tr></template>
-                        <tr v-for="event in split.events" :key="event.code">
-                            <td class="nowrap"><Time v-if="event.time" :at="event.time" /></td>
-                            <td><a class="code" :href="pathFor(incident.code, event.code)">{{ event.code }}</a></td>
-                            <td class="wrap"><b>{{ event.title }}</b><span v-if="event.context !== ''" class="detail">{{ event.context }}</span><Markdown v-if="event.detail !== ''" :html="detailHtml(event.code)" /></td>
-                            <td><sup v-for="n in event.footnotes" :key="n"><a :href="`#fn${n}`">{{ n }}</a></sup></td>
-                        </tr>
-                    </DataTable>
-                    <template v-if="split.statusChanges.length > 0">
-                        <h3>Status changes</h3>
-                        <p v-for="change in split.statusChanges" :key="change.code">
-                            <Time v-if="change.time" :at="change.time" suffix />: {{ change.text }}<sup v-for="n in change.footnotes" :key="n"><a :href="`#fn${n}`">{{ n }}</a></sup>
-                        </p>
-                    </template>
-                    <h3>Footnotes</h3>
-                    <ol class="fn-list">
-                        <li v-for="note in content.footnotes" :id="`fn${note.n}`" :key="note.n">
-                            <span class="mono">{{ note.n }}.</span>
-                            <div>
-                                <a v-if="note.kind === 'evidence'" class="code" :href="pathFor(incident.code, note.reference)">{{ note.reference }}</a>
-                                <span v-else class="code">{{ note.reference }}</span>
-                                <StateBadge :table="states.stance" v-if="note.stance === 'supports' || note.stance === 'refutes' || note.stance === 'context'" :state="note.stance" />
-                                <Hash v-if="note.sha256 !== ''" :value="note.sha256" />
-                                <span class="sub small muted">{{ note.title }}<template v-if="note.locator !== ''"> · {{ note.locator }}</template><template v-if="note.excerpt !== ''"> · <span class="mono">{{ note.excerpt }}</span></template><template v-if="note.via !== ''"> · cited by {{ note.via }}</template></span>
-                            </div>
-                        </li>
-                    </ol>
-                </div>
-            </article>
+            <ReportDocument :report="report" :html="page.html" />
         </div>
         <aside class="aside no-print" aria-label="Report details">
             <Panel title="Details">
@@ -282,14 +234,6 @@ function print(): void {
 .gen-row { align-items: flex-end; }
 .gen-row :deep(.btn .icon) { width: 16px; height: 16px; color: inherit; }
 .exports { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.sub { display: block; }
-.statement + .statement { margin-top: 8px; }
-.detail { display: block; font-size: var(--t-xs); color: var(--text-3); }
-.prose h3 { margin: 22px 0 6px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
-.prose h3:first-of-type { margin-top: 12px; }
-.fn-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.fn-list li { display: grid; grid-template-columns: 24px 1fr; gap: 8px; font-size: var(--t-sm); }
-sup + sup::before { content: ","; }
 @media (max-width: 1100px) { .split { grid-template-columns: 1fr; } .aside { position: static; } }
 @media print {
     .split { display: block; }
