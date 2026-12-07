@@ -20,40 +20,18 @@ export interface Section {
     id: string;
     label: string;
     icon: IconId;
-    group: 'main' | 'manage';
+    group: 'main' | 'resources' | 'manage';
     /** Path under `/incidents/{code}`; empty for the Overview. */
     path: string;
+    /** Other paths that belong to this section. */
+    alsoPaths?: string[];
     count?: keyof App.Data.SectionCountsData;
     accent?: boolean;
 }
 
-/** Add a section here; the layout never changes. Order and groups follow the mockups. */
+/** Add a section here; the layout never changes. Groups render in `sectionGroups` order. */
 export const sections: Section[] = [
     { id: 'overview', label: 'Overview', icon: 'overview', group: 'main', path: '' },
-    {
-        id: 'observations',
-        label: 'Observations',
-        icon: 'observations',
-        group: 'main',
-        path: 'observations',
-        count: 'observations',
-    },
-    {
-        id: 'evidence',
-        label: 'Evidence',
-        icon: 'evidence',
-        group: 'main',
-        path: 'evidence',
-        count: 'evidence',
-    },
-    {
-        id: 'findings',
-        label: 'Findings',
-        icon: 'findings',
-        group: 'main',
-        path: 'findings',
-        count: 'findings',
-    },
     {
         id: 'timeline',
         label: 'Timeline',
@@ -62,74 +40,65 @@ export const sections: Section[] = [
         path: 'timeline',
         count: 'events',
     },
-    { id: 'actions', label: 'Actions', icon: 'shield', group: 'main', path: 'actions' },
-    {
-        id: 'indicators',
-        label: 'Indicators',
-        icon: 'fingerprint',
-        group: 'main',
-        path: 'indicators',
-    },
-    { id: 'records', label: 'Records', icon: 'observations', group: 'main', path: 'records' },
+    { id: 'report', label: 'Reports', icon: 'report', group: 'main', path: 'reports' },
     { id: 'graph', label: 'Graph', icon: 'graph', group: 'main', path: 'graph' },
     {
         id: 'review',
         label: 'Review',
         icon: 'review',
-        group: 'main',
+        group: 'resources',
         path: 'review',
         count: 'review',
         accent: true,
     },
     {
-        id: 'imports',
-        label: 'Imports',
-        icon: 'import',
-        group: 'manage',
-        path: 'imports',
+        id: 'observations',
+        label: 'Observations',
+        icon: 'observations',
+        group: 'resources',
+        path: 'observations',
+        count: 'observations',
     },
     {
-        id: 'exports',
-        label: 'Exports',
-        icon: 'export',
-        group: 'manage',
-        path: 'exports',
+        id: 'evidence',
+        label: 'Evidence',
+        icon: 'evidence',
+        group: 'resources',
+        path: 'evidence',
+        count: 'evidence',
     },
     {
-        id: 'markings',
-        label: 'Markings',
-        icon: 'tag',
-        group: 'manage',
-        path: 'markings',
+        id: 'indicators',
+        label: 'Indicators',
+        icon: 'fingerprint',
+        group: 'resources',
+        path: 'indicators',
     },
     {
-        id: 'tags',
-        label: 'Tags',
-        icon: 'tag',
-        group: 'manage',
-        path: 'tags',
+        id: 'findings',
+        label: 'Findings',
+        icon: 'findings',
+        group: 'resources',
+        path: 'findings',
+        count: 'findings',
     },
+    { id: 'actions', label: 'Actions', icon: 'shield', group: 'resources', path: 'actions' },
+    { id: 'imports', label: 'Imports', icon: 'import', group: 'manage', path: 'imports' },
+    { id: 'exports', label: 'Exports', icon: 'export', group: 'manage', path: 'exports' },
     {
-        id: 'report',
-        label: 'Report',
-        icon: 'report',
-        group: 'manage',
-        path: 'reports',
-    },
-    {
-        id: 'members',
-        label: 'Members',
-        icon: 'members',
-        group: 'manage',
-        path: 'members',
-    },
-    {
-        id: 'status',
-        label: 'Status',
-        icon: 'status',
+        id: 'settings',
+        label: 'Settings',
+        icon: 'settings',
         group: 'manage',
         path: 'status',
+        alsoPaths: ['members', 'agents', 'tags'],
     },
+];
+
+export const sectionGroups: { id: Section['group']; label: string | null }[] = [
+    { id: 'main', label: null },
+    { id: 'resources', label: 'Resources' },
+    { id: 'manage', label: 'Manage' },
 ];
 
 export function sectionHref(code: string, section: Section): string {
@@ -139,6 +108,19 @@ export function sectionHref(code: string, section: Section): string {
 /** The Overview matches its path exactly; every other section also owns the pages below it. */
 export function isCurrent(section: Section, code: string, url: string): boolean {
     const path = url.split('?')[0] ?? url;
-    const href = sectionHref(code, section);
-    return section.path === '' ? path === href : path === href || path.startsWith(`${href}/`);
+    if (section.path === '') {
+        return path === sectionHref(code, section);
+    }
+    return [section.path, ...(section.alsoPaths ?? [])].some((own) => {
+        const href = incidentPath(code, own);
+        return path === href || path.startsWith(`${href}/`);
+    });
 }
+
+/** The tabs of the Incident settings page; each is its own page. */
+export const settingsTabs = [
+    { id: 'status', label: 'Status', path: 'status' },
+    { id: 'members', label: 'Members', path: 'members' },
+    { id: 'agents', label: 'Agents', path: 'agents' },
+    { id: 'tags', label: 'Tags', path: 'tags' },
+];

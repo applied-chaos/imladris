@@ -4,16 +4,15 @@ import { computed, ref } from 'vue';
 import { asStatus, retentionEnds, statusHint, statusIcon, statusOrder, yearsLabel } from '@/components/lifecycle/status';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import SettingsHeader from '@/components/settings/SettingsHeader.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
-import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Choice from '@/components/ui/Choice.vue';
 import Code from '@/components/ui/Code.vue';
 import Field from '@/components/ui/Field.vue';
 import Icon from '@/components/ui/Icon.vue';
-import MarkingGroup from '@/components/ui/MarkingGroup.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
@@ -120,15 +119,7 @@ function cancel(): void {
         @keep="statusConflict = null"
         @close="statusConflict = null"
     />
-    <div class="split">
-        <div>
-        <PageHeader :code="incident.code" title="Incident Status">
-            <template #meta>
-                <StateBadge :table="states.incidentStatus" :state="incident.status" />
-                <span>since <Time :at="since" suffix /></span>
-                <MarkingGroup :tlp="incident.default_tlp" :pap="incident.default_pap" />
-            </template>
-        </PageHeader>
+    <SettingsHeader current="status" />
 
     <LiveBanner />
             <Alert v-if="closed" tone="info" role="status" class="mb-20">
@@ -139,15 +130,19 @@ function cancel(): void {
             </Alert>
             <Alert v-if="failure" tone="bad" role="alert" class="mb-20"><p>{{ failure }}</p></Alert>
 
-            <Panel v-if="status.can_change" title="Change Incident Status" class="mb-20">
-                <template #head><Badge tone="plain" icon="key">Lead only</Badge></template>
-                <form class="stack" aria-label="Change Incident Status" @submit.prevent="submit">
+    <SettingsSection id="status" title="Status">
+        <template #summary>
+            <StateBadge :table="states.incidentStatus" :state="incident.status" />
+            <span>since <Time :at="since" suffix /></span>
+            <span>Each change is a status Event on the Timeline. Closing makes the Incident read-only and starts a Retention Period; reopening ends it.</span>
+        </template>
+                <form v-if="status.can_change" class="stack status-form" aria-label="Change Incident Status" @submit.prevent="submit">
                     <fieldset class="plain">
                         <legend class="label">New status</legend>
-                        <div class="choices">
+                        <div class="status-list">
                             <Choice v-for="item in statusOrder" :key="item" v-model="target" name="status" :value="item" :disabled="item === incident.status">
                                 <template #title><span class="opt-title"><Icon :name="statusIcon(item)" />{{ incidentStatus[item].label }}</span></template>
-                                {{ item === incident.status ? 'Current status. Choose another to change it.' : statusHint[item] }}
+                                {{ item === incident.status ? 'Current status' : statusHint[item] }}
                             </Choice>
                         </div>
                     </fieldset>
@@ -180,34 +175,9 @@ function cancel(): void {
                         <Btn variant="primary" type="submit" icon="check" :disabled="busy || target === ''">{{ closing ? 'Close Incident' : 'Change status' }}</Btn>
                     </div>
                 </form>
-            </Panel>
-            <Alert v-else tone="info" class="mb-20"><p>Only a Lead who is a person can change the Incident Status.</p></Alert>
+                <p v-else class="small muted">Only a Lead who is a person can change the status.</p>
 
-            <Panel title="Status history" class="mb-20">
-                <template #head><span class="small muted">From status Events on the Timeline</span></template>
-                <ul class="feed">
-                    <li v-for="change in status.history" :key="change.code">
-                        <span class="feed-icon"><Icon :name="change.to === null ? 'status' : statusIcon(change.to)" /></span>
-                        <div class="feed-body">
-                            <Code :code="change.code" :incident="incident.code" />{{ ' ' }}
-                            <template v-if="change.from !== null && change.to !== null">
-                                <StateBadge :table="states.incidentStatus" :state="change.from" /> <Icon name="arrow-right" size="sm" /> <StateBadge :table="states.incidentStatus" :state="change.to" />
-                            </template>
-                            <span v-if="change.reason !== ''" class="sub muted small">{{ change.reason }}</span>
-                            <span class="meta"><Time :at="change.at" suffix /> <span aria-hidden="true">·</span> <Author :username="change.by" /></span>
-                        </div>
-                    </li>
-                    <li>
-                        <span class="feed-icon"><Icon :name="statusIcon('open')" /></span>
-                        <div class="feed-body">
-                            Incident opened as <StateBadge :table="states.incidentStatus" state="open" />
-                            <span class="meta"><Time :at="incident.created_at" suffix /></span>
-                        </div>
-                    </li>
-                </ul>
-            </Panel>
-
-            <Panel v-if="closed && incident.retention" title="State when closed">
+            <Panel v-if="closed && incident.retention" title="State when closed" class="mt-20">
                 <dl class="dl">
                     <dt>Incident Status</dt><dd><StateBadge :table="states.incidentStatus" state="closed" /> <Time :at="incident.retention.closed_at" suffix /></dd>
                     <dt>Retention Period</dt><dd>{{ yearsLabel(incident.retention.years) }}, ends <span class="time">{{ formatDate(incident.retention.expires_at) }}</span> · set by <Author :username="incident.retention.set_by" /></dd>
@@ -215,22 +185,16 @@ function cancel(): void {
                     <dt>Blocked</dt><dd>Adding or changing Observations, Evidence, Findings, Events, Imports, members</dd>
                 </dl>
             </Panel>
-        </div>
-        <aside class="aside" aria-label="Status rules">
-            <Panel title="Rules">
-                <div class="prose small">
-                    <p>A Lead can move the Incident to any other status, including back from Closed.</p>
-                    <p>Each change writes a status Event on the Timeline. Status Events sit outside Support: they cannot be edited, cited or reviewed.</p>
-                    <p>Closing starts a Retention Period. Reopening ends it.</p>
-                </div>
-            </Panel>
-        </aside>
-    </div>
+    </SettingsSection>
 </template>
 
 <style scoped>
-.split { display: grid; grid-template-columns: minmax(0, 1fr) var(--aside-w); gap: 24px; align-items: start; }
-.choices { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.status-form { max-width: 720px; }
+.status-list { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); }
+.status-list :deep(.choice) { align-items: center; padding: 10px 12px; border: 0; border-radius: 0; background: transparent; }
+.status-list :deep(.choice + .choice) { border-top: 1px solid var(--line); }
+.status-list :deep(.choice.is-checked) { background: var(--accent-soft); }
+.status-list :deep(.choice > div) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .opt-title { display: inline-flex; align-items: center; gap: 8px; }
 legend.label { padding: 0; }
 .ends { display: flex; align-items: center; }
@@ -238,6 +202,4 @@ legend.label { padding: 0; }
 .open-actions { margin: 8px 0 0; padding-left: 20px; }
 .meta { display: block; margin-top: 2px; font-size: var(--t-xs); color: var(--text-3); }
 .meta :deep(.time) { display: inline; margin: 0; }
-.aside { position: sticky; top: 76px; }
-@media (max-width: 1100px) { .split { grid-template-columns: 1fr; } .aside { position: static; } }
 </style>

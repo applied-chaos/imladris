@@ -44,6 +44,7 @@ describe('TagEditor', () => {
         const fetch = vi.fn();
         vi.stubGlobal('fetch', fetch);
         const wrapper = mount(TagEditor, { props });
+        await wrapper.find('[aria-label="Add a Tag"]').trigger('click');
         await wrapper.find('input').setValue('Bad Name');
         await wrapper.find('form').trigger('submit');
         expect(wrapper.text()).toContain('a-z, 0-9, hyphens and colons');
@@ -55,6 +56,7 @@ describe('TagEditor', () => {
         const fetch = vi.fn().mockResolvedValue(reply(next));
         vi.stubGlobal('fetch', fetch);
         const wrapper = mount(TagEditor, { props });
+        await wrapper.find('[aria-label="Add a Tag"]').trigger('click');
         await wrapper.find('input').setValue('c2');
         await wrapper.find('[aria-label="teal"]').trigger('click');
         await wrapper.find('form').trigger('submit');

@@ -5,7 +5,7 @@ import { useIncidentLive } from '@/components/live/useIncidentLive';
 import Icon from '@/components/ui/Icon.vue';
 import MarkingBadge from '@/components/ui/MarkingBadge.vue';
 import StateBadge from '@/components/ui/StateBadge.vue';
-import { isCurrent, type Section, sectionHref, sections } from '@/lib/nav';
+import { isCurrent, type Section, sectionGroups, sectionHref, sections } from '@/lib/nav';
 import { useIncidentContext } from '@/lib/shared';
 import * as states from '@/lib/states';
 import AppLayout from './AppLayout.vue';
@@ -15,7 +15,7 @@ defineProps<{ narrow?: boolean; split?: boolean }>();
 const page = usePage();
 const context = useIncidentContext();
 const incident = computed(() => context.value.incident);
-const groups = computed(() => (['main', 'manage'] as const).map((group) => sections.filter((s) => s.group === group)));
+const groups = sectionGroups.map((group) => ({ ...group, sections: sections.filter((s) => s.group === group.id) }));
 
 const feed = useIncidentLive(() => incident.value.code);
 const connectionLabel = { live: 'Live updates on', connecting: 'Connecting to live updates', offline: 'Live updates off, reload to see changes' } as const;
@@ -37,10 +37,10 @@ function count(section: Section): number | undefined {
                     <strong>{{ incident.title }}</strong>
                     <span class="row"><StateBadge :table="states.incidentStatus" :state="incident.status" /><span class="markings"><MarkingBadge kind="TLP" :value="incident.default_tlp" /></span></span>
                 </Link>
-                <template v-for="(group, index) in groups" :key="index">
-                    <div v-if="index > 0" class="side-label">Manage</div>
-                    <nav :aria-label="index === 0 ? 'Incident sections' : 'Manage Incident'">
-                        <Link v-for="section in group" :key="section.id" :href="sectionHref(incident.code, section)" :aria-current="isCurrent(section, incident.code, page.url) ? 'page' : undefined">
+                <template v-for="group in groups" :key="group.id">
+                    <div v-if="group.label" class="side-label">{{ group.label }}</div>
+                    <nav :aria-label="group.label ?? 'Incident sections'">
+                        <Link v-for="section in group.sections" :key="section.id" :href="sectionHref(incident.code, section)" :aria-current="isCurrent(section, incident.code, page.url) ? 'page' : undefined">
                             <Icon :name="section.icon" />{{ section.label }}
                             <span v-if="count(section) !== undefined" class="count" :class="{ 'count--accent': section.accent && (count(section) ?? 0) > 0 }">{{ count(section) }}</span>
                         </Link>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import Btn from '@/components/ui/Btn.vue';
 import { toast } from '@/components/ui/toast';
 import { ApiError, api } from '@/lib/api';
@@ -23,6 +23,8 @@ const colour = ref<App.Tags.TagColour | null>(null);
 const available = ref<App.Data.TagData[] | null>(null);
 const error = ref('');
 const busy = ref(false);
+const adding = ref(false);
+const input = ref<HTMLInputElement | null>(null);
 const listId = `tag-options-${Math.random().toString(36).slice(2, 8)}`;
 
 const name = computed(() => text.value.trim());
@@ -56,6 +58,19 @@ async function write(run: () => Promise<App.Data.TagData[]>): Promise<boolean> {
     }
 }
 
+async function startAdding(): Promise<void> {
+    adding.value = true;
+    await nextTick();
+    input.value?.focus();
+}
+
+function stopAdding(): void {
+    adding.value = false;
+    text.value = '';
+    colour.value = null;
+    error.value = '';
+}
+
 async function add(): Promise<void> {
     error.value = tagNameError(name.value) ?? '';
     if (error.value !== '' || current.value.some((tag) => tag.name === name.value)) {
@@ -63,8 +78,7 @@ async function add(): Promise<void> {
     }
     const body = known.value === null && colour.value !== null ? { name: name.value, color: colour.value } : { name: name.value };
     if (await write(() => api.post<App.Data.TagData[]>(props.url, body))) {
-        text.value = '';
-        colour.value = null;
+        stopAdding();
     }
 }
 
@@ -82,9 +96,11 @@ async function remove(tag: App.Data.TagData): Promise<void> {
                 {{ tag.name }}
                 <button type="button" class="tag-remove" :disabled="busy" :aria-label="`Remove Tag ${tag.name}`" @click="remove(tag)">&times;</button>
             </span>
+            <button v-if="!adding" type="button" class="tag-chip tag-chip--add" aria-label="Add a Tag" @click="startAdding">+ Tag</button>
         </span>
-        <form v-if="canWrite" class="tag-add" @submit.prevent="add">
+        <form v-if="canWrite && adding" class="tag-add" @submit.prevent="add" @keydown.esc.stop.prevent="stopAdding">
             <input
+                ref="input"
                 v-model="text"
                 class="input tag-input"
                 type="text"
@@ -104,6 +120,7 @@ async function remove(tag: App.Data.TagData): Promise<void> {
                 <button v-for="c in TAG_COLOURS" :key="c" type="button" class="tag-swatch" :class="`tag-${c}`" :aria-pressed="colour === c" :aria-label="c" @click="colour = c"></button>
             </fieldset>
             <Btn size="sm" type="submit" :disabled="busy || name === ''">{{ creating ? 'Create and add' : 'Add' }}</Btn>
+            <Btn size="sm" variant="ghost" type="button" @click="stopAdding">Cancel</Btn>
         </form>
         <p v-if="error" class="hint text-bad" role="alert">{{ error }}</p>
     </div>

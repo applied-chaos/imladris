@@ -2,6 +2,7 @@
 import { Link, router } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import DefaultMarkingNote from '@/components/markings/DefaultMarkingNote.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import BulkBar from '@/components/observations/BulkBar.vue';
 import { describe, kindLabel, kinds } from '@/components/observations/kinds';
@@ -218,7 +219,7 @@ const other = computed(() =>
             <td><StateBadge :table="states.verdict" v-if="row.verdict" :state="row.verdict" /><span v-else class="muted">None</span></td>
             <td><StateBadge :table="states.reviewState" :state="row.observation.review_state" /></td>
             <td class="hide-narrow">
-                <RecordMarkings :tlp="row.observation.tlp" :pap="row.observation.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" />
+                <RecordMarkings own-only :tlp="row.observation.tlp" :pap="row.observation.pap" :tlp-inherited="row.tlp_inherited" :pap-inherited="row.pap_inherited" :incident="code" />
             </td>
             <td class="num">{{ row.events }}</td>
             <td class="num"><Time :at="row.observation.updated_at" /></td>
@@ -234,5 +235,6 @@ const other = computed(() =>
     </DataTable>
     <div class="mt-12">
         <Pagination :offset="list.offset" :limit="list.limit" :total="list.total" @page="(offset) => visit({ offset })" />
+        <DefaultMarkingNote />
     </div>
 </template>

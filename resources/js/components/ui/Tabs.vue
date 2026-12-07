@@ -1,9 +1,12 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import { nextTick, useId } from 'vue';
 
 export interface TabItem {
     id: string;
     label: string;
+    /** Renders the tab as a link to its own page. */
+    href?: string;
 }
 
 const model = defineModel<string>({ required: true });
@@ -25,11 +28,16 @@ async function onKey(event: KeyboardEvent, index: number): Promise<void> {
 </script>
 
 <template>
-    <div class="tabs" role="tablist" :aria-label="label">
+    <div class="tabs" :role="tabs.some((tab) => tab.href !== undefined) ? undefined : 'tablist'" :aria-label="label">
+        <template v-for="(tab, index) in tabs" :key="tab.id">
+        <Link
+            v-if="tab.href !== undefined"
+            :href="tab.href"
+            :aria-current="model === tab.id ? 'page' : undefined"
+        >{{ tab.label }}</Link>
         <button
-            v-for="(tab, index) in tabs"
+            v-else
             :id="`${base}-${tab.id}`"
-            :key="tab.id"
             type="button"
             role="tab"
             :aria-selected="model === tab.id"
@@ -38,6 +46,7 @@ async function onKey(event: KeyboardEvent, index: number): Promise<void> {
             @click="model = tab.id"
             @keydown="onKey($event, index)"
         >{{ tab.label }}</button>
+        </template>
     </div>
     <div v-if="$slots.default" :id="`${base}-panel`" role="tabpanel" :aria-labelledby="`${base}-${model}`"><slot /></div>
 </template>

@@ -32,12 +32,12 @@ describe('ClockSkewPanel', () => {
     });
 
     it('shows Tags and an editor only with write access', () => {
-        expect(
-            mount(ClockSkewPanel, { props }).find('input[aria-label="Add a Tag"]').exists(),
-        ).toBe(true);
+        expect(mount(ClockSkewPanel, { props }).find('[aria-label="Add a Tag"]').exists()).toBe(
+            true,
+        );
         const viewer = mount(ClockSkewPanel, { props: { ...props, canWrite: false } });
         expect(viewer.text()).toContain('clock-drift');
-        expect(viewer.find('input[aria-label="Add a Tag"]').exists()).toBe(false);
+        expect(viewer.find('[aria-label="Add a Tag"]').exists()).toBe(false);
     });
 
     it('offers no write buttons to a Viewer and an empty state without a Clock Skew', () => {

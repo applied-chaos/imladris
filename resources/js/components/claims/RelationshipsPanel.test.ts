@@ -25,9 +25,9 @@ describe('RelationshipsPanel Tags', () => {
     it('shows the Tag editor to writers and plain chips to others', () => {
         const writer = mount(RelationshipsPanel, { props: { ...props, canWrite: true } });
         expect(writer.text()).toContain('c2');
-        expect(writer.find('input[aria-label="Add a Tag"]').exists()).toBe(true);
+        expect(writer.find('[aria-label="Add a Tag"]').exists()).toBe(true);
         const reader = mount(RelationshipsPanel, { props });
         expect(reader.text()).toContain('c2');
-        expect(reader.find('input[aria-label="Add a Tag"]').exists()).toBe(false);
+        expect(reader.find('[aria-label="Add a Tag"]').exists()).toBe(false);
     });
 });

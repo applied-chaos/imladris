@@ -63,8 +63,11 @@ describe('IncidentLayout', () => {
         expect(links.map((text) => enabled.find((label) => text.startsWith(label)))).toEqual(
             enabled,
         );
-        expect(wrapper.find('.sidenav a[aria-current="page"]').text()).toBe('Members');
-        expect(wrapper.find('.sidenav .side-label').text()).toBe('Manage');
+        expect(wrapper.find('.sidenav a[aria-current="page"]').text()).toBe('Settings');
+        expect(wrapper.findAll('.sidenav .side-label').map((l) => l.text())).toEqual([
+            'Resources',
+            'Manage',
+        ]);
     });
 
     it('has a skip link, a labelled main landmark, the user and the page body', () => {

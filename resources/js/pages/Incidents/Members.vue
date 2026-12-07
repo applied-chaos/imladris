@@ -2,27 +2,24 @@
 import { router } from '@inertiajs/vue3';
 import { computed, reactive, ref } from 'vue';
 import ConflictDialog from '@/components/live/ConflictDialog.vue';
+import SettingsHeader from '@/components/settings/SettingsHeader.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
 import Combobox from '@/components/ui/Combobox.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
-import CopyButton from '@/components/ui/CopyButton.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import Field from '@/components/ui/Field.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
-import Panel from '@/components/ui/Panel.vue';
-import StateBadge from '@/components/ui/StateBadge.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { ApiError, api, conflictCodes, isStale } from '@/lib/api';
 import type { ConflictField, Values } from '@/lib/conflict';
-import { errorMessage, expiresIn, formatDate, plural } from '@/lib/format';
+import { errorMessage } from '@/lib/format';
 import { addRoles, parseRole, type Role, roleLabel, roles } from '@/lib/roles';
 import { useAuth, useIncident } from '@/lib/shared';
-import * as states from '@/lib/states';
 
 defineOptions({ layout: IncidentLayout });
 
@@ -42,9 +39,6 @@ const roleConflict = ref<{ row: App.Data.MemberRowData; mine: Role; current: App
 const refused = ref<{ username: string; message: string; evidence: string | undefined } | null>(null);
 const addForm = reactive({ username: '', role: 'analyst' as Role });
 const addErrors = ref<Record<string, string[]>>({});
-const tokenForm = reactive({ slug: '', days: 30 });
-const tokenErrors = ref<Record<string, string[]>>({});
-const issued = ref<App.Data.AgentTokenIssued | null>(null);
 
 function reload(): void {
     router.reload({ only: ['members', 'incident'] });
@@ -52,15 +46,8 @@ function reload(): void {
 
 const fail = errorMessage;
 
-/** The header action opens the form: scroll to it and put the cursor in Person. */
-function openAddForm(): void {
-    const form = document.getElementById('add-member');
-    form?.scrollIntoView({ block: 'center' });
-    form?.querySelector<HTMLInputElement>('input')?.focus();
-}
-
-/** Remove and Revoke ask first; this holds what the open confirmation is for. */
-type Confirming = { kind: 'remove'; row: App.Data.MemberRowData } | { kind: 'revoke'; token: App.Data.AgentTokenData };
+/** Remove asks first; this holds the member it is for. */
+type Confirming = { kind: 'remove'; row: App.Data.MemberRowData };
 const confirming = ref<Confirming | null>(null);
 const acting = ref(false);
 
@@ -71,7 +58,7 @@ async function confirmed(): Promise<void> {
     }
     acting.value = true;
     try {
-        await (step.kind === 'remove' ? remove(step.row) : revoke(step.token));
+        await remove(step.row);
     } finally {
         acting.value = false;
         confirming.value = null;
@@ -181,38 +168,6 @@ async function add(): Promise<void> {
     }
 }
 
-async function mint(): Promise<void> {
-    tokenErrors.value = {};
-    const expires = new Date(Date.now() + tokenForm.days * 86_400_000).toISOString();
-    try {
-        issued.value = await api.post<App.Data.AgentTokenIssued>(`${base.value}/agent-tokens`, { agent: `agent:${tokenForm.slug}`, expires_at: expires });
-        tokenForm.slug = '';
-        reload();
-    } catch (error) {
-        tokenErrors.value = error instanceof ApiError && error.status === 422 ? error.errors : { agent: [fail(error)] };
-    }
-}
-
-async function revoke(token: App.Data.AgentTokenData): Promise<void> {
-    try {
-        await api.delete(`${base.value}/agent-tokens/${token.id}?version=${token.version}`);
-        toast(`The token for ${token.agent} was revoked.`);
-    } catch (error) {
-        toast(fail(error), 'bad');
-    }
-    reload();
-}
-
-function tokenSub(token: App.Data.AgentTokenData): string {
-    if (token.status === 'revoked' && token.revoked_at) {
-        return `Revoked ${formatDate(token.revoked_at)}`;
-    }
-    if (token.status === 'active') {
-        return `Expires ${expiresIn(token.expires_at)}`;
-    }
-    const days = Math.round((new Date(token.expires_at).getTime() - new Date(token.issued_at).getTime()) / 86_400_000);
-    return `Created ${formatDate(token.issued_at)}, ${plural(days, 'day')}`;
-}
 </script>
 
 <template>
@@ -231,16 +186,10 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         @keep="roleConflict = null"
         @close="roleConflict = null"
     />
-    <PageHeader title="Members and Agents">
-        <template #meta>
-            <StateBadge :table="states.incidentStatus" :state="incident.status" />
-            <span>Only a Lead can change members. Admins see no Incident contents unless added.</span>
-        </template>
-        <template v-if="members.can_manage" #actions><Btn variant="primary" icon="plus" @click="openAddForm">Add member</Btn></template>
-    </PageHeader>
+    <SettingsHeader current="members" />
 
-    <Alert class="mb-16"><p>Only one Lead. The last Lead cannot be removed or demoted until another member is made Lead. Restricted Evidence is visible only to the members named on it; change the names from the Evidence item.</p></Alert>
-
+    <SettingsSection id="members" title="Members">
+        <template #summary>Only a Lead can change members. There is always one Lead: make another member Lead before the last one leaves. Admins see nothing here until added.</template>
     <DataTable :caption="`Members of ${code}`">
         <template #head>
             <tr>
@@ -279,72 +228,26 @@ function tokenSub(token: App.Data.AgentTokenData): string {
         </template>
     </DataTable>
 
-    <Panel v-if="members.can_manage" id="add-member" title="Add member" class="mt-20">
-        <form class="form-grid grid-form" @submit.prevent="add">
-            <Field v-slot="{ id, describedBy, invalid }" label="Person" hint="Start typing a name or username and choose from the list. Admins have no Incident access until added here." :error="addErrors.username?.[0]">
+        <p class="small muted mt-8">Restricted Evidence is visible only to the members named on it; change the names on the Evidence item.</p>
+
+        <form v-if="members.can_manage" class="inline-form" aria-label="Add member" @submit.prevent="add">
+            <Field v-slot="{ id, describedBy, invalid }" class="grow" label="Add a person" hint="Type a name or username." :error="addErrors.username?.[0]">
                 <Combobox :id="id" v-model="addForm.username" label="People" :options="options" :described-by="describedBy" :invalid="invalid" placeholder="Choose a person" @search="searchPeople" />
             </Field>
             <Field v-slot="{ id }" label="Role" :error="addErrors.role?.[0]">
                 <select :id="id" v-model="addForm.role" class="select select--role"><option v-for="role in addRoles" :key="role" :value="role">{{ roleLabel[role] }}</option></select>
             </Field>
-            <div class="field field--action"><span class="label" aria-hidden="true">&nbsp;</span><Btn type="submit">Add member</Btn></div>
+            <Btn variant="primary" type="submit" icon="plus" class="inline-submit">Add member</Btn>
         </form>
-    </Panel>
+    </SettingsSection>
 
-    <template v-if="members.can_tokens">
-        <div id="agent-tokens" class="section-title section-title--wrap">
-            <h2>Agent tokens</h2>
-            <span class="small muted">Agents act as Analysts in this Incident only. Their claims start Proposed and they cannot review.</span>
-        </div>
-
-        <Alert v-if="issued" tone="accent" role="status" class="mb-16">
-            <p><b>Token created for {{ issued.agent }}.</b> You will not see this token again. Copy it now and store it in the Agent's configuration. Expires {{ formatDate(issued.expires_at) }}.</p>
-            <div class="copy mt-8 w-full">
-                <input class="input mono" type="text" readonly :value="issued.token" aria-label="Agent token" />
-                <CopyButton :text="issued.token" />
-            </div>
-        </Alert>
-
-        <DataTable :caption="`Agent tokens bound to ${code}`">
-            <template #head>
-                <tr>
-                    <th scope="col">Agent</th><th scope="col" class="hide-narrow">Created by</th><th scope="col">Expires (UTC)</th><th scope="col">Last used</th>
-                    <th scope="col" class="num hide-narrow">Uses</th><th scope="col">Status</th><th scope="col" class="num">Actions</th>
-                </tr>
-            </template>
-            <tr v-for="token in members.tokens" :key="token.id">
-                <td><Author :username="token.agent" /></td>
-                <td class="hide-narrow"><Author :username="token.issued_by" /></td>
-                <td class="nowrap"><Time :at="token.expires_at" /><span class="sub">{{ tokenSub(token) }}</span></td>
-                <td class="nowrap"><Time v-if="token.last_used_at" :at="token.last_used_at" /><span v-else class="muted">never</span></td>
-                <td class="num hide-narrow">{{ token.use_count }}</td>
-                <td><StateBadge :table="states.tokenStatus" :state="token.status" /></td>
-                <td class="num"><Btn v-if="token.status === 'active'" size="sm" variant="danger-outline" icon="trash" @click="confirming = { kind: 'revoke', token }">Revoke token<span class="sr"> for {{ token.agent }}</span></Btn></td>
-            </tr>
-        </DataTable>
-
-        <Panel v-if="members.can_mint_tokens" title="Mint Agent token" class="mt-20">
-            <form class="form-grid grid-form" @submit.prevent="mint">
-                <Field v-slot="{ id, describedBy, invalid }" label="Agent slug" :hint="`Becomes agent:${tokenForm.slug || 'name'}, created on first token.`" :error="tokenErrors.agent?.[0]">
-                    <input :id="id" v-model="tokenForm.slug" class="input mono" type="text" required pattern="[a-z0-9][a-z0-9\-]*" :aria-describedby="describedBy" :aria-invalid="invalid" />
-                </Field>
-                <Field v-slot="{ id }" label="Expires in (days)" hint="At most 90 days." :error="tokenErrors.expires_at?.[0]">
-                    <input :id="id" v-model.number="tokenForm.days" class="input input--num" type="number" min="1" max="90" />
-                </Field>
-                <div class="field field--action"><span class="label" aria-hidden="true">&nbsp;</span><Btn type="submit" icon="key">Create token</Btn></div>
-            </form>
-        </Panel>
-    </template>
-
-    <ConfirmDialog
-        :open="confirming !== null"
-        :title="confirming?.kind === 'remove' ? `Remove ${confirming.row.member.username}` : confirming?.kind === 'revoke' ? `Revoke token for ${confirming.token.agent}` : ''"
-        :confirm="confirming?.kind === 'remove' ? 'Remove member' : 'Revoke token'"
-        :busy="acting"
-        @confirm="confirmed"
-        @close="confirming = null"
-    >
-        <p v-if="confirming?.kind === 'remove'">{{ confirming.row.member.username }} loses access to {{ code }} at once. Restricted Evidence they are named on may block this; you will be told which.</p>
-        <p v-else-if="confirming?.kind === 'revoke'">The Agent {{ confirming.token.agent }} can no longer use this token. This cannot be undone; mint a new token to restore access.</p>
+    <ConfirmDialog :open="confirming !== null" :title="confirming ? `Remove ${confirming.row.member.username}` : ''" confirm="Remove member" :busy="acting" @confirm="confirmed" @close="confirming = null">
+        <p v-if="confirming">{{ confirming.row.member.username }} loses access to {{ code }} at once. Restricted Evidence they are named on may block this; you will be told which.</p>
     </ConfirmDialog>
 </template>
+
+<style scoped>
+.inline-form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.inline-form .grow { flex: 1 1 280px; max-width: 480px; }
+.inline-submit { margin-top: 27px; }
+</style>

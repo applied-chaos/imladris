@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
+import SettingsHeader from '@/components/settings/SettingsHeader.vue';
+import SettingsSection from '@/components/settings/SettingsSection.vue';
 import TagChips from '@/components/tags/TagChips.vue';
 import TagEditDialog from '@/components/tags/TagEditDialog.vue';
 import Alert from '@/components/ui/Alert.vue';
@@ -9,7 +11,6 @@ import Btn from '@/components/ui/Btn.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
-import PageHeader from '@/components/ui/PageHeader.vue';
 import { toast } from '@/components/ui/toast';
 import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { api, isStale } from '@/lib/api';
@@ -67,33 +68,35 @@ async function remove(): Promise<void> {
 </script>
 
 <template>
-    <PageHeader title="Tags" />
+    <SettingsHeader current="tags" />
+    <SettingsSection id="tags" title="Tags">
+        <template #summary>Labels for finding and highlighting records. You add them on each record; here a Lead renames, recolours or deletes this Incident's Tags. A coloured Tag highlights its records on the Timeline.</template>
     <div class="stack">
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
         <Alert v-if="stale" tone="warn" role="alert">
             <p>Someone else changed {{ stale.name }} first. The list has been refreshed; try again if you still want the change.</p>
         </Alert>
-        <Alert v-if="!page.can_manage"><p>Only a Lead can rename, recolour or delete Tags, and not once the Incident is closed. System Tags are managed by an Admin.</p></Alert>
 
         <DataTable v-if="page.tags.length > 0" caption="Tags available in this Incident">
             <template #head>
-                <tr><th scope="col">Tag</th><th scope="col">Scope</th><th scope="col">Colour</th><th scope="col" class="num">Uses</th><th v-if="page.can_manage" scope="col" class="num">Actions</th></tr>
+                <tr><th scope="col">Tag</th><th scope="col">Scope</th><th scope="col" class="num">Uses</th><th v-if="page.can_manage" scope="col"><span class="sr">Actions</span></th></tr>
             </template>
             <tr v-for="tag in page.tags" :key="`${tag.scope}:${tag.name}`">
                 <td><TagChips :tags="[tag]" /></td>
-                <td><Badge v-if="tag.scope === 'system'" tone="plain" icon="lock">System</Badge><span v-else>This Incident</span></td>
-                <td>{{ tag.color ?? 'None' }}</td>
+                <td><Badge v-if="tag.scope === 'system'" tone="plain" icon="lock">System</Badge><span v-else class="muted">This Incident</span></td>
                 <td class="num">{{ tag.uses }}</td>
                 <td v-if="page.can_manage" class="num">
                     <div v-if="tag.scope === 'incident'" class="row justify-end">
-                        <Btn size="sm" icon="pencil" @click="editing = tag">Edit<span class="sr"> {{ tag.name }}</span></Btn>
-                        <Btn size="sm" variant="danger-outline" icon="trash" @click="removing = tag">Delete<span class="sr"> {{ tag.name }}</span></Btn>
+                        <Btn size="sm" variant="ghost" icon="pencil" icon-only :aria-label="`Edit ${tag.name}`" title="Rename or recolour" @click="editing = tag" />
+                        <Btn size="sm" variant="ghost" icon="trash" icon-only :aria-label="`Delete ${tag.name}`" title="Delete" @click="removing = tag" />
                     </div>
                 </td>
             </tr>
         </DataTable>
         <EmptyState v-else title="No Tags yet" icon="tag"><p>Tags are created when you add one to an Event or Observation.</p></EmptyState>
+        <p class="small muted">System Tags are managed by an Admin.<template v-if="!page.can_manage"> Only a Lead can change this Incident's Tags, and not once it is closed.</template></p>
     </div>
+    </SettingsSection>
 
     <TagEditDialog :tag="editing" :url="url" can-rename :with-exportable="false" @close="editing = null" @saved="onSaved" @stale="onStale" />
     <ConfirmDialog :open="removing !== null" :title="removing ? `Delete Tag ${removing.name}` : ''" confirm="Delete Tag" :busy="busy" @confirm="remove" @close="removing = null">

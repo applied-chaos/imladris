@@ -33,7 +33,14 @@ it('sends guests to the login page for every signed-in page', function (string $
     webScene();
 
     get($uri)->assertRedirect('/login');
-})->with(['/incidents', '/incidents/INC-0001', '/incidents/INC-0001/members', '/settings']);
+})->with(['/incidents', '/incidents/INC-0001', '/incidents/INC-0001/members', '/incidents/INC-0001/agents', '/settings']);
+
+it('renders Agent tokens on their own settings page', function (): void {
+    Web::as(webScene()['lead'])->get('/incidents/INC-0001/agents')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Incidents/Agents')
+        ->where('members.can_tokens', true)
+        ->has('members.tokens', 0));
+});
 
 it('sends a signed-in person from the home page to the Incident list', function (): void {
     Web::as(webScene()['lead'])->get('/')->assertRedirect('/incidents');
@@ -59,6 +66,7 @@ it('hides an Incident from non-members and Admins with 404 and shows it to membe
     Web::as($outsider)->get('/incidents/INC-0001')->assertNotFound();
     Web::as($admin)->get('/incidents/INC-0001')->assertNotFound();
     Web::as($outsider)->get('/incidents/INC-0001/members')->assertNotFound();
+    Web::as($outsider)->get('/incidents/INC-0001/agents')->assertNotFound();
     Web::as($viewer)->get('/incidents/INC-0001')->assertOk()->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Incidents/Overview')
         ->where('incident.incident.code', 'INC-0001')

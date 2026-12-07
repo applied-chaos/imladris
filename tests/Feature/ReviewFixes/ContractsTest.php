@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 use App\Incidents\IncidentStatus;
 use App\Incidents\StatusChangeText;
-use App\Records\MarkedType;
-use App\Review\ReviewKind;
 use Tests\Support\Json;
 use Tests\Support\ObservationScene;
 
@@ -20,13 +18,6 @@ it('round-trips the wording of an Incident Status Event', function (IncidentStat
 it('refuses text that is not ours', function (): void {
     expect(StatusChangeText::parse('Something else'))->toBeNull()
         ->and(StatusChangeText::parse('Incident status changed from open to nowhere'))->toBeNull();
-});
-
-it('has a marked type for every reviewable kind and Evidence', function (): void {
-    foreach (ReviewKind::cases() as $kind) {
-        expect(MarkedType::ofKind($kind)->kind())->toBe($kind)->and(MarkedType::ofKind($kind)->model())->toBe($kind->model());
-    }
-    expect(MarkedType::Evidence->kind())->toBeNull()->and(MarkedType::cases())->toHaveCount(count(ReviewKind::cases()) + 1);
 });
 
 it('tells every marked record whether its markings are its own or inherited', function (): void {

@@ -3,6 +3,7 @@ import { Link, router } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import { type EvidenceView, isFull, isRestricted, typeLabel, typeOptions } from '@/components/evidence/evidence';
 import LiveBanner from '@/components/live/LiveBanner.vue';
+import DefaultMarkingNote from '@/components/markings/DefaultMarkingNote.vue';
 import RecordMarkings from '@/components/markings/RecordMarkings.vue';
 import RecordBulkBar from '@/components/records/RecordBulkBar.vue';
 import SelectionNote from '@/components/records/SelectionNote.vue';
@@ -159,7 +160,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                     <StateBadge v-else :table="states.evidenceStatus" :state="item.status" />
                     <template v-if="item.restricted"> <StateBadge :table="states.evidenceStatus" state="restricted" /></template>
                 </td>
-                <td><RecordMarkings :tlp="item.tlp" :pap="item.pap" :tlp-inherited="item.tlp_inherited" :pap-inherited="item.pap_inherited" :incident="code" /></td>
+                <td><RecordMarkings own-only :tlp="item.tlp" :pap="item.pap" :tlp-inherited="item.tlp_inherited" :pap-inherited="item.pap_inherited" :incident="code" /></td>
             </template>
             <template v-else>
                 <td class="wrap">Restricted Evidence<span class="sub">Named members only</span></td>
@@ -171,7 +172,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                 <td></td>
             </template>
         </tr>
-        <template #foot>Showing {{ shown.length }} matching items. Types: file, log extract, command output, screenshot, written observation.</template>
+        <template #foot>Showing {{ shown.length }} matching items. Types: file, log extract, command output, screenshot, written observation. <DefaultMarkingNote /></template>
     </DataTable>
     <EmptyState v-else title="No Evidence" icon="evidence">
         {{ page.filter === '' ? 'Nothing has been added to this Incident yet.' : 'No Evidence matches this filter.' }}

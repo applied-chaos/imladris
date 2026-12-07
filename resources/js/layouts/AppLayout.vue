@@ -59,7 +59,7 @@ onBeforeUnmount(() => {
     <div class="app" :class="{ 'app--global': props.global }">
         <a class="skip-link" href="#main">Skip to main content</a>
         <header class="topbar">
-            <Link class="brand" href="/incidents"><span class="brand-mark"><svg aria-hidden="true"><use href="/icons.svg#brand" /></svg></span>Imladris</Link>
+            <Link class="brand" href="/incidents"><span class="brand-mark"><svg aria-hidden="true"><use href="/icons.svg#brand" /></svg></span>imladris</Link>
             <nav class="topnav" aria-label="Main">
                 <Link
                     v-for="item in items"

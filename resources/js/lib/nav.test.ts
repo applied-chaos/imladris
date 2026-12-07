@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pathFor } from './codes';
-import { isCurrent, sectionHref, sections } from './nav';
+import { isCurrent, sectionHref, sections, settingsTabs } from './nav';
 
 const find = (id: string) => {
     const section = sections.find((s) => s.id === id);
@@ -13,15 +13,28 @@ const find = (id: string) => {
 describe('sections', () => {
     it('builds hrefs under the Incident', () => {
         expect(sectionHref('INC-0001', find('overview'))).toBe('/incidents/INC-0001');
-        expect(sectionHref('INC-0001', find('members'))).toBe('/incidents/INC-0001/members');
+        expect(sectionHref('INC-0001', find('settings'))).toBe('/incidents/INC-0001/status');
     });
 
     it('matches the Overview exactly but sections by prefix', () => {
         expect(isCurrent(find('overview'), 'INC-0001', '/incidents/INC-0001')).toBe(true);
-        expect(isCurrent(find('overview'), 'INC-0001', '/incidents/INC-0001/members')).toBe(false);
+        expect(isCurrent(find('overview'), 'INC-0001', '/incidents/INC-0001/evidence')).toBe(false);
         expect(
             isCurrent(find('evidence'), 'INC-0001', '/incidents/INC-0001/evidence/EV-001?x=1'),
         ).toBe(true);
+    });
+
+    it('keeps Settings current on every settings tab', () => {
+        for (const tab of settingsTabs) {
+            expect(isCurrent(find('settings'), 'INC-0001', `/incidents/INC-0001/${tab.path}`)).toBe(
+                true,
+            );
+        }
+        expect(isCurrent(find('settings'), 'INC-0001', '/incidents/INC-0001/imports')).toBe(false);
+    });
+
+    it('drops All records from the side navigation', () => {
+        expect(sections.some((s) => s.path === 'records')).toBe(false);
     });
 
     it('has unique ids', () => {
