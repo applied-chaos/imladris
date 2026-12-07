@@ -93,7 +93,7 @@ async function remove(): Promise<void> {
                 </td>
             </tr>
         </DataTable>
-        <EmptyState v-else title="No Tags yet" icon="tag"><p>Tags are created when you add one to an Event or Observation.</p></EmptyState>
+        <EmptyState v-else title="No Tags yet" icon="tag" :level="3"><p>Tags are created when you add one to an Event or Observation.</p></EmptyState>
         <p class="small muted">System Tags are managed by an Admin.<template v-if="!page.can_manage"> Only a Lead can change this Incident's Tags, and not once it is closed.</template></p>
     </div>
     </SettingsSection>
