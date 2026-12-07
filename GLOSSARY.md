@@ -125,7 +125,7 @@ A typed, directed link between two records (for example a **Domain Name** that `
 _Avoid_: Link, edge, association
 
 **Confidence**:
-How strongly the **Author** of a **Finding**, **Relationship** or **Verdict** believes it holds, from 0 to 100, shown as `none`, `low`, `med` or `high`.
+How strongly the **Author** of a **Finding**, **Event**, **Relationship** or **Verdict** believes it holds, from 0 to 100, shown as `none`, `low`, `med` or `high`.
 _Avoid_: Certainty, score, probability
 
 **Merge**:
@@ -189,6 +189,18 @@ _Avoid_: Artefact, sample, binary
 **Event**:
 Something that happened at a point or span of time during an **Incident**, with its time precision and the original timestamp as recorded. Has a one-line plain-text title and an optional markdown description. Expected to cite **Evidence**; flagged when it does not.
 _Avoid_: Log entry, activity, action
+
+**Actor side**:
+Who acted in an **Event**: attacker, responder, other or unknown (none recorded reads as unknown). Part of the Event, independent of any **Threat Actor** it links.
+_Avoid_: Side, team, attribution
+
+**Basis**:
+How an **Event** is known: measured (read from a log or system record), inferred (concluded from measured facts), assumed, owner-stated (said by the system owner, not checked) or unresolved. A measured, accepted Event is a fact on the **Timeline**.
+_Avoid_: Source, provenance, certainty
+
+**Link role**:
+What a linked **Observation** is to an **Event**: its source, its target, or just involved (the default). One role per Observation per Event.
+_Avoid_: Direction, endpoint
 
 **Clock Skew**:
 A correction applied to times recorded by a particular **Host**, itself backed by **Evidence**. Only an accepted Clock Skew shifts times.

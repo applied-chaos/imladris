@@ -122,11 +122,36 @@ def test_filters_save_timeline_uses_structured_options() -> None:
     }
 
 
+def test_filters_save_timeline_takes_actor_basis_facts_and_the_filter_text() -> None:
+    server = Server((200, []), (201, saved(list_="timeline", query=None)))
+    server.ok(
+        "filters",
+        "save",
+        "INC-0001",
+        "Facts",
+        "--list",
+        "timeline",
+        "--actor",
+        "attacker",
+        "--basis",
+        "measured",
+        "--facts",
+        "--filter",
+        "confidence:>=70",
+    )
+    assert server.sent(1)["filters"] == {
+        "actor_side": ["attacker"],
+        "basis": ["measured"],
+        "facts": True,
+        "filter": "confidence:>=70",
+    }
+
+
 def test_filters_save_rejects_the_wrong_kind_of_options() -> None:
     server = Server()
-    assert server.run("filters", "save", "INC-0001", "x", "--list", "timeline", "--filter", "a")[0]
     assert server.run("filters", "save", "INC-0001", "x", "--list", "findings")[0]
     assert server.run("filters", "save", "INC-0001", "x", "--list", "findings", "--host", "H")[0]
+    assert server.run("filters", "save", "INC-0001", "x", "--list", "findings", "--facts")[0]
     assert server.requests == []
 
 

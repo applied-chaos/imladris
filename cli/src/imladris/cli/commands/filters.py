@@ -53,7 +53,10 @@ def save(
     name: str,
     list_name: ListName,
     filter_: Annotated[
-        str | None, typer.Option("--filter", help="Filter text (every list but timeline)")
+        str | None,
+        typer.Option(
+            "--filter", help="Filter text; on the timeline list, beside the other options"
+        ),
     ] = None,
     columns: tl.Columns = None,
     review_state: tl.States = None,
@@ -71,6 +74,15 @@ def save(
     citations: Annotated[
         str | None, typer.Option(help="Timeline only: all, cites, without")
     ] = None,
+    actor: Annotated[
+        list[str] | None, typer.Option("--actor", help="Timeline only: Actor side; repeatable")
+    ] = None,
+    basis: Annotated[
+        list[str] | None, typer.Option("--basis", help="Timeline only: Basis; repeatable")
+    ] = None,
+    facts: Annotated[
+        bool, typer.Option("--facts", help="Timeline only: measured and accepted")
+    ] = False,
 ) -> None:
     """Save a filter under a name, replacing the one of that name if there is one."""
     st = state(ctx)
@@ -86,12 +98,13 @@ def save(
         attack_pattern,
         author,
         citations,
+        actor,
+        basis,
+        facts,
     )
     body: dict[str, Any] = {"name": name}
     if list_name == "timeline":
-        if filter_:
-            fail("The timeline list takes its structured options, not --filter")
-        body["filters"] = structured
+        body["filters"] = {**structured, **({"filter": filter_} if filter_ else {})}
     else:
         if structured:
             fail("The structured options are for the timeline list; use --filter")

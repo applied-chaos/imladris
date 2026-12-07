@@ -38,6 +38,31 @@ Columns = Annotated[
     str | None, typer.Option("--columns", help="Comma-separated, in order. Time is always first")
 ]
 Saved = Annotated[str | None, typer.Option("--saved", help="Start from a saved filter by name")]
+Actors = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--actor", help="attacker, responder, other or unknown (also matches none); repeatable"
+    ),
+]
+Bases = Annotated[
+    list[str] | None,
+    typer.Option(
+        "--basis", help="measured, inferred, assumed, owner-stated or unresolved; repeatable"
+    ),
+]
+Facts = Annotated[
+    bool, typer.Option("--facts", help="Facts only: Basis measured and Review State accepted")
+]
+Grammar = Annotated[
+    str | None,
+    typer.Option(
+        "--filter",
+        help="field:value terms (state, kind, host, account, observation, from, to, time, "
+        "threat_actor, attack_pattern, author, cited, tag, category, highlighted, actor, "
+        "basis, confidence, source, target, facts), e.g. 'actor:attacker basis:measured "
+        "confidence:>=70 source:IP-001'",
+    ),
+]
 
 
 def _base(code: str) -> str:
@@ -56,6 +81,10 @@ def build_filter(
     attack_pattern: str | None,
     author: str | None,
     citations: str | None,
+    actor: list[str] | None = None,
+    basis: list[str] | None = None,
+    facts: bool = False,
+    grammar: str | None = None,
 ) -> dict[str, Any]:
     given = {
         "review_state": review_state,
@@ -69,6 +98,10 @@ def build_filter(
         "attack_pattern": attack_pattern,
         "author": author,
         "citations": citations,
+        "actor_side": actor,
+        "basis": basis,
+        "facts": True if facts else None,
+        "filter": grammar,
     }
     return {k: v for k, v in given.items() if v is not None}
 
@@ -113,7 +146,11 @@ _PARAM_NAMES = {"time_from": "from", "time_to": "to"}
 
 
 def _query(flt: dict[str, Any], cols: list[str] | None) -> dict[str, Any]:
-    params = {_PARAM_NAMES.get(k, k): v for k, v in flt.items() if v not in (None, "", [])}
+    params = {
+        _PARAM_NAMES.get(k, k): (int(v) if isinstance(v, bool) else v)
+        for k, v in flt.items()
+        if v not in (None, "", [], False)
+    }
     if cols:
         params["columns"] = cols
     return params
@@ -144,6 +181,11 @@ _CELLS: dict[str, Callable[[dict[str, Any]], str]] = {
     "user_account": _names("user_account"),
     "threat_actor": lambda e: ", ".join(e["threat_actors"]),
     "attack_pattern": lambda e: ", ".join(e["attack_patterns"]),
+    "actor_side": lambda e: e.get("actor_side") or "",
+    "basis": lambda e: e.get("basis") or "",
+    "confidence": lambda e: "" if e.get("confidence") is None else str(e["confidence"]),
+    "source": lambda e: ", ".join(r["name"] for r in e.get("sources", [])),
+    "target": lambda e: ", ".join(r["name"] for r in e.get("targets", [])),
     "category": lambda e: e.get("category") or "",
     "tags": lambda e: ", ".join(t["name"] for t in e.get("tags", [])),
     "recorded_at": lambda e: utc(e["recorded_at"]),
@@ -177,6 +219,10 @@ def show(
     attack_pattern: Annotated[str | None, typer.Option()] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
+    actor: Actors = None,
+    basis: Bases = None,
+    facts: Facts = False,
+    grammar: Grammar = None,
     columns: Columns = None,
     saved: Saved = None,
 ) -> None:
@@ -198,6 +244,10 @@ def show(
             attack_pattern,
             author,
             citations,
+            actor,
+            basis,
+            facts,
+            grammar,
         ),
         columns,
     )
@@ -223,6 +273,10 @@ def export(
     attack_pattern: Annotated[str | None, typer.Option()] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
+    actor: Actors = None,
+    basis: Bases = None,
+    facts: Facts = False,
+    grammar: Grammar = None,
     columns: Columns = None,
     saved: Saved = None,
     original: Annotated[
@@ -260,6 +314,10 @@ def export(
             attack_pattern,
             author,
             citations,
+            actor,
+            basis,
+            facts,
+            grammar,
         ),
         columns,
     )
@@ -343,6 +401,10 @@ def filters_save(
     attack_pattern: Annotated[str | None, typer.Option()] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
+    actor: Actors = None,
+    basis: Bases = None,
+    facts: Facts = False,
+    grammar: Grammar = None,
     columns: Columns = None,
 ) -> None:
     """Save the filters and column set under a name."""
@@ -361,6 +423,10 @@ def filters_save(
             attack_pattern,
             author,
             citations,
+            actor,
+            basis,
+            facts,
+            grammar,
         ),
     }
     if columns:
@@ -388,6 +454,10 @@ def filters_update(
     attack_pattern: Annotated[str | None, typer.Option()] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
+    actor: Actors = None,
+    basis: Bases = None,
+    facts: Facts = False,
+    grammar: Grammar = None,
     columns: Columns = None,
 ) -> None:
     """Replace a saved filter's filters and columns (and name) with those given."""
@@ -408,6 +478,10 @@ def filters_update(
             attack_pattern,
             author,
             citations,
+            actor,
+            basis,
+            facts,
+            grammar,
         ),
     }
     if columns:

@@ -438,3 +438,169 @@ def test_events_list_json_is_the_documented_page() -> None:
     page = json.loads(out)
     assert sorted(page) == ["events", "limit", "matched", "offset", "total"]
     assert page["events"][0]["code"] == "EVT-001"
+
+
+def test_event_add_sends_actor_basis_confidence_and_link_roles() -> None:
+    server = Server((201, DETAIL))
+    code, out = server.run(
+        "events",
+        "add",
+        "INC-0001",
+        "2026-11-28T02:25:48Z",
+        "--title",
+        "Login from 203.0.113.77",
+        "--actor",
+        "attacker",
+        "--basis",
+        "measured",
+        "--confidence",
+        "80",
+        "--source",
+        "IP-001",
+        "--target",
+        "HO-001",
+        "--target",
+        "HO-002",
+    )
+    assert code == 0, out
+    sent = server.sent()
+    assert sent["actor_side"] == "attacker"
+    assert sent["basis"] == "measured"
+    assert sent["confidence"] == 80
+    assert sent["sources"] == ["IP-001"]
+    assert sent["targets"] == ["HO-001", "HO-002"]
+
+
+def test_event_add_leaves_out_unset_actor_basis_and_confidence() -> None:
+    server = Server((201, DETAIL))
+    code, out = server.run("events", "add", "INC-0001", "2026-11-28T02:25:48Z", "--title", "T")
+    assert code == 0, out
+    assert not {"actor_side", "basis", "confidence"} & server.sent().keys()
+    assert server.sent()["sources"] == []
+
+
+def test_event_edit_sends_only_given_fields_and_clears_confidence() -> None:
+    server = Server((200, DETAIL), (200, DETAIL))
+    edit = ("events", "edit", "INC-0001", "EVT-001", "--version", "3")
+    code, out = server.run(*edit, "--actor", "responder", "--source", "HO-001")
+    assert code == 0, out
+    assert server.sent() == {"actor_side": "responder", "sources": ["HO-001"], "version": 3}
+
+    code, out = server.run(*edit, "--no-confidence")
+    assert code == 0, out
+    assert server.sent(1) == {"confidence": None, "version": 3}
+
+    code, _ = server.run(*edit, "--confidence", "101")
+    assert code == 2
+    code, _ = server.run(*edit, "--confidence", "5", "--no-confidence")
+    assert code != 0
+    assert len(server.requests) == 2
+
+
+def test_event_show_prints_actor_basis_confidence_and_roles() -> None:
+    ip = {"code": "IP-001", "kind": "ip_address", "name": "203.0.113.77"}
+    detail = {
+        **DETAIL,
+        "actor_side": "attacker",
+        "basis": "measured",
+        "confidence": 80,
+        "sources": [ip],
+        "targets": [HOST],
+    }
+    out = Server((200, detail)).run("events", "show", "INC-0001", "EVT-001")[1]
+    assert "Known        actor attacker, basis measured, confidence 80" in out
+    assert "Sources      IP-001 203.0.113.77" in out
+    assert "Targets      HO-001 fs-01" in out
+
+
+def test_timeline_show_sends_actor_basis_facts_and_the_filter() -> None:
+    ip = {"code": "IP-001", "kind": "ip_address", "name": "203.0.113.77"}
+    event = {**EVENT, "actor_side": "attacker", "basis": "measured", "confidence": 80}
+    columns = [{"key": k, "label": k} for k in ("time", "actor_side", "basis", "confidence")]
+    columns += [{"key": "source", "label": "source"}, {"key": "target", "label": "target"}]
+    page = {
+        **TIMELINE,
+        "columns": columns,
+        "events": [{**event, "sources": [ip], "targets": [HOST]}],
+    }
+    server = Server((200, page))
+    code, out = server.run(
+        "timeline",
+        "show",
+        "INC-0001",
+        "--actor",
+        "attacker",
+        "--actor",
+        "unknown",
+        "--basis",
+        "measured",
+        "--facts",
+        "--filter",
+        "confidence:>=70 source:IP-001",
+        "--columns",
+        "actor_side,basis,confidence,source,target",
+    )
+    assert code == 0, out
+    params = server.requests[0].url.params
+    assert params.get_list("actor_side") == ["attacker", "unknown"]
+    assert params.get_list("basis") == ["measured"]
+    assert params["facts"] == "1"
+    assert params["filter"] == "confidence:>=70 source:IP-001"
+    assert params.get_list("columns") == ["actor_side", "basis", "confidence", "source", "target"]
+    for shown in ("attacker", "measured", "80", "203.0.113.77", "fs-01"):
+        assert shown in out
+
+
+def test_timeline_show_leaves_facts_out_unless_asked() -> None:
+    server = Server((200, TIMELINE))
+    assert server.run("timeline", "show", "INC-0001")[0] == 0
+    assert "facts" not in server.requests[0].url.params
+
+
+def test_saved_filters_and_exports_carry_actor_basis_facts_and_the_filter(
+    quick: None, tmp_path: Any
+) -> None:
+    content = b"Time\r\n"
+    server = Server((201, FILTER), (202, _done(content)), (200, content))
+    flags = ("--actor", "responder", "--basis", "inferred", "--facts", "--filter", "target:HO-001")
+    code, out = server.run("timeline", "filters", "save", "INC-0001", "Responders", *flags)
+    assert code == 0, out
+    expected = {
+        "actor_side": ["responder"],
+        "basis": ["inferred"],
+        "facts": True,
+        "filter": "target:HO-001",
+    }
+    assert server.sent()["filters"] == expected
+
+    code, out = server.run(
+        "timeline",
+        "export",
+        "INC-0001",
+        "--format",
+        "csv",
+        *flags,
+        "--columns",
+        "actor_side",
+        "--output",
+        str(tmp_path / "t.csv"),
+    )
+    assert code == 0, out
+    assert server.sent(1)["filters"] == expected
+    assert server.sent(1)["columns"] == ["actor_side"]
+
+
+def test_events_list_sends_actor_basis_facts_and_shows_them() -> None:
+    event = {**EVENT, "actor_side": "responder", "basis": "owner-stated"}
+    server = Server((200, {**TIMELINE, "events": [event]}))
+    code, out = server.run(
+        "events", "list", "INC-0001", "--actor", "responder", "--basis", "owner-stated", "--facts"
+    )
+    assert code == 0, out
+    params = server.requests[0].url.params
+    assert params.get_list("actor_side") == ["responder"]
+    assert params.get_list("basis") == ["owner-stated"]
+    assert params["facts"] == "1"
+    assert "ACTOR" in out
+    assert "responder" in out
+    assert "owner-stated" in out

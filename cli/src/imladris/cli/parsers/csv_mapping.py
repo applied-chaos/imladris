@@ -20,10 +20,14 @@ import yaml
 from imladris.cli.parsers import parser_header
 
 BUNDLE_VERSION = "2.1"
+_ADR_0040_VERSION = "2.2"
 _SOURCE_MAX = 200
 _EVENT_KINDS = {"authentication", "execution", "network", "file", "other"}
 _PRECISIONS = {"second", "minute", "hour", "day"}
-_EVENT_FIELDS = {"title", "description", "kind", "precision"}
+_EVENT_FIELDS = {"title", "description", "kind", "precision", "actor_side", "basis", "confidence"}
+_ADR_0040_FIELDS = {"actor_side", "basis", "confidence"}
+_ACTOR_SIDES = {"attacker", "responder", "other", "unknown"}
+_BASES = {"measured", "inferred", "assumed", "owner-stated", "unresolved"}
 _TITLE_MAX = 200
 _DESCRIPTION_MAX = 20000
 _TOP_KEYS = {
@@ -198,7 +202,8 @@ def load_mapping(raw: bytes) -> Mapping:
             problems.append("mapping: an event needs a title or a description field")
         for name in (fields.keys() | defaults.keys()) - _EVENT_FIELDS:
             problems.append(
-                f"mapping: {name} is not an event field (title, description, kind, precision)"
+                f"mapping: {name} is not an event field (title, description, kind, precision, "
+                "actor_side, basis, confidence)"
             )
     elif record_type == "observation" and "kind" not in fields and "kind" not in defaults:
         problems.append("mapping: an observation needs a kind, usually under defaults")
@@ -259,7 +264,20 @@ def _row_values(
             problems.append(f"row {n}: the title must be one line of at most {_TITLE_MAX} chars")
         if len(values.get("description", "")) > _DESCRIPTION_MAX:
             problems.append(f"row {n}: the description is over {_DESCRIPTION_MAX} chars")
-        for name, allowed in (("kind", _EVENT_KINDS), ("precision", _PRECISIONS)):
+        if "confidence" in values and not (
+            values["confidence"].isdigit() and int(values["confidence"]) <= 100
+        ):
+            column = mapping.fields.get("confidence", "defaults.confidence")
+            problems.append(
+                f"row {n}, column '{column}': {values['confidence']!r} is not a whole number "
+                "from 0 to 100"
+            )
+        for name, allowed in (
+            ("kind", _EVENT_KINDS),
+            ("precision", _PRECISIONS),
+            ("actor_side", _ACTOR_SIDES),
+            ("basis", _BASES),
+        ):
             if name in values and values[name] not in allowed:
                 column = mapping.fields.get(name, f"defaults.{name}")
                 problems.append(
@@ -360,11 +378,15 @@ def convert(csv_bytes: bytes, mapping: Mapping) -> dict[str, Any]:
                 continue
         record_id = f"{mapping.id_prefix}-{n}"
         if mapping.record_type == "event" and moment and mapping.timestamp:
+            if "confidence" in values and values["confidence"].isdigit():
+                event_values: dict[str, Any] = {**values, "confidence": int(values["confidence"])}
+            else:
+                event_values = dict(values)
             records.append(
                 {
                     "type": "event",
                     "id": record_id,
-                    **values,
+                    **event_values,
                     "time": _stamp(moment),
                     "original_timestamp": raw_time[:200],
                     "source_zone": mapping.timestamp.zone_name,
@@ -394,8 +416,9 @@ def convert(csv_bytes: bytes, mapping: Mapping) -> dict[str, Any]:
             records.append({"type": "observation", "id": record_id, "data": data})
     if problems:
         raise CsvError(problems)
+    uses_2_2 = any(_ADR_0040_FIELDS & r.keys() for r in records if r["type"] == "event")
     return {
-        "bundle_version": BUNDLE_VERSION,
+        "bundle_version": _ADR_0040_VERSION if uses_2_2 else BUNDLE_VERSION,
         "source": mapping.source[:_SOURCE_MAX],
         "parser": parser_header("csv", mapping_sha256=mapping.sha256),
         "records": records,

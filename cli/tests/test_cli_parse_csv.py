@@ -262,3 +262,40 @@ def test_a_title_must_be_one_short_line(tmp_path: Path) -> None:
 
     assert result.exit_code == 1
     assert "row 2: the title must be one line" in result.output
+
+
+ACTOR_MAPPING = (
+    EVENT_MAPPING
+    + """\
+  actor_side: Actor
+  confidence: Conf
+defaults:
+  basis: measured
+"""
+)
+
+
+def test_event_actor_basis_and_confidence_make_a_2_2_bundle(tmp_path: Path) -> None:
+    csv_text = "Time,Message,Category,Actor,Conf\n01/07/2026 09:30:00,Login,network,attacker,80\n"
+    bundle = bundle_of(tmp_path, csv_text, ACTOR_MAPPING)
+    assert bundle["bundle_version"] == "2.2"
+    event = bundle["records"][0]
+    assert (event["actor_side"], event["basis"], event["confidence"]) == (
+        "attacker",
+        "measured",
+        80,
+    )
+
+
+def test_events_without_the_new_fields_stay_on_2_1(tmp_path: Path) -> None:
+    assert bundle_of(tmp_path, EVENT_CSV, EVENT_MAPPING)["bundle_version"] == "2.1"
+
+
+def test_bad_actor_basis_and_confidence_are_listed(tmp_path: Path) -> None:
+    mapping = ACTOR_MAPPING.replace("basis: measured", "basis: guessed")
+    csv_text = "Time,Message,Category,Actor,Conf\n01/07/2026 09:30:00,Login,network,villain,101\n"
+    result = run(tmp_path, csv_text, mapping)
+    assert result.exit_code != 0
+    assert "row 2, column 'Actor': 'villain' is not one of" in result.output
+    assert "row 2, column 'defaults.basis': 'guessed' is not one of" in result.output
+    assert "row 2, column 'Conf': '101' is not a whole number from 0 to 100" in result.output

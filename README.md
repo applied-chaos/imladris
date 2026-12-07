@@ -134,6 +134,8 @@ docker compose --profile s3 up -d --wait
 
 Migrations run before the new web and worker containers start. Back up the `postgres` and `s3` volumes (or your external store) first. Audit rows and Evidence are append-only, so you restore from backups, not by editing data.
 
+Incidents that recorded an Event's basis as `basis:<value>` Tags (or `actor-unconfirmed`) before ADR 0040 can move them into the Event fields, as audited edits by a named person: `docker compose exec horizon php artisan events:fields-from-tags INC-0001 --as=USERNAME`. The Tags stay for you to remove.
+
 ### Without Compose
 
 Run the same images on any container platform. Use the web image for the app, and the cli image with these commands:

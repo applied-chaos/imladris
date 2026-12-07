@@ -2,8 +2,11 @@ from typing import Annotated, Any
 
 import typer
 
+from imladris.cli.client import fail
 from imladris.cli.commands.timeline import (
     Accounts,
+    Bases,
+    Facts,
     From,
     Hosts,
     Kinds,
@@ -57,6 +60,22 @@ Software = Annotated[
 Version = Annotated[
     int, typer.Option("--version", help="Version of the record you read (see `show`)")
 ]
+Actor = Annotated[
+    str | None, typer.Option("--actor", help="Who acted: attacker, responder, other or unknown")
+]
+Basis = Annotated[
+    str | None,
+    typer.Option(help="How it is known: measured, inferred, assumed, owner-stated or unresolved"),
+]
+Confidence = Annotated[int | None, typer.Option(min=0, max=100, help="0 to 100")]
+Sources = Annotated[
+    list[str] | None,
+    typer.Option("--source", help="Observation code linked as the source; repeatable"),
+]
+Targets = Annotated[
+    list[str] | None,
+    typer.Option("--target", help="Observation code linked as the target; repeatable"),
+]
 
 
 def _base(code: str) -> str:
@@ -82,6 +101,13 @@ def _render_one(e: dict[str, Any]) -> str:
         )
     if e["original_timestamp"]:
         lines.append(f"Original     {e['original_timestamp']} ({e['source_zone']})")
+    facts = [
+        f"actor {e['actor_side']}" if e.get("actor_side") else "",
+        f"basis {e['basis']}" if e.get("basis") else "",
+        f"confidence {e['confidence']}" if e.get("confidence") is not None else "",
+    ]
+    if any(facts):
+        lines.append("Known        " + ", ".join(f for f in facts if f))
     if e.get("category"):
         retired = " (retired)" if e.get("category_retired") else ""
         lines.append(f"Category     {e['category']}{retired}")
@@ -91,6 +117,10 @@ def _render_one(e: dict[str, Any]) -> str:
         lines.append(
             "Observations " + ", ".join(f"{o['code']} {o['name']}" for o in e["observations"])
         )
+    for role in ("sources", "targets"):
+        if e.get(role):
+            label = "Sources" if role == "sources" else "Targets"
+            lines.append(f"{label:<12} " + ", ".join(f"{o['code']} {o['name']}" for o in e[role]))
     if e["threat_actors"]:
         lines.append("Threat Actors " + ", ".join(e["threat_actors"]))
     if e.get("attack_patterns"):
@@ -126,6 +156,8 @@ def _render_list(page: dict[str, Any]) -> str:
             e["code"],
             utc(e["time"]),
             e["kind"],
+            e.get("actor_side") or "-",
+            e.get("basis") or "-",
             e["review_state"],
             e["title"],
             ", ".join(h["name"] for h in e["hosts"]) or "-",
@@ -138,7 +170,13 @@ def _render_list(page: dict[str, Any]) -> str:
         f"{first}-{page['offset'] + len(rows)} of {page['matched']} matching Events "
         f"({page['total']} in the Incident)"
     )
-    return head + "\n" + table(rows, ["EVENT", "TIME", "KIND", "REVIEW", "TITLE", "HOSTS", "CITES"])
+    return (
+        head
+        + "\n"
+        + table(
+            rows, ["EVENT", "TIME", "KIND", "ACTOR", "BASIS", "REVIEW", "TITLE", "HOSTS", "CITES"]
+        )
+    )
 
 
 @app.command("list")
@@ -150,7 +188,8 @@ def list_(
         typer.Option(
             "--filter",
             help="field:value terms (state, kind, host, account, observation, from, to, time, "
-            "threat_actor, attack_pattern, author, cited, tag, category, highlighted), "
+            "threat_actor, attack_pattern, author, cited, tag, category, highlighted, actor, "
+            "basis, confidence, source, target, facts), "
             "e.g. 'kind:network -state:rejected host:HO-001 \"web 01\"'",
         ),
     ] = None,
@@ -165,6 +204,12 @@ def list_(
     attack_pattern: Annotated[str | None, typer.Option(help="Substring of an ATT&CK id")] = None,
     author: Annotated[str | None, typer.Option()] = None,
     citations: Annotated[str | None, typer.Option(help="all, cites or without")] = None,
+    actor_side: Annotated[
+        list[str] | None,
+        typer.Option("--actor", help="attacker, responder, other or unknown; repeatable"),
+    ] = None,
+    basis: Bases = None,
+    facts: Facts = False,
     limit: Annotated[int, typer.Option(min=1, max=500, help="Events per page")] = 50,
     offset: Annotated[int, typer.Option(min=0, help="Events to skip")] = 0,
     saved: SavedOption = None,
@@ -189,6 +234,9 @@ def list_(
         attack_pattern,
         author,
         citations,
+        actor_side,
+        basis,
+        facts,
     )
     params = _query(flt, None)
     grammar = resolve_filter(st, code, "timeline", filter_, saved)
@@ -228,6 +276,11 @@ def add(
     threat_actor: Actors = None,
     attack_pattern: Patterns = None,
     software: Software = None,
+    source: Sources = None,
+    target: Targets = None,
+    actor: Actor = None,
+    basis: Basis = None,
+    confidence: Confidence = None,
     cite: Annotated[
         list[str] | None, typer.Option(help="Evidence code to cite; repeatable")
     ] = None,
@@ -251,6 +304,13 @@ def add(
         "threat_actors": threat_actor or [],
         "attack_patterns": attack_pattern or [],
         "software": software or [],
+        "sources": source or [],
+        "targets": target or [],
+        **{
+            k: v
+            for k, v in {"actor_side": actor, "basis": basis, "confidence": confidence}.items()
+            if v is not None
+        },
         **category_change(category, False),
         "citations": [
             {"evidence": ev, "locator": locator, "excerpt": excerpt} for ev in cite or []
@@ -290,13 +350,27 @@ def edit(
     threat_actor: Actors = None,
     attack_pattern: Patterns = None,
     software: Software = None,
+    source: Sources = None,
+    target: Targets = None,
+    actor: Actor = None,
+    basis: Basis = None,
+    confidence: Confidence = None,
+    no_confidence: Annotated[
+        bool, typer.Option("--no-confidence", help="Clear the Confidence")
+    ] = False,
     category: CategoryName = None,
     no_category: NoCategory = False,
     tag: TagNames = None,
     tag_colour: TagColour = None,
 ) -> None:
-    """Change an Event. Giving a link option replaces that list; --tag only adds."""
+    """Change an Event. Giving a link option replaces that list; --tag only adds.
+
+    An Observation takes one role per Event: naming it in --source or --target
+    moves it out of the list it was in.
+    """
     st = state(ctx)
+    if confidence is not None and no_confidence:
+        fail("Give --confidence or --no-confidence, not both")
     given = {
         "title": title,
         "description": None if description is None else text_or_file_arg(description),
@@ -310,9 +384,15 @@ def edit(
         "threat_actors": threat_actor,
         "attack_patterns": attack_pattern,
         "software": software,
+        "sources": source,
+        "targets": target,
+        "actor_side": actor,
+        "basis": basis,
+        "confidence": confidence,
     }
     body = {
         **{k: v for k, v in given.items() if v is not None},
+        **({"confidence": None} if no_confidence else {}),
         **category_change(category, no_category),
     }
     updated = st.api.patch(f"{_base(code)}/{event}", {**body, "version": version})

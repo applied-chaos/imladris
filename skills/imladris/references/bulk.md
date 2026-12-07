@@ -28,7 +28,7 @@ Each record cites the log as Evidence by line or record id. Upload it yourself f
 
 Every record takes `tags` (names; unknown ones become local Tags, a matched record gains them) and Events and Observations take a `category` from their list (refused when off it); both need bundle version `2.1`.
 
-Event records take a `title` (plain text, one line, 1 to 200 characters; bundles below `2.1` refuse it) and an optional markdown `description`; a record needs one of the two, and the server derives a missing title from the description's first line. Give every Event a real title. In a `parse csv` mapping map `title` under `fields` (a column) or `defaults`; an event mapping needs a title or a description.
+Event records take a `title` (plain text, one line, 1 to 200 characters; bundles below `2.1` refuse it) and an optional markdown `description`; a record needs one of the two, and the server derives a missing title from the description's first line. Give every Event a real title. In a `parse csv` mapping map `title` under `fields` (a column) or `defaults`; an event mapping needs a title or a description. Event mappings also take `actor_side`, `basis` and `confidence` (0 to 100) as fields or defaults; the bundle is then version `2.2` (bundles below it refuse them), else `2.1`.
 
 ## Review and undo
 
