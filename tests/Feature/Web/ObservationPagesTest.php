@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\Principal;
+use App\Nvd\NvdMirror;
 use App\Observations\Kind;
 use Inertia\Testing\AssertableInertia;
+use Tests\Support\NvdFiles;
 use Tests\Support\ObservationScene;
 use Tests\Support\Web;
 
@@ -120,6 +122,7 @@ it('redirects Relationship, Verdict and Reference Link codes to the Observation 
     ObservationScene::evidence();
     ObservationScene::relate('HO-001', 'IP-001', 'communicates-with');
     $s->analyst->post('/api/incidents/INC-0001/observations/IP-001/verdicts', ['verdict' => 'malicious', 'citations' => [['evidence' => 'EV-001']]])->assertCreated();
+    app(NvdMirror::class)->store([NvdFiles::mirror(NvdFiles::cve('CVE-2021-41773'))]);
     $s->analyst->post('/api/incidents/INC-0001/reference-links', ['type' => 'targets', 'source' => 'TA-001', 'reference' => 'CVE-2021-41773'])->assertCreated();
     $web = Web::as(Web::named('viewer'));
 
