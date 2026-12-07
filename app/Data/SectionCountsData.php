@@ -11,5 +11,5 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class SectionCountsData extends Data
 {
-    public function __construct(public int $observations, public int $evidence, public int $findings, public int $events, public int $review) {}
+    public function __construct(public int $observations, public int $evidence, public int $findings, public int $events, public int $review, public int $indicators, public int $actions) {}
 }
