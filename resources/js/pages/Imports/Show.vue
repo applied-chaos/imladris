@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, router } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { computed, onMounted, ref, useId, watch } from 'vue';
 import ImportRollbackDialog from '@/components/imports/ImportRollbackDialog.vue';
 import LiveBanner from '@/components/live/LiveBanner.vue';
@@ -154,10 +154,8 @@ function rolledBack(): void {
 </script>
 
 <template>
-    <PageHeader :code="batch.code" :title="batch.source ?? 'No source'">
+    <PageHeader :crumbs="[{ label: 'Imports', href: backHref }, { label: batch.code }]" :code="batch.code" :title="batch.source ?? 'No source'">
         <template #meta>
-            <Link :href="backHref">All Imports</Link>
-            <span class="sep"></span>
             <StateBadge :table="states.job" :state="jobState" />
             <span>Author <Author :username="batch.author" /></span>
             <StateBadge :table="states.reviewState" :state="batch.review_state" />
