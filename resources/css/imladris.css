@@ -366,6 +366,7 @@ a.stat:hover { border-color: var(--accent-line); text-decoration: none; }
 .table tbody tr:last-child td { border-bottom: 0; }
 .table tbody tr:hover td { background: var(--hover); }
 .table tr.is-selected td { background: var(--accent-soft); }
+.table tr.is-active { outline: 2px solid var(--focus); outline-offset: -2px; }
 .table .num, .table th.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .table td.wrap { min-width: 28ch; }
 .table .nowrap { white-space: nowrap; }

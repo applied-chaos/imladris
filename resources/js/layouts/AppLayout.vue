@@ -3,12 +3,14 @@ import { Link, router } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import TopSearch from '@/components/search/TopSearch.vue';
 import Icon from '@/components/ui/Icon.vue';
+import ShortcutHelp from '@/components/ui/ShortcutHelp.vue';
 import ToastHost from '@/components/ui/ToastHost.vue';
 import UserMenu from '@/components/ui/UserMenu.vue';
 import { incidentPath } from '@/lib/codes';
 import { capitalise } from '@/lib/format';
 import { topNav } from '@/lib/nav';
 import { useShared } from '@/lib/shared';
+import { ignored, pageKeys } from '@/lib/shortcuts';
 import { toggleTheme } from '@/lib/theme';
 
 /** The shell: skip link, top bar, optional `side` slot (Incident navigation) and `<main>`. `global` drops the side column. */
@@ -31,12 +33,19 @@ function current(href: string, also: string[] = []): boolean {
     return [href, ...also].some((base) => path === base || path.startsWith(`${base}/`));
 }
 
-function focusSearch(event: KeyboardEvent): void {
-    const target = event.target;
-    const typing = target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
-    if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey) {
+const help = ref(false);
+function onKey(event: KeyboardEvent): void {
+    if (event.defaultPrevented || ignored(event)) {
+        return;
+    }
+    if (event.key === '/') {
         event.preventDefault();
-        document.querySelector<HTMLInputElement>('.top-search input')?.focus();
+        if (pageKeys.value?.focusFilter?.() !== true) {
+            document.querySelector<HTMLInputElement>('.top-search input')?.focus();
+        }
+    } else if (event.key === '?') {
+        event.preventDefault();
+        help.value = true;
     }
 }
 // Only navigations dim the page; background reloads and polling keep state and must not flicker.
@@ -49,9 +58,9 @@ const removers = [
         busy.value = false;
     }),
 ];
-onMounted(() => document.addEventListener('keydown', focusSearch));
+onMounted(() => document.addEventListener('keydown', onKey));
 onBeforeUnmount(() => {
-    document.removeEventListener('keydown', focusSearch);
+    document.removeEventListener('keydown', onKey);
     for (const remove of removers) {
         remove();
     }
@@ -84,5 +93,6 @@ onBeforeUnmount(() => {
             <slot />
         </main>
         <ToastHost />
+        <ShortcutHelp :open="help" @close="help = false" />
     </div>
 </template>

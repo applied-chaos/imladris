@@ -21,6 +21,7 @@ import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } f
 import { termValue, withTerm } from '@/lib/filter';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { highlightClass } from '@/lib/tags';
 
@@ -50,6 +51,8 @@ const segments = computed(() => [
     { value: 'current', label: 'Current', count: counts.value.current },
     { value: 'expired', label: 'Expired', count: counts.value.expired },
 ]);
+
+const keys = useListShortcuts({ select: () => props.page.can_write });
 </script>
 
 <template>
@@ -67,6 +70,7 @@ const segments = computed(() => [
     <LiveBanner />
 
     <FilterBar
+        ref="filterBar"
         :filter="effective"
         list="indicators"
         :incident="code"
@@ -90,7 +94,7 @@ const segments = computed(() => [
                 <th scope="col">Code</th><th scope="col">Indicator</th><th scope="col">Type</th><th scope="col" class="hide-narrow">Validity</th><th scope="col" class="hide-narrow">Review State</th><th scope="col" class="hide-narrow">Support</th><th scope="col" class="hide-narrow">Author</th>
             </tr>
         </template>
-        <tr v-for="i in page.list.items" :key="i.code" :class="highlightClass(i.tags)">
+        <tr v-for="i in page.list.items" :key="i.code" v-bind="keys.row(i.code)" :class="highlightClass(i.tags)">
             <td v-if="page.can_write" class="check"><input type="checkbox" :aria-label="`Select ${i.code}`" :checked="selection.codes.has(i.code)" @change="selection = toggleOne(selection, i.code)" /></td>
             <td><Link class="code" :href="`/incidents/${code}/indicators/${i.code}`">{{ i.code }}</Link></td>
             <td class="wrap">

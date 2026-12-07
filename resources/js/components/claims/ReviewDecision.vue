@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { nextTick, ref, watch } from 'vue';
 import Alert from '@/components/ui/Alert.vue';
 import Author from '@/components/ui/Author.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -23,23 +23,28 @@ const failure = ref<string | null>(null);
 const reason = ref('');
 const reasonError = ref<string | undefined>();
 const busy = ref(false);
+const reasonField = ref<HTMLTextAreaElement | null>(null);
 const base = (): string => `/api/incidents/${props.incident}/review`;
 
+async function load(claim: string | null): Promise<void> {
+    detail.value = null;
+    failure.value = null;
+    reason.value = '';
+    reasonError.value = undefined;
+    if (claim === null) {
+        return;
+    }
+    try {
+        detail.value = await api.get<App.Data.ReviewDetailData>(`${base()}/${claim}`);
+    } catch (error) {
+        failure.value = errorMessage(error);
+    }
+}
+let loading: Promise<void> = Promise.resolve();
 watch(
     () => props.claim,
-    async (claim) => {
-        detail.value = null;
-        failure.value = null;
-        reason.value = '';
-        reasonError.value = undefined;
-        if (claim === null) {
-            return;
-        }
-        try {
-            detail.value = await api.get<App.Data.ReviewDetailData>(`${base()}/${claim}`);
-        } catch (error) {
-            failure.value = errorMessage(error);
-        }
+    (claim) => {
+        loading = load(claim);
     },
     { immediate: true },
 );
@@ -66,6 +71,22 @@ async function decide(verb: 'accept' | 'reject'): Promise<void> {
         busy.value = false;
     }
 }
+/** Keyboard `a`: accept once the claim has loaded, as the Accept button would. */
+async function accept(): Promise<void> {
+    await loading;
+    if (props.canDecide && !busy.value && detail.value !== null && detail.value.review_state !== 'accepted') {
+        await decide('accept');
+    }
+}
+
+/** Keyboard `r`: never rejects; it takes you to the reason, which the Reject button requires. */
+async function startReject(): Promise<void> {
+    await loading;
+    await nextTick();
+    reasonField.value?.focus();
+}
+
+defineExpose({ accept, startReject });
 </script>
 
 <template>
@@ -116,7 +137,7 @@ async function decide(verb: 'accept' | 'reject'): Promise<void> {
             <Panel v-if="canDecide" title="Decide">
                 <div class="field">
                     <label class="label" for="reason">Reason <span class="opt">(required to reject)</span></label>
-                    <textarea id="reason" v-model="reason" class="textarea" :aria-invalid="reasonError !== undefined" aria-describedby="reason-d" placeholder="Say what is wrong so the Agent or Author can fix it" />
+                    <textarea id="reason" ref="reasonField" v-model="reason" class="textarea" :aria-invalid="reasonError !== undefined" aria-describedby="reason-d" placeholder="Say what is wrong so the Agent or Author can fix it" />
                     <span v-if="reasonError" id="reason-d" class="error-text">{{ reasonError }}</span>
                     <span v-else id="reason-d" class="hint">Recorded with your name in the audit log.</span>
                 </div>

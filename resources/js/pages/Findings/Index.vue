@@ -23,6 +23,7 @@ import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } f
 import { incidentPath } from '@/lib/codes';
 import { plural } from '@/lib/format';
 import { mayWrite, useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { stripeClass } from '@/lib/tags';
 
@@ -55,6 +56,8 @@ function created(code: string): void {
     creating.value = false;
     router.visit(`/incidents/${incident.value.code}/findings/${code}`);
 }
+
+const keys = useListShortcuts({ select: () => canWrite.value });
 </script>
 
 <template>
@@ -71,6 +74,7 @@ function created(code: string): void {
     <LiveBanner />
 
     <FilterBar
+        ref="filterBar"
         :filter="findings.filter"
         list="findings"
         :incident="code"
@@ -94,7 +98,7 @@ function created(code: string): void {
                 <th scope="col">Code</th><th scope="col">Statement</th><th scope="col">Support</th><th scope="col">Confidence</th><th scope="col">Review State</th><th scope="col" class="hide-narrow">Author</th><th scope="col" class="num">Updated (UTC)</th>
             </tr>
         </template>
-        <tr v-for="f in rows" :key="f.code" :class="stripeClass(f.highlight)">
+        <tr v-for="f in rows" :key="f.code" v-bind="keys.row(f.code)" :class="stripeClass(f.highlight)">
             <td v-if="canWrite" class="check"><input type="checkbox" :aria-label="`Select ${f.code}`" :checked="selection.codes.has(f.code)" @change="selection = toggleOne(selection, f.code)" /></td>
             <td><Link class="code" :href="`/incidents/${incident.code}/findings/${f.code}`">{{ f.code }}</Link></td>
             <td class="wrap"><span class="clamp-2" :title="f.statement">{{ f.statement }}</span><span v-if="f.why" class="sub">{{ f.why }}</span><RowTags :tags="f.tags" /></td>

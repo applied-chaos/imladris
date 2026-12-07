@@ -28,6 +28,7 @@ import { incidentPath } from '@/lib/codes';
 import { formatBytes, formatUtc, plural } from '@/lib/format';
 import { anyOwnMarking } from '@/lib/markings';
 import { useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { stripeClass } from '@/lib/tags';
 
@@ -56,6 +57,8 @@ const shown = items;
 const selection = ref<Selection>(emptySelection);
 const selectable = computed(() => shown.value.filter(isFull).map((e) => e.code));
 const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e.code}`);
+
+const keys = useListShortcuts({ select: () => props.page.can_add });
 </script>
 
 <template>
@@ -93,6 +96,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
     </Panel>
 
     <FilterBar
+        ref="filterBar"
         :filter="page.filter"
         list="evidence"
         :incident="code"
@@ -117,7 +121,7 @@ const href = (e: EvidenceView): string => incidentPath(code.value, `evidence/${e
                 <th scope="col">Collected (UTC)</th><th scope="col">Status</th><th v-if="showMarkings" scope="col">Markings</th>
             </tr>
         </template>
-        <tr v-for="item in shown" :key="item.code" :class="isFull(item) ? stripeClass(item.highlight) : ''">
+        <tr v-for="item in shown" :key="item.code" v-bind="keys.row(item.code)" :class="isFull(item) ? stripeClass(item.highlight) : ''">
             <td v-if="page.can_add" class="check"><input type="checkbox" :aria-label="`Select ${item.code}`" :checked="selection.codes.has(item.code)" :disabled="!isFull(item)" @change="selection = toggleOne(selection, item.code)" /></td>
             <td><Link class="code nowrap" :href="href(item)">{{ item.code }}</Link></td>
             <template v-if="isFull(item)">

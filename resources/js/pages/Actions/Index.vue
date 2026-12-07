@@ -20,6 +20,7 @@ import IncidentLayout from '@/layouts/IncidentLayout.vue';
 import { emptySelection, pageSelected, type Selection, toggleOne, togglePage } from '@/lib/bulk';
 import { plural } from '@/lib/format';
 import { useIncident } from '@/lib/shared';
+import { useListShortcuts } from '@/lib/shortcuts';
 import * as states from '@/lib/states';
 import { highlightClass } from '@/lib/tags';
 
@@ -42,6 +43,8 @@ const rows = computed(() => props.page.list.items);
 const selection = ref<Selection>(emptySelection);
 const selectable = computed(() => rows.value.map((a) => a.code));
 const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdue).length);
+
+const keys = useListShortcuts({ select: () => props.page.can_write });
 </script>
 
 <template>
@@ -59,6 +62,7 @@ const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdu
     <LiveBanner />
 
     <FilterBar
+        ref="filterBar"
         :filter="page.filter"
         list="actions"
         :incident="code"
@@ -82,7 +86,7 @@ const overdueCount = computed(() => props.page.list.items.filter((a) => a.overdu
                 <th scope="col">Code</th><th scope="col">Action</th><th scope="col">Status</th><th scope="col" class="hide-narrow">Owner</th><th scope="col">Due</th><th scope="col" class="hide-narrow">Review State</th><th scope="col" class="hide-narrow">Support</th>
             </tr>
         </template>
-        <tr v-for="a in rows" :key="a.code" :class="highlightClass(a.tags)">
+        <tr v-for="a in rows" :key="a.code" v-bind="keys.row(a.code)" :class="highlightClass(a.tags)">
             <td v-if="page.can_write" class="check"><input type="checkbox" :aria-label="`Select ${a.code}`" :checked="selection.codes.has(a.code)" @change="selection = toggleOne(selection, a.code)" /></td>
             <td><Link class="code" :href="`/incidents/${code}/actions/${a.code}`">{{ a.code }}</Link></td>
             <td class="wrap">
