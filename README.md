@@ -1,18 +1,14 @@
 # Imladris
 
-A self-hosted, multi-user record of an IT security Incident in which every conclusion can be traced to the Evidence that supports it.
-
-Analysts record Observations (hosts, addresses, accounts, files), upload hashed and immutable Evidence, and state Findings, Relationships and Verdicts as claims with Citations. A Finding is Supported only when every citation chain ends in Evidence, Agent output waits for human review, and the Incident Report footnotes every statement. Exports cover Timelines (CSV, JSON, PDF, STIX), the Incident Report (Markdown, PDF), STIX 2.1 bundles and Import Bundles, all within an Export Ceiling for TLP.
-
-It is not a SOC console: there is no alert queue or automatic feed. Data enters by hand, by Import Bundle (with client-side parsers for EVTX, Linux logs and CSV) or from Agents such as the Enrichment Agent.
+The imladris platform shell: sign-in, accounts, the web app, the JSON API and the CLI. The security product built on it is being redesigned (OCSF-native); its domain will come back with that design.
 
 | Part | What it is |
 | --- | --- |
 | Web app | Laravel (PHP 8.5, Octane on FrankenPHP) with an Inertia + Vue UI and a JSON API |
 | Workers | Horizon queues, the scheduler and Reverb for live updates |
-| CLI | `imladris`, a Python client for the API, parsers and the Enrichment Agent |
+| CLI | `imladris`, a Python client for the API |
 
-The domain language is in [GLOSSARY.md](GLOSSARY.md) and the decisions behind it in [docs/decisions](docs/decisions).
+The decisions behind the platform are in [docs/decisions](docs/decisions).
 
 ## Deploy with Docker Compose
 
@@ -27,7 +23,7 @@ You need:
 
 - Docker with Compose v2;
 - an OpenID Connect identity provider (Keycloak, Authentik, Entra ID and so on);
-- two public HTTPS names behind a reverse proxy: the app (which also carries the websockets for live updates) and, when you use the bundled object store, S3 for large Evidence uploads.
+- a public HTTPS name behind a reverse proxy for the app (which also carries the websockets for live updates).
 
 [deploy/compose.yaml](deploy/compose.yaml) runs the whole stack: PostgreSQL 17, Valkey 8, migrations, web, Horizon, the scheduler, Reverb, and optionally SeaweedFS as the S3 store.
 
@@ -76,15 +72,13 @@ OIDC_ADMIN_GROUP=imladris-admins
 
 GITHUB_CLIENT_ID=...
 GITHUB_CLIENT_SECRET=...
-
-EVIDENCE_S3_PUBLIC_ENDPOINT=https://s3.imladris.example.org
 ```
 
 People sign in through the providers in `AUTH_PROVIDERS` (the first is the primary): your OpenID Connect provider, GitHub, or any other [Socialite](https://laravel.com/docs/socialite) driver. Use only the ones you need. In your identity provider, register `OIDC_REDIRECT_URI` as the client's redirect URI and put a `groups` claim in the ID token. For GitHub, create an OAuth app whose callback URL is `${APP_URL}/auth/github/callback`.
 
-Sign-in is deny by default: only people on the allowlist get in. `AUTH_ADMINS` and `AUTH_ALLOWLIST` (comma lists) always apply; Admins add more under Settings, Sign-in allowlist. An entry is an email (`you@example.org`, matched only when the provider says the email is verified), a username on one provider (`github:alice`) or a username on the primary provider (`alice`). Someone who signs in through two providers with the same verified email is one person. Removing an entry ends that person's sessions and CLI tokens within 15 minutes. Admins (from `AUTH_ADMINS`, an entry with the Admin flag, or for OIDC sign-ins `OIDC_ADMIN_GROUP`) can change system settings but get no automatic access to Incidents. See [ADR 0025](docs/decisions/0025-sign-in-providers-and-allowlist.md).
+Sign-in is deny by default: only people on the allowlist get in. `AUTH_ADMINS` and `AUTH_ALLOWLIST` (comma lists) always apply; Admins add more under Settings, Sign-in allowlist. An entry is an email (`you@example.org`, matched only when the provider says the email is verified), a username on one provider (`github:alice`) or a username on the primary provider (`alice`). Someone who signs in through two providers with the same verified email is one person. Removing an entry ends that person's sessions and CLI tokens within 15 minutes. Admins (from `AUTH_ADMINS`, an entry with the Admin flag, or for OIDC sign-ins `OIDC_ADMIN_GROUP`) manage the allowlist. See [ADR 0025](docs/decisions/0025-sign-in-providers-and-allowlist.md).
 
-To keep Evidence in AWS S3 or another S3-compatible store instead of the bundled SeaweedFS, set `AWS_*` to that store (on AWS, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` empty to use the instance or task role), point `EVIDENCE_S3_PUBLIC_ENDPOINT` at it, and leave out `--profile s3`. Browsers upload large files straight to the store with presigned URLs, so its CORS policy must allow `PUT` from `APP_URL` and expose the `ETag` header.
+To keep uploaded files in AWS S3 or another S3-compatible store instead of the bundled SeaweedFS, set `AWS_*` to that store (on AWS, leave `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` empty to use the instance or task role) and leave out `--profile s3`.
 
 ### 3. Start it
 
@@ -104,24 +98,9 @@ Any reverse proxy works; it must pass websocket upgrades on the app hostname (Ca
 imladris.example.org {
     reverse_proxy 127.0.0.1:8080
 }
-
-s3.imladris.example.org {
-    reverse_proxy 127.0.0.1:8333
-}
 ```
 
-Open `APP_URL`, sign in as the person named in `AUTH_ADMINS` and create the first Incident.
-
-### 5. Load Reference Data
-
-ATT&CK techniques and known-exploited CVEs come from public sources. Load them once, and again whenever you want the latest (a rerun only changes what changed), as a Lead or Admin:
-
-```sh
-docker compose exec horizon php artisan reference-data:import attack --as=alice   # MITRE ATT&CK Enterprise
-docker compose exec horizon php artisan reference-data:import kev --as=alice      # CISA Known Exploited Vulnerabilities
-```
-
-Without internet access, download the files elsewhere and pass `--file=PATH` (any other STIX 2.1 bundle loads with `reference-data:import stix --file=PATH`). From a workstation the CLI does the same: `imladris parse kev known_exploited_vulnerabilities.json -o kev.json`, then `imladris reference-data import kev.json`.
+Open `APP_URL` and sign in as the person named in `AUTH_ADMINS`.
 
 ### Upgrade
 
@@ -132,9 +111,7 @@ docker compose --profile s3 pull
 docker compose --profile s3 up -d --wait
 ```
 
-Migrations run before the new web and worker containers start. Back up the `postgres` and `s3` volumes (or your external store) first. Audit rows and Evidence are append-only, so you restore from backups, not by editing data.
-
-Incidents that recorded an Event's basis as `basis:<value>` Tags (or `actor-unconfirmed`) before ADR 0040 can move them into the Event fields, as audited edits by a named person: `docker compose exec horizon php artisan events:fields-from-tags INC-0001 --as=USERNAME`. The Tags stay for you to remove.
+Migrations run before the new web and worker containers start. Back up the `postgres` and `s3` volumes (or your external store) first. Audit rows are append-only, so you restore from backups, not by editing data.
 
 ### Without Compose
 
@@ -151,18 +128,18 @@ Run the same images on any container platform. Use the web image for the app, an
 
 ## The CLI
 
-The `imladris` CLI talks to the JSON API. It converts EVTX, Linux log and CSV files into Import Bundles, pushes them, and runs the Enrichment Agent. It needs Python 3.13 and installs from the wheel on each [release](https://github.com/applied-chaos/imladris/releases):
+The `imladris` CLI talks to the JSON API (sign-in, `auth whoami`, `allowlist`). It needs Python 3.13 and installs from the wheel on each [release](https://github.com/applied-chaos/imladris/releases):
 
 ```sh
 uv tool install https://github.com/applied-chaos/imladris/releases/download/v0.2.0-rc.3/imladris-0.2.0rc3-py3-none-any.whl
 imladris --version
 imladris login --url https://imladris.example.org   # device login through your identity provider
-imladris incidents list
+imladris auth whoami
 ```
 
-Agents use a token minted for one Incident (`IMLADRIS_URL` and `IMLADRIS_TOKEN` in the environment). Run `imladris --help` for every command.
+Run `imladris --help` for every command.
 
-For AI agents driving the CLI, [`skills/imladris`](skills/imladris/SKILL.md) is an Agent Skill covering the record model, Citations and Support, and the working loop. Copy the folder into the agent's skills directory (for Claude Code, `~/.claude/skills/imladris`).
+For AI agents driving the CLI, [`skills/imladris`](skills/imladris/SKILL.md) is an Agent Skill. Copy the folder into the agent's skills directory (for Claude Code, `~/.claude/skills/imladris`).
 
 ## Develop
 
@@ -190,15 +167,12 @@ docker compose run --rm artisan typescript:transform
 docker compose run --rm artisan wayfinder:generate --skip-database
 docker compose run --rm artisan passport:keys
 docker compose up -d --wait      # PostgreSQL, Valkey, S3, migrate, web, Horizon, scheduler, Reverb
-docker compose run --rm artisan dev:seed
 docker compose up -d vite
 ```
 
 No `.env` file is needed: the stack carries throwaway credentials and a local `APP_KEY`. Compose reads a `.env` beside `compose.yaml` only for the settings it interpolates (`WEB_PORT`, `VITE_PORT`, `S3_PORT`, `AUTH_*`, `OIDC_*`, `GITHUB_*`); copy `.env.example` there to change them. `npm ci` installs into a Docker volume (the image is Alpine, so a host `node_modules` would hold the wrong binaries); the host's own `node_modules`, created by `make check`, is separate.
 
-Sign in without an identity provider: with `APP_ENV=local`, `dev:seed` creates people, Incidents and an Agent token, and `/dev/login/<username>` signs you in as one of them: `j.okafor` (Lead), `m.arden`, `s.patel`, `r.chen`, `k.mensah`; add `?admin=1` for Admin. To use a real provider, set `AUTH_PROVIDERS`, `AUTH_ADMINS` and the `OIDC_*` or `GITHUB_*` values in that `.env` (ADR 0025).
-
-Get back to an earlier state with dev snapshots (local only, ADR 0027): one is taken before every Import, `artisan dev:snapshot [label] [--pin]` takes one by hand, `dev:snapshot:list` lists them, `dev:restore <id>` replaces the whole database with one, and `/dev/snapshots` does the same for an Admin. The newest 10 unpinned are kept; Evidence objects in S3 and sessions are not restored.
+Sign in without an identity provider: with `APP_ENV=local`, `/dev/login/<username>` creates that person if needed and signs you in; add `?admin=1` for Admin. To use a real provider, set `AUTH_PROVIDERS`, `AUTH_ADMINS` and the `OIDC_*` or `GITHUB_*` values in that `.env` (ADR 0025).
 
 ### Where things are
 
@@ -208,7 +182,7 @@ Get back to an earlier state with dev snapshots (local only, ADR 0027): one is t
 | Vite dev server and HMR | http://localhost:5173 (`VITE_PORT`) |
 | Reverb websockets | on the app: `ws://localhost:8080/app/imladris-local-key` (the web container proxies upgrades, ADR 0026) |
 | Horizon dashboard | http://localhost:8080/horizon (local environment only) |
-| S3 (SeaweedFS) | http://localhost:8333 (`S3_PORT`), key `imladris`, secret `imladris-local-secret`, bucket `imladris-evidence` |
+| S3 (SeaweedFS) | http://localhost:8333 (`S3_PORT`), key `imladris`, secret `imladris-local-secret`, bucket `imladris` |
 
 ### Start and stop
 
@@ -225,7 +199,6 @@ Tool containers run one-off commands as you, with the same environment as the ap
 
 ```sh
 docker compose run --rm artisan migrate            # any artisan command
-docker compose run --rm artisan reference-data:import kev --as=j.okafor
 docker compose run --rm composer require some/package
 docker compose run --rm npm run lint               # also: npm test, npm run typecheck
 docker compose run --rm shell                      # a shell in the develop image
@@ -235,13 +208,6 @@ docker compose exec --user "$(id -u):$(id -g)" web php artisan about
 Use `exec --user` for anything in a running container: `exec` skips the entrypoint and would otherwise run as root and leave root-owned files in the checkout. The CLI is a separate Python package: `cd cli && uv run imladris --help`, with `imladris login --url http://localhost:8080` to point it at the dev stack.
 
 After changing a Data class, a route or an API response shape, run `make gen`; it regenerates `openapi.json`, `resources/js/types/generated.d.ts` and the Wayfinder output (commit the first two). `make fmt` runs Pint, Biome and Ruff over everything.
-
-Reference Data (ATT&CK, KEV) is empty on a new stack. Load it once as a Lead or Admin:
-
-```sh
-docker compose run --rm artisan reference-data:import attack --as=j.okafor
-docker compose run --rm artisan reference-data:import kev --as=j.okafor
-```
 
 ### Quality gate
 
@@ -275,7 +241,7 @@ export DB_PORT=55432 DB_DATABASE=imladris_t2 REDIS_PORT=56379 REDIS_DB=2   # bef
 - Host port in use: set `WEB_PORT`, `VITE_PORT` and `S3_PORT` (shell or `.env`).
 - A PHP edit does not show: Octane workers are not used in dev; check you are on `compose.yaml`, not `compose.production.yaml`.
 
-[AGENTS.md](AGENTS.md) describes the code layout, conventions and the record model.
+[AGENTS.md](AGENTS.md) describes the code layout and conventions.
 
 ## Releases
 

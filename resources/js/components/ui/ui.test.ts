@@ -1,40 +1,15 @@
 import { mount } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { incidentStatus } from '@/lib/states';
+import Badge from './Badge.vue';
 import Dialog from './Dialog.vue';
-import MarkingBadge from './MarkingBadge.vue';
-import StateBadge from './StateBadge.vue';
 import Tabs from './Tabs.vue';
 
-describe('StateBadge', () => {
-    it('shows label, icon and tone for an Incident Status', () => {
-        const badge = mount(StateBadge, { props: { table: incidentStatus, state: 'contained' } });
-        expect(badge.text()).toBe('Contained');
-        expect(badge.classes()).toContain('badge--warn');
-        expect(badge.find('use').attributes('href')).toBe('/icons.svg#shield');
-    });
-
-    it('uses the unmodified badge for Closed, as the mockup does', () => {
-        expect(
-            mount(StateBadge, { props: { table: incidentStatus, state: 'closed' } }).classes(),
-        ).toEqual(['badge']);
-    });
-});
-
-describe('MarkingBadge', () => {
-    it('prints the full word and an amber-strict class', () => {
-        const badge = mount(MarkingBadge, { props: { kind: 'TLP', value: 'AMBER+STRICT' } });
-        expect(badge.text()).toBe('TLP:AMBER+STRICT');
-        expect(badge.classes()).toContain('mk--amber-strict');
-    });
-
-    it('outlines an inherited marking and says where from', () => {
-        const badge = mount(MarkingBadge, {
-            props: { kind: 'PAP', value: 'RED', inheritedFrom: 'INC-0031' },
-        });
-        expect(badge.classes()).toContain('is-inherited');
-        expect(badge.attributes('title')).toBe('Inherited from INC-0031');
+describe('Badge', () => {
+    it('adds the tone class and the plain variant', () => {
+        expect(mount(Badge, { props: { tone: 'warn' } }).classes()).toContain('badge--warn');
+        expect(mount(Badge, { props: { tone: 'plain' } }).classes()).toContain('badge--plain');
+        expect(mount(Badge).classes()).toEqual(['badge']);
     });
 });
 

@@ -6,7 +6,6 @@ namespace App\Data;
 
 use App\Accounts\Avatars;
 use App\Models\Principal;
-use App\Models\PrincipalKind;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -15,7 +14,6 @@ final class PrincipalData extends Data
 {
     public function __construct(
         public string $id,
-        public PrincipalKind $kind,
         public string $username,
         public string $display_name,
         public bool $is_admin,
@@ -26,11 +24,10 @@ final class PrincipalData extends Data
     {
         return new self(
             $principal->id,
-            $principal->kind,
             $principal->username,
             $principal->effectiveName(),
             $principal->is_admin,
-            $principal->kind === PrincipalKind::Human ? app(Avatars::class)->activeUrl($principal) : null,
+            app(Avatars::class)->activeUrl($principal),
         );
     }
 }

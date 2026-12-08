@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Data\ConflictData;
-use App\Http\CodedConflict;
 use App\Http\Middleware\AuthenticatePrincipal;
 use App\Http\Middleware\AuthoriseRoute;
 use App\Http\Middleware\EnforceSessionPolicy;
@@ -39,9 +37,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
-        $exceptions->dontReport([StaleRecord::class, CodedConflict::class]);
-        $exceptions->render(static fn (CodedConflict $e) => response()->json(new ConflictData($e->getMessage(), $e->codes), 409));
-        $exceptions->render(fn (StaleRecord $stale, Request $request) => app(StaleResponse::class)($stale, $request));
+        $exceptions->dontReport([StaleRecord::class]);
+        $exceptions->render(static fn (StaleRecord $stale) => app(StaleResponse::class)($stale));
         // Inertia shows a non-Inertia error response in a modal; a full page load shows the branded error page instead.
         $exceptions->respond(static fn (Response $response, Throwable $e, Request $request): Response => $request->hasHeader('X-Inertia') && $request->isMethod('GET') && $response->getStatusCode() >= 400
             ? Inertia::location($request->fullUrl())

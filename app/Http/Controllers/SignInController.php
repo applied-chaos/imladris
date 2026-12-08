@@ -25,7 +25,7 @@ final class SignInController extends Controller
     public function show(SignInProviders $providers): View|RedirectResponse
     {
         if (Auth::guard('web')->check()) {
-            return redirect()->route('incidents.index');
+            return redirect()->route('home');
         }
 
         return view('auth.login', [

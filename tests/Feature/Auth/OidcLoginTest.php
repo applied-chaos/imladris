@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Models\Principal;
-use App\Models\PrincipalKind;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeIdentityProvider;
@@ -39,7 +38,6 @@ it('creates a human principal from the OIDC claims and signs them in', function 
     $principal = Principal::query()->sole();
     expect($principal->username)->toBe('j.okafor')
         ->and($principal->display_name)->toBe('Jo Okafor')
-        ->and($principal->kind)->toBe(PrincipalKind::Human)
         ->and($principal->identities()->sole()->only(['provider', 'subject']))->toBe(['provider' => 'oidc', 'subject' => 'sub-1'])
         ->and($principal->is_admin)->toBeFalse();
     assertAuthenticatedAs($principal);

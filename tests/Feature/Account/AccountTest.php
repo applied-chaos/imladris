@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Accounts\AvatarChoice;
 use App\Models\Principal;
-use App\Models\PrincipalKind;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -214,12 +213,6 @@ describe('upload', function (): void {
         expect(Storage::exists("avatars/{$person->id}/upload.webp"))->toBeFalse();
     });
 
-    it('is for people only', function (): void {
-        $agent = Principal::factory()->create(['kind' => PrincipalKind::Agent, 'username' => 'agent:x']);
-
-        Web::as($agent)->getJson('/api/account')->assertForbidden();
-        Web::as($agent)->get('/account')->assertNotFound();
-    });
 });
 
 describe('serving', function (): void {
@@ -248,7 +241,7 @@ describe('serving', function (): void {
         $person = signedIn();
         Api::as($person)->upload('/api/account/avatar', [], ['image' => UploadedFile::fake()->createWithContent('a.png', Images::png())])->assertCreated();
 
-        Web::as($person->refresh())->get('/incidents')->assertInertia(
+        Web::as($person->refresh())->get('/')->assertInertia(
             fn (AssertableInertia $page) => $page->where('auth.user.avatar_url', "/avatars/{$person->id}/{$person->upload_avatar_hash}"),
         );
     });

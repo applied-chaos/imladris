@@ -12,8 +12,8 @@ it('sends a guest from the home page to the login page', function (): void {
     get('/')->assertRedirect('/login');
 });
 
-it('sends a signed-in person from the login page to the Incident list', function (): void {
-    Web::as(Principal::factory()->create())->get('/login')->assertRedirect('/incidents');
+it('sends a signed-in person from the login page to the home page', function (): void {
+    Web::as(Principal::factory()->create())->get('/login')->assertRedirect('/');
 });
 
 it('brands the login page', function (): void {

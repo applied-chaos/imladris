@@ -8,8 +8,6 @@
     "require": {
         "php": "^8.5",
         "dedoc/scramble": "^0.13.55",
-        "dompdf/dompdf": "^3.1",
-        "halaxa/json-machine": "^1.2",
         "inertiajs/inertia-laravel": "^3.8",
         "laravel/framework": "^13.17",
         "laravel/horizon": "^5.52",
@@ -19,9 +17,7 @@
         "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.23",
-        "league/commonmark": "^2.10",
         "league/flysystem-aws-s3-v3": "^3.0",
-        "opis/json-schema": "^2.6",
         "spatie/laravel-data": "^4.23",
         "spatie/laravel-typescript-transformer": "^3.3"
     },

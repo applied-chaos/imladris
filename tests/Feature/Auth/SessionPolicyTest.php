@@ -16,7 +16,7 @@ it('serves the API from the browser session', function (): void {
     FakeIdentityProvider::install(groups: ['imladris-admins']);
     $browser = BrowserSession::login();
 
-    $browser->get('/api/me')->assertOk()->assertJson(['username' => 'j.okafor', 'kind' => 'human', 'is_admin' => true]);
+    $browser->get('/api/me')->assertOk()->assertJson(['username' => 'j.okafor', 'is_admin' => true]);
 });
 
 it('rejects anonymous API requests with 401 JSON', function (): void {

@@ -48,8 +48,8 @@ ENV PUID=10001 \
     LARAVEL_OPTIMIZE=true \
     APP_ENV=production \
     APP_DEBUG=false \
-    PHP_UPLOAD_MAX_FILESIZE=72M \
-    PHP_POST_MAX_SIZE=72M
+    PHP_UPLOAD_MAX_FILESIZE=8M \
+    PHP_POST_MAX_SIZE=8M
 WORKDIR /app
 # ADR 0026: websocket upgrades go to the reverb service, so browsers use the app hostname.
 COPY docker/hooks/05-reverb-proxy /docker-entrypoint.d/

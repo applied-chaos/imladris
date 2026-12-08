@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use App\Accounts\Avatars;
-use App\Agents\AgentTokens;
 use App\Models\Principal;
-use App\Models\PrincipalKind;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -21,11 +19,11 @@ use Laravel\Passport\Passport;
  */
 final readonly class RecheckGroups
 {
-    public function __construct(private SignInProviders $providers, private SignIn $signIn, private AgentTokens $agentTokens, private Avatars $avatars) {}
+    public function __construct(private SignInProviders $providers, private SignIn $signIn, private Avatars $avatars) {}
 
     public function __invoke(Principal $principal): RecheckResult
     {
-        if ($principal->kind !== PrincipalKind::Human || ! $this->isDue($principal)) {
+        if (! $this->isDue($principal)) {
             return RecheckResult::Current;
         }
 
@@ -122,7 +120,6 @@ final readonly class RecheckGroups
     private function refuse(Principal $principal): RecheckResult
     {
         DB::transaction(function () use ($principal): void {
-            $this->agentTokens->revokeAllIssuedBy($principal);
             $tokenIds = Passport::token()->newQuery()->where('user_id', $principal->id)->pluck('id');
             Passport::refreshToken()->newQuery()->whereIn('access_token_id', $tokenIds)->update(['revoked' => true]);
             Passport::token()->newQuery()->whereIn('id', $tokenIds)->update(['revoked' => true]);

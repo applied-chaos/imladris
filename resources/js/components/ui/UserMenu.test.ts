@@ -8,7 +8,6 @@ vi.mock('@/lib/session', () => ({ signOut: vi.fn(() => Promise.resolve()) }));
 
 const user: App.Data.PrincipalData = {
     id: 'u1',
-    kind: 'human',
     username: 'j.okafor',
     display_name: 'Jo Okafor',
     is_admin: false,

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { Tone } from '@/lib/states';
 import Icon from './Icon.vue';
 import type { IconId } from './icons';
+
+export type Tone = 'ok' | 'warn' | 'bad' | 'info' | 'accent' | 'plain' | 'proposed';
 
 defineProps<{ tone?: Tone | undefined; icon?: IconId | undefined; square?: boolean | undefined }>();
 </script>

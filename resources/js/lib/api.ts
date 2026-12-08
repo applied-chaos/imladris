@@ -12,7 +12,7 @@ export class ApiError extends Error {
         this.name = 'ApiError';
     }
 
-    /** Field errors of a 422, keyed by the request field (`citations.0.evidence`). */
+    /** Field errors of a 422, keyed by the request field (`items.0.name`). */
     get errors(): Record<string, string[]> {
         const errors = isRecord(this.body) ? this.body.errors : undefined;
         if (!isRecord(errors)) {

@@ -7,7 +7,6 @@ namespace App\Auth;
 use App\Accounts\Avatars;
 use App\Auth\Allowlist\Allowlist;
 use App\Models\Principal;
-use App\Models\PrincipalKind;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
@@ -76,7 +75,6 @@ final readonly class SignIn
         $admin = $this->admin($identities);
 
         $principal ??= new Principal([
-            'kind' => PrincipalKind::Human,
             'username' => $this->newUsername($incoming),
             'display_name' => $incoming->displayName,
         ]);
@@ -130,7 +128,7 @@ final readonly class SignIn
         }
         $owner = $owners->first();
 
-        return is_string($owner) ? Principal::query()->where('kind', PrincipalKind::Human)->find($owner) : null;
+        return is_string($owner) ? Principal::query()->find($owner) : null;
     }
 
     private function newUsername(ProviderIdentity $incoming): string

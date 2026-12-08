@@ -52,11 +52,11 @@ enum ErrorPage
     {
         return match ($this) {
             self::Unauthorised => 'Sign in to see this page.',
-            self::Forbidden => 'Your role does not allow this. Ask a Lead of the Incident if you need access.',
-            self::NotFound => 'This page does not exist, or you are not a member of the Incident it belongs to.',
+            self::Forbidden => 'You do not have access to this. Ask an administrator if you need it.',
+            self::NotFound => 'This page does not exist, or you do not have access to it.',
             self::MethodNotAllowed => 'This page does not accept that kind of request.',
             self::Expired => 'Your session timed out before the form was sent. Go back, reload the page and try again.',
-            self::Locked => 'This Incident is closed, so nothing in it can change. A Lead can reopen it.',
+            self::Locked => 'This is read-only, so nothing in it can change.',
             self::TooManyRequests => 'Wait a moment, then try again.',
             self::ClientError => 'The request could not be handled. Go back and try again.',
             self::ServerError => 'An unexpected error stopped this page. It has been logged; try again, and tell an administrator if it keeps happening.',

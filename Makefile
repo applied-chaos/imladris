@@ -14,16 +14,15 @@ PEST_PROCESSES ?= 4
 PEST_ARGS ?=
 
 SERVICE_ENV := DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD REDIS_HOST REDIS_PORT REDIS_DB REDIS_PREFIX
-S3_ENV := S3_TEST_ENDPOINT S3_TEST_KEY S3_TEST_SECRET S3_TEST_REGION S3_TEST_BUCKET
-export $(SERVICE_ENV) $(S3_ENV)
+export $(SERVICE_ENV)
 
 PHP := docker run --rm --network host --user $(shell id -u):$(shell id -g) \
-	-e HOME=/tmp -e COMPOSER_HOME=/tmp/composer $(foreach v,$(SERVICE_ENV) $(S3_ENV),-e $(v)) \
+	-e HOME=/tmp -e COMPOSER_HOME=/tmp/composer $(foreach v,$(SERVICE_ENV),-e $(v)) \
 	-v $(COMPOSER_BIN):/usr/local/bin/composer:ro -v $(CURDIR):/app -w /app $(PHP_IMAGE)
 
 CONTRACTS := openapi.json resources/js/types/generated.d.ts
 
-.PHONY: s3-check check php-check php-lint php-test check-rest js-check cli-check release-check check-generated gen fmt install database
+.PHONY: check php-check php-lint php-test check-rest js-check cli-check release-check check-generated gen fmt install database
 
 check: php-check check-generated js-check cli-check release-check
 
@@ -50,11 +49,6 @@ php-test: vendor/autoload.php database
 	$(PHP) vendor/bin/pest --parallel $(if $(PEST_PROCESSES),--processes=$(PEST_PROCESSES)) $(PEST_ARGS)
 
 check-rest: php-lint check-generated js-check cli-check release-check
-
-# Opt-in, not in `check`: Evidence against a real S3-compatible store. Needs S3_TEST_ENDPOINT (and KEY, SECRET, BUCKET).
-s3-check: vendor/autoload.php database
-	@test -n "$(S3_TEST_ENDPOINT)" || { echo "Set S3_TEST_ENDPOINT (see AGENTS.md, Evidence)"; exit 1; }
-	$(PHP) vendor/bin/pest --filter="real S3-compatible"
 
 # The transformer skips output its manifest calls unchanged, even after a hand edit.
 gen: vendor/autoload.php database

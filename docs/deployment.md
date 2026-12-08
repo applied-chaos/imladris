@@ -12,7 +12,7 @@ The same `cli` image runs every other process by overriding the command:
 | Process | Command | Notes |
 | --- | --- | --- |
 | Migrations | `php artisan migrate --force` | Idempotent; run before starting or upgrading `web` and `horizon` |
-| Horizon | `php artisan horizon` | Queue workers (evidence settle and verify, imports, purge, exports, broadcasts); run at least one |
+| Horizon | `php artisan horizon` | Queue workers (broadcasts and any queued job); run at least one |
 | Scheduler | `php artisan schedule:work` | Run exactly one |
 | Reverb | `php artisan reverb:start --host=0.0.0.0 --port=8080` | WebSocket server for live updates; not published: the web container proxies websocket upgrades on the app hostname to `reverb:8080` (`REVERB_UPSTREAM_HOST`, `REVERB_UPSTREAM_PORT`, ADR 0026) |
 
@@ -24,9 +24,8 @@ The `web` image healthcheck polls `GET /healthz` on port 8080. It returns 200 `{
 
 ## Dependencies
 
-- PostgreSQL 17. Required; triggers enforce append-only audit and frozen Evidence, so use a role that can run migrations.
+- PostgreSQL 17. Required; triggers enforce the append-only audit log, so use a role that can run migrations.
 - Valkey 8 (Redis protocol, phpredis). Cache, sessions, queues and Horizon.
-- S3-compatible object store for Evidence (AWS S3, MinIO, SeaweedFS). Create the bucket first. Set `AWS_USE_PATH_STYLE_ENDPOINT=true` for most self-hosted stores. Browsers upload multipart parts straight to `EVIDENCE_S3_PUBLIC_ENDPOINT` using presigned URLs, so that URL must be reachable by users and the bucket must expose the `ETag` header to them (CORS).
 - A sign-in provider: an OIDC identity provider, a GitHub OAuth app, or another Socialite driver (ADR 0025).
 
 ## Configuration
@@ -41,13 +40,10 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | yes | PostgreSQL connection |
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`, `REDIS_DB`, `REDIS_CACHE_DB`, `REDIS_PREFIX` | yes | Valkey connection |
 | `SESSION_SECURE_COOKIE` | no | Default `true`; only `false` for plain HTTP development |
-| `EVIDENCE_DISK` | no | Filesystem disk for Evidence, `s3` in production |
-| `FILESYSTEM_DISK` | yes, `s3` | Disk for queued Import and Reference Data uploads and for exports; web and the workers run in separate containers, so it must be shared storage (default `local` works only on one host with one container) |
-| `AWS_DEFAULT_REGION`, `AWS_BUCKET` | yes with `s3` | Bucket for Evidence, uploads and exports |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | no | Evidence store credentials; leave the key and secret empty on AWS to use the instance or task role (the SDK's default credential chain) |
+| `FILESYSTEM_DISK` | yes, `s3` | Disk for uploaded files; web and the workers run in separate containers, so it must be shared storage (default `local` works only on one host with one container) |
+| `AWS_DEFAULT_REGION`, `AWS_BUCKET` | yes with `s3` | Bucket for uploaded files |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` | no | Object store credentials; leave the key and secret empty on AWS to use the instance or task role (the SDK's default credential chain) |
 | `AWS_ENDPOINT`, `AWS_USE_PATH_STYLE_ENDPOINT` | no | Endpoint and addressing for S3-compatible stores |
-| `EVIDENCE_S3_PUBLIC_ENDPOINT` | no | Endpoint put into presigned URLs when users reach the store by another address |
-| `EVIDENCE_INLINE_THRESHOLD_BYTES` | no | Largest upload sent through the API; larger ones use multipart (default 64 MiB) |
 | `AUTH_PROVIDERS` | no | Sign-in providers in order, the first being the primary; default `oidc`. Any of `oidc`, `github`, or another Socialite driver name with a `services.<name>` entry |
 | `AUTH_ALLOWLIST`, `AUTH_ADMINS` | yes, one of them | Comma lists of who may sign in; `AUTH_ADMINS` entries are also Admins. `a@b.org` matches an email the provider verified, `github:alice` a username on that provider, `alice` a username on the primary provider. Always apply on top of the entries Admins add in Settings; with none at all nobody can sign in |
 | `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`, `OIDC_REDIRECT_URI` | with `oidc` | Identity provider; redirect is `${APP_URL}/auth/oidc/callback` |
@@ -60,7 +56,6 @@ Set through environment variables (`.env.example` lists them all with local defa
 | `REVERB_APP_ID`, `REVERB_APP_KEY`, `REVERB_APP_SECRET` | yes with `reverb` | Reverb credentials; only the key reaches the browser |
 | `REVERB_HOST`, `REVERB_PORT`, `REVERB_SCHEME` | yes with `reverb` | The address the app (web, Horizon) publishes broadcasts to, as seen from those containers (compose: `reverb`, `8080`, `http`) |
 | (browser address) | no | Browsers connect to `APP_URL` (scheme, host, port) at runtime; there is no separate public Reverb setting |
-| `STIX_ORGANISATION` | no | Author name in STIX exports, default `APP_NAME` |
 | `LARAVEL_OCTANE_WORKERS` | no | Worker count of the `web` image, default 4 |
 | `PHP_UPLOAD_MAX_FILESIZE`, `PHP_POST_MAX_SIZE` | no | Default 72M in the image; keep above the inline threshold |
 

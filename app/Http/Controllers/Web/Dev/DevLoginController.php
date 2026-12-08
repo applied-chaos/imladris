@@ -8,7 +8,6 @@ use App\Auth\OidcSession;
 use App\Auth\RecheckGroups;
 use App\Http\Controllers\Controller;
 use App\Models\Principal;
-use App\Models\PrincipalKind;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,11 +19,11 @@ final class DevLoginController extends Controller
     {
         abort_unless(app()->environment('local') && preg_match('/^[a-z][a-z0-9._-]{1,63}$/', $username) === 1, 404);
 
-        $attributes = ['kind' => PrincipalKind::Human, 'username' => $username, 'display_name' => $username];
+        $attributes = ['username' => $username, 'display_name' => $username];
         if ($request->has('admin')) {
             $attributes['is_admin'] = $request->boolean('admin');
         }
-        $principal = Principal::query()->updateOrCreate(['kind' => PrincipalKind::Human, 'username' => $username], $attributes);
+        $principal = Principal::query()->updateOrCreate(['username' => $username], $attributes);
 
         Auth::guard('web')->login($principal);
         $request->session()->regenerate();
@@ -33,6 +32,6 @@ final class DevLoginController extends Controller
 
         $to = $request->string('to')->toString();
 
-        return redirect(str_starts_with($to, '/') && ! str_starts_with($to, '//') ? $to : '/incidents');
+        return redirect(str_starts_with($to, '/') && ! str_starts_with($to, '//') ? $to : '/');
     }
 }

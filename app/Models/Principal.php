@@ -19,7 +19,6 @@ use Laravel\Passport\HasApiTokens;
 
 /**
  * @property string $id
- * @property PrincipalKind $kind
  * @property string $username
  * @property string $display_name
  * @property string|null $preferred_name
@@ -46,7 +45,6 @@ final class Principal extends Authenticatable implements OAuthenticatable
     protected function casts(): array
     {
         return [
-            'kind' => PrincipalKind::class,
             'is_admin' => 'boolean',
             'avatar_choice' => AvatarChoice::class,
             'groups_checked_at' => 'immutable_datetime',

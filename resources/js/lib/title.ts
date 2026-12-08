@@ -12,10 +12,8 @@ function shorten(text: string): string {
 export function pageTitle(parts: {
     code?: string | undefined;
     title?: string | undefined;
-    incident?: string | undefined;
 }): string {
-    const own = shorten([parts.code, parts.title].filter(Boolean).join(' '));
-    return parts.incident && parts.incident !== parts.code ? `${own} - ${parts.incident}` : own;
+    return shorten([parts.code, parts.title].filter(Boolean).join(' '));
 }
 
 export function appTitle(page: string): string {

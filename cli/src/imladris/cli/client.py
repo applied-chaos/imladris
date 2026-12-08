@@ -1,10 +1,10 @@
 import json
 import os
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import IO, Any, NoReturn, Protocol
+from typing import Any, NoReturn, Protocol
 
 import httpx
 import typer
@@ -129,14 +129,9 @@ def _error_detail(response: Response) -> str:
     return detail
 
 
-def _storage_client() -> httpx.Client:
-    return httpx.Client(timeout=600)
-
-
 @dataclass
 class Api:
     http: HttpClient
-    storage: httpx.Client = field(default_factory=_storage_client)
 
     def request(self, method: str, path: str, *, raw: bool = False, **kwargs: Any) -> Any:
         response = self.http.request(method, f"/api{path}", **kwargs)
@@ -153,29 +148,6 @@ class Api:
 
     def post(self, path: str, body: object) -> Any:
         return self.request("POST", path, json=body)
-
-    def upload(
-        self, path: str, fields: dict[str, str | list[str]], filename: str, content: IO[bytes]
-    ) -> Any:
-        form = {f"{k}[]" if isinstance(v, list) else k: v for k, v in fields.items()}
-        return self.request("POST", path, data=form, files={"file": (filename, content)})
-
-    def put_part(self, url: str, content: bytes) -> str:
-        """PUT one part to a presigned storage URL (no imladris credentials) and return its ETag."""
-        response = self.storage.put(url, content=content)
-        if response.is_error:
-            fail(f"Storage refused a part: {response.status_code}")
-        etag: str | None = response.headers.get("ETag")
-        if etag is None:
-            fail("Storage did not return an ETag for a part")
-        return etag
-
-    def send_bytes(self, path: str, content: bytes, content_type: str) -> Any:
-        return self.request("POST", path, content=content, headers={"content-type": content_type})
-
-    def download(self, path: str) -> bytes:
-        content: bytes = self.request("GET", path, raw=True)
-        return content
 
     def put(self, path: str, body: object) -> Any:
         return self.request("PUT", path, json=body)

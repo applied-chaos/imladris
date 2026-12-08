@@ -38,11 +38,10 @@ x-app-env: &app-env
   REVERB_SCHEME: http
   FILESYSTEM_DISK: s3
   TRUSTED_PROXIES: 0.0.0.0/0
-  EVIDENCE_DISK: s3
   AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-imladris}
   AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-imladris-local-secret}
   AWS_DEFAULT_REGION: us-east-1
-  AWS_BUCKET: imladris-evidence
+  AWS_BUCKET: imladris
   AWS_ENDPOINT: http://s3:8333
   AWS_USE_PATH_STYLE_ENDPOINT: "true"
   EVIDENCE_S3_PUBLIC_ENDPOINT: http://localhost:${S3_PORT:-8333}
@@ -159,7 +158,7 @@ services:
     image: chrislusf/seaweedfs:4.31
     depends_on:
       s3: { condition: service_healthy }
-    entrypoint: ["sh", "-c", "echo 's3.bucket.create -name imladris-evidence' | weed shell -master=s3:9333"]
+    entrypoint: ["sh", "-c", "echo 's3.bucket.create -name imladris' | weed shell -master=s3:9333"]
     restart: "no"
 
   # Vite with HMR: `docker compose up -d vite`. Browsers reach it on VITE_PORT, which is the same inside and out.

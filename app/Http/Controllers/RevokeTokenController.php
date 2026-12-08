@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Agents\AgentTokens;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -12,8 +11,6 @@ use Laravel\Passport\Passport;
 
 final class RevokeTokenController extends Controller
 {
-    public function __construct(private readonly AgentTokens $agentTokens) {}
-
     /**
      * Revoke the access token used for this request and its refresh token (CLI logout).
      */
@@ -24,8 +21,7 @@ final class RevokeTokenController extends Controller
         $tokenId = $principal->currentTokenId();
 
         if ($tokenId !== null) {
-            DB::transaction(function () use ($tokenId, $principal): void {
-                $this->agentTokens->markRevokedByPassportToken($tokenId, $principal);
+            DB::transaction(function () use ($tokenId): void {
                 Passport::refreshToken()->newQuery()->where('access_token_id', $tokenId)->update(['revoked' => true]);
                 Passport::token()->newQuery()->whereKey($tokenId)->update(['revoked' => true]);
             });

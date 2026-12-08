@@ -67,7 +67,7 @@ final class Api
     }
 
     /**
-     * Posts a raw body (an Import Bundle as JSON or NDJSON text).
+     * Posts a raw body (JSON or NDJSON text).
      *
      * @return TestResponse<Response>
      */

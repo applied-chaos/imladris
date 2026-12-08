@@ -30,11 +30,6 @@ final class AllowlistEntry extends Record
         return $this->belongsTo(Principal::class, 'author_id');
     }
 
-    protected function auditIncidentId(): ?string
-    {
-        return null;
-    }
-
     protected function casts(): array
     {
         return [...parent::casts(), 'kind' => AllowlistKind::class, 'is_admin' => 'boolean'];
