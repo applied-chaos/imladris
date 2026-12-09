@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    conflictLines,
     dimensions,
     dimensionValues,
     estateQuery,
