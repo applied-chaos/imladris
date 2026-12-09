@@ -891,6 +891,7 @@ correction_id: string,
 source: string,
 offset_seconds: number,
 rationale: string,
+partial: boolean,
 };
 export type SplitEntityResponse = {
 source: App.Data.EntityData,

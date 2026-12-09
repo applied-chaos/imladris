@@ -11806,13 +11806,17 @@
                     },
                     "rationale": {
                         "type": "string"
+                    },
+                    "partial": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "correction_id",
                     "source",
                     "offset_seconds",
-                    "rationale"
+                    "rationale",
+                    "partial"
                 ],
                 "title": "SkewMarkerData"
             },

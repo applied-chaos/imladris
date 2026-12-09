@@ -23,7 +23,10 @@ def _when(item: dict[str, Any]) -> str:
         text = utc(earliest)
     else:
         text = f"{utc(earliest) if earliest else '...'} to {utc(latest) if latest else '...'}"
-    return f"{text} (skew {time['skew']['offset_seconds']:+d}s)" if time["skew"] else text
+    if not time["skew"]:
+        return text
+    partly = ", partly corrected" if time["skew"]["partial"] else ""
+    return f"{text} (skew {time['skew']['offset_seconds']:+d}s{partly})"
 
 
 def _what(item: dict[str, Any]) -> str:

@@ -50,5 +50,11 @@ export function skewText(time: App.Data.ObservationTimeData): string | null {
     }
     const minutes = Math.abs(skew.offset_seconds) / 60;
     const direction = skew.offset_seconds < 0 ? 'earlier' : 'later';
-    return `Skew corrected by ${minutes} min ${direction} (${skew.source}): ${skew.rationale}`;
+    const partly = skew.partial ? ' at one end only' : '';
+    return `Skew corrected by ${minutes} min ${direction}${partly} (${skew.source}): ${skew.rationale}`;
+}
+
+/** The badge text for a skew marker: a time corrected at only one end says so. */
+export function skewLabel(skew: App.Data.SkewMarkerData): string {
+    return skew.partial ? 'Partly corrected' : 'Skew corrected';
 }

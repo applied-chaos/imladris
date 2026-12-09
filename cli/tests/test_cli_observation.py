@@ -132,6 +132,7 @@ def test_show_marks_a_skew_corrected_time_and_a_retraction() -> None:
                 "source": "EVD-42",
                 "offset_seconds": -240,
                 "rationale": "ran fast",
+                "partial": False,
             },
         },
         "retraction": {
@@ -148,6 +149,13 @@ def test_show_marks_a_skew_corrected_time_and_a_retraction() -> None:
     assert "Time: 2026-10-14 02:10 UTC (skew corrected)" in out
     assert "Stored time: 2026-10-14 02:14 UTC; corrected by -240 s (EVD-42: ran fast)" in out
     assert "Retracted by priya: timezone misread; replaced by OBS-2" in out
+    partly = {
+        **skewed,
+        "time": {**skewed["time"], "skew": {**skewed["time"]["skew"], "partial": True}},
+    }
+    out = ObservationServer((200, partly)).ok("show", "INC-1", "OBS-1")
+    assert "(partly corrected)" in out
+    assert "corrected by -240 s at one end only (EVD-42: ran fast)" in out
 
 
 def test_retract_posts_the_reason_and_replacement() -> None:

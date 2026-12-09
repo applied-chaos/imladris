@@ -65,11 +65,14 @@ describe('observation helpers', () => {
         expect(skewText(time)).toBeNull();
         const skewed = {
             ...time,
-            skew: { source: 'EVD-1', offset_seconds: -240, rationale: 'ran fast' },
+            skew: { source: 'EVD-1', offset_seconds: -240, rationale: 'ran fast', partial: false },
         } as App.Data.ObservationTimeData;
         expect(skewText(skewed)).toBe('Skew corrected by 4 min earlier (EVD-1): ran fast');
         expect(skewText({ ...skewed, skew: { ...skewed.skew!, offset_seconds: 90 } })).toContain(
             '1.5 min later',
+        );
+        expect(skewText({ ...skewed, skew: { ...skewed.skew!, partial: true } })).toContain(
+            'at one end only',
         );
     });
 
