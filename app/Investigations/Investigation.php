@@ -50,10 +50,14 @@ final class Investigation extends RevisedRecord
         return $this->hasMany(OpenQuestion::class)->orderBy('created_at')->orderBy('id');
     }
 
-    /** @return HasMany<InvestigationLink, $this> */
+    /**
+     * The links in force; unlinked ones stay in the table and the audit log.
+     *
+     * @return HasMany<InvestigationLink, $this>
+     */
     public function links(): HasMany
     {
-        return $this->hasMany(InvestigationLink::class)->orderBy('created_at')->orderBy('id');
+        return $this->hasMany(InvestigationLink::class)->whereNull('unlinked_at')->orderBy('created_at')->orderBy('id');
     }
 
     /** The Incident's Investigation named by id or `INV-n`, with its Incident loaded; 404 otherwise. */

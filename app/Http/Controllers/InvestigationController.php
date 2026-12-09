@@ -29,6 +29,7 @@ use App\Revisions\RevisionContext;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 
 /** Investigations (PRD FR-19): a scoped question in an Incident. Each change is a new immutable Revision (ADR 0041); Open Questions are versioned records. */
 final class InvestigationController extends Controller
@@ -126,6 +127,21 @@ final class InvestigationController extends Controller
         [$link, $created] = $this->investigations->link($this->find($request, $investigation), $request->kind(), $request->target(), RevisionContext::forRequest($request, null));
 
         return response()->json(InvestigationLinkData::fromLink($link->load('author')), $created ? 201 : 200);
+    }
+
+    /**
+     * Remove a link (`?kind=` and `?agent_run=` or `?assertion=`, as when linking) so the Briefing stops listing it. The link stays in the audit log
+     * and the target can be linked again. Unlinking what is not linked also answers 204.
+     */
+    #[Response(204, 'Unlinked')]
+    #[Response(403, 'Needs investigation.manage on the Incident')]
+    #[Response(422, 'The target does not exist in this Incident')]
+    #[RequiresCapability(Capability::InvestigationManage)]
+    public function unlink(LinkInvestigationRequest $request, string $incident, string $investigation): HttpResponse
+    {
+        $this->investigations->unlink($this->find($request, $investigation), $request->kind(), $request->target(), RevisionContext::forRequest($request, null));
+
+        return response()->noContent();
     }
 
     /**

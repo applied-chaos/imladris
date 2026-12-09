@@ -157,6 +157,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/investigations/{investigation}/revisions', [InvestigationController::class, 'revisions'])->name('api.investigations.revisions');
     Route::patch('/incidents/{incident}/investigations/{investigation}', [InvestigationController::class, 'update'])->name('api.investigations.update');
     Route::post('/incidents/{incident}/investigations/{investigation}/links', [InvestigationController::class, 'link'])->name('api.investigations.link');
+    Route::delete('/incidents/{incident}/investigations/{investigation}/links', [InvestigationController::class, 'unlink'])->name('api.investigations.unlink');
     Route::get('/incidents/{incident}/report', [ReportController::class, 'show'])->name('api.report');
     Route::get('/incidents/{incident}/reports', [ReportController::class, 'index'])->name('api.reports.index');
     Route::post('/incidents/{incident}/reports', [ReportController::class, 'publish'])->name('api.reports.publish');

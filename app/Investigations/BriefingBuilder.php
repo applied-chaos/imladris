@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Investigations;
 
+use App\Actions\ActionListing;
+use App\Actions\ActionPresenter;
+use App\Actions\ActionVisibility;
 use App\Agents\AgentRun;
 use App\Assertions\Assertion;
 use App\Assertions\AssertionPresenter;
+use App\Data\ActionData;
 use App\Data\AgentRunData;
 use App\Data\AssertionData;
 use App\Data\BriefingData;
@@ -14,9 +18,11 @@ use App\Data\BriefingIncidentData;
 use App\Data\EntityData;
 use App\Data\OpenQuestionData;
 use App\Entities\Entity;
+use App\Incidents\Incident;
 use App\Models\Principal;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Composes the Briefing of an Investigation: read-only, and only from what other parts of the system already present,
@@ -26,6 +32,8 @@ final class BriefingBuilder
 {
     /** The Investigation's own Revisions shown; older ones are still in `/revisions`. */
     public const int HISTORY_LIMIT = 50;
+
+    public const int ACTION_LIMIT = 50;
 
     private function __construct(private readonly Principal $viewer) {}
 
@@ -56,8 +64,26 @@ final class BriefingBuilder
             $this->runs($this->ids($links, InvestigationLinkKind::AgentRun, 'agent_run_id')),
             $this->assertions($presenter, $this->ids($links, InvestigationLinkKind::Assertion, 'assertion_id')),
             $this->assertions($presenter, $this->ids($links, InvestigationLinkKind::CoverageStateAssertion, 'assertion_id')),
+            $this->actions($incident, array_values($entities->all())),
             $presenter->revisions($history),
         );
+    }
+
+    /**
+     * @param  list<Entity>  $entities  the scope
+     * @return list<ActionData> newest first, as many as `ACTION_LIMIT`
+     */
+    private function actions(Incident $incident, array $entities): array
+    {
+        $ids = [];
+        foreach ($entities as $entity) {
+            array_push($ids, ...$entity->mergedIds());
+        }
+        $actions = ActionListing::query(ActionVisibility::of($this->viewer), $incident)
+            ->whereIn('actions.id', DB::table('action_targets')->select('action_id')->whereIn('entity_id', $ids))
+            ->reorder('actions.reference_number', 'desc')->limit(self::ACTION_LIMIT)->get();
+
+        return ActionPresenter::for($this->viewer)->current($actions);
     }
 
     /** @return list<OpenQuestionData> still-open ones first, each group in the order raised */

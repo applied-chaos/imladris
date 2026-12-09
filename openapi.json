@@ -3899,6 +3899,113 @@
                         }
                     }
                 }
+            },
+            "delete": {
+                "operationId": "investigations.unlink",
+                "summary": "Remove a link (`?kind=` and `?agent_run=` or `?assertion=`, as when linking) so the Briefing stops listing it. The link stays in the audit log\nand the target can be linked again. Unlinking what is not linked also answers 204",
+                "tags": [
+                    "Investigation"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "investigation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/InvestigationLinkKind"
+                        }
+                    },
+                    {
+                        "name": "agent_run",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    },
+                    {
+                        "name": "assertion",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Unlinked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The target does not exist in this Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs investigation.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
             }
         },
         "/v1/incidents/{incident}/investigations/{investigation}/questions": {
@@ -7708,6 +7815,12 @@
                             "$ref": "#/components/schemas/AssertionData"
                         }
                     },
+                    "actions": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionData"
+                        }
+                    },
                     "history": {
                         "type": "array",
                         "items": {
@@ -7724,6 +7837,7 @@
                     "runs",
                     "assertions",
                     "coverage",
+                    "actions",
                     "history"
                 ],
                 "title": "BriefingData"
@@ -9311,7 +9425,7 @@
             },
             "LinkInvestigationRequest": {
                 "type": "object",
-                "description": "Linking an Agent Run (`agent_run`, its id), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
+                "description": "Linking an Agent Run (`agent_run`, its id or `RUN-n`), an Assertion or a coverage State Assertion (`assertion`, UUID or `AST-n`) to an Investigation.",
                 "properties": {
                     "kind": {
                         "$ref": "#/components/schemas/InvestigationLinkKind"
@@ -9321,7 +9435,7 @@
                             "string",
                             "null"
                         ],
-                        "format": "uuid"
+                        "maxLength": 100
                     },
                     "assertion": {
                         "type": [

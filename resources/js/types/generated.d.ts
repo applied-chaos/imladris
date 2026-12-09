@@ -278,6 +278,7 @@ open_questions: App.Data.OpenQuestionData[],
 runs: App.Data.AgentRunData[],
 assertions: App.Data.AssertionData[],
 coverage: App.Data.AssertionData[],
+actions: App.Data.ActionData[],
 history: App.Data.InvestigationRevisionData[],
 };
 export type BriefingIncidentData = {

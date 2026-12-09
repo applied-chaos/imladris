@@ -123,3 +123,18 @@ it('shows the Assertions it links as they are now and withholds nothing the call
     expect($briefing->json('assertions.0.revision.statement'))->toBe('A payload ran on the host, as SYSTEM.')
         ->and($briefing->json('assertions.0.revision.number'))->toBe(2);
 });
+
+it('lists the Actions taken on the scope Entities, so a fresh Agent knows what the defenders already did', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $file = Acted::server('FILE-01', $investigator);
+    $other = Acted::server('WEB-01', $investigator);
+    $created = Api::as($investigator)->post(Investigated::path($incident), Investigated::body($file))->assertCreated();
+    $isolate = Api::as($investigator)->post(Acted::path($incident), Acted::body($file, ['summary' => 'Isolate FILE-01']))->assertCreated();
+    Api::as($investigator)->post(Acted::path($incident), Acted::body($other, ['summary' => 'Patch WEB-01']))->assertCreated();
+
+    $briefing = Api::as($investigator)->get(Investigated::of($incident, $created, '/briefing'))->assertOk();
+
+    expect(Json::column($briefing, 'reference', 'actions'))->toBe([Json::string($isolate, 'reference')])
+        ->and($briefing->json('actions.0.summary'))->toBe('Isolate FILE-01');
+});
