@@ -19,6 +19,7 @@ export const typeLabels: Record<Type, string> = {
     impact: 'Impact',
     attribution: 'Attribution',
     entity_state: 'Estate state',
+    vulnerability_state: 'Vulnerability state',
     other: 'Other',
 };
 

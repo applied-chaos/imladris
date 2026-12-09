@@ -35,7 +35,7 @@ final class TrackMap
             AssertionType::InitialAccess, AssertionType::Execution, AssertionType::Persistence, AssertionType::PrivilegeEscalation,
             AssertionType::CredentialAccess, AssertionType::LateralMovement, AssertionType::Discovery, AssertionType::Collection,
             AssertionType::CommandAndControl, AssertionType::Impact, AssertionType::Attribution => Track::Attacker,
-            AssertionType::EntityState, AssertionType::Other => Track::Investigation,
+            AssertionType::EntityState, AssertionType::VulnerabilityState, AssertionType::Other => Track::Investigation,
         };
     }
 

@@ -10,7 +10,9 @@ use App\Incidents\Incident;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Observations\ObservationVisibility;
+use App\Vulnerabilities\VulnerabilityInstance;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use stdClass;
 
@@ -58,8 +60,8 @@ final class AssertionParser
             $version = $this->schemas->latest($type);
             $details = $this->details($type, $version, $body->details ?? null);
         }
-        $subject = $type === null ? null : $this->entity($body->subject ?? null, '/subject', $type->subject());
-        $object = $type === null ? null : $this->entity($body->object ?? null, '/object', $type->object());
+        $subject = $type === null ? null : $this->reference($body->subject ?? null, '/subject', $type->subject(), $type->subjectKind(), $incident);
+        $object = $type === null ? null : $this->reference($body->object ?? null, '/object', $type->object(), SubjectKind::Entity, $incident);
         $occurred = $this->occurred($body->occurred ?? null);
         $mitre = $this->techniques($body->mitre_techniques ?? null);
         $links = $this->links($body->links ?? null, $incident, $by);
@@ -131,7 +133,7 @@ final class AssertionParser
         return $tree === [] ? null : $tree;
     }
 
-    private function entity(mixed $value, string $pointer, Presence $presence): ?SubjectRef
+    private function reference(mixed $value, string $pointer, Presence $presence, SubjectKind $expected, Incident $incident): ?SubjectRef
     {
         if ($value === null) {
             $presence === Presence::Required && $this->fail($pointer, 'Required for this type of Assertion.');
@@ -143,26 +145,49 @@ final class AssertionParser
 
             return null;
         }
+        $shape = '{"kind": "'.$expected->value.'", "id": "'.($expected === SubjectKind::Entity ? 'ENT-1' : 'VIN-1').'"}';
         if (! $value instanceof stdClass || array_diff(array_keys((array) $value), ['kind', 'id']) !== []) {
-            $this->fail($pointer, 'Must be {"kind": "entity", "id": "ENT-1"}.');
+            $this->fail($pointer, 'Must be '.$shape.'.');
 
             return null;
         }
-        $kind = SubjectKind::tryFrom(is_string($value->kind ?? null) ? $value->kind : SubjectKind::Entity->value);
-        if ($kind === null) {
-            $this->fail($pointer.'/kind', 'Must be `entity`.');
+        $kind = is_string($value->kind ?? null) ? SubjectKind::tryFrom($value->kind) : $expected;
+        if ($kind !== $expected) {
+            $this->fail($pointer.'/kind', 'Must be `'.$expected->value.'`.');
 
             return null;
         }
-        $id = $value->id ?? null;
-        $entity = is_string($id) ? Entity::findByIdOrReference($id) : null;
+        $id = is_string($value->id ?? null) ? $value->id : null;
+
+        return match ($expected) {
+            SubjectKind::Entity => $this->entity($id, $pointer),
+            SubjectKind::VulnerabilityInstance => $this->instance($id, $pointer, $incident),
+        };
+    }
+
+    private function entity(?string $id, string $pointer): ?SubjectRef
+    {
+        $entity = $id === null ? null : Entity::findByIdOrReference($id);
         if ($entity === null) {
             $this->fail($pointer.'/id', 'No such Entity.');
 
             return null;
         }
 
-        return new SubjectRef($kind, $this->entities->canonical($entity)->id);
+        return new SubjectRef(SubjectKind::Entity, $this->entities->canonical($entity)->id);
+    }
+
+    /** An Instance is only a subject in an Incident it is linked to, so one Incident cannot make claims about another's. */
+    private function instance(?string $id, string $pointer, Incident $incident): ?SubjectRef
+    {
+        $instance = $id === null ? null : VulnerabilityInstance::findByIdOrReference($id);
+        if ($instance === null || ! DB::table('vulnerability_instance_incidents')->where('instance_id', $instance->id)->where('incident_id', $incident->id)->exists()) {
+            $this->fail($pointer.'/id', 'No such Vulnerability Instance in this Incident. Record it first with POST /incidents/{incident}/vulnerability-instances.');
+
+            return null;
+        }
+
+        return new SubjectRef(SubjectKind::VulnerabilityInstance, $instance->id);
     }
 
     private function occurred(mixed $value): ?OccurredInterval

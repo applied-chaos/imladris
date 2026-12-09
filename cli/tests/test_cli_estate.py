@@ -25,6 +25,15 @@ ROW: dict[str, Any] = {
         state("remediation"),
         state("coverage", pending=[PROPOSAL]),
     ],
+    "vulnerabilities": {
+        "instances": 2,
+        "exposed": 1,
+        "exploitation_suspected": 0,
+        "exploitation_confirmed": 1,
+        "remediated": 0,
+        "verified": 0,
+        "pending": 0,
+    },
 }
 
 
@@ -37,12 +46,18 @@ def test_list_follows_the_cursor_passes_filters_and_lists_proposals_apart() -> N
         (200, {"data": [ROW], "next_cursor": "c1"}),
         (200, {"data": [], "next_cursor": None}),
     )
-    out = server.ok("list", "--compromise", "unknown", "--pending", "--q", "web")
+    out = server.ok("list", "--compromise", "unknown", "--pending", "--vulnerable", "--q", "web")
     assert server.requests[0].url.path == "/api/v1/estate"
-    assert server.params(0) == {"compromise": "unknown", "pending": "1", "q": "web"}
+    assert server.params(0) == {
+        "compromise": "unknown",
+        "pending": "1",
+        "vulnerable": "1",
+        "q": "web",
+    }
     assert server.params(1)["cursor"] == "c1"
     assert "investigated_no_evidence" in out
     assert "not_compromised" not in out
+    assert "2: 1 exposed, 1 exploitation confirmed" in out
     assert "Proposals waiting for review (not counted above):" in out
     assert "AST-9  ENT-1 coverage confirmed (INC-1, stale, support changed)" in out
 

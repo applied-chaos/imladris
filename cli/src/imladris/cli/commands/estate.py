@@ -22,6 +22,20 @@ def _key(*parts: Any) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, f"imladris-estate:{digest}"))
 
 
+def _vulnerabilities(v: dict[str, Any]) -> str:
+    if not v["instances"]:
+        return "-"
+    parts = [
+        (v["exposed"], "exposed"),
+        (v["exploitation_suspected"], "exploitation suspected"),
+        (v["exploitation_confirmed"], "exploitation confirmed"),
+        (v["remediated"], "remediated"),
+        (v["verified"], "verified"),
+        (v["pending"], "pending"),
+    ]
+    return f"{v['instances']}: " + (", ".join(f"{n} {w}" for n, w in parts if n) or "unknown")
+
+
 def _render(rows: list[dict[str, Any]]) -> str:
     def cell(row: dict[str, Any], dimension: str) -> str:
         return str(next(s["value"] for s in row["states"] if s["dimension"] == dimension))
@@ -41,10 +55,18 @@ def _render(rows: list[dict[str, Any]]) -> str:
                     row["entity"]["kind"],
                     *(cell(row, d) for d in DIMENSIONS),
                     sum(len(s["pending"]) for s in row["states"]) or "-",
+                    _vulnerabilities(row["vulnerabilities"]),
                 )
                 for row in rows
             ],
-            ["ENTITY", "NAME", "KIND", *(d.upper() for d in DIMENSIONS), "PENDING"],
+            [
+                "ENTITY",
+                "NAME",
+                "KIND",
+                *(d.upper() for d in DIMENSIONS),
+                "PENDING",
+                "VULNERABILITIES",
+            ],
         )
     ]
     if pending:
@@ -83,6 +105,9 @@ def list_(
     pending: Annotated[
         bool, typer.Option("--pending", help="Only Entities with a proposal to review")
     ] = False,
+    vulnerable: Annotated[
+        bool, typer.Option("--vulnerable", help="Only Entities with a Vulnerability Instance")
+    ] = False,
 ) -> None:
     """List every Entity with its current state per dimension; unknown means nothing is accepted."""
     st = state(ctx)
@@ -97,6 +122,7 @@ def list_(
             "remediation": remediation,
             "coverage": coverage,
             "pending": "1" if pending else None,
+            "vulnerable": "1" if vulnerable else None,
         }.items()
         if v
     }

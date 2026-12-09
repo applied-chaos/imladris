@@ -9,6 +9,7 @@ it('has a GIN index on the exact expression each full-text query uses', function
     $cases = [
         'observations_search_index' => 'select 1 from observations where '.SearchVector::OBSERVATIONS.' @@ '.SearchVector::QUERY,
         'assertion_revisions_search_index' => 'select 1 from assertion_revisions where '.SearchVector::ASSERTIONS.' @@ '.SearchVector::QUERY,
+        'vulnerability_revisions_search_index' => 'select 1 from vulnerability_revisions where '.SearchVector::VULNERABILITIES.' @@ '.SearchVector::QUERY,
         'evidence_items_search_index' => 'select 1 from evidence_items where '.SearchVector::EVIDENCE.' @@ '.SearchVector::QUERY,
     ];
 

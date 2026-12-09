@@ -24,6 +24,7 @@ use App\Observations\ObservationVisibility;
 use App\Ocsf\Vendor;
 use App\Reviews\Review;
 use App\Reviews\ReviewStates;
+use App\Vulnerabilities\VulnerabilityInstance;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -157,6 +158,7 @@ final class AssertionPresenter
         $observationIds = [];
         $targetRevisionIds = [];
         $entityIds = [];
+        $instanceIds = [];
         foreach ($revisions as $revision) {
             $payload = $payloads[$revision->id] = $revision->typed();
             foreach ($payload->links as $link) {
@@ -164,7 +166,11 @@ final class AssertionPresenter
                 $link->revisionId === null || $targetRevisionIds[$link->revisionId] = true;
             }
             foreach ([$payload->subject, $payload->object] as $ref) {
-                $ref === null || $entityIds[$ref->id] = true;
+                if ($ref?->kind === SubjectKind::Entity) {
+                    $entityIds[$ref->id] = true;
+                } elseif ($ref !== null) {
+                    $instanceIds[$ref->id] = true;
+                }
             }
         }
 
@@ -172,6 +178,8 @@ final class AssertionPresenter
         $targets = AssertionRevision::query()->whereIn('id', array_keys($targetRevisionIds))->get()->keyBy('id');
         $targetHeads = Assertion::query()->whereIn('id', $targets->pluck('record_id')->unique()->all())->get()->keyBy('id');
         $entities = Entity::query()->whereIn('id', array_keys($entityIds))->get()->mapWithKeys(fn (Entity $e): array => [$e->id => $this->entities->canonical($e)->load('current')]);
+
+        $instances = VulnerabilityInstance::query()->whereIn('id', array_keys($instanceIds))->with(['vulnerability', 'entity'])->get()->keyBy('id');
 
         $views = [];
         foreach ($revisions as $revision) {
@@ -187,8 +195,8 @@ final class AssertionPresenter
                 $payload->typeSchemaVersion,
                 $payload->statement,
                 $payload->details,
-                $this->entity($payload->subject, $entities),
-                $this->entity($payload->object, $entities),
+                $this->entity($payload->subject, $entities, $instances),
+                $this->entity($payload->object, $entities, $instances),
                 new AssertionTimeData($payload->occurred->earliest?->toIso8601String(), $payload->occurred->latest?->toIso8601String()),
                 array_map(static fn (string $id): MitreTechniqueData => new MitreTechniqueData($id, MitreTechniques::name($id)), $payload->mitreTechniques),
                 $payload->withdrawn,
@@ -199,13 +207,27 @@ final class AssertionPresenter
         return $views;
     }
 
-    /** @param Collection<string, Entity> $entities the Entity each stored id means today, by stored id */
-    private function entity(?SubjectRef $ref, Collection $entities): ?AssertionEntityData
+    /**
+     * @param  Collection<string, Entity>  $entities  the Entity each stored id means today, by stored id
+     * @param  Collection<string, VulnerabilityInstance>  $instances
+     */
+    private function entity(?SubjectRef $ref, Collection $entities, Collection $instances): ?AssertionEntityData
     {
-        $entity = $ref === null ? null : $entities->get($ref->id);
+        if ($ref === null) {
+            return null;
+        }
+        if ($ref->kind === SubjectKind::VulnerabilityInstance) {
+            $instance = $instances->get($ref->id);
+            $host = $instance === null ? null : $this->entities->canonical($instance->entity)->load('current');
+
+            return $instance === null || $host === null || $host->current === null
+                ? null
+                : new AssertionEntityData($ref->kind, $instance->id, $instance->reference, $instance->vulnerability->identifier.' on '.$host->current->typed()->name);
+        }
+        $entity = $entities->get($ref->id);
         $current = $entity?->current;
 
-        return $ref === null || $entity === null || $current === null ? null : new AssertionEntityData($ref->kind, $entity->id, $entity->reference, $current->typed()->name);
+        return $entity === null || $current === null ? null : new AssertionEntityData($ref->kind, $entity->id, $entity->reference, $current->typed()->name);
     }
 
     /**

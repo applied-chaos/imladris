@@ -13,12 +13,12 @@ export type RunClosure = 'explicit' | 'idle';
 }
 namespace Assertions {
 export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported' | 'assertion.agent_cannot_review';
-export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'entity_state' | 'other';
+export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'entity_state' | 'vulnerability_state' | 'other';
 export type AssessmentMethod = 'analyst' | 'model' | 'heuristic';
 export type Confidence = 'unknown' | 'low' | 'medium' | 'high';
 export type LinkRelation = 'supports' | 'contradicts';
 export type LinkTargetKind = 'observation' | 'assertion';
-export type SubjectKind = 'entity';
+export type SubjectKind = 'entity' | 'vulnerability_instance';
 }
 namespace Auth {
 namespace Allowlist {
@@ -307,6 +307,13 @@ export type ClockSkewCorrectionPage = {
 data: App.Data.ClockSkewCorrectionData[],
 next_cursor: string | null,
 };
+export type CvssData = {
+version: App.Vulnerabilities.CvssVersion,
+vector: string,
+metrics: Record<string, string>,
+base_score: number | null,
+severity: App.Vulnerabilities.CvssSeverity | null,
+};
 export type EntityClashData = {
 message: string,
 matches: App.Data.EntityMatchData[],
@@ -342,6 +349,12 @@ entity: App.Data.EntityData,
 export type EntityPage = {
 data: App.Data.EntityData[],
 next_cursor: string | null,
+};
+export type EntityRefData = {
+id: string,
+reference: string,
+name: string,
+kind: App.Entities.EntityKind,
 };
 export type EntityRevisionData = {
 id: string,
@@ -384,12 +397,22 @@ next_cursor: string | null,
 export type EstateRowData = {
 entity: App.Data.EntityData,
 states: App.Data.EstateStateData[],
+vulnerabilities: App.Data.EstateVulnerabilityData,
 };
 export type EstateStateData = {
 dimension: App.Estate.StateDimension,
 value: App.Estate.StateValue,
 current: App.Data.EstateAssertionData | null,
 pending: App.Data.EstateAssertionData[],
+};
+export type EstateVulnerabilityData = {
+instances: number,
+exposed: number,
+exploitation_suspected: number,
+exploitation_confirmed: number,
+remediated: number,
+verified: number,
+pending: number,
 };
 export type EvidenceDetailData = {
 incident: App.Data.IncidentData,
@@ -876,6 +899,11 @@ message: string,
 current: App.Data.RoleGrantData,
 code: string,
 };
+export type StaleVulnerability = {
+message: string,
+current: App.Data.VulnerabilityData,
+code: string,
+};
 export type SupportChangeData = {
 kind: App.Reviews.SupportChangeKind,
 at: string,
@@ -958,6 +986,60 @@ expires_at: string,
 uploaded_count: number,
 parts: App.Data.UploadPartData[],
 };
+export type VulnerabilityData = {
+id: string,
+reference: string,
+kind: App.Vulnerabilities.VulnerabilityKind,
+identifier: string,
+title: string,
+description: string | null,
+cwes: string[],
+cvss: App.Data.CvssData | null,
+references: string[],
+revision_id: string,
+revision_number: number,
+recorded_at: string,
+recorded_by: string,
+reason: string | null,
+created_at: string,
+};
+export type VulnerabilityInstanceData = {
+id: string,
+reference: string,
+vulnerability: App.Data.VulnerabilitySummaryData,
+entity: App.Data.EntityRefData,
+incidents: string[],
+states: App.Data.VulnerabilityStateData[],
+created_at: string,
+created_by: string,
+};
+export type VulnerabilityInstancePage = {
+data: App.Data.VulnerabilityInstanceData[],
+next_cursor: string | null,
+};
+export type VulnerabilityPage = {
+data: App.Data.VulnerabilityData[],
+next_cursor: string | null,
+};
+export type VulnerabilityRevisionPage = {
+data: App.Data.VulnerabilityData[],
+next_cursor: string | null,
+};
+export type VulnerabilityStateData = {
+dimension: App.Vulnerabilities.VulnerabilityDimension,
+value: App.Estate.StateValue,
+current: App.Data.EstateAssertionData | null,
+pending: App.Data.EstateAssertionData[],
+};
+export type VulnerabilitySummaryData = {
+id: string,
+reference: string,
+kind: App.Vulnerabilities.VulnerabilityKind,
+identifier: string,
+title: string,
+cvss_score: number | null,
+severity: App.Vulnerabilities.CvssSeverity | null,
+};
 }
 namespace Entities {
 export type EntityKind = 'server' | 'application' | 'account' | 'ip' | 'domain' | 'process' | 'file' | 'dataset' | 'actor';
@@ -967,7 +1049,7 @@ export type MergeRefusal = 'entity.merge_itself' | 'entity.already_merged' | 'en
 }
 namespace Estate {
 export type StateDimension = 'compromise' | 'containment' | 'remediation' | 'coverage';
-export type StateValue = 'unknown' | 'suspected' | 'confirmed' | 'investigated_no_evidence' | 'not_compromised' | 'not_contained' | 'partially_contained' | 'contained' | 'not_started' | 'in_progress' | 'remediated' | 'not_investigated' | 'investigated_with_findings';
+export type StateValue = 'unknown' | 'suspected' | 'confirmed' | 'investigated_no_evidence' | 'not_compromised' | 'not_contained' | 'partially_contained' | 'contained' | 'not_started' | 'in_progress' | 'remediated' | 'not_investigated' | 'investigated_with_findings' | 'exposed' | 'not_exposed' | 'verified';
 }
 namespace Evidence {
 export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed';
@@ -978,7 +1060,7 @@ namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
 namespace Incidents {
-export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'observation.retract' | 'clock_skew.manage' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.register' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record' | 'investigation.read' | 'investigation.manage';
+export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'observation.retract' | 'clock_skew.manage' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.register' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.record' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record' | 'investigation.read' | 'investigation.manage';
 export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
 }
 namespace Investigations {
@@ -995,7 +1077,7 @@ export type ObservationKind = 'ocsf' | 'other';
 export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
 namespace References {
-export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT';
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';
 }
 namespace Reports {
 export type ReportLimitationKind = 'unreviewed' | 'disputed' | 'stale' | 'single_source';
@@ -1007,11 +1089,17 @@ export type ReviewStatus = 'unreviewed' | 'reviewed' | 'stale';
 export type SupportChangeKind = 'retraction' | 'clock_skew' | 'refutation';
 }
 namespace Search {
-export type SearchKind = 'incident' | 'evidence' | 'observation' | 'assertion' | 'action' | 'entity' | 'investigation';
+export type SearchKind = 'incident' | 'evidence' | 'observation' | 'assertion' | 'action' | 'entity' | 'investigation' | 'vulnerability';
 export type SearchMatch = 'reference' | 'identifier' | 'text' | 'filter';
 }
 namespace Timeline {
 export type ItemKind = 'observation' | 'assertion' | 'action';
 export type Track = 'attacker' | 'exfiltration' | 'defender' | 'remediation' | 'investigation';
+}
+namespace Vulnerabilities {
+export type CvssSeverity = 'none' | 'low' | 'medium' | 'high' | 'critical';
+export type CvssVersion = '3.0' | '3.1' | '4.0';
+export type VulnerabilityDimension = 'exposure' | 'exploitation' | 'remediation';
+export type VulnerabilityKind = 'cve' | 'cwe' | 'local';
 }
 }

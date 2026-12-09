@@ -59,6 +59,7 @@ describe('estate', () => {
                     kind: '',
                     q: ' web ',
                     pending: true,
+                    vulnerable: true,
                     values: { compromise: 'unknown', coverage: '' },
                 },
                 'c1',
@@ -66,17 +67,20 @@ describe('estate', () => {
         ).toEqual({
             q: 'web',
             pending: '1',
+            vulnerable: '1',
             compromise: 'unknown',
             cursor: 'c1',
         });
-        expect(estateQuery({ kind: '', q: '', pending: false, values: {} })).toEqual({});
+        expect(
+            estateQuery({ kind: '', q: '', pending: false, vulnerable: false, values: {} }),
+        ).toEqual({});
     });
 
     it('reads the dimension and value from State Assertion details, and nothing from other details', () => {
         expect(
             stateOfDetails({ dimension: 'coverage', value: 'investigated_no_evidence' }),
         ).toEqual({ dimension: 'coverage', value: 'investigated_no_evidence' });
-        expect(stateOfDetails({ dimension: 'exposure', value: 'confirmed' })).toBeNull();
+        expect(stateOfDetails({ dimension: 'severity', value: 'confirmed' })).toBeNull();
         expect(stateOfDetails({ mechanism: 'cron' })).toBeNull();
         expect(stateOfDetails(null)).toBeNull();
         expect(stateBadge({ dimension: 'coverage', value: 'in_progress' })).toEqual({
@@ -84,5 +88,22 @@ describe('estate', () => {
             tone: 'info',
         });
         expect(stateBadge({})).toBeNull();
+    });
+});
+
+describe('vulnerability states', () => {
+    it('reads a vulnerability_state details object and tones its new values', () => {
+        expect(stateBadge({ dimension: 'exposure', value: 'exposed' })).toEqual({
+            label: 'Exposed',
+            tone: 'bad',
+        });
+        expect(stateBadge({ dimension: 'remediation', value: 'verified' })).toEqual({
+            label: 'Remediation verified',
+            tone: 'ok',
+        });
+        expect(
+            stateBadge({ dimension: 'exploitation', value: 'investigated_no_evidence' })?.tone,
+        ).toBe('info');
+        expect(stateBadge({ dimension: 'exposure', value: 'nonsense' })).toBeNull();
     });
 });

@@ -10,6 +10,7 @@ use App\Actions\ActionRevision;
 use App\Actions\ActionVisibility;
 use App\Assertions\Assertion;
 use App\Assertions\AssertionPresenter;
+use App\Assertions\SubjectKind;
 use App\Data\ActionData;
 use App\Data\AssertionData;
 use App\Data\ObservationData;
@@ -187,7 +188,7 @@ final class Timeline
             $revision = $a->revision;
             $entities = [];
             foreach ([['subject', $revision->subject], ['object', $revision->object]] as [$role, $ref]) {
-                $ref === null || $entities[] = new TimelineEntityData($ref->id, $ref->reference, $ref->name, $role);
+                $ref === null || $ref->kind !== SubjectKind::Entity || $entities[] = new TimelineEntityData($ref->id, $ref->reference, $ref->name, $role);
             }
 
             return new TimelineItemData(

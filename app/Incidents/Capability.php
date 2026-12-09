@@ -30,6 +30,7 @@ enum Capability: string
     case ActionRead = 'action.read';
     case ActionRecord = 'action.record';
     case VulnerabilityRead = 'vulnerability.read';
+    case VulnerabilityRecord = 'vulnerability.record';
     case VulnerabilityManage = 'vulnerability.manage';
     case TimelineRead = 'timeline.read';
     case ReportRead = 'report.read';

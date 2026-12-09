@@ -23,6 +23,8 @@ use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TimelineController;
+use App\Http\Controllers\VulnerabilityController;
+use App\Http\Controllers\VulnerabilityInstanceController;
 use App\Http\Controllers\WhoAmIController;
 use Illuminate\Support\Facades\Route;
 
@@ -46,6 +48,17 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::patch('/entities/{entity}', [EntityController::class, 'update'])->name('api.entities.update');
     Route::post('/entities/{entity}/merge', [EntityController::class, 'merge'])->name('api.entities.merge');
     Route::post('/entities/{entity}/split', [EntityController::class, 'split'])->name('api.entities.split');
+});
+
+// The Vulnerability catalogue is estate-wide like Entities (ADR 0041). `{vulnerability}` is a UUID, a reference or an identifier.
+Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempotent', 'schema'])->group(function (): void {
+    Route::get('/vulnerabilities', [VulnerabilityController::class, 'index'])->name('api.vulnerabilities.index');
+    Route::post('/vulnerabilities', [VulnerabilityController::class, 'store'])->name('api.vulnerabilities.store');
+    Route::get('/vulnerabilities/{vulnerability}', [VulnerabilityController::class, 'show'])->name('api.vulnerabilities.show');
+    Route::get('/vulnerabilities/{vulnerability}/revisions', [VulnerabilityController::class, 'revisions'])->name('api.vulnerabilities.revisions');
+    Route::get('/vulnerabilities/{vulnerability}/instances', [VulnerabilityController::class, 'instances'])->name('api.vulnerabilities.instances');
+    Route::patch('/vulnerabilities/{vulnerability}', [VulnerabilityController::class, 'update'])->name('api.vulnerabilities.update');
+    Route::get('/entities/{entity}/vulnerability-instances', [VulnerabilityInstanceController::class, 'forEntity'])->name('api.entities.vulnerability-instances');
 });
 
 // The Estate overview reads State Assertions of every Incident the caller may read (ADR 0045).
@@ -127,6 +140,10 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'index'])->name('api.assertions.reviews');
     Route::post('/incidents/{incident}/assertions/{assertion}/reviews', [ReviewController::class, 'store'])->name('api.assertions.review');
     Route::get('/incidents/{incident}/review-queue', [ReviewController::class, 'queue'])->name('api.review-queue');
+
+    Route::get('/incidents/{incident}/vulnerability-instances', [VulnerabilityInstanceController::class, 'index'])->name('api.vulnerability-instances.index');
+    Route::post('/incidents/{incident}/vulnerability-instances', [VulnerabilityInstanceController::class, 'store'])->name('api.vulnerability-instances.store');
+    Route::get('/incidents/{incident}/vulnerability-instances/{instance}', [VulnerabilityInstanceController::class, 'show'])->name('api.vulnerability-instances.show');
 
     Route::get('/incidents/{incident}/investigations', [InvestigationController::class, 'index'])->name('api.investigations.index');
     Route::post('/incidents/{incident}/investigations', [InvestigationController::class, 'store'])->name('api.investigations.store');

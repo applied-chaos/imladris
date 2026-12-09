@@ -27,7 +27,17 @@ enum AssertionType: string
     case Impact = 'impact';
     case Attribution = 'attribution';
     case EntityState = 'entity_state';
+    case VulnerabilityState = 'vulnerability_state';
     case Other = 'other';
+
+    /** What the subject slot holds: an Entity for every type except those about a Vulnerability Instance. The object slot is always an Entity. */
+    public function subjectKind(): SubjectKind
+    {
+        return match ($this) {
+            self::VulnerabilityState => SubjectKind::VulnerabilityInstance,
+            default => SubjectKind::Entity,
+        };
+    }
 
     /** The Entity the claim is about: the host that was accessed, the account that moved, the actor. */
     public function subject(): Presence
@@ -44,7 +54,7 @@ enum AssertionType: string
         return match ($this) {
             self::LateralMovement => Presence::Required,
             self::InitialAccess, self::Discovery, self::Exfiltration, self::CommandAndControl, self::Attribution, self::Other => Presence::Optional,
-            self::Execution, self::Persistence, self::PrivilegeEscalation, self::CredentialAccess, self::Collection, self::Impact, self::EntityState => Presence::Forbidden,
+            self::Execution, self::Persistence, self::PrivilegeEscalation, self::CredentialAccess, self::Collection, self::Impact, self::EntityState, self::VulnerabilityState => Presence::Forbidden,
         };
     }
 }

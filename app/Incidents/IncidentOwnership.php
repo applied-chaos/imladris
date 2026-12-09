@@ -48,6 +48,7 @@ final class IncidentOwnership
             OwnedTable::through('investigation_links', 'investigation_id', $investigations),
             OwnedTable::direct('open_questions'),
             OwnedTable::direct('published_reports'),
+            OwnedTable::direct('vulnerability_instance_incidents'),
         ];
     }
 

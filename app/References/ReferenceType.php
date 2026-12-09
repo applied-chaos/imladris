@@ -15,4 +15,6 @@ enum ReferenceType: string
     case Action = 'ACT';
     case Investigation = 'INV';
     case Report = 'RPT';
+    case Vulnerability = 'VUL';
+    case VulnerabilityInstance = 'VIN';
 }

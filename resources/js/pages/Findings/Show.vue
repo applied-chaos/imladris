@@ -144,7 +144,7 @@ function showAsOf(): void {
                     <dt>Statement</dt><dd>{{ revision.statement }}</dd>
                     <dt>Type</dt><dd>{{ typeLabels[revision.type] }} <span class="muted">(schema version {{ revision.type_schema_version }})</span></dd>
                     <template v-if="revision.subject">
-                        <dt>About</dt><dd><Link :href="`/entities/${revision.subject.reference}`">{{ revision.subject.name }}</Link> <span class="mono muted">{{ revision.subject.reference }}</span></dd>
+                        <dt>About</dt><dd><Link v-if="revision.subject.kind === 'entity'" :href="`/entities/${revision.subject.reference}`">{{ revision.subject.name }}</Link><template v-else>{{ revision.subject.name }}</template> <span class="mono muted">{{ revision.subject.reference }}</span></dd>
                     </template>
                     <template v-if="revision.object">
                         <dt>Related to</dt><dd><Link :href="`/entities/${revision.object.reference}`">{{ revision.object.name }}</Link> <span class="mono muted">{{ revision.object.reference }}</span></dd>

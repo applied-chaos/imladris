@@ -11,16 +11,17 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { kindLabels, kinds } from '@/lib/entities';
 import { dimensionLabels, dimensions, dimensionValues, estateQuery, pendingLines, valueLabels, valueTones } from '@/lib/estate';
+import { estateSummary } from '@/lib/vulnerabilities';
 
 defineOptions({ layout: GlobalLayout });
 
 const props = defineProps<{
     rows: App.Data.EstateRowData[];
     next_cursor: string | null;
-    filters: { kind: App.Entities.EntityKind | null; q: string; pending: boolean; values: Record<App.Estate.StateDimension, string> };
+    filters: { kind: App.Entities.EntityKind | null; q: string; pending: boolean; vulnerable: boolean; values: Record<App.Estate.StateDimension, string> };
 }>();
 
-const form = reactive({ kind: props.filters.kind ?? '', q: props.filters.q, pending: props.filters.pending, values: { ...props.filters.values } });
+const form = reactive({ kind: props.filters.kind ?? '', q: props.filters.q, pending: props.filters.pending, vulnerable: props.filters.vulnerable, values: { ...props.filters.values } });
 
 function search(): void {
     router.get('/estate', estateQuery(form), { preserveState: true });
@@ -34,7 +35,7 @@ function nextHref(cursor: string): string {
 <template>
     <PageHeader :crumbs="[{ label: 'Estate' }]" title="Estate" />
     <div class="stack">
-        <Explainer id="estate">Each server and application shows the latest accepted State Assertion for compromise, containment, remediation and coverage. A dimension nobody has accepted a State Assertion for reads Unknown, and "investigated, no evidence found" is not the same as not compromised. Proposals still waiting for review are listed under the value, never in place of it.</Explainer>
+        <Explainer id="estate">Each server and application shows the latest accepted State Assertion for compromise, containment, remediation and coverage. A dimension nobody has accepted a State Assertion for reads Unknown, and "investigated, no evidence found" is not the same as not compromised. Proposals still waiting for review are listed under the value, never in place of it. The last column counts the Vulnerability Instances on the Entity and what accepted State Assertions say about them.</Explainer>
 
         <search>
         <form class="row row--wrap row--top" @submit.prevent="search">
@@ -54,6 +55,7 @@ function nextHref(cursor: string): string {
                 </select>
             </Field>
             <label class="row"><input v-model="form.pending" type="checkbox" /> Has a proposal to review</label>
+            <label class="row"><input v-model="form.vulnerable" type="checkbox" /> Has a vulnerability</label>
             <Btn type="submit">Filter</Btn>
         </form>
         </search>
@@ -63,6 +65,7 @@ function nextHref(cursor: string): string {
                 <tr>
                     <th scope="col">Entity</th><th scope="col">Kind</th>
                     <th v-for="dimension in dimensions" :key="dimension" scope="col">{{ dimensionLabels[dimension] }}</th>
+                    <th scope="col">Vulnerabilities</th>
                 </tr>
             </template>
             <tr v-for="row in rows" :key="row.entity.id">
@@ -72,6 +75,12 @@ function nextHref(cursor: string): string {
                     <Badge :tone="valueTones[state.value]">{{ valueLabels[state.value] }}</Badge>
                     <div v-if="state.current" class="muted">{{ state.current.reference }}, {{ state.current.incident }}</div>
                     <div v-for="line in pendingLines(state)" :key="line" class="muted">Proposed: {{ line }}</div>
+                </td>
+                <td>
+                    <template v-if="row.vulnerabilities.instances > 0">
+                        <div v-for="line in estateSummary(row.vulnerabilities)" :key="line">{{ line }}</div>
+                    </template>
+                    <span v-else class="muted">None recorded</span>
                 </td>
             </tr>
         </DataTable>

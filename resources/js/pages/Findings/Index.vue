@@ -59,7 +59,7 @@ function filter(): void {
                     <Badge v-else-if="item.hypothesis" tone="proposed">Hypothesis</Badge>
                 </td>
                 <td>
-                    <Link v-if="item.revision.subject" :href="`/entities/${item.revision.subject.reference}`">{{ item.revision.subject.name }}</Link>
+                    <template v-if="item.revision.subject"><Link v-if="item.revision.subject.kind === 'entity'" :href="`/entities/${item.revision.subject.reference}`">{{ item.revision.subject.name }}</Link><span v-else>{{ item.revision.subject.name }}</span></template>
                     <template v-if="item.revision.object"> to <Link :href="`/entities/${item.revision.object.reference}`">{{ item.revision.object.name }}</Link></template>
                 </td>
                 <td class="nowrap">{{ intervalText(item.revision.occurred) }}</td>
