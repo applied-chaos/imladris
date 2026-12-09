@@ -32,11 +32,12 @@ final class AssertionPresenter
         private readonly Entities $entities,
         private readonly ObservationVisibility $visibility,
         private readonly Standing $standing,
+        private readonly AssertionAffects $affects,
     ) {}
 
     public static function for(Principal $principal): self
     {
-        return new self(app(Entities::class), ObservationVisibility::of($principal), Standing::of($principal));
+        return new self(app(Entities::class), ObservationVisibility::of($principal), Standing::of($principal), new AssertionAffects);
     }
 
     /**
@@ -97,6 +98,7 @@ final class AssertionPresenter
                 $latest,
                 $all,
                 $head->created_at->toIso8601String(),
+                $this->affects->for($revision->typed()),
             );
         }
 

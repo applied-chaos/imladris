@@ -12,6 +12,7 @@ export type AgentScope = 'agent:read' | 'agent:write';
 export type RunClosure = 'explicit' | 'idle';
 }
 namespace Assertions {
+export type AffectCause = 'retracted' | 'skew_corrected';
 export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported';
 export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'other';
 export type AssessmentMethod = 'analyst' | 'model' | 'heuristic';
@@ -157,6 +158,12 @@ version: number | null,
 added_by: string | null,
 added_at: string | null,
 };
+export type AssertionAffectData = {
+cause: App.Assertions.AffectCause,
+observation_reference: string,
+via: string | null,
+detail: string,
+};
 export type AssertionData = {
 id: string,
 reference: string,
@@ -169,6 +176,7 @@ revision: App.Data.AssertionRevisionData,
 assessment: App.Data.AssessmentData | null,
 assessments: App.Data.AssessmentData[],
 created_at: string,
+affected_by: App.Data.AssertionAffectData[],
 };
 export type AssertionEntityData = {
 kind: App.Assertions.SubjectKind,

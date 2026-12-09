@@ -100,6 +100,7 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 - **Revise**: `assertion revise INCIDENT AST-1 --based-on REVISION_ID <whole new content>`. `REVISION_ID` is `revision.id` from `assertion show`; what you omit is dropped. 409 `version.stale` means someone revised first: read the `current` Assertion, reapply, retry with its revision id. Earlier Revisions stay; `assertion revisions INCIDENT AST-1` lists them; `assertion show ... --as-of ISO` shows what was recorded then (404 `assertion.not_yet_recorded` before it existed).
 - **Assess**: `assertion assess INCIDENT AST-1 --based-on REVISION_ID --confidence C --rationale TEXT --method M` judges the current Revision; a later Assessment supersedes, neither is deleted. A new Revision starts unassessed.
 - **Withdraw**: `assertion withdraw INCIDENT AST-1 --based-on REVISION_ID [--reason TEXT]`, by the proposer only (403 `assertion.not_proposer`; an Agent cannot withdraw a person's Assertion). A withdrawn Assertion stays on record and cannot be revised (409 `assertion.withdrawn`).
+- `show` lists `affected_by`: Observations beneath the Assertion that were since retracted or skew corrected. Reassess (revise or assess again); never ignore it.
 - `assertion list INCIDENT [--type T] [--withdrawn|--no-withdrawn] [--as-of ISO]`. Writes are sent with a key derived from their content, so repeating a command replays.
 
 ## Investigations and the Briefing
