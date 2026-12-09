@@ -16,6 +16,7 @@ use App\Http\Api\CursorPage;
 use App\Http\Controllers\Controller;
 use App\Incidents\Capability;
 use App\Incidents\Standing;
+use App\Observations\ClockSkew\SkewLookup;
 use App\Observations\Observation;
 use App\Observations\ObservationListing;
 use App\Observations\ObservationVisibility;
@@ -34,10 +35,11 @@ final class EvidenceItemController extends Controller
         $item = $visibility->scope(EvidenceItem::query())->where('incident_id', $on->id)->whereIdOrReference($evidence)->first() ?? throw new NotFoundHttpException;
 
         $viewing = ObservationVisibility::of($this->principal($request));
+        $skew = new SkewLookup;
         $page = CursorPage::of(
             ObservationListing::query($viewing, $on, $item),
             $request,
-            static fn (Observation $o): ObservationData => ObservationData::forViewing($o, $viewing, false),
+            fn (Observation $o): ObservationData => ObservationData::forViewing($o, $viewing, false, $skew),
         );
 
         return Inertia::render('Evidence/Show', [

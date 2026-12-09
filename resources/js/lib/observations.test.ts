@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { citationHref, observationTitle, occurredText } from './observations';
+import { citationHref, observationTitle, occurredText, skewText } from './observations';
 
 const time = {
-    earliest: '2026-10-14T02:14:07+00:00',
-    latest: '2026-10-14T02:14:07+00:00',
+    effective_earliest: '2026-10-14T02:14:07+00:00',
+    effective_latest: '2026-10-14T02:14:07+00:00',
+    skew: null,
 } as App.Data.ObservationTimeData;
 
 describe('observation helpers', () => {
@@ -39,17 +40,32 @@ describe('observation helpers', () => {
         expect(
             occurredText({
                 ...time,
-                latest: '2026-10-14T02:20:00+00:00',
+                effective_latest: '2026-10-14T02:20:00+00:00',
             } as App.Data.ObservationTimeData),
         ).toContain(' to ');
-        expect(occurredText({ ...time, earliest: null } as App.Data.ObservationTimeData)).toMatch(
-            /^… to /,
-        );
-        expect(occurredText({ ...time, latest: null } as App.Data.ObservationTimeData)).toMatch(
-            / to …$/,
-        );
-        expect(occurredText({ earliest: null, latest: null } as App.Data.ObservationTimeData)).toBe(
-            'Time unknown',
+        expect(
+            occurredText({ ...time, effective_earliest: null } as App.Data.ObservationTimeData),
+        ).toMatch(/^… to /);
+        expect(
+            occurredText({ ...time, effective_latest: null } as App.Data.ObservationTimeData),
+        ).toMatch(/ to …$/);
+        expect(
+            occurredText({
+                effective_earliest: null,
+                effective_latest: null,
+            } as App.Data.ObservationTimeData),
+        ).toBe('Time unknown');
+    });
+
+    it('says what a skew correction did, and nothing when the time is as stored', () => {
+        expect(skewText(time)).toBeNull();
+        const skewed = {
+            ...time,
+            skew: { source: 'EVD-1', offset_seconds: -240, rationale: 'ran fast' },
+        } as App.Data.ObservationTimeData;
+        expect(skewText(skewed)).toBe('Skew corrected by 4 min earlier (EVD-1): ran fast');
+        expect(skewText({ ...skewed, skew: { ...skewed.skew!, offset_seconds: 90 } })).toContain(
+            '1.5 min later',
         );
     });
 

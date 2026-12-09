@@ -17,6 +17,7 @@ use App\Http\Api\ApiException;
 use App\Http\Api\CursorPage;
 use App\Incidents\Capability;
 use App\Incidents\Incident;
+use App\Observations\ClockSkew\SkewLookup;
 use App\Observations\Observation;
 use App\Observations\ObservationListing;
 use App\Observations\ObservationParser;
@@ -59,10 +60,11 @@ final class ObservationController extends Controller
             return new ObservationPage([], null);
         }
 
+        $skew = new SkewLookup;
         $page = CursorPage::of(
             ObservationListing::query($visibility, $on, $evidence, $entity, $request->filled('class_uid') ? $request->integer('class_uid') : null),
             $request,
-            static fn (Observation $o): ObservationData => ObservationData::forViewing($o, $visibility, false),
+            static fn (Observation $o): ObservationData => ObservationData::forViewing($o, $visibility, false, $skew),
         );
 
         return new ObservationPage($page['data'], $page['next_cursor']);
@@ -77,10 +79,11 @@ final class ObservationController extends Controller
     public function forEntity(Request $request, Entity $entity): ObservationPage
     {
         $visibility = ObservationVisibility::of($this->principal($request));
+        $skew = new SkewLookup;
         $page = CursorPage::of(
             ObservationListing::query($visibility, entity: $entity),
             $request,
-            static fn (Observation $o): ObservationData => ObservationData::forViewing($o, $visibility, false),
+            static fn (Observation $o): ObservationData => ObservationData::forViewing($o, $visibility, false, $skew),
         );
 
         return new ObservationPage($page['data'], $page['next_cursor']);
@@ -98,7 +101,7 @@ final class ObservationController extends Controller
         $visibility = ObservationVisibility::of($this->principal($request));
         $found = $visibility->scope(Observation::query())->with(ObservationData::RELATIONS)->where('observations.incident_id', $this->incident($request)->id)->whereIdOrReference($observation)->first();
 
-        return ObservationData::forViewing($found ?? throw new NotFoundHttpException, $visibility, true);
+        return ObservationData::forViewing($found ?? throw new NotFoundHttpException, $visibility, true, new SkewLookup);
     }
 
     /**
@@ -113,7 +116,7 @@ final class ObservationController extends Controller
     #[RequiresCapability(Capability::ObservationSubmit)]
     public function store(Request $request, string $incident): JsonResponse
     {
-        $result = $this->submit($request, $this->body($request), 0, $this->incident($request), ObservationVisibility::of($this->principal($request)));
+        $result = $this->submit($request, $this->body($request), 0, $this->incident($request), ObservationVisibility::of($this->principal($request)), new SkewLookup);
         if ($result->status === SubmitStatus::Error) {
             throw new ApiException(422, 'validation.failed', 'The Observation is invalid: see errors.', $result->errors);
         }
@@ -140,16 +143,17 @@ final class ObservationController extends Controller
 
         $on = $this->incident($request);
         $visibility = ObservationVisibility::of($this->principal($request));
+        $skew = new SkewLookup;
         $results = [];
         foreach (array_values($items) as $index => $item) {
-            $results[] = $this->submit($request, $item, $index, $on, $visibility);
+            $results[] = $this->submit($request, $item, $index, $on, $visibility, $skew);
         }
         $count = static fn (SubmitStatus $status): int => count(array_filter($results, static fn (ObservationResult $r): bool => $r->status === $status));
 
         return response()->json(new BulkObservationResponse($results, $count(SubmitStatus::Created), $count(SubmitStatus::Duplicate), $count(SubmitStatus::Error)));
     }
 
-    private function submit(Request $request, mixed $item, int $index, Incident $incident, ObservationVisibility $visibility): ObservationResult
+    private function submit(Request $request, mixed $item, int $index, Incident $incident, ObservationVisibility $visibility, SkewLookup $skew): ObservationResult
     {
         $parsed = $this->parser->parse($item, $incident, $visibility->evidenceFor($incident));
         if ($parsed->submission === null) {
@@ -161,7 +165,7 @@ final class ObservationController extends Controller
         return new ObservationResult(
             $index,
             $status,
-            ObservationData::forViewing($observation->load(ObservationData::RELATIONS), $visibility, false),
+            ObservationData::forViewing($observation->load(ObservationData::RELATIONS), $visibility, false, $skew),
             array_map(static fn (OcsfIssue $w): ObservationIssueData => new ObservationIssueData('/event'.$w->pointer, $w->text()), $parsed->submission->warnings),
             [],
         );

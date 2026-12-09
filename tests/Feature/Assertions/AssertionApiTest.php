@@ -276,3 +276,14 @@ it('is part of the Incident\'s audit export: the Assertion, each of its Revision
         ->and($byType('assertions')[1]['after']['number'] ?? null)->toBe(2)
         ->and($byType('assessments'))->toHaveCount(1);
 });
+
+it('refuses a link to a retracted Observation', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $observation = Asserted::observation($incident, $investigator);
+    $api->post("/api/v1/incidents/{$incident->reference}/observations/{$observation->reference}/retraction", ['reason' => 'Timezone misread'])->assertSuccessful();
+
+    $refused = $api->post(Asserted::path($incident), Asserted::body(Asserted::host($investigator), ['links' => [Asserted::supports($observation)]]))->assertUnprocessable();
+    expect($refused->json('errors./links/0/observation.0'))->toContain('retracted');
+});

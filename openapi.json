@@ -1259,6 +1259,294 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/clock-skew-corrections": {
+            "get": {
+                "operationId": "clock-skew.index",
+                "summary": "The Incident's live Clock-skew Corrections, oldest first",
+                "tags": [
+                    "ClockSkewCorrection"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of corrections",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClockSkewCorrectionPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs observation.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "clock-skew.store",
+                "summary": "Record that a source's clock was off: `{source, offset_seconds, valid_from, valid_until, rationale}`. `source` is an\nEvidence Item (`EVD-1`) of this Incident, whose correction applies to Observations citing it, or an Entity (`ENT-1`),\nwhose correction applies to Observations linking it with the role `source`. `offset_seconds` is added to a stored time to\nget the real one: a clock four minutes fast is -240. It applies to times in `[valid_from, valid_until)`. Windows on one\nsource must not overlap",
+                "tags": [
+                    "ClockSkewCorrection"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecordClockSkewRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Recorded",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClockSkewCorrectionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, an unknown source or an overlapping window",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs clock_skew.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/clock-skew-corrections/{correction}": {
+            "patch": {
+                "operationId": "clock-skew.update",
+                "summary": "Change a correction's offset, window or rationale (not its source); send the `version` you read. Every revision is\naudited, and views change at once",
+                "tags": [
+                    "ClockSkewCorrection"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "correction",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviseClockSkewRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Revised",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ClockSkewCorrectionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, or the window overlaps another on the source",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs clock_skew.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current correction",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleClockSkewCorrection"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "clock-skew.destroy",
+                "summary": "Withdraw a correction (send `?version=`). Views stop applying it; it stays in the audit log",
+                "tags": [
+                    "ClockSkewCorrection"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "correction",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "version",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Revoked",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs clock_skew.manage on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale version; the body carries the current correction",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/StaleClockSkewCorrection"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/entities": {
             "get": {
                 "operationId": "entities.index",
@@ -2778,6 +3066,134 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/observations/{observation}/retraction": {
+            "post": {
+                "operationId": "observations.retract",
+                "summary": "Retract an Observation: `{reason, replaced_by?}` where `replaced_by` is the reference of the Observation that replaces\nit. The Observation stays on record and still counts as stored, so resubmitting its content finds it. 201 when\nretracted now, 200 when the same retraction was already recorded, 409 `observation.already_retracted` when it was\nretracted differently",
+                "tags": [
+                    "ObservationRetraction"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "observation",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RetractObservationRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Already retracted the same way",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetractionData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Observation on the Incident, or one citing Evidence the caller may not see",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "No reason, or the replacement is not a live Observation of the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "201": {
+                        "description": "Retracted",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RetractionData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs observation.retract on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Already retracted with another reason or replacement",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/token": {
             "delete": {
                 "operationId": "token.revoke",
@@ -4051,6 +4467,8 @@
                     "evidence.read_restricted",
                     "observation.read",
                     "observation.submit",
+                    "observation.retract",
+                    "clock_skew.manage",
                     "assertion.read",
                     "assertion.propose",
                     "assertion.review",
@@ -4075,6 +4493,83 @@
                     "failing"
                 ],
                 "title": "CheckStatus"
+            },
+            "ClockSkewCorrectionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "source_name": {
+                        "type": "string"
+                    },
+                    "offset_seconds": {
+                        "type": "integer"
+                    },
+                    "valid_from": {
+                        "type": "string"
+                    },
+                    "valid_until": {
+                        "type": "string"
+                    },
+                    "rationale": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "incident_reference",
+                    "source",
+                    "source_name",
+                    "offset_seconds",
+                    "valid_from",
+                    "valid_until",
+                    "rationale",
+                    "recorded_by",
+                    "recorded_at"
+                ],
+                "title": "ClockSkewCorrectionData"
+            },
+            "ClockSkewCorrectionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ClockSkewCorrectionData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "ClockSkewCorrectionPage"
             },
             "Confidence": {
                 "type": "string",
@@ -4942,6 +5437,16 @@
                         "items": {
                             "$ref": "#/components/schemas/ObservationEntityData"
                         }
+                    },
+                    "retraction": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/RetractionData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -4966,7 +5471,8 @@
                     "tool_version",
                     "agent_run_id",
                     "submitted_by",
-                    "entities"
+                    "entities",
+                    "retraction"
                 ],
                 "title": "ObservationData"
             },
@@ -5129,6 +5635,28 @@
                     },
                     "imported_at": {
                         "type": "string"
+                    },
+                    "effective_earliest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "effective_latest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "skew": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/SkewMarkerData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -5139,7 +5667,10 @@
                     "timezone_assumed",
                     "recorded_at",
                     "discovered_at",
-                    "imported_at"
+                    "imported_at",
+                    "effective_earliest",
+                    "effective_latest",
+                    "skew"
                 ],
                 "title": "ObservationTimeData"
             },
@@ -5218,6 +5749,40 @@
                     "agent"
                 ],
                 "title": "PrincipalKind"
+            },
+            "RecordClockSkewRequest": {
+                "type": "object",
+                "properties": {
+                    "source": {
+                        "type": "string",
+                        "maxLength": 100
+                    },
+                    "offset_seconds": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                    },
+                    "valid_from": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "valid_until": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "rationale": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "source",
+                    "offset_seconds",
+                    "valid_from",
+                    "valid_until",
+                    "rationale"
+                ],
+                "title": "RecordClockSkewRequest"
             },
             "RegisterEntityRequest": {
                 "type": "object",
@@ -5391,6 +5956,102 @@
                     "uri"
                 ],
                 "title": "RegisterEvidenceUriRequest"
+            },
+            "RetractObservationRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "replaced_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 100
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "RetractObservationRequest"
+            },
+            "RetractionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "observation_id": {
+                        "type": "string"
+                    },
+                    "observation": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "replaced_by_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "replaced_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "retracted_by": {
+                        "type": "string"
+                    },
+                    "retracted_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "observation_id",
+                    "observation",
+                    "reason",
+                    "replaced_by_id",
+                    "replaced_by",
+                    "retracted_by",
+                    "retracted_at"
+                ],
+                "title": "RetractionData"
+            },
+            "ReviseClockSkewRequest": {
+                "type": "object",
+                "properties": {
+                    "version": {
+                        "type": "integer",
+                        "minimum": 1
+                    },
+                    "offset_seconds": {
+                        "type": "integer",
+                        "minimum": -2147483648,
+                        "maximum": 2147483647
+                    },
+                    "valid_from": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "valid_until": {
+                        "type": "string",
+                        "format": "date-time"
+                    },
+                    "rationale": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "version"
+                ],
+                "title": "ReviseClockSkewRequest"
             },
             "ReviseEntityRequest": {
                 "type": "object",
@@ -5574,6 +6235,30 @@
                 ],
                 "title": "Sensitivity"
             },
+            "SkewMarkerData": {
+                "type": "object",
+                "properties": {
+                    "correction_id": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    },
+                    "offset_seconds": {
+                        "type": "integer"
+                    },
+                    "rationale": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "correction_id",
+                    "source",
+                    "offset_seconds",
+                    "rationale"
+                ],
+                "title": "SkewMarkerData"
+            },
             "SplitEntityRequest": {
                 "type": "object",
                 "description": "Split the route's Entity: the new Entity's kind and name, the identifiers to move (named by namespace, value and window), `based_on` and why.",
@@ -5679,6 +6364,25 @@
                     "current"
                 ],
                 "title": "StaleAllowlistEntry"
+            },
+            "StaleClockSkewCorrection": {
+                "type": "object",
+                "properties": {
+                    "message": {
+                        "type": "string"
+                    },
+                    "current": {
+                        "$ref": "#/components/schemas/ClockSkewCorrectionData"
+                    },
+                    "code": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "message",
+                    "current"
+                ],
+                "title": "StaleClockSkewCorrection"
             },
             "StaleRoleGrant": {
                 "type": "object",

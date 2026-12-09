@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * What a source recorded (`OBS-n`), cited by Evidence References (ADR 0045, 0046, 0049). Immutable: the model and the database
@@ -47,6 +48,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property-read AgentRun|null $agentRun
  * @property-read Collection<int, ObservationEvidence> $citations
  * @property-read Collection<int, ObservationEntity> $links
+ * @property-read Retraction|null $retraction
  */
 final class Observation extends Model
 {
@@ -135,5 +137,11 @@ final class Observation extends Model
     public function links(): HasMany
     {
         return $this->hasMany(ObservationEntity::class)->orderBy('id');
+    }
+
+    /** @return HasOne<Retraction, $this> */
+    public function retraction(): HasOne
+    {
+        return $this->hasOne(Retraction::class);
     }
 }

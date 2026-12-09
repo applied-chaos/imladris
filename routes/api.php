@@ -8,10 +8,12 @@ use App\Http\Controllers\AgentRunController;
 use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\AssertionController;
 use App\Http\Controllers\AuditExportController;
+use App\Http\Controllers\ClockSkewCorrectionController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\ObservationController;
+use App\Http\Controllers\ObservationRetractionController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
 use App\Http\Controllers\WhoAmIController;
@@ -84,6 +86,11 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/incidents/{incident}/observations', [ObservationController::class, 'store'])->name('api.observations.store');
     Route::post('/incidents/{incident}/observations/bulk', [ObservationController::class, 'bulk'])->name('api.observations.bulk');
     Route::get('/incidents/{incident}/observations/{observation}', [ObservationController::class, 'show'])->name('api.observations.show');
+    Route::post('/incidents/{incident}/observations/{observation}/retraction', [ObservationRetractionController::class, 'store'])->name('api.observations.retract');
+    Route::get('/incidents/{incident}/clock-skew-corrections', [ClockSkewCorrectionController::class, 'index'])->name('api.clock-skew.index');
+    Route::post('/incidents/{incident}/clock-skew-corrections', [ClockSkewCorrectionController::class, 'store'])->name('api.clock-skew.store');
+    Route::patch('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'update'])->whereUuid('correction')->name('api.clock-skew.update');
+    Route::delete('/incidents/{incident}/clock-skew-corrections/{correction}', [ClockSkewCorrectionController::class, 'destroy'])->whereUuid('correction')->name('api.clock-skew.destroy');
     Route::post('/incidents/{incident}/evidence/{evidence}/complete', [EvidenceController::class, 'complete'])->name('api.evidence.complete');
 
     Route::get('/incidents/{incident}/assertions', [AssertionController::class, 'index'])->name('api.assertions.index');

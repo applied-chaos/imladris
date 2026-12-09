@@ -275,6 +275,11 @@ final class AssertionParser
 
                 return null;
             }
+            if ($observation->retraction()->exists()) {
+                $this->fail($pointer.'/observation', 'This Observation was retracted: it cannot support or contradict a claim. Drop the link and reassess.');
+
+                return null;
+            }
 
             return $relation === null ? null : AssertionLink::toObservation($relation, $observation->id);
         }

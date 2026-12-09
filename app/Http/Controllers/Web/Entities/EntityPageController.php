@@ -14,6 +14,7 @@ use App\Http\Access\RequiresCapabilityAnywhere;
 use App\Http\Api\CursorPage;
 use App\Http\Controllers\Controller;
 use App\Incidents\Capability;
+use App\Observations\ClockSkew\SkewLookup;
 use App\Observations\Observation;
 use App\Observations\ObservationListing;
 use App\Observations\ObservationVisibility;
@@ -31,10 +32,11 @@ final class EntityPageController extends Controller
         $revisions = EntityRevision::query()->where('record_id', $entity->id)->with('author')->orderByDesc('number')->limit(self::HISTORY_LIMIT)->get();
 
         $viewing = ObservationVisibility::of($this->principal($request));
+        $skew = new SkewLookup;
         $page = CursorPage::of(
             ObservationListing::query($viewing, entity: $entity),
             $request,
-            static fn (Observation $o): ObservationData => ObservationData::forViewing($o, $viewing, false),
+            fn (Observation $o): ObservationData => ObservationData::forViewing($o, $viewing, false, $skew),
         );
 
         return Inertia::render('Entities/Show', [

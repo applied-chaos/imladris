@@ -33,9 +33,18 @@ def _rows(api: Any, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
 
 
 def _when(time: dict[str, Any]) -> str:
-    earliest, latest = time["earliest"], time["latest"]
+    """The time views show: shifted by a Clock-skew Correction when one applies, and marked."""
+    earliest, latest = time["effective_earliest"], time["effective_latest"]
+    mark = " (skew corrected)" if time["skew"] else ""
     if earliest is None and latest is None:
         return "time unknown"
+    if earliest == latest:
+        return utc(earliest) + mark
+    return f"{utc(earliest) if earliest else '...'} to {utc(latest) if latest else '...'}{mark}"
+
+
+def _stored(time: dict[str, Any]) -> str:
+    earliest, latest = time["earliest"], time["latest"]
     if earliest == latest:
         return utc(earliest)
     return f"{utc(earliest) if earliest else '...'} to {utc(latest) if latest else '...'}"
@@ -55,11 +64,21 @@ def _render_observation(o: dict[str, Any]) -> str:
         else "other"
     )
     lines = [
-        f"{o['reference']}  {kind}",
+        f"{o['reference']}  {kind}" + ("  RETRACTED" if o["retraction"] else ""),
         f"Summary: {_title(o)}",
         f"Time: {_when(o['time'])}",
     ]
     t = o["time"]
+    if t["skew"]:
+        skew = t["skew"]
+        lines.append(
+            f"Stored time: {_stored(t)}; corrected by {skew['offset_seconds']} s "
+            f"({skew['source']}: {skew['rationale']})"
+        )
+    if o["retraction"]:
+        r = o["retraction"]
+        replaced = f"; replaced by {r['replaced_by']}" if r["replaced_by"] else ""
+        lines.append(f"Retracted by {r['retracted_by']}: {r['reason']}{replaced}")
     if t["source_timestamp"]:
         zone = t["source_timezone"]
         stated = (
@@ -118,7 +137,7 @@ def list_(
                     o["reference"],
                     o["class_name"] or "other",
                     _when(o["time"]),
-                    _title(o)[:60],
+                    ("[retracted] " if o["retraction"] else "") + _title(o)[:60],
                     ", ".join(c["evidence_reference"] for c in o["evidence"]),
                 )
                 for o in observations
@@ -138,6 +157,37 @@ def show(
     """Show one Observation with its event, source fields, time, citations and provenance."""
     st = state(ctx)
     emit(st, st.api.get(f"/incidents/{incident}/observations/{observation}"), _render_observation)
+
+
+@app.command()
+def retract(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    observation: Annotated[str, typer.Argument(metavar="OBSERVATION", help="OBS-1 or id")],
+    reason: Annotated[str, typer.Option("--reason", help="Why it is wrong (required)")],
+    replaced_by: Annotated[
+        str | None,
+        typer.Option("--replaced-by", help="The Observation that replaces it (OBS-2)"),
+    ] = None,
+) -> None:
+    """Retract an Observation found to be wrong. It stays on record and still counts as stored.
+
+    Submitting the same content again finds the retracted Observation (a duplicate), so submit
+    the corrected one with different content and name it here with --replaced-by. Retracting
+    again with the same reason and replacement is a no-op; a different one is refused.
+    """
+    st = state(ctx)
+    body: dict[str, Any] = {"reason": reason}
+    if replaced_by is not None:
+        body["replaced_by"] = replaced_by
+    emit(
+        st,
+        st.api.post(f"/incidents/{incident}/observations/{observation}/retraction", body),
+        lambda r: (
+            f"Retracted {r['observation']}: {r['reason']}"
+            + (f" (replaced by {r['replaced_by']})" if r["replaced_by"] else "")
+        ),
+    )
 
 
 def _problems(label: str, result: dict[str, Any]) -> list[str]:

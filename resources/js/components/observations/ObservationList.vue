@@ -4,7 +4,7 @@ import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Panel from '@/components/ui/Panel.vue';
-import { citationHref, methodLabels, methodTones, observationTitle, occurredText } from '@/lib/observations';
+import { citationHref, methodLabels, methodTones, observationTitle, occurredText, skewText } from '@/lib/observations';
 
 defineProps<{ page: App.Data.ObservationPage; title?: string; showIncident?: boolean }>();
 </script>
@@ -30,11 +30,16 @@ defineProps<{ page: App.Data.ObservationPage; title?: string; showIncident?: boo
                 <td class="mono nowrap">{{ observation.reference }}</td>
                 <td v-if="showIncident"><Link :href="`/incidents/${observation.incident_reference}`" class="mono">{{ observation.incident_reference }}</Link></td>
                 <td>
-                    {{ observationTitle(observation) }}
+                    <s v-if="observation.retraction" :title="`Retracted: ${observation.retraction.reason}`">{{ observationTitle(observation) }}</s>
+                    <template v-else>{{ observationTitle(observation) }}</template>
+                    <Badge v-if="observation.retraction" tone="bad" :title="observation.retraction.reason">Retracted<template v-if="observation.retraction.replaced_by">, see {{ observation.retraction.replaced_by }}</template></Badge>
                     <Badge v-if="observation.class_deprecated" tone="warn">Deprecated class</Badge>
                     <span v-if="observation.class_name && observation.summary" class="muted"> ({{ observation.class_name }})</span>
                 </td>
-                <td class="nowrap">{{ occurredText(observation.time) }}</td>
+                <td class="nowrap">
+                    {{ occurredText(observation.time) }}
+                    <Badge v-if="observation.time.skew" tone="info" :title="skewText(observation.time) ?? ''">Skew corrected</Badge>
+                </td>
                 <td>
                     <Link v-for="citation in observation.evidence" :key="`${citation.evidence_item_id}|${citation.reference}`" :href="citationHref(observation.incident_reference, citation)" class="mono cite">{{ citation.evidence_reference }} {{ citation.reference }}</Link>
                 </td>
