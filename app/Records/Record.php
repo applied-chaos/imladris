@@ -102,14 +102,9 @@ abstract class Record extends Model
             throw new LogicException(static::class.' was saved without an Author.');
         }
 
-        DB::table('audit_log')->insert([
-            'occurred_at' => Date::now(),
-            'author_id' => $this->author_id,
-            'entity_type' => $this->getTable(),
-            'entity_id' => $this->getKey(),
-            'action' => $action,
-            'before' => $before === null ? null : json_encode($before, JSON_THROW_ON_ERROR),
-            'after' => $after === null ? null : json_encode($after, JSON_THROW_ON_ERROR),
-        ]);
+        $id = $this->getKey();
+        assert(is_string($id));
+
+        Audit::append($this->author_id, $this->getTable(), $id, $action, $before, $after);
     }
 }

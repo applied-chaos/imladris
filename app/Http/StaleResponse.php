@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Http;
 
 use App\Auth\Allowlist\AllowlistEntry;
+use App\Data\EntityData;
 use App\Data\RoleGrantData;
 use App\Data\StaleAllowlistEntry;
+use App\Data\StaleEntity;
 use App\Data\StaleRoleGrant;
+use App\Entities\Entity;
 use App\Http\Controllers\AllowlistController;
 use App\Incidents\RoleGrant;
 use App\Records\StaleRecord;
+use App\Revisions\StaleRevision;
 use Illuminate\Http\JsonResponse;
 
 /** The one place a `StaleRecord` becomes its 409 response: `{message, current}` with the stored record in the route's shape. */
@@ -23,6 +27,17 @@ final class StaleResponse
         return match (true) {
             $current instanceof AllowlistEntry => response()->json(new StaleAllowlistEntry($stale->getMessage(), AllowlistController::entry($current)), 409),
             $current instanceof RoleGrant => response()->json(new StaleRoleGrant($stale->getMessage(), RoleGrantData::fromGrant($current->load(['incident', 'principal', 'author']))), 409),
+            default => null,
+        };
+    }
+
+    /** A write based on a Revision that is no longer current: one arm per revisable type, each with its own `Stale<Type>` body. */
+    public function revision(StaleRevision $stale): ?JsonResponse
+    {
+        $current = $stale->current;
+
+        return match (true) {
+            $current instanceof Entity => response()->json(new StaleEntity($stale->getMessage(), EntityData::fromEntity($current->load('current.author'))), 409),
             default => null,
         };
     }

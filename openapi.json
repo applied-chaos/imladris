@@ -756,6 +756,410 @@
                 }
             }
         },
+        "/v1/entities": {
+            "get": {
+                "operationId": "entities.index",
+                "summary": "The Entities, ordered by reference. `kind` filters by kind; `q` matches a name or an identifier value (any period)",
+                "tags": [
+                    "Entity"
+                ],
+                "parameters": [
+                    {
+                        "name": "kind",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/EntityKind"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 100
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Entities",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityPage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs entity.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "entities.store",
+                "summary": "Register an Entity (`register_entity`). 409 `entity.identifier_clash` with the matches when an identifier is already active\non another Entity over an overlapping window: resolve first, and use that Entity",
+                "tags": [
+                    "Entity"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegisterEntityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Entity, at Revision 1",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs entity.register on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "An identifier is active on another Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/resolve": {
+            "get": {
+                "operationId": "entities.resolve",
+                "summary": "Find the Entity that held `value` in `namespace` at `at` (default now). Never creates one: 404 `entity.not_found` when none did",
+                "tags": [
+                    "Entity"
+                ],
+                "parameters": [
+                    {
+                        "name": "namespace",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/components/schemas/IdentifierNamespace"
+                        }
+                    },
+                    {
+                        "name": "value",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "at",
+                        "in": "query",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs entity.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No Entity held that identifier at that time",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/bulk": {
+            "post": {
+                "operationId": "entities.bulk",
+                "summary": "Register many Entities at once (up to 200), each on its own: an item whose identifiers already name exactly one Entity is\n`existing` (so a re-run adds nothing), a conflicting one is `clash`, a malformed one `invalid`. The HTTP status is 200",
+                "tags": [
+                    "Entity"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/BulkEntitiesRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "A result per item, in order",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/BulkEntityResponse"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs entity.register on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{entity}": {
+            "get": {
+                "operationId": "entities.show",
+                "summary": "One Entity by UUID or reference (`ENT-1`). With `as_of` (an instant) it is the Entity as recorded then, 404 if not yet recorded",
+                "tags": [
+                    "Entity"
+                ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Entity",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "description": "No such Entity, or it was not recorded yet at as_of",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs entity.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "entities.update",
+                "summary": "Record a new Revision of the Entity: send its whole new content, the Revision you read as `based_on`, and a reason.\n409 `version.stale` (with the current Entity) when the Entity has moved on; 409 `entity.identifier_clash` as for register",
+                "tags": [
+                    "Entity"
+                ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviseEntityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Entity at its new Revision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs entity.manage on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on (StaleEntity) or an identifier clash (EntityClashData)",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/entities/{entity}/revisions": {
+            "get": {
+                "operationId": "entities.revisions",
+                "summary": "Every Revision of the Entity, newest first: what it said, who recorded it, in which Agent Run and why",
+                "tags": [
+                    "Entity"
+                ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Revisions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/EntityRevisionPage"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "description": "Needs entity.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/healthz": {
             "get": {
                 "operationId": "health",
@@ -1587,6 +1991,99 @@
                 ],
                 "title": "AvatarChoice"
             },
+            "BulkEntitiesRequest": {
+                "type": "object",
+                "description": "Only the envelope is validated here: each item is checked on its own so one bad item does not fail the batch (ADR 0044).",
+                "properties": {
+                    "items": {
+                        "type": "array",
+                        "items": {
+                            "type": "array",
+                            "items": {
+                                "type": "string"
+                            }
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "items"
+                ],
+                "title": "BulkEntitiesRequest"
+            },
+            "BulkEntityResponse": {
+                "type": "object",
+                "properties": {
+                    "results": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/BulkEntityResult"
+                        }
+                    },
+                    "created": {
+                        "type": "integer"
+                    },
+                    "existing": {
+                        "type": "integer"
+                    },
+                    "failed": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "results",
+                    "created",
+                    "existing",
+                    "failed"
+                ],
+                "title": "BulkEntityResponse"
+            },
+            "BulkEntityResult": {
+                "type": "object",
+                "properties": {
+                    "index": {
+                        "type": "integer"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ImportStatus"
+                    },
+                    "entity": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/EntityData"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "matches": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EntityMatchData"
+                        }
+                    },
+                    "errors": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "index",
+                    "status",
+                    "entity",
+                    "matches",
+                    "errors"
+                ],
+                "title": "BulkEntityResult"
+            },
             "Capability": {
                 "type": "string",
                 "description": "One thing a route may require on an Incident. Add a case here, then list it under the Roles that hold it in `CapabilityMatrix`.\n",
@@ -1603,6 +2100,7 @@
                     "assertion.propose",
                     "assertion.review",
                     "entity.read",
+                    "entity.register",
                     "entity.manage",
                     "action.read",
                     "action.record",
@@ -1661,6 +2159,245 @@
                 ],
                 "title": "CreateIncidentRequest"
             },
+            "EntityData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "identifiers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EntityIdentifierData"
+                        }
+                    },
+                    "revision_id": {
+                        "type": "string"
+                    },
+                    "revision_number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "kind",
+                    "name",
+                    "description",
+                    "identifiers",
+                    "revision_id",
+                    "revision_number",
+                    "recorded_at",
+                    "recorded_by",
+                    "reason",
+                    "created_at"
+                ],
+                "title": "EntityData"
+            },
+            "EntityIdentifierData": {
+                "type": "object",
+                "properties": {
+                    "namespace": {
+                        "$ref": "#/components/schemas/IdentifierNamespace"
+                    },
+                    "value": {
+                        "type": "string"
+                    },
+                    "valid_from": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "valid_to": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "source": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "namespace",
+                    "value",
+                    "valid_from",
+                    "valid_to",
+                    "source"
+                ],
+                "title": "EntityIdentifierData"
+            },
+            "EntityKind": {
+                "type": "string",
+                "description": "What an Entity is (PRD \u00a74 data model).\n",
+                "enum": [
+                    "server",
+                    "application",
+                    "account",
+                    "ip",
+                    "domain",
+                    "process",
+                    "file",
+                    "dataset",
+                    "actor"
+                ],
+                "title": "EntityKind"
+            },
+            "EntityMatchData": {
+                "type": "object",
+                "properties": {
+                    "requested": {
+                        "$ref": "#/components/schemas/EntityIdentifierData"
+                    },
+                    "existing": {
+                        "$ref": "#/components/schemas/EntityIdentifierData"
+                    },
+                    "entity": {
+                        "$ref": "#/components/schemas/EntityData"
+                    }
+                },
+                "required": [
+                    "requested",
+                    "existing",
+                    "entity"
+                ],
+                "title": "EntityMatchData"
+            },
+            "EntityPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EntityData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "EntityPage"
+            },
+            "EntityRevisionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "identifiers": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EntityIdentifierData"
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "recorded_at",
+                    "recorded_by",
+                    "agent_run_id",
+                    "reason",
+                    "kind",
+                    "name",
+                    "description",
+                    "identifiers"
+                ],
+                "title": "EntityRevisionData"
+            },
+            "EntityRevisionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EntityRevisionData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "EntityRevisionPage"
+            },
             "GrantRoleRequest": {
                 "type": "object",
                 "properties": {
@@ -1712,6 +2449,31 @@
                     "checks"
                 ],
                 "title": "HealthReport"
+            },
+            "IdentifierNamespace": {
+                "type": "string",
+                "description": "The kind of name an Entity Identifier is (ADR 0047). `normalise` is the one place a value is made comparable.\n",
+                "enum": [
+                    "hostname",
+                    "fqdn",
+                    "ip",
+                    "mac",
+                    "aws_instance_id",
+                    "username",
+                    "email"
+                ],
+                "title": "IdentifierNamespace"
+            },
+            "ImportStatus": {
+                "type": "string",
+                "description": "The outcome of one item of a bulk Entity import.\n",
+                "enum": [
+                    "created",
+                    "existing",
+                    "clash",
+                    "invalid"
+                ],
+                "title": "ImportStatus"
             },
             "IncidentData": {
                 "type": "object",
@@ -1910,6 +2672,154 @@
                     "agent"
                 ],
                 "title": "PrincipalKind"
+            },
+            "RegisterEntityRequest": {
+                "type": "object",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "identifiers": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "namespace": {
+                                    "$ref": "#/components/schemas/IdentifierNamespace"
+                                },
+                                "value": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                },
+                                "valid_from": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                },
+                                "valid_to": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                },
+                                "source": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                }
+                            },
+                            "required": [
+                                "namespace",
+                                "value",
+                                "source"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "identifiers"
+                ],
+                "title": "RegisterEntityRequest"
+            },
+            "ReviseEntityRequest": {
+                "type": "object",
+                "description": "A new Revision of an Entity: the whole new content, the Revision it was based on, and why.",
+                "properties": {
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    },
+                    "name": {
+                        "type": "string",
+                        "maxLength": 200
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 5000
+                    },
+                    "identifiers": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "namespace": {
+                                    "$ref": "#/components/schemas/IdentifierNamespace"
+                                },
+                                "value": {
+                                    "type": "string",
+                                    "maxLength": 255
+                                },
+                                "valid_from": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                },
+                                "valid_to": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ],
+                                    "format": "date-time"
+                                },
+                                "source": {
+                                    "type": "string",
+                                    "maxLength": 200
+                                }
+                            },
+                            "required": [
+                                "namespace",
+                                "value",
+                                "source"
+                            ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 100
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "kind",
+                    "name",
+                    "identifiers",
+                    "reason",
+                    "based_on"
+                ],
+                "title": "ReviseEntityRequest"
             },
             "Role": {
                 "type": "string",
@@ -2122,6 +3032,25 @@
                             "required": [
                                 "message",
                                 "errors"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ModelNotFoundException": {
+                "description": "Not found",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview."
+                                }
+                            },
+                            "required": [
+                                "message"
                             ]
                         }
                     }
