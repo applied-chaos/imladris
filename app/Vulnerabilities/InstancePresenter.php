@@ -31,6 +31,9 @@ final class InstancePresenter
 {
     private ?EstateReadings $readings = null;
 
+    /** @var array<string, string>|null */
+    private ?array $standIns = null;
+
     /** @param array<string, Incident> $incidents the Incidents the viewer may read Vulnerabilities in, by id */
     private function __construct(private readonly array $incidents) {}
 
@@ -54,7 +57,8 @@ final class InstancePresenter
     }
 
     /**
-     * Instances linked to a readable Incident (`$incident` narrows to one, which must be readable).
+     * Instances linked to a readable Incident (`$incident` narrows to one, which must be readable). Two rows for one Vulnerability on
+     * one Entity (left by a merge) are one Instance, the oldest, linked wherever either was; see `InstanceGroups`.
      *
      * @return Builder<VulnerabilityInstance>
      */
@@ -63,9 +67,26 @@ final class InstancePresenter
         $ids = $incident === null ? array_keys($this->incidents) : [$incident->id];
 
         return VulnerabilityInstance::query()->select('vulnerability_instances.*')
+            ->whereNotExists(static fn (QueryBuilder $older) => $older->selectRaw('1')->from('vulnerability_instances as older')
+                ->whereColumn('older.vulnerability_id', 'vulnerability_instances.vulnerability_id')
+                ->whereRaw(InstanceGroups::OLDER_CANONICAL_ENTITY.' = '.InstanceGroups::CANONICAL_ENTITY)
+                ->whereRaw('(older.created_at, older.reference_number) < (vulnerability_instances.created_at, vulnerability_instances.reference_number)'))
             ->whereExists(static fn (QueryBuilder $links) => $links->selectRaw('1')->from('vulnerability_instance_incidents')
-                ->whereColumn('vulnerability_instance_incidents.instance_id', 'vulnerability_instances.id')
+                ->join('vulnerability_instances as member', 'member.id', '=', 'vulnerability_instance_incidents.instance_id')
+                ->whereColumn('member.vulnerability_id', 'vulnerability_instances.vulnerability_id')
+                ->whereRaw(InstanceGroups::MEMBER_CANONICAL_ENTITY.' = '.InstanceGroups::CANONICAL_ENTITY)
                 ->whereIn('vulnerability_instance_incidents.incident_id', $ids));
+    }
+
+    /** The Instance the reference or id names as a reader sees it (a duplicate left by a merge is its oldest twin), or null. */
+    public function find(string $reference, ?Incident $incident = null): ?VulnerabilityInstance
+    {
+        $named = VulnerabilityInstance::query()->whereIdOrReference($reference)->first();
+        if ($named === null) {
+            return null;
+        }
+
+        return $this->visible($incident)->where('vulnerability_instances.id', $this->standIns()[$named->id] ?? $named->id)->first();
     }
 
     /**
@@ -83,10 +104,16 @@ final class InstancePresenter
             $authors[$author->id] = $author->username;
         }
 
+        $twins = [];
+        foreach ($this->standIns() as $twin => $standsFor) {
+            $twins[$standsFor][] = $twin;
+        }
         $linked = [];
-        foreach (DB::table('vulnerability_instance_incidents')->whereIn('instance_id', $ids)->whereIn('incident_id', array_keys($this->incidents))->get(['instance_id', 'incident_id']) as $link) {
+        $linkedTo = DB::table('vulnerability_instance_incidents')->whereIn('instance_id', [...$ids, ...array_merge([], ...array_map(static fn (string $id): array => $twins[$id] ?? [], $ids))])
+            ->whereIn('incident_id', array_keys($this->incidents))->get(['instance_id', 'incident_id']);
+        foreach ($linkedTo as $link) {
             if (is_string($link->instance_id) && is_string($link->incident_id)) {
-                $linked[$link->instance_id][] = $this->incidents[$link->incident_id]->reference;
+                $linked[$this->standIns()[$link->instance_id] ?? $link->instance_id][] = $this->incidents[$link->incident_id]->reference;
             }
         }
 
@@ -98,7 +125,7 @@ final class InstancePresenter
             if ($vulnerability === null || $entity === null) {
                 continue;
             }
-            $references = $linked[$instance->id] ?? [];
+            $references = array_values(array_unique($linked[$instance->id] ?? []));
             sort($references);
             $rows[] = new VulnerabilityInstanceData(
                 $instance->id,
@@ -130,13 +157,19 @@ final class InstancePresenter
         return $this->readings ??= (new StateReadingLoader)->load(
             array_values($this->incidents),
             AssertionType::VulnerabilityState,
-            static function (AssertionPayload $payload): ?array {
+            function (AssertionPayload $payload): ?array {
                 $about = VulnerabilityState::of($payload);
 
-                return $about === null || $payload->subject === null ? null : [$payload->subject->id, $about->dimension, $about->value];
+                return $about === null || $payload->subject === null ? null : [$this->standIns()[$payload->subject->id] ?? $payload->subject->id, $about->dimension, $about->value];
             },
             static fn (iterable $revisions): array => [],
         );
+    }
+
+    /** @return array<string, string> */
+    private function standIns(): array
+    {
+        return $this->standIns ??= InstanceGroups::standIns();
     }
 
     public static function summary(Vulnerability $vulnerability): VulnerabilitySummaryData
