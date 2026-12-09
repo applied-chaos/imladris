@@ -91,6 +91,7 @@ def test_agent_tokens_lists_without_secrets() -> None:
     assert server.requests[0].url.path == "/api/v1/agents/a1/tokens"
     assert "laptop" in out
     assert "agent:write" in out
+    assert "2026-12-10 09:00" in out
 
 
 def test_agent_token_maps_the_scope_and_prints_the_secret_once() -> None:
