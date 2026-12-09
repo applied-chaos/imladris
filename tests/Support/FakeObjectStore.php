@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Evidence\ObjectStore;
+use App\Evidence\OpenUpload;
 use App\Evidence\UploadedPart;
+use Carbon\CarbonImmutable;
 use DateTimeInterface;
 use GuzzleHttp\Psr7\Utils;
 use Psr\Http\Message\StreamInterface;
@@ -19,6 +21,9 @@ final class FakeObjectStore implements ObjectStore
 
     /** @var array<string, array<int, string>> upload id => part number => bytes */
     private array $uploads = [];
+
+    /** @var array<string, OpenUpload> upload id => the upload, while open */
+    private array $open = [];
 
     private int $nextUpload = 1;
 
@@ -50,6 +55,7 @@ final class FakeObjectStore implements ObjectStore
     {
         $id = 'upload-'.$this->nextUpload++;
         $this->uploads[$id] = [];
+        $this->open[$id] = new OpenUpload($key, $id, CarbonImmutable::now());
 
         return $id;
     }
@@ -86,7 +92,7 @@ final class FakeObjectStore implements ObjectStore
         foreach ($parts as $part) {
             $bytes .= $this->uploads[$uploadId][$part->number] ?? throw new RuntimeException("No part {$part->number}");
         }
-        unset($this->uploads[$uploadId]);
+        unset($this->uploads[$uploadId], $this->open[$uploadId]);
         $this->put($key, $bytes);
     }
 
@@ -129,7 +135,18 @@ final class FakeObjectStore implements ObjectStore
 
     public function abortMultipart(string $key, string $uploadId): void
     {
-        unset($this->uploads[$uploadId]);
+        unset($this->uploads[$uploadId], $this->open[$uploadId]);
+    }
+
+    public function listOpenUploads(string $prefix): array
+    {
+        return array_values(array_filter($this->open, static fn (OpenUpload $upload): bool => str_starts_with($upload->key, $prefix)));
+    }
+
+    /** @return list<string> */
+    public function openUploadIds(): array
+    {
+        return array_keys($this->open);
     }
 
     public function put(string $key, string $bytes, string $bucket = 'imladris'): void

@@ -38,6 +38,9 @@ interface ObjectStore
     /** Remove the object for good: every version and delete marker, not just a new delete marker (ADR 0048). Absent is fine. */
     public function deleteAllVersions(string $key): void;
 
+    /** @return list<OpenUpload> the multipart uploads still open under `$prefix` */
+    public function listOpenUploads(string $prefix): array;
+
     /** Abandon an unfinished multipart upload, so its parts are freed. Already gone is fine. */
     public function abortMultipart(string $key, string $uploadId): void;
 }
