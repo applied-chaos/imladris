@@ -87,6 +87,70 @@ version: number | null,
 added_by: string | null,
 added_at: string | null,
 };
+export type BulkEntityResponse = {
+results: App.Data.BulkEntityResult[],
+created: number,
+existing: number,
+failed: number,
+};
+export type BulkEntityResult = {
+index: number,
+status: App.Entities.ImportStatus,
+entity: App.Data.EntityData | null,
+matches: App.Data.EntityMatchData[],
+errors: Record<string, string[]>,
+};
+export type EntityClashData = {
+message: string,
+matches: App.Data.EntityMatchData[],
+code: string,
+};
+export type EntityData = {
+id: string,
+reference: string,
+kind: App.Entities.EntityKind,
+name: string,
+description: string | null,
+identifiers: App.Data.EntityIdentifierData[],
+revision_id: string,
+revision_number: number,
+recorded_at: string,
+recorded_by: string,
+reason: string | null,
+created_at: string,
+};
+export type EntityIdentifierData = {
+namespace: App.Entities.IdentifierNamespace,
+value: string,
+valid_from: string | null,
+valid_to: string | null,
+source: string,
+};
+export type EntityMatchData = {
+requested: App.Data.EntityIdentifierData,
+existing: App.Data.EntityIdentifierData,
+entity: App.Data.EntityData,
+};
+export type EntityPage = {
+data: App.Data.EntityData[],
+next_cursor: string | null,
+};
+export type EntityRevisionData = {
+id: string,
+number: number,
+recorded_at: string,
+recorded_by: string,
+agent_run_id: string | null,
+reason: string | null,
+kind: App.Entities.EntityKind,
+name: string,
+description: string | null,
+identifiers: App.Data.EntityIdentifierData[],
+};
+export type EntityRevisionPage = {
+data: App.Data.EntityRevisionData[],
+next_cursor: string | null,
+};
 export type ErrorData = {
 message: string,
 code: string,
@@ -206,6 +270,11 @@ message: string,
 current: App.Data.AllowlistEntryData,
 code: string,
 };
+export type StaleEntity = {
+message: string,
+current: App.Data.EntityData,
+code: string,
+};
 export type StaleRoleGrant = {
 message: string,
 current: App.Data.RoleGrantData,
@@ -224,6 +293,11 @@ uploaded_count: number,
 parts: App.Data.UploadPartData[],
 };
 }
+namespace Entities {
+export type EntityKind = 'server' | 'application' | 'account' | 'ip' | 'domain' | 'process' | 'file' | 'dataset' | 'actor';
+export type IdentifierNamespace = 'hostname' | 'fqdn' | 'ip' | 'mac' | 'aws_instance_id' | 'username' | 'email';
+export type ImportStatus = 'created' | 'existing' | 'clash' | 'invalid';
+}
 namespace Evidence {
 export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed';
 export type ReferenceKind = 'bytes' | 'lines' | 'record';
@@ -233,13 +307,13 @@ namespace Health {
 export type CheckStatus = 'ok' | 'failing';
 }
 namespace Incidents {
-export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
+export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.read_derived' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.register' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
 export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
 }
 namespace Models {
 export type PrincipalKind = 'person' | 'agent';
 }
 namespace References {
-export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST';
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT';
 }
 }

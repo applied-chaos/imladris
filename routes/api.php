@@ -6,6 +6,7 @@ use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AgentController;
 use App\Http\Controllers\AgentRunController;
 use App\Http\Controllers\AllowlistController;
+use App\Http\Controllers\EntityController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\RevokeTokenController;
@@ -17,6 +18,18 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::get('/me', WhoAmIController::class)->name('api.me');
     Route::delete('/token', RevokeTokenController::class)->name('api.token.revoke');
+});
+
+// Entities are estate-wide knowledge (ADR 0041, 0047). `run.open` comes before `idempotent`, as for every Agent write.
+// `resolve` and `bulk` are registered before `{entity}` so they are never read as a reference.
+Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempotent', 'schema'])->group(function (): void {
+    Route::get('/entities', [EntityController::class, 'index'])->name('api.entities.index');
+    Route::get('/entities/resolve', [EntityController::class, 'resolve'])->name('api.entities.resolve');
+    Route::post('/entities', [EntityController::class, 'store'])->name('api.entities.store');
+    Route::post('/entities/bulk', [EntityController::class, 'bulk'])->name('api.entities.bulk');
+    Route::get('/entities/{entity}', [EntityController::class, 'show'])->name('api.entities.show');
+    Route::get('/entities/{entity}/revisions', [EntityController::class, 'revisions'])->name('api.entities.revisions');
+    Route::patch('/entities/{entity}', [EntityController::class, 'update'])->name('api.entities.update');
 });
 
 // Agent Runs are written by Agents only, so the key is always required; opening and closing a Run need no open Run.

@@ -23,6 +23,7 @@ enum Capability: string
     case AssertionPropose = 'assertion.propose';
     case AssertionReview = 'assertion.review';
     case EntityRead = 'entity.read';
+    case EntityRegister = 'entity.register';
     case EntityManage = 'entity.manage';
     case ActionRead = 'action.read';
     case ActionRecord = 'action.record';

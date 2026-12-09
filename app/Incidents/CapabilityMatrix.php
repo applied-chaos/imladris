@@ -24,11 +24,11 @@ final class CapabilityMatrix
             Role::Investigator => [
                 ...$read,
                 Capability::IncidentCreate, Capability::RoleGrant, Capability::EvidenceRegister, Capability::EvidenceReadRestricted,
-                Capability::ObservationSubmit, Capability::AssertionPropose, Capability::EntityManage, Capability::VulnerabilityManage,
+                Capability::ObservationSubmit, Capability::AssertionPropose, Capability::EntityRegister, Capability::EntityManage, Capability::VulnerabilityManage,
             ],
             Role::Reviewer => [...$read, Capability::EvidenceReadRestricted, Capability::AssertionReview, Capability::ReportPublish],
             Role::BlueTeamOperator => [...$read, Capability::ActionRecord],
-            Role::Agent => [...$read, Capability::EvidenceRegister, Capability::ObservationSubmit, Capability::AssertionPropose, Capability::RunRecord],
+            Role::Agent => [...$read, Capability::EvidenceRegister, Capability::ObservationSubmit, Capability::AssertionPropose, Capability::EntityRegister, Capability::RunRecord],
             Role::ReadOnlyStakeholder => [
                 Capability::IncidentView, Capability::EvidenceReadDerived, Capability::AssertionRead, Capability::TimelineRead, Capability::ReportRead,
             ],

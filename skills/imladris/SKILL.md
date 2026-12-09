@@ -1,11 +1,11 @@
 ---
 name: imladris
-description: Sign in to Imladris, manage its sign-in allowlist, Agents and their tokens, and work with Incidents, Roles, Agent Runs and Evidence through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, creating Agents or issuing their tokens, opening and closing Agent Runs, listing, creating or granting access to Incidents, or uploading and checking Evidence.
+description: Sign in to Imladris, manage its sign-in allowlist, Agents and their tokens, and work with Incidents, Roles, Agent Runs, Evidence and Entities through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, creating Agents or issuing their tokens, opening and closing Agent Runs, listing, creating or granting access to Incidents, uploading and checking Evidence, or finding, registering, revising or bulk-importing Entities (servers, applications, accounts) and their identifiers.
 ---
 
 # Imladris
 
-Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Agents and Agent Runs, Incidents with their Role Grants, and Evidence. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
+Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Agents and Agent Runs, Incidents with their Role Grants, Evidence, and the Entity registry. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
 
 ## Connect
 
@@ -47,3 +47,12 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 - `evidence register-uri INCIDENT s3://bucket/key --source S --collector C --acquired-at ISO8601 --sha256 D --size N` registers an object already in S3. Only buckets the deployment allows (`EVIDENCE_IMPORT_BUCKETS`) are accepted, never the app's own `staging/`, `originals/` or `derived/` keys; otherwise 422.
 - States: `registered`, `uploading`, `verifying`, `stored`, `failed`. On `failed` the command exits 1 and prints the claimed and the found digest and size; the staged bytes are kept for inspection. Failed is final: register again with the right claim.
 - `evidence list INCIDENT`, `evidence show INCIDENT EVD-1` (integrity, provenance, Items sharing the bytes).
+
+## Entities
+
+- An Entity (`ENT-1`) is a server, application, account or other thing; it is shared by every Incident. It has identifiers (`hostname`, `fqdn`, `ip`, `mac`, `aws_instance_id`, `username`, `email`), each valid over a period: the same address can name different Entities at different times. You need `entity.read` (every Role but `read_only_stakeholder`) on some Incident to look, `entity.register` (`investigator`, `agent`) to register, `entity.manage` (`investigator`) to revise. Administrators hold none without a grant.
+- **Resolve before you register.** `entity resolve NAMESPACE VALUE [--at TIME]` finds the Entity that held that identifier then (default now) and never creates one; exit 1 and `entity.not_found` means none did. Only then `entity register NAME --kind server --identifier hostname=web-03 --identifier ip=10.0.0.5,from=2026-09-30 [--reason TEXT]`. An identifier already active on another Entity in an overlapping window is refused with 409 `entity.identifier_clash` naming that Entity: use it, do not work around it. Windows are `[from, to)`, so one Entity's address may end at the instant another's begins.
+- Entities are never edited in place. `entity revise ENTITY --reason TEXT [--name N] [--add-identifier SPEC] [--end-identifier ip=10.0.0.5,to=TIME]` reads the current Revision, applies your change and records a new one, based on the Revision it read. Another Revision landing first gives 409 `version.stale` with the current Entity: read again with `entity show` and retry. `entity history ENTITY` lists every Revision (who, which Agent Run, why); `entity show ENTITY --as-of TIME` shows what was recorded then.
+- Identifier SPEC is `NAMESPACE=VALUE[,from=TIME][,to=TIME][,source=TEXT]`, times ISO 8601 (a time without an offset is UTC).
+- `entity import FILE [--reason TEXT]` loads an estate inventory in batches of 100: a `.csv` with a `name` column, optional `kind` (default `server`) and `description`, and one column per namespace (`;` separates several values in a cell), or a `.json` list in the API's shape. It is safe to run again: an item whose identifiers already name exactly one Entity is reported as already registered, and a batch repeats under the same `Idempotency-Key`. Clashes and invalid rows are listed per item and the command exits 1; the rest are still imported.
+- Agents: every `entity register` and `entity import` needs an open Run (see Agents and Runs); a refusal by code is `run.required` or `run.closed`.

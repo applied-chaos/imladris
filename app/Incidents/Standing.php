@@ -58,6 +58,23 @@ final readonly class Standing
         return array_values(array_filter(Capability::cases(), static fn (Capability $capability): bool => in_array($capability, $held, true)));
     }
 
+    /** Whether the Capability is held on at least one Incident, for estate-wide records that belong to no single Incident. */
+    public function canAnywhere(Capability $capability): bool
+    {
+        if ($this->principal->is_admin && in_array($capability, CapabilityMatrix::forAdministrator(), true)) {
+            return true;
+        }
+        foreach ($this->rolesByIncident as $roles) {
+            foreach ($roles as $role) {
+                if (in_array($capability, CapabilityMatrix::forRole($role), true)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
     public function can(Capability $capability, Incident $incident): bool
     {
         return in_array($capability, $this->capabilities($incident), true);
