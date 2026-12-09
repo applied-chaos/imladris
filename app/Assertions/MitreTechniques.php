@@ -6,11 +6,7 @@ namespace App\Assertions;
 
 use RuntimeException;
 
-/**
- * The MITRE ATT&CK Enterprise technique list vendored at `resources/mitre/enterprise-attack-<version>.json` (active techniques and
- * sub-techniques only; `source` and `source_sha256` in the file say where it came from). Validation never calls the network. Moving
- * to a new ATT&CK release means a new file and a new `VERSION`; Assertions already written keep the ids they were given.
- */
+/** The vendored MITRE ATT&CK Enterprise technique list (active techniques only); validation never calls the network. A new release is a new file and `VERSION`; written Assertions keep their ids. */
 final class MitreTechniques
 {
     public const string VERSION = '20.1';

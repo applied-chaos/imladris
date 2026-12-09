@@ -11,11 +11,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * An Assertion as of one Revision (the current one, or the one in force at an `as_of` time). `revision.id` is what a change names
- * as `based_on` and what a link to this Assertion should name. `hypothesis` is true while no supporting link exists. `assessment`
- * is the latest Assessment of this Revision, `assessments` every Assessment of every Revision up to that time, oldest first.
- * `disposition` and `review_status` are derived (never stored) from `review`, the latest Review; `support_changes` lists what happened behind it
- * and `independent_support` counts the distinct Evidence Objects under its supporting Observations.
+ * An Assertion as of one Revision; `revision.id` is the `based_on` of a change and the name a link should use. `hypothesis` is true while no supporting link exists.
+ * `disposition` and `review_status` are derived from the latest `review`, never stored; `independent_support` counts distinct Evidence Objects under its supporting Observations.
  */
 #[TypeScript]
 final class AssertionData extends Data

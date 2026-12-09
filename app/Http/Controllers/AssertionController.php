@@ -87,10 +87,8 @@ final class AssertionController extends Controller
     }
 
     /**
-     * Propose an Assertion (`submit_assertion`): `{type, statement, details?, subject?, object?, occurred?, mitre_techniques?, links?,
-     * assessment?, reason?}`. `details` is checked against the JSON Schema of `type`; `links` name an Observation of this Incident
-     * (`{relation, observation}`) or one Revision of another Assertion (`{relation, assertion, revision}`). With no supporting link it
-     * is a Hypothesis (`hypothesis: true`), and its Assessment can only be `unknown`. 422 names every problem by JSON pointer.
+     * Propose an Assertion: `{type, statement, details?, subject?, object?, occurred?, mitre_techniques?, links?, assessment?, reason?}`; `details` is checked against the JSON Schema of `type`.
+     * `links` are `{relation, observation}` or `{relation, assertion, revision}`; with none it is a Hypothesis and its Assessment can only be `unknown`. 422 names problems by JSON pointer.
      */
     #[Response(201, 'The Assertion, at Revision 1', type: 'AssertionData')]
     #[Response(403, 'Needs assertion.propose on the Incident')]
@@ -109,11 +107,7 @@ final class AssertionController extends Controller
         return response()->json($this->present($request, $assertion), 201);
     }
 
-    /**
-     * Record a new Revision: send the whole new content, the Revision you read as `based_on`, and a reason. 409 `version.stale`
-     * (with the current Assertion) when it has moved on, 409 `assertion.withdrawn`, 422 `assertion.link_cycle` when a link would
-     * make the Assertion depend on itself. Earlier Revisions, and the links made against them, stay as they were.
-     */
+    /** New Revision: send the whole content, the `based_on` Revision and a reason. 409 `version.stale` (current Assertion) or `assertion.withdrawn`; 422 `assertion.link_cycle` when a link makes it depend on itself. */
     #[Response(200, 'The Assertion at its new Revision', type: 'AssertionData')]
     #[Response(403, 'Needs assertion.propose on the Incident')]
     #[Response(409, 'Stale based_on (StaleAssertion) or withdrawn', type: 'StaleAssertion')]
@@ -152,9 +146,8 @@ final class AssertionController extends Controller
     }
 
     /**
-     * Record an Assessment of the current Revision (`record_assessment`): `{based_on, confidence, rationale, method}`. `based_on` is
-     * the Revision you judged; 409 `version.stale` if it is no longer current. Low, medium or high need at least one supporting link
-     * (422 `assertion.unsupported`). A later Assessment of the same Revision supersedes this one; neither is deleted.
+     * Assess the current Revision: `{based_on, confidence, rationale, method}`; 409 `version.stale` if `based_on` is no longer current.
+     * Low, medium or high need a supporting link (422 `assertion.unsupported`); a later Assessment supersedes this one.
      */
     #[Response(201, 'The Assessment and the Assertion', type: 'AssessmentResult')]
     #[Response(403, 'Needs assertion.propose on the Incident')]

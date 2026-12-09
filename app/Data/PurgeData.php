@@ -11,9 +11,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * An Administrator's Purge of one record (ADR 0048). It runs as a queued job: `complete` is false (and `completed_at` null)
- * until the job has finished, and `last_error` says why the last run stopped; asking again resumes it. `purged_records` counts
- * the tombstones it has left so far (the record itself and, for an Incident or an Evidence Item, what went with it).
+ * An Administrator's Purge (ADR 0048), run as a queued job: `complete` is false until it finishes, `last_error` says why the last run stopped, and asking again resumes it.
+ * `purged_records` counts tombstones left so far.
  */
 #[TypeScript]
 final class PurgeData extends Data

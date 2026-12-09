@@ -6,11 +6,7 @@ namespace App\Assertions;
 
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/**
- * The closed list of Assertion types (ADR 0041, PRD FR-06), plus `other` for a claim no type fits. Each type owns a versioned JSON
- * Schema for its `details` at `resources/schemas/assertions/<value>/<version>.json` (see `AssertionSchemas`). Add a type: a case
- * here, an arm in `subject()` and `object()`, and a `1.json`; a new schema version is a new file, never an edit of an old one.
- */
+/** The closed list of Assertion types (ADR 0041, PRD FR-06) plus `other`. Each owns versioned JSON Schemas at `resources/schemas/assertions/<value>/<version>.json`; a new schema version is a new file, never an edit. */
 #[TypeScript]
 enum AssertionType: string
 {

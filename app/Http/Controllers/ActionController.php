@@ -124,10 +124,8 @@ final class ActionController extends Controller
     }
 
     /**
-     * Record an Action: `{summary, actor, purpose, status, targets, outcome?, occurred?, supporting_observations?, reason?}`.
-     * `actor` is who did or will do it (a person, team, tool or Agent, as text). `targets` are Entities (`ENT-1`), at least one.
-     * `occurred` is `{earliest?, latest?, source_timestamp?}`: an interval, with the original text. `status` may start at any
-     * value, but `verified` needs at least one supporting Observation (`OBS-3`) of this Incident that shows the result.
+     * Record an Action: `{summary, actor, purpose, status, targets, outcome?, occurred?, supporting_observations?, reason?}`; `targets` are Entities (`ENT-1`), at least one.
+     * `status` may start anywhere, but `verified` needs a supporting Observation (`OBS-3`) of this Incident.
      */
     #[Response(201, 'The Action, at Revision 1', type: 'ActionData')]
     #[Response(403, 'Needs action.record on the Incident')]
@@ -141,11 +139,7 @@ final class ActionController extends Controller
         return response()->json(ActionPresenter::for($principal)->current([$action->load('incident')])[0], 201);
     }
 
-    /**
-     * Record a new Revision of the Action: send its whole new content, the Revision you read as `based_on`, and a reason.
-     * The status may only move along `next_statuses` (422 `action.invalid_transition`); 409 `version.stale` (with the current
-     * Action) when it has moved on.
-     */
+    /** New Revision: send the whole content, the `based_on` Revision and a reason. Status moves only along `next_statuses` (422 `action.invalid_transition`); 409 `version.stale` carries the current Action. */
     #[Response(200, 'The Action at its new Revision', type: 'ActionData')]
     #[Response(403, 'Needs action.record on the Incident')]
     #[Response(409, 'Stale based_on', type: 'StaleAction')]

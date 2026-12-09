@@ -8,7 +8,6 @@ use App\Assertions\AssertionType;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** The page's one filter: the Assertion `type`. */
 final class AssertionTypeRequest extends FormRequest
 {
     /** @return array<string, array<int, mixed>> */

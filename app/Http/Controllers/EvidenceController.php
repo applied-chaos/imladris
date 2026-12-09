@@ -63,9 +63,8 @@ final class EvidenceController extends Controller
     }
 
     /**
-     * The bytes of one Evidence Reference inside a stored Item: `?bytes=0-99` (zero-based, inclusive) or `?lines=10-20`
-     * (one-based, inclusive). A range past the end is clamped; the served range is in `X-Evidence-Reference`. Reading a
-     * Restricted Item needs evidence.read_restricted and writes an access log row before any byte is returned.
+     * Bytes of one Evidence Reference: `?bytes=0-99` (zero-based) or `?lines=10-20` (one-based), inclusive; a range past the end is clamped (served range in `X-Evidence-Reference`).
+     * A Restricted Item needs evidence.read_restricted and logs access before any byte returns.
      */
     #[Response(200, 'The raw bytes, as application/octet-stream')]
     #[Response(403, 'Needs evidence.read_derived on the Incident, and evidence.read_restricted for a Restricted Item')]
@@ -96,10 +95,8 @@ final class EvidenceController extends Controller
     }
 
     /**
-     * Register an Evidence Item for bytes you will upload: its provenance and the SHA-256 and size you claim. Set
-     * `sensitivity: restricted` to limit who may read the bytes, or `derived_from` (a reference such as `EVD-1`) to register
-     * Derived Evidence that keeps the link to its source; both are fixed at registration. The reply
-     * holds presigned multipart URLs to staging; PUT each part there, then call `complete`. The server proves the claim.
+     * Register an Evidence Item for bytes you will upload, with provenance and your claimed SHA-256 and size; `sensitivity: restricted` and `derived_from` (`EVD-1`) are fixed here.
+     * The reply holds presigned multipart URLs: PUT each part, then call `complete`.
      */
     #[Response(201, 'The Evidence Item and its upload plan', type: 'EvidenceUploadData')]
     #[Response(403, 'Needs evidence.register on the Incident, and read access to the source of Derived Evidence')]

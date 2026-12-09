@@ -72,11 +72,7 @@ final readonly class AgentTokens
         }
     }
 
-    /**
-     * The Agent's tokens, oldest first, revoked ones included.
-     *
-     * @return Builder<Token>
-     */
+    /** @return Builder<Token> */
     public static function listing(Principal $agent): Builder
     {
         return Passport::token()->newQuery()->where('user_id', $agent->id)->orderBy('created_at')->orderBy('id');

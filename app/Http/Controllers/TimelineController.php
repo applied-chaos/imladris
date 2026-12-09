@@ -16,13 +16,8 @@ use Dedoc\Scramble\Attributes\Response;
 final class TimelineController extends Controller
 {
     /**
-     * The Incident's timeline, oldest first, in pages of placed items (`limit` 1 to 200, default 50, and `cursor`). Items sit on a
-     * `track` (attacker, exfiltration, defender, remediation, investigation). An item whose time is not known is never placed:
-     * `unknown` lists those, on the first page only. Observation times are skew-corrected with a marker (`time.skew`); Assertion
-     * and Action times are as given. A kind the caller may not read is absent, and Restricted content is withheld as it is for
-     * Observations. Filters: `entity` (ENT-1, counting Entities merged into it), `kind`, `track`, `type` (an OCSF class name, an Assertion type or an
-     * Action purpose), `confidence` and `review_status` (Assertions only), `from` and `to` (items whose interval overlaps the
-     * window), and `as_of` (the Incident as recorded then).
+     * The Incident's timeline, oldest first, in pages of placed items (`limit` 1 to 200, default 50, `cursor`) on a `track`; items with no known time are in `unknown` on the first page only.
+     * Observation times are skew-corrected (`time.skew`); unreadable kinds are absent and Restricted content is withheld. Filters: `entity`, `kind`, `track`, `type`, `confidence`, `review_status`, `from`, `to`, `as_of`.
      */
     #[Response(200, 'A page of the timeline', type: 'TimelinePage')]
     #[Response(403, 'Needs timeline.read on the Incident')]

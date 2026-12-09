@@ -17,9 +17,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * A claim about what happened or what is true of an Entity (`AST-n`, ADR 0041, 0045). Content lives in `AssertionRevision`s;
- * `type`, the interval and `withdrawn` are the current Revision's, copied here to filter and sort, and `assertion_links` holds the
- * links of every Revision. Write only through `Assertions`.
+ * A claim about what happened or what is true of an Entity (`AST-n`, ADR 0041, 0045). Content lives in `AssertionRevision`s; `type`, the interval and `withdrawn` are copied here from the current one to filter and sort. Write only through `Assertions`.
  *
  * @property string $incident_id
  * @property AssertionType $type

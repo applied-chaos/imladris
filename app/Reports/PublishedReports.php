@@ -16,11 +16,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * Renders reports to their two stored forms and publishes them. The JSON text is `json_encode` of `ReportData` (field order is the
- * class's, list order the builder's), so digests are stable. The `report.publish` Capability is checked by the route.
- * Stateless: safe as a shared instance under Octane.
- */
+/** Renders reports to their two stored forms and publishes them. Stateless: safe as a shared instance under Octane. */
 final class PublishedReports
 {
     /** The report as of `$asOf` in both forms, with the digests a Published Report of it would carry. */

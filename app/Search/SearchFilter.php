@@ -13,11 +13,8 @@ use App\Reviews\ReviewStatus;
 use Carbon\CarbonImmutable;
 
 /**
- * What narrows a search. `text` is what a person typed unless it is a reference or UUID, which is `lookup` instead (a lookup
- * reaches every kind and ignores every filter but `incident` and `kind`). `identifier` is an Entity Identifier looked up at `at`
- * (now when null); its Entity then acts as `entity`. `type` is an OCSF class name, an Assertion type or an Action purpose;
- * `confidence`, `disposition` and `review_status` exist on Assertions only; `from` and `to` keep records whose interval overlaps.
- * `matchesNothing` is set when a named Incident or Entity does not exist, so the answer is empty and never says which.
+ * What narrows a search. `text` is what a person typed unless it is a reference or UUID, which is `lookup` instead (a
+ * lookup reaches every kind and ignores every filter but `incident` and `kind`).
  */
 final readonly class SearchFilter
 {

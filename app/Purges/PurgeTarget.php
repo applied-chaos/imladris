@@ -34,14 +34,12 @@ final readonly class PurgeTarget
         };
     }
 
-    /** An Incident target with a sub-incident that is not purged yet. */
     public function hasUnpurgedSubIncidents(): bool
     {
         return $this->subject === PurgeSubject::Incident
             && Incident::query()->where('parent_id', $this->id)->whereNull('purged_at')->exists();
     }
 
-    /** An Evidence Item target still being verified. */
     public function isBeingVerified(): bool
     {
         return $this->subject === PurgeSubject::EvidenceItem

@@ -61,11 +61,7 @@ final class Review extends Model
         return $this->belongsTo(Assertion::class, 'superseded_by_id');
     }
 
-    /**
-     * Every Review of the Assertion, newest first, across all its Revisions.
-     *
-     * @return Builder<self>
-     */
+    /** @return Builder<self> */
     public static function forAssertion(Assertion $assertion): Builder
     {
         return self::query()->where('assertion_id', $assertion->id)->with(['reviewer', 'supersededBy'])->orderByDesc('recorded_at')->orderByDesc('id');

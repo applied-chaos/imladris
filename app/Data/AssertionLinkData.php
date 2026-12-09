@@ -11,10 +11,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * A support or contradiction link as made. For an Assertion target it names one Revision (`revision_number`), and
- * `target_is_current` is false once that Assertion has moved on, so a reader sees the support was given against an older
- * Revision. `summary` is the Observation's summary or the Assertion's statement; it is null with `content_withheld` when the
- * caller may not read the Observation.
+ * A support or contradiction link as made. For an Assertion target `target_is_current` is false once it has moved past the named Revision (`revision_number`).
+ * `summary` is null with `content_withheld` when the caller may not read the Observation.
  */
 #[TypeScript]
 final class AssertionLinkData extends Data

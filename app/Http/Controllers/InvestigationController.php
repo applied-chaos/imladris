@@ -30,11 +30,7 @@ use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/**
- * Investigations: a question in an Incident with a scope, Open Questions, and links to the Agent Runs and Assertions that worked
- * on it (PRD FR-19). The Briefing is the one read a fresh Agent starts from. Every change to an Investigation is a new immutable
- * Revision (ADR 0041); Open Questions are versioned records.
- */
+/** Investigations (PRD FR-19): a scoped question in an Incident. Each change is a new immutable Revision (ADR 0041); Open Questions are versioned records. */
 final class InvestigationController extends Controller
 {
     public function __construct(private readonly Investigations $investigations) {}
@@ -64,11 +60,7 @@ final class InvestigationController extends Controller
         return InvestigationPresenter::for($this->principal($request))->current([$this->find($request, $investigation)])[0];
     }
 
-    /**
-     * Everything a fresh Agent needs to resume the Investigation, in one read: the Incident, the Investigation and the Revision to
-     * build on, scope Entities with identifiers, every Open Question, the Agent Runs that worked on it, the Assertions it links
-     * with their support, and its Revision history with reasons. Start here, not from the Incident's lists.
-     */
+    /** Everything a fresh Agent needs to resume, in one read: Incident, Investigation, scope Entities, Open Questions, Agent Runs, linked Assertions with support, and Revision history. Start here. */
     #[Response(200, 'The Briefing', type: 'BriefingData')]
     #[Response(403, 'Needs investigation.read on the Incident')]
     #[Response(404, 'No such Investigation in the Incident')]
@@ -107,11 +99,7 @@ final class InvestigationController extends Controller
         return response()->json(InvestigationPresenter::for($this->principal($request))->current([$opened])[0], 201);
     }
 
-    /**
-     * Record a new Revision: send its whole new content, the Revision you read as `based_on`, and a reason. The status may only
-     * move along `next_statuses` (422 `investigation.invalid_transition`) and `concluded` needs a `conclusion`; 409
-     * `version.stale` (with the current Investigation) when it has moved on.
-     */
+    /** New Revision: send the whole content, the `based_on` Revision and a reason. Status moves only along `next_statuses` (422 `investigation.invalid_transition`); `concluded` needs a `conclusion`; 409 `version.stale`. */
     #[Response(200, 'The Investigation at its new Revision', type: 'InvestigationData')]
     #[Response(403, 'Needs investigation.manage on the Incident')]
     #[Response(409, 'Stale based_on', type: 'StaleInvestigation')]
@@ -125,10 +113,8 @@ final class InvestigationController extends Controller
     }
 
     /**
-     * Link an Agent Run (`{kind: "agent_run", agent_run}`, its id; an Agent in an open Run may leave it out to link that one) or an
-     * Assertion (`{kind: "assertion", assertion}`, UUID or `AST-1`) of this Incident. `{kind: "coverage_state_assertion", assertion}`
-     * links an `entity_state` Assertion about the coverage dimension: what the Investigation has looked at; the Briefing lists it
-     * in `coverage`. Linking again returns the existing link (200).
+     * Link an Agent Run (`{kind: "agent_run", agent_run}`, omittable in an open Run) or an Assertion (`{kind: "assertion", assertion}`); `coverage_state_assertion` links an `entity_state` Assertion on coverage.
+     * Linking again returns the existing link (200).
      */
     #[Response(201, 'The new link', type: 'InvestigationLinkData')]
     #[Response(200, 'Already linked', type: 'InvestigationLinkData')]

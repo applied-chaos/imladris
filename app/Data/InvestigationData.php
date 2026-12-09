@@ -10,9 +10,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * An Investigation at its current Revision. `revision_id` is what a change names as `based_on`; `next_statuses` are the
- * statuses it may move to. A null window end is unbounded, never filled in. The counts are of Open Questions still open and
- * of linked Agent Runs and Assertions; the Briefing has the rows.
+ * An Investigation at its current Revision; `revision_id` is the `based_on` of a change and `next_statuses` the statuses it may move to. A null window end is unbounded.
+ * The counts are open Open Questions and linked Agent Runs and Assertions; the Briefing has the rows.
  */
 #[TypeScript]
 final class InvestigationData extends Data

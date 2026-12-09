@@ -27,11 +27,8 @@ final class ReportController extends Controller
     public function __construct(private readonly PublishedReports $reports) {}
 
     /**
-     * The report as of `as_of` (an instant, default now, never in the future), in JSON (`report`) and Markdown (`markdown`) with the
-     * digests a Published Report of it would carry. `report.conclusions` are the accepted Assertions with confidence, review,
-     * Independent Support and the Observation and Evidence references behind them; `report.limitations` list unreviewed, disputed
-     * and stale Assertions (and accepted ones resting on a single source). Only references appear: Observation content and Evidence
-     * names are never included, and Restricted Evidence Items are counted, not listed.
+     * The report as of `as_of` (default now, never future) as JSON (`report`) and Markdown (`markdown`) with the digests a Published Report would carry.
+     * Only references appear: Observation content and Evidence names are excluded, and Restricted Items are counted, not listed.
      */
     #[Response(200, 'The report', type: 'ReportView')]
     #[Response(403, 'Needs report.read on the Incident')]
@@ -42,11 +39,7 @@ final class ReportController extends Controller
         return $this->reports->render($this->principal($request), $this->incident($request), $request->asOf());
     }
 
-    /**
-     * Publish the report as of `as_of` (`publish_report`; body `{as_of?}`, default now): stores its JSON and Markdown with their
-     * digests, the as-of time and you as author. Immutable from then on. Publishing the same report again returns the existing one
-     * (200) and writes nothing; if the Incident changed, the content differs and a new one is stored (201).
-     */
+    /** Publish the report as of `as_of` (body `{as_of?}`, default now), immutable with digests and you as author. The same report again returns the existing one (200); changed content stores a new one (201). */
     #[Response(201, 'The new Published Report', type: 'PublishedReportData')]
     #[Response(200, 'An identical Published Report already existed', type: 'PublishedReportData')]
     #[Response(403, 'Needs report.publish on the Incident (a Reviewer)')]

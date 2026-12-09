@@ -22,12 +22,7 @@ final class ObservationRetractionController extends Controller
 {
     public function __construct(private readonly ObservationRetractions $retractions) {}
 
-    /**
-     * Retract an Observation: `{reason, replaced_by?}` where `replaced_by` is the reference of the Observation that replaces
-     * it. The Observation stays on record and still counts as stored, so resubmitting its content finds it. 201 when
-     * retracted now, 200 when the same retraction was already recorded, 409 `observation.already_retracted` when it was
-     * retracted differently.
-     */
+    /** Retract an Observation: `{reason, replaced_by?}`. It stays on record and counts as stored. 201 retracted now, 200 same retraction already recorded, 409 `observation.already_retracted` if different. */
     #[Response(201, 'Retracted', type: 'RetractionData')]
     #[Response(200, 'Already retracted the same way', type: 'RetractionData')]
     #[Response(403, 'Needs observation.retract on the Incident')]

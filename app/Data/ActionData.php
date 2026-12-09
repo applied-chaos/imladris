@@ -11,10 +11,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * An Action as of one Revision: the current one, or the one in force at an `as_of` time. `revision_id` is what a change names
- * as `based_on`. `next_statuses` are the statuses it may move to. `occurred_*` is the interval staff gave (null is unknown, never
- * filled in); `supporting` are the Observations that show the result, their own times already corrected for clock skew.
- * `verification_unsupported` is true when the Action is verified but every supporting Observation has since been retracted or purged.
+ * An Action as of one Revision; `revision_id` is the `based_on` of a change and `next_statuses` the statuses it may move to.
+ * `occurred_*` is never filled in; `verification_unsupported` is true when every supporting Observation has since been retracted or purged.
  */
 #[TypeScript]
 final class ActionData extends Data

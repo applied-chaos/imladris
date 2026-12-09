@@ -8,7 +8,6 @@ use App\Http\RequestInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** Routes whose only input is the optional `as_of` instant. */
 final class AsOfRequest extends FormRequest
 {
     /** @return array<string, list<string>> */

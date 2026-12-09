@@ -15,10 +15,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * One Observation, Assertion or Action on the timeline. `title` is the Observation's summary, the Assertion's statement or the
- * Action's summary; it is null with `content_withheld` when the caller may not read a Restricted Evidence Item the Observation cites.
- * `type` is the key a type filter matches and `type_label` its words. Only Assertions carry `confidence`, `disposition` and
- * `review_status`; only Actions carry `status`; `retracted` is true for a retracted Observation.
+ * One Observation, Assertion or Action on the timeline; `title` is null with `content_withheld` when the caller may not read a Restricted Evidence Item the Observation cites.
+ * `type` is the key a type filter matches; only Assertions carry `confidence`, `disposition`, `review_status`, only Actions `status`.
  */
 #[TypeScript]
 final class TimelineItemData extends Data

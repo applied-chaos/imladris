@@ -112,9 +112,7 @@ final class Entities
     }
 
     /**
-     * Merge `$source` (B) into `$into` (A): a Revision on B marks it merged, and any Entity already merged into B is pointed at A,
-     * so a redirect is never more than one hop (ADR 0047). Merging B into the Entity it already points at changes nothing.
-     * Throws `StaleRevision` when `$basedOn` is not B's current Revision.
+     * Merge `$source` (B) into `$into` (A): B is marked merged and Entities already merged into B repoint at A, so a redirect is one hop (ADR 0047). Merging into its current target changes nothing; `StaleRevision` when `$basedOn` is not current.
      *
      * @throws MergeRefused
      */
@@ -153,9 +151,7 @@ final class Entities
     }
 
     /**
-     * Split `$source`: create a new Entity (`$kind`, `$name`, `$description`) holding the `$moved` identifiers, and record a
-     * Revision on `$source` without them. Each moved identifier must match one `$source` holds (same name and window); the
-     * identifier's source text is kept. `$source` must keep at least one identifier. Both writes commit together.
+     * Split `$source`: a new Entity takes the `$moved` identifiers (each must match one `$source` holds) and `$source` records a Revision without them, keeping at least one. Both writes commit together.
      *
      * @param  list<EntityIdentifier>  $moved
      * @return array{source: Entity, created: Entity}
@@ -204,9 +200,7 @@ final class Entities
     }
 
     /**
-     * Undo the merge of `$source` (ADR 0047: a wrong merge is undone by a split): it is live again, and every Entity whose redirect
-     * was moved onto the survivor by that merge points at `$source` again. References stored as `$source` follow it back through
-     * `canonical()`; ones recorded against the survivor while the redirect held cannot be told apart and stay.
+     * Undo the merge of `$source` (ADR 0047): it is live again and Entities redirected onto the survivor by that merge repoint at it. References recorded against the survivor while the redirect held stay.
      *
      * @return array{source: Entity, created: Entity} the survivor it was merged into, and `$source` restored
      *

@@ -9,11 +9,7 @@ use App\Observations\Observation;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/**
- * An Observation's time (ADR 0046). `earliest` and `latest` are the interval as stored (null is unknown), with the original
- * text, zone and the other clocks. `effective_earliest` and `effective_latest` are what views show: the stored interval,
- * shifted when a Clock-skew Correction applies, in which case `skew` says which.
- */
+/** An Observation's time (ADR 0046): `earliest` and `latest` as stored (null is unknown), and `effective_*` as views show them, shifted when a Clock-skew Correction applies (`skew` says which). */
 #[TypeScript]
 final class ObservationTimeData extends Data
 {

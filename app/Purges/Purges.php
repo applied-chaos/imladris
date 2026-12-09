@@ -26,17 +26,7 @@ use Illuminate\Support\Facades\Schema;
 use LogicException;
 use Throwable;
 
-/**
- * Administrator Purge (ADR 0048). `request` records the decision; `run` carries it out and is safe to run again after any
- * crash, because every step is guarded by what is already done: bytes are removed before the row that names them, each
- * row's audit clearing, blanking and tombstone share one transaction, and tombstones are written once.
- *
- * What goes: an Evidence Item's bytes (when no other Item shares them) and descriptive text, and the same for Items derived
- * from it; the content of every Observation whose cited Evidence is all purged; for an Incident, every row it owns
- * (`IncidentOwnership::tables()`) except the Incident, Evidence Item and Observation rows, which stay as tombstones.
- * Agent Runs of the Incident keep their rows but lose their purpose. Estate-wide Entities, Vulnerabilities and other Incidents are
- * never touched.
- */
+/** Administrator Purge (ADR 0048). `run` is safe to run again after any crash: every step is guarded by what is already done. */
 final class Purges
 {
     /** Owned tables whose rows stay as tombstones; every other owned table's rows are deleted. */

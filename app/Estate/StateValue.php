@@ -6,12 +6,7 @@ namespace App\Estate;
 
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/**
- * What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an
- * Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown`
- * is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in
- * for `not_compromised`.
- */
+/** What a State Assertion says about one dimension (ADR 0045). `Unknown` is only derived when none is accepted, never written; `investigated_no_evidence` never stands in for `not_compromised`. */
 #[TypeScript]
 enum StateValue: string
 {

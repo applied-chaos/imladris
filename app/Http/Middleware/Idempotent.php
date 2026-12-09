@@ -15,13 +15,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Alias `idempotent` (`idempotent:required` makes the header mandatory; it is always mandatory for Agents). A write with an `Idempotency-Key` header runs once per
- * (Principal, key): a repeat with the same request returns the stored response (`Idempotent-Replayed: true`), a repeat with a
- * different request is 409 `idempotency.conflict`, a repeat while the first is running is 409 `idempotency.in_progress`.
- * Only a completed 2xx is stored; a refusal or error runs again on retry, and a reservation unfinished after LEASE_SECONDS
- * (the process died) is taken over.
- */
+/** Alias `idempotent` (`:required`, always for Agents): one write per (Principal, key); a reservation unfinished after LEASE_SECONDS is taken over. */
 final class Idempotent
 {
     public const int LEASE_SECONDS = 60;

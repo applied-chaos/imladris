@@ -15,11 +15,7 @@ use App\Revisions\RevisionContext;
 use App\Revisions\Revisions;
 use App\Revisions\StaleRevision;
 
-/**
- * Recording and revising Actions. Stateless. Each write resolves references, then applies the rules: an Action targets at least
- * one Entity of the estate, its supporting Observations belong to the same Incident and are not retracted, `verified` needs
- * at least one of them, and a status only moves along `ActionStatus::next()`.
- */
+/** Records and revises Actions; stateless. Rules: at least one Entity target, supporting Observations from the same Incident and not retracted (`verified` needs one), status moves only along `ActionStatus::next()`. */
 final class Actions
 {
     public function __construct(private readonly Revisions $revisions, private readonly Entities $entities) {}

@@ -5,9 +5,8 @@ declare(strict_types=1);
 namespace App\Vulnerabilities;
 
 /**
- * A CVSS base vector parsed into its version and metrics. Only the base metrics of 3.0, 3.1 and 4.0 are accepted, each exactly once
- * and in order. The 3.x base score is computed from the FIRST specification, so it can never disagree with the vector; 4.0 needs
- * the macrovector lookup tables, which are not vendored, so a 4.0 vector has no score here rather than an invented one.
+ * A CVSS base vector parsed into its version and metrics. Only the base metrics of 3.0, 3.1 and 4.0 are accepted,
+ * each exactly once and in order.
  */
 final readonly class CvssVector
 {

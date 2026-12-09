@@ -20,11 +20,8 @@ use Dedoc\Scramble\Attributes\Response;
 final class AuditExportController extends Controller
 {
     /**
-     * Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read
-     * recorded for it, its sub-incidents and what they own (Role Grants, Evidence Items and reads, Agent Runs), oldest
-     * first, each naming its Incident, who did it and the raw columns before and after (references only for an Incident holding
-     * Restricted Evidence the exporter may not read: `content_withheld`). `?descendants=false` limits it
-     * to this Incident. Page with `?cursor=`. The first page records the export itself.
+     * Export an Incident's audit history as JSON (Administrator only), oldest first, with sub-incidents unless `?descendants=false`; page with `?cursor=`.
+     * Restricted Evidence the exporter may not read shows references only (`content_withheld`); the first page records the export itself.
      */
     #[Response(200, 'A page of audit entries', type: 'AuditExportPage')]
     #[Response(403, 'Requires an Administrator')]

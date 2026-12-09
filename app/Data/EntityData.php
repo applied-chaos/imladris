@@ -11,11 +11,7 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/**
- * An Entity as of one Revision: the current one, or the one in force at an `as_of` time. `revision_id` is what a change
- * names as `based_on` and what a link to this Entity should store. `merged_into` is the reference of the Entity this one
- * was merged into at that Revision; references to it mean that Entity (ADR 0047).
- */
+/** An Entity as of one Revision; `revision_id` is the `based_on` of a change. `merged_into` is the reference it was merged into at that Revision, which references to it then mean (ADR 0047). */
 #[TypeScript]
 final class EntityData extends Data
 {

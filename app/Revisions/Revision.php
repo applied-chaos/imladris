@@ -89,11 +89,7 @@ abstract class Revision extends Model
         $query->where("{$table}.id", '=', $latest);
     }
 
-    /**
-     * The record's Revisions, newest first, with their authors.
-     *
-     * @return Builder<static>
-     */
+    /** @return Builder<static> */
     public static function historyOf(Model $record): Builder
     {
         return static::query()->where('record_id', $record->getKey())->with('author')->orderByDesc('number');

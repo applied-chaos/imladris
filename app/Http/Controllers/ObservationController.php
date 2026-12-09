@@ -105,9 +105,8 @@ final class ObservationController extends Controller
     }
 
     /**
-     * Submit one Observation: `{kind, summary?, event?, source_fields, occurred?, evidence, provenance, entities?}`. 201 with
-     * the stored Observation (and any `warnings`), or 200 `duplicate` carrying the Observation already stored for the same
-     * content, whatever the Idempotency-Key. 422 names every problem by JSON pointer, with the OCSF attribute for event problems.
+     * Submit one Observation: `{kind, summary?, event?, source_fields, occurred?, evidence, provenance, entities?}`. 201 stored (with `warnings`), or 200 `duplicate` for the same content whatever the Idempotency-Key.
+     * 422 names problems by JSON pointer (with the OCSF attribute for event problems).
      */
     #[Response(201, 'Stored', type: 'ObservationResult')]
     #[Response(200, 'The same content was already stored', type: 'ObservationResult')]
@@ -125,9 +124,8 @@ final class ObservationController extends Controller
     }
 
     /**
-     * Submit up to 500 Observations as `{items: [...]}`, each on its own: `created`, `duplicate` (already stored; carries the
-     * existing Observation) or `error` (JSON pointers relative to the item). The HTTP status is 200 whatever the items'
-     * outcomes, so re-sending a whole batch after a failure adds nothing twice.
+     * Submit up to 500 Observations as `{items: [...]}`, each on its own (`created`, `duplicate` or `error`, pointers relative to the item).
+     * The status is always 200, so re-sending a batch adds nothing twice.
      */
     #[Response(200, 'A result per item, in order', type: 'BulkObservationResponse')]
     #[Response(403, 'Needs observation.submit on the Incident')]

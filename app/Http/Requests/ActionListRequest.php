@@ -31,7 +31,6 @@ final class ActionListRequest extends FormRequest
         return $this->filled('purpose') ? ActionPurpose::from($this->string('purpose')->toString()) : null;
     }
 
-    /** The Entity reference to filter by, if one was given. */
     public function entity(): ?string
     {
         return $this->filled('entity') ? $this->string('entity')->toString() : null;

@@ -290,7 +290,7 @@
             },
             "post": {
                 "operationId": "actions.store",
-                "summary": "Record an Action: `{summary, actor, purpose, status, targets, outcome?, occurred?, supporting_observations?, reason?}`.\n`actor` is who did or will do it (a person, team, tool or Agent, as text). `targets` are Entities (`ENT-1`), at least one.\n`occurred` is `{earliest?, latest?, source_timestamp?}`: an interval, with the original text. `status` may start at any\nvalue, but `verified` needs at least one supporting Observation (`OBS-3`) of this Incident that shows the result",
+                "summary": "Record an Action: `{summary, actor, purpose, status, targets, outcome?, occurred?, supporting_observations?, reason?}`; `targets` are Entities (`ENT-1`), at least one.\n`status` may start anywhere, but `verified` needs a supporting Observation (`OBS-3`) of this Incident",
                 "tags": [
                     "Action"
                 ],
@@ -439,7 +439,7 @@
             },
             "patch": {
                 "operationId": "actions.update",
-                "summary": "Record a new Revision of the Action: send its whole new content, the Revision you read as `based_on`, and a reason.\nThe status may only move along `next_statuses` (422 `action.invalid_transition`); 409 `version.stale` (with the current\nAction) when it has moved on",
+                "summary": "New Revision: send the whole content, the `based_on` Revision and a reason. Status moves only along `next_statuses` (422 `action.invalid_transition`); 409 `version.stale` carries the current Action",
                 "tags": [
                     "Action"
                 ],
@@ -1242,7 +1242,7 @@
             },
             "post": {
                 "operationId": "assertions.store",
-                "summary": "Propose an Assertion (`submit_assertion`): `{type, statement, details?, subject?, object?, occurred?, mitre_techniques?, links?,\nassessment?, reason?}`. `details` is checked against the JSON Schema of `type`; `links` name an Observation of this Incident\n(`{relation, observation}`) or one Revision of another Assertion (`{relation, assertion, revision}`). With no supporting link it\nis a Hypothesis (`hypothesis: true`), and its Assessment can only be `unknown`. 422 names every problem by JSON pointer",
+                "summary": "Propose an Assertion: `{type, statement, details?, subject?, object?, occurred?, mitre_techniques?, links?, assessment?, reason?}`; `details` is checked against the JSON Schema of `type`.\n`links` are `{relation, observation}` or `{relation, assertion, revision}`; with none it is a Hypothesis and its Assessment can only be `unknown`. 422 names problems by JSON pointer",
                 "tags": [
                     "Assertion"
                 ],
@@ -1361,7 +1361,7 @@
             },
             "patch": {
                 "operationId": "assertions.update",
-                "summary": "Record a new Revision: send the whole new content, the Revision you read as `based_on`, and a reason. 409 `version.stale`\n(with the current Assertion) when it has moved on, 409 `assertion.withdrawn`, 422 `assertion.link_cycle` when a link would\nmake the Assertion depend on itself. Earlier Revisions, and the links made against them, stay as they were",
+                "summary": "New Revision: send the whole content, the `based_on` Revision and a reason. 409 `version.stale` (current Assertion) or `assertion.withdrawn`; 422 `assertion.link_cycle` when a link makes it depend on itself",
                 "tags": [
                     "Assertion"
                 ],
@@ -1538,7 +1538,7 @@
         "/v1/incidents/{incident}/assertions/{assertion}/assessments": {
             "post": {
                 "operationId": "assertions.assess",
-                "summary": "Record an Assessment of the current Revision (`record_assessment`): `{based_on, confidence, rationale, method}`. `based_on` is\nthe Revision you judged; 409 `version.stale` if it is no longer current. Low, medium or high need at least one supporting link\n(422 `assertion.unsupported`). A later Assessment of the same Revision supersedes this one; neither is deleted",
+                "summary": "Assess the current Revision: `{based_on, confidence, rationale, method}`; 409 `version.stale` if `based_on` is no longer current.\nLow, medium or high need a supporting link (422 `assertion.unsupported`); a later Assessment supersedes this one",
                 "tags": [
                     "Assertion"
                 ],
@@ -1607,7 +1607,7 @@
         "/v1/incidents/{incident}/audit-export": {
             "get": {
                 "operationId": "incidents.audit-export",
-                "summary": "Export the audit history of an Incident as JSON (Administrator only): every create, update, tombstone and read\nrecorded for it, its sub-incidents and what they own (Role Grants, Evidence Items and reads, Agent Runs), oldest\nfirst, each naming its Incident, who did it and the raw columns before and after (references only for an Incident holding\nRestricted Evidence the exporter may not read: `content_withheld`). `?descendants=false` limits it\nto this Incident. Page with `?cursor=`. The first page records the export itself",
+                "summary": "Export an Incident's audit history as JSON (Administrator only), oldest first, with sub-incidents unless `?descendants=false`; page with `?cursor=`.\nRestricted Evidence the exporter may not read shows references only (`content_withheld`); the first page records the export itself",
                 "tags": [
                     "AuditExport"
                 ],
@@ -1643,9 +1643,6 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "description": "No such Incident",
                         "content": {
@@ -1664,6 +1661,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "description": "Requires an Administrator",
@@ -1720,7 +1720,7 @@
             },
             "post": {
                 "operationId": "clock-skew.store",
-                "summary": "Record that a source's clock was off: `{source, offset_seconds, valid_from, valid_until, rationale}`. `source` is an\nEvidence Item (`EVD-1`) of this Incident, whose correction applies to Observations citing it, or an Entity (`ENT-1`),\nwhose correction applies to Observations linking it with the role `source`. `offset_seconds` is added to a stored time to\nget the real one: a clock four minutes fast is -240. It applies to times in `[valid_from, valid_until)`. Windows on one\nsource must not overlap",
+                "summary": "Record a source's clock error: `{source, offset_seconds, valid_from, valid_until, rationale}`. `source` is an Evidence Item (`EVD-1`) of this Incident or an Entity (`ENT-1`, matched by the role `source`).\n`offset_seconds` is added to stored times in `[valid_from, valid_until)` (a clock four minutes fast is -240); windows on one source must not overlap",
                 "tags": [
                     "ClockSkewCorrection"
                 ],
@@ -2224,9 +2224,6 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "description": "No such Entity, or it was not recorded yet at as_of",
                         "content": {
@@ -2245,6 +2242,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "description": "Needs entity.read on some Incident",
@@ -2373,7 +2373,7 @@
         "/v1/entities/{entity}/merge": {
             "post": {
                 "operationId": "entities.merge",
-                "summary": "Merge this Entity (B) into `into` (A): references to B mean A from now on, and Entities already merged into B are pointed at A,\nso redirects stay one hop. Needs a reason and the Revision of B you read (`based_on`). Nothing merges automatically; undo a wrong\nmerge with a split, never by deleting history. Merging again into the same Entity is a no-op (200).\n409 `entity.already_merged` (B points elsewhere), `entity.merge_target_merged` (A was itself merged: merge into its target), `version.stale`",
+                "summary": "Merge this Entity (B) into `into` (A): references to B mean A, and Entities merged into B are repointed (one hop). Needs a reason and `based_on`; merging again is a no-op (200).\n409 `entity.already_merged`, `entity.merge_target_merged` or `version.stale`. Undo with a split, never by deleting history",
                 "tags": [
                     "Entity"
                 ],
@@ -2441,7 +2441,7 @@
         "/v1/entities/{entity}/split": {
             "post": {
                 "operationId": "entities.split",
-                "summary": "Split this Entity: create a new Entity holding the named identifiers (exact namespace, value and window; each must be held here) and\nrecord a Revision here without them, both with the reason. Leaves at least one identifier. Splitting a merged Entity undoes the\nmerge (`{based_on, reason}` only): it is live again, as are Entities redirected through it, and `source` is the one it left",
+                "summary": "Split this Entity: a new Entity takes the named identifiers (exact namespace, value and window; each held here) and this one records a Revision without them. At least one identifier stays.\nSplitting a merged Entity (`{based_on, reason}` only) undoes the merge",
                 "tags": [
                     "Entity"
                 ],
@@ -2509,7 +2509,7 @@
         "/v1/estate": {
             "get": {
                 "operationId": "estate",
-                "summary": "Every Entity (merged ones appear as the Entity they were merged into), ordered by reference, with the four dimensions and `vulnerabilities`, the counts of its Vulnerability Instances (exposed, exploitation, remediation) read the same way. Dimensions:\ncompromise, containment, remediation and coverage. A dimension reads the latest accepted and reviewed State Assertion, else\n`unknown`; proposals waiting for review are listed apart in `pending`. Only State Assertions in Incidents you hold\n`assertion.read` on count; `incident` narrows to one. Filters: `kind`, `q`, `pending=1`, `vulnerable=1` (only Entities with a Vulnerability Instance), and a dimension name with a value\n(`compromise=confirmed`, `coverage=unknown`). Propose a State Assertion with `POST /incidents/{incident}/assertions`, type `entity_state`",
+                "summary": "Every Entity (merged ones as their target), by reference, with its four dimensions (latest accepted, reviewed State Assertion, else `unknown`; waiting proposals in `pending`) and `vulnerabilities` counts.\nFilters: `incident`, `kind`, `q`, `pending=1`, `vulnerable=1`, and a dimension value (`compromise=confirmed`)",
                 "tags": [
                     "Estate"
                 ],
@@ -2573,7 +2573,7 @@
                     {
                         "name": "compromise",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). `Unknown` is only derived when none is accepted, never written; `investigated_no_evidence` never stands in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -2592,7 +2592,7 @@
                     {
                         "name": "containment",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). `Unknown` is only derived when none is accepted, never written; `investigated_no_evidence` never stands in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -2610,7 +2610,7 @@
                     {
                         "name": "remediation",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). `Unknown` is only derived when none is accepted, never written; `investigated_no_evidence` never stands in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -2628,7 +2628,7 @@
                     {
                         "name": "coverage",
                         "in": "query",
-                        "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                        "description": "What a State Assertion says about one dimension (ADR 0045). `Unknown` is only derived when none is accepted, never written; `investigated_no_evidence` never stands in for `not_compromised`.\n",
                         "schema": {
                             "type": [
                                 "string",
@@ -2714,7 +2714,7 @@
             },
             "post": {
                 "operationId": "evidence.store",
-                "summary": "Register an Evidence Item for bytes you will upload: its provenance and the SHA-256 and size you claim. Set\n`sensitivity: restricted` to limit who may read the bytes, or `derived_from` (a reference such as `EVD-1`) to register\nDerived Evidence that keeps the link to its source; both are fixed at registration. The reply\nholds presigned multipart URLs to staging; PUT each part there, then call `complete`. The server proves the claim",
+                "summary": "Register an Evidence Item for bytes you will upload, with provenance and your claimed SHA-256 and size; `sensitivity: restricted` and `derived_from` (`EVD-1`) are fixed here.\nThe reply holds presigned multipart URLs: PUT each part, then call `complete`",
                 "tags": [
                     "Evidence"
                 ],
@@ -2994,7 +2994,7 @@
         "/v1/incidents/{incident}/evidence/{evidence}/content": {
             "get": {
                 "operationId": "evidence.content",
-                "summary": "The bytes of one Evidence Reference inside a stored Item: `?bytes=0-99` (zero-based, inclusive) or `?lines=10-20`\n(one-based, inclusive). A range past the end is clamped; the served range is in `X-Evidence-Reference`. Reading a\nRestricted Item needs evidence.read_restricted and writes an access log row before any byte is returned",
+                "summary": "Bytes of one Evidence Reference: `?bytes=0-99` (zero-based) or `?lines=10-20` (one-based), inclusive; a range past the end is clamped (served range in `X-Evidence-Reference`).\nA Restricted Item needs evidence.read_restricted and logs access before any byte returns",
                 "tags": [
                     "Evidence"
                 ],
@@ -3013,6 +3013,22 @@
                         "required": true,
                         "schema": {
                             "type": "string"
+                        }
+                    },
+                    {
+                        "name": "bytes",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+-\\d+$"
+                        }
+                    },
+                    {
+                        "name": "lines",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^\\d+-\\d+$"
                         }
                     }
                 ],
@@ -3061,6 +3077,36 @@
                             }
                         }
                     },
+                    "422": {
+                        "description": "No or malformed range, or one larger than the server allows",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "403": {
                         "description": "Needs evidence.read_derived on the Incident, and evidence.read_restricted for a Restricted Item",
                         "content": {
@@ -3103,16 +3149,6 @@
                     },
                     "416": {
                         "description": "The range starts beyond the end of the evidence",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "string"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "No or malformed range, or one larger than the server allows",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -3562,7 +3598,7 @@
             },
             "patch": {
                 "operationId": "investigations.update",
-                "summary": "Record a new Revision: send its whole new content, the Revision you read as `based_on`, and a reason. The status may only\nmove along `next_statuses` (422 `investigation.invalid_transition`) and `concluded` needs a `conclusion`; 409\n`version.stale` (with the current Investigation) when it has moved on",
+                "summary": "New Revision: send the whole content, the `based_on` Revision and a reason. Status moves only along `next_statuses` (422 `investigation.invalid_transition`); `concluded` needs a `conclusion`; 409 `version.stale`",
                 "tags": [
                     "Investigation"
                 ],
@@ -3661,7 +3697,7 @@
         "/v1/incidents/{incident}/investigations/{investigation}/briefing": {
             "get": {
                 "operationId": "investigations.briefing",
-                "summary": "Everything a fresh Agent needs to resume the Investigation, in one read: the Incident, the Investigation and the Revision to\nbuild on, scope Entities with identifiers, every Open Question, the Agent Runs that worked on it, the Assertions it links\nwith their support, and its Revision history with reasons. Start here, not from the Incident's lists",
+                "summary": "Everything a fresh Agent needs to resume, in one read: Incident, Investigation, scope Entities, Open Questions, Agent Runs, linked Assertions with support, and Revision history. Start here",
                 "tags": [
                     "Investigation"
                 ],
@@ -3769,7 +3805,7 @@
         "/v1/incidents/{incident}/investigations/{investigation}/links": {
             "post": {
                 "operationId": "investigations.link",
-                "summary": "Link an Agent Run (`{kind: \"agent_run\", agent_run}`, its id; an Agent in an open Run may leave it out to link that one) or an\nAssertion (`{kind: \"assertion\", assertion}`, UUID or `AST-1`) of this Incident. `{kind: \"coverage_state_assertion\", assertion}`\nlinks an `entity_state` Assertion about the coverage dimension: what the Investigation has looked at; the Briefing lists it\nin `coverage`. Linking again returns the existing link (200)",
+                "summary": "Link an Agent Run (`{kind: \"agent_run\", agent_run}`, omittable in an open Run) or an Assertion (`{kind: \"assertion\", assertion}`); `coverage_state_assertion` links an `entity_state` Assertion on coverage.\nLinking again returns the existing link (200)",
                 "tags": [
                     "Investigation"
                 ],
@@ -4146,7 +4182,7 @@
             },
             "post": {
                 "operationId": "observations.store",
-                "summary": "Submit one Observation: `{kind, summary?, event?, source_fields, occurred?, evidence, provenance, entities?}`. 201 with\nthe stored Observation (and any `warnings`), or 200 `duplicate` carrying the Observation already stored for the same\ncontent, whatever the Idempotency-Key. 422 names every problem by JSON pointer, with the OCSF attribute for event problems",
+                "summary": "Submit one Observation: `{kind, summary?, event?, source_fields, occurred?, evidence, provenance, entities?}`. 201 stored (with `warnings`), or 200 `duplicate` for the same content whatever the Idempotency-Key.\n422 names problems by JSON pointer (with the OCSF attribute for event problems)",
                 "tags": [
                     "Observation"
                 ],
@@ -4207,7 +4243,7 @@
         "/v1/incidents/{incident}/observations/bulk": {
             "post": {
                 "operationId": "observations.bulk",
-                "summary": "Submit up to 500 Observations as `{items: [...]}`, each on its own: `created`, `duplicate` (already stored; carries the\nexisting Observation) or `error` (JSON pointers relative to the item). The HTTP status is 200 whatever the items'\noutcomes, so re-sending a whole batch after a failure adds nothing twice",
+                "summary": "Submit up to 500 Observations as `{items: [...]}`, each on its own (`created`, `duplicate` or `error`, pointers relative to the item).\nThe status is always 200, so re-sending a batch adds nothing twice",
                 "tags": [
                     "Observation"
                 ],
@@ -4291,27 +4327,18 @@
                             }
                         }
                     },
-                    "404": {
-                        "description": "No such Observation on the Incident",
+                    "403": {
+                        "description": "Needs observation.read on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
+                                    "type": "string"
                                 }
                             }
                         }
                     },
-                    "403": {
-                        "description": "Needs observation.read on the Incident",
+                    "404": {
+                        "description": "No such Observation on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4326,7 +4353,7 @@
         "/v1/incidents/{incident}/observations/{observation}/retraction": {
             "post": {
                 "operationId": "observations.retract",
-                "summary": "Retract an Observation: `{reason, replaced_by?}` where `replaced_by` is the reference of the Observation that replaces\nit. The Observation stays on record and still counts as stored, so resubmitting its content finds it. 201 when\nretracted now, 200 when the same retraction was already recorded, 409 `observation.already_retracted` when it was\nretracted differently",
+                "summary": "Retract an Observation: `{reason, replaced_by?}`. It stays on record and counts as stored. 201 retracted now, 200 same retraction already recorded, 409 `observation.already_retracted` if different",
                 "tags": [
                     "ObservationRetraction"
                 ],
@@ -4365,25 +4392,6 @@
                             "application/json": {
                                 "schema": {
                                     "$ref": "#/components/schemas/RetractionData"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "No such Observation on the Incident",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
                                 }
                             }
                         }
@@ -4430,6 +4438,16 @@
                     },
                     "403": {
                         "description": "Needs observation.retract on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Observation on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4493,7 +4511,7 @@
             },
             "post": {
                 "operationId": "purges.store",
-                "summary": "Purge an Incident, Evidence Item or Observation: `{subject, reason, confirm}`, where `subject` is its reference (`INC-3`,\n`EVD-90`, `OBS-900`) and `confirm` types it again. Removes the content (Evidence bytes in every S3 version unless another\nEvidence Item shares them; Observation content; for an Incident everything it owns) and leaves tombstones; Assertions that\nrested on it show \"support purged\". The work runs in the background: 202 while it is unfinished, 200 once complete. Asking\nagain for a record whose Purge stopped part way resumes it; a different reason is 409. Earlier audit content about the\nrecord is cleared and the Purge is audited",
+                "summary": "Purge an Incident, Evidence Item or Observation: `{subject, reason, confirm}` where `subject` is its reference (`INC-3`) and `confirm` repeats it. Removes content, leaves tombstones (Assertions show \"support purged\") and clears earlier audit content.\nRuns in the background: 202 while unfinished, 200 once complete; asking again resumes a stopped Purge, a different reason is 409",
                 "tags": [
                     "Purge"
                 ],
@@ -4627,27 +4645,18 @@
                             }
                         }
                     },
-                    "404": {
-                        "description": "No such Purge",
+                    "403": {
+                        "description": "Requires an Administrator",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
+                                    "type": "string"
                                 }
                             }
                         }
                     },
-                    "403": {
-                        "description": "Requires an Administrator",
+                    "404": {
+                        "description": "No such Purge",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4662,7 +4671,7 @@
         "/v1/incidents/{incident}/report": {
             "get": {
                 "operationId": "report",
-                "summary": "The report as of `as_of` (an instant, default now, never in the future), in JSON (`report`) and Markdown (`markdown`) with the\ndigests a Published Report of it would carry. `report.conclusions` are the accepted Assertions with confidence, review,\nIndependent Support and the Observation and Evidence references behind them; `report.limitations` list unreviewed, disputed\nand stale Assertions (and accepted ones resting on a single source). Only references appear: Observation content and Evidence\nnames are never included, and Restricted Evidence Items are counted, not listed",
+                "summary": "The report as of `as_of` (default now, never future) as JSON (`report`) and Markdown (`markdown`) with the digests a Published Report would carry.\nOnly references appear: Observation content and Evidence names are excluded, and Restricted Items are counted, not listed",
                 "tags": [
                     "Report"
                 ],
@@ -4783,7 +4792,7 @@
             },
             "post": {
                 "operationId": "reports.publish",
-                "summary": "Publish the report as of `as_of` (`publish_report`; body `{as_of?}`, default now): stores its JSON and Markdown with their\ndigests, the as-of time and you as author. Immutable from then on. Publishing the same report again returns the existing one\n(200) and writes nothing; if the Incident changed, the content differs and a new one is stored (201)",
+                "summary": "Publish the report as of `as_of` (body `{as_of?}`, default now), immutable with digests and you as author. The same report again returns the existing one (200); changed content stores a new one (201)",
                 "tags": [
                     "Report"
                 ],
@@ -4906,27 +4915,18 @@
                             }
                         }
                     },
-                    "404": {
-                        "description": "No such Published Report in this Incident",
+                    "403": {
+                        "description": "Needs report.read on the Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "type": "object",
-                                    "properties": {
-                                        "message": {
-                                            "type": "string",
-                                            "description": "Error overview."
-                                        }
-                                    },
-                                    "required": [
-                                        "message"
-                                    ]
+                                    "type": "string"
                                 }
                             }
                         }
                     },
-                    "403": {
-                        "description": "Needs report.read on the Incident",
+                    "404": {
+                        "description": "No such Published Report in this Incident",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4988,7 +4988,7 @@
             },
             "post": {
                 "operationId": "assertions.review",
-                "summary": "Review an Assertion (`review_assertion`): `{based_on, decision, rationale, superseded_by?}`. `decision` is accept, dispute, refute\nor supersede; `based_on` is the Revision you read (409 `version.stale` with the current Assertion if it moved on); `superseded_by`\nnames the Assertion that replaces this one and goes only with supersede. Only a Reviewer may (403), never an Agent (403\n`assertion.agent_cannot_review`), and a person may review their own Assertion. Sending the same Review again changes nothing",
+                "summary": "Review an Assertion: `{based_on, decision, rationale, superseded_by?}`; `decision` is accept, dispute, refute or supersede, and `superseded_by` goes only with supersede. 409 `version.stale` carries the current Assertion.\nReviewers only (403), never an Agent (`assertion.agent_cannot_review`); resending the same Review changes nothing",
                 "tags": [
                     "Review"
                 ],
@@ -5087,7 +5087,7 @@
         "/v1/incidents/{incident}/review-queue": {
             "get": {
                 "operationId": "review-queue",
-                "summary": "The Assertions of the Incident that need a Reviewer: never reviewed, or stale (reviewed against an earlier Revision, or with a\nRetraction, Clock-skew Correction or refutation behind it since). Withdrawn Assertions are left out. Each carries\n`support_changes` and `independent_support`",
+                "summary": "Assertions needing a Reviewer: never reviewed, or stale (earlier Revision, or a Retraction, Clock-skew Correction or refutation since). Withdrawn ones are left out; each carries `support_changes` and `independent_support`",
                 "tags": [
                     "Review"
                 ],
@@ -5313,7 +5313,7 @@
         "/v1/search": {
             "get": {
                 "operationId": "search",
-                "summary": "Find records by what they say or what they are called, best match first, in pages (`limit` 1 to 200, default 50, and `cursor`).\n`q` is a display reference or UUID (`OBS-12`, any case: that exact record, every kind, ignoring all filters but `incident` and\n`kind`) or words: PostgreSQL full-text over Observation summaries and fields, Assertion statements, Evidence paths and Entity\nnames, where `\"a phrase\"`, `or` and `-excluded` work and a token is matched whole (an IP address, a hash, a host name).\n`namespace` with `identifier` (and `at`, default now) finds the Entity that held that identifier then, following merges, and\nthe Observations, Assertions and Actions about it. Filters: `incident` (INC-1), `entity` (ENT-1, counting Entities merged into\nit), `kind`, `type` (an OCSF class name, an Assertion type or an Action purpose), `from` and `to` (records whose interval overlaps\nthe window; Observation times are skew-corrected), and for Assertions `confidence`, `disposition` and `review_status`. A filter a\nkind cannot honour leaves that kind out. At least one of `q`, `identifier`, `incident`, `entity`, `type`, `from`, `to`,\n`confidence`, `disposition` or `review_status` is needed. Only what you may read is returned: an Observation that cites\nRestricted Evidence you may not read never matches words and shows `content_withheld` when found by reference; there is no total",
+                "summary": "Find records, best match first (`limit` 1 to 200, `cursor`): `q` is a reference or UUID (that exact record) or words (whole tokens, so IPs and hashes match); `namespace` with `identifier` finds the Entity that held it.\nFilters: `incident`, `entity`, `kind`, `type`, `from`, `to`, `confidence`, `disposition`, `review_status`; Restricted Evidence never matches words (`content_withheld` by reference); no total",
                 "tags": [
                     "Search"
                 ],
@@ -5550,7 +5550,7 @@
         "/v1/incidents/{incident}/timeline": {
             "get": {
                 "operationId": "timeline",
-                "summary": "The Incident's timeline, oldest first, in pages of placed items (`limit` 1 to 200, default 50, and `cursor`). Items sit on a\n`track` (attacker, exfiltration, defender, remediation, investigation). An item whose time is not known is never placed:\n`unknown` lists those, on the first page only. Observation times are skew-corrected with a marker (`time.skew`); Assertion\nand Action times are as given. A kind the caller may not read is absent, and Restricted content is withheld as it is for\nObservations. Filters: `entity` (ENT-1, counting Entities merged into it), `kind`, `track`, `type` (an OCSF class name, an Assertion type or an\nAction purpose), `confidence` and `review_status` (Assertions only), `from` and `to` (items whose interval overlaps the\nwindow), and `as_of` (the Incident as recorded then)",
+                "summary": "The Incident's timeline, oldest first, in pages of placed items (`limit` 1 to 200, default 50, `cursor`) on a `track`; items with no known time are in `unknown` on the first page only.\nObservation times are skew-corrected (`time.skew`); unreadable kinds are absent and Restricted content is withheld. Filters: `entity`, `kind`, `track`, `type`, `confidence`, `review_status`, `from`, `to`, `as_of`",
                 "tags": [
                     "Timeline"
                 ],
@@ -5770,7 +5770,7 @@
             },
             "post": {
                 "operationId": "vulnerabilities.store",
-                "summary": "Register a Vulnerability (`record_vulnerability`): `{kind, identifier, title, description?, cwes?, cvss?, references?, reason?}`.\n`kind` is `cve` (`CVE-2024-3094`), `cwe` (`CWE-79`) or `local` (your own id, never CVE- or CWE- shaped). `cvss` is a CVSS 3.0, 3.1 or 4.0\nbase vector; the 3.x score and severity are computed from it. 409 `vulnerability.exists` when the identifier is registered:\nread that one (`GET /vulnerabilities/CVE-2024-3094`) and use it",
+                "summary": "Register a Vulnerability: `{kind, identifier, title, description?, cwes?, cvss?, references?, reason?}`; `kind` is `cve`, `cwe` or `local` (never CVE- or CWE- shaped).\n`cvss` is a 3.0, 3.1 or 4.0 base vector (3.x score and severity are computed). 409 `vulnerability.exists`: read the existing one and use it",
                 "tags": [
                     "Vulnerability"
                 ],
@@ -5858,9 +5858,6 @@
                             }
                         }
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
                     "404": {
                         "description": "No such Vulnerability, or it was not recorded yet at as_of",
                         "content": {
@@ -5879,6 +5876,9 @@
                                 }
                             }
                         }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "description": "Needs vulnerability.read on some Incident",
@@ -6163,7 +6163,7 @@
             },
             "post": {
                 "operationId": "vulnerability-instances.store",
-                "summary": "Record a Vulnerability on an Entity in this Incident (`record_vulnerability`): `{vulnerability, entity}`, the Vulnerability as\n`VUL-1`, an id or its identifier (`CVE-2024-3094`) and the Entity as `ENT-1`. One Instance exists per Vulnerability and Entity\n(a merged Entity counts as the one it was merged into), shared by every Incident: repeating the call changes nothing.\n201 when the Instance or the link to this Incident is new, 200 for a repeat",
+                "summary": "Record a Vulnerability on an Entity in this Incident: `{vulnerability, entity}` (`VUL-1`, id or identifier; `ENT-1`). One Instance exists per Vulnerability and Entity (a merged Entity counts as its target), shared by every Incident.\n201 when the Instance or the link is new, 200 for a repeat",
                 "tags": [
                     "VulnerabilityInstance"
                 ],
@@ -7416,7 +7416,7 @@
             },
             "AssertionType": {
                 "type": "string",
-                "description": "The closed list of Assertion types (ADR 0041, PRD FR-06), plus `other` for a claim no type fits. Each type owns a versioned JSON Schema for its `details` at `resources/schemas/assertions/<value>/<version>.json` (see `AssertionSchemas`). Add a type: a case here, an arm in `subject()` and `object()`, and a `1.json`; a new schema version is a new file, never an edit of an old one.\n",
+                "description": "The closed list of Assertion types (ADR 0041, PRD FR-06) plus `other`. Each owns versioned JSON Schemas at `resources/schemas/assertions/<value>/<version>.json`; a new schema version is a new file, never an edit.\n",
                 "enum": [
                     "initial_access",
                     "execution",
@@ -9107,7 +9107,7 @@
             },
             "InvestigationLinkKind": {
                 "type": "string",
-                "description": "What an Investigation may point at. `CoverageStateAssertion` names an `entity_state` Assertion of the coverage dimension (what the Investigation has looked at, ADR 0045) and, like `Assertion`, uses `investigation_links.assertion_id`; the Briefing lists it in `coverage`, apart from `assertions`.\n",
+                "description": "What an Investigation may point at. `CoverageStateAssertion` is listed in the Briefing's `coverage`, apart from `assertions`.\n",
                 "enum": [
                     "agent_run",
                     "assertion",
@@ -11850,7 +11850,7 @@
             },
             "StateValue": {
                 "type": "string",
-                "description": "What a State Assertion says about one dimension (ADR 0045). Which values a dimension takes is `StateDimension::values()` for an Entity and `VulnerabilityDimension::values()` for a Vulnerability Instance. `Unknown` is only ever derived, when no State Assertion is accepted; it is never written and `investigated_no_evidence` is never a stand-in for `not_compromised`.\n",
+                "description": "What a State Assertion says about one dimension (ADR 0045). `Unknown` is only derived when none is accepted, never written; `investigated_no_evidence` never stands in for `not_compromised`.\n",
                 "enum": [
                     "unknown",
                     "suspected",

@@ -14,13 +14,11 @@ final class ObservationListRequest extends FormRequest
         return ['evidence' => ['sometimes', 'string'], 'entity' => ['sometimes', 'string'], 'class_uid' => ['sometimes', 'integer', 'min:0']];
     }
 
-    /** The Evidence Item reference to filter by, if one was given. */
     public function evidence(): ?string
     {
         return $this->filled('evidence') ? $this->string('evidence')->toString() : null;
     }
 
-    /** The Entity reference to filter by, if one was given. */
     public function entity(): ?string
     {
         return $this->filled('entity') ? $this->string('entity')->toString() : null;

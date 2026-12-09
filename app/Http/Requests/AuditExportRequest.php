@@ -14,7 +14,6 @@ final class AuditExportRequest extends FormRequest
         return ['descendants' => ['sometimes', 'in:true,false']];
     }
 
-    /** Whether sub-incidents are included (the default). */
     public function descendants(): bool
     {
         return $this->query('descendants') !== 'false';

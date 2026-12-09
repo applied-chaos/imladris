@@ -15,10 +15,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * An Observation: our envelope (time, citations, provenance, Entity links) around an OCSF event or an `other` summary.
- * `purged` is true once an Administrator Purged its content (ADR 0048); `summary`, `event` and `source_fields` are then null or empty. `content_withheld` is true, and `summary`, `event` and `source_fields` are null, when the caller may not read the bytes of a
- * Restricted Evidence Item it cites. `event` and `source_fields` are also null in list views (`detail` false). `retraction` is
- * set once the Observation has been retracted; the Observation is otherwise as submitted. Pass one `SkewLookup` for a whole list.
+ * An Observation: our envelope around an OCSF event or an `other` summary. `purged` (ADR 0048) and `content_withheld` (a cited Restricted Evidence Item the caller may not read) null out `summary`, `event` and `source_fields`; lists never carry the last two.
+ * Pass one `SkewLookup` for a whole list.
  */
 #[TypeScript]
 final class ObservationData extends Data

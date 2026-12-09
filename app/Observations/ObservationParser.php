@@ -21,9 +21,8 @@ use stdClass;
 use Throwable;
 
 /**
- * Parses one submitted Observation (decoded with `json_decode($text)`, objects not arrays) into a `Submission`, or names every
- * problem by JSON pointer (ADR 0049, 0046). It is the one door every ticket that creates Observations goes through; pointers are
- * relative to the item, so a bulk caller prefixes `/items/<n>`.
+ * Parses one submitted Observation (decoded with `json_decode($text)`, objects not arrays) into a `Submission`, or
+ * names every problem by JSON pointer (ADR 0049, 0046).
  */
 final class ObservationParser
 {

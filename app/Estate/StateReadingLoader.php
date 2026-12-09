@@ -17,12 +17,7 @@ use BackedEnum;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 
-/**
- * Reads every State Assertion of one type in some Incidents into `EstateReadings`, the one place that decides what is current and
- * what is pending (ADR 0045): **current** is Disposition accepted and review status reviewed, the latest by Review time winning;
- * **pending** is an unreviewed proposal or an accepted one whose support changed. Disposition and review status come from
- * `ReviewStates`, never recomputed. The queries do not grow with the number of subjects.
- */
+/** The one place that decides what is current (accepted and reviewed, latest Review wins) and pending (unreviewed, or accepted with changed support) for one type of State Assertion (ADR 0045). Disposition comes from `ReviewStates`. */
 final class StateReadingLoader
 {
     /**

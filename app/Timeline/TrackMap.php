@@ -8,12 +8,6 @@ use App\Actions\ActionPurpose;
 use App\Assertions\AssertionType;
 use App\Ocsf\OcsfClass;
 
-/**
- * Which track each kind of item sits on, as data. An Observation records what a source saw, so it sits on the attacker track
- * unless its OCSF category says a defender produced it (a finding or a query: investigation; a remediation event: remediation);
- * unmapped `other` Observations are activity too. An Assertion sits where its type says (exfiltration has its own track, a
- * State Assertion and a free-form `other` claim are the analyst's, so investigation). An Action sits on the track of its purpose, `other` on the defender's.
- */
 final class TrackMap
 {
     /** OCSF category key to track; any category not listed is attacker activity. */

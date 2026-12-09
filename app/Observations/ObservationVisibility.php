@@ -12,9 +12,8 @@ use App\Models\Principal;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Which Observations one Principal may see, across every Incident: those of Incidents where they hold `observation.read`
- * (every Role that holds it also reads original Evidence). The content of an Observation that cites a Restricted Item they may
- * not read is withheld. Built per request; never keep one in a singleton.
+ * Which Observations one Principal may see, across every Incident: those of Incidents where they hold
+ * `observation.read` (every Role that holds it also reads original Evidence).
  */
 final class ObservationVisibility
 {

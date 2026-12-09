@@ -8,7 +8,6 @@ use App\Entities\EntityKind;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-/** The `kind` and `q` filters of the Entity list. */
 final class EntityListRequest extends FormRequest
 {
     /** @return array<string, array<int, mixed>> */

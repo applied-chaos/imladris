@@ -10,12 +10,7 @@ use App\Records\AuditTrail;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The one writer of heads and Revisions (ADR 0041). Stateless: safe as a shared instance under Octane.
- *
- * Both calls run in one transaction that locks the head, inserts the immutable Revision with a server-set `recorded_at`, points
- * the head at it, lets the head derive rows (`revisionAppended`) and writes the audit row.
- */
+/** The one writer of heads and Revisions (ADR 0041). Stateless: safe as a shared instance under Octane. */
 final class Revisions
 {
     /**

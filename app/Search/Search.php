@@ -39,17 +39,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * Search across every Incident the caller may read (PRD FR-13, ADR 0041, 0043, 0046, 0047): a display reference or UUID, an
- * Entity Identifier at a time, PostgreSQL full-text over Observation summaries and fields, Assertion statements and Evidence
- * paths, and structured filters. A read-only projection that owns no rule about who sees what: each kind is read through that
- * kind's own seam (`ObservationVisibility`, `EvidenceVisibility`, `ActionVisibility`, `Standing`, `AssertionPresenter` and
- * `ReviewStates`), Observation times come from `SkewLookup`, and Entities are followed through `Entities::canonical()`.
- *
- * Nothing about a record the caller cannot see leaves this class: no hit, no snippet, no count (the page has no total, and
- * `truncated` is computed from visible candidates only). An Observation citing Restricted Evidence the caller may not read never
- * matches text, because a match would confirm what its content says. Built per request; never keep one in a singleton.
- */
+/** PRD FR-13, ADR 0041, 0043, 0046, 0047. */
 final class Search
 {
     /** Most candidates read of each kind; past it the page says `truncated`. */

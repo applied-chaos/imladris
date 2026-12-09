@@ -14,12 +14,7 @@ use App\Revisions\StaleRevision;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The one writer of Assertions and Assessments. Stateless: safe as a shared instance under Octane. Heads and Revisions go through
- * `Revisions`; this adds what only Assertions need: the circular-reasoning check, withdrawal by the proposer, and Assessments.
- *
- * Reviews (`App\Reviews`) set Disposition on top of the Revision a Reviewer looked at; nothing here decides it.
- */
+/** The one writer of Assertions and Assessments; stateless, so safe shared under Octane. Adds the circular-reasoning check, withdrawal by the proposer and Assessments on top of `Revisions`; Disposition is `App\Reviews`' alone. */
 final class Assertions
 {
     public function __construct(private readonly Revisions $revisions) {}
@@ -150,11 +145,7 @@ final class Assertions
         }
     }
 
-    /**
-     * Refuses a link to an Assertion that, through the current links of Assertions, already depends on this one (or is this one).
-     * Links name Revisions, so a loop can only close between Assertions; the walk follows each Assertion's current Revision. The
-     * advisory lock serialises link writes in the Incident, so two writes that would close a loop between them cannot both pass.
-     */
+    /** Refuses a link to an Assertion that already depends on this one. The advisory lock serialises link writes in the Incident so two writes cannot jointly close a loop. */
     private function checkAcyclic(Assertion $assertion, AssertionPayload $payload): void
     {
         $targets = [];

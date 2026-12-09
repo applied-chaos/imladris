@@ -9,9 +9,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * One page of the timeline: `data` are the items with a known time, oldest first; `unknown` are those with none, by reference
- * (sent with the first page only, at most 200, `unknown_truncated` when more exist). `truncated` is true when an Incident has more
- * Observations, Assertions or Actions than the timeline reads (5000 of each), so the view is incomplete.
+ * One page of the timeline: `data` are items with a known time, oldest first; `unknown` (first page only, at most 200, `unknown_truncated` when more) are those without.
+ * `truncated` is true when an Incident has more than the 5000 of each kind the timeline reads.
  */
 #[TypeScript]
 final class TimelinePage extends Data

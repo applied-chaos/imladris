@@ -12,11 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * The head row of a revisable record (ADR 0041): identity, display reference and a pointer to the current Revision. The
- * content lives in the Revision table, so subclasses name it. Create with `Revisions::create`, change with `Revisions::append`;
- * never save a head by hand.
- *
- * Another record links to a Revision id, not to the head, so a link keeps meaning what it meant when it was made.
+ * The head row of a revisable record (ADR 0041): identity, display reference and a pointer to the current Revision. Never save a head by hand: use `Revisions`.
  *
  * @template TRevision of Revision
  *

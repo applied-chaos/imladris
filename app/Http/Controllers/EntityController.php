@@ -182,10 +182,8 @@ final class EntityController extends Controller
     }
 
     /**
-     * Merge this Entity (B) into `into` (A): references to B mean A from now on, and Entities already merged into B are pointed at A,
-     * so redirects stay one hop. Needs a reason and the Revision of B you read (`based_on`). Nothing merges automatically; undo a wrong
-     * merge with a split, never by deleting history. Merging again into the same Entity is a no-op (200).
-     * 409 `entity.already_merged` (B points elsewhere), `entity.merge_target_merged` (A was itself merged: merge into its target), `version.stale`.
+     * Merge this Entity (B) into `into` (A): references to B mean A, and Entities merged into B are repointed (one hop). Needs a reason and `based_on`; merging again is a no-op (200).
+     * 409 `entity.already_merged`, `entity.merge_target_merged` or `version.stale`. Undo with a split, never by deleting history.
      */
     #[Response(200, 'B at its merging Revision, `merged_into` naming A', type: 'EntityData')]
     #[Response(403, 'Needs entity.manage on some Incident')]
@@ -199,9 +197,8 @@ final class EntityController extends Controller
     }
 
     /**
-     * Split this Entity: create a new Entity holding the named identifiers (exact namespace, value and window; each must be held here) and
-     * record a Revision here without them, both with the reason. Leaves at least one identifier. Splitting a merged Entity undoes the
-     * merge (`{based_on, reason}` only): it is live again, as are Entities redirected through it, and `source` is the one it left.
+     * Split this Entity: a new Entity takes the named identifiers (exact namespace, value and window; each held here) and this one records a Revision without them. At least one identifier stays.
+     * Splitting a merged Entity (`{based_on, reason}` only) undoes the merge.
      */
     #[Response(201, 'The Entity as revised, and the new (or restored) Entity', type: 'SplitEntityResponse')]
     #[Response(403, 'Needs entity.manage on some Incident')]

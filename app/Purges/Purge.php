@@ -49,11 +49,7 @@ final class Purge extends Model
         return ['subject_type' => PurgeSubject::class, 'requested_at' => 'immutable_datetime', 'completed_at' => 'immutable_datetime'];
     }
 
-    /**
-     * Every Purge, newest first.
-     *
-     * @return Builder<self>
-     */
+    /** @return Builder<self> */
     public static function newestFirst(): Builder
     {
         return self::query()->with('requester')->orderByDesc('requested_at')->orderByDesc('id');

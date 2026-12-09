@@ -4,11 +4,7 @@ declare(strict_types=1);
 
 namespace App\Auth;
 
-/**
- * MFA is the identity provider's job (ADR 0043): this only checks what the provider reports. Each configured claim must
- * be met: `amr` by any one listed method, `acr` by any one listed level. Other providers report no such claims, so
- * the requirement covers OIDC sign-ins only.
- */
+/** MFA is the identity provider's job (ADR 0043); this checks what it reports: `amr` by any listed method, `acr` by any listed level. Only OIDC sign-ins carry these claims. */
 final readonly class MfaPolicy
 {
     /**

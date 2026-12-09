@@ -26,11 +26,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Opening and revising Investigations, raising and settling their Open Questions, and linking Agent Runs and Assertions.
- * Stateless. An Investigation's scope Entities are stored canonical (merges are followed, ADR 0047) and a conclusion is needed to
- * conclude. A status only moves along `InvestigationStatus::next()`.
- */
 final class Investigations
 {
     public function __construct(private readonly Revisions $revisions, private readonly Entities $entities) {}

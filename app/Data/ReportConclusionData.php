@@ -11,11 +11,7 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/**
- * An accepted Assertion as the report states it. `confidence` is the latest Assessment of this Revision (null when unassessed).
- * `observations` and `evidence` are references only: never an Observation's content or an Evidence Item's name, so the report reads
- * the same for everyone who may read reports. Restricted Evidence Items are counted in `restricted_evidence`, not listed.
- */
+/** An accepted Assertion as the report states it. `observations` and `evidence` are references only, so the report reads the same for everyone; Restricted Evidence Items are counted in `restricted_evidence`. */
 #[TypeScript]
 final class ReportConclusionData extends Data
 {

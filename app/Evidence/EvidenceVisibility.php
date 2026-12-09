@@ -10,11 +10,7 @@ use App\Incidents\Standing;
 use App\Models\Principal;
 use Illuminate\Database\Eloquent\Builder;
 
-/**
- * What one Principal may see of an Incident's Evidence: every Item with `evidence.read`, only Derived Evidence with just
- * `evidence.read_derived` (a Read-only stakeholder), and the bytes of Restricted Items only with `evidence.read_restricted`.
- * Built per request; never keep one in a singleton.
- */
+/** What one Principal may see of an Incident's Evidence: Derived only with `evidence.read_derived`, bytes of Restricted Items only with `evidence.read_restricted`. Built per request; never keep one in a singleton. */
 final readonly class EvidenceVisibility
 {
     private function __construct(private bool $originals, private bool $restricted) {}

@@ -17,16 +17,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Derives Disposition, review status, support changes and Independent Support (ADR 0041: nothing is stored). The one place that
- * does, so lists, pages, the API, the review queue and later filters (state overview, timeline, search, reports) agree.
- *
- * A Purge behind an Assertion counts as a change like a Retraction, so a Review that predates it is stale.
- *
- * Disposition is the decision of the Assertion's latest Review, whichever Revision it judged; withdrawn overrides. Status is
- * unreviewed with no Review, stale when the latest Review judged an earlier Revision or a Retraction, Clock-skew Correction
- * or refutation behind the Revision came after it, else reviewed. A Revision is evaluated as of `$asOf` (now when null).
- *
- * Built per request; never keep one in a singleton (SkewLookup caches).
+ * Derives Disposition, review status, support changes and Independent Support (ADR 0041: nothing is stored). Built
+ * per request; never keep one in a singleton (SkewLookup caches).
  */
 final class ReviewStates
 {

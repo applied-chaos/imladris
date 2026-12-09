@@ -50,12 +50,8 @@ final class PurgeController extends Controller
     }
 
     /**
-     * Purge an Incident, Evidence Item or Observation: `{subject, reason, confirm}`, where `subject` is its reference (`INC-3`,
-     * `EVD-90`, `OBS-900`) and `confirm` types it again. Removes the content (Evidence bytes in every S3 version unless another
-     * Evidence Item shares them; Observation content; for an Incident everything it owns) and leaves tombstones; Assertions that
-     * rested on it show "support purged". The work runs in the background: 202 while it is unfinished, 200 once complete. Asking
-     * again for a record whose Purge stopped part way resumes it; a different reason is 409. Earlier audit content about the
-     * record is cleared and the Purge is audited.
+     * Purge an Incident, Evidence Item or Observation: `{subject, reason, confirm}` where `subject` is its reference (`INC-3`) and `confirm` repeats it. Removes content, leaves tombstones (Assertions show "support purged") and clears earlier audit content.
+     * Runs in the background: 202 while unfinished, 200 once complete; asking again resumes a stopped Purge, a different reason is 409.
      */
     #[Response(202, 'Purge accepted and running', type: 'PurgeData')]
     #[Response(200, 'Already purged', type: 'PurgeData')]

@@ -9,11 +9,6 @@ use App\Entities\Entity;
 use App\Reviews\ReviewStatus;
 use Carbon\CarbonImmutable;
 
-/**
- * What narrows a timeline. `type` is the item's `type` key (an OCSF class name, an Assertion type or an Action purpose);
- * `confidence` and `review_status` exist only on Assertions, so setting either leaves out Observations and Actions. `from` and `to`
- * keep placed items whose interval overlaps the window; items with no known time are never placed, so the window does not touch them.
- */
 final readonly class TimelineFilter
 {
     public function __construct(

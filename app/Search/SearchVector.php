@@ -5,12 +5,8 @@ declare(strict_types=1);
 namespace App\Search;
 
 /**
- * The `to_tsvector` expression each full-text GIN index is built on (migration `create_search_indexes`) and each query must repeat
- * verbatim for PostgreSQL to use the index. `simple` keeps identifiers (IP addresses, hashes, host names) whole and unstemmed. PostgreSQL's
- * parser makes a whole file path one token, so the text columns are also indexed with punctuation turned into spaces: `/var/log/kerberoast-dump.txt`
- * then matches `kerberoast`. Words inside paths in JSON fields are not split.
- * Expression indexes, not stored columns, so no model, audit row or Purge ever sees a `search` attribute. `SearchIndexTest` fails
- * if a query stops matching its index.
+ * The `to_tsvector` expression each full-text GIN index is built on (migration `create_search_indexes`) and each
+ * query must repeat verbatim for PostgreSQL to use the index.
  */
 final class SearchVector
 {

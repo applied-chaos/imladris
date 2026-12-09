@@ -30,11 +30,7 @@ final class ReviewController extends Controller
 {
     public function __construct(private readonly Reviews $reviews) {}
 
-    /**
-     * The Assertions of the Incident that need a Reviewer: never reviewed, or stale (reviewed against an earlier Revision, or with a
-     * Retraction, Clock-skew Correction or refutation behind it since). Withdrawn Assertions are left out. Each carries
-     * `support_changes` and `independent_support`.
-     */
+    /** Assertions needing a Reviewer: never reviewed, or stale (earlier Revision, or a Retraction, Clock-skew Correction or refutation since). Withdrawn ones are left out; each carries `support_changes` and `independent_support`. */
     #[Response(200, 'A page of Assertions needing review', type: 'AssertionPage')]
     #[Response(403, 'Needs assertion.read on the Incident')]
     #[RequiresCapability(Capability::AssertionRead)]
@@ -59,10 +55,8 @@ final class ReviewController extends Controller
     }
 
     /**
-     * Review an Assertion (`review_assertion`): `{based_on, decision, rationale, superseded_by?}`. `decision` is accept, dispute, refute
-     * or supersede; `based_on` is the Revision you read (409 `version.stale` with the current Assertion if it moved on); `superseded_by`
-     * names the Assertion that replaces this one and goes only with supersede. Only a Reviewer may (403), never an Agent (403
-     * `assertion.agent_cannot_review`), and a person may review their own Assertion. Sending the same Review again changes nothing.
+     * Review an Assertion: `{based_on, decision, rationale, superseded_by?}`; `decision` is accept, dispute, refute or supersede, and `superseded_by` goes only with supersede. 409 `version.stale` carries the current Assertion.
+     * Reviewers only (403), never an Agent (`assertion.agent_cannot_review`); resending the same Review changes nothing.
      */
     #[Response(201, 'The Review and the Assertion', type: 'ReviewResult')]
     #[Response(403, 'Needs assertion.review on the Incident, and not an Agent')]

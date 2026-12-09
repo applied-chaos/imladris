@@ -9,11 +9,7 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/**
- * What happened to item `index` of a submission. `created` and `duplicate` carry the `observation` (a duplicate is the one
- * already stored); `error` carries `errors` as `JSON pointer => [messages]` for that item only. `warnings` are advice on an
- * accepted item.
- */
+/** What happened to item `index` of a submission: `created` and `duplicate` carry the `observation`, `error` carries `errors` as `JSON pointer => [messages]`; `warnings` advise on an accepted item. */
 #[TypeScript]
 final class ObservationResult extends Data
 {

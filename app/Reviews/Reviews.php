@@ -15,11 +15,7 @@ use App\Revisions\StaleRevision;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
-/**
- * The one writer of Reviews. Stateless: safe as a shared instance under Octane. The `assertion.review` Capability is checked by the
- * route; this also refuses Agents outright, so no Role Grant an Agent might somehow hold can let it review (ADR 0043). People may
- * review their own Assertions.
- */
+/** The one writer of Reviews. Stateless: safe as a shared instance under Octane. */
 final class Reviews
 {
     /**

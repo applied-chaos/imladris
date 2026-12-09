@@ -7,11 +7,8 @@ namespace App\Reviews;
 use Illuminate\Support\Facades\DB;
 
 /**
- * What lies behind one Assertion Revision: every Observation and every other Assertion Revision it reaches by following
- * `assertion_links` (ADR 0041), through the exact Revisions the links name. A thing counts as `supporting` when every link on
- * the path to it is a `supports` link; a contradicting link anywhere on the path makes it context, not support.
- *
- * Retractions, Clock-skew Corrections and refutations are found by looking these up, never by a stored flag.
+ * What lies behind one Assertion Revision: every Observation and every other Assertion Revision it reaches by
+ * following `assertion_links` (ADR 0041), through the exact Revisions the links name.
  */
 final readonly class SupportChain
 {

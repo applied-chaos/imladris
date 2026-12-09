@@ -31,10 +31,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Builds the report of an Incident as of an instant, from `AssertionPresenter` (so Revision in force, confidence, Disposition, review
- * status, support changes and Independent Support are the ones the rest of the system shows). Nothing here depends on who asks:
- * only references, statements and derived judgements go in, so a Published Report can be read by every holder of `report.read`.
- * Make one per request.
+ * Builds the report of an Incident as of an instant, from `AssertionPresenter` (so Revision in force, confidence,
+ * Disposition, review status, support changes and Independent Support are the ones the rest of the system shows).
  */
 final readonly class ReportBuilder
 {

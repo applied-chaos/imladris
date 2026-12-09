@@ -80,11 +80,7 @@ final class Principal extends Authenticatable implements OAuthenticatable
         return is_string($id) ? $id : null;
     }
 
-    /**
-     * Every Agent, oldest first.
-     *
-     * @return Builder<self>
-     */
+    /** @return Builder<self> */
     public static function agents(): Builder
     {
         return self::query()->where('kind', PrincipalKind::Agent->value)->orderBy('created_at')->orderBy('id');

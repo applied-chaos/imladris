@@ -25,12 +25,7 @@ use App\Vulnerabilities\InstancePresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
-/**
- * The Estate overview (ADR 0045, FR-12): every Entity with, per dimension, the latest accepted State Assertion (`unknown` when none)
- * and the proposals waiting for review shown apart. Estate-wide like Entities, so it counts the State Assertions of every Incident the
- * caller holds `assertion.read` on. Disposition and review status come from `ReviewStates`, never recomputed; a merged Entity's State
- * Assertions count for the Entity it was merged into (ADR 0047). The queries do not grow with the number of Entities. Built per request.
- */
+/** ADR 0045, FR-12. Queries do not grow with Entities; built per request. */
 final class EstateOverview
 {
     private ?EstateReadings $readings = null;

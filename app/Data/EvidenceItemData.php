@@ -14,11 +14,8 @@ use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * An Evidence Item: provenance and the claim as registered, and, once verified, the stored bytes. `stored_sha256` and
- * `stored_size` are null until `state` is `stored`; on `failed` the `found_*` fields hold what the bytes really were.
- * `shared_with` lists the other Items on this Incident that share the same bytes. `sensitivity` says who may read the bytes;
- * `derived_from` is the reference of the Item this one was made from (null for an original, or when the viewer cannot see
- * the source); `content_readable` says whether the viewer may open ranges of it now.
+ * An Evidence Item: provenance and claim as registered and, once verified, the stored bytes (`stored_*` are null until `state` is `stored`; on `failed` the `found_*` fields hold what the bytes were).
+ * `derived_from` is null for an original or an unseen source; `content_readable` says whether the viewer may open ranges now.
  */
 #[TypeScript]
 final class EvidenceItemData extends Data

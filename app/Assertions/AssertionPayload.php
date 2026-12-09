@@ -6,11 +6,7 @@ namespace App\Assertions;
 
 use App\Revisions\RevisionPayload;
 
-/**
- * The full content of one Assertion Revision. `details` is validated against the JSON Schema of `type` at `typeSchemaVersion`
- * (null means none given), so an old Revision keeps the schema it was written under. `withdrawn` is the author's withdrawal; a
- * Review's Disposition (#137) lives outside the payload.
- */
+/** The full content of one Assertion Revision. `details` is validated against the schema of `type` at `typeSchemaVersion` (null: none given), so an old Revision keeps its schema. Disposition lives outside the payload. */
 final readonly class AssertionPayload implements RevisionPayload
 {
     /**

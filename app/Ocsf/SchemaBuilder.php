@@ -7,13 +7,7 @@ namespace App\Ocsf;
 use InvalidArgumentException;
 use stdClass;
 
-/**
- * Turns the OCSF schema server's `export/schema` document into one JSON Schema (draft 2020-12) file per class and per object.
- * Pure: no network, no clock, so the same export always yields the same bytes. Only what a validator needs is kept (types,
- * enums, ranges, patterns, required attributes, constraints); captions and prose are dropped. Two deliberate differences from
- * OCSF: `time` is never required (ADR 0049), attributes a profile adds are never required (an event opts into a profile with `metadata.profiles`, which this server does not track), and unknown attributes are allowed (the export cannot include both the linux and
- * macos user profiles, so a strict reading would refuse attributes that 1.10.0 does define).
- */
+/** Pure: the same `export/schema` document always yields the same bytes. */
 final class SchemaBuilder
 {
     private const string DRAFT = 'https://json-schema.org/draft/2020-12/schema';

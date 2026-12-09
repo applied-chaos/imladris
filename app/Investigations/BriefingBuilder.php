@@ -19,11 +19,8 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Date;
 
 /**
- * Composes the Briefing of an Investigation: read-only, and only from what other parts of the system already present, so it can
- * never disagree with them. Holders of `investigation.read` hold every Capability the pieces need. Make one per request.
- *
- * Coverage State Assertions (a link kind) are a list of their own beside the linked Assertions. Review status and Disposition arrive
- * on `AssertionData`, which the Briefing already embeds.
+ * Composes the Briefing of an Investigation: read-only, and only from what other parts of the system already present,
+ * so it can never disagree with them. Make one per request.
  */
 final class BriefingBuilder
 {

@@ -8,7 +8,6 @@ use App\Evidence\Reference;
 use App\Http\Api\ApiException;
 use Illuminate\Foundation\Http\FormRequest;
 
-/** The one range (`?bytes=` or `?lines=`) asked of an Evidence Item's content. */
 final class EvidenceRangeRequest extends FormRequest
 {
     /** @return array<string, list<string>> */

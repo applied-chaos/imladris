@@ -36,14 +36,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-/**
- * The master timeline of one Incident: a read-only projection of its Observations, Assertions and Actions, and the one place
- * that unions them (ADR 0046 for time, 0041 for `as_of`, 0043 for visibility). It reads each kind through that kind's own
- * visibility and presenter, so Observation times are skew-corrected through `SkewLookup`, Restricted content is withheld exactly
- * as an Observation read withholds it, and Assertions carry the review state `ReviewStates` derives. Nothing is stored.
- *
- * A kind the caller may not read is simply absent. Built per request; never keep one in a singleton.
- */
+/** The one place that unions an Incident's Observations, Assertions and Actions (ADR 0046, 0041, 0043). */
 final class Timeline
 {
     /** Most records of each kind read for one Incident; past it the page says `truncated`. */

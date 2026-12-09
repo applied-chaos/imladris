@@ -15,9 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * A recorded offset between one source's clock and real time over a window (ADR 0046). The source is an Evidence Item or
- * an Entity. `offset_seconds` is added to a stored time to get the real one (a clock four minutes fast is -240); the window
- * is `[valid_from, valid_until)` in stored time. Views apply it; stored times are never rewritten.
+ * A recorded offset between one source's clock and real time over a window (ADR 0046). The source is an Evidence Item
+ * or an Entity.
  *
  * @property string $incident_id
  * @property string|null $entity_id
@@ -91,11 +90,7 @@ final class ClockSkewCorrection extends Record
         return self::query()->where('incident_id', $incident->id)->whereKey($id)->first() ?? throw new NotFoundHttpException;
     }
 
-    /**
-     * The Incident's live corrections, oldest first.
-     *
-     * @return Builder<self>
-     */
+    /** @return Builder<self> */
     public static function listing(Incident $incident): Builder
     {
         return self::query()->where('incident_id', $incident->id)->with(self::RELATIONS)->orderBy('id');

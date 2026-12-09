@@ -9,7 +9,6 @@ use Laravel\Passport\Passport;
 
 final class TokenRevocation
 {
-    /** Revokes the access token and its refresh token together. */
     public static function revoke(string $tokenId): void
     {
         DB::transaction(static function () use ($tokenId): void {

@@ -6,11 +6,7 @@ namespace App\Estate;
 
 use BackedEnum;
 
-/**
- * What every State Assertion of one type visible to one caller says, by canonical subject (an Entity, or a Vulnerability Instance) and
- * dimension: the `current` reading (the latest accepted and reviewed one, none means `unknown`) and the `pending` proposals shown
- * apart (ADR 0045). A dimension is a `StateDimension` or a `VulnerabilityDimension`.
- */
+/** What the State Assertions of one type visible to one caller say, per canonical subject and dimension: the `current` reading (none means `unknown`) and `pending` proposals (ADR 0045). */
 final readonly class EstateReadings
 {
     /**

@@ -8,16 +8,8 @@ use App\Observations\Observation;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
- * Applies Clock-skew Corrections to Observations for display. The one place that decides which correction covers an
- * Observation, so lists, the timeline and detail views agree. Make one per request (it caches per Incident) and never keep
- * it in a singleton.
- *
- * A correction applies when every known end of the stored interval falls in its window (an unknown time stays unknown, and
- * an interval straddling the window is left alone rather than half corrected). An Evidence Item's correction applies to
- * Observations citing it, in citation order; an Entity's to Observations linking it with the role `source`, merged
- * Entities counting as the one they were merged into. The first match wins, Items before Entities; offsets never add up.
- *
- * Load `citations` and `links.entity` on the Observation first (`ObservationData::RELATIONS` does).
+ * Applies Clock-skew Corrections to Observations for display. Make one per request (it caches per Incident) and never
+ * keep it in a singleton.
  */
 final class SkewLookup
 {

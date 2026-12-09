@@ -10,9 +10,8 @@ use Opis\JsonSchema\Validator;
 use stdClass;
 
 /**
- * Checks an OCSF event against the vendored 1.10.0 schema of its class, offline. The event must be decoded with objects
- * (`json_decode($text)`, not `true`) so an empty `{}` is not mistaken for an array. `time` is optional (ADR 0049); a present
- * `metadata.version` must be the pinned version. Stateless, so one instance serves every request.
+ * Checks an OCSF event against the vendored 1.10.0 schema of its class, offline. The event must be decoded with
+ * objects (`json_decode($text)`, not `true`) so an empty `{}` is not mistaken for an array.
  */
 final class EventValidator
 {

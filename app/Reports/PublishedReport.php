@@ -71,11 +71,7 @@ final class PublishedReport extends Model
         return $this->belongsTo(Principal::class, 'author_id');
     }
 
-    /**
-     * The Incident's Published Reports, newest first.
-     *
-     * @return Builder<self>
-     */
+    /** @return Builder<self> */
     public static function newestFirst(Incident $incident): Builder
     {
         return self::query()->with('author')->where('incident_id', $incident->id)->orderByDesc('published_at')->orderByDesc('id');

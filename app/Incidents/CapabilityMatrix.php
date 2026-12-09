@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Incidents;
 
 /**
- * The fixed Role to Capability matrix (ADR 0043), the only place that says what a Role may do.
- *
- * Add a Capability: add the enum case, then name it in each Role's list below. Add a Role: add the enum case; every
- * `match` here and in the TypeScript labels then fails to compile until it has an arm.
+ * The fixed Role to Capability matrix (ADR 0043), the only place that says what a Role may do. Add a Capability: add
+ * the enum case, then name it in each Role's list below.
  */
 final class CapabilityMatrix
 {

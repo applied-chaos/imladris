@@ -12,9 +12,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // What stakeholders were told, as it was told (ADR 0041). Insert-only. `content` is the exact JSON text the digest covers
-        // (text, not jsonb, which would reorder keys); `markdown` is the exact Markdown shown, with its own digest. A republish of
-        // identical content for the same as-of time is the same row, so `digest` is unique within an Incident.
+        // What stakeholders were told, as it was told (ADR 0041). Insert-only.
         Schema::create('published_reports', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             ReferenceColumn::add($table);

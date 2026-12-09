@@ -62,11 +62,7 @@ final class Investigation extends RevisedRecord
         return self::query()->with('incident')->where('incident_id', $incident->id)->whereIdOrReference($reference)->first() ?? throw new NotFoundHttpException;
     }
 
-    /**
-     * The Incident's Investigations by reference, optionally those whose current Revision has `$status`.
-     *
-     * @return Builder<self>
-     */
+    /** @return Builder<self> */
     public static function listing(Incident $incident, ?InvestigationStatus $status = null): Builder
     {
         $query = self::query()->select('investigations.*')->with(['current.author', 'incident'])

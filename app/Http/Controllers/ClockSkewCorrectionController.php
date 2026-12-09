@@ -50,11 +50,8 @@ final class ClockSkewCorrectionController extends Controller
     }
 
     /**
-     * Record that a source's clock was off: `{source, offset_seconds, valid_from, valid_until, rationale}`. `source` is an
-     * Evidence Item (`EVD-1`) of this Incident, whose correction applies to Observations citing it, or an Entity (`ENT-1`),
-     * whose correction applies to Observations linking it with the role `source`. `offset_seconds` is added to a stored time to
-     * get the real one: a clock four minutes fast is -240. It applies to times in `[valid_from, valid_until)`. Windows on one
-     * source must not overlap.
+     * Record a source's clock error: `{source, offset_seconds, valid_from, valid_until, rationale}`. `source` is an Evidence Item (`EVD-1`) of this Incident or an Entity (`ENT-1`, matched by the role `source`).
+     * `offset_seconds` is added to stored times in `[valid_from, valid_until)` (a clock four minutes fast is -240); windows on one source must not overlap.
      */
     #[Response(201, 'Recorded', type: 'ClockSkewCorrectionData')]
     #[Response(403, 'Needs clock_skew.manage on the Incident')]

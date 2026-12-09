@@ -113,17 +113,12 @@ final class Incident extends Record
         return array_map(static fn (object $row): string => $row->id, $rows);
     }
 
-    /**
-     * The Incidents the principal may view, by reference.
-     *
-     * @return Builder<self>
-     */
+    /** @return Builder<self> */
     public static function visibleList(Principal $principal): Builder
     {
         return self::query()->visibleTo($principal)->with('parent')->orderBy('reference_number');
     }
 
-    /** Creates an Incident (top-level when `$parent` is null) authored by `$author`. */
     public static function open(?self $parent, string $title, ?string $summary, Principal $author): self
     {
         return self::query()->create(['parent_id' => $parent?->id, 'title' => $title, 'summary' => $summary, 'author_id' => $author->id]);

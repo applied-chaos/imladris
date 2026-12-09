@@ -24,9 +24,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Which Vulnerability Instances one Principal may see and how they read: those linked to an Incident where they hold
- * `vulnerability.read`, with exposure, exploitation and remediation taken from the State Assertions of those Incidents (the same rule
- * as the Estate overview: current is accepted and reviewed, pending is shown apart). Built per request; never keep one in a singleton.
+ * Vulnerability Instances a Principal may see (linked to an Incident where they hold `vulnerability.read`), read from
+ * those Incidents' State Assertions by the Estate overview's rule.
  */
 final class InstancePresenter
 {
@@ -174,21 +173,13 @@ final class InstancePresenter
         return $named;
     }
 
-    /**
-     * Visible Instances on the Entity and those on Entities merged into it, by reference.
-     *
-     * @return Builder<VulnerabilityInstance>
-     */
+    /** @return Builder<VulnerabilityInstance> */
     public function onEntity(Entity $entity): Builder
     {
         return $this->visible()->whereIn('entity_id', $entity->mergedIds())->orderBy('reference_number');
     }
 
-    /**
-     * Visible Instances of the Vulnerability, by reference.
-     *
-     * @return Builder<VulnerabilityInstance>
-     */
+    /** @return Builder<VulnerabilityInstance> */
     public function ofVulnerability(Vulnerability $vulnerability): Builder
     {
         return $this->visible()->where('vulnerability_id', $vulnerability->id)->orderBy('reference_number');

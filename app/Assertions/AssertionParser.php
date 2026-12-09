@@ -17,11 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use stdClass;
 
-/**
- * Parses a proposal or revision body (decoded with `json_decode($text)`, objects not arrays) into an `AssertionPayload`, or names
- * every problem by JSON pointer. Links to an Observation or an Assertion are resolved here against the Incident: an unknown or
- * unreadable target is a pointer error, never a link to nothing. Stateless; the one door for building an Assertion from input.
- */
+/** Parses a proposal or revision body (objects, not arrays) into an `AssertionPayload`, naming every problem by JSON pointer; an unknown or unreadable link target is a pointer error, never a dangling link. Stateless. */
 final class AssertionParser
 {
     public const int MAX_LINKS = 200;
