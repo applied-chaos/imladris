@@ -9,6 +9,7 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.output import emit, state, table, utc
+from imladris.cli.pages import all_rows
 
 app = typer.Typer(
     name="assertion",
@@ -19,17 +20,6 @@ app = typer.Typer(
 INCIDENT = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
 REF = typer.Argument(metavar="ASSERTION", help="AST-1 or id")
 BASED_ON = typer.Option("--based-on", help="Id of the Revision you read (revision.id)")
-
-
-def _rows(api: Any, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    cursor: dict[str, str] = {}
-    while True:
-        page = api.get(path, params={**params, **cursor})
-        rows.extend(page["data"])
-        if page["next_cursor"] is None:
-            return rows
-        cursor = {"cursor": page["next_cursor"]}
 
 
 def _key(*parts: Any) -> str:
@@ -239,7 +229,7 @@ def list_(
         }.items()
         if v is not None
     }
-    rows = _rows(st.api, f"/incidents/{incident}/assertions", params)
+    rows = all_rows(st.api, f"/incidents/{incident}/assertions", params)
 
     def render(assertions: list[dict[str, Any]]) -> str:
         return table(
@@ -284,7 +274,7 @@ def revisions(
 ) -> None:
     """List every Revision of an Assertion, newest first."""
     st = state(ctx)
-    rows = _rows(st.api, f"/incidents/{incident}/assertions/{assertion}/revisions", {})
+    rows = all_rows(st.api, f"/incidents/{incident}/assertions/{assertion}/revisions", {})
     emit(st, rows, lambda rs: "\n".join(_revision_line(r) for r in rs))
 
 
@@ -464,7 +454,7 @@ def reviews(
 ) -> None:
     """List every Review of an Assertion, newest first, across its Revisions."""
     st = state(ctx)
-    rows = _rows(st.api, f"/incidents/{incident}/assertions/{assertion}/reviews", {})
+    rows = all_rows(st.api, f"/incidents/{incident}/assertions/{assertion}/reviews", {})
     emit(st, rows, lambda rs: "\n".join(_review_line(r) for r in rs))
 
 
@@ -472,7 +462,7 @@ def reviews(
 def queue(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
     """List the Assertions that need a Reviewer: unreviewed or stale, not withdrawn."""
     st = state(ctx)
-    rows = _rows(st.api, f"/incidents/{incident}/review-queue", {})
+    rows = all_rows(st.api, f"/incidents/{incident}/review-queue", {})
 
     def render(assertions: list[dict[str, Any]]) -> str:
         return table(

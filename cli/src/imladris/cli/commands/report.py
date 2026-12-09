@@ -5,6 +5,7 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.output import emit, state, table, utc
+from imladris.cli.pages import all_rows
 
 app = typer.Typer(
     name="report",
@@ -68,14 +69,7 @@ def publish(
 def list_(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
     """List the Incident's Published Reports, newest first."""
     st = state(ctx)
-    rows: list[dict[str, Any]] = []
-    params: dict[str, str] = {}
-    while True:
-        page = st.api.get(f"/incidents/{incident}/reports", params=params)
-        rows.extend(page["data"])
-        if page["next_cursor"] is None:
-            break
-        params["cursor"] = page["next_cursor"]
+    rows = all_rows(st.api, f"/incidents/{incident}/reports")
 
     def render(items: list[dict[str, Any]]) -> str:
         if not items:

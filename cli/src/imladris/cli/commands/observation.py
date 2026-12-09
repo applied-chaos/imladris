@@ -9,6 +9,7 @@ import typer
 
 from imladris.cli.client import fail
 from imladris.cli.output import emit, state, table, utc
+from imladris.cli.pages import all_rows
 
 app = typer.Typer(
     name="observation",
@@ -19,17 +20,6 @@ app = typer.Typer(
 INCIDENT = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
 BATCH_SIZE = 100
 BATCH_BYTES = 4 * 1024 * 1024
-
-
-def _rows(api: Any, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    cursor: dict[str, str] = {}
-    while True:
-        page = api.get(path, params={**params, **cursor})
-        rows.extend(page["data"])
-        if page["next_cursor"] is None:
-            return rows
-        cursor = {"cursor": page["next_cursor"]}
 
 
 def _when(time: dict[str, Any]) -> str:
@@ -132,7 +122,7 @@ def list_(
         for k, v in {"evidence": evidence, "entity": entity, "class_uid": class_uid}.items()
         if v is not None
     }
-    rows = _rows(st.api, f"/incidents/{incident}/observations", params)
+    rows = all_rows(st.api, f"/incidents/{incident}/observations", params)
 
     def render(observations: list[dict[str, Any]]) -> str:
         return table(

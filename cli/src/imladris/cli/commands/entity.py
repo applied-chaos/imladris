@@ -106,14 +106,7 @@ def list_(
     """List Entities, by reference."""
     st = state(ctx)
     params = {k: v for k, v in {"kind": kind, "q": text}.items() if v}
-    rows: list[dict[str, Any]] = []
-    cursor: dict[str, str] = {}
-    while True:
-        page = st.api.get("/entities", params={**params, **cursor})
-        rows.extend(page["data"])
-        if page["next_cursor"] is None:
-            break
-        cursor = {"cursor": page["next_cursor"]}
+    rows = all_rows(st.api, "/entities", params)
 
     def render(entities: list[dict[str, Any]]) -> str:
         return table(
