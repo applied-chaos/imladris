@@ -1,0 +1,43 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/tsig.json",
+    "type": "object",
+    "properties": {
+        "algorithm": {
+            "type": "string"
+        },
+        "error": {
+            "type": "string"
+        },
+        "error_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                99,
+                16,
+                17,
+                18
+            ]
+        },
+        "key_name": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "algorithm"
+            ]
+        },
+        {
+            "required": [
+                "key_name"
+            ]
+        },
+        {
+            "required": [
+                "error_id"
+            ]
+        }
+    ]
+}

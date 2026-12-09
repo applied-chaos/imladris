@@ -1,0 +1,27 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/threat_actor.json",
+    "type": "object",
+    "properties": {
+        "name": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        }
+    },
+    "required": [
+        "name"
+    ]
+}

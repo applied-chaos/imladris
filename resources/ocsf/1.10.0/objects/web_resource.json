@@ -1,0 +1,76 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/web_resource.json",
+    "type": "object",
+    "properties": {
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "data": {},
+        "data_classification": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+        },
+        "data_classifications": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+            }
+        },
+        "desc": {
+            "type": "string"
+        },
+        "labels": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "type": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "url_string": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

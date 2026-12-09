@@ -1,0 +1,69 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/cve.json",
+    "type": "object",
+    "properties": {
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "cvss": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/cvss.json"
+            }
+        },
+        "cwe": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/cwe.json"
+        },
+        "cwe_uid": {
+            "type": "string"
+        },
+        "cwe_url": {
+            "type": "string"
+        },
+        "desc": {
+            "type": "string"
+        },
+        "epss": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/epss.json"
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "product": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/product.json"
+        },
+        "references": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "related_cwes": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/cwe.json"
+            }
+        },
+        "title": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "uid"
+    ]
+}

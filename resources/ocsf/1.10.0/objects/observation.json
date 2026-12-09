@@ -1,0 +1,19 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/observation.json",
+    "type": "object",
+    "properties": {
+        "count": {
+            "type": "integer"
+        },
+        "timespan": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        },
+        "value": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "value"
+    ]
+}

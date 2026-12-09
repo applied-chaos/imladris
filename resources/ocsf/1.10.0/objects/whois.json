@@ -1,0 +1,80 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/whois.json",
+    "type": "object",
+    "properties": {
+        "autonomous_system": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/autonomous_system.json"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "dnssec_status": {
+            "type": "string"
+        },
+        "dnssec_status_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "domain": {
+            "type": "string"
+        },
+        "domain_contacts": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/domain_contact.json"
+            }
+        },
+        "email_addr": {
+            "pattern": "^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$",
+            "type": "string"
+        },
+        "isp": {
+            "type": "string"
+        },
+        "isp_org": {
+            "type": "string"
+        },
+        "last_seen_time": {
+            "type": "integer"
+        },
+        "last_seen_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name_servers": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "phone_number": {
+            "type": "string"
+        },
+        "registrar": {
+            "type": "string"
+        },
+        "status": {
+            "type": "string"
+        },
+        "subdomains": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "subnet": {
+            "maxLength": 42,
+            "type": "string"
+        }
+    }
+}

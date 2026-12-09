@@ -100,6 +100,12 @@ entity: App.Data.EntityData | null,
 matches: App.Data.EntityMatchData[],
 errors: Record<string, string[]>,
 };
+export type BulkObservationResponse = {
+results: App.Data.ObservationResult[],
+created: number,
+duplicates: number,
+failed: number,
+};
 export type EntityClashData = {
 message: string,
 matches: App.Data.EntityMatchData[],
@@ -235,6 +241,65 @@ export type IssuedAgentToken = {
 token: string,
 details: App.Data.AgentTokenData,
 };
+export type ObservationCitationData = {
+evidence_item_id: string,
+evidence_reference: string,
+reference: string,
+};
+export type ObservationData = {
+id: string,
+reference: string,
+incident_id: string,
+kind: App.Observations.ObservationKind,
+class_uid: number | null,
+class_name: string | null,
+category_name: string | null,
+class_deprecated: boolean,
+ocsf_version: string | null,
+summary: string | null,
+content_withheld: boolean,
+event: Record<string, any> | null,
+source_fields: Record<string, any> | null,
+time: App.Data.ObservationTimeData,
+evidence: App.Data.ObservationCitationData[],
+method: App.Observations.ExtractionMethod,
+tool: string,
+tool_version: string | null,
+agent_run_id: string | null,
+submitted_by: string,
+entities: App.Data.ObservationEntityData[],
+};
+export type ObservationEntityData = {
+id: string,
+reference: string,
+name: string,
+role: string | null,
+};
+export type ObservationIssueData = {
+pointer: string,
+message: string,
+};
+export type ObservationPage = {
+data: App.Data.ObservationData[],
+next_cursor: string | null,
+};
+export type ObservationResult = {
+index: number,
+status: App.Observations.SubmitStatus,
+observation: App.Data.ObservationData | null,
+warnings: App.Data.ObservationIssueData[],
+errors: Record<string, string[]>,
+};
+export type ObservationTimeData = {
+earliest: string | null,
+latest: string | null,
+source_timestamp: string | null,
+source_timezone: string | null,
+timezone_assumed: boolean | null,
+recorded_at: string | null,
+discovered_at: string | null,
+imported_at: string,
+};
 export type PrincipalData = {
 id: string,
 username: string,
@@ -318,6 +383,11 @@ export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' 
 }
 namespace Models {
 export type PrincipalKind = 'person' | 'agent';
+}
+namespace Observations {
+export type ExtractionMethod = 'parser' | 'manual' | 'model';
+export type ObservationKind = 'ocsf' | 'other';
+export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT';

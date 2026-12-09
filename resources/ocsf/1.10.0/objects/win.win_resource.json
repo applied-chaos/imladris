@@ -1,0 +1,130 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/win.win_resource.json",
+    "type": "object",
+    "properties": {
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "data": {},
+        "data_classification": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+        },
+        "data_classifications": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+            }
+        },
+        "details": {
+            "type": "string"
+        },
+        "labels": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "svc_name": {
+            "type": "string"
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                27,
+                39,
+                15,
+                0,
+                19,
+                10,
+                26,
+                3,
+                2,
+                38,
+                17,
+                99,
+                44,
+                32,
+                12,
+                4,
+                8,
+                43,
+                41,
+                33,
+                18,
+                25,
+                24,
+                20,
+                5,
+                21,
+                28,
+                34,
+                40,
+                13,
+                22,
+                7,
+                14,
+                35,
+                37,
+                29,
+                11,
+                30,
+                6,
+                23,
+                42,
+                31,
+                36,
+                1,
+                16,
+                9
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        }
+    },
+    "required": [
+        "type_id"
+    ],
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

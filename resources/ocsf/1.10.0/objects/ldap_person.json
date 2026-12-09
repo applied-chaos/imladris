@@ -1,0 +1,107 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/ldap_person.json",
+    "type": "object",
+    "properties": {
+        "cost_center": {
+            "type": "string"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "deleted_time": {
+            "type": "integer"
+        },
+        "deleted_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "department": {
+            "type": "string"
+        },
+        "display_name": {
+            "type": "string"
+        },
+        "email_addrs": {
+            "type": "array",
+            "items": {
+                "pattern": "^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$",
+                "type": "string"
+            }
+        },
+        "employee_uid": {
+            "type": "string"
+        },
+        "given_name": {
+            "type": "string"
+        },
+        "hire_time": {
+            "type": "integer"
+        },
+        "hire_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "job_title": {
+            "type": "string"
+        },
+        "labels": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "last_login_time": {
+            "type": "integer"
+        },
+        "last_login_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "ldap_cn": {
+            "type": "string"
+        },
+        "ldap_dn": {
+            "type": "string"
+        },
+        "leave_time": {
+            "type": "integer"
+        },
+        "leave_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "location": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/location.json"
+        },
+        "manager": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "office_location": {
+            "type": "string"
+        },
+        "phone_number": {
+            "type": "string"
+        },
+        "surname": {
+            "type": "string"
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        }
+    }
+}

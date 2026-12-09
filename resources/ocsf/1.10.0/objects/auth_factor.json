@@ -1,0 +1,56 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/auth_factor.json",
+    "type": "object",
+    "properties": {
+        "device": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/device.json"
+        },
+        "email_addr": {
+            "pattern": "^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$",
+            "type": "string"
+        },
+        "factor_type": {
+            "type": "string"
+        },
+        "factor_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11
+            ]
+        },
+        "is_hotp": {
+            "type": "boolean"
+        },
+        "is_totp": {
+            "type": "boolean"
+        },
+        "phone_number": {
+            "type": "string"
+        },
+        "provider": {
+            "type": "string"
+        },
+        "security_questions": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "required": [
+        "factor_type_id"
+    ]
+}

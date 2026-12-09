@@ -1,0 +1,65 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/message_context.json",
+    "type": "object",
+    "properties": {
+        "ai_role": {
+            "type": "string"
+        },
+        "ai_role_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "application": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/application.json"
+        },
+        "completion_tokens": {
+            "type": "integer"
+        },
+        "name": {
+            "type": "string"
+        },
+        "prompt_text": {
+            "type": "string"
+        },
+        "prompt_tokens": {
+            "type": "integer"
+        },
+        "response_text": {
+            "type": "string"
+        },
+        "service": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/service.json"
+        },
+        "total_tokens": {
+            "type": "integer"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "application"
+            ]
+        },
+        {
+            "required": [
+                "service"
+            ]
+        }
+    ]
+}

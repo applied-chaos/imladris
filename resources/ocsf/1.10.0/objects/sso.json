@@ -1,0 +1,79 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/sso.json",
+    "type": "object",
+    "properties": {
+        "auth_protocol": {
+            "type": "string"
+        },
+        "auth_protocol_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+            ]
+        },
+        "certificate": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/certificate.json"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "duration_mins": {
+            "type": "integer"
+        },
+        "idle_timeout": {
+            "type": "integer"
+        },
+        "login_endpoint": {
+            "type": "string"
+        },
+        "logout_endpoint": {
+            "type": "string"
+        },
+        "metadata_endpoint": {
+            "type": "string"
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "protocol_name": {
+            "type": "string"
+        },
+        "scopes": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "uid": {
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        }
+    }
+}

@@ -1,0 +1,26 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/additional_restriction.json",
+    "type": "object",
+    "properties": {
+        "policy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+        },
+        "status": {
+            "type": "string"
+        },
+        "status_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        }
+    },
+    "required": [
+        "policy"
+    ]
+}

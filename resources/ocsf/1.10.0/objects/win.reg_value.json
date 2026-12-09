@@ -1,0 +1,67 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/win.reg_value.json",
+    "type": "object",
+    "properties": {
+        "data": {},
+        "is_default": {
+            "type": "boolean"
+        },
+        "is_system": {
+            "type": "boolean"
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "reg_binary_data": {
+            "pattern": "^(?:(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)|(?:[A-Za-z0-9_-]{4})*(?:[A-Za-z0-9_-]{2}==|[A-Za-z0-9_-]{3}=))?$",
+            "type": "string"
+        },
+        "reg_integer_data": {
+            "type": "integer"
+        },
+        "reg_string_data": {
+            "type": "string"
+        },
+        "reg_string_list_data": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10
+            ]
+        }
+    },
+    "required": [
+        "name",
+        "path"
+    ]
+}

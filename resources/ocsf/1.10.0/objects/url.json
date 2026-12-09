@@ -1,0 +1,149 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/url.json",
+    "type": "object",
+    "properties": {
+        "categories": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "category_ids": {
+            "type": "array",
+            "items": {
+                "type": "integer",
+                "enum": [
+                    64,
+                    114,
+                    71,
+                    27,
+                    15,
+                    0,
+                    26,
+                    92,
+                    45,
+                    85,
+                    3,
+                    84,
+                    38,
+                    112,
+                    107,
+                    65,
+                    17,
+                    99,
+                    58,
+                    88,
+                    108,
+                    57,
+                    118,
+                    61,
+                    44,
+                    32,
+                    86,
+                    4,
+                    56,
+                    47,
+                    46,
+                    43,
+                    33,
+                    96,
+                    18,
+                    110,
+                    25,
+                    24,
+                    20,
+                    5,
+                    49,
+                    21,
+                    97,
+                    106,
+                    34,
+                    40,
+                    22,
+                    87,
+                    7,
+                    14,
+                    35,
+                    37,
+                    51,
+                    53,
+                    63,
+                    29,
+                    95,
+                    89,
+                    59,
+                    121,
+                    50,
+                    11,
+                    98,
+                    102,
+                    52,
+                    93,
+                    90,
+                    30,
+                    54,
+                    66,
+                    103,
+                    6,
+                    23,
+                    31,
+                    67,
+                    36,
+                    101,
+                    55,
+                    83,
+                    109,
+                    60,
+                    1,
+                    16,
+                    111,
+                    9,
+                    68,
+                    113
+                ]
+            }
+        },
+        "domain": {
+            "type": "string"
+        },
+        "hostname": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "port": {
+            "minimum": 0,
+            "maximum": 65535,
+            "type": "integer"
+        },
+        "query_string": {
+            "type": "string"
+        },
+        "resource_type": {
+            "type": "string"
+        },
+        "scheme": {
+            "type": "string"
+        },
+        "subdomain": {
+            "type": "string"
+        },
+        "url_string": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "url_string"
+            ]
+        },
+        {
+            "required": [
+                "path"
+            ]
+        }
+    ]
+}

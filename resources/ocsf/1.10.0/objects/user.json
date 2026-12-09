@@ -1,0 +1,114 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/user.json",
+    "type": "object",
+    "properties": {
+        "account": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/account.json"
+        },
+        "credential_uid": {
+            "type": "string"
+        },
+        "display_name": {
+            "type": "string"
+        },
+        "domain": {
+            "type": "string"
+        },
+        "email_addr": {
+            "pattern": "^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$",
+            "type": "string"
+        },
+        "forward_addr": {
+            "pattern": "^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-zA-Z0-9-]+\\.[a-zA-Z0-9-.]+$",
+            "type": "string"
+        },
+        "full_name": {
+            "type": "string"
+        },
+        "groups": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/group.json"
+            }
+        },
+        "has_mfa": {
+            "type": "boolean"
+        },
+        "ldap_person": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/ldap_person.json"
+        },
+        "name": {
+            "type": "string"
+        },
+        "org": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/organization.json"
+        },
+        "phone_number": {
+            "type": "string"
+        },
+        "programmatic_credentials": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/programmatic_credential.json"
+            }
+        },
+        "risk_level": {
+            "type": "string"
+        },
+        "risk_level_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "risk_score": {
+            "type": "integer"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "account"
+            ]
+        },
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

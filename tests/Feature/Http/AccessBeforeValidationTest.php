@@ -22,7 +22,7 @@ it('answers 403 before validating incident-bound bodies and 422s a holder of the
     $investigator = Api::as(Incidents::holding(Role::Investigator, $incident));
     $reader = Api::as(Incidents::holding(Role::ReadOnlyStakeholder, $incident));
 
-    foreach (['sub-incidents', 'grants', 'evidence', 'evidence/by-uri'] as $path) {
+    foreach (['sub-incidents', 'grants', 'evidence', 'evidence/by-uri', 'observations', 'observations/bulk'] as $path) {
         $reader->post("/api/v1/incidents/{$incident->reference}/{$path}", [])->assertForbidden();
         $investigator->post("/api/v1/incidents/{$incident->reference}/{$path}", [])->assertUnprocessable();
     }

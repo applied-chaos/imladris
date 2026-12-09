@@ -1,0 +1,84 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/device_hw_info.json",
+    "type": "object",
+    "properties": {
+        "bios_date": {
+            "type": "string"
+        },
+        "bios_manufacturer": {
+            "type": "string"
+        },
+        "bios_ver": {
+            "type": "string"
+        },
+        "chassis": {
+            "type": "string"
+        },
+        "cores": {
+            "type": "integer"
+        },
+        "cpu_architecture": {
+            "type": "string"
+        },
+        "cpu_architecture_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "cpu_bits": {
+            "type": "integer"
+        },
+        "cpu_cores": {
+            "type": "integer"
+        },
+        "cpu_count": {
+            "type": "integer"
+        },
+        "cpu_info_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/cpu_info.json"
+            }
+        },
+        "cpu_speed": {
+            "type": "integer"
+        },
+        "cpu_type": {
+            "type": "string"
+        },
+        "desktop_display": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/display.json"
+        },
+        "gpu_count": {
+            "type": "integer"
+        },
+        "gpu_info_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/gpu_info.json"
+            }
+        },
+        "keyboard_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/keyboard_info.json"
+        },
+        "ram_size": {
+            "type": "integer"
+        },
+        "serial_number": {
+            "type": "string"
+        },
+        "uuid": {
+            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        }
+    }
+}

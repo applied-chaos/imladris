@@ -9,6 +9,7 @@ use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\EntityController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
+use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
 use App\Http\Controllers\WhoAmIController;
@@ -28,6 +29,7 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::post('/entities', [EntityController::class, 'store'])->name('api.entities.store');
     Route::post('/entities/bulk', [EntityController::class, 'bulk'])->name('api.entities.bulk');
     Route::get('/entities/{entity}', [EntityController::class, 'show'])->name('api.entities.show');
+    Route::get('/entities/{entity}/observations', [ObservationController::class, 'forEntity'])->name('api.entities.observations');
     Route::get('/entities/{entity}/revisions', [EntityController::class, 'revisions'])->name('api.entities.revisions');
     Route::patch('/entities/{entity}', [EntityController::class, 'update'])->name('api.entities.update');
     Route::post('/entities/{entity}/merge', [EntityController::class, 'merge'])->name('api.entities.merge');
@@ -75,5 +77,9 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/incidents/{incident}/evidence/{evidence}', [EvidenceController::class, 'show'])->name('api.evidence.show');
     Route::get('/incidents/{incident}/evidence/{evidence}/upload', [EvidenceController::class, 'upload'])->name('api.evidence.upload');
     Route::get('/incidents/{incident}/evidence/{evidence}/content', [EvidenceController::class, 'content'])->name('api.evidence.content');
+    Route::get('/incidents/{incident}/observations', [ObservationController::class, 'index'])->name('api.observations.index');
+    Route::post('/incidents/{incident}/observations', [ObservationController::class, 'store'])->name('api.observations.store');
+    Route::post('/incidents/{incident}/observations/bulk', [ObservationController::class, 'bulk'])->name('api.observations.bulk');
+    Route::get('/incidents/{incident}/observations/{observation}', [ObservationController::class, 'show'])->name('api.observations.show');
     Route::post('/incidents/{incident}/evidence/{evidence}/complete', [EvidenceController::class, 'complete'])->name('api.evidence.complete');
 });

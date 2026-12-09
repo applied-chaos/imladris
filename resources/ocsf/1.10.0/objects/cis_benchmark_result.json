@@ -1,0 +1,22 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/cis_benchmark_result.json",
+    "type": "object",
+    "properties": {
+        "desc": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "remediation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/remediation.json"
+        },
+        "rule": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/rule.json"
+        }
+    },
+    "required": [
+        "name"
+    ]
+}

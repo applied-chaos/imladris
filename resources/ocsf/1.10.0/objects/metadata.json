@@ -1,0 +1,196 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/metadata.json",
+    "type": "object",
+    "properties": {
+        "correlation_uid": {
+            "type": "string"
+        },
+        "data_classification": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+        },
+        "data_classifications": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+            }
+        },
+        "debug": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "event_code": {
+            "type": "string"
+        },
+        "extension": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/extension.json"
+        },
+        "extensions": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/extension.json"
+            }
+        },
+        "is_truncated": {
+            "type": "boolean"
+        },
+        "labels": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "log_facility": {
+            "type": "string"
+        },
+        "log_facility_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                15,
+                16,
+                17,
+                18,
+                20,
+                21,
+                22,
+                23,
+                13,
+                19
+            ]
+        },
+        "log_format": {
+            "type": "string"
+        },
+        "log_level": {
+            "type": "string"
+        },
+        "log_name": {
+            "type": "string"
+        },
+        "log_provider": {
+            "type": "string"
+        },
+        "log_source": {
+            "type": "string"
+        },
+        "log_version": {
+            "type": "string"
+        },
+        "logged_time": {
+            "type": "integer"
+        },
+        "logged_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "loggers": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/logger.json"
+            }
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "original_event_uid": {
+            "type": "string"
+        },
+        "original_time": {
+            "type": "string"
+        },
+        "processed_time": {
+            "type": "integer"
+        },
+        "processed_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "product": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/product.json"
+        },
+        "profiles": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "received_time": {
+            "type": "integer"
+        },
+        "received_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "reporter": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/reporter.json"
+        },
+        "sequence": {
+            "type": "integer"
+        },
+        "source": {
+            "type": "string"
+        },
+        "tags": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "tenant_uid": {
+            "type": "string"
+        },
+        "total_queued_duration": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/timespan.json"
+        },
+        "transformation_info_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/transformation_info.json"
+            }
+        },
+        "transmit_time": {
+            "type": "integer"
+        },
+        "transmit_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "untruncated_size": {
+            "type": "integer"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "product",
+        "version"
+    ]
+}

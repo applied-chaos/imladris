@@ -1,0 +1,40 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/access_analysis_result.json",
+    "type": "object",
+    "properties": {
+        "access_level": {
+            "type": "string"
+        },
+        "access_type": {
+            "type": "string"
+        },
+        "accessors": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+            }
+        },
+        "additional_restrictions": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/additional_restriction.json"
+            }
+        },
+        "condition_keys": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/key_value_object.json"
+            }
+        },
+        "granted_privileges": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "required": [
+        "accessors"
+    ]
+}

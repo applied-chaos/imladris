@@ -1,0 +1,43 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/assessment.json",
+    "type": "object",
+    "properties": {
+        "category": {
+            "type": "string"
+        },
+        "desc": {
+            "type": "string"
+        },
+        "meets_criteria": {
+            "type": "boolean"
+        },
+        "name": {
+            "type": "string"
+        },
+        "policy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        }
+    },
+    "required": [
+        "meets_criteria"
+    ],
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

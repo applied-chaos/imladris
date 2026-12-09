@@ -1,0 +1,95 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/managed_entity.json",
+    "type": "object",
+    "properties": {
+        "data": {},
+        "device": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/device.json"
+        },
+        "email": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/email.json"
+        },
+        "group": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/group.json"
+        },
+        "location": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/location.json"
+        },
+        "name": {
+            "type": "string"
+        },
+        "org": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/organization.json"
+        },
+        "policy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "user": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        },
+        {
+            "required": [
+                "device"
+            ]
+        },
+        {
+            "required": [
+                "group"
+            ]
+        },
+        {
+            "required": [
+                "org"
+            ]
+        },
+        {
+            "required": [
+                "policy"
+            ]
+        },
+        {
+            "required": [
+                "user"
+            ]
+        }
+    ]
+}

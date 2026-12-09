@@ -1,0 +1,48 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/gpu_info.json",
+    "type": "object",
+    "properties": {
+        "bus_type": {
+            "type": "string"
+        },
+        "bus_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7
+            ]
+        },
+        "cores": {
+            "type": "integer"
+        },
+        "model": {
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        },
+        "vram_mode": {
+            "type": "string"
+        },
+        "vram_mode_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "vram_size": {
+            "type": "integer"
+        }
+    }
+}

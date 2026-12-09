@@ -1,0 +1,33 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/encryption_details.json",
+    "type": "object",
+    "properties": {
+        "algorithm": {
+            "type": "string"
+        },
+        "algorithm_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7
+            ]
+        },
+        "key_length": {
+            "type": "integer"
+        },
+        "key_uid": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        }
+    }
+}

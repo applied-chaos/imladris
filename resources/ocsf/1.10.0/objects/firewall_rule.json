@@ -1,0 +1,61 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/firewall_rule.json",
+    "type": "object",
+    "properties": {
+        "category": {
+            "type": "string"
+        },
+        "condition": {
+            "type": "string"
+        },
+        "desc": {
+            "type": "string"
+        },
+        "duration": {
+            "type": "integer"
+        },
+        "match_details": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "match_location": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "rate_limit": {
+            "type": "integer"
+        },
+        "sensitivity": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

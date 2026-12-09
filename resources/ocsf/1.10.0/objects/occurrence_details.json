@@ -1,0 +1,81 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/occurrence_details.json",
+    "type": "object",
+    "properties": {
+        "cell_name": {
+            "type": "string"
+        },
+        "column_name": {
+            "type": "string"
+        },
+        "column_number": {
+            "type": "integer"
+        },
+        "end_line": {
+            "type": "integer"
+        },
+        "json_path": {
+            "type": "string"
+        },
+        "page_number": {
+            "type": "integer"
+        },
+        "record_index_in_array": {
+            "type": "integer"
+        },
+        "row_number": {
+            "type": "integer"
+        },
+        "start_line": {
+            "type": "integer"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "cell_name"
+            ]
+        },
+        {
+            "required": [
+                "column_name"
+            ]
+        },
+        {
+            "required": [
+                "column_number"
+            ]
+        },
+        {
+            "required": [
+                "end_line"
+            ]
+        },
+        {
+            "required": [
+                "json_path"
+            ]
+        },
+        {
+            "required": [
+                "page_number"
+            ]
+        },
+        {
+            "required": [
+                "record_index_in_array"
+            ]
+        },
+        {
+            "required": [
+                "row_number"
+            ]
+        },
+        {
+            "required": [
+                "start_line"
+            ]
+        }
+    ]
+}

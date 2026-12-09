@@ -1,0 +1,19 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/cwe.json",
+    "type": "object",
+    "properties": {
+        "caption": {
+            "type": "string"
+        },
+        "src_url": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "uid"
+    ]
+}

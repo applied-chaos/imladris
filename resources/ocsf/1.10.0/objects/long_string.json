@@ -1,0 +1,19 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/long_string.json",
+    "type": "object",
+    "properties": {
+        "is_truncated": {
+            "type": "boolean"
+        },
+        "untruncated_size": {
+            "type": "integer"
+        },
+        "value": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "value"
+    ]
+}

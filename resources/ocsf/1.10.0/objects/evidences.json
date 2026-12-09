@@ -1,0 +1,228 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/evidences.json",
+    "type": "object",
+    "properties": {
+        "actor": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/actor.json"
+        },
+        "ai_agent": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/ai_agent.json"
+        },
+        "api": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/api.json"
+        },
+        "connection_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_connection_info.json"
+        },
+        "container": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/container.json"
+        },
+        "data": {},
+        "database": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/database.json"
+        },
+        "databucket": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/databucket.json"
+        },
+        "device": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/device.json"
+        },
+        "dst_endpoint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_endpoint.json"
+        },
+        "email": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/email.json"
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "http_request": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/http_request.json"
+        },
+        "http_response": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/http_response.json"
+        },
+        "ja4_fingerprint_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/ja4_fingerprint.json"
+            }
+        },
+        "job": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/job.json"
+        },
+        "name": {
+            "type": "string"
+        },
+        "process": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/process.json"
+        },
+        "query": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/dns_query.json"
+        },
+        "reg_key": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/win.reg_key.json"
+        },
+        "reg_value": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/win.reg_value.json"
+        },
+        "resources": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/resource_details.json"
+            }
+        },
+        "script": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/script.json"
+        },
+        "src_endpoint": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_endpoint.json"
+        },
+        "tls": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/tls.json"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "url": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/url.json"
+        },
+        "user": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "verdict": {
+            "type": "string"
+        },
+        "verdict_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10
+            ]
+        },
+        "win_service": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/win.win_service.json"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "actor"
+            ]
+        },
+        {
+            "required": [
+                "ai_agent"
+            ]
+        },
+        {
+            "required": [
+                "api"
+            ]
+        },
+        {
+            "required": [
+                "connection_info"
+            ]
+        },
+        {
+            "required": [
+                "data"
+            ]
+        },
+        {
+            "required": [
+                "database"
+            ]
+        },
+        {
+            "required": [
+                "databucket"
+            ]
+        },
+        {
+            "required": [
+                "device"
+            ]
+        },
+        {
+            "required": [
+                "dst_endpoint"
+            ]
+        },
+        {
+            "required": [
+                "email"
+            ]
+        },
+        {
+            "required": [
+                "file"
+            ]
+        },
+        {
+            "required": [
+                "process"
+            ]
+        },
+        {
+            "required": [
+                "query"
+            ]
+        },
+        {
+            "required": [
+                "src_endpoint"
+            ]
+        },
+        {
+            "required": [
+                "url"
+            ]
+        },
+        {
+            "required": [
+                "user"
+            ]
+        },
+        {
+            "required": [
+                "job"
+            ]
+        },
+        {
+            "required": [
+                "script"
+            ]
+        },
+        {
+            "required": [
+                "reg_key"
+            ]
+        },
+        {
+            "required": [
+                "reg_value"
+            ]
+        },
+        {
+            "required": [
+                "win_service"
+            ]
+        }
+    ]
+}

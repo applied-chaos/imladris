@@ -1,0 +1,197 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/query_evidence.json",
+    "type": "object",
+    "properties": {
+        "connection_info": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/network_connection_info.json"
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "folder": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "group": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/group.json"
+        },
+        "job": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/job.json"
+        },
+        "kernel": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/kernel.json"
+        },
+        "module": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/module.json"
+        },
+        "network_interfaces": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/network_interface.json"
+            }
+        },
+        "peripheral_device": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/peripheral_device.json"
+        },
+        "process": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/process.json"
+        },
+        "query_type": {
+            "type": "string"
+        },
+        "query_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                15,
+                16,
+                17,
+                18,
+                13
+            ]
+        },
+        "reg_key": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/win.reg_key.json"
+        },
+        "reg_value": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/win.reg_value.json"
+        },
+        "service": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/service.json"
+        },
+        "session": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/session.json"
+        },
+        "startup_item": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/startup_item.json"
+        },
+        "state": {
+            "type": "string"
+        },
+        "tcp_state_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11
+            ]
+        },
+        "user": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "users": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+            }
+        }
+    },
+    "required": [
+        "query_type_id"
+    ],
+    "oneOf": [
+        {
+            "required": [
+                "connection_info"
+            ]
+        },
+        {
+            "required": [
+                "file"
+            ]
+        },
+        {
+            "required": [
+                "folder"
+            ]
+        },
+        {
+            "required": [
+                "group"
+            ]
+        },
+        {
+            "required": [
+                "job"
+            ]
+        },
+        {
+            "required": [
+                "kernel"
+            ]
+        },
+        {
+            "required": [
+                "module"
+            ]
+        },
+        {
+            "required": [
+                "network_interfaces"
+            ]
+        },
+        {
+            "required": [
+                "peripheral_device"
+            ]
+        },
+        {
+            "required": [
+                "process"
+            ]
+        },
+        {
+            "required": [
+                "reg_key"
+            ]
+        },
+        {
+            "required": [
+                "reg_value"
+            ]
+        },
+        {
+            "required": [
+                "service"
+            ]
+        },
+        {
+            "required": [
+                "session"
+            ]
+        },
+        {
+            "required": [
+                "startup_item"
+            ]
+        },
+        {
+            "required": [
+                "user"
+            ]
+        }
+    ]
+}

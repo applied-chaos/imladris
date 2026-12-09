@@ -1,0 +1,116 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/timespan.json",
+    "type": "object",
+    "properties": {
+        "duration": {
+            "type": "integer"
+        },
+        "duration_days": {
+            "type": "integer"
+        },
+        "duration_hours": {
+            "type": "integer"
+        },
+        "duration_mins": {
+            "type": "integer"
+        },
+        "duration_months": {
+            "type": "integer"
+        },
+        "duration_secs": {
+            "type": "integer"
+        },
+        "duration_weeks": {
+            "type": "integer"
+        },
+        "duration_years": {
+            "type": "integer"
+        },
+        "end_time": {
+            "type": "integer"
+        },
+        "end_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "start_time": {
+            "type": "integer"
+        },
+        "start_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9
+            ]
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "duration"
+            ]
+        },
+        {
+            "required": [
+                "duration_days"
+            ]
+        },
+        {
+            "required": [
+                "duration_hours"
+            ]
+        },
+        {
+            "required": [
+                "duration_mins"
+            ]
+        },
+        {
+            "required": [
+                "duration_months"
+            ]
+        },
+        {
+            "required": [
+                "duration_secs"
+            ]
+        },
+        {
+            "required": [
+                "duration_weeks"
+            ]
+        },
+        {
+            "required": [
+                "duration_years"
+            ]
+        },
+        {
+            "required": [
+                "end_time"
+            ]
+        },
+        {
+            "required": [
+                "start_time"
+            ]
+        }
+    ]
+}

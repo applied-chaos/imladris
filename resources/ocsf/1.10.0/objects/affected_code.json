@@ -1,0 +1,34 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/affected_code.json",
+    "type": "object",
+    "properties": {
+        "end_column": {
+            "type": "integer"
+        },
+        "end_line": {
+            "type": "integer"
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "owner": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "remediation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/remediation.json"
+        },
+        "rule": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/rule.json"
+        },
+        "start_column": {
+            "type": "integer"
+        },
+        "start_line": {
+            "type": "integer"
+        }
+    },
+    "required": [
+        "file"
+    ]
+}

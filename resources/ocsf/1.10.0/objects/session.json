@@ -1,0 +1,58 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/session.json",
+    "type": "object",
+    "properties": {
+        "count": {
+            "type": "integer"
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "credential_uid": {
+            "type": "string"
+        },
+        "expiration_reason": {
+            "type": "string"
+        },
+        "expiration_time": {
+            "type": "integer"
+        },
+        "expiration_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "is_elevated": {
+            "type": "boolean"
+        },
+        "is_mfa": {
+            "type": "boolean"
+        },
+        "is_remote": {
+            "type": "boolean"
+        },
+        "is_vpn": {
+            "type": "boolean"
+        },
+        "issuer": {
+            "type": "string"
+        },
+        "terminal": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "uuid": {
+            "pattern": "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+            "type": "string"
+        }
+    }
+}

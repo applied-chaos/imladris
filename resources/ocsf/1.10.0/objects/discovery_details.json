@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/discovery_details.json",
+    "type": "object",
+    "properties": {
+        "count": {
+            "type": "integer"
+        },
+        "occurrence_details": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/occurrence_details.json"
+        },
+        "occurrences": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/occurrence_details.json"
+            }
+        },
+        "rule": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/rule.json"
+        },
+        "type": {
+            "type": "string"
+        },
+        "value": {
+            "type": "string"
+        }
+    }
+}

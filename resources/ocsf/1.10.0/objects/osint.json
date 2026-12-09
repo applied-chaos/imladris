@@ -1,0 +1,255 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/osint.json",
+    "type": "object",
+    "properties": {
+        "answers": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/dns_answer.json"
+            }
+        },
+        "attacks": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/attack.json"
+            }
+        },
+        "autonomous_system": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/autonomous_system.json"
+        },
+        "campaign": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/campaign.json"
+        },
+        "category": {
+            "type": "string"
+        },
+        "comment": {
+            "type": "string"
+        },
+        "confidence": {
+            "type": "string"
+        },
+        "confidence_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "creator": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/user.json"
+        },
+        "desc": {
+            "type": "string"
+        },
+        "detection_pattern": {
+            "type": "string"
+        },
+        "detection_pattern_type": {
+            "type": "string"
+        },
+        "detection_pattern_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "email": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/email.json"
+        },
+        "email_auth": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/email_auth.json"
+        },
+        "expiration_time": {
+            "type": "integer"
+        },
+        "expiration_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "external_uid": {
+            "type": "string"
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "intrusion_sets": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "kill_chain": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/kill_chain_phase.json"
+            }
+        },
+        "labels": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "location": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/location.json"
+        },
+        "malware": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/malware.json"
+            }
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "references": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "related_analytics": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/analytic.json"
+            }
+        },
+        "reputation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/reputation.json"
+        },
+        "risk_score": {
+            "type": "integer"
+        },
+        "script": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/script.json"
+        },
+        "severity": {
+            "type": "string"
+        },
+        "severity_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "signatures": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/digital_signature.json"
+            }
+        },
+        "src_url": {
+            "type": "string"
+        },
+        "subdomains": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "subnet": {
+            "maxLength": 42,
+            "type": "string"
+        },
+        "threat_actor": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/threat_actor.json"
+        },
+        "tlp": {
+            "type": "string",
+            "enum": [
+                "AMBER",
+                "AMBER STRICT",
+                "CLEAR",
+                "GREEN",
+                "RED",
+                "WHITE"
+            ]
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                14,
+                13
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uploaded_time": {
+            "type": "integer"
+        },
+        "uploaded_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "value": {
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        },
+        "vulnerabilities": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/vulnerability.json"
+            }
+        },
+        "whois": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/whois.json"
+        }
+    },
+    "required": [
+        "type_id",
+        "value"
+    ]
+}

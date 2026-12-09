@@ -1,0 +1,145 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/data_security.json",
+    "type": "object",
+    "properties": {
+        "category": {
+            "type": "string"
+        },
+        "category_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "classifier_details": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/classifier_details.json"
+        },
+        "confidentiality": {
+            "type": "string"
+        },
+        "confidentiality_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "data_lifecycle_state": {
+            "type": "string"
+        },
+        "data_lifecycle_state_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "detection_pattern": {
+            "type": "string"
+        },
+        "detection_system": {
+            "type": "string"
+        },
+        "detection_system_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+            ]
+        },
+        "discovery_details": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/discovery_details.json"
+            }
+        },
+        "pattern_match": {
+            "type": "string"
+        },
+        "policy": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+        },
+        "size": {
+            "type": "integer"
+        },
+        "src_url": {
+            "type": "string"
+        },
+        "status": {
+            "type": "string"
+        },
+        "status_details": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "status_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "total": {
+            "type": "integer"
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "data_lifecycle_state_id"
+            ]
+        },
+        {
+            "required": [
+                "detection_pattern"
+            ]
+        },
+        {
+            "required": [
+                "detection_system_id"
+            ]
+        },
+        {
+            "required": [
+                "policy"
+            ]
+        }
+    ]
+}

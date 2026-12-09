@@ -1,0 +1,26 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/request.json",
+    "type": "object",
+    "properties": {
+        "containers": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/container.json"
+            }
+        },
+        "data": {},
+        "flags": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "uid"
+    ]
+}

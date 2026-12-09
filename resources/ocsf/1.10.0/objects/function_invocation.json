@@ -1,0 +1,36 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/function_invocation.json",
+    "type": "object",
+    "properties": {
+        "error": {
+            "type": "string"
+        },
+        "parameters": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/parameter.json"
+            }
+        },
+        "return_value": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "parameters"
+            ]
+        },
+        {
+            "required": [
+                "return_value"
+            ]
+        },
+        {
+            "required": [
+                "error"
+            ]
+        }
+    ]
+}

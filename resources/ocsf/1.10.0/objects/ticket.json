@@ -1,0 +1,64 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/ticket.json",
+    "type": "object",
+    "properties": {
+        "src_url": {
+            "type": "string"
+        },
+        "status": {
+            "type": "string"
+        },
+        "status_details": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "status_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8
+            ]
+        },
+        "title": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "src_url"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

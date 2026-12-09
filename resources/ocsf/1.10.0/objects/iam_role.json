@@ -1,0 +1,61 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/iam_role.json",
+    "type": "object",
+    "properties": {
+        "account": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/account.json"
+        },
+        "name": {
+            "type": "string"
+        },
+        "policies": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/policy.json"
+            }
+        },
+        "privileges": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "programmatic_credentials": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/programmatic_credential.json"
+            }
+        },
+        "resources": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/resource_details.json"
+            }
+        },
+        "session": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/session.json"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}

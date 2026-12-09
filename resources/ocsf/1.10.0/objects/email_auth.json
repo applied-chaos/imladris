@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/email_auth.json",
+    "type": "object",
+    "properties": {
+        "dkim": {
+            "type": "string"
+        },
+        "dkim_domain": {
+            "type": "string"
+        },
+        "dkim_signature": {
+            "type": "string"
+        },
+        "dmarc": {
+            "type": "string"
+        },
+        "dmarc_override": {
+            "type": "string"
+        },
+        "dmarc_policy": {
+            "type": "string"
+        },
+        "spf": {
+            "type": "string"
+        }
+    }
+}

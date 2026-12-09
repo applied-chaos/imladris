@@ -1,0 +1,13 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/kernel_driver.json",
+    "type": "object",
+    "properties": {
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        }
+    },
+    "required": [
+        "file"
+    ]
+}

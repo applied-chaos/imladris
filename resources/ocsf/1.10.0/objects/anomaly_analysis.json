@@ -1,0 +1,29 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/anomaly_analysis.json",
+    "type": "object",
+    "properties": {
+        "analysis_targets": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/analysis_target.json"
+            }
+        },
+        "anomalies": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/anomaly.json"
+            }
+        },
+        "baselines": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/baseline.json"
+            }
+        }
+    },
+    "required": [
+        "analysis_targets",
+        "anomalies"
+    ]
+}

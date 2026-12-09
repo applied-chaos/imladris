@@ -1,0 +1,73 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/tls.json",
+    "type": "object",
+    "properties": {
+        "alert": {
+            "type": "integer"
+        },
+        "certificate": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/certificate.json"
+        },
+        "certificate_chain": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "cipher": {
+            "type": "string"
+        },
+        "client_ciphers": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "extension_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/tls_extension.json"
+            }
+        },
+        "handshake_dur": {
+            "type": "integer"
+        },
+        "ja3_hash": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "ja3s_hash": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/fingerprint.json"
+        },
+        "key_length": {
+            "type": "integer"
+        },
+        "sans": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/san.json"
+            }
+        },
+        "server_ciphers": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "sni": {
+            "type": "string"
+        },
+        "tls_extension_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/tls_extension.json"
+            }
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "version"
+    ]
+}

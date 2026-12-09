@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/privilege_attack_info.json",
+    "type": "object",
+    "properties": {
+        "attack": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/attack.json"
+        },
+        "privilege_info_list": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/privilege_info.json"
+            }
+        }
+    },
+    "required": [
+        "attack",
+        "privilege_info_list"
+    ]
+}

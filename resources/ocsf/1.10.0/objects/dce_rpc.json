@@ -1,0 +1,29 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/dce_rpc.json",
+    "type": "object",
+    "properties": {
+        "command": {
+            "type": "string"
+        },
+        "command_response": {
+            "type": "string"
+        },
+        "flags": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        },
+        "opnum": {
+            "type": "integer"
+        },
+        "rpc_interface": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/rpc_interface.json"
+        }
+    },
+    "required": [
+        "flags",
+        "rpc_interface"
+    ]
+}

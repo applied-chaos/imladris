@@ -1,0 +1,52 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/module.json",
+    "type": "object",
+    "properties": {
+        "base_address": {
+            "type": "string"
+        },
+        "file": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/file.json"
+        },
+        "function_invocation": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/function_invocation.json"
+        },
+        "function_name": {
+            "type": "string"
+        },
+        "load_type": {
+            "type": "string"
+        },
+        "load_type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5
+            ]
+        },
+        "start_address": {
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "load_type_id"
+            ]
+        },
+        {
+            "required": [
+                "function_name"
+            ]
+        }
+    ]
+}

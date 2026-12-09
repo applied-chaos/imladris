@@ -1,0 +1,35 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/cpu_info.json",
+    "type": "object",
+    "properties": {
+        "cores": {
+            "type": "integer"
+        },
+        "cpu_architecture": {
+            "type": "string"
+        },
+        "cpu_architecture_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        },
+        "cpu_bits": {
+            "type": "integer"
+        },
+        "model": {
+            "type": "string"
+        },
+        "speed_mhz": {
+            "type": "integer"
+        },
+        "vendor_name": {
+            "type": "string"
+        }
+    }
+}

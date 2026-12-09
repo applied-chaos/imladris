@@ -1,0 +1,28 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/d3fend.json",
+    "type": "object",
+    "properties": {
+        "d3f_tactic": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/d3f_tactic.json"
+        },
+        "d3f_technique": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/d3f_technique.json"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "d3f_tactic"
+            ]
+        },
+        {
+            "required": [
+                "d3f_technique"
+            ]
+        }
+    ]
+}

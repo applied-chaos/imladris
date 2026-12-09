@@ -1,0 +1,99 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/scim.json",
+    "type": "object",
+    "properties": {
+        "auth_protocol": {
+            "type": "string"
+        },
+        "auth_protocol_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                6,
+                0,
+                1,
+                2,
+                4,
+                99,
+                5,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+            ]
+        },
+        "created_time": {
+            "type": "integer"
+        },
+        "created_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "error_message": {
+            "type": "string"
+        },
+        "is_group_provisioning_enabled": {
+            "type": "boolean"
+        },
+        "is_user_provisioning_enabled": {
+            "type": "boolean"
+        },
+        "last_run_time": {
+            "type": "integer"
+        },
+        "last_run_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "modified_time": {
+            "type": "integer"
+        },
+        "modified_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "protocol_name": {
+            "type": "string"
+        },
+        "rate_limit": {
+            "type": "integer"
+        },
+        "scim_group_schema": {},
+        "scim_user_schema": {},
+        "state": {
+            "type": "string"
+        },
+        "state_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                4,
+                99
+            ]
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_alt": {
+            "type": "string"
+        },
+        "url_string": {
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        },
+        "version": {
+            "type": "string"
+        }
+    }
+}

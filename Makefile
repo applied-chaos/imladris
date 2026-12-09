@@ -22,9 +22,9 @@ PHP := docker run --rm --network host --user $(shell id -u):$(shell id -g) \
 
 CONTRACTS := openapi.json resources/js/types/generated.d.ts
 
-.PHONY: check php-check php-lint php-test check-rest js-check cli-check release-check check-generated gen fmt install database
+.PHONY: check php-check php-lint php-test check-rest js-check cli-check release-check check-generated gen fmt install database ocsf ocsf-check ocsf-upstream
 
-check: php-check check-generated js-check cli-check release-check
+check: php-check ocsf-check check-generated js-check cli-check release-check
 
 install: vendor/autoload.php node_modules/.package-lock.json
 
@@ -48,7 +48,7 @@ php-lint: vendor/autoload.php
 php-test: vendor/autoload.php database
 	$(PHP) vendor/bin/pest --parallel $(if $(PEST_PROCESSES),--processes=$(PEST_PROCESSES)) $(PEST_ARGS)
 
-check-rest: php-lint check-generated js-check cli-check release-check
+check-rest: php-lint ocsf-check check-generated js-check cli-check release-check
 
 # The transformer skips output its manifest calls unchanged, even after a hand edit.
 gen: vendor/autoload.php database
@@ -56,6 +56,17 @@ gen: vendor/autoload.php database
 	$(PHP) php artisan typescript:transform
 	$(PHP) php artisan wayfinder:generate
 	$(PHP) php artisan scramble:export --path=openapi.json
+
+# The pinned OCSF schemas under resources/ocsf are vendored: `make ocsf` is the only thing that calls the schema server, and
+# `ocsf-check` (offline) fails when they were edited by hand or are incomplete. `ocsf-upstream` compares with the server.
+ocsf: vendor/autoload.php
+	$(PHP) php artisan ocsf:vendor
+
+ocsf-check: vendor/autoload.php
+	$(PHP) php artisan ocsf:verify
+
+ocsf-upstream: vendor/autoload.php
+	$(PHP) php artisan ocsf:vendor --upstream
 
 check-generated: vendor/autoload.php
 	@tmp=$$(mktemp -d); trap 'rm -rf $$tmp' EXIT; \

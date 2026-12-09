@@ -1,0 +1,46 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/cvss.json",
+    "type": "object",
+    "properties": {
+        "base_score": {
+            "type": "number"
+        },
+        "depth": {
+            "type": "string",
+            "enum": [
+                "Base",
+                "Environmental",
+                "Temporal"
+            ]
+        },
+        "metrics": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/metric.json"
+            }
+        },
+        "overall_score": {
+            "type": "number"
+        },
+        "severity": {
+            "type": "string"
+        },
+        "src_url": {
+            "type": "string"
+        },
+        "vector_string": {
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "required": [
+        "base_score",
+        "version"
+    ]
+}

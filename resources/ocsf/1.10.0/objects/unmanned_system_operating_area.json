@@ -1,0 +1,139 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/unmanned_system_operating_area.json",
+    "type": "object",
+    "properties": {
+        "aerial_height": {
+            "type": "string"
+        },
+        "altitude_ceiling": {
+            "type": "string"
+        },
+        "altitude_floor": {
+            "type": "string"
+        },
+        "city": {
+            "type": "string"
+        },
+        "continent": {
+            "type": "string"
+        },
+        "coordinates": {
+            "type": "array",
+            "items": {
+                "type": "number"
+            }
+        },
+        "count": {
+            "type": "integer"
+        },
+        "country": {
+            "type": "string"
+        },
+        "desc": {
+            "type": "string"
+        },
+        "end_time": {
+            "type": "integer"
+        },
+        "end_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "geodetic_altitude": {
+            "type": "string"
+        },
+        "geodetic_vertical_accuracy": {
+            "type": "string"
+        },
+        "geohash": {
+            "type": "string"
+        },
+        "horizontal_accuracy": {
+            "type": "string"
+        },
+        "is_on_premises": {
+            "type": "boolean"
+        },
+        "isp": {
+            "type": "string"
+        },
+        "lat": {
+            "type": "number"
+        },
+        "locations": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/location.json"
+            }
+        },
+        "long": {
+            "type": "number"
+        },
+        "physical_site": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/physical_site.json"
+        },
+        "postal_code": {
+            "type": "string"
+        },
+        "pressure_altitude": {
+            "type": "string"
+        },
+        "provider": {
+            "type": "string"
+        },
+        "radius": {
+            "type": "string"
+        },
+        "region": {
+            "type": "string"
+        },
+        "start_time": {
+            "type": "integer"
+        },
+        "start_time_dt": {
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}[Tt ]\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?([Zz]|[\\+-]\\d{2}:\\d{2})?$",
+            "type": "string"
+        },
+        "type": {
+            "type": "string"
+        },
+        "type_id": {
+            "type": "integer",
+            "enum": [
+                3,
+                0,
+                1,
+                2,
+                99
+            ]
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "city"
+            ]
+        },
+        {
+            "required": [
+                "country"
+            ]
+        },
+        {
+            "required": [
+                "physical_site"
+            ]
+        },
+        {
+            "required": [
+                "postal_code"
+            ]
+        },
+        {
+            "required": [
+                "region"
+            ]
+        }
+    ]
+}

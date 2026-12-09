@@ -1,0 +1,58 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://schema.ocsf.io/1.10.0/objects/product.json",
+    "type": "object",
+    "properties": {
+        "cpe_name": {
+            "type": "string"
+        },
+        "data_classification": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+        },
+        "data_classifications": {
+            "type": "array",
+            "items": {
+                "$ref": "https://schema.ocsf.io/1.10.0/objects/data_classification.json"
+            }
+        },
+        "feature": {
+            "$ref": "https://schema.ocsf.io/1.10.0/objects/feature.json"
+        },
+        "lang": {
+            "type": "string"
+        },
+        "name": {
+            "type": "string"
+        },
+        "path": {
+            "type": "string"
+        },
+        "uid": {
+            "type": "string"
+        },
+        "uid_numeric": {
+            "type": "integer"
+        },
+        "url_string": {
+            "type": "string"
+        },
+        "vendor_name": {
+            "type": "string"
+        },
+        "version": {
+            "type": "string"
+        }
+    },
+    "anyOf": [
+        {
+            "required": [
+                "name"
+            ]
+        },
+        {
+            "required": [
+                "uid"
+            ]
+        }
+    ]
+}
