@@ -17,9 +17,10 @@ final readonly class SupportChain
 {
     /**
      * @param  array<string, bool>  $observations  Observation id => supporting
+     * @param  array<string, string|null>  $via  Observation id => id of the Assertion it was reached through, null when the root cites it
      * @param  array<string, array{assertion_id: string, supporting: bool}>  $revisions  Revision id => its Assertion and whether it supports
      */
-    private function __construct(public array $observations, public array $revisions) {}
+    private function __construct(public array $observations, public array $via, public array $revisions) {}
 
     /**
      * @param  list<string>  $revisionIds
@@ -27,7 +28,7 @@ final readonly class SupportChain
      */
     public static function walk(array $revisionIds): array
     {
-        $chains = array_fill_keys($revisionIds, new self([], []));
+        $chains = array_fill_keys($revisionIds, new self([], [], []));
         if ($revisionIds === []) {
             return $chains;
         }
@@ -44,11 +45,14 @@ final readonly class SupportChain
             )
             SQL;
 
-        /** @var list<object{root: string, observation_id: string, supporting: bool}> $observations */
+        /** @var list<object{root: string, observation_id: string, supporting: bool, direct: bool, via: string|null}> $observations */
         $observations = DB::select($with.<<<'SQL'
 
-            select w.root, l.target_observation_id as observation_id, bool_or(w.supporting and l.relation = 'supports') as supporting
-            from walk w join assertion_links l on l.assertion_revision_id = w.revision_id
+            select w.root, l.target_observation_id as observation_id, bool_or(w.supporting and l.relation = 'supports') as supporting,
+                bool_or(w.revision_id = w.root) as direct, min(r.record_id::text) filter (where w.revision_id <> w.root) as via
+            from walk w
+                join assertion_links l on l.assertion_revision_id = w.revision_id
+                join assertion_revisions r on r.id = w.revision_id
             where l.target_observation_id is not null
             group by w.root, l.target_observation_id
             SQL, [$roots]);
@@ -62,15 +66,17 @@ final readonly class SupportChain
             SQL, [$roots]);
 
         $byObservation = [];
+        $byVia = [];
         foreach ($observations as $row) {
             $byObservation[$row->root][$row->observation_id] = (bool) $row->supporting;
+            $byVia[$row->root][$row->observation_id] = $row->direct ? null : $row->via;
         }
         $byRevision = [];
         foreach ($revisions as $row) {
             $byRevision[$row->root][$row->revision_id] = ['assertion_id' => $row->assertion_id, 'supporting' => (bool) $row->supporting];
         }
         foreach ($revisionIds as $root) {
-            $chains[$root] = new self($byObservation[$root] ?? [], $byRevision[$root] ?? []);
+            $chains[$root] = new self($byObservation[$root] ?? [], $byVia[$root] ?? [], $byRevision[$root] ?? []);
         }
 
         return $chains;

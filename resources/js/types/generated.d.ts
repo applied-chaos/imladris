@@ -618,6 +618,7 @@ export type SupportChangeData = {
 kind: App.Reviews.SupportChangeKind,
 at: string,
 reference: string,
+via: string | null,
 detail: string,
 after_review: boolean,
 };

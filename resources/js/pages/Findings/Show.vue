@@ -189,7 +189,7 @@ function showAsOf(): void {
                 <ul v-else class="stack">
                     <li v-for="change in assertion.support_changes" :key="`${change.kind}|${change.reference}|${change.at}`">
                         <Badge :tone="change.after_review ? 'warn' : 'plain'">{{ changeLabels[change.kind] }}</Badge>
-                        <span class="mono"> {{ change.reference }}</span>, <Time :at="change.at" suffix />
+                        <span class="mono"> {{ change.reference }}</span><template v-if="change.via"> beneath <span class="mono">{{ change.via }}</span></template>, <Time :at="change.at" suffix />
                         <Badge v-if="change.after_review" tone="warn">After the latest Review</Badge>
                         <p>{{ change.detail }}</p>
                     </li>

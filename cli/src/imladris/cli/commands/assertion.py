@@ -115,7 +115,8 @@ def _support_line(s: dict[str, Any]) -> str:
 
 def _change_line(c: dict[str, Any]) -> str:
     when = "after review" if c["after_review"] else "before review"
-    return f"  {c['kind']} {c['reference']} ({utc(c['at'])}, {when}): {c['detail']}"
+    via = f" beneath {c['via']}" if c["via"] else ""
+    return f"  {c['kind']} {c['reference']}{via} ({utc(c['at'])}, {when}): {c['detail']}"
 
 
 def _revision_line(r: dict[str, Any]) -> str:

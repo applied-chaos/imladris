@@ -56,6 +56,7 @@ final class ReviewStates
             foreach ($chain->revisions as $reached) {
                 $assertionIds[] = $reached['assertion_id'];
             }
+            array_push($assertionIds, ...array_values(array_filter($chain->via)));
         }
         $observationIds = array_keys($observationIds);
 
@@ -72,20 +73,21 @@ final class ReviewStates
             $chain = $chains[$revision->id];
             $changes = [];
             foreach (array_keys($chain->observations) as $observationId) {
+                $via = isset($chain->via[$observationId]) ? ($references[$chain->via[$observationId]] ?? null) : null;
                 $retraction = $retractions->get($observationId);
                 if ($retraction !== null) {
-                    $changes[] = new SupportChange(SupportChangeKind::Retraction, $retraction->retracted_at, $retraction->observation->reference, $retraction->reason);
+                    $changes[] = new SupportChange(SupportChangeKind::Retraction, $retraction->retracted_at, $retraction->observation->reference, $via, $retraction->reason);
                 }
                 $observation = $observations->get($observationId);
                 $correction = $observation === null ? null : $this->skew->for($observation)->correction;
                 if ($observation !== null && $correction !== null && ($asOf === null || $correction->updated_at <= $asOf)) {
-                    $changes[] = new SupportChange(SupportChangeKind::ClockSkew, CarbonImmutable::instance($correction->updated_at), $correction->sourceReference(), "Clock-skew correction of {$correction->offset_seconds} seconds applies to {$observation->reference}: {$correction->rationale}");
+                    $changes[] = new SupportChange(SupportChangeKind::ClockSkew, CarbonImmutable::instance($correction->updated_at), $correction->sourceReference(), $via, "Clock-skew correction of {$correction->offset_seconds} seconds applies to {$observation->reference}: {$correction->rationale}");
                 }
             }
             foreach ($chain->revisions as $reached) {
                 $review = $latest[$reached['assertion_id']] ?? null;
                 if ($review !== null && $review->decision === ReviewDecision::Refute) {
-                    $changes[] = new SupportChange(SupportChangeKind::Refutation, $review->recorded_at, $references[$reached['assertion_id']] ?? '', $review->rationale);
+                    $changes[] = new SupportChange(SupportChangeKind::Refutation, $review->recorded_at, $references[$reached['assertion_id']] ?? '', null, $review->rationale);
                 }
             }
             usort($changes, static fn (SupportChange $a, SupportChange $b): int => $a->at <=> $b->at ?: strcmp($a->reference, $b->reference));

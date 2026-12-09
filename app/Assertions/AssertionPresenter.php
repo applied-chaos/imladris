@@ -107,7 +107,7 @@ final class AssertionPresenter
                 $state->disposition,
                 $state->status,
                 $review === null ? null : self::reviewData($review, $numbers[$review->assertion_revision_id]),
-                array_map(static fn ($c): SupportChangeData => new SupportChangeData($c->kind, $c->at->toIso8601String(), $c->reference, $c->detail, $state->changedSinceReview($c)), $state->changes),
+                array_map(static fn ($c): SupportChangeData => new SupportChangeData($c->kind, $c->at->toIso8601String(), $c->reference, $c->via, $c->detail, $state->changedSinceReview($c)), $state->changes),
                 new IndependentSupportData($state->support->evidenceObjects, $state->support->supportingObservations, $state->support->singleSource),
                 $head->created_at->toIso8601String(),
             );

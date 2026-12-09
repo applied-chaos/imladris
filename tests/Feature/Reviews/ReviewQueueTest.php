@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 use App\Incidents\Role;
 use Illuminate\Support\Facades\Date;
+use Inertia\Testing\AssertableInertia;
 use Tests\Support\Api;
 use Tests\Support\Asserted;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
-use Inertia\Testing\AssertableInertia;
 use Tests\Support\Reviewed;
 use Tests\Support\Web;
 

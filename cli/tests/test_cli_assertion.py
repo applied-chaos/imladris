@@ -58,7 +58,7 @@ ASSERTION: dict[str, Any] = {
     "support_changes": [
         {
             "kind": "retraction", "at": "2026-12-10T11:00:00+00:00", "reference": "OBS-1",
-            "detail": "timezone misread", "after_review": True,
+            "via": "AST-9", "detail": "timezone misread", "after_review": True,
         }
     ],
     "independent_support": {
@@ -218,7 +218,7 @@ def test_show_prints_disposition_review_changes_and_single_source_warning() -> N
     assert "Review: accept (sam, on r1" in out
     assert "Independent support: 1 Evidence Object(s) behind 2 supporting Observation(s)" in out
     assert "WARNING single source" in out
-    assert "retraction OBS-1" in out
+    assert "retraction OBS-1 beneath AST-9" in out
     assert "after review" in out
 
 

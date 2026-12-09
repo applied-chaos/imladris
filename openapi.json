@@ -7711,6 +7711,12 @@
                     "reference": {
                         "type": "string"
                     },
+                    "via": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
                     "detail": {
                         "type": "string"
                     },
@@ -7722,6 +7728,7 @@
                     "kind",
                     "at",
                     "reference",
+                    "via",
                     "detail",
                     "after_review"
                 ],
