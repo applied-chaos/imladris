@@ -130,16 +130,20 @@ def _briefing(b: dict[str, Any]) -> str:
     if not b["actions"]:
         out.append("  none")
     timeline = b["timeline"]
-    out += ["", "Timeline inside the window (newest first):"]
+    out += ["", "Timeline inside the window (oldest first):"]
     for item in timeline["items"]:
         at = item["time"]["earliest"] or item["time"]["latest"]
         title = "withheld" if item["content_withheld"] else (item["title"] or item["type_label"])
         out.append(f"  {utc(at) if at else 'unknown time'}  {item['reference']}  {title}")
     if not timeline["items"]:
         out.append("  nothing in the window")
-    if timeline["older_available"]:
-        ref, to = incident["reference"], timeline["older_than"]
-        out.append(f"  older items exist: imladris timeline show {ref} --to {to}")
+    if timeline["next_cursor"]:
+        window = b["investigation"]
+        frm, until = window["window_from"], window["window_until"]
+        flags = " ".join(f"--{k} {v}" for k, v in (("from", frm), ("to", until)) if v)
+        out.append(
+            f"  more follow: imladris timeline show {incident['reference']} {flags}".rstrip()
+        )
     out += ["", "History (newest first):"]
     for h in b["history"]:
         out.append(

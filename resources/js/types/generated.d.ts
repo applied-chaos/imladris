@@ -304,9 +304,7 @@ withheld_evidence: number,
 };
 export type BriefingTimelineData = {
 items: App.Data.TimelineItemData[],
-older_available: boolean,
-older_than: string | null,
-truncated: boolean,
+next_cursor: string | null,
 };
 export type BulkEntityResponse = {
 results: App.Data.BulkEntityResult[],

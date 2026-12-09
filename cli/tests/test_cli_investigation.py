@@ -104,9 +104,7 @@ BRIEFING: dict[str, Any] = {
                 "time": {"earliest": "2026-10-14T02:14:07+00:00", "latest": None},
             }
         ],
-        "older_available": True,
-        "older_than": "2026-10-14T02:14:07+00:00",
-        "truncated": False,
+        "next_cursor": "abc123",
     },
     "actions": [
         {"reference": "ACT-4", "status": "planned", "actor": "SOC", "summary": "Isolate FILE-01"}
@@ -163,7 +161,7 @@ def test_briefing_prints_everything_needed_to_resume() -> None:
         "AST-1  observations OBS-3; evidence EVD-2, 1 Evidence withheld",
         "AST-1  [proposed, stale]",
         "OBS-3  Login from 203.0.113.7",
-        "older items exist: imladris timeline show INC-1 --to 2026-10-14T02:14:07+00:00",
+        "more follow: imladris timeline show INC-1 --from 2026-10-01T00:00:00+00:00",
         "Out of budget",
         "based on revision r1",
     ):

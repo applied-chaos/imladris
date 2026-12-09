@@ -9,8 +9,8 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
- * The Incident timeline inside the Investigation's window, newest first, at most `BriefingBuilder::TIMELINE_LIMIT` items. When
- * `older_available`, ask `/timeline?to=<older_than>` for the rest; `truncated` is the timeline's own cap on a very large Incident.
+ * The first `BriefingBuilder::TIMELINE_LIMIT` items of the Incident timeline inside the Investigation window, oldest first (the
+ * timeline's own order, so a cursor can follow). `next_cursor` is the `cursor` of `/timeline?from=<window_from>&to=<window_until>` for the rest.
  */
 #[TypeScript]
 final class BriefingTimelineData extends Data
@@ -19,8 +19,6 @@ final class BriefingTimelineData extends Data
     public function __construct(
         #[DataCollectionOf(TimelineItemData::class)]
         public array $items,
-        public bool $older_available,
-        public ?string $older_than,
-        public bool $truncated,
+        public ?string $next_cursor,
     ) {}
 }

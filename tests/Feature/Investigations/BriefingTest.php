@@ -187,7 +187,7 @@ it('lists the linked Assertions still waiting for a Reviewer', function (): void
     expect(Json::rows($briefing, 'pending_review'))->toEqual([['assertion' => $waiting, 'disposition' => 'proposed', 'review_status' => 'unreviewed']]);
 });
 
-it('carries the Incident timeline for the Investigation window, newest first', function (): void {
+it('carries the first page of the Incident timeline for the Investigation window, with its cursor', function (): void {
     $incident = Incidents::create();
     $investigator = Incidents::holding(Role::Investigator, $incident);
     $api = Api::as($investigator);
@@ -200,8 +200,8 @@ it('carries the Incident timeline for the Investigation window, newest first', f
 
     $briefing = $api->get(Investigated::of($incident, $created, '/briefing'))->assertOk();
 
-    expect(Json::column($briefing, 'reference', 'timeline.items'))->toBe([$inside, $earlier])
-        ->and($briefing->json('timeline.older_available'))->toBeFalse();
+    expect(Json::column($briefing, 'reference', 'timeline.items'))->toBe([$earlier, $inside])
+        ->and($briefing->json('timeline.next_cursor'))->toBeNull();
 });
 
 it('is as of the time asked: the Investigation, links, Questions and Assertions as they stood then', function (): void {

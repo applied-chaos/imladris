@@ -7969,24 +7969,16 @@
                             "$ref": "#/components/schemas/TimelineItemData"
                         }
                     },
-                    "older_available": {
-                        "type": "boolean"
-                    },
-                    "older_than": {
+                    "next_cursor": {
                         "type": [
                             "string",
                             "null"
                         ]
-                    },
-                    "truncated": {
-                        "type": "boolean"
                     }
                 },
                 "required": [
                     "items",
-                    "older_available",
-                    "older_than",
-                    "truncated"
+                    "next_cursor"
                 ],
                 "title": "BriefingTimelineData"
             },

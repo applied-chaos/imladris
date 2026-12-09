@@ -136,7 +136,7 @@ const investigation = computed(() => briefing.value.investigation);
 
             <Panel title="Timeline in the window" :count="briefing.timeline.items.length" bare>
                 <p v-if="briefing.timeline.items.length === 0" class="panel-body muted">Nothing in the Incident timeline falls inside this window.</p>
-                <DataTable v-else caption="The Incident timeline inside the Investigation window, newest first" bare>
+                <DataTable v-else caption="The Incident timeline inside the Investigation window, oldest first" bare>
                     <template #head><tr><th scope="col">Reference</th><th scope="col">Type</th><th scope="col">What</th><th scope="col">At (UTC)</th></tr></template>
                     <tr v-for="item in briefing.timeline.items" :key="item.id">
                         <td class="mono nowrap">{{ item.reference }}</td>
@@ -145,7 +145,7 @@ const investigation = computed(() => briefing.value.investigation);
                         <td class="nowrap"><Time v-if="item.time.earliest ?? item.time.latest" :at="item.time.earliest ?? item.time.latest ?? ''" /></td>
                     </tr>
                 </DataTable>
-                <p v-if="briefing.timeline.older_available" class="panel-body muted">Older items exist: the timeline page lists them (to {{ briefing.timeline.older_than }}).</p>
+                <p v-if="briefing.timeline.next_cursor" class="panel-body muted">More items follow: the timeline page lists the rest.</p>
             </Panel>
 
             <Panel title="Agent Runs" :count="briefing.runs.length" bare>

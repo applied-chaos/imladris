@@ -137,18 +137,15 @@ final class BriefingBuilder
         return array_values(array_filter(array_map(static fn (Action $action): ?ActionData => ($revision = $revisions->get($action->id)) === null ? null : $presenter->at($action, $revision), $actions->all())));
     }
 
-    /** The Incident timeline for the Investigation's window, newest first; the timeline itself is the only reader of its kinds. */
+    /** The Incident timeline for the Investigation's window, read through the timeline's own query: the first page, oldest first, with its cursor. */
     private function timeline(Incident $incident, InvestigationPayload $payload, ?CarbonImmutable $asOf): BriefingTimelineData
     {
         if (! Standing::of($this->viewer)->can(Capability::TimelineRead, $incident)) {
-            return new BriefingTimelineData([], false, null, false);
+            return new BriefingTimelineData([], null);
         }
-        $page = Timeline::for($this->viewer)->page($incident, new TimelineFilter(from: $payload->windowFrom, to: $payload->windowUntil, asOf: $asOf), null, PHP_INT_MAX);
-        $items = array_slice(array_reverse($page->data), 0, self::TIMELINE_LIMIT);
-        $oldest = $items === [] ? null : $items[array_key_last($items)]->time;
-        $older = count($page->data) > count($items);
+        $page = Timeline::for($this->viewer)->page($incident, new TimelineFilter(from: $payload->windowFrom, to: $payload->windowUntil, asOf: $asOf), null, self::TIMELINE_LIMIT);
 
-        return new BriefingTimelineData($items, $older, $older && $oldest !== null ? ($oldest->earliest ?? $oldest->latest) : null, $page->truncated);
+        return new BriefingTimelineData($page->data, $page->next_cursor);
     }
 
     /** @return list<OpenQuestionData> still-open ones first, each group in the order raised */
