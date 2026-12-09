@@ -136,7 +136,7 @@ final class Purges
         }
         foreach (array_reverse($tables) as $owned) {
             if (! in_array($owned->table, self::TOMBSTONED, true)) {
-                $this->deleteOwned($owned, $purge->subject_id);
+                $this->deleteOwned($owned, $purge);
             }
         }
 
@@ -275,15 +275,17 @@ final class Purges
         });
     }
 
-    private function deleteOwned(OwnedTable $owned, string $incidentId): void
+    private function deleteOwned(OwnedTable $owned, Purge $purge): void
     {
         while (true) {
             /** @var list<string> $ids */
-            $ids = $owned->idsFor([$incidentId])->limit(1000)->pluck('id')->all();
+            $ids = $owned->idsFor([$purge->subject_id])->limit(1000)->pluck('id')->all();
             if ($ids === []) {
                 return;
             }
-            Purging::within(static function () use ($owned, $ids): void {
+            Purging::within(static function () use ($owned, $ids, $purge): void {
+                // Content goes, the entries stay: remember whose they were so the Incident's audit export still lists them.
+                DB::table('purge_audit_history')->insertOrIgnore(array_map(static fn (string $id): array => ['purge_id' => $purge->id, 'incident_reference' => $purge->incident_reference, 'entity_type' => $owned->table, 'entity_id' => $id], $ids));
                 Purging::clearAuditContent($owned->table, $ids);
                 DB::table($owned->table)->whereIn('id', $ids)->delete();
             });

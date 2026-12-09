@@ -200,6 +200,28 @@ it('clears earlier audit content for purged records but keeps who, when and what
         ->and(auditRows('evidence_objects', $world->item->evidence_object_id ?? ''))->each->toMatchArray(['before' => null, 'after' => null]);
 });
 
+it('keeps content-free audit entries of everything an Incident Purge deleted exportable through the Incident', function (): void {
+    $world = Purged::world();
+    $admin = purger();
+    $export = static fn (string $reference): array => Json::rows(Api::as($admin)->get("/api/v1/incidents/{$reference}/audit-export?limit=200")->assertOk(), 'data');
+    $beforeTypes = array_count_values(array_column($export($world->incident->reference), 'entity_type'));
+    expect($beforeTypes)->toHaveKeys(['assertions', 'assessments', 'reviews', 'actions', 'investigations', 'open_questions', 'published_reports']);
+
+    Purged::purge($admin, $world->incident->reference);
+
+    $after = $export($world->incident->reference);
+    $afterTypes = array_count_values(array_column($after, 'entity_type'));
+    foreach (['assertions', 'assessments', 'reviews', 'actions', 'investigations', 'open_questions', 'published_reports'] as $type) {
+        expect($afterTypes[$type] ?? 0)->toBe($beforeTypes[$type], "{$type} entries were lost from the export");
+    }
+    foreach ($after as $row) {
+        if (in_array($row['entity_type'], ['assertions', 'actions', 'reviews'], true)) {
+            expect($row['before'])->toBeNull()->and($row['after'])->toBeNull()->and($row['author'])->not->toBeNull()->and($row['incident_reference'])->toBe($world->incident->reference);
+        }
+    }
+    expect(array_column($export($world->other->reference), 'entity_id'))->not->toContain(...array_column($after, 'entity_id'));
+});
+
 it('only an Administrator who is a person may purge, and is refused before the body is looked at', function (): void {
     $world = Purged::world();
     $investigator = Api::as($world->investigator);
