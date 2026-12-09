@@ -13,6 +13,8 @@ use Tests\Support\Estate;
 use Tests\Support\Incidents;
 use Tests\Support\Investigated;
 use Tests\Support\Json;
+use Tests\Support\Observed;
+use Tests\Support\Reviewed;
 use Tests\Support\Stated;
 
 it('lets a fresh Agent resume an Investigation from its Briefing alone', function (): void {
@@ -137,4 +139,94 @@ it('lists the Actions taken on the scope Entities, so a fresh Agent knows what t
 
     expect(Json::column($briefing, 'reference', 'actions'))->toBe([Json::string($isolate, 'reference')])
         ->and($briefing->json('actions.0.summary'))->toBe('Isolate FILE-01');
+});
+
+it('shows what supports each linked Assertion, withholding Restricted Evidence from a caller who may not read it', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $file = Acted::server('FILE-01', $investigator);
+    $created = $api->post(Investigated::path($incident), Investigated::body($file))->assertCreated();
+    $open = Observed::evidence($incident, by: $investigator, overrides: ['original_path' => '/logs/vpn.log']);
+    $vault = Observed::evidence($incident, "vault\n", $investigator, ['sensitivity' => 'restricted', 'original_path' => '/vault/keys.txt']);
+    $plain = Json::string($api->post(Observed::path($incident), Observed::body($open))->assertCreated(), 'observation.reference');
+    $secret = Json::string($api->post(Observed::path($incident), Observed::body($vault, ['event' => Observed::authentication('root')]))->assertCreated(), 'observation.reference');
+    $assertion = Json::string($api->post(Asserted::path($incident), Asserted::body($file, ['links' => [['relation' => 'supports', 'observation' => $plain], ['relation' => 'supports', 'observation' => $secret]]]))->assertCreated(), 'reference');
+    $api->post(Investigated::of($incident, $created, '/links'), ['kind' => 'assertion', 'assertion' => $assertion])->assertCreated();
+    $base = Investigated::of($incident, $created, '/briefing');
+
+    $seen = $api->get($base)->assertOk();
+    $operator = Api::as(Incidents::holding(Role::BlueTeamOperator, $incident))->get($base)->assertOk();
+
+    expect($seen->json('support.0'))->toMatchArray(['assertion' => $assertion, 'observations' => [$plain, $secret], 'evidence' => [$open->reference, $vault->reference], 'withheld_evidence' => 0])
+        ->and($operator->json('support.0'))->toMatchArray(['assertion' => $assertion, 'evidence' => [$open->reference], 'withheld_evidence' => 1]);
+});
+
+it('lists the linked Assertions still waiting for a Reviewer', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    [$reviewer] = Reviewed::reviewer($incident);
+    $file = Acted::server('FILE-01', $investigator);
+    $created = $api->post(Investigated::path($incident), Investigated::body($file))->assertCreated();
+    $links = Investigated::of($incident, $created, '/links');
+    $reviewed = Json::string($api->post(Asserted::path($incident), Asserted::body($file, ['statement' => 'Reviewed claim.']))->assertCreated(), 'reference');
+    $waiting = Json::string($api->post(Asserted::path($incident), Asserted::body($file, ['statement' => 'Waiting claim.']))->assertCreated(), 'reference');
+    foreach ([$reviewed, $waiting] as $reference) {
+        $api->post($links, ['kind' => 'assertion', 'assertion' => $reference])->assertCreated();
+    }
+    Reviewed::review($reviewer, $incident, $reviewed, Json::string($api->get(Asserted::path($incident, "/{$reviewed}")), 'revision.id'))->assertCreated();
+
+    $briefing = $api->get(Investigated::of($incident, $created, '/briefing'))->assertOk();
+
+    expect(Json::rows($briefing, 'pending_review'))->toBe([['assertion' => $waiting, 'review_status' => 'unreviewed', 'disposition' => 'proposed']]);
+});
+
+it('carries the Incident timeline for the Investigation window, newest first', function (): void {
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $file = Acted::server('FILE-01', $investigator);
+    $item = Observed::evidence($incident, by: $investigator);
+    $inside = Json::string($api->post(Observed::path($incident), Observed::body($item, ['occurred' => ['earliest' => '2026-10-14T02:14:07Z', 'latest' => '2026-10-14T02:14:07Z']]))->assertCreated(), 'observation.reference');
+    $earlier = Json::string($api->post(Observed::path($incident), Observed::body($item, ['event' => Observed::authentication('early'), 'occurred' => ['earliest' => '2026-10-02T02:00:00Z', 'latest' => '2026-10-02T02:00:00Z']]))->assertCreated(), 'observation.reference');
+    $api->post(Observed::path($incident), Observed::body($item, ['event' => Observed::authentication('late'), 'occurred' => ['earliest' => '2026-11-20T02:00:00Z', 'latest' => '2026-11-20T02:00:00Z']]))->assertCreated();
+    $created = $api->post(Investigated::path($incident), Investigated::body($file))->assertCreated();
+
+    $briefing = $api->get(Investigated::of($incident, $created, '/briefing'))->assertOk();
+
+    expect(Json::column($briefing, 'reference', 'timeline.items'))->toBe([$inside, $earlier])
+        ->and($briefing->json('timeline.older_available'))->toBeFalse();
+});
+
+it('is as of the time asked: the Investigation, links, Questions and Assertions as they stood then', function (): void {
+    Reviewed::at('09:00:00');
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    $file = Acted::server('FILE-01', $investigator);
+    $created = $api->post(Investigated::path($incident), Investigated::body($file))->assertCreated();
+    $base = Investigated::of($incident, $created);
+    $assertion = Json::string($api->post(Asserted::path($incident), Asserted::body($file))->assertCreated(), 'reference');
+
+    Reviewed::at('10:00:00');
+    $api->post("{$base}/links", ['kind' => 'assertion', 'assertion' => $assertion])->assertCreated();
+    $question = Json::string($api->post("{$base}/questions", ['question' => 'Who?'])->assertCreated(), 'id');
+    $api->patch($base, Investigated::revision($created, ['status' => 'paused', 'reason' => 'Waiting']))->assertOk();
+
+    Reviewed::at('11:00:00');
+    $api->delete("{$base}/links?kind=assertion&assertion={$assertion}")->assertNoContent();
+    $api->patch("{$base}/questions/{$question}", ['status' => 'answered', 'answer' => 'Bob', 'version' => 1])->assertOk();
+    Reviewed::at('12:00:00');
+
+    $early = $api->get("{$base}/briefing?as_of=2026-12-10T09:30:00Z")->assertOk();
+    $middle = $api->get("{$base}/briefing?as_of=2026-12-10T10:30:00Z")->assertOk();
+    $now = $api->get("{$base}/briefing")->assertOk();
+
+    expect($early->json('investigation.status'))->toBe('open')->and(Json::rows($early, 'open_questions'))->toBe([])->and(Json::rows($early, 'assertions'))->toBe([])
+        ->and($middle->json('investigation.status'))->toBe('paused')->and(Json::column($middle, 'status', 'open_questions'))->toBe(['open'])
+        ->and(Json::column($middle, 'reference', 'assertions'))->toBe([$assertion])->and($middle->json('as_of'))->toBe('2026-12-10T10:30:00+00:00')
+        ->and(Json::column($now, 'status', 'open_questions'))->toBe(['answered'])->and(Json::rows($now, 'assertions'))->toBe([]);
+    $api->get("{$base}?as_of=2026-12-10T09:30:00Z")->assertOk()->assertJsonPath('status', 'open');
+    $api->get("{$base}?as_of=2026-12-10T08:00:00Z")->assertNotFound();
 });
