@@ -56,6 +56,12 @@ final class Api
         return new self($principal->createToken('test', $scopes)->accessToken);
     }
 
+    /** An Admin with a token; `$username` only when the test reads it back. */
+    public static function asAdmin(?string $username = null): self
+    {
+        return self::as(Principal::factory()->admin()->create($username === null ? [] : ['username' => $username]));
+    }
+
     public static function bearer(string $token): self
     {
         return new self($token);

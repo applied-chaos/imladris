@@ -14,13 +14,8 @@ use Tests\Support\Web;
 
 use function Pest\Laravel\assertGuest;
 
-function admin(): Principal
-{
-    return Principal::factory()->admin()->create(['username' => 'root']);
-}
-
 it('lets an Administrator create an Agent, issue a token that works once, and revoke it', function (): void {
-    $api = Api::as(admin());
+    $api = Api::asAdmin('root');
 
     $created = $api->post('/api/v1/agents', ['username' => 'triage-bot', 'display_name' => 'Triage bot'])->assertCreated();
     $agentId = Json::string($created, 'id');
@@ -56,7 +51,7 @@ it('keeps Agent management to Administrators, before validating', function (): v
 });
 
 it('validates an Agent and its token', function (): void {
-    $api = Api::as(admin());
+    $api = Api::asAdmin('root');
     Agents::create('taken');
 
     $api->post('/api/v1/agents', ['username' => 'taken', 'display_name' => 'X'])->assertUnprocessable();

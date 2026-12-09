@@ -206,12 +206,12 @@ it('gates each route on its Capability, 403 before validation', function (): voi
     Api::as($reviewer)->post(ENTITIES.'/bulk', [])->assertForbidden();
     Api::as($reviewer)->patch(ENTITIES."/{$entity->id}", [])->assertForbidden();
     Api::as(Estate::person())->post(ENTITIES, [])->assertUnprocessable();
-    Api::as(Principal_withoutGrant())->get(ENTITIES)->assertForbidden();
+    Api::as(principalWithoutGrant())->get(ENTITIES)->assertForbidden();
     Api::as(Principal::factory()->admin()->create())->get(ENTITIES)->assertForbidden();
     expect($agent->id)->not->toBeEmpty();
 });
 
-function Principal_withoutGrant(): Principal
+function principalWithoutGrant(): Principal
 {
     return Principal::factory()->create();
 }

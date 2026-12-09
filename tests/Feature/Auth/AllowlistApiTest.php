@@ -8,18 +8,13 @@ use Inertia\Testing\AssertableInertia;
 use Tests\Support\Api;
 use Tests\Support\Web;
 
-function allowlistAdmin(): Api
-{
-    return Api::as(Principal::factory()->admin()->create(['username' => 'k.mensah']));
-}
-
 beforeEach(function (): void {
     config(['signin.providers' => ['oidc', 'github'], 'signin.allowlist' => ['ops@example.test'], 'signin.admins' => ['github:root']]);
     config(['oidc.client_id' => 'imladris-web', 'services.github.client_id' => 'gh-client']);
 });
 
 it('lists the environment entries read-only, then the entries Admins added', function (): void {
-    $api = allowlistAdmin();
+    $api = Api::asAdmin('k.mensah');
     $api->post('/api/v1/settings/allowlist', ['kind' => 'username', 'provider' => 'github', 'value' => 'Octo', 'is_admin' => true])->assertCreated();
 
     $api->get('/api/v1/settings/allowlist')->assertOk()
@@ -44,7 +39,7 @@ it('is for Admins only', function (string $method, string $uri): void {
 })->with([['get', '/api/v1/settings/allowlist'], ['post', '/api/v1/settings/allowlist']]);
 
 it('audits every change and changes the Admin flag only with the current version', function (): void {
-    $api = allowlistAdmin();
+    $api = Api::asAdmin('k.mensah');
     $id = $api->post('/api/v1/settings/allowlist', ['kind' => 'email', 'value' => 'Jo@Example.test'])->assertCreated()
         ->assertJsonPath('value', 'jo@example.test')->json('id');
     assert(is_string($id));
@@ -61,7 +56,7 @@ it('audits every change and changes the Admin flag only with the current version
 });
 
 it('refuses a malformed or duplicate entry', function (array $body, string $field): void {
-    $api = allowlistAdmin();
+    $api = Api::asAdmin('k.mensah');
     $api->post('/api/v1/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->assertCreated();
 
     /** @var array<string, mixed> $body */
@@ -76,7 +71,7 @@ it('refuses a malformed or duplicate entry', function (array $body, string $fiel
 ]);
 
 it('lets an entry be re-added once removed', function (): void {
-    $api = allowlistAdmin();
+    $api = Api::asAdmin('k.mensah');
     $id = $api->post('/api/v1/settings/allowlist', ['kind' => 'username', 'value' => 'alice'])->json('id');
     assert(is_string($id));
     $api->delete('/api/v1/settings/allowlist/'.$id.'?version=1')->assertNoContent();
