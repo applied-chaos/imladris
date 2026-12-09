@@ -136,7 +136,7 @@ final class ActionPresenter
                     return $entity === null || $payload === null ? null : new ActionTargetData($entity->id, $entity->reference, $payload->name, $payload->kind);
                 }, array_map(static fn (string $id): string => $entities->get($id)->merged_into ?? $id, $p->targets)))),
                 $shown,
-                $p->status === ActionStatus::Verified && $supporting !== [] && array_all($supporting, static fn (Observation $o): bool => $o->retraction !== null),
+                $p->status === ActionStatus::Verified && $supporting !== [] && array_all($supporting, static fn (Observation $o): bool => $o->retraction !== null || $o->purged_at !== null),
                 $revision->id,
                 $revision->number,
                 $revision->recorded_at->toIso8601String(),

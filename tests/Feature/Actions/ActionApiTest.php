@@ -331,3 +331,14 @@ it('has transitions that never loop to the same status and reach verified only t
     expect(array_values($reaching))->toBe([ActionStatus::Completed])
         ->and(Action::referenceType()->value)->toBe('ACT');
 });
+
+it('flags a verified Action whose every supporting Observation was purged later', function (): void {
+    [$incident, $investigator, $web] = actionScene();
+    $api = Api::as($investigator);
+    $observation = Json::string($api->post(Observed::path($incident), Observed::body(Observed::evidence($incident)))->assertCreated(), 'observation.reference');
+    $action = $api->post(Acted::path($incident), Acted::body($web, ['status' => 'verified', 'supporting_observations' => [$observation]]))->assertCreated();
+
+    Tests\Support\Purged::purge(App\Models\Principal::factory()->admin()->create(), $observation);
+
+    expect($api->get(Acted::path($incident, '/'.Json::string($action, 'reference')))->assertOk()->json('verification_unsupported'))->toBeTrue();
+});
