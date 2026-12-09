@@ -30,7 +30,7 @@ final class EnforceSessionPolicy
         if ($request->hasSession() && $principal instanceof Principal) {
             $session = $request->session();
 
-            if ($this->oidc->isPastAbsoluteLimit($session)) {
+            if ($principal->isAgent() || $this->oidc->isPastAbsoluteLimit($session)) {
                 $this->end($guard, $session);
             } elseif (($this->recheck)($principal) !== RecheckResult::Current) {
                 $this->end($guard, $session);

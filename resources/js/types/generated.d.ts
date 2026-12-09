@@ -3,6 +3,10 @@ namespace Accounts {
 export type AvatarChoice = 'provider' | 'upload' | 'none';
 export type AvatarSource = 'provider' | 'upload';
 }
+namespace Agents {
+export type AgentScope = 'agent:read' | 'agent:write';
+export type RunClosure = 'explicit' | 'idle';
+}
 namespace Auth {
 namespace Allowlist {
 export type AllowlistKind = 'email' | 'username';
@@ -24,6 +28,48 @@ identities: App.Data.AccountIdentityData[],
 export type AccountIdentityData = {
 provider: string,
 username: string,
+};
+export type AgentData = {
+id: string,
+username: string,
+display_name: string,
+active_tokens: number,
+open_runs: number,
+created_at: string,
+};
+export type AgentPage = {
+data: App.Data.AgentData[],
+next_cursor: string | null,
+};
+export type AgentRunData = {
+id: string,
+agent_id: string,
+agent: string,
+incident_id: string | null,
+incident_reference: string | null,
+model: string,
+tools: string[],
+purpose: string,
+opened_at: string,
+last_activity_at: string,
+closed_at: string | null,
+close_reason: App.Agents.RunClosure | null,
+};
+export type AgentRunPage = {
+data: App.Data.AgentRunData[],
+next_cursor: string | null,
+};
+export type AgentTokenData = {
+id: string,
+name: string,
+scopes: App.Agents.AgentScope[],
+revoked: boolean,
+expires_at: string | null,
+created_at: string,
+};
+export type AgentTokenPage = {
+data: App.Data.AgentTokenData[],
+next_cursor: string | null,
 };
 export type AllowlistData = {
 entries: App.Data.AllowlistEntryData[],
@@ -117,11 +163,16 @@ selected: App.Data.IncidentData | null,
 grants: App.Data.RoleGrantData[],
 can_create_top_level: boolean,
 };
+export type IssuedAgentToken = {
+token: string,
+details: App.Data.AgentTokenData,
+};
 export type PrincipalData = {
 id: string,
 username: string,
 display_name: string,
 is_admin: boolean,
+kind: App.Models.PrincipalKind,
 avatar_url: string | null,
 };
 export type ReverbClientData = {
@@ -179,6 +230,9 @@ export type CheckStatus = 'ok' | 'failing';
 namespace Incidents {
 export type Capability = 'incident.view' | 'incident.create' | 'role.grant' | 'evidence.read' | 'evidence.register' | 'evidence.read_restricted' | 'observation.read' | 'observation.submit' | 'assertion.read' | 'assertion.propose' | 'assertion.review' | 'entity.read' | 'entity.manage' | 'action.read' | 'action.record' | 'vulnerability.read' | 'vulnerability.manage' | 'timeline.read' | 'report.read' | 'report.publish' | 'run.record';
 export type Role = 'investigator' | 'reviewer' | 'blue_team_operator' | 'agent' | 'read_only_stakeholder';
+}
+namespace Models {
+export type PrincipalKind = 'person' | 'agent';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST';

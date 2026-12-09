@@ -8,9 +8,11 @@ use App\Accounts\AvatarChoice;
 use App\Accounts\Avatars;
 use App\Accounts\InvalidAvatar;
 use App\Data\AccountData;
+use App\Http\Access\RequiresKind;
 use App\Http\Requests\UpdateAccountRequest;
 use App\Http\Requests\UploadAvatarRequest;
 use App\Models\Principal;
+use App\Models\PrincipalKind;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -23,6 +25,7 @@ final class AccountController extends Controller
      * The signed-in person's profile: chosen and sign-in names, the avatar in use, and their sign-in identities.
      */
     #[Response(200, 'The profile', type: 'AccountData')]
+    #[RequiresKind(PrincipalKind::Person)]
     public function show(Request $request): AccountData
     {
         return $this->data($this->principal($request));
@@ -33,6 +36,7 @@ final class AccountController extends Controller
      */
     #[Response(200, 'The updated profile', type: 'AccountData')]
     #[Response(422, 'Invalid name, or the chosen avatar does not exist')]
+    #[RequiresKind(PrincipalKind::Person)]
     public function update(UpdateAccountRequest $request): AccountData
     {
         $person = $this->principal($request);
@@ -57,6 +61,7 @@ final class AccountController extends Controller
      */
     #[Response(201, 'The updated profile', type: 'AccountData')]
     #[Response(422, 'Not a usable raster image')]
+    #[RequiresKind(PrincipalKind::Person)]
     public function upload(UploadAvatarRequest $request): AccountData
     {
         $person = $this->principal($request);
@@ -76,6 +81,7 @@ final class AccountController extends Controller
      * Remove the uploaded avatar; the sign-in provider's picture is used again if there is one, else initials.
      */
     #[Response(200, 'The updated profile', type: 'AccountData')]
+    #[RequiresKind(PrincipalKind::Person)]
     public function removeUpload(Request $request): AccountData
     {
         $person = $this->principal($request);

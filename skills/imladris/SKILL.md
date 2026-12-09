@@ -1,11 +1,11 @@
 ---
 name: imladris
-description: Sign in to Imladris, manage its sign-in allowlist, and work with Incidents, their Role Grants and Evidence through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, listing, creating or granting access to Incidents, or uploading and checking Evidence.
+description: Sign in to Imladris, manage its sign-in allowlist, Agents and their tokens, and work with Incidents, Roles, Agent Runs and Evidence through the `imladris` CLI. Use when logging the CLI in or out, checking who you are signed in as, managing the allowlist, creating Agents or issuing their tokens, opening and closing Agent Runs, listing, creating or granting access to Incidents, or uploading and checking Evidence.
 ---
 
 # Imladris
 
-Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Incidents with their Role Grants, and Evidence. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
+Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the allowlist, Agents and Agent Runs, Incidents with their Role Grants, and Evidence. For flags and arguments, `imladris <group> <command> --help` is the source of truth.
 
 ## Connect
 
@@ -25,6 +25,15 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 - `incident list`, `incident show INCIDENT` (names your roles and capabilities there), `incident grants INCIDENT` (includes roles inherited from ancestors).
 - `incident create TITLE [--summary TEXT]` makes a top-level Incident (Administrators). `incident create TITLE --parent INCIDENT` makes a sub-incident (Investigators on the parent).
 - `incident grant INCIDENT USERNAME ROLE` (Investigators, Administrators; the person must have signed in once). Only Administrators grant or revoke `reviewer`. `incident revoke INCIDENT GRANT_ID --version N` removes a grant held directly on that Incident; revoke an inherited one on the Incident it names. A stale version is refused with the current grant, so read again and retry.
+
+## Agents and Runs
+
+- An Agent is a Principal an Administrator creates; it never signs in through a browser. It reads and writes with a token: set `IMLADRIS_URL` and `IMLADRIS_TOKEN`. `auth whoami` then says `Agent`. It sees only Incidents where it holds a Role (normally `agent`), and an Agent never holds `reviewer`: its proposals wait for a person.
+- Administrators: `agent create USERNAME --name NAME`, `agent list`, `agent token AGENT_ID NAME --scope read|write` (prints the secret once; store it at once), `agent tokens AGENT_ID`, `agent revoke AGENT_ID TOKEN_ID`. A `read` token may only read; `write` may read and write.
+- A Run is one session of an Agent working: model, tools and purpose. Open one before writing: `run open --model M --purpose P [--tool T ...] [--incident INC-1]` (`--incident` needs the `agent` Role there). Then `export IMLADRIS_RUN=<id>` (or put `--run ID` before the group) and every request names it.
+- Every write carries an `Idempotency-Key` automatically, so a retried write by the same call is safe. Reads need neither a Run nor a key.
+- Close the Run when done: `run close` (uses `IMLADRIS_RUN`). A Run no request has named for 24 hours closes itself; then open a new one. `run list` and `run show ID` read your Runs (Administrators see all).
+- Refusals by code: `run.required` (no Run named), `run.unknown` (not yours or not found), `run.closed` (closed or idle: open a new one), `idempotency.required`, `token.scope` (a `read` token tried to write). After fixing a missing Run, retry.
 
 ## Evidence
 

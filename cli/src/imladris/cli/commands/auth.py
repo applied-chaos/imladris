@@ -13,5 +13,9 @@ def whoami(ctx: typer.Context) -> None:
     emit(
         st,
         me,
-        lambda m: f"{m['username']} ({m['display_name']})" + (" Admin" if m["is_admin"] else ""),
+        lambda m: (
+            f"{m['username']} ({m['display_name']})"
+            + (" Agent" if m.get("kind") == "agent" else "")
+            + (" Admin" if m["is_admin"] else "")
+        ),
     )

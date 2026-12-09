@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Alias `idempotent` (`idempotent:required` makes the header mandatory). A write with an `Idempotency-Key` header runs once per
+ * Alias `idempotent` (`idempotent:required` makes the header mandatory; it is always mandatory for Agents). A write with an `Idempotency-Key` header runs once per
  * (Principal, key): a repeat with the same request returns the stored response (`Idempotent-Replayed: true`), a repeat with a
  * different request is 409 `idempotency.conflict`, a repeat while the first is running is 409 `idempotency.in_progress`.
  * Server errors are not stored, so a retry runs again.
@@ -33,7 +33,7 @@ final class Idempotent
 
         $key = $request->header('Idempotency-Key');
         if (! is_string($key) || $key === '') {
-            if ($mode === 'required') {
+            if ($mode === 'required' || $principal->isAgent()) {
                 throw new ApiException(422, 'idempotency.required', 'Send an Idempotency-Key header with every write.', ['Idempotency-Key' => ['The Idempotency-Key header is required.']]);
             }
 

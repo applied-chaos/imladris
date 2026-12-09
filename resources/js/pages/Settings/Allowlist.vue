@@ -13,11 +13,13 @@ import Field from '@/components/ui/Field.vue';
 import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Segmented from '@/components/ui/Segmented.vue';
+import Tabs from '@/components/ui/Tabs.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
+import { settingsTabs } from '@/lib/nav';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -134,6 +136,7 @@ async function remove(): Promise<void> {
 <template>
     <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Sign-in allowlist' }]" title="Sign-in allowlist" />
     <div class="stack">
+        <Tabs model-value="allowlist" :tabs="settingsTabs" label="System settings" />
         <Explainer id="allowlist">Nobody signs in without a matching entry; email entries match only addresses the provider has verified.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
         <Alert v-if="stale" tone="warn" role="alert">

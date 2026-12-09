@@ -13,3 +13,9 @@ export const topNav: TopNavItem[] = [
     { id: 'incidents', label: 'Incidents', href: '/incidents' },
     { id: 'admin', label: 'System settings', href: '/settings', adminOnly: true },
 ];
+
+/** Links between the System settings pages; the page itself says which is current. */
+export const settingsTabs: { id: string; label: string; href: string }[] = [
+    { id: 'allowlist', label: 'Sign-in allowlist', href: '/settings/allowlist' },
+    { id: 'agents', label: 'Agents', href: '/settings/agents' },
+];

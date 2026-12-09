@@ -23,7 +23,8 @@ final readonly class RecheckGroups
 
     public function __invoke(Principal $principal): RecheckResult
     {
-        if (! $this->isDue($principal)) {
+        // Agents have no identities to re-read and no allowlist entry: tokens are their only way in, and revoking one ends it.
+        if ($principal->isAgent() || ! $this->isDue($principal)) {
             return RecheckResult::Current;
         }
 

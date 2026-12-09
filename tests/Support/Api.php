@@ -31,6 +31,12 @@ final class Api
         return new self($this->token, [...$this->headers, 'Idempotency-Key' => $key]);
     }
 
+    /** The same caller, naming Agent Run `$runId` on every request. */
+    public function inRun(string $runId): self
+    {
+        return new self($this->token, [...$this->headers, 'Agent-Run' => $runId]);
+    }
+
     /**
      * @param  array<string, mixed>  $data
      * @return array<string, mixed>
@@ -40,13 +46,14 @@ final class Api
         return array_key_exists('schema_version', $data) ? $data : ['schema_version' => 1, ...$data];
     }
 
-    public static function as(Principal $principal): self
+    /** @param list<string> $scopes the token's scopes; an Agent's token needs `agent:read` or `agent:write` */
+    public static function as(Principal $principal, array $scopes = []): self
     {
         $principal->forceFill(['groups_checked_at' => Date::now()])->save();
         $clients = app(ClientRepository::class);
         $clients->createPersonalAccessGrantClient('test', 'principals');
 
-        return new self($principal->createToken('test')->accessToken);
+        return new self($principal->createToken('test', $scopes)->accessToken);
     }
 
     public static function bearer(string $token): self

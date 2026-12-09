@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\AgentController;
+use App\Http\Controllers\AgentRunController;
 use App\Http\Controllers\AllowlistController;
 use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\IncidentController;
@@ -17,7 +19,17 @@ Route::middleware(['principal', 'authorise'])->group(function (): void {
     Route::delete('/token', RevokeTokenController::class)->name('api.token.revoke');
 });
 
-Route::middleware(['principal', 'authorise', 'idempotent', 'schema'])->group(function (): void {
+// Agent Runs are written by Agents only, so the key is always required; opening and closing a Run need no open Run.
+Route::middleware(['principal', 'authorise', 'agent.scope', 'idempotent:required', 'schema'])->group(function (): void {
+    Route::get('/agent-runs', [AgentRunController::class, 'index'])->name('api.agent-runs.index');
+    Route::post('/agent-runs', [AgentRunController::class, 'store'])->name('api.agent-runs.store');
+    Route::get('/agent-runs/{run}', [AgentRunController::class, 'show'])->whereUuid('run')->name('api.agent-runs.show');
+    Route::post('/agent-runs/{run}/close', [AgentRunController::class, 'close'])->whereUuid('run')->name('api.agent-runs.close');
+});
+
+// An Agent write needs an open Run and an Idempotency-Key (`idempotent` insists for Agents). The Run is checked first so a
+// refusal for a missing Run is never stored: the Agent opens one and retries with the same key.
+Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempotent', 'schema'])->group(function (): void {
     Route::get('/account', [AccountController::class, 'show'])->name('api.account.show');
     Route::patch('/account', [AccountController::class, 'update'])->name('api.account.update');
     Route::post('/account/avatar', [AccountController::class, 'upload'])->name('api.account.avatar.upload');
@@ -27,6 +39,12 @@ Route::middleware(['principal', 'authorise', 'idempotent', 'schema'])->group(fun
     Route::post('/settings/allowlist', [AllowlistController::class, 'store'])->name('api.allowlist.store');
     Route::patch('/settings/allowlist/{entry}', [AllowlistController::class, 'update'])->whereUuid('entry')->name('api.allowlist.update');
     Route::delete('/settings/allowlist/{entry}', [AllowlistController::class, 'destroy'])->whereUuid('entry')->name('api.allowlist.destroy');
+
+    Route::get('/agents', [AgentController::class, 'index'])->name('api.agents.index');
+    Route::post('/agents', [AgentController::class, 'store'])->name('api.agents.store');
+    Route::get('/agents/{agent}/tokens', [AgentController::class, 'tokens'])->whereUuid('agent')->name('api.agents.tokens.index');
+    Route::post('/agents/{agent}/tokens', [AgentController::class, 'issue'])->whereUuid('agent')->name('api.agents.tokens.issue');
+    Route::delete('/agents/{agent}/tokens/{token}', [AgentController::class, 'revoke'])->whereUuid('agent')->name('api.agents.tokens.revoke');
 
     Route::get('/incidents', [IncidentController::class, 'index'])->name('api.incidents.index');
     Route::post('/incidents', [IncidentController::class, 'store'])->name('api.incidents.store');

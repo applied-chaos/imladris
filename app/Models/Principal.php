@@ -28,6 +28,7 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $provider_avatar_identity_id
  * @property string|null $upload_avatar_hash
  * @property bool $is_admin
+ * @property PrincipalKind $kind
  * @property CarbonImmutable|null $groups_checked_at
  * @property CarbonImmutable $created_at
  * @property-read Collection<int, Identity> $identities
@@ -40,12 +41,13 @@ final class Principal extends Authenticatable implements OAuthenticatable
     protected $guarded = [];
 
     /** Mirrors the column default, so a model that was just created and not reloaded has a choice too. */
-    protected $attributes = ['avatar_choice' => 'provider'];
+    protected $attributes = ['avatar_choice' => 'provider', 'kind' => 'person'];
 
     protected function casts(): array
     {
         return [
             'is_admin' => 'boolean',
+            'kind' => PrincipalKind::class,
             'avatar_choice' => AvatarChoice::class,
             'groups_checked_at' => 'immutable_datetime',
         ];
@@ -57,10 +59,9 @@ final class Principal extends Authenticatable implements OAuthenticatable
         return $this->preferred_name ?? $this->display_name;
     }
 
-    /** Agents are their own Principal kind (ADR 0043); until that kind exists every Principal is a person. */
     public function isAgent(): bool
     {
-        return false;
+        return $this->kind === PrincipalKind::Agent;
     }
 
     /** @return HasMany<Identity, $this> */
