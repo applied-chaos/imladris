@@ -124,7 +124,16 @@ def _error_detail(response: Response) -> str:
         detail = "; ".join(str(d.get("msg", d)) if isinstance(d, dict) else str(d) for d in detail)
     errors = body.get("errors")
     if isinstance(errors, dict):
-        detail = "; ".join([detail, *(str(m) for messages in errors.values() for m in messages)])
+        detail = "; ".join(
+            [
+                detail,
+                *(
+                    f"{field}: {m}" if field.startswith("/") else str(m)
+                    for field, messages in errors.items()
+                    for m in messages
+                ),
+            ]
+        )
     if "current" in body:
         detail += "\nCurrent record:\n" + json.dumps(body["current"], indent=2)
     return detail
