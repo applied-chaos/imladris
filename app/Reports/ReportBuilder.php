@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Reports;
+
+use App\Assertions\Assertion;
+use App\Assertions\AssertionPresenter;
+use App\Data\AssertionData;
+use App\Data\ReportConclusionData;
+use App\Data\ReportCountsData;
+use App\Data\ReportData;
+use App\Data\ReportIncidentData;
+use App\Data\ReportLimitationData;
+use App\Evidence\Sensitivity;
+use App\Incidents\Incident;
+use App\Models\Principal;
+use App\Observations\Retraction;
+use App\References\Reference;
+use App\References\ReferenceType;
+use App\Reviews\Disposition;
+use App\Reviews\ReviewStatus;
+use App\Reviews\SupportChain;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Builds the report of an Incident as of an instant, from `AssertionPresenter` (so Revision in force, confidence, Disposition, review
+ * status, support changes and Independent Support are the ones the rest of the system shows). Nothing here depends on who asks:
+ * only references, statements and derived judgements go in, so a Published Report can be read by every holder of `report.read`.
+ * Make one per request.
+ */
+final readonly class ReportBuilder
+{
+    private function __construct(private AssertionPresenter $assertions) {}
+
+    public static function for(Principal $viewer): self
+    {
+        return new self(AssertionPresenter::for($viewer));
+    }
+
+    public function build(Incident $incident, CarbonImmutable $asOf): ReportData
+    {
+        $heads = Assertion::query()->with('incident')->where('incident_id', $incident->id)->orderBy('reference_number')->get();
+        $all = $this->assertions->assertions($heads, $asOf);
+
+        $accepted = array_values(array_filter($all, static fn (AssertionData $a): bool => $a->disposition === Disposition::Accepted));
+        $evidence = $this->evidence($accepted, $asOf);
+
+        $conclusions = array_map(fn (AssertionData $a): ReportConclusionData => $this->conclusion($a, $evidence[$a->id] ?? ['observations' => [], 'items' => [], 'restricted' => 0]), $accepted);
+
+        $limitations = [];
+        foreach ($all as $a) {
+            array_push($limitations, ...$this->limitations($a));
+        }
+
+        return new ReportData(
+            new ReportIncidentData($incident->reference, $incident->title),
+            $asOf->toIso8601ZuluString('microsecond'),
+            $this->counts($all),
+            $conclusions,
+            $limitations,
+        );
+    }
+
+    /** @param  list<AssertionData>  $all */
+    private function counts(array $all): ReportCountsData
+    {
+        $by = fn (Disposition $d): int => count(array_filter($all, static fn (AssertionData $a): bool => $a->disposition === $d));
+        $stale = count(array_filter($all, static fn (AssertionData $a): bool => self::staleAndMaterial($a)));
+
+        return new ReportCountsData($by(Disposition::Accepted), $by(Disposition::Disputed), $by(Disposition::Proposed), $by(Disposition::Refuted), $by(Disposition::Superseded), $by(Disposition::Withdrawn), $stale);
+    }
+
+    /** Stale only matters for an Assertion a reader might still rely on or weigh: accepted or disputed. */
+    private static function staleAndMaterial(AssertionData $a): bool
+    {
+        return $a->review_status === ReviewStatus::Stale && ($a->disposition === Disposition::Accepted || $a->disposition === Disposition::Disputed);
+    }
+
+    /**
+     * @param  array{observations: list<string>, items: list<string>, restricted: int}  $evidence
+     */
+    private function conclusion(AssertionData $a, array $evidence): ReportConclusionData
+    {
+        $revision = $a->revision;
+
+        return new ReportConclusionData(
+            $a->reference,
+            $revision->type,
+            $revision->statement,
+            $revision->number,
+            $revision->occurred,
+            $revision->subject,
+            $revision->object,
+            $revision->mitre_techniques,
+            $a->assessment?->confidence,
+            $a->review_status,
+            $a->review?->reviewed_by,
+            $a->review?->recorded_at,
+            $a->independent_support,
+            $evidence['observations'],
+            $evidence['items'],
+            $evidence['restricted'],
+        );
+    }
+
+    /** @return list<ReportLimitationData> */
+    private function limitations(AssertionData $a): array
+    {
+        $statement = $a->revision->statement;
+        $found = [];
+        if ($a->disposition === Disposition::Proposed) {
+            $found[] = new ReportLimitationData(ReportLimitationKind::Unreviewed, $a->reference, $statement, $a->hypothesis ? 'No Reviewer has judged it, and nothing supports it yet (a hypothesis).' : 'No Reviewer has judged it.');
+        }
+        if ($a->disposition === Disposition::Disputed) {
+            $found[] = new ReportLimitationData(ReportLimitationKind::Disputed, $a->reference, $statement, 'A Reviewer disputed it: '.($a->review?->rationale ?? ''));
+        }
+        if (self::staleAndMaterial($a)) {
+            $found[] = new ReportLimitationData(ReportLimitationKind::Stale, $a->reference, $statement, $this->staleDetail($a));
+        }
+        if ($a->disposition === Disposition::Accepted && $a->independent_support->single_source) {
+            $found[] = new ReportLimitationData(ReportLimitationKind::SingleSource, $a->reference, $statement, 'High confidence rests on one Evidence Object or fewer.');
+        }
+
+        return $found;
+    }
+
+    private function staleDetail(AssertionData $a): string
+    {
+        $review = $a->review;
+        if ($review !== null && $review->revision_id !== $a->revision->id) {
+            return "Reviewed at Revision {$review->revision_number}; Revision {$a->revision->number} has not been reviewed.";
+        }
+        $changes = array_values(array_filter($a->support_changes, static fn ($c): bool => $c->after_review));
+
+        return 'Support changed after the Review: '.implode('; ', array_map(static fn ($c): string => "{$c->kind->value} {$c->reference}", $changes)).'.';
+    }
+
+    /**
+     * Supporting Observations (retractions as of `$asOf` excluded) and the Evidence Items under them for each Assertion.
+     *
+     * @param  list<AssertionData>  $accepted
+     * @return array<string, array{observations: list<string>, items: list<string>, restricted: int}> by Assertion id
+     */
+    private function evidence(array $accepted, CarbonImmutable $asOf): array
+    {
+        if ($accepted === []) {
+            return [];
+        }
+        $chains = SupportChain::walk(array_map(static fn (AssertionData $a): string => $a->revision->id, $accepted));
+        $observationIds = [];
+        foreach ($chains as $chain) {
+            foreach ($chain->supportingObservationIds() as $id) {
+                $observationIds[$id] = true;
+            }
+        }
+        $ids = array_keys($observationIds);
+        $retracted = Retraction::query()->whereIn('observation_id', $ids)->where('retracted_at', '<=', $asOf)->pluck('observation_id')->flip()->all();
+
+        $references = DB::table('observations')->whereIn('id', $ids)->pluck('reference_number', 'id')->all();
+        $rows = DB::table('observation_evidence as oe')->join('evidence_items as i', 'i.id', '=', 'oe.evidence_item_id')
+            ->whereIn('oe.observation_id', $ids)->select('oe.observation_id', 'i.id', 'i.reference_number', 'i.sensitivity')->get();
+        /** @var array<string, list<object{id: string, reference_number: int, sensitivity: string}>> $itemsBy */
+        $itemsBy = [];
+        foreach ($rows as $row) {
+            $itemsBy[(string) $row->observation_id][] = $row;
+        }
+
+        $out = [];
+        foreach ($accepted as $a) {
+            $observations = [];
+            $items = [];
+            $restricted = [];
+            foreach ($chains[$a->revision->id]->supportingObservationIds() as $observationId) {
+                if (isset($retracted[$observationId])) {
+                    continue;
+                }
+                $observations[(int) $references[$observationId]] = (string) new Reference(ReferenceType::Observation, (int) $references[$observationId]);
+                foreach ($itemsBy[$observationId] ?? [] as $item) {
+                    if ($item->sensitivity === Sensitivity::Restricted->value) {
+                        $restricted[$item->id] = true;
+                    } else {
+                        $items[(int) $item->reference_number] = (string) new Reference(ReferenceType::Evidence, (int) $item->reference_number);
+                    }
+                }
+            }
+            ksort($observations);
+            ksort($items);
+            $out[$a->id] = ['observations' => array_values($observations), 'items' => array_values($items), 'restricted' => count($restricted)];
+        }
+
+        return $out;
+    }
+}

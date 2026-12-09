@@ -14,4 +14,5 @@ enum ReferenceType: string
     case Entity = 'ENT';
     case Action = 'ACT';
     case Investigation = 'INV';
+    case Report = 'RPT';
 }
