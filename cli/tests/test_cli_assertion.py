@@ -48,6 +48,22 @@ ASSERTION: dict[str, Any] = {
         "assessed_by": "priya",
     },
     "assessments": [],
+    "disposition": "accepted",
+    "review_status": "stale",
+    "review": {
+        "id": "rv1", "revision_id": "rev-1", "revision_number": 1, "decision": "accept",
+        "rationale": "Checked logs", "reviewed_by": "sam", "superseded_by": None,
+        "recorded_at": "2026-12-10T10:00:00+00:00",
+    },
+    "support_changes": [
+        {
+            "kind": "retraction", "at": "2026-12-10T11:00:00+00:00", "reference": "OBS-1",
+            "detail": "timezone misread", "after_review": True,
+        }
+    ],
+    "independent_support": {
+        "evidence_objects": 1, "supporting_observations": 2, "single_source": True,
+    },
 }  # fmt: skip
 
 
@@ -194,3 +210,71 @@ def test_revisions_lists_newest_first() -> None:
     assert server.requests[0].url.path.endswith("/AST-1/revisions")
     assert "r2" in out
     assert "Movement between the servers" in out
+
+
+def test_show_prints_disposition_review_changes_and_single_source_warning() -> None:
+    out = AssertionServer((200, ASSERTION)).ok("show", "INC-1", "AST-1")
+    assert "Disposition: accepted  Review status: stale" in out
+    assert "Review: accept (sam, on r1" in out
+    assert "Independent support: 1 Evidence Object(s) behind 2 supporting Observation(s)" in out
+    assert "WARNING single source" in out
+    assert "retraction OBS-1" in out
+    assert "after review" in out
+
+
+def test_list_filters_by_disposition_and_review_status() -> None:
+    server = AssertionServer((200, {"data": [ASSERTION], "next_cursor": None}))
+    out = server.ok("list", "INC-1", "--disposition", "accepted", "--review-status", "stale")
+    assert server.params(0) == {"disposition": "accepted", "review_status": "stale"}
+    assert "accepted" in out
+    assert "stale" in out
+
+
+def test_review_reads_the_current_revision_then_posts() -> None:
+    server = AssertionServer((200, ASSERTION), (201, {"review": {}, "assertion": ASSERTION}))
+    out = server.ok("review", "INC-1", "AST-1", "--decision", "refute", "--rationale", "No")
+    assert "Reviewed AST-1" in out
+    assert server.requests[0].method == "GET"
+    assert server.requests[1].url.path == "/api/v1/incidents/INC-1/assertions/AST-1/reviews"
+    assert server.sent(1) == {"based_on": "rev-2", "decision": "refute", "rationale": "No"}
+
+
+def test_review_sends_explicit_based_on_and_superseding_assertion() -> None:
+    server = AssertionServer((201, {"review": {}, "assertion": ASSERTION}))
+    server.ok(
+        "review", "INC-1", "AST-1", "--based-on", "rev-1", "--decision", "supersede",
+        "--rationale", "R", "--superseded-by", "AST-2",
+    )  # fmt: skip
+    assert server.sent(0) == {
+        "based_on": "rev-1", "decision": "supersede", "rationale": "R", "superseded_by": "AST-2",
+    }  # fmt: skip
+
+
+def test_review_surfaces_refusals() -> None:
+    forbidden = (403, {"message": "no", "code": "assertion.agent_cannot_review"})
+    code, out = AssertionServer(forbidden).run(
+        "review", "INC-1", "AST-1", "--based-on", "x", "--decision", "accept", "--rationale", "R"
+    )
+    assert code == 1
+    assert "403" in out
+    stale = (409, {"message": "stale", "code": "version.stale", "current": {}})
+    code, out = AssertionServer(stale).run(
+        "review", "INC-1", "AST-1", "--based-on", "x", "--decision", "accept", "--rationale", "R"
+    )
+    assert code == 1
+    assert "409" in out
+
+
+def test_reviews_lists_history_and_queue_shows_what_needs_review() -> None:
+    review = ASSERTION["review"]
+    server = AssertionServer(
+        (200, {"data": [review], "next_cursor": None}),
+        (200, {"data": [ASSERTION], "next_cursor": None}),
+    )
+    out = server.ok("reviews", "INC-1", "AST-1")
+    assert server.requests[0].url.path.endswith("/AST-1/reviews")
+    assert "Review: accept (sam" in out
+    out = server.ok("queue", "INC-1")
+    assert server.requests[1].url.path == "/api/v1/incidents/INC-1/review-queue"
+    assert "single source" in out
+    assert "stale" in out

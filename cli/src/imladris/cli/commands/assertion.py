@@ -88,7 +88,34 @@ def _render_assertion(a: dict[str, Any]) -> str:
         )
     else:
         lines.append("Assessment: none for this Revision")
+    lines.append(f"Disposition: {a['disposition']}  Review status: {a['review_status']}")
+    lines.append(_review_line(a["review"]) if a["review"] else "Review: none yet")
+    lines.append(_support_line(a["independent_support"]))
+    if a["independent_support"]["single_source"]:
+        lines.append("WARNING single source: high confidence rests on one Evidence Object or fewer")
+    if a["support_changes"]:
+        lines += ["Changes behind it:", *(_change_line(c) for c in a["support_changes"])]
     return "\n".join(lines)
+
+
+def _review_line(r: dict[str, Any]) -> str:
+    replaced = f" by {r['superseded_by']}" if r["superseded_by"] else ""
+    return (
+        f"Review: {r['decision']}{replaced} ({r['reviewed_by']}, on r{r['revision_number']}, "
+        f"{utc(r['recorded_at'])}): {r['rationale']}"
+    )
+
+
+def _support_line(s: dict[str, Any]) -> str:
+    return (
+        f"Independent support: {s['evidence_objects']} Evidence Object(s) behind "
+        f"{s['supporting_observations']} supporting Observation(s)"
+    )
+
+
+def _change_line(c: dict[str, Any]) -> str:
+    when = "after review" if c["after_review"] else "before review"
+    return f"  {c['kind']} {c['reference']} ({utc(c['at'])}, {when}): {c['detail']}"
 
 
 def _revision_line(r: dict[str, Any]) -> str:
@@ -188,6 +215,15 @@ def list_(
         bool | None, typer.Option("--withdrawn/--no-withdrawn", help="Only (or never) withdrawn")
     ] = None,
     as_of: Annotated[str | None, typer.Option("--as-of", help="Show as recorded then")] = None,
+    disposition: Annotated[
+        str | None,
+        typer.Option(
+            "--disposition", help="proposed|accepted|disputed|refuted|superseded|withdrawn"
+        ),
+    ] = None,
+    review_status: Annotated[
+        str | None, typer.Option("--review-status", help="unreviewed|reviewed|stale")
+    ] = None,
 ) -> None:
     """List an Incident's Assertions by reference."""
     st = state(ctx)
@@ -197,6 +233,8 @@ def list_(
             "type": type_,
             "withdrawn": None if withdrawn is None else ("1" if withdrawn else "0"),
             "as_of": as_of,
+            "disposition": disposition,
+            "review_status": review_status,
         }.items()
         if v is not None
     }
@@ -210,12 +248,13 @@ def list_(
                     a["revision"]["type"],
                     "hypothesis" if a["hypothesis"] else "supported",
                     a["assessment"]["confidence"] if a["assessment"] else "-",
-                    "withdrawn" if a["revision"]["withdrawn"] else "",
+                    a["disposition"],
+                    a["review_status"],
                     a["revision"]["statement"][:60],
                 )
                 for a in assertions
             ],
-            ["REFERENCE", "TYPE", "SUPPORT", "CONFIDENCE", "STATE", "STATEMENT"],
+            ["REFERENCE", "TYPE", "SUPPORT", "CONFIDENCE", "DISPOSITION", "REVIEW", "STATEMENT"],
         )
 
     emit(st, rows, render)
@@ -384,3 +423,70 @@ def assess(
         headers={"Idempotency-Key": _key("assess", incident, assertion, body)},
     )
     emit(st, result, lambda r: "Assessed " + _render_assertion(r["assertion"]))
+
+
+@app.command()
+def review(
+    ctx: typer.Context,
+    incident: Annotated[str, INCIDENT],
+    assertion: Annotated[str, REF],
+    decision: Annotated[str, typer.Option("--decision", help="accept|dispute|refute|supersede")],
+    rationale: Annotated[str, typer.Option("--rationale")],
+    based_on: Annotated[
+        str | None,
+        typer.Option("--based-on", help="Revision id you read; default: the current one"),
+    ] = None,
+    superseded_by: Annotated[
+        str | None, typer.Option("--superseded-by", help="AST-2, only with supersede")
+    ] = None,
+) -> None:
+    """Review an Assertion (Reviewers only; Agents never). Judges one Revision."""
+    st = state(ctx)
+    path = f"/incidents/{incident}/assertions/{assertion}"
+    if based_on is None:
+        based_on = str(st.api.get(path)["revision"]["id"])
+    body: dict[str, Any] = {"based_on": based_on, "decision": decision, "rationale": rationale}
+    if superseded_by is not None:
+        body["superseded_by"] = superseded_by
+    result = st.api.request(
+        "POST",
+        f"{path}/reviews",
+        json=body,
+        headers={"Idempotency-Key": _key("review", incident, assertion, body)},
+    )
+    emit(st, result, lambda r: "Reviewed " + _render_assertion(r["assertion"]))
+
+
+@app.command()
+def reviews(
+    ctx: typer.Context, incident: Annotated[str, INCIDENT], assertion: Annotated[str, REF]
+) -> None:
+    """List every Review of an Assertion, newest first, across its Revisions."""
+    st = state(ctx)
+    rows = _rows(st.api, f"/incidents/{incident}/assertions/{assertion}/reviews", {})
+    emit(st, rows, lambda rs: "\n".join(_review_line(r) for r in rs))
+
+
+@app.command()
+def queue(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
+    """List the Assertions that need a Reviewer: unreviewed or stale, not withdrawn."""
+    st = state(ctx)
+    rows = _rows(st.api, f"/incidents/{incident}/review-queue", {})
+
+    def render(assertions: list[dict[str, Any]]) -> str:
+        return table(
+            [
+                (
+                    a["reference"],
+                    a["review_status"],
+                    a["disposition"],
+                    str(len(a["support_changes"])),
+                    "single source" if a["independent_support"]["single_source"] else "",
+                    a["revision"]["statement"][:60],
+                )
+                for a in assertions
+            ],
+            ["REFERENCE", "REVIEW", "DISPOSITION", "CHANGES", "WARNING", "STATEMENT"],
+        )
+
+    emit(st, rows, render)
