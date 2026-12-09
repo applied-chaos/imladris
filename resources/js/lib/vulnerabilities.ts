@@ -32,7 +32,7 @@ export const dimensionLabels: Record<Dimension, string> = {
 
 export const dimensions = Object.keys(dimensionLabels) as Dimension[];
 
-/** "9.8 Critical", or null for a vulnerability with no 3.x vector (a 4.0 vector has no computed score). */
+/** "9.8 Critical", or null for a vulnerability with no CVSS vector. */
 export function scoreText(score: number | null, severity: Severity | null): string | null {
     if (score === null || severity === null) {
         return null;

@@ -11,7 +11,7 @@ use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\LiteralTypeScriptType;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
-/** A CVSS base vector parsed: its version, metrics and, for 3.x, the base score and severity computed from it. A 4.0 vector has neither. */
+/** A CVSS base vector parsed: its version, metrics, and the base score and severity computed from them. */
 #[TypeScript]
 final class CvssData extends Data
 {
@@ -21,8 +21,8 @@ final class CvssData extends Data
         public string $vector,
         #[LiteralTypeScriptType('Record<string, string>')]
         public array $metrics,
-        public ?float $base_score,
-        public ?CvssSeverity $severity,
+        public float $base_score,
+        public CvssSeverity $severity,
     ) {}
 
     public static function fromVector(CvssVector $vector): self
