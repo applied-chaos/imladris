@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Purges;
 
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /** The only way to lift the database's insert-only and immutability triggers: a transaction that sets `imladris.purge` and unsets it. */
 final class Purging
@@ -38,7 +39,7 @@ final class Purging
         $cleared = 0;
         foreach (array_chunk($ids, 1000) as $chunk) {
             $row = DB::selectOne('select purge_audit_content(?, ?::uuid[]) as cleared', [$entityType, '{'.implode(',', $chunk).'}']);
-            assert($row !== null && is_numeric($row->cleared));
+            assert($row instanceof stdClass && is_numeric($row->cleared));
             $cleared += (int) $row->cleared;
         }
 

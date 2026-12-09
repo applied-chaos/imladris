@@ -52,7 +52,7 @@ final class Purged
             'subject' => ['kind' => 'entity', 'id' => $host->reference],
             'assessment' => ['confidence' => 'medium', 'rationale' => 'One log source.', 'method' => 'model'],
         ]);
-        [$reviewer, ] = Reviewed::reviewer($incident);
+        [$reviewer] = Reviewed::reviewer($incident);
         Reviewed::review($reviewer, $incident, $assertion, $revision)->assertCreated();
 
         $api->post(Acted::path($incident), Acted::body($host, ['supporting_observations' => [$observation->reference]]))->assertCreated();

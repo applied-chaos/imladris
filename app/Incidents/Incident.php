@@ -6,9 +6,9 @@ namespace App\Incidents;
 
 use App\Models\Principal;
 use App\Records\Record;
-use Carbon\CarbonImmutable;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;

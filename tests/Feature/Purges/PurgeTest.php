@@ -5,13 +5,18 @@ declare(strict_types=1);
 use App\Evidence\EvidenceItem;
 use App\Evidence\EvidenceState;
 use App\Incidents\IncidentOwnership;
+use App\Incidents\Role;
 use App\Models\Principal;
 use App\Observations\Observation;
 use App\Purges\Purge;
+use App\Purges\PurgedSupport;
 use App\Purges\RunPurge;
 use App\Purges\Tombstone;
+use App\Support\Scalar;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Tests\Support\Agents;
 use Tests\Support\Api;
 use Tests\Support\Asserted;
@@ -20,8 +25,6 @@ use Tests\Support\Json;
 use Tests\Support\Observed;
 use Tests\Support\Purged;
 use Tests\Support\Reviewed;
-
-use function Pest\Laravel\getJson;
 
 beforeEach(function (): void {
     Reviewed::at('09:00');
@@ -35,14 +38,22 @@ function purger(): Principal
 /** @return list<array<string, mixed>> */
 function auditRows(string $type, string $id): array
 {
-    return array_map(static fn (object $row): array => (array) $row, DB::table('audit_log')->where('entity_type', $type)->where('entity_id', $id)->orderBy('sequence')->get()->all());
+    /** @var list<array<string, mixed>> $rows */
+    $rows = array_values(array_map(static fn (object $row): array => get_object_vars($row), DB::table('audit_log')->where('entity_type', $type)->where('entity_id', $id)->orderBy('sequence')->get()->all()));
+
+    return $rows;
+}
+
+function objectKey(EvidenceItem $item): string
+{
+    return Scalar::string(DB::table('evidence_objects')->where('id', $item->evidence_object_id)->value('key'));
 }
 
 it('purges an Evidence Item: bytes in every version, descriptive text, tombstone, and what rested only on it', function (): void {
     $world = Purged::world();
     $admin = purger();
-    $originalKey = $world->item->object?->key ?? '';
-    $derivedKey = $world->derived->object?->key ?? '';
+    $originalKey = objectKey($world->item);
+    $derivedKey = objectKey($world->derived);
     $store = Purged::store();
     expect($store->has($originalKey))->toBeTrue()->and($store->has($derivedKey))->toBeTrue()->and($originalKey)->toStartWith('originals/')->and($derivedKey)->toStartWith('derived/');
 
@@ -74,8 +85,7 @@ it('purges an Evidence Item: bytes in every version, descriptive text, tombstone
 
     $shown = Api::as($world->investigator)->get(Asserted::path($world->incident, "/{$world->assertion}"))->assertOk();
     expect($shown->json('review_status'))->toBe('stale')
-        ->and(collect(Json::rows($shown, 'support_changes'))->firstWhere('kind', 'purge'))->toMatchArray(['reference' => $world->observation->reference, 'after_review' => true])
-        ->and(collect(Json::rows($shown, 'support_changes'))->firstWhere('kind', 'purge')['detail'])->toContain('Support purged');
+        ->and(collect(Json::rows($shown, 'support_changes'))->firstWhere('kind', 'purge'))->toMatchArray(['reference' => $world->observation->reference, 'after_review' => true, 'detail' => 'Support purged: Out of scope: personal data, legal ref 2026-114']);
     expect(Json::rows(Api::as($world->investigator)->get(Observed::path($world->incident, '/'.$world->observation->reference))->assertOk(), 'evidence'))->not->toBe([]);
     Api::as($world->investigator)->get(Observed::path($world->incident, '/'.$world->observation->reference))->assertJsonPath('purged', true)->assertJsonPath('summary', null);
 });
@@ -83,7 +93,7 @@ it('purges an Evidence Item: bytes in every version, descriptive text, tombstone
 it('keeps bytes another Evidence Item shares and removes them once nothing shares them', function (): void {
     $world = Purged::world();
     $twin = Observed::evidence($world->other, "image bytes\nsecond line\n");
-    $key = $world->item->object?->key ?? '';
+    $key = objectKey($world->item);
     expect($twin->evidence_object_id)->toBe($world->item->evidence_object_id);
 
     Purged::purge(purger(), $world->item->reference);
@@ -107,7 +117,7 @@ it('leaves an Observation that also cites surviving Evidence, flagged for the As
     Purged::purge(purger(), $world->item->reference);
 
     $kept = Observation::query()->findOrFail($id);
-    $points = App\Purges\PurgedSupport::among([$id]);
+    $points = PurgedSupport::among([$id]);
     expect($kept->purged_at)->toBeNull()->and($kept->summary ?? $kept->event)->not->toBeNull()
         ->and($points[$id][0]->reference)->toBe($world->item->reference)->and($points[$id][0]->contentGone)->toBeFalse()
         ->and(EvidenceItem::query()->findOrFail($survivor->id)->state)->toBe(EvidenceState::Stored);
@@ -150,11 +160,10 @@ it('purges an Incident: every owned table emptied but the tombstones, estate-wid
         ->and(Tombstone::query()->where('purge_id', $id)->where('record_type', 'incident')->firstOrFail()->reference)->toBe($world->incident->reference)
         ->and(Tombstone::query()->where('purge_id', $id)->count())->toBe(1 + 2 + 2)
         ->and(Purge::query()->findOrFail($id)->completed_at)->not->toBeNull()
-        ->and($world->item->object)->toBeNull()
-        ->and(Purged::store()->has($world->item->object?->key ?? 'x'))->toBeFalse();
+        ->and(DB::table('evidence_objects')->whereIn('sha256', [$world->item->claimed_sha256, $world->derived->claimed_sha256])->exists())->toBeFalse();
     expect(Purged::store()->buckets['imladris'])->not->toHaveKey('originals/sha256/'.hash('sha256', "image bytes\nsecond line\n"));
 
-    Api::as(Incidents::holding(\App\Incidents\Role::Investigator, $world->incident))->post(Observed::path($world->incident), [])->assertStatus(409)->assertJsonPath('code', 'incident.purged');
+    Api::as(Incidents::holding(Role::Investigator, $world->incident))->post(Observed::path($world->incident), [])->assertStatus(409)->assertJsonPath('code', 'incident.purged');
 });
 
 it('clears earlier audit content for purged records but keeps who, when and what, and audits the Purge itself', function (): void {
@@ -174,7 +183,7 @@ it('clears earlier audit content for purged records but keeps who, when and what
     $actions = array_column(array_slice($rows, count($before)), 'action');
     expect($actions)->toBe(['purge_requested', 'purged'])
         ->and($rows[count($before)]['author_id'])->toBe($admin->id)
-        ->and(json_decode((string) end($rows)['after'], true))->toMatchArray(['purge_id' => $id, 'reason' => 'Out of scope: personal data, legal ref 2026-114'])
+        ->and(json_decode(Scalar::string(array_last($rows)['after'] ?? null), true))->toMatchArray(['purge_id' => $id, 'reason' => 'Out of scope: personal data, legal ref 2026-114'])
         ->and(DB::table('audit_log')->where('entity_type', 'purges')->where('entity_id', $id)->pluck('action')->all())->toBe(['completed'])
         ->and(auditRows('evidence_objects', $world->item->evidence_object_id ?? ''))->each->toMatchArray(['before' => null, 'after' => null]);
 });
@@ -184,7 +193,7 @@ it('only an Administrator who is a person may purge, and is refused before the b
     $investigator = Api::as($world->investigator);
     $investigator->post('/api/v1/purges', [])->assertForbidden();
     $investigator->get('/api/v1/purges')->assertForbidden();
-    Api::as(Incidents::holding(\App\Incidents\Role::BlueTeamOperator, $world->incident))->post('/api/v1/purges', ['subject' => $world->item->reference, 'reason' => 'x', 'confirm' => $world->item->reference])->assertForbidden();
+    Api::as(Incidents::holding(Role::BlueTeamOperator, $world->incident))->post('/api/v1/purges', ['subject' => $world->item->reference, 'reason' => 'x', 'confirm' => $world->item->reference])->assertForbidden();
 
     $agent = Agents::create();
     $agent->forceFill(['is_admin' => true])->save();
@@ -261,16 +270,18 @@ it('lifts the database triggers only inside a purge and puts them back', functio
     $world = Purged::world();
     Purged::purge(purger(), $world->observation->reference);
 
-    $refused = static fn (Closure $change): Closure => static fn () => DB::transaction($change);
-    expect($refused(fn () => DB::table('observations')->where('id', $world->otherObservation->id)->update(['summary' => 'edited'])))->toThrow(Illuminate\Database\QueryException::class, 'observations are immutable');
-    expect($refused(fn () => DB::table('observations')->where('id', $world->otherObservation->id)->update(['tool' => 'edited'])))->toThrow(Illuminate\Database\QueryException::class);
-    expect($refused(fn () => DB::table('audit_log')->delete()))->toThrow(Illuminate\Database\QueryException::class, 'audit_log is append-only');
-    expect($refused(fn () => DB::table('audit_log')->update(['before' => null])))->toThrow(Illuminate\Database\QueryException::class, 'audit_log is append-only');
-    expect($refused(fn () => DB::table('reviews')->delete()))->toThrow(Illuminate\Database\QueryException::class, 'append-only');
-    expect($refused(fn () => DB::table('evidence_objects')->delete()))->toThrow(Illuminate\Database\QueryException::class, 'insert-only');
-    expect($refused(fn () => DB::table('purge_tombstones')->update(['reason' => 'changed'])))->toThrow(Illuminate\Database\QueryException::class, 'insert-only');
-    expect($refused(fn () => DB::table('purges')->delete()))->toThrow(Illuminate\Database\QueryException::class, 'never deleted');
-    expect($refused(fn () => DB::table('evidence_items')->where('id', $world->item->id)->update(['original_path' => '/other'])))->toThrow(Illuminate\Database\QueryException::class, 'provenance never changes');
+    $refused = static fn (Closure $change): Closure => static function () use ($change): mixed {
+        return DB::transaction(static fn (): mixed => $change());
+    };
+    expect($refused(fn () => DB::table('observations')->where('id', $world->otherObservation->id)->update(['summary' => 'edited'])))->toThrow(QueryException::class, 'observations are immutable');
+    expect($refused(fn () => DB::table('observations')->where('id', $world->otherObservation->id)->update(['tool' => 'edited'])))->toThrow(QueryException::class);
+    expect($refused(fn () => DB::table('audit_log')->delete()))->toThrow(QueryException::class, 'audit_log is append-only');
+    expect($refused(fn () => DB::table('audit_log')->update(['before' => null])))->toThrow(QueryException::class, 'audit_log is append-only');
+    expect($refused(fn () => DB::table('reviews')->delete()))->toThrow(QueryException::class, 'append-only');
+    expect($refused(fn () => DB::table('evidence_objects')->delete()))->toThrow(QueryException::class, 'insert-only');
+    expect($refused(fn () => DB::table('purge_tombstones')->update(['reason' => 'changed'])))->toThrow(QueryException::class, 'insert-only');
+    expect($refused(fn () => DB::table('purges')->delete()))->toThrow(QueryException::class, 'never deleted');
+    expect($refused(fn () => DB::table('evidence_items')->where('id', $world->item->id)->update(['original_path' => '/other'])))->toThrow(QueryException::class, 'provenance never changes');
 });
 
 it('drops stored API responses that repeat what was purged', function (): void {
@@ -292,5 +303,5 @@ it('lists and shows Purges for Administrators', function (): void {
     $list = Api::as($admin)->get('/api/v1/purges')->assertOk();
     expect(Json::rows($list, 'data'))->toHaveCount(1)->and($list->json('data.0'))->toMatchArray(['id' => $id, 'subject' => 'observation', 'reference' => $world->observation->reference, 'requested_by' => $admin->username, 'complete' => true, 'purged_records' => 1]);
     Api::as($admin)->get("/api/v1/purges/{$id}")->assertOk()->assertJsonPath('reason', 'Out of scope: personal data, legal ref 2026-114');
-    Api::as($admin)->get('/api/v1/purges/'.Illuminate\Support\Str::uuid())->assertNotFound();
+    Api::as($admin)->get('/api/v1/purges/'.Str::uuid())->assertNotFound();
 });

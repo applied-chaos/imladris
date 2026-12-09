@@ -16,6 +16,7 @@ use App\Models\Principal;
 use App\Observations\Observation;
 use App\Records\AuditTrail;
 use App\Support\Scalar;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -121,8 +122,8 @@ final class Purges
             throw new LogicException("{$purge->subject_reference} still has sub-incidents; Purge them first.");
         }
 
-        $this->purgeEvidence($purge, EvidenceItem::query()->where('incident_id', $purge->subject_id)->pluck('id')->all());
-        $this->purgeObservations($purge, Observation::query()->where('incident_id', $purge->subject_id)->pluck('id')->all());
+        $this->purgeEvidence($purge, self::keys(EvidenceItem::query()->where('incident_id', $purge->subject_id)));
+        $this->purgeObservations($purge, self::keys(Observation::query()->where('incident_id', $purge->subject_id)));
 
         // A head and its Revisions point at each other, so the head lets go of its Revision before either is deleted.
         $tables = IncidentOwnership::tables();
@@ -164,9 +165,9 @@ final class Purges
 
         $live = $items->reject(static fn (EvidenceItem $item): bool => $item->state === EvidenceState::Purged);
         foreach ($live->whereNotNull('evidence_object_id')->groupBy('evidence_object_id') as $objectId => $group) {
-            $this->purgeObject(Scalar::string($objectId), array_values($group->pluck('id')->all()), $itemIds, $purge);
+            $this->purgeObject(Scalar::string($objectId), array_values(array_map(static fn (EvidenceItem $item): string => $item->id, $group->all())), $itemIds, $purge);
         }
-        $this->blankItems($purge, array_values($live->whereNull('evidence_object_id')->pluck('id')->all()), null);
+        $this->blankItems($purge, array_values(array_map(static fn (EvidenceItem $item): string => $item->id, $live->whereNull('evidence_object_id')->all())), null);
     }
 
     /**
@@ -317,7 +318,8 @@ final class Purges
             select id from tree
             SQL, ['{'.implode(',', $rootIds).'}']);
 
-        return array_map(static fn (object $row): string => Scalar::string($row->id), $rows);
+        /** @var list<object{id: string}> $rows */
+        return array_map(static fn (object $row): string => $row->id, $rows);
     }
 
     /**
@@ -337,7 +339,8 @@ final class Purges
             )
             SQL, ['{'.implode(',', $itemIds).'}', '{'.implode(',', $itemIds).'}']);
 
-        return array_map(static fn (object $row): string => Scalar::string($row->observation_id), $rows);
+        /** @var list<object{observation_id: string}> $rows */
+        return array_map(static fn (object $row): string => $row->observation_id, $rows);
     }
 
     /** Stored API responses can repeat purged content, so any that name a record this Purge took are dropped. */
@@ -350,6 +353,15 @@ final class Purges
         foreach (array_chunk(array_values(array_unique($names)), 100) as $chunk) {
             DB::table('idempotency_keys')->whereRaw('response_body ~ ?', ['\y('.implode('|', array_map(preg_quote(...), $chunk)).')\y'])->delete();
         }
+    }
+
+    /**
+     * @param  Builder<EvidenceItem>|Builder<Observation>  $query
+     * @return list<string>
+     */
+    private static function keys(Builder $query): array
+    {
+        return array_values(array_map(static fn (mixed $key): string => Scalar::string($key), $query->pluck('id')->all()));
     }
 
     private static function auditType(PurgeSubject $subject): string

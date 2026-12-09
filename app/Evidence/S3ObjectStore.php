@@ -135,8 +135,11 @@ final readonly class S3ObjectStore implements ObjectStore
         $versionMarker = null;
         do {
             $page = $this->client->listObjectVersions(array_filter(['Bucket' => $this->bucket, 'Prefix' => $key, 'KeyMarker' => $keyMarker, 'VersionIdMarker' => $versionMarker]));
-            /** @var list<array<string, mixed>> $entries */
-            $entries = [...($page['Versions'] ?? []), ...($page['DeleteMarkers'] ?? [])];
+            /** @var list<array<string, mixed>> $versions */
+            $versions = $page['Versions'] ?? [];
+            /** @var list<array<string, mixed>> $markers */
+            $markers = $page['DeleteMarkers'] ?? [];
+            $entries = [...$versions, ...$markers];
             foreach ($entries as $entry) {
                 // `Prefix` also matches longer keys; only this exact key may go.
                 if (($entry['Key'] ?? null) === $key) {
