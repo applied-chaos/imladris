@@ -41,7 +41,8 @@ final class AuditEntry extends Model
 
     /**
      * Rows about the Incident (and, with `$descendants`, its sub-incidents) and every row they own
-     * (IncidentOwnership::audited()), including tombstoned ones.
+     * (IncidentOwnership::audited()), including tombstoned ones, plus the estate Entities and Vulnerabilities they touch and
+     * their Agents' creation and tokens. The sign-in allowlist is not part of an Incident's history.
      *
      * @param  Builder<AuditEntry>  $query
      */
@@ -54,6 +55,9 @@ final class AuditEntry extends Model
                     ->where('entity_type', $owned->table)
                     ->whereIn('entity_id', $owned->idsFor($incidentIds)));
             }
+            $any->orWhere(static fn (Builder $one) => $one->where('entity_type', AuditEntity::Entities->value)->whereIn('entity_id', IncidentOwnership::touchedEntityIds($incidentIds)));
+            $any->orWhere(static fn (Builder $one) => $one->where('entity_type', AuditEntity::Vulnerabilities->value)->whereIn('entity_id', IncidentOwnership::touchedVulnerabilityIds($incidentIds)));
+            $any->orWhere(static fn (Builder $one) => $one->where('entity_type', AuditEntity::Principals->value)->whereIn('entity_id', IncidentOwnership::actingAgentIds($incidentIds)));
         });
     }
 

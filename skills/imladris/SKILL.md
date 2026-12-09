@@ -28,7 +28,7 @@ Imladris is being redesigned (OCSF-native); today the CLI covers sign-in, the al
 
 ## Audit
 
-- `audit export INCIDENT [--no-descendants] [--out FILE]` (Administrators only; anyone else gets 403) prints an Incident's audit history as one JSON array, oldest first: the Incident, its sub-incidents (unless `--no-descendants`) and everything they own (Role Grants, Evidence Items and reads of them, Agent Runs opened there). Each entry names its Incident (`incident_reference`), the person (`author` is null for the system), the entity, the action and the raw `before` and `after`. With `--out` it writes the file instead. The first export is itself recorded as an `exported` entry.
+- `audit export INCIDENT [--no-descendants] [--out FILE]` (Administrators only; anyone else gets 403) prints an Incident's audit history as one JSON array, oldest first: the Incident, its sub-incidents (unless `--no-descendants`) and everything they own (Role Grants, Evidence Items and reads of them, Agent Runs opened there, plus the Revisions of the estate Entities and Vulnerabilities they touch, merges and splits included, and the creation and token issue and revoke of Agents that hold a Role or ran there). Each entry names its Incident (`incident_reference`), the person (`author` is null for the system), the entity, the action and the raw `before` and `after`. With `--out` it writes the file instead. The first export is itself recorded as an `exported` entry.
 
 ## Purge (Administrators only)
 
