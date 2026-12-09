@@ -179,6 +179,411 @@
                 }
             }
         },
+        "/v1/entities/{entity}/actions": {
+            "get": {
+                "operationId": "entities.actions",
+                "summary": "Actions taken on the Entity (and any merged into it) across every Incident the caller can read, by reference",
+                "tags": [
+                    "Action"
+                ],
+                "parameters": [
+                    {
+                        "name": "entity",
+                        "in": "path",
+                        "required": true,
+                        "description": "The entity ID",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Actions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionPage"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "description": "Needs entity.read on some Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/actions": {
+            "get": {
+                "operationId": "actions.index",
+                "summary": "The Incident's Actions, by reference. `status`, `purpose` and `entity` (ENT-1, counting Entities merged into it) filter",
+                "tags": [
+                    "Action"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ActionStatus"
+                        }
+                    },
+                    {
+                        "name": "purpose",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/ActionPurpose"
+                        }
+                    },
+                    {
+                        "name": "entity",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Actions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionPage"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs action.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "actions.store",
+                "summary": "Record an Action: `{summary, actor, purpose, status, targets, outcome?, occurred?, supporting_observations?, reason?}`.\n`actor` is who did or will do it (a person, team, tool or Agent, as text). `targets` are Entities (`ENT-1`), at least one.\n`occurred` is `{earliest?, latest?, source_timestamp?}`: an interval, with the original text. `status` may start at any\nvalue, but `verified` needs at least one supporting Observation (`OBS-3`) of this Incident that shows the result",
+                "tags": [
+                    "Action"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RecordActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The Action, at Revision 1",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, an unknown target or Observation, or verified without support",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs action.record on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/actions/{action}": {
+            "get": {
+                "operationId": "actions.show",
+                "summary": "One Action by UUID or reference (`ACT-1`). With `as_of` (an instant) it is the Action as recorded then, 404 if not yet recorded",
+                "tags": [
+                    "Action"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "as_of",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Action",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs action.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Action in the Incident, or it was not recorded yet at as_of",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "actions.update",
+                "summary": "Record a new Revision of the Action: send its whole new content, the Revision you read as `based_on`, and a reason.\nThe status may only move along `next_statuses` (422 `action.invalid_transition`); 409 `version.stale` (with the current\nAction) when it has moved on",
+                "tags": [
+                    "Action"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReviseActionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Action at its new Revision",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Invalid, a status that cannot follow, or verified without support",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs action.record on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Stale based_on",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/actions/{action}/revisions": {
+            "get": {
+                "operationId": "actions.revisions",
+                "summary": "Every Revision of the Action, newest first: what it said, who recorded it, in which Agent Run and why",
+                "tags": [
+                    "Action"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "action",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Revisions",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ActionRevisionPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs action.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/agents": {
             "get": {
                 "operationId": "agents.index",
@@ -3049,6 +3454,312 @@
                 ],
                 "title": "AccountIdentityData"
             },
+            "ActionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_id": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "actor": {
+                        "type": "string"
+                    },
+                    "purpose": {
+                        "$ref": "#/components/schemas/ActionPurpose"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "next_statuses": {
+                        "type": "object"
+                    },
+                    "outcome": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "occurred_earliest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "occurred_latest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "source_timestamp": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionTargetData"
+                        }
+                    },
+                    "supporting": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ObservationData"
+                        }
+                    },
+                    "verification_unsupported": {
+                        "type": "boolean"
+                    },
+                    "revision_id": {
+                        "type": "string"
+                    },
+                    "revision_number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "incident_id",
+                    "incident_reference",
+                    "summary",
+                    "actor",
+                    "purpose",
+                    "status",
+                    "next_statuses",
+                    "outcome",
+                    "occurred_earliest",
+                    "occurred_latest",
+                    "source_timestamp",
+                    "targets",
+                    "supporting",
+                    "verification_unsupported",
+                    "revision_id",
+                    "revision_number",
+                    "recorded_at",
+                    "recorded_by",
+                    "agent_run_id",
+                    "reason",
+                    "created_at"
+                ],
+                "title": "ActionData"
+            },
+            "ActionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "ActionPage"
+            },
+            "ActionPurpose": {
+                "type": "string",
+                "description": "Why an Action was taken. It decides the Action's track on the master timeline: the track is the purpose, `other` having none of its own.\n",
+                "enum": [
+                    "containment",
+                    "remediation",
+                    "investigation",
+                    "other"
+                ],
+                "title": "ActionPurpose"
+            },
+            "ActionRevisionData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "number": {
+                        "type": "integer"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    },
+                    "recorded_by": {
+                        "type": "string"
+                    },
+                    "agent_run_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "summary": {
+                        "type": "string"
+                    },
+                    "actor": {
+                        "type": "string"
+                    },
+                    "purpose": {
+                        "$ref": "#/components/schemas/ActionPurpose"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "outcome": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "occurred_earliest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "occurred_latest": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "source_timestamp": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "targets": {
+                        "type": "object"
+                    },
+                    "supporting": {
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "id",
+                    "number",
+                    "recorded_at",
+                    "recorded_by",
+                    "agent_run_id",
+                    "reason",
+                    "summary",
+                    "actor",
+                    "purpose",
+                    "status",
+                    "outcome",
+                    "occurred_earliest",
+                    "occurred_latest",
+                    "source_timestamp",
+                    "targets",
+                    "supporting"
+                ],
+                "title": "ActionRevisionData"
+            },
+            "ActionRevisionPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ActionRevisionData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "ActionRevisionPage"
+            },
+            "ActionStatus": {
+                "type": "string",
+                "description": "Where an Action stands. The moves between statuses are the table in `next()`, the only place that says what may follow what.\n",
+                "enum": [
+                    "planned",
+                    "attempted",
+                    "completed",
+                    "verified",
+                    "failed",
+                    "cancelled"
+                ],
+                "title": "ActionStatus"
+            },
+            "ActionTargetData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "kind": {
+                        "$ref": "#/components/schemas/EntityKind"
+                    }
+                },
+                "required": [
+                    "id",
+                    "reference",
+                    "name",
+                    "kind"
+                ],
+                "title": "ActionTargetData"
+            },
             "AddAllowlistEntryRequest": {
                 "type": "object",
                 "properties": {
@@ -4861,6 +5572,92 @@
                 ],
                 "title": "PrincipalKind"
             },
+            "RecordActionRequest": {
+                "type": "object",
+                "properties": {
+                    "summary": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "actor": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 200
+                    },
+                    "purpose": {
+                        "$ref": "#/components/schemas/ActionPurpose"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "outcome": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "occurred": {
+                        "type": "object",
+                        "properties": {
+                            "earliest": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "latest": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "source_timestamp": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            }
+                        }
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                    },
+                    "supporting_observations": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        },
+                        "maxItems": 200
+                    },
+                    "reason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 1000
+                    }
+                },
+                "required": [
+                    "summary",
+                    "actor",
+                    "purpose",
+                    "status",
+                    "targets"
+                ],
+                "title": "RecordActionRequest"
+            },
             "RecordClockSkewRequest": {
                 "type": "object",
                 "properties": {
@@ -5133,6 +5930,96 @@
                     "retracted_at"
                 ],
                 "title": "RetractionData"
+            },
+            "ReviseActionRequest": {
+                "type": "object",
+                "description": "A new Revision of an Action: the whole new content, the Revision it was based on, and why.",
+                "properties": {
+                    "summary": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 500
+                    },
+                    "actor": {
+                        "type": "string",
+                        "pattern": "\\S",
+                        "maxLength": 200
+                    },
+                    "purpose": {
+                        "$ref": "#/components/schemas/ActionPurpose"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/ActionStatus"
+                    },
+                    "outcome": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "maxLength": 2000
+                    },
+                    "occurred": {
+                        "type": "object",
+                        "properties": {
+                            "earliest": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "latest": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "format": "date-time"
+                            },
+                            "source_timestamp": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "maxLength": 200
+                            }
+                        }
+                    },
+                    "targets": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        },
+                        "minItems": 1,
+                        "maxItems": 200
+                    },
+                    "supporting_observations": {
+                        "type": "array",
+                        "items": {
+                            "type": "string",
+                            "maxLength": 100
+                        },
+                        "maxItems": 200
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 1000
+                    },
+                    "based_on": {
+                        "type": "string",
+                        "format": "uuid"
+                    }
+                },
+                "required": [
+                    "summary",
+                    "actor",
+                    "purpose",
+                    "status",
+                    "targets",
+                    "reason",
+                    "based_on"
+                ],
+                "title": "ReviseActionRequest"
             },
             "ReviseClockSkewRequest": {
                 "type": "object",

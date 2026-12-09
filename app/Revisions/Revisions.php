@@ -17,17 +17,18 @@ use Illuminate\Support\Facades\DB;
 final class Revisions
 {
     /**
-     * A new head with Revision 1.
+     * A new head with Revision 1. `$attributes` are the head's own columns beyond the Revision pointer (an owning Incident, say).
      *
      * @template TRecord of RevisedRecord
      *
      * @param  class-string<TRecord>  $head
+     * @param  array<string, mixed>  $attributes
      * @return TRecord
      */
-    public function create(string $head, RevisionPayload $payload, RevisionContext $context): RevisedRecord
+    public function create(string $head, RevisionPayload $payload, RevisionContext $context, array $attributes = []): RevisedRecord
     {
-        return DB::transaction(function () use ($head, $payload, $context): RevisedRecord {
-            $record = $head::query()->create();
+        return DB::transaction(function () use ($head, $payload, $context, $attributes): RevisedRecord {
+            $record = $head::query()->create($attributes);
 
             return $this->insert($record, $payload, $context, null);
         });

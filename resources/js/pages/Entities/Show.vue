@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { computed } from 'vue';
+import ActionList from '@/components/actions/ActionList.vue';
 import ObservationList from '@/components/observations/ObservationList.vue';
 import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
@@ -20,7 +21,7 @@ import {
 
 defineOptions({ layout: GlobalLayout });
 
-const props = defineProps<{ entity: App.Data.EntityData; revisions: App.Data.EntityRevisionData[]; observations: App.Data.ObservationPage }>();
+const props = defineProps<{ entity: App.Data.EntityData; revisions: App.Data.EntityRevisionData[]; observations: App.Data.ObservationPage; actions: App.Data.ActionPage }>();
 
 const stateLabels: Record<IdentifierState, string> = { active: 'Active', ended: 'Ended', future: 'Starts later' };
 const stateTones: Record<IdentifierState, 'ok' | 'plain' | 'info'> = { active: 'ok', ended: 'plain', future: 'info' };
@@ -65,6 +66,8 @@ const history = computed(() =>
         </Panel>
 
         <ObservationList :page="observations" show-incident />
+
+        <ActionList :page="actions" show-incident />
 
         <Panel title="History" :count="revisions.length">
             <ol class="stack">

@@ -3,6 +3,10 @@ namespace Accounts {
 export type AvatarChoice = 'provider' | 'upload' | 'none';
 export type AvatarSource = 'provider' | 'upload';
 }
+namespace Actions {
+export type ActionPurpose = 'containment' | 'remediation' | 'investigation' | 'other';
+export type ActionStatus = 'planned' | 'attempted' | 'completed' | 'verified' | 'failed' | 'cancelled';
+}
 namespace Agents {
 export type AgentScope = 'agent:read' | 'agent:write';
 export type RunClosure = 'explicit' | 'idle';
@@ -28,6 +32,63 @@ identities: App.Data.AccountIdentityData[],
 export type AccountIdentityData = {
 provider: string,
 username: string,
+};
+export type ActionData = {
+id: string,
+reference: string,
+incident_id: string,
+incident_reference: string,
+summary: string,
+actor: string,
+purpose: App.Actions.ActionPurpose,
+status: App.Actions.ActionStatus,
+next_statuses: App.Actions.ActionStatus[],
+outcome: string | null,
+occurred_earliest: string | null,
+occurred_latest: string | null,
+source_timestamp: string | null,
+targets: App.Data.ActionTargetData[],
+supporting: App.Data.ObservationData[],
+verification_unsupported: boolean,
+revision_id: string,
+revision_number: number,
+recorded_at: string,
+recorded_by: string,
+agent_run_id: string | null,
+reason: string | null,
+created_at: string,
+};
+export type ActionPage = {
+data: App.Data.ActionData[],
+next_cursor: string | null,
+};
+export type ActionRevisionData = {
+id: string,
+number: number,
+recorded_at: string,
+recorded_by: string,
+agent_run_id: string | null,
+reason: string | null,
+summary: string,
+actor: string,
+purpose: App.Actions.ActionPurpose,
+status: App.Actions.ActionStatus,
+outcome: string | null,
+occurred_earliest: string | null,
+occurred_latest: string | null,
+source_timestamp: string | null,
+targets: string[],
+supporting: string[],
+};
+export type ActionRevisionPage = {
+data: App.Data.ActionRevisionData[],
+next_cursor: string | null,
+};
+export type ActionTargetData = {
+id: string,
+reference: string,
+name: string,
+kind: App.Entities.EntityKind,
 };
 export type AgentData = {
 id: string,
@@ -389,6 +450,11 @@ export type SplitEntityResponse = {
 source: App.Data.EntityData,
 created: App.Data.EntityData,
 };
+export type StaleAction = {
+message: string,
+current: App.Data.ActionData,
+code: string,
+};
 export type StaleAllowlistEntry = {
 message: string,
 current: App.Data.AllowlistEntryData,
@@ -449,6 +515,6 @@ export type ObservationKind = 'ocsf' | 'other';
 export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
 namespace References {
-export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT';
+export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT';
 }
 }

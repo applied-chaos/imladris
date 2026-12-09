@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Actions\Action;
+use App\Actions\ActionPresenter;
 use App\Auth\Allowlist\AllowlistEntry;
 use App\Data\ClockSkewCorrectionData;
 use App\Data\EntityData;
 use App\Data\RoleGrantData;
+use App\Data\StaleAction;
 use App\Data\StaleAllowlistEntry;
 use App\Data\StaleClockSkewCorrection;
 use App\Data\StaleEntity;
@@ -15,6 +18,7 @@ use App\Data\StaleRoleGrant;
 use App\Entities\Entity;
 use App\Http\Controllers\AllowlistController;
 use App\Incidents\RoleGrant;
+use App\Models\Principal;
 use App\Observations\ClockSkew\ClockSkewCorrection;
 use App\Records\StaleRecord;
 use App\Revisions\StaleRevision;
@@ -42,7 +46,16 @@ final class StaleResponse
 
         return match (true) {
             $current instanceof Entity => response()->json(new StaleEntity($stale->getMessage(), EntityData::fromEntity($current->load('current.author'))), 409),
+            $current instanceof Action => response()->json(new StaleAction($stale->getMessage(), ActionPresenter::for(self::viewer())->current([$current])[0]), 409),
             default => null,
         };
+    }
+
+    private static function viewer(): Principal
+    {
+        $viewer = request()->user();
+        assert($viewer instanceof Principal);
+
+        return $viewer;
     }
 }
