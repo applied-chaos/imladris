@@ -6,8 +6,8 @@ namespace App\Search;
 
 use App\Actions\Action;
 use App\Actions\ActionListing;
-use App\Actions\ActionPurpose;
 use App\Actions\ActionPresenter;
+use App\Actions\ActionPurpose;
 use App\Actions\ActionVisibility;
 use App\Assertions\Assertion;
 use App\Assertions\AssertionPresenter;
@@ -56,7 +56,15 @@ final class Search
 
     private const int IDENTIFIER_SCORE = 900_000_000;
 
-    private const string RANK = 'ts_rank_cd(%s, '.SearchVector::QUERY.')';
+    private const string OBSERVATION_SCORE = 'round(ts_rank_cd('.SearchVector::OBSERVATIONS.', '.SearchVector::QUERY.')::numeric * 1000000)::bigint';
+
+    private const string ASSERTION_SCORE = 'round(ts_rank_cd('.SearchVector::ASSERTIONS.', '.SearchVector::QUERY.')::numeric * 1000000)::bigint';
+
+    private const string EVIDENCE_SCORE = 'round(ts_rank_cd('.SearchVector::EVIDENCE.', '.SearchVector::QUERY.')::numeric * 1000000)::bigint';
+
+    private const string VULNERABILITY_SCORE = 'round(ts_rank_cd('.SearchVector::VULNERABILITIES.', '.SearchVector::QUERY.')::numeric * 1000000)::bigint';
+
+    private const string LOOKUP_SQL = '1000000000';
 
     /** @var Collection<int, Incident>|null */
     private ?Collection $visible = null;
@@ -159,7 +167,7 @@ final class Search
     private function chunked(Builder $query, Closure $rank): Generator
     {
         $chunk = max(1, config()->integer('search.chunk'));
-        for ($offset = 0;; $offset += $chunk) {
+        for ($offset = 0; ; $offset += $chunk) {
             $rows = (clone $query)->offset($offset)->limit($chunk)->get();
             foreach ($rank($rows) as $ranked) {
                 yield $ranked;
@@ -175,7 +183,9 @@ final class Search
      *
      * @param  Builder<*>  $query
      * @param  array{int, int, int}|null  $after
+     * @param  literal-string  $score
      * @param  list<string>  $bindings  the placeholders in `$score`
+     * @param  literal-string  $number
      */
     private function seek(Builder $query, ?array $after, SearchKind $kind, string $score, array $bindings, string $number): void
     {
@@ -196,13 +206,14 @@ final class Search
      * The SQL for a row's integer score and the placeholders in it, the same number `score()` reads back, so the ordering and the
      * seek cannot disagree with the results' own keys.
      *
-     * @return array{string, list<string>}
+     * @param  literal-string  $textScore  the score of a text match: one of the `*_SCORE` constants
+     * @return array{literal-string, list<string>}
      */
-    private function scoreSql(SearchFilter $filter, string $vector): array
+    private function scoreSql(SearchFilter $filter, string $textScore): array
     {
         return match (true) {
-            $filter->lookup !== null => [(string) self::LOOKUP_SCORE, []],
-            $filter->text !== null => ["round(ts_rank_cd({$vector}, ".SearchVector::QUERY.')::numeric * 1000000)::bigint', [$filter->text]],
+            $filter->lookup !== null => [self::LOOKUP_SQL, []],
+            $filter->text !== null => [$textScore, [$filter->text]],
             default => ['0', []],
         };
     }
@@ -216,7 +227,7 @@ final class Search
         $visibility = ObservationVisibility::of($this->viewer);
         $query = ObservationListing::query($visibility, $filter->incident, entity: $entity)->select('observations.*');
         $text = $filter->lookup === null ? $filter->text : null;
-        [$score, $bindings] = $this->scoreSql($filter, SearchVector::OBSERVATIONS);
+        [$score, $bindings] = $this->scoreSql($filter, self::OBSERVATION_SCORE);
         if ($filter->lookup !== null) {
             $query->whereIdOrReference($filter->lookup->value);
         } else {
@@ -324,7 +335,7 @@ final class Search
         $filter->incident === null || $query->where('assertions.incident_id', $filter->incident->id);
 
         $text = $filter->lookup === null ? $filter->text : null;
-        [$score, $bindings] = $this->scoreSql($filter, SearchVector::ASSERTIONS);
+        [$score, $bindings] = $this->scoreSql($filter, self::ASSERTION_SCORE);
         if ($filter->lookup !== null) {
             $query->whereIdOrReference($filter->lookup->value);
         } else {
@@ -399,7 +410,7 @@ final class Search
         }
         $query = ActionListing::query(ActionVisibility::of($this->viewer), $filter->incident, $entity, purpose: $purpose);
         $filter->lookup === null || $query->whereIdOrReference($filter->lookup->value);
-        $this->seek($query, $after, SearchKind::Action, $filter->lookup === null ? '0' : (string) self::LOOKUP_SCORE, [], 'actions.reference_number');
+        $this->seek($query, $after, SearchKind::Action, $filter->lookup === null ? '0' : self::LOOKUP_SQL, [], 'actions.reference_number');
 
         return $this->chunked($query, function (Collection $found) use ($filter): array {
             $ranked = [];
@@ -455,7 +466,7 @@ final class Search
         });
         $filter->incident === null || $query->where('evidence_items.incident_id', $filter->incident->id);
 
-        [$score, $bindings] = $this->scoreSql($filter, SearchVector::EVIDENCE);
+        [$score, $bindings] = $this->scoreSql($filter, self::EVIDENCE_SCORE);
         if ($filter->lookup !== null) {
             $query->whereIdOrReference($filter->lookup->value);
         } elseif ($text !== null) {
@@ -516,7 +527,7 @@ final class Search
         }
         $query = app(Entities::class)->listing(null, $filter->lookup === null ? $filter->text : null)->whereNull('entities.merged_into');
         $filter->lookup === null || $query->whereIdOrReference($filter->lookup->value);
-        $this->seek($query, $after, SearchKind::Entity, $filter->lookup === null ? '0' : (string) self::LOOKUP_SCORE, [], 'entities.reference_number');
+        $this->seek($query, $after, SearchKind::Entity, $filter->lookup === null ? '0' : self::LOOKUP_SQL, [], 'entities.reference_number');
 
         return $this->chunked($query, static fn (Collection $found): array => array_values($found->map($hit)->all()));
     }
@@ -535,7 +546,7 @@ final class Search
         $query = Vulnerability::query()->select('vulnerabilities.*')->with('current')
             ->join('vulnerability_revisions', 'vulnerability_revisions.id', '=', 'vulnerabilities.current_revision_id');
         $text = $filter->lookup === null ? $filter->text : null;
-        [$score, $bindings] = $this->scoreSql($filter, SearchVector::VULNERABILITIES);
+        [$score, $bindings] = $this->scoreSql($filter, self::VULNERABILITY_SCORE);
         if ($filter->lookup !== null) {
             $query->whereIdOrReference($filter->lookup->value)->orderBy('vulnerabilities.reference_number');
         } elseif ($text !== null) {

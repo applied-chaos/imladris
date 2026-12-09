@@ -26,9 +26,7 @@ def hit(reference: str, kind: str = "observation", **extra: Any) -> dict[str, An
     }
 
 
-def page(
-    data: list[dict[str, Any]], next_cursor: str | None = None
-) -> dict[str, Any]:
+def page(data: list[dict[str, Any]], next_cursor: str | None = None) -> dict[str, Any]:
     return {"data": data, "next_cursor": next_cursor}
 
 

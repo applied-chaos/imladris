@@ -250,3 +250,24 @@ it('narrows Observations by OCSF class name and Track in the query', function ()
         ->and($count(Track::Remediation, null))->toBe(0)
         ->and($count(Track::Attacker, 'file_activity'))->toBe(0);
 });
+
+it('pages ranked text results one at a time in the same order as one big page', function (): void {
+    config(['search.chunk' => 2]);
+    $incident = Incidents::create();
+    $investigator = Incidents::holding(Role::Investigator, $incident);
+    $api = Api::as($investigator);
+    foreach (['quokka', 'quokka quokka quokka', 'quokka quokka', 'quokka and much else besides quokka here', 'quokka'] as $summary) {
+        Searched::observation($incident, $investigator, $summary);
+    }
+    $whole = Searched::references($api->get(Searched::path(['q' => 'quokka', 'limit' => 50]))->assertOk());
+
+    $paged = [];
+    $cursor = null;
+    do {
+        $page = $api->get(Searched::path(['q' => 'quokka', 'limit' => 1, ...($cursor === null ? [] : ['cursor' => $cursor])]))->assertOk();
+        array_push($paged, ...Searched::references($page));
+        $cursor = $page->json('next_cursor');
+    } while ($cursor !== null);
+
+    expect($whole)->toHaveCount(5)->and($paged)->toBe($whole);
+});

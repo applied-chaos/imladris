@@ -11618,9 +11618,6 @@
                             "$ref": "#/components/schemas/SearchHitData"
                         }
                     },
-                    "truncated": {
-                        "type": "boolean"
-                    },
                     "next_cursor": {
                         "type": [
                             "string",
@@ -11630,7 +11627,6 @@
                 },
                 "required": [
                     "data",
-                    "truncated",
                     "next_cursor"
                 ],
                 "title": "SearchPage"
@@ -12118,9 +12114,6 @@
                     "unknown_truncated": {
                         "type": "boolean"
                     },
-                    "truncated": {
-                        "type": "boolean"
-                    },
                     "next_cursor": {
                         "type": [
                             "string",
@@ -12132,7 +12125,6 @@
                     "data",
                     "unknown",
                     "unknown_truncated",
-                    "truncated",
                     "next_cursor"
                 ],
                 "title": "TimelinePage"

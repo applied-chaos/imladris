@@ -859,7 +859,6 @@ retracted: boolean,
 };
 export type SearchPage = {
 data: App.Data.SearchHitData[],
-truncated: boolean,
 next_cursor: string | null,
 };
 export type SearchPageData = {
@@ -990,7 +989,6 @@ export type TimelinePage = {
 data: App.Data.TimelineItemData[],
 unknown: App.Data.TimelineItemData[],
 unknown_truncated: boolean,
-truncated: boolean,
 next_cursor: string | null,
 };
 export type TimelinePageData = {
