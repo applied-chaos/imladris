@@ -21,6 +21,7 @@ use App\Http\Requests\RegisterEvidenceRequest;
 use App\Http\Requests\RegisterEvidenceUriRequest;
 use App\Incidents\Capability;
 use App\Purges\Frozen;
+use App\Revisions\RevisionContext;
 use Dedoc\Scramble\Attributes\Response;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -107,7 +108,7 @@ final class EvidenceController extends Controller
     public function store(RegisterEvidenceRequest $request, string $incident): JsonResponse
     {
         $provenance = $request->provenance();
-        $item = $this->intake->registerUpload($this->incident($request), $this->principal($request), $provenance, $this->derivationSource($request, $provenance));
+        $item = $this->intake->registerUpload($this->incident($request), $this->principal($request), RevisionContext::forRequest($request, null)->agentRunId, $provenance, $this->derivationSource($request, $provenance));
 
         $plan = $this->intake->plan($item, $this->principal($request));
 
@@ -125,7 +126,7 @@ final class EvidenceController extends Controller
     public function storeByUri(RegisterEvidenceUriRequest $request, string $incident): JsonResponse
     {
         $provenance = $request->provenance();
-        $item = $this->intake->registerUri($this->incident($request), $this->principal($request), $provenance, $request->source(), $this->derivationSource($request, $provenance));
+        $item = $this->intake->registerUri($this->incident($request), $this->principal($request), RevisionContext::forRequest($request, null)->agentRunId, $provenance, $request->source(), $this->derivationSource($request, $provenance));
 
         return response()->json($this->data($request, $this->fresh($item)), 201);
     }

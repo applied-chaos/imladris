@@ -40,6 +40,7 @@ use Illuminate\Support\Facades\DB;
  * @property CarbonImmutable|null $verified_at
  * @property Sensitivity $sensitivity
  * @property string|null $derived_from_evidence_item_id
+ * @property string|null $agent_run_id
  * @property CarbonImmutable $created_at
  * @property-read Incident $incident
  * @property-read Principal $registrar

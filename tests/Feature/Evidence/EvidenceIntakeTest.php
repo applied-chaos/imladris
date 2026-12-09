@@ -371,11 +371,13 @@ it('lets an Agent in an open Run register, upload and complete Evidence with Ide
     $incident = Incidents::create();
     $agent = Agents::create();
     Incidents::grant($agent, $incident, Role::Agent);
-    $api = Agents::api($agent)->inRun(Agents::openRun($agent)->id);
+    $run = Agents::openRun($agent);
+    $api = Agents::api($agent)->inRun($run->id);
     $base = "/api/v1/incidents/{$incident->reference}/evidence";
 
     $api->post($base, Evidence::body('agent bytes'))->assertUnprocessable()->assertJsonPath('code', 'idempotency.required');
     $registered = $api->idempotent('reg-agent')->post($base, Evidence::body('agent bytes'))->assertCreated();
+    expect($registered->json('item.agent_run_id'))->toBe($run->id);
     $item = EvidenceItem::query()->findOrFail(Json::string($registered, 'item.id'));
     foreach (Json::rows($registered, 'upload.parts') as $part) {
         $number = Scalar::int($part['number']);
@@ -384,6 +386,7 @@ it('lets an Agent in an open Run register, upload and complete Evidence with Ide
     $api->idempotent('done-agent')->post("{$base}/{$item->reference}/complete")->assertOk()->assertJsonPath('state', 'verifying');
 
     expect(Evidence::verify($item)->state)->toBe(EvidenceState::Stored)
-        ->and($item->registered_by)->toBe($agent->id);
+        ->and($item->registered_by)->toBe($agent->id)
+        ->and($item->agent_run_id)->toBe($run->id);
     Agents::api($agent)->idempotent('no-run')->post($base, Evidence::body('x'))->assertUnprocessable()->assertJsonPath('code', 'run.required');
 });

@@ -50,6 +50,7 @@ final class EvidenceItemData extends Data
         public Sensitivity $sensitivity,
         public ?string $derived_from,
         public bool $content_readable,
+        public ?string $agent_run_id,
     ) {}
 
     /** The Item with its relations loaded and the other Items on its Incident that share its bytes. */
@@ -107,6 +108,7 @@ final class EvidenceItemData extends Data
             $item->sensitivity,
             $derivedFrom,
             $contentReadable,
+            $item->agent_run_id,
         );
     }
 }

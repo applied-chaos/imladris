@@ -20,13 +20,14 @@ final readonly class Intake
 
     public function __construct(private ObjectStore $store) {}
 
-    public function registerUpload(Incident $incident, Principal $by, Provenance $provenance, ?EvidenceItem $derivedFrom = null): EvidenceItem
+    public function registerUpload(Incident $incident, Principal $by, ?string $agentRunId, Provenance $provenance, ?EvidenceItem $derivedFrom = null): EvidenceItem
     {
         $id = (string) Str::uuid7();
         $partSize = $this->partSize($provenance->size);
         $uploadId = $this->store->initiateMultipart("staging/{$id}");
 
         return $this->create($incident, $by, $provenance, $derivedFrom, [
+            'agent_run_id' => $agentRunId,
             'id' => $id,
             'state' => EvidenceState::Registered,
             'upload_id' => $uploadId,
@@ -34,7 +35,7 @@ final readonly class Intake
         ]);
     }
 
-    public function registerUri(Incident $incident, Principal $by, Provenance $provenance, ImportSource $source, ?EvidenceItem $derivedFrom = null): EvidenceItem
+    public function registerUri(Incident $incident, Principal $by, ?string $agentRunId, Provenance $provenance, ImportSource $source, ?EvidenceItem $derivedFrom = null): EvidenceItem
     {
         if (! in_array($source->bucket, config()->array('evidence.import_buckets'), true)
             || ($source->bucket === $this->store->bucket() && Keys::isReserved($source->key))) {
@@ -44,7 +45,7 @@ final readonly class Intake
             throw new ApiException(422, 'evidence.source_missing', 'No object exists at that URI.', ['uri' => ['No object exists at that URI.']]);
         }
 
-        $item = $this->create($incident, $by, $provenance, $derivedFrom, ['state' => EvidenceState::Verifying, 'source_uri' => $source->uri()]);
+        $item = $this->create($incident, $by, $provenance, $derivedFrom, ['state' => EvidenceState::Verifying, 'source_uri' => $source->uri(), 'agent_run_id' => $agentRunId]);
         VerifyEvidence::dispatch($item->id);
 
         return $item;
