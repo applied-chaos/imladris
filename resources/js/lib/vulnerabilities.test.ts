@@ -27,6 +27,7 @@ describe('vulnerabilities', () => {
             value,
             current: null,
             pending: Array.from({ length: pending }, () => ({}) as App.Data.EstateAssertionData),
+            conflicts: [],
         });
         const chips = stateChips([
             state('exposure', 'exposed'),

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Purges;
 
+use App\Entities\Entity;
+use App\Entities\EntityRevision;
 use App\Evidence\EvidenceItem;
 use App\Evidence\EvidenceObject;
 use App\Evidence\EvidenceState;
@@ -17,8 +19,11 @@ use App\Observations\Observation;
 use App\Records\AuditAction;
 use App\Records\AuditEntity;
 use App\Records\AuditTrail;
+use App\Redactions\RedactionReviews;
 use App\Support\Scalar;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +37,7 @@ final class Purges
     /** Owned tables whose rows stay as tombstones; every other owned table's rows are deleted. */
     private const array TOMBSTONED = ['incidents', 'evidence_items', 'observations'];
 
-    public function __construct(private readonly ObjectStore $store) {}
+    public function __construct(private readonly ObjectStore $store, private readonly RedactionReviews $redactions) {}
 
     /**
      * @return array{bool, Purge} whether this call created the Purge, and the Purge now covering the record (an earlier one, or the
@@ -77,7 +82,7 @@ final class Purges
         try {
             match ($purge->subject_type) {
                 PurgeSubject::EvidenceItem => $this->purgeEvidenceItem($purge),
-                PurgeSubject::Observation => $this->purgeObservations($purge, [$purge->subject_id]),
+                PurgeSubject::Observation => $this->purgeObservation($purge),
                 PurgeSubject::Incident => $this->purgeIncident($purge),
             };
             $this->forgetStoredResponses($purge);
@@ -107,6 +112,33 @@ final class Purges
         $closure = $this->derivedClosure([$purge->subject_id]);
         $this->purgeEvidence($purge, $closure);
         $this->purgeObservations($purge, $this->observationsLeftWithoutEvidence($closure));
+        $this->queueRedactionReviews($purge, $this->observationsCiting($closure));
+    }
+
+    /**
+     * Assertions and Published Reports keep quoting what went; a Reviewer decides whether any needs revising (ADR 0053).
+     *
+     * @param  list<string>  $observationIds
+     */
+    private function queueRedactionReviews(Purge $purge, array $observationIds): void
+    {
+        $incidentId = Incident::findByIdOrReference($purge->incident_reference)?->id;
+        $incidentId === null || $this->redactions->queue($purge, $incidentId, $observationIds);
+    }
+
+    /**
+     * @param  list<string>  $itemIds
+     * @return list<string>
+     */
+    private function observationsCiting(array $itemIds): array
+    {
+        return array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('observation_evidence')->whereIn('evidence_item_id', $itemIds)->distinct()->pluck('observation_id')->all()));
+    }
+
+    private function purgeObservation(Purge $purge): void
+    {
+        $this->purgeObservations($purge, [$purge->subject_id]);
+        $this->queueRedactionReviews($purge, [$purge->subject_id]);
     }
 
     private function purgeIncident(Purge $purge): void
@@ -136,7 +168,7 @@ final class Purges
         }
         foreach (array_reverse($tables) as $owned) {
             if (! in_array($owned->table, self::TOMBSTONED, true)) {
-                $this->deleteOwned($owned, $purge->subject_id);
+                $this->deleteOwned($owned, $purge);
             }
         }
 
@@ -146,6 +178,73 @@ final class Purges
             Purging::clearAuditContent('agent_runs', $runs);
             DB::table('agent_runs')->whereIn('id', $runs)->update(['purpose' => '[purged]']);
         });
+
+        $this->trimEstate($purge);
+    }
+
+    /**
+     * Entities and Vulnerabilities stay (the estate outlives any Incident), but what only this Incident put there goes: Instances no
+     * Incident holds any more, and the newest Revisions an Agent Run of this Incident recorded (ADR 0053). A Revision a person or another Incident's
+     * Run recorded after those is built on them, so it and everything before it stays, as does any Revision that changed a merge.
+     */
+    private function trimEstate(Purge $purge): void
+    {
+        $runs = array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('agent_runs')->where('incident_id', $purge->subject_id)->pluck('id')->all()));
+        if ($runs !== []) {
+            foreach ([['entities', 'entity_revisions'], ['vulnerabilities', 'vulnerability_revisions']] as [$head, $revisions]) {
+                foreach (DB::table($revisions)->whereIn('agent_run_id', $runs)->where('number', '>', 1)->distinct()->pluck('record_id') as $recordId) {
+                    $this->trimTrailingRevisions($head, $revisions, Scalar::string($recordId), $runs);
+                }
+            }
+        }
+
+        Purging::within(static function (): void {
+            $orphans = array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('vulnerability_instances')
+                ->whereNotExists(static fn (QueryBuilder $linked): QueryBuilder => $linked->selectRaw('1')->from('vulnerability_instance_incidents')->whereColumn('vulnerability_instance_incidents.instance_id', 'vulnerability_instances.id'))
+                ->pluck('id')->all()));
+            if ($orphans !== []) {
+                Purging::clearAuditContent('vulnerability_instances', $orphans);
+                DB::table('vulnerability_instances')->whereIn('id', $orphans)->delete();
+            }
+        });
+    }
+
+    /**
+     * @param  list<string>  $runs  the Agent Runs of the purged Incident
+     */
+    private function trimTrailingRevisions(string $head, string $revisions, string $recordId, array $runs): void
+    {
+        /** @var list<array{id: string, number: int, run: string|null, merged: mixed}> $all newest first */
+        $all = [];
+        foreach (DB::table($revisions)->where('record_id', $recordId)->orderByDesc('number')->get(['id', 'number', 'agent_run_id', 'payload']) as $row) {
+            $payload = json_decode(Scalar::string($row->payload), true);
+            $all[] = ['id' => Scalar::string($row->id), 'number' => Scalar::int($row->number), 'run' => $row->agent_run_id === null ? null : Scalar::string($row->agent_run_id), 'merged' => is_array($payload) ? ($payload['merged_into'] ?? null) : null];
+        }
+
+        $trailing = [];
+        foreach ($all as $revision) {
+            if ($revision['number'] === 1 || ! in_array($revision['run'], $runs, true)) {
+                break;
+            }
+            $trailing[] = $revision;
+        }
+        $survivor = $trailing === [] ? null : array_find($all, static fn (array $revision): bool => $revision['number'] === $trailing[array_key_last($trailing)]['number'] - 1);
+        if ($survivor === null || array_any($trailing, static fn (array $revision): bool => $revision['merged'] !== $survivor['merged'])) {
+            return;
+        }
+
+        try {
+            Purging::within(static function () use ($head, $revisions, $recordId, $trailing, $survivor): void {
+                DB::table($head)->where('id', $recordId)->update(['current_revision_id' => $survivor['id']]);
+                DB::table($revisions)->whereIn('id', array_column($trailing, 'id'))->delete();
+                Purging::clearAuditContent($head, [$recordId]);
+                if ($head === 'entities') {
+                    Entity::query()->findOrFail($recordId)->revisionAppended(EntityRevision::query()->whereKey($survivor['id'])->firstOrFail());
+                }
+            });
+        } catch (UniqueConstraintViolationException|QueryException) {
+            // Another Entity has taken an identifier the earlier Revision held: the later Revisions stay rather than break the registry.
+        }
     }
 
     /**
@@ -275,15 +374,17 @@ final class Purges
         });
     }
 
-    private function deleteOwned(OwnedTable $owned, string $incidentId): void
+    private function deleteOwned(OwnedTable $owned, Purge $purge): void
     {
         while (true) {
             /** @var list<string> $ids */
-            $ids = $owned->idsFor([$incidentId])->limit(1000)->pluck('id')->all();
+            $ids = $owned->idsFor([$purge->subject_id])->limit(1000)->pluck('id')->all();
             if ($ids === []) {
                 return;
             }
-            Purging::within(static function () use ($owned, $ids): void {
+            Purging::within(static function () use ($owned, $ids, $purge): void {
+                // Content goes, the entries stay: remember whose they were so the Incident's audit export still lists them.
+                DB::table('purge_audit_history')->insertOrIgnore(array_map(static fn (string $id): array => ['purge_id' => $purge->id, 'incident_reference' => $purge->incident_reference, 'entity_type' => $owned->table, 'entity_id' => $id], $ids));
                 Purging::clearAuditContent($owned->table, $ids);
                 DB::table($owned->table)->whereIn('id', $ids)->delete();
             });
@@ -350,9 +451,12 @@ final class Purges
         return array_map(static fn (object $row): string => $row->observation_id, $rows);
     }
 
-    /** Stored API responses can repeat purged content, so any that name a record this Purge took are dropped. */
+    /** Stored API responses can repeat purged content: every one scoped to the Incident goes, and so does any that names a record this Purge took. */
     private function forgetStoredResponses(Purge $purge): void
     {
+        $incidentId = $purge->subject_type === PurgeSubject::Incident ? $purge->subject_id : Incident::findByIdOrReference($purge->incident_reference)?->id;
+        $incidentId === null || DB::table('idempotency_keys')->where('scope_incident_id', $incidentId)->delete();
+
         $names = Tombstone::query()->where('purge_id', $purge->id)->get()->flatMap(static fn (Tombstone $t): array => [$t->record_id, $t->reference])->all();
         if ($purge->subject_type === PurgeSubject::Incident) {
             array_push($names, $purge->subject_id, $purge->subject_reference);

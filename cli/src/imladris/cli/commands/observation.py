@@ -25,7 +25,9 @@ BATCH_BYTES = 4 * 1024 * 1024
 def _when(time: dict[str, Any]) -> str:
     """The time views show: shifted by a Clock-skew Correction when one applies, and marked."""
     earliest, latest = time["effective_earliest"], time["effective_latest"]
-    mark = " (skew corrected)" if time["skew"] else ""
+    mark = ""
+    if time["skew"]:
+        mark = " (partly corrected)" if time["skew"]["partial"] else " (skew corrected)"
     if earliest is None and latest is None:
         return "time unknown"
     if earliest == latest:
@@ -66,8 +68,9 @@ def _render_observation(o: dict[str, Any]) -> str:
     if t["skew"]:
         skew = t["skew"]
         lines.append(
-            f"Stored time: {_stored(t)}; corrected by {skew['offset_seconds']} s "
-            f"({skew['source']}: {skew['rationale']})"
+            f"Stored time: {_stored(t)}; corrected by {skew['offset_seconds']} s"
+            + (" at one end only" if skew["partial"] else "")
+            + f" ({skew['source']}: {skew['rationale']})"
         )
     if o["retraction"]:
         r = o["retraction"]
@@ -94,6 +97,7 @@ def _render_observation(o: dict[str, Any]) -> str:
     tool = f"{o['tool']} {o['tool_version']}" if o["tool_version"] else o["tool"]
     run = f"  Run: {o['agent_run_id']}" if o["agent_run_id"] else ""
     lines.append(f"Provenance: {o['method']} by {tool}, submitted by {o['submitted_by']}{run}")
+    lines.append(f"Track: {o['track']}")
     if o["event"] is not None:
         lines += ["Event:", json.dumps(o["event"], indent=2)]
     if o["source_fields"] is not None:

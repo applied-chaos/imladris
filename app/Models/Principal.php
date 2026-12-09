@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Accounts\AvatarChoice;
 use App\Auth\Identity;
+use App\Timeline\Track;
 use Carbon\CarbonImmutable;
 use Database\Factories\PrincipalFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -30,6 +31,7 @@ use Laravel\Passport\HasApiTokens;
  * @property string|null $upload_avatar_hash
  * @property bool $is_admin
  * @property PrincipalKind $kind
+ * @property Track|null $default_track
  * @property CarbonImmutable|null $groups_checked_at
  * @property CarbonImmutable $created_at
  * @property-read Collection<int, Identity> $identities
@@ -50,6 +52,7 @@ final class Principal extends Authenticatable implements OAuthenticatable
             'is_admin' => 'boolean',
             'kind' => PrincipalKind::class,
             'avatar_choice' => AvatarChoice::class,
+            'default_track' => Track::class,
             'groups_checked_at' => 'immutable_datetime',
         ];
     }

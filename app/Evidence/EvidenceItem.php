@@ -11,6 +11,7 @@ use App\Records\AuditEntity;
 use App\Records\AuditTrail;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
+use App\Timeline\Track;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -41,6 +42,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * @property string|null $failure
  * @property CarbonImmutable|null $verified_at
  * @property Sensitivity $sensitivity
+ * @property Track|null $default_track
  * @property string|null $derived_from_evidence_item_id
  * @property string|null $agent_run_id
  * @property CarbonImmutable $created_at
@@ -138,6 +140,7 @@ final class EvidenceItem extends Model
         return [
             'state' => EvidenceState::class,
             'sensitivity' => Sensitivity::class,
+            'default_track' => Track::class,
             'acquired_at' => 'immutable_datetime',
             'verified_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',

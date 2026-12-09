@@ -6,9 +6,18 @@ from cli_server import Server
 
 
 def state(
-    dimension: str, value: str = "unknown", pending: list[dict[str, Any]] | None = None
+    dimension: str,
+    value: str = "unknown",
+    pending: list[dict[str, Any]] | None = None,
+    conflicts: list[dict[str, Any]] | None = None,
 ) -> Any:
-    return {"dimension": dimension, "value": value, "current": None, "pending": pending or []}
+    return {
+        "dimension": dimension,
+        "value": value,
+        "current": None,
+        "pending": pending or [],
+        "conflicts": conflicts or [],
+    }
 
 
 PROPOSAL = {
@@ -20,7 +29,11 @@ PROPOSAL = {
 ROW: dict[str, Any] = {
     "entity": {"reference": "ENT-1", "name": "WEB-01", "kind": "server"},
     "states": [
-        state("compromise", "investigated_no_evidence"),
+        state(
+            "compromise",
+            "investigated_no_evidence",
+            conflicts=[{"reference": "AST-3", "incident": "INC-2", "value": "confirmed"}],
+        ),
         state("containment"),
         state("remediation"),
         state("coverage", pending=[PROPOSAL]),
@@ -58,6 +71,10 @@ def test_list_follows_the_cursor_passes_filters_and_lists_proposals_apart() -> N
     assert "investigated_no_evidence" in out
     assert "not_compromised" not in out
     assert "2: 1 exposed, 1 exploitation confirmed" in out
+    assert "CONFLICT" in out
+    assert (
+        "ENT-1 compromise: investigated_no_evidence above, but INC-2 says confirmed (AST-3)" in out
+    )
     assert "Proposals waiting for review (not counted above):" in out
     assert "AST-9  ENT-1 coverage confirmed (INC-1, stale, support changed)" in out
 

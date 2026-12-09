@@ -138,6 +138,30 @@ it('lets only an Investigator record corrections but any reader list them', func
     Api::as(Incidents::holding(Role::ReadOnlyStakeholder, $incident))->get(skewPath($incident))->assertForbidden();
 });
 
+it('corrects each end of an interval by its own window and marks the Observation partly corrected when only one end is covered', function (): void {
+    $incident = Incidents::create();
+    $item = Observed::evidence($incident);
+    $api = Api::as(Incidents::holding(Role::Investigator, $incident));
+    $api->post(skewPath($incident), fastClock($item->reference, ['offset_seconds' => 3600, 'valid_from' => '2026-10-14T00:00:00Z', 'valid_until' => '2026-10-14T02:30:00Z']))->assertCreated();
+    $api->post(skewPath($incident), fastClock($item->reference, ['offset_seconds' => 7200, 'valid_from' => '2026-10-14T02:30:00Z', 'valid_until' => '2026-10-14T03:30:00Z', 'rationale' => 'second window']))->assertCreated();
+
+    $straddle = $api->post(Observed::path($incident), Observed::body($item, ['occurred' => ['earliest' => '2026-10-14T02:00:00Z', 'latest' => '2026-10-14T03:00:00Z']]))->assertCreated();
+    expect($straddle->json('observation.time.effective_earliest'))->toBe('2026-10-14T03:00:00+00:00')
+        ->and($straddle->json('observation.time.effective_latest'))->toBe('2026-10-14T05:00:00+00:00')
+        ->and($straddle->json('observation.time.skew.partial'))->toBeFalse();
+
+    $edge = $api->post(Observed::path($incident), Observed::body($item, ['event' => Observed::authentication('edge'), 'occurred' => ['earliest' => '2026-10-14T03:00:00Z', 'latest' => '2026-10-14T04:00:00Z']]))->assertCreated();
+    expect($edge->json('observation.time.effective_earliest'))->toBe('2026-10-14T04:00:00+00:00')
+        ->and($edge->json('observation.time.effective_latest'))->toBe('2026-10-14T05:00:00+00:00')
+        ->and($edge->json('observation.time.skew.partial'))->toBeTrue()
+        ->and($edge->json('observation.time.skew.offset_seconds'))->toBe(7200);
+
+    $whole = $api->post(Observed::path($incident), Observed::body($item, ['event' => Observed::authentication('whole'), 'occurred' => ['earliest' => '2026-10-14T02:35:00Z', 'latest' => '2026-10-14T02:45:00Z']]))->assertCreated();
+    expect($whole->json('observation.time.skew.partial'))->toBeFalse();
+    $timeline = $api->get('/api/v1/incidents/'.$incident->reference.'/timeline')->assertOk();
+    expect(collect(Json::rows($timeline, 'data'))->firstWhere('reference', Json::string($edge, 'observation.reference')))->toHaveKey('time.skew.partial');
+});
+
 it('records the Agent Run that wrote a correction', function (): void {
     $incident = Incidents::create();
     $item = Observed::evidence($incident);

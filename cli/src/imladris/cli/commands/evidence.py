@@ -36,6 +36,14 @@ DERIVED_FROM = Annotated[
         "--derived-from", help="Evidence reference (EVD-1) of the Item this one was made from"
     ),
 ]
+TRACK = Annotated[
+    str | None,
+    typer.Option(
+        "--track",
+        help="Timeline track (attacker, exfiltration, defender, remediation, investigation) "
+        "that Observations citing this source default to",
+    ),
+]
 NO_WAIT = Annotated[bool, typer.Option("--no-wait", help="Return once registered or uploaded")]
 TIMEOUT = Annotated[int, typer.Option("--timeout", help="Seconds to wait for verification")]
 
@@ -48,15 +56,24 @@ def short(digest: str | None) -> str:
     return digest[:12] if digest else "-"
 
 
+def _withheld(value: Any) -> Any:
+    return "(withheld)" if value is None else value
+
+
 def _render_item(item: dict[str, Any]) -> str:
     lines = [
         f"{item['reference']}  {item['state']}",
-        f"Source: {item['source']}  Path: {item['original_path']}",
+        f"Source: {item['source']}  Path: {_withheld(item['original_path'])}",
         f"Access: {item['sensitivity']}"
         + (f"  Derived from: {item['derived_from']}" if item["derived_from"] else ""),
-        f"Collector: {item['collector']}  Acquired: {utc(item['acquired_at'])}",
-        f"Claimed: {item['claimed_sha256']} ({item['claimed_size']} bytes)",
+        f"Collector: {_withheld(item['collector'])}  Acquired: {utc(item['acquired_at'])}",
+        f"Claimed: {_withheld(item['claimed_sha256'])} ({item['claimed_size']} bytes)",
     ]
+    if item["metadata_withheld"]:
+        lines.append(
+            "Restricted: path, collector, source URI and digests are withheld "
+            "without evidence.read_restricted"
+        )
     if item["stored_sha256"]:
         lines.append(f"Stored:  {item['stored_sha256']} ({item['stored_size']} bytes)")
     if item["found_sha256"]:
@@ -77,9 +94,12 @@ def _digest(path: Path) -> tuple[str, int]:
     return hasher.hexdigest(), size
 
 
-def _classification(restricted: bool, derived_from: str | None) -> dict[str, str]:
+def _classification(
+    restricted: bool, derived_from: str | None, track: str | None = None
+) -> dict[str, str]:
     body = {"sensitivity": "restricted"} if restricted else {}
-    return body | ({"derived_from": derived_from} if derived_from else {})
+    body |= {"derived_from": derived_from} if derived_from else {}
+    return body | ({"track": track} if track else {})
 
 
 def _idempotency_key(attempt: int, *parts: str) -> str:
@@ -130,7 +150,7 @@ def _wait(st: State, base: str, reference: str, timeout: int, saved: Path) -> No
         found = f"found {item['found_sha256']} ({item['found_size']} bytes)"
         claim = f"claimed {item['claimed_sha256']} ({item['claimed_size']} bytes)"
         fail(f"{reference} failed verification: {item['failure']}\n  {claim}\n  {found}")
-    emit(st, item, lambda i: f"{i['reference']} stored  sha256 {i['stored_sha256']}")
+    emit(st, item, lambda i: f"{i['reference']} stored  sha256 {_withheld(i['stored_sha256'])}")
 
 
 def _put_parts(st: State, base: str, reference: str, file: Path, plan: dict[str, Any]) -> None:
@@ -177,7 +197,7 @@ def list_(ctx: typer.Context, incident: Annotated[str, INCIDENT]) -> None:
                     i["state"],
                     i["sensitivity"],
                     i["source"],
-                    i["original_path"],
+                    _withheld(i["original_path"]),
                     short(i["stored_sha256"] or i["claimed_sha256"]),
                     i["claimed_size"],
                 )
@@ -215,6 +235,7 @@ def upload(
     ] = None,
     restricted: RESTRICTED = False,
     derived_from: DERIVED_FROM = None,
+    track: TRACK = None,
     no_wait: NO_WAIT = False,
     timeout: TIMEOUT = 600,
 ) -> None:
@@ -243,7 +264,7 @@ def upload(
             "acquired_at": acquired_at,
             "sha256": digest,
             "size": size,
-            **_classification(restricted, derived_from),
+            **_classification(restricted, derived_from, track),
         }
         key = _idempotency_key(
             _attempts(saved),
@@ -251,7 +272,7 @@ def upload(
             digest,
             path,
             source,
-            *_classification(restricted, derived_from).values(),
+            *_classification(restricted, derived_from, track).values(),
         )
         registered = st.api.request("POST", base, json=body, headers={"Idempotency-Key": key})
         item, plan = registered["item"], registered["upload"]
@@ -278,6 +299,7 @@ def register_uri(
     original_path: ORIGINAL_PATH = None,
     restricted: RESTRICTED = False,
     derived_from: DERIVED_FROM = None,
+    track: TRACK = None,
     no_wait: NO_WAIT = False,
     timeout: TIMEOUT = 600,
 ) -> None:
@@ -292,7 +314,7 @@ def register_uri(
         "acquired_at": acquired_at,
         "sha256": sha256.lower(),
         "size": size,
-        **_classification(restricted, derived_from),
+        **_classification(restricted, derived_from, track),
     }
     saved = _state_file(incident, sha256.lower(), f"{source}|{uri}")
     saved.parent.mkdir(parents=True, exist_ok=True)
@@ -304,7 +326,7 @@ def register_uri(
             sha256.lower(),
             uri,
             source,
-            *_classification(restricted, derived_from).values(),
+            *_classification(restricted, derived_from, track).values(),
         )
         item = st.api.request("POST", f"{base}/by-uri", json=body, headers={"Idempotency-Key": key})
         saved.write_text(item["reference"])

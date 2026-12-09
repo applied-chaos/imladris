@@ -6,6 +6,7 @@ import {
     filterQuery,
     itemHref,
     layoutTrack,
+    skewLabel,
     skewNote,
     trackLabels,
     trackOrder,
@@ -52,11 +53,16 @@ describe('timeline helpers', () => {
                 source: 'EVD-1',
                 offset_seconds: -240,
                 rationale: 'ran fast',
+                partial: false,
             },
         });
         expect(skewNote(skewed)).toBe(
             'Clock-skew corrected by -4 min (ran fast); recorded as 2026-10-14 02:14',
         );
+        const partly = { ...skewed, skew: { ...skewed.skew!, partial: true } };
+        expect(skewNote(partly)).toContain('at one end only');
+        expect(skewLabel(partly.skew)).toBe('Partly corrected');
+        expect(skewLabel(skewed.skew!)).toBe('Skew corrected');
     });
 
     it('links evidence at the cited range and only Assertions to a page', () => {

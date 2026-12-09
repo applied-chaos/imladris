@@ -94,6 +94,7 @@ final class EstateOverview
                     $readings->value($entity->id, $dimension),
                     $current === null ? null : EstateAssertionData::fromReading($current),
                     array_map(EstateAssertionData::fromReading(...), $readings->pending($entity->id, $dimension)),
+                    array_map(EstateAssertionData::fromReading(...), $readings->conflicts($entity->id, $dimension)),
                 );
             },
             StateDimension::cases(),

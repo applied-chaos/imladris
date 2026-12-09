@@ -448,8 +448,10 @@ final class Search
     private function evidence(SearchFilter $filter, ?array $after): Generator
     {
         $groups = [];
+        $byIncident = [];
         foreach ($this->readable(Capability::EvidenceReadDerived) as $incident) {
             $visibility = EvidenceVisibility::of($this->viewer, $incident);
+            $byIncident[$incident->id] = $visibility;
             $group = (int) $visibility->seesOriginals().(int) $visibility->readsRestricted();
             $groups[$group][0] = $visibility;
             $groups[$group][1][] = $incident->id;
@@ -481,7 +483,7 @@ final class Search
             $item->id,
             $item->reference,
             $item->incident->reference,
-            $item->original_path,
+            ($byIncident[$item->incident_id] ?? null)?->canReadMetadata($item) === true ? $item->original_path : null,
             false,
             $this->matched($filter),
             $item->sensitivity->value,

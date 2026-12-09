@@ -218,7 +218,7 @@ function showAsOf(): void {
                             <Badge :tone="confidenceTones[assessment.confidence]">{{ confidenceLabels[assessment.confidence] }}</Badge>
                             <strong> Revision {{ assessment.revision_number }}</strong>
                             <span class="muted"> by {{ assessment.assessed_by }} ({{ methodLabels[assessment.method] }}), <Time :at="assessment.recorded_at" suffix /></span>
-                            <Badge v-if="assessment.id === assertion.assessment?.id" tone="accent">In force</Badge>
+                            <Badge v-if="assertion.current_assessments.some((current) => current.id === assessment.id)" tone="accent">Latest by {{ assessment.assessed_by }}</Badge>
                         </p>
                         <p>{{ assessment.rationale }}</p>
                     </li>

@@ -4,7 +4,7 @@ import Badge from '@/components/ui/Badge.vue';
 import DataTable from '@/components/ui/DataTable.vue';
 import EmptyState from '@/components/ui/EmptyState.vue';
 import Panel from '@/components/ui/Panel.vue';
-import { citationHref, methodLabels, methodTones, observationTitle, occurredText, skewText } from '@/lib/observations';
+import { citationHref, methodLabels, methodTones, observationTitle, occurredText, skewLabel, skewText } from '@/lib/observations';
 
 defineProps<{ page: App.Data.ObservationPage; title?: string; showIncident?: boolean }>();
 </script>
@@ -38,7 +38,7 @@ defineProps<{ page: App.Data.ObservationPage; title?: string; showIncident?: boo
                 </td>
                 <td class="nowrap">
                     {{ occurredText(observation.time) }}
-                    <Badge v-if="observation.time.skew" tone="info" :title="skewText(observation.time) ?? ''">Skew corrected</Badge>
+                    <Badge v-if="observation.time.skew" tone="info" :title="skewText(observation.time) ?? ''">{{ skewLabel(observation.time.skew) }}</Badge>
                 </td>
                 <td>
                     <Link v-for="citation in observation.evidence" :key="`${citation.evidence_item_id}|${citation.reference}`" :href="citationHref(observation.incident_reference, citation)" class="mono cite">{{ citation.evidence_reference }} {{ citation.reference }}</Link>

@@ -12,11 +12,16 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript]
 final class ReviewQueueData extends Data
 {
-    /** @param list<AssertionData> $items */
+    /**
+     * @param  list<AssertionData>  $items
+     * @param  list<RedactionReviewData>  $redactions  open redaction reviews: what a Purge may have left quoting removed content
+     */
     public function __construct(
         public IncidentData $incident,
         #[DataCollectionOf(AssertionData::class)]
         public array $items,
         public bool $truncated,
+        #[DataCollectionOf(RedactionReviewData::class)]
+        public array $redactions,
     ) {}
 }

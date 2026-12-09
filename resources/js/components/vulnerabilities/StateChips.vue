@@ -12,6 +12,7 @@ const chips = computed(() => stateChips(props.states));
         <div v-for="chip in chips" :key="chip.dimension">
             <span class="muted">{{ dimensionLabels[chip.dimension] }}:</span>
             <Badge :tone="chip.tone">{{ chip.label }}</Badge>
+            <Badge v-if="chip.conflicts > 0" tone="bad" title="Other Incidents accepted a different reading">Conflict</Badge>
             <Badge v-if="chip.pending > 0" tone="proposed" title="Proposals waiting for review">{{ chip.pending }} to review</Badge>
         </div>
     </div>

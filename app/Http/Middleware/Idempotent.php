@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Http\Access\RequiresCapability;
 use App\Http\Api\ApiException;
 use App\Http\Api\IdempotencyKey;
+use App\Incidents\Incident;
 use App\Models\Principal;
 use Closure;
 use Illuminate\Http\Request;
@@ -15,7 +17,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/** Alias `idempotent` (`:required`, always for Agents): one write per (Principal, key); a reservation unfinished after LEASE_SECONDS is taken over. */
+/** Alias `idempotent` (`:required`, always for Agents): one write per (Principal, key); a reservation unfinished after LEASE_SECONDS is taken over. A write on an Incident's route is scoped to it, so a Purge can drop every stored response of that Incident. */
 final class Idempotent
 {
     public const int LEASE_SECONDS = 60;
@@ -41,10 +43,12 @@ final class Idempotent
         }
 
         $hash = self::hash($request);
-        $id = $this->reserve($principal, $key, $hash);
+        $scope = $request->attributes->get(RequiresCapability::REQUEST_KEY);
+        $scopeId = $scope instanceof Incident ? $scope->id : null;
+        $id = $this->reserve($principal, $key, $hash, $scopeId);
         if ($id === null) {
             $this->expireAbandoned($principal, $key);
-            $id = $this->reserve($principal, $key, $hash);
+            $id = $this->reserve($principal, $key, $hash, $scopeId);
         }
         if ($id === null) {
             return $this->replay($principal, $key, $hash);
@@ -72,11 +76,11 @@ final class Idempotent
         return $response;
     }
 
-    private function reserve(Principal $principal, string $key, string $hash): ?string
+    private function reserve(Principal $principal, string $key, string $hash, ?string $scopeIncidentId): ?string
     {
         $id = Str::uuid7()->toString();
         $reserved = IdempotencyKey::query()->insertOrIgnore([
-            'id' => $id, 'principal_id' => $principal->id, 'key' => $key, 'request_hash' => $hash, 'created_at' => now(), 'updated_at' => now(),
+            'id' => $id, 'principal_id' => $principal->id, 'key' => $key, 'request_hash' => $hash, 'scope_incident_id' => $scopeIncidentId, 'created_at' => now(), 'updated_at' => now(),
         ]);
 
         return $reserved === 0 ? null : $id;

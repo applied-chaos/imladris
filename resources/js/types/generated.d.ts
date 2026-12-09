@@ -12,7 +12,7 @@ export type AgentScope = 'agent:read' | 'agent:write';
 export type RunClosure = 'explicit' | 'idle';
 }
 namespace Assertions {
-export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.link_cycle' | 'assertion.unsupported' | 'assertion.agent_cannot_review';
+export type AssertionRefusal = 'assertion.withdrawn' | 'assertion.not_proposer' | 'assertion.not_author' | 'assertion.link_cycle' | 'assertion.unsupported' | 'assertion.agent_cannot_review';
 export type AssertionType = 'initial_access' | 'execution' | 'persistence' | 'privilege_escalation' | 'credential_access' | 'lateral_movement' | 'discovery' | 'collection' | 'exfiltration' | 'command_and_control' | 'impact' | 'attribution' | 'entity_state' | 'vulnerability_state' | 'other';
 export type AssessmentMethod = 'analyst' | 'model' | 'heuristic';
 export type Confidence = 'unknown' | 'low' | 'medium' | 'high';
@@ -106,6 +106,7 @@ display_name: string,
 active_tokens: number,
 open_runs: number,
 created_at: string,
+default_track: App.Timeline.Track | null,
 };
 export type AgentPage = {
 data: App.Data.AgentData[],
@@ -170,6 +171,7 @@ is_current: boolean,
 revision: App.Data.AssertionRevisionData,
 assessment: App.Data.AssessmentData | null,
 assessments: App.Data.AssessmentData[],
+current_assessments: App.Data.AssessmentData[],
 disposition: App.Reviews.Disposition,
 review_status: App.Reviews.ReviewStatus,
 review: App.Data.ReviewData | null,
@@ -441,6 +443,7 @@ dimension: App.Estate.StateDimension,
 value: App.Estate.StateValue,
 current: App.Data.EstateAssertionData | null,
 pending: App.Data.EstateAssertionData[],
+conflicts: App.Data.EstateAssertionData[],
 };
 export type EstateVulnerabilityData = {
 instances: number,
@@ -461,10 +464,10 @@ reference: string,
 incident_id: string,
 incident_reference: string,
 source: string,
-original_path: string,
-collector: string,
+original_path: string | null,
+collector: string | null,
 acquired_at: string,
-claimed_sha256: string,
+claimed_sha256: string | null,
 claimed_size: number,
 source_uri: string | null,
 state: App.Evidence.EvidenceState,
@@ -481,6 +484,8 @@ sensitivity: App.Evidence.Sensitivity,
 derived_from: string | null,
 content_readable: boolean,
 agent_run_id: string | null,
+metadata_withheld: boolean,
+default_track: App.Timeline.Track | null,
 };
 export type EvidenceListData = {
 incident: App.Data.IncidentData,
@@ -637,6 +642,7 @@ tool: string,
 tool_version: string | null,
 agent_run_id: string | null,
 submitted_by: string,
+track: App.Timeline.Track,
 entities: App.Data.ObservationEntityData[],
 retraction: App.Data.RetractionData | null,
 };
@@ -743,6 +749,23 @@ export type PurgePage = {
 data: App.Data.PurgeData[],
 next_cursor: string | null,
 };
+export type RedactionReviewData = {
+id: string,
+version: number,
+incident_reference: string,
+subject_type: App.Redactions.RedactionSubject,
+subject_id: string,
+subject_reference: string,
+purged_reference: string,
+opened_at: string,
+cleared_at: string | null,
+cleared_by: string | null,
+note: string | null,
+};
+export type RedactionReviewPage = {
+data: App.Data.RedactionReviewData[],
+next_cursor: string | null,
+};
 export type ReportConclusionData = {
 reference: string,
 type: App.Assertions.AssertionType,
@@ -844,6 +867,7 @@ export type ReviewQueueData = {
 incident: App.Data.IncidentData,
 items: App.Data.AssertionData[],
 truncated: boolean,
+redactions: App.Data.RedactionReviewData[],
 };
 export type ReviewResult = {
 review: App.Data.ReviewData,
@@ -912,6 +936,7 @@ correction_id: string,
 source: string,
 offset_seconds: number,
 rationale: string,
+partial: boolean,
 };
 export type SplitEntityResponse = {
 source: App.Data.EntityData,
@@ -1087,6 +1112,7 @@ dimension: App.Vulnerabilities.VulnerabilityDimension,
 value: App.Estate.StateValue,
 current: App.Data.EstateAssertionData | null,
 pending: App.Data.EstateAssertionData[],
+conflicts: App.Data.EstateAssertionData[],
 };
 export type VulnerabilitySummaryData = {
 id: string,
@@ -1138,7 +1164,10 @@ export type PurgeSubject = 'incident' | 'evidence_item' | 'observation';
 }
 namespace Records {
 export type AuditAction = 'created' | 'updated' | 'deleted' | 'exported' | 'purge_requested' | 'completed' | 'purged' | 'closed' | 'token_issued' | 'token_revoked';
-export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges' | 'principals';
+export type AuditEntity = 'incidents' | 'role_grants' | 'evidence_items' | 'evidence_objects' | 'evidence_access_log' | 'observations' | 'observation_retractions' | 'clock_skew_corrections' | 'redaction_reviews' | 'assertions' | 'assessments' | 'reviews' | 'actions' | 'investigations' | 'investigation_links' | 'open_questions' | 'published_reports' | 'vulnerability_instance_incidents' | 'vulnerability_instances' | 'vulnerabilities' | 'entities' | 'agent_runs' | 'allowlist_entries' | 'purges' | 'principals';
+}
+namespace Redactions {
+export type RedactionSubject = 'assertion' | 'published_report';
 }
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN' | 'RUN' | 'GRT' | 'PRG' | 'CSC' | 'QST' | 'ALW';

@@ -141,6 +141,7 @@ final class InstancePresenter
                         $readings->value($instance->id, $dimension),
                         $current === null ? null : EstateAssertionData::fromReading($current),
                         array_map(EstateAssertionData::fromReading(...), $readings->pending($instance->id, $dimension)),
+                        array_map(EstateAssertionData::fromReading(...), $readings->conflicts($instance->id, $dimension)),
                     );
                 }, VulnerabilityDimension::cases()),
                 $instance->created_at->toIso8601String(),

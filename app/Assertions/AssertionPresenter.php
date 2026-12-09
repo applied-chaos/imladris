@@ -87,8 +87,12 @@ final class AssertionPresenter
                 $all[] = new AssessmentData($a->id, $a->assertion_revision_id, $numbers[$a->assertion_revision_id], $a->confidence, $a->rationale, $a->method, $a->author->username, $a->agent_run_id, $a->recorded_at->toIso8601String());
             }
             $latest = null;
+            $byAuthor = [];
             foreach ($all as $candidate) {
-                $latest = $candidate->revision_id === $revision->id ? $candidate : $latest;
+                if ($candidate->revision_id === $revision->id) {
+                    $latest = $candidate;
+                    $byAuthor[$candidate->assessed_by] = $candidate;
+                }
             }
             $view = $views[$revision->id];
             $state = $states[$id];
@@ -105,6 +109,7 @@ final class AssertionPresenter
                 $view,
                 $latest,
                 $all,
+                array_values($byAuthor),
                 $state->disposition,
                 $state->status,
                 $review === null ? null : self::reviewData($review, $numbers[$review->assertion_revision_id]),

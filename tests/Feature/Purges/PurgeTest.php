@@ -2,6 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Agents\AgentRun;
+use App\Entities\Entities;
+use App\Entities\EntityPayload;
+use App\Entities\EntityRevision;
+use App\Entities\IdentifierNamespace;
 use App\Evidence\EvidenceItem;
 use App\Evidence\EvidenceState;
 use App\Incidents\IncidentOwnership;
@@ -12,6 +17,7 @@ use App\Purges\Purge;
 use App\Purges\PurgedSupport;
 use App\Purges\RunPurge;
 use App\Purges\Tombstone;
+use App\Revisions\RevisionContext;
 use App\Support\Scalar;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -20,12 +26,14 @@ use Illuminate\Support\Str;
 use Tests\Support\Agents;
 use Tests\Support\Api;
 use Tests\Support\Asserted;
+use Tests\Support\Estate;
 use Tests\Support\Evidence;
 use Tests\Support\Incidents;
 use Tests\Support\Json;
 use Tests\Support\Observed;
 use Tests\Support\Purged;
 use Tests\Support\Reviewed;
+use Tests\Support\Vulnerable;
 
 beforeEach(function (): void {
     Reviewed::at('09:00');
@@ -164,7 +172,7 @@ it('purges an Incident: every owned table emptied but the tombstones, estate-wid
         }
     }
     expect($populated)->toContain('assertions', 'assertion_revisions', 'reviews', 'actions', 'investigations', 'vulnerability_instance_incidents', 'evidence_items', 'observations')
-        ->and(DB::table('entities')->count())->toBe($entities)->and(DB::table('vulnerabilities')->count())->toBe($vulnerabilities)->and(DB::table('vulnerability_instances')->count())->toBe($instances)
+        ->and(DB::table('entities')->count())->toBe($entities)->and(DB::table('vulnerabilities')->count())->toBe($vulnerabilities)->and(DB::table('vulnerability_instances')->count())->toBe($instances - 1)
         ->and(collect(IncidentOwnership::tables())->mapWithKeys(static fn ($owned): array => [$owned->table => $owned->idsFor([$world->other->id])->count()])->all())->toBe($otherRows);
 
     $incident = $world->incident->refresh();
@@ -200,6 +208,28 @@ it('clears earlier audit content for purged records but keeps who, when and what
         ->and(auditRows('evidence_objects', $world->item->evidence_object_id ?? ''))->each->toMatchArray(['before' => null, 'after' => null]);
 });
 
+it('keeps content-free audit entries of everything an Incident Purge deleted exportable through the Incident', function (): void {
+    $world = Purged::world();
+    $admin = purger();
+    $export = static fn (string $reference): array => Json::rows(Api::as($admin)->get("/api/v1/incidents/{$reference}/audit-export?limit=200")->assertOk(), 'data');
+    $beforeTypes = array_count_values(array_map(Scalar::string(...), array_column($export($world->incident->reference), 'entity_type')));
+    expect($beforeTypes)->toHaveKeys(['assertions', 'assessments', 'reviews', 'actions', 'investigations', 'open_questions', 'published_reports']);
+
+    Purged::purge($admin, $world->incident->reference);
+
+    $after = $export($world->incident->reference);
+    $afterTypes = array_count_values(array_map(Scalar::string(...), array_column($after, 'entity_type')));
+    foreach (['assertions', 'assessments', 'reviews', 'actions', 'investigations', 'open_questions', 'published_reports'] as $type) {
+        expect($afterTypes[$type] ?? 0)->toBe($beforeTypes[$type], "{$type} entries were lost from the export");
+    }
+    foreach ($after as $row) {
+        if (in_array($row['entity_type'], ['assertions', 'actions', 'reviews'], true)) {
+            expect($row['before'])->toBeNull()->and($row['after'])->toBeNull()->and($row['author'])->not->toBeNull()->and($row['incident_reference'])->toBe($world->incident->reference);
+        }
+    }
+    expect(array_column($export($world->other->reference), 'entity_id'))->not->toContain(...array_column($after, 'entity_id'));
+});
+
 it('only an Administrator who is a person may purge, and is refused before the body is looked at', function (): void {
     $world = Purged::world();
     $investigator = Api::as($world->investigator);
@@ -233,7 +263,8 @@ it('is exercised against every table an Incident owns, so a new owned table must
 
     $unvisited = collect(IncidentOwnership::tables())->filter(static fn ($owned): bool => $owned->idsFor([$world->incident->id])->count() === 0)->map(static fn ($owned): string => $owned->table)->values()->all();
 
-    expect($unvisited)->toBe([]);
+    // A redaction review only exists once an Evidence Item or Observation is purged (RedactionReviewTest).
+    expect($unvisited)->toBe(['redaction_reviews']);
 });
 
 it('refuses an Incident that still has sub-incidents which are not purged', function (): void {
@@ -307,6 +338,23 @@ it('drops stored API responses that repeat what was purged', function (): void {
     expect(DB::table('idempotency_keys')->where('key', 'submit-1')->exists())->toBeFalse();
 });
 
+it('drops every stored API response scoped to the Incident, whatever it names, and keeps other Incidents\'', function (): void {
+    $world = Purged::world();
+    $api = Api::as($world->investigator);
+    $api->idempotent('named')->post(Observed::path($world->incident), Observed::body($world->item, ['event' => Observed::authentication('named-response')]))->assertCreated();
+    $api->idempotent('bulk')->post(Observed::path($world->incident, '/bulk'), ['items' => [Observed::body($world->item, ['event' => Observed::authentication('bulk-response')])]]);
+    $elsewhere = Incidents::create('Elsewhere');
+    Incidents::grant($world->investigator, $elsewhere, Role::Investigator);
+    $other = Observed::evidence($elsewhere, by: $world->investigator);
+    $api->idempotent('elsewhere')->post(Observed::path($elsewhere), Observed::body($other))->assertCreated();
+    expect(DB::table('idempotency_keys')->whereIn('key', ['named', 'bulk'])->count())->toBe(2);
+
+    Purged::purge(purger(), $world->observation->reference);
+
+    expect(DB::table('idempotency_keys')->whereIn('key', ['named', 'bulk'])->count())->toBe(0)
+        ->and(DB::table('idempotency_keys')->where('key', 'elsewhere')->exists())->toBeTrue();
+});
+
 it('lists and shows Purges for Administrators', function (): void {
     $world = Purged::world();
     $admin = purger();
@@ -352,4 +400,65 @@ it('blanks the purpose of Agent Runs opened in a purged Incident and clears thei
 
     expect(DB::table('agent_runs')->where('id', $run->id)->value('purpose'))->toBe('[purged]')
         ->and(json_encode(auditRows('agent_runs', $run->id)))->not->toContain('laptop');
+});
+
+it('keeps Entities and Vulnerabilities, removes Instances only the purged Incident held, and keeps those another Incident also holds', function (): void {
+    $world = Purged::world();
+    $api = Api::as($world->investigator);
+    $shared = Json::string($api->get('/api/v1/vulnerabilities?q=CVE-2024-3094'), 'data.0.reference');
+    $second = Vulnerable::register($api, 'CVE-2024-0001');
+    $only = Vulnerable::instance($world->incident, $api, $second, $world->host);
+    $elsewhere = Incidents::holding(Role::Investigator, $world->other);
+    $sharedInstance = Json::string($api->get("/api/v1/incidents/{$world->incident->reference}/vulnerability-instances"), 'data.0.reference');
+    Vulnerable::instance($world->other, Api::as($elsewhere), $shared, $world->host);
+    $entities = DB::table('entities')->count();
+    $vulnerabilities = DB::table('vulnerabilities')->count();
+
+    Purged::purge(purger(), $world->incident->reference);
+
+    $left = DB::table('vulnerability_instances')->pluck('id')->all();
+    $reference = static fn (string $ref): ?string => ($id = DB::table('vulnerability_instances')->where('reference_number', (int) substr($ref, 4))->value('id')) === null ? null : Scalar::string($id);
+    expect(DB::table('entities')->count())->toBe($entities)->and(DB::table('vulnerabilities')->count())->toBe($vulnerabilities)
+        ->and($reference($only))->toBeNull()
+        ->and($left)->toHaveCount(1)
+        ->and($reference($sharedInstance))->not->toBeNull();
+});
+
+it('removes the trailing Revisions of an Entity that an Agent Run of the purged Incident recorded, and keeps the Entity as it was before', function (): void {
+    $world = Purged::world();
+    $agent = Agents::create();
+    Incidents::grant($agent, $world->incident, Role::Agent);
+    $run = AgentRun::query()->create(['agent_id' => $agent->id, 'incident_id' => $world->incident->id, 'model' => 'claude-test', 'tools' => ['imladris'], 'purpose' => 'Triage', 'opened_at' => now(), 'last_activity_at' => now()]);
+    $entity = $world->host->refresh();
+    $before = EntityRevision::query()->where('record_id', $entity->id)->count();
+    $payload = EntityRevision::query()->findOrFail($entity->current_revision_id)->typed();
+    $mined = $payload->withIdentifiers([...$payload->identifiers, Estate::identifier(IdentifierNamespace::Hostname, 'mined-from-the-incident')]);
+    $revised = app(Entities::class)->revise($entity, $mined, (string) $entity->current_revision_id, new RevisionContext($agent, $run->id, 'Alias seen in the logs'));
+    expect(EntityRevision::query()->where('record_id', $entity->id)->count())->toBe($before + 1)
+        ->and(DB::table('entity_identifiers')->where('entity_id', $entity->id)->where('value', 'mined-from-the-incident')->exists())->toBeTrue();
+
+    Purged::purge(purger(), $world->incident->reference);
+
+    $kept = $entity->refresh();
+    expect(EntityRevision::query()->where('record_id', $entity->id)->count())->toBe($before)
+        ->and($kept->current_revision_id)->not->toBe($revised->current_revision_id)
+        ->and(DB::table('entity_identifiers')->where('entity_id', $entity->id)->where('value', 'mined-from-the-incident')->exists())->toBeFalse()
+        ->and(DB::table('audit_log')->where('entity_type', 'entities')->where('entity_id', $entity->id)->get()->every(static fn (object $row): bool => $row->before === null && $row->after === null))->toBeTrue();
+});
+
+it('keeps an Entity Revision a person recorded after the Agent Run Revision, since the content built on it', function (): void {
+    $world = Purged::world();
+    $agent = Agents::create();
+    Incidents::grant($agent, $world->incident, Role::Agent);
+    $run = AgentRun::query()->create(['agent_id' => $agent->id, 'incident_id' => $world->incident->id, 'model' => 'claude-test', 'tools' => ['imladris'], 'purpose' => 'Triage', 'opened_at' => now(), 'last_activity_at' => now()]);
+    $entity = $world->host->refresh();
+    $payload = EntityRevision::query()->findOrFail($entity->current_revision_id)->typed();
+    $first = app(Entities::class)->revise($entity, $payload->withIdentifiers([...$payload->identifiers, Estate::identifier(IdentifierNamespace::Hostname, 'agent-alias')]), (string) $entity->current_revision_id, new RevisionContext($agent, $run->id, 'Alias'));
+    $later = EntityRevision::query()->findOrFail($first->current_revision_id)->typed();
+    app(Entities::class)->revise($first, new EntityPayload($later->kind, 'Renamed by a person', $later->description, $later->identifiers), (string) $first->current_revision_id, new RevisionContext($world->investigator, null, 'Rename'));
+    $count = EntityRevision::query()->where('record_id', $entity->id)->count();
+
+    Purged::purge(purger(), $world->incident->reference);
+
+    expect(EntityRevision::query()->where('record_id', $entity->id)->count())->toBe($count);
 });

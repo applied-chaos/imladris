@@ -40,7 +40,7 @@ final class ObservationTimeData extends Data
             $o->imported_at->toIso8601String(),
             $effective->earliest?->toIso8601String(),
             $effective->latest?->toIso8601String(),
-            $effective->correction === null ? null : SkewMarkerData::fromCorrection($effective->correction),
+            $effective->correction === null ? null : SkewMarkerData::fromCorrection($effective->correction, $effective->partial),
         );
     }
 }

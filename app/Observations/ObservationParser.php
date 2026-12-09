@@ -15,6 +15,7 @@ use App\Incidents\Incident;
 use App\Ocsf\EventValidator;
 use App\Ocsf\OcsfIssue;
 use App\Purges\Frozen;
+use App\Timeline\Track;
 use Carbon\CarbonImmutable;
 use DateTimeZone;
 use stdClass;
@@ -32,7 +33,7 @@ final class ObservationParser
 
     public const int MAX_CONTENT_BYTES = 262144;
 
-    private const array FIELDS = ['kind', 'summary', 'event', 'source_fields', 'occurred', 'evidence', 'provenance', 'entities', 'schema_version'];
+    private const array FIELDS = ['kind', 'summary', 'event', 'source_fields', 'occurred', 'evidence', 'provenance', 'entities', 'schema_version', 'track'];
 
     private const array OCCURRED_FIELDS = ['earliest', 'latest', 'source_timestamp', 'source_timezone', 'timezone_assumed', 'recorded_at', 'discovered_at'];
 
@@ -70,12 +71,24 @@ final class ObservationParser
         $evidence = $this->evidence($item->evidence ?? null, $incident, $visibility);
         [$method, $tool, $toolVersion] = $this->provenance($item->provenance ?? null);
         $entities = $this->links($item->entities ?? null);
+        $track = $this->track($item->track ?? null);
 
         if ($this->errors !== [] || $kind === null || $time === null || $method === null || $tool === null || $sourceFields === null) {
             return ParsedObservation::failed($this->errors);
         }
 
-        return ParsedObservation::ok(new Submission($incident, $kind, $classUid, $summary, $event?->text, $sourceFields, $time, $evidence, $method, $tool, $toolVersion, $entities, $warnings));
+        return ParsedObservation::ok(new Submission($incident, $kind, $classUid, $summary, $event?->text, $sourceFields, $time, $evidence, $method, $tool, $toolVersion, $entities, $warnings, $track));
+    }
+
+    private function track(mixed $value): ?Track
+    {
+        if ($value === null) {
+            return null;
+        }
+        $track = is_string($value) ? Track::tryFrom($value) : null;
+        $track === null && $this->fail('/track', 'Must be one of: '.implode(', ', array_map(static fn (Track $t): string => $t->value, Track::cases())).'.');
+
+        return $track;
     }
 
     private function summary(mixed $value, bool $required): ?string

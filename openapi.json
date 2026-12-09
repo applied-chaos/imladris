@@ -657,6 +657,60 @@
                 }
             }
         },
+        "/v1/agents/{agent}": {
+            "patch": {
+                "operationId": "agents.update",
+                "summary": "Set or clear (null) the track the Agent's new Observations default to (Administrator only). Observations already stored keep theirs",
+                "tags": [
+                    "Agent"
+                ],
+                "parameters": [
+                    {
+                        "name": "agent",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAgentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AgentData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/agents/{agent}/tokens": {
             "get": {
                 "operationId": "agents.tokens.index",
@@ -1361,7 +1415,7 @@
             },
             "patch": {
                 "operationId": "assertions.update",
-                "summary": "New Revision: send the whole content, the `based_on` Revision and a reason. 409 `version.stale` (current Assertion) or `assertion.withdrawn`; 422 `assertion.link_cycle` when a link makes it depend on itself",
+                "summary": "New Revision: send the whole content, the `based_on` Revision and a reason. 409 `version.stale` (current Assertion) or `assertion.withdrawn`; 422 `assertion.link_cycle` when a link makes it depend on itself; 403 `assertion.not_author` unless the caller proposed it or is a Reviewer",
                 "tags": [
                     "Assertion"
                 ],
@@ -1395,7 +1449,7 @@
                         }
                     },
                     "403": {
-                        "description": "Needs assertion.propose on the Incident",
+                        "description": "Needs assertion.propose on the Incident and to be the proposer, or assertion.review",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1538,7 +1592,7 @@
         "/v1/incidents/{incident}/assertions/{assertion}/assessments": {
             "post": {
                 "operationId": "assertions.assess",
-                "summary": "Assess the current Revision: `{based_on, confidence, rationale, method}`; 409 `version.stale` if `based_on` is no longer current.\nLow, medium or high need a supporting link (422 `assertion.unsupported`); a later Assessment supersedes this one",
+                "summary": "Assess the current Revision: `{based_on, confidence, rationale, method}`; 409 `version.stale` if `based_on` is no longer current.\nLow, medium or high need a supporting link (422 `assertion.unsupported`). Assessments are insert-only: each author's latest one is shown. Only the proposer or a Reviewer may assess (403 `assertion.not_author`)",
                 "tags": [
                     "Assertion"
                 ],
@@ -1572,7 +1626,7 @@
                         }
                     },
                     "403": {
-                        "description": "Needs assertion.propose on the Incident",
+                        "description": "Needs assertion.propose on the Incident and to be the proposer, or assertion.review",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4797,6 +4851,117 @@
                 }
             }
         },
+        "/v1/incidents/{incident}/redaction-reviews": {
+            "get": {
+                "operationId": "redactions.index",
+                "summary": "The Incident's redaction reviews, oldest first; `?open=1` keeps those not yet cleared",
+                "tags": [
+                    "RedactionReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "open",
+                        "in": "query",
+                        "schema": {
+                            "type": "boolean",
+                            "default": false
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of redaction reviews",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedactionReviewPage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Needs assertion.read on the Incident",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/incidents/{incident}/redaction-reviews/{review}/clear": {
+            "post": {
+                "operationId": "redactions.clear",
+                "summary": "Clear a redaction review with a note saying what the Reviewer decided (revised the Assertion, nothing to redact). Reviewers only,\nnever an Agent; clearing a cleared review changes nothing",
+                "tags": [
+                    "RedactionReview"
+                ],
+                "parameters": [
+                    {
+                        "name": "incident",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "review",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClearRedactionRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The cleared review",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RedactionReviewData"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "description": "Needs assertion.review on the Incident, and not an Agent",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/report": {
             "get": {
                 "operationId": "report",
@@ -5928,7 +6093,7 @@
                         "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
-                        "description": "Needs vulnerability.record on some Incident",
+                        "description": "Needs vulnerability.record on some Incident; an Agent may register only CVE ids (vulnerability.agent_cve_only)",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -6894,6 +7059,16 @@
                     },
                     "created_at": {
                         "type": "string"
+                    },
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -6902,7 +7077,8 @@
                     "display_name",
                     "active_tokens",
                     "open_runs",
-                    "created_at"
+                    "created_at",
+                    "default_track"
                 ],
                 "title": "AgentData"
             },
@@ -7247,6 +7423,12 @@
                             "$ref": "#/components/schemas/AssessmentData"
                         }
                     },
+                    "current_assessments": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/AssessmentData"
+                        }
+                    },
                     "disposition": {
                         "$ref": "#/components/schemas/Disposition"
                     },
@@ -7287,6 +7469,7 @@
                     "revision",
                     "assessment",
                     "assessments",
+                    "current_assessments",
                     "disposition",
                     "review_status",
                     "review",
@@ -7678,6 +7861,7 @@
                     "observations",
                     "observation_retractions",
                     "clock_skew_corrections",
+                    "redaction_reviews",
                     "assertions",
                     "assessments",
                     "reviews",
@@ -8145,6 +8329,19 @@
                 ],
                 "title": "CheckStatus"
             },
+            "ClearRedactionRequest": {
+                "type": "object",
+                "properties": {
+                    "note": {
+                        "type": "string",
+                        "maxLength": 2000
+                    }
+                },
+                "required": [
+                    "note"
+                ],
+                "title": "ClearRedactionRequest"
+            },
             "ClockSkewCorrectionData": {
                 "type": "object",
                 "properties": {
@@ -8254,6 +8451,16 @@
                     "display_name": {
                         "type": "string",
                         "maxLength": 100
+                    },
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -8741,13 +8948,20 @@
                         "items": {
                             "$ref": "#/components/schemas/EstateAssertionData"
                         }
+                    },
+                    "conflicts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateAssertionData"
+                        }
                     }
                 },
                 "required": [
                     "dimension",
                     "value",
                     "current",
-                    "pending"
+                    "pending",
+                    "conflicts"
                 ],
                 "title": "EstateStateData"
             },
@@ -8806,16 +9020,25 @@
                         "type": "string"
                     },
                     "original_path": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "collector": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "acquired_at": {
                         "type": "string"
                     },
                     "claimed_sha256": {
-                        "type": "string"
+                        "type": [
+                            "string",
+                            "null"
+                        ]
                     },
                     "claimed_size": {
                         "type": "integer"
@@ -8894,6 +9117,19 @@
                             "string",
                             "null"
                         ]
+                    },
+                    "metadata_withheld": {
+                        "type": "boolean"
+                    },
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -8921,7 +9157,9 @@
                     "sensitivity",
                     "derived_from",
                     "content_readable",
-                    "agent_run_id"
+                    "agent_run_id",
+                    "metadata_withheld",
+                    "default_track"
                 ],
                 "title": "EvidenceItemData"
             },
@@ -9732,6 +9970,9 @@
                     "submitted_by": {
                         "type": "string"
                     },
+                    "track": {
+                        "$ref": "#/components/schemas/Track"
+                    },
                     "entities": {
                         "type": "array",
                         "items": {
@@ -9772,6 +10013,7 @@
                     "tool_version",
                     "agent_run_id",
                     "submitted_by",
+                    "track",
                     "entities",
                     "retraction"
                 ],
@@ -10614,6 +10856,98 @@
                 ],
                 "title": "RecordVulnerabilityRequest"
             },
+            "RedactionReviewData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "version": {
+                        "type": "integer"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "subject_type": {
+                        "$ref": "#/components/schemas/RedactionSubject"
+                    },
+                    "subject_id": {
+                        "type": "string"
+                    },
+                    "subject_reference": {
+                        "type": "string"
+                    },
+                    "purged_reference": {
+                        "type": "string"
+                    },
+                    "opened_at": {
+                        "type": "string"
+                    },
+                    "cleared_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "cleared_by": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "note": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "version",
+                    "incident_reference",
+                    "subject_type",
+                    "subject_id",
+                    "subject_reference",
+                    "purged_reference",
+                    "opened_at",
+                    "cleared_at",
+                    "cleared_by",
+                    "note"
+                ],
+                "title": "RedactionReviewData"
+            },
+            "RedactionReviewPage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RedactionReviewData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "RedactionReviewPage"
+            },
+            "RedactionSubject": {
+                "type": "string",
+                "description": "What a redaction review asks a Reviewer to look at again.\n",
+                "enum": [
+                    "assertion",
+                    "published_report"
+                ],
+                "title": "RedactionSubject"
+            },
             "RegisterEntityRequest": {
                 "type": "object",
                 "properties": {
@@ -10722,6 +11056,16 @@
                             "null"
                         ],
                         "maxLength": 64
+                    },
+                    "track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     }
                 },
                 "required": [
@@ -10770,6 +11114,16 @@
                             "null"
                         ],
                         "maxLength": 64
+                    },
+                    "track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
                     },
                     "uri": {
                         "type": "string",
@@ -11930,13 +12284,17 @@
                     },
                     "rationale": {
                         "type": "string"
+                    },
+                    "partial": {
+                        "type": "boolean"
                     }
                 },
                 "required": [
                     "correction_id",
                     "source",
                     "offset_seconds",
-                    "rationale"
+                    "rationale",
+                    "partial"
                 ],
                 "title": "SkewMarkerData"
             },
@@ -12463,6 +12821,25 @@
                 },
                 "title": "UpdateAccountRequest"
             },
+            "UpdateAgentRequest": {
+                "type": "object",
+                "properties": {
+                    "default_track": {
+                        "anyOf": [
+                            {
+                                "$ref": "#/components/schemas/Track"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "default_track"
+                ],
+                "title": "UpdateAgentRequest"
+            },
             "UpdateAllowlistEntryRequest": {
                 "type": "object",
                 "properties": {
@@ -12780,13 +13157,20 @@
                         "items": {
                             "$ref": "#/components/schemas/EstateAssertionData"
                         }
+                    },
+                    "conflicts": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/EstateAssertionData"
+                        }
                     }
                 },
                 "required": [
                     "dimension",
                     "value",
                     "current",
-                    "pending"
+                    "pending",
+                    "conflicts"
                 ],
                 "title": "VulnerabilityStateData"
             },

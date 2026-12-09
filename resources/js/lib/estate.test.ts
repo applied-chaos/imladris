@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    conflictLines,
     dimensions,
     dimensionValues,
     estateQuery,
@@ -45,11 +46,23 @@ describe('estate', () => {
             value: 'unknown',
             current: null,
             pending: [assertion('confirmed', 'unreviewed'), assertion('suspected', 'stale')],
+            conflicts: [],
         };
         expect(pendingLines(state)).toEqual([
             'Confirmed (AST-4, INC-1)',
             'Suspected (AST-4, INC-1, support changed)',
         ]);
+    });
+
+    it('lists the readings of other Incidents that disagree', () => {
+        const state: App.Data.EstateStateData = {
+            dimension: 'compromise',
+            value: 'not_compromised',
+            current: assertion('not_compromised', 'reviewed'),
+            pending: [],
+            conflicts: [assertion('confirmed', 'reviewed')],
+        };
+        expect(conflictLines(state)).toEqual(['Confirmed (AST-4, INC-1)']);
     });
 
     it('builds a query from the filters that are set', () => {

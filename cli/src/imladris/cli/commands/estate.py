@@ -69,6 +69,23 @@ def _render(rows: list[dict[str, Any]]) -> str:
             ],
         )
     ]
+    conflicts = [
+        (row["entity"]["reference"], state_["dimension"], state_["value"], c)
+        for row in rows
+        for state_ in row["states"]
+        for c in state_["conflicts"]
+    ]
+    if conflicts:
+        out += [
+            "",
+            "CONFLICT: other Incidents accepted a different reading "
+            "(the latest Review is shown above):",
+        ]
+        for entity, dimension, value, c in conflicts:
+            out.append(
+                f"  {entity} {dimension}: {value} above, "
+                f"but {c['incident']} says {c['value']} ({c['reference']})"
+            )
     if pending:
         out += ["", "Proposals waiting for review (not counted above):"]
         for entity, dimension, p in pending:

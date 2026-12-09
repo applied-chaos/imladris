@@ -79,6 +79,7 @@ def test_show_follows_the_cursor_passes_filters_and_lists_unknown_times_apart() 
         "source": "EVD-2",
         "offset_seconds": -240,
         "rationale": "fast",
+        "partial": True,
     }
     server = TimelineServer(
         (200, page([skewed], [item("AST-9", "attacker", None, None)], "abc")),
@@ -114,7 +115,7 @@ def test_show_follows_the_cursor_passes_filters_and_lists_unknown_times_apart() 
         "limit": "200",
     }
     assert server.params(1)["cursor"] == "abc"
-    assert "2026-10-14 02:10 UTC (skew -240s)" in out
+    assert "2026-10-14 02:10 UTC (skew -240s, partly corrected)" in out
     assert "EVD-2" in out
     assert "2026-10-14 03:00 UTC to 2026-10-14 04:00 UTC" in out
     assert out.index("AST-2") < out.index("Time unknown")

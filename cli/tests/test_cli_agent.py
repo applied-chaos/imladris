@@ -13,6 +13,7 @@ AGENT: dict[str, Any] = {
     "active_tokens": 1,
     "open_runs": 0,
     "created_at": "2026-12-10T09:00:00+00:00",
+    "default_track": None,
 }
 TOKEN: dict[str, Any] = {
     "id": "t1",
@@ -83,6 +84,20 @@ def test_agent_create_posts_username_and_name() -> None:
     out = server.ok("create", "triage-bot", "--name", "Triage bot")
     assert server.sent() == {"username": "triage-bot", "display_name": "Triage bot"}
     assert "triage-bot" in out
+
+
+def test_agent_create_and_set_track_send_the_default_track() -> None:
+    server = AgentServer((201, {**AGENT, "default_track": "defender"}))
+    server.ok("create", "edr-bot", "--name", "EDR bot", "--default-track", "defender")
+    assert server.sent() == {
+        "username": "edr-bot",
+        "display_name": "EDR bot",
+        "default_track": "defender",
+    }
+    cleared = AgentServer((200, AGENT))
+    out = cleared.ok("set-track", "a1", "none")
+    assert cleared.sent() == {"default_track": None}
+    assert "default track: none" in out
 
 
 def test_agent_tokens_lists_without_secrets() -> None:

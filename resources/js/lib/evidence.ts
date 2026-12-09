@@ -28,9 +28,14 @@ export function shortDigest(digest: string | null): string {
     return digest === null ? '-' : `${digest.slice(0, 12)}…`;
 }
 
-/** What the digests say: `pending` until the server has hashed the bytes. */
-export function integrity(item: App.Data.EvidenceItemData): 'verified' | 'mismatch' | 'pending' {
+/** What the digests say: `pending` until the server has hashed the bytes, `withheld` when the viewer may not see the digests. */
+export function integrity(
+    item: App.Data.EvidenceItemData,
+): 'verified' | 'mismatch' | 'pending' | 'withheld' {
     if (item.state === 'stored') {
+        if (item.metadata_withheld) {
+            return 'withheld';
+        }
         return item.stored_sha256 === item.claimed_sha256 && item.stored_size === item.claimed_size
             ? 'verified'
             : 'mismatch';

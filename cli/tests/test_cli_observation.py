@@ -44,6 +44,7 @@ OBSERVATION: dict[str, Any] = {
     "tool_version": "1.0",
     "agent_run_id": None,
     "submitted_by": "priya",
+    "track": "attacker",
     "entities": [{"id": "n1", "reference": "ENT-3", "name": "WEB-03", "role": "target"}],
     "purged": False,
     "retraction": None,
@@ -94,6 +95,7 @@ def test_show_prints_time_citations_provenance_and_event() -> None:
     assert "Cites: EVD-42 lines:1-1" in out
     assert "About: ENT-3 WEB-03 (target)" in out
     assert "Provenance: parser by sshd-parser 1.0, submitted by priya" in out
+    assert "Track: attacker" in out
     assert '"class_uid": 3002' in out
 
 
@@ -130,6 +132,7 @@ def test_show_marks_a_skew_corrected_time_and_a_retraction() -> None:
                 "source": "EVD-42",
                 "offset_seconds": -240,
                 "rationale": "ran fast",
+                "partial": False,
             },
         },
         "retraction": {
@@ -146,6 +149,13 @@ def test_show_marks_a_skew_corrected_time_and_a_retraction() -> None:
     assert "Time: 2026-10-14 02:10 UTC (skew corrected)" in out
     assert "Stored time: 2026-10-14 02:14 UTC; corrected by -240 s (EVD-42: ran fast)" in out
     assert "Retracted by priya: timezone misread; replaced by OBS-2" in out
+    partly = {
+        **skewed,
+        "time": {**skewed["time"], "skew": {**skewed["time"]["skew"], "partial": True}},
+    }
+    out = ObservationServer((200, partly)).ok("show", "INC-1", "OBS-1")
+    assert "(partly corrected)" in out
+    assert "corrected by -240 s at one end only (EVD-42: ran fast)" in out
 
 
 def test_retract_posts_the_reason_and_replacement() -> None:

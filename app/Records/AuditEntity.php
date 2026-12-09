@@ -18,6 +18,7 @@ enum AuditEntity: string
     case Observations = 'observations';
     case ObservationRetractions = 'observation_retractions';
     case ClockSkewCorrections = 'clock_skew_corrections';
+    case RedactionReviews = 'redaction_reviews';
     case Assertions = 'assertions';
     case Assessments = 'assessments';
     case Reviews = 'reviews';

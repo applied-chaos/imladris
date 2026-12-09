@@ -173,7 +173,7 @@ function markTitle(item: App.Data.TimelineItemData): string {
                 <span class="legend"><span class="key key--observation" /> Observation</span>
                 <span class="legend"><span class="key key--assertion" /> Assertion</span>
                 <span class="legend"><span class="key key--action" /> Action</span>
-                <span class="legend"><span class="key key--skew" /> Clock-skew corrected</span>
+                <span class="legend"><span class="key key--skew" /> Clock-skew corrected (partly, when one end of the range lay outside every window)</span>
                 <span class="legend"><span class="key key--open" /> One end of the interval unknown</span>
             </template>
         </Panel>

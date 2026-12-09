@@ -6,6 +6,7 @@ namespace App\Observations;
 
 use App\Incidents\Incident;
 use App\Ocsf\OcsfIssue;
+use App\Timeline\Track;
 
 /**
  * One parsed, validated Observation, ready to store. `event` and `sourceFields` are canonical JSON text. Build it with
@@ -32,6 +33,7 @@ final readonly class Submission
         public ?string $toolVersion,
         public array $entities,
         public array $warnings,
+        public ?Track $track = null,
     ) {}
 
     /** What the source said and where and when, so re-sending the same content under any key finds the Observation already there. */

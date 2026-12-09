@@ -105,7 +105,11 @@ it('lets only holders of evidence.read_restricted read Restricted bytes, logging
 
     expect($item->sensitivity->value)->toBe('restricted');
     $operator->get("/api/v1/incidents/{$incident->reference}/evidence/{$item->reference}")->assertOk()
-        ->assertJsonPath('sensitivity', 'restricted')->assertJsonPath('content_readable', false)->assertJsonPath('original_path', '/var/log/auth.log');
+        ->assertJsonPath('sensitivity', 'restricted')->assertJsonPath('content_readable', false)
+        ->assertJsonPath('metadata_withheld', true)->assertJsonPath('original_path', null)->assertJsonPath('collector', null)
+        ->assertJsonPath('claimed_sha256', null)->assertJsonPath('source_uri', null)->assertJsonPath('stored_sha256', null);
+    Api::as($investigator)->get("/api/v1/incidents/{$incident->reference}/evidence/{$item->reference}")->assertOk()
+        ->assertJsonPath('metadata_withheld', false)->assertJsonPath('original_path', '/var/log/auth.log')->assertJsonPath('claimed_sha256', hash('sha256', LOG));
     $operator->get(contentPath($incident, $item, 'bytes=0-4'))->assertForbidden()->assertJsonPath('code', 'evidence.restricted');
     expect(EvidenceAccessEntry::query()->count())->toBe(0);
 

@@ -53,7 +53,15 @@ export function skewNote(time: App.Data.TimelineTimeData): string | null {
     const size =
         Math.abs(seconds) % 60 === 0 ? `${Math.abs(seconds) / 60} min` : `${Math.abs(seconds)} s`;
     const stored = time.stored_earliest ?? time.stored_latest;
-    return `Clock-skew corrected by ${seconds < 0 ? '-' : '+'}${size} (${skew.rationale})${stored === null ? '' : `; recorded as ${formatUtc(stored)}`}`;
+    const partly = skew.partial
+        ? ' at one end only: the other end lies outside every correction window'
+        : '';
+    return `Clock-skew corrected by ${seconds < 0 ? '-' : '+'}${size}${partly} (${skew.rationale})${stored === null ? '' : `; recorded as ${formatUtc(stored)}`}`;
+}
+
+/** The badge text for a skew marker: a time corrected at only one end says so. */
+export function skewLabel(skew: App.Data.SkewMarkerData): string {
+    return skew.partial ? 'Partly corrected' : 'Skew corrected';
 }
 
 /** The Evidence page for a place an item rests on, opened on the cited range. */
