@@ -30,7 +30,7 @@ function run(): void {
 }
 
 function nextHref(cursor: string): string {
-    return `/search?${new URLSearchParams(searchQuery(props.search.query, cursor)).toString()}`;
+    return `/search?${new URLSearchParams(searchQuery(searchForm(props.search.query), cursor)).toString()}`;
 }
 </script>
 
