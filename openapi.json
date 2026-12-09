@@ -3805,6 +3805,9 @@
                     "incident_id": {
                         "type": "string"
                     },
+                    "incident_reference": {
+                        "type": "string"
+                    },
                     "kind": {
                         "$ref": "#/components/schemas/ObservationKind"
                     },
@@ -3897,6 +3900,7 @@
                     "id",
                     "reference",
                     "incident_id",
+                    "incident_reference",
                     "kind",
                     "class_uid",
                     "class_name",

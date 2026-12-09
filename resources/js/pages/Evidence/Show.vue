@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, router } from '@inertiajs/vue3';
 import { computed, onMounted, shallowRef } from 'vue';
+import ObservationList from '@/components/observations/ObservationList.vue';
 import Alert from '@/components/ui/Alert.vue';
 import Badge from '@/components/ui/Badge.vue';
 import Btn from '@/components/ui/Btn.vue';
@@ -15,7 +16,7 @@ import { usePolling } from '@/lib/polling';
 
 defineOptions({ layout: GlobalLayout });
 
-const props = defineProps<{ detail: App.Data.EvidenceDetailData }>();
+const props = defineProps<{ detail: App.Data.EvidenceDetailData; observations: App.Data.ObservationPage }>();
 
 const item = computed(() => props.detail.item);
 const ref = computed(() => props.detail.incident.reference);
@@ -142,6 +143,8 @@ onMounted(() => {
                 <pre class="range mono">{{ opened.text }}</pre>
             </template>
         </Panel>
+
+        <ObservationList :page="observations" />
 
         <Panel title="Provenance">
             <dl class="facts">

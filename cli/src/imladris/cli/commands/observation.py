@@ -18,6 +18,7 @@ app = typer.Typer(
 
 INCIDENT = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id")
 BATCH_SIZE = 100
+BATCH_BYTES = 4 * 1024 * 1024
 
 
 def _rows(api: Any, path: str, params: dict[str, str]) -> list[dict[str, Any]]:
@@ -207,6 +208,20 @@ def _read_manifest(path: Path) -> list[dict[str, Any]]:
     return items
 
 
+def _batches(items: list[dict[str, Any]]) -> list[list[dict[str, Any]]]:
+    """Consecutive batches of at most BATCH_SIZE items and BATCH_BYTES of JSON (PHP refuses 8M)."""
+    batches: list[list[dict[str, Any]]] = []
+    size = 0
+    for item in items:
+        length = len(json.dumps(item))
+        if not batches or len(batches[-1]) >= BATCH_SIZE or size + length > BATCH_BYTES:
+            batches.append([])
+            size = 0
+        batches[-1].append(item)
+        size += length
+    return batches
+
+
 def _batch_key(incident: str, batch: list[dict[str, Any]]) -> str:
     """The same batch to the same Incident always gets the same key, so a re-run replays."""
     digest = hashlib.sha256(json.dumps(batch, sort_keys=True).encode()).hexdigest()
@@ -224,7 +239,7 @@ def import_(
         ),
     ],
 ) -> None:
-    """Import a manifest of Observations in batches of 100. Safe to repeat after any failure.
+    """Import a manifest of Observations in batches of up to 100 items and 4 MiB. Safe to repeat.
 
     Each item is stored once whatever the key: content already stored is reported as a
     duplicate with its existing reference, and a batch resent whole replays the saved answer.
@@ -235,8 +250,8 @@ def import_(
     items = _read_manifest(manifest)
     totals = {"created": 0, "duplicate": 0, "error": 0}
     problems: list[str] = []
-    for start in range(0, len(items), BATCH_SIZE):
-        batch = items[start : start + BATCH_SIZE]
+    start = 0
+    for batch in _batches(items):
         response = st.api.request(
             "POST",
             f"/incidents/{incident}/observations/bulk",
@@ -246,6 +261,7 @@ def import_(
         for result in response["results"]:
             totals[result["status"]] += 1
             problems += _problems(f"item {start + result['index'] + 1}", result)
+        start += len(batch)
 
     summary = {"total": len(items), **totals, "problems": problems}
 

@@ -250,6 +250,7 @@ export type ObservationData = {
 id: string,
 reference: string,
 incident_id: string,
+incident_reference: string,
 kind: App.Observations.ObservationKind,
 class_uid: number | null,
 class_name: string | null,

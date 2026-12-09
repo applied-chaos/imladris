@@ -6,7 +6,7 @@ from typing import Any, ClassVar
 
 from cli_server import Server
 
-from imladris.cli.commands.observation import _batch_key
+from imladris.cli.commands.observation import BATCH_BYTES, _batch_key, _batches
 
 TIME = {
     "earliest": "2026-10-14T02:14:07+00:00",
@@ -202,3 +202,11 @@ def test_import_rejects_a_manifest_that_is_not_a_list_of_objects(tmp_path: Path)
     code, out = ObservationServer().run("import", "INC-1", str(bad))
     assert code == 1
     assert "list of Observation objects" in out
+
+
+def test_batches_stop_at_the_item_count_and_the_byte_budget() -> None:
+    small = [item(f"u{n}") for n in range(250)]
+    assert [len(b) for b in _batches(small)] == [100, 100, 50]
+    big = [{"source_fields": {"raw": "x" * (BATCH_BYTES // 3)}} for _ in range(7)]
+    assert [len(b) for b in _batches(big)] == [2, 2, 2, 1]
+    assert _batches([]) == []
