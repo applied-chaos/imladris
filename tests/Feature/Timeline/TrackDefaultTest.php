@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Evidence\EvidenceItem;
 use App\Incidents\Incident;
 use App\Incidents\Role;
 use App\Models\Principal;
@@ -11,6 +12,14 @@ use Tests\Support\Incidents;
 use Tests\Support\Json;
 use Tests\Support\Observed;
 use Tests\Support\Timelined;
+
+/**
+ * @param  array<string, mixed>  $overrides
+ */
+function observeOn(Api $api, Incident $incident, EvidenceItem $item, array $overrides = []): string
+{
+    return Json::string($api->post(Observed::path($incident), Observed::body($item, $overrides))->assertCreated(), 'observation.reference');
+}
 
 /** The track of the first Observation row of a timeline filtered to one Observation, by reference. */
 function trackOf(Api $api, Incident $incident, string $reference): string
@@ -28,11 +37,10 @@ it('puts an Observation on the track of its source or Agent default, and lets th
     $api = Api::as($investigator);
     $plain = Observed::evidence($incident, by: $investigator);
     $edr = Observed::evidence($incident, 'edr export', $investigator, ['track' => 'defender']);
-    $observe = static fn ($item, array $over = []) => Json::string($api->post(Observed::path($incident), Observed::body($item, $over))->assertCreated(), 'observation.reference');
 
-    $fromPlain = $observe($plain);
-    $fromEdr = $observe($edr, ['summary' => 'EDR contained the host']);
-    $overridden = $observe($edr, ['summary' => 'EDR saw the attacker', 'track' => 'attacker']);
+    $fromPlain = observeOn($api, $incident, $plain);
+    $fromEdr = observeOn($api, $incident, $edr, ['summary' => 'EDR contained the host']);
+    $overridden = observeOn($api, $incident, $edr, ['summary' => 'EDR saw the attacker', 'track' => 'attacker']);
 
     expect(trackOf($api, $incident, $fromPlain))->toBe('attacker')
         ->and(trackOf($api, $incident, $fromEdr))->toBe('defender')

@@ -249,8 +249,9 @@ it('marks a conflict, with both readings, when Incidents disagree on a dimension
 
     expect($compromise['value'])->toBe('not_compromised')
         ->and($compromise['current'])->toMatchArray(['reference' => $new])
-        ->and($compromise['conflicts'])->toHaveCount(1)
-        ->and($compromise['conflicts'][0])->toMatchArray(['reference' => $old, 'value' => 'confirmed'])
         ->and(Stated::cell($all, $host, 'containment')['conflicts'])->toBe([]);
+    $conflicts = $compromise['conflicts'];
+    assert(is_array($conflicts) && is_array($conflicts[0]));
+    expect($conflicts)->toHaveCount(1)->and($conflicts[0])->toMatchArray(['reference' => $old, 'value' => 'confirmed']);
     expect(Stated::cell($api->get(Stated::PATH)->assertOk(), $host, 'compromise')['conflicts'])->toBe([]);
 });

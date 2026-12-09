@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Entities\IdentifierNamespace;
 use App\Incidents\Role;
 use App\Models\Principal;
+use App\Support\Scalar;
 use App\Vulnerabilities\Vulnerability;
 use Tests\Support\Api;
 use Tests\Support\Estate;
@@ -19,7 +20,7 @@ function exportedAbout(Api $admin, string $incident, string $type, string ...$id
     $rows = Json::rows($admin->get("/api/v1/incidents/{$incident}/audit-export?limit=200")->assertOk(), 'data');
 
     return array_values(array_map(
-        static fn (array $row): string => $row['entity_type'].':'.$row['action'],
+        static fn (array $row): string => Scalar::string($row['entity_type']).':'.Scalar::string($row['action']),
         array_filter($rows, static fn (array $row): bool => $row['entity_type'] === $type && in_array($row['entity_id'], $ids, true)),
     ));
 }
@@ -59,5 +60,5 @@ it('exports the Revisions of Entities and Vulnerabilities the Incident touches, 
     expect(exportedAbout($admin, $incident->reference, 'entities', $absorbed->id))->toBe(['entities:created', 'entities:updated'])
         ->and(exportedAbout($admin, $incident->reference, 'entities', $kept->id))->toBe(['entities:created'])
         ->and(exportedAbout($admin, $incident->reference, 'entities', $untouched->id))->toBe([])
-        ->and(exportedAbout($admin, $incident->reference, 'vulnerabilities', ...Vulnerability::query()->pluck('id')->all()))->toBe(['vulnerabilities:created']);
+        ->and(exportedAbout($admin, $incident->reference, 'vulnerabilities', ...array_map(Scalar::string(...), Vulnerability::query()->pluck('id')->all())))->toBe(['vulnerabilities:created']);
 });

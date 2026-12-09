@@ -3,9 +3,11 @@
 declare(strict_types=1);
 
 use App\Incidents\IncidentOwnership;
+use App\Incidents\OwnedTable;
 use App\Incidents\Role;
 use App\Models\Principal;
 use App\Redactions\RedactionReview;
+use App\Support\Scalar;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agents;
 use Tests\Support\Api;
@@ -33,7 +35,7 @@ it('queues the Assertions and Published Reports that rest on a purged Observatio
     $open = Json::rows($investigator->get("/api/v1/incidents/{$world->incident->reference}/redaction-reviews?open=1")->assertOk(), 'data');
     expect(array_column($open, 'subject_reference'))->toContain($world->assertion)
         ->and(array_column($open, 'subject_type'))->toEqualCanonicalizing(['assertion', 'published_report'])
-        ->and(array_unique(array_column($open, 'purged_reference')))->toBe([$world->observation->reference])
+        ->and(array_unique(array_map(Scalar::string(...), array_column($open, 'purged_reference'))))->toBe([$world->observation->reference])
         ->and($open[0]['cleared_at'])->toBeNull();
     expect(Json::string($investigator->get("/api/v1/incidents/{$world->incident->reference}/assertions/{$world->assertion}"), 'revision.statement'))->toBe($statement)
         ->and(DB::table('redaction_reviews')->where('purge_id', $purge)->count())->toBe(2);
@@ -91,5 +93,6 @@ it('deletes redaction reviews with the Incident they belong to', function (): vo
     Purged::purge($admin, $world->incident->reference);
 
     $owned = collect(IncidentOwnership::tables())->firstWhere('table', 'redaction_reviews');
+    assert($owned instanceof OwnedTable);
     expect($owned->idsFor([$world->incident->id])->count())->toBe(0);
 });

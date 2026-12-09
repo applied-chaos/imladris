@@ -7,6 +7,7 @@ namespace App\Records;
 use App\Incidents\Incident;
 use App\Incidents\IncidentOwnership;
 use App\Models\Principal;
+use App\Support\Scalar;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -100,7 +101,7 @@ final class AuditEntry extends Model
         $kept = DB::table('purge_audit_history')->whereIn('entity_id', array_values(array_unique(array_map(static fn (self $entry): string => $entry->entity_id, $missing))))->get(['entity_type', 'entity_id', 'incident_reference']);
         foreach ($missing as $entry) {
             $match = $kept->first(static fn (object $row): bool => $row->entity_type === $entry->entity_type->value && $row->entity_id === $entry->entity_id);
-            $match === null || $found[$entry->sequence] = $match->incident_reference;
+            $match === null || $found[$entry->sequence] = Scalar::string($match->incident_reference);
         }
 
         return $found;

@@ -40,9 +40,10 @@ final readonly class ObservationClasses
     public function narrow(Builder $query): void
     {
         $this->type === null || $query->where(fn (Builder $any) => self::classIn($any, $this->typeUids, $this->type === 'other'));
-        $this->track === null || $query->where(function (Builder $any): void {
-            $any->where('observations.track', $this->track?->value)
-                ->orWhere(fn (Builder $byCategory) => self::classIn($byCategory->whereNull('observations.track'), $this->trackUids, $this->track === Track::Attacker));
+        $track = $this->track;
+        $track === null || $query->where(function (Builder $any) use ($track): void {
+            $any->where('observations.track', $track->value)
+                ->orWhere(fn (Builder $byCategory) => self::classIn($byCategory->whereNull('observations.track'), $this->trackUids, $track === Track::Attacker));
         });
     }
 

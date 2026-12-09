@@ -42,6 +42,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * @property string|null $failure
  * @property CarbonImmutable|null $verified_at
  * @property Sensitivity $sensitivity
+ * @property Track|null $default_track
  * @property string|null $derived_from_evidence_item_id
  * @property string|null $agent_run_id
  * @property CarbonImmutable $created_at

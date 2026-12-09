@@ -37,8 +37,8 @@ final class SkewLookup
             return new EffectiveTime($earliest, $latest, null);
         }
 
-        $shiftedEarliest = $earliest?->addSeconds($starts?->offset_seconds ?? 0);
-        $shiftedLatest = $latest?->addSeconds($ends?->offset_seconds ?? 0);
+        $shiftedEarliest = $earliest?->addSeconds($starts->offset_seconds ?? 0);
+        $shiftedLatest = $latest?->addSeconds($ends->offset_seconds ?? 0);
         // Corrected apart, the ends can cross; the interval then spans both.
         $crossed = $shiftedEarliest !== null && $shiftedLatest !== null && $shiftedEarliest > $shiftedLatest;
 

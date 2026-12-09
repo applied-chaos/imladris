@@ -22,6 +22,7 @@ use App\Records\AuditTrail;
 use App\Redactions\RedactionReviews;
 use App\Support\Scalar;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Date;
@@ -199,7 +200,7 @@ final class Purges
 
         Purging::within(static function (): void {
             $orphans = array_values(array_map(static fn (mixed $id): string => Scalar::string($id), DB::table('vulnerability_instances')
-                ->whereNotExists(static fn ($linked) => $linked->selectRaw('1')->from('vulnerability_instance_incidents')->whereColumn('vulnerability_instance_incidents.instance_id', 'vulnerability_instances.id'))
+                ->whereNotExists(static fn (QueryBuilder $linked): QueryBuilder => $linked->selectRaw('1')->from('vulnerability_instance_incidents')->whereColumn('vulnerability_instance_incidents.instance_id', 'vulnerability_instances.id'))
                 ->pluck('id')->all()));
             if ($orphans !== []) {
                 Purging::clearAuditContent('vulnerability_instances', $orphans);
@@ -213,31 +214,32 @@ final class Purges
      */
     private function trimTrailingRevisions(string $head, string $revisions, string $recordId, array $runs): void
     {
-        $all = DB::table($revisions)->where('record_id', $recordId)->orderByDesc('number')->get(['id', 'number', 'agent_run_id', 'payload']);
+        /** @var list<array{id: string, number: int, run: string|null, merged: mixed}> $all newest first */
+        $all = [];
+        foreach (DB::table($revisions)->where('record_id', $recordId)->orderByDesc('number')->get(['id', 'number', 'agent_run_id', 'payload']) as $row) {
+            $payload = json_decode(Scalar::string($row->payload), true);
+            $all[] = ['id' => Scalar::string($row->id), 'number' => Scalar::int($row->number), 'run' => $row->agent_run_id === null ? null : Scalar::string($row->agent_run_id), 'merged' => is_array($payload) ? ($payload['merged_into'] ?? null) : null];
+        }
+
         $trailing = [];
         foreach ($all as $revision) {
-            if ($revision->number === 1 || ! in_array($revision->agent_run_id, $runs, true)) {
+            if ($revision['number'] === 1 || ! in_array($revision['run'], $runs, true)) {
                 break;
             }
             $trailing[] = $revision;
         }
-        $survivor = $all->firstWhere('number', ($trailing === [] ? 0 : $trailing[array_key_last($trailing)]->number) - 1);
-        if ($trailing === [] || $survivor === null) {
-            return;
-        }
-        $merged = static fn (object $revision): mixed => json_decode(Scalar::string($revision->payload), true)['merged_into'] ?? null;
-        if (array_any($trailing, static fn (object $revision): bool => $merged($revision) !== $merged($survivor))) {
+        $survivor = $trailing === [] ? null : array_find($all, static fn (array $revision): bool => $revision['number'] === $trailing[array_key_last($trailing)]['number'] - 1);
+        if ($survivor === null || array_any($trailing, static fn (array $revision): bool => $revision['merged'] !== $survivor['merged'])) {
             return;
         }
 
         try {
             Purging::within(static function () use ($head, $revisions, $recordId, $trailing, $survivor): void {
-                DB::table($head)->where('id', $recordId)->update(['current_revision_id' => $survivor->id]);
-                DB::table($revisions)->whereIn('id', array_map(static fn (object $revision): string => Scalar::string($revision->id), $trailing))->delete();
+                DB::table($head)->where('id', $recordId)->update(['current_revision_id' => $survivor['id']]);
+                DB::table($revisions)->whereIn('id', array_column($trailing, 'id'))->delete();
                 Purging::clearAuditContent($head, [$recordId]);
                 if ($head === 'entities') {
-                    $entity = Entity::query()->findOrFail($recordId);
-                    $entity->revisionAppended(EntityRevision::query()->findOrFail($survivor->id));
+                    Entity::query()->findOrFail($recordId)->revisionAppended(EntityRevision::query()->whereKey($survivor['id'])->firstOrFail());
                 }
             });
         } catch (UniqueConstraintViolationException|QueryException) {

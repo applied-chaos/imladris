@@ -212,13 +212,13 @@ it('keeps content-free audit entries of everything an Incident Purge deleted exp
     $world = Purged::world();
     $admin = purger();
     $export = static fn (string $reference): array => Json::rows(Api::as($admin)->get("/api/v1/incidents/{$reference}/audit-export?limit=200")->assertOk(), 'data');
-    $beforeTypes = array_count_values(array_column($export($world->incident->reference), 'entity_type'));
+    $beforeTypes = array_count_values(array_map(Scalar::string(...), array_column($export($world->incident->reference), 'entity_type')));
     expect($beforeTypes)->toHaveKeys(['assertions', 'assessments', 'reviews', 'actions', 'investigations', 'open_questions', 'published_reports']);
 
     Purged::purge($admin, $world->incident->reference);
 
     $after = $export($world->incident->reference);
-    $afterTypes = array_count_values(array_column($after, 'entity_type'));
+    $afterTypes = array_count_values(array_map(Scalar::string(...), array_column($after, 'entity_type')));
     foreach (['assertions', 'assessments', 'reviews', 'actions', 'investigations', 'open_questions', 'published_reports'] as $type) {
         expect($afterTypes[$type] ?? 0)->toBe($beforeTypes[$type], "{$type} entries were lost from the export");
     }
@@ -417,7 +417,7 @@ it('keeps Entities and Vulnerabilities, removes Instances only the purged Incide
     Purged::purge(purger(), $world->incident->reference);
 
     $left = DB::table('vulnerability_instances')->pluck('id')->all();
-    $reference = static fn (string $ref): ?string => DB::table('vulnerability_instances')->where('reference_number', (int) substr($ref, 4))->value('id');
+    $reference = static fn (string $ref): ?string => ($id = DB::table('vulnerability_instances')->where('reference_number', (int) substr($ref, 4))->value('id')) === null ? null : Scalar::string($id);
     expect(DB::table('entities')->count())->toBe($entities)->and(DB::table('vulnerabilities')->count())->toBe($vulnerabilities)
         ->and($reference($only))->toBeNull()
         ->and($left)->toHaveCount(1)
