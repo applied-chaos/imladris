@@ -5,9 +5,13 @@ declare(strict_types=1);
 namespace App\Investigations;
 
 use App\Models\Principal;
+use App\Records\AuditEntity;
+use App\Records\AuditHistory;
 use App\Records\Record;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -39,6 +43,19 @@ final class OpenQuestion extends Record
     protected function casts(): array
     {
         return [...parent::casts(), 'status' => OpenQuestionStatus::class];
+    }
+
+    /**
+     * The Investigation's Open Questions as they stood at `$asOf` (raised then, tombstoned ones left out), with `raisedBy` loaded.
+     *
+     * @return list<self>
+     */
+    public static function asOf(string $investigationId, CarbonImmutable $asOf): array
+    {
+        $found = AuditHistory::rebuild(self::class, AuditEntity::OpenQuestions, 'investigation_id', $investigationId, $asOf)['live'];
+        (new Collection($found))->load('raisedBy');
+
+        return $found;
     }
 
     /** @return BelongsTo<Investigation, $this> */

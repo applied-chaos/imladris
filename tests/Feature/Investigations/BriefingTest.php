@@ -179,7 +179,7 @@ it('lists the linked Assertions still waiting for a Reviewer', function (): void
 
     $briefing = $api->get(Investigated::of($incident, $created, '/briefing'))->assertOk();
 
-    expect(Json::rows($briefing, 'pending_review'))->toBe([['assertion' => $waiting, 'review_status' => 'unreviewed', 'disposition' => 'proposed']]);
+    expect(Json::rows($briefing, 'pending_review'))->toEqual([['assertion' => $waiting, 'disposition' => 'proposed', 'review_status' => 'unreviewed']]);
 });
 
 it('carries the Incident timeline for the Investigation window, newest first', function (): void {

@@ -11,7 +11,9 @@ use App\Entities\Entity;
 use App\Entities\EntityRevision;
 use App\Models\Principal;
 use App\Support\Scalar;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -33,32 +35,41 @@ final class InvestigationPresenter
     }
 
     /**
-     * The Investigations at their current Revision.
+     * The Investigations at their current Revision, or, with `$asOf`, as they stood then (the Revision in force, the Open Questions
+     * and links of that time); each must already have been recorded by then.
      *
      * @param  iterable<Investigation>  $investigations
      * @return list<InvestigationData>
      */
-    public function current(iterable $investigations): array
+    public function current(iterable $investigations, ?CarbonImmutable $asOf = null): array
     {
         $investigations = [...$investigations];
         $ids = array_map(static fn (Investigation $i): string => $i->id, $investigations);
+        $revisions = [];
         $payloads = [];
         foreach ($investigations as $investigation) {
             $investigation->loadMissing(['current.author', 'incident']);
-            $current = $investigation->current;
-            assert($current instanceof InvestigationRevision);
-            $payloads[$investigation->id] = $current->typed();
+            $revision = $asOf === null ? $investigation->current : $investigation->revisionAsOf($asOf)?->load('author');
+            assert($revision instanceof InvestigationRevision);
+            $revisions[$investigation->id] = $revision;
+            $payloads[$investigation->id] = $revision->typed();
         }
         $entities = $this->entities(array_merge([], ...array_values(array_map(static fn (InvestigationPayload $p): array => $p->entities, $payloads))));
-        $questions = DB::table('open_questions')->whereIn('investigation_id', $ids)->where('status', OpenQuestionStatus::Open->value)->whereNull('deleted_at')
-            ->groupBy('investigation_id')->selectRaw('investigation_id, count(*) as total')->pluck('total', 'investigation_id');
-        $links = DB::table('investigation_links')->whereIn('investigation_id', $ids)->groupBy('investigation_id', 'kind')
-            ->selectRaw('investigation_id, kind, count(*) as total')->get();
+        $questions = $asOf === null
+            ? DB::table('open_questions')->whereIn('investigation_id', $ids)->where('status', OpenQuestionStatus::Open->value)->whereNull('deleted_at')
+                ->groupBy('investigation_id')->selectRaw('investigation_id, count(*) as total')->pluck('total', 'investigation_id')
+            : collect($ids)->mapWithKeys(static fn (string $id): array => [$id => count(array_filter(OpenQuestion::asOf($id, $asOf), static fn (OpenQuestion $q): bool => $q->status === OpenQuestionStatus::Open))]);
+        $held = DB::table('investigation_links')->whereIn('investigation_id', $ids);
+        $asOf === null
+            ? $held->whereNull('unlinked_at')
+            : $held->where('created_at', '<=', $asOf)->where(static function (Builder $q) use ($asOf): void {
+                $q->whereNull('unlinked_at')->orWhere('unlinked_at', '>', $asOf);
+            });
+        $links = $held->groupBy('investigation_id', 'kind')->selectRaw('investigation_id, kind, count(*) as total')->get();
         $linkCount = static fn (string $id, InvestigationLinkKind $kind): int => Scalar::int($links->where('investigation_id', $id)->where('kind', $kind->value)->sum('total'));
 
-        return array_values(array_map(function (Investigation $investigation) use ($payloads, $entities, $questions, $linkCount): InvestigationData {
-            $current = $investigation->current;
-            assert($current instanceof InvestigationRevision);
+        return array_values(array_map(function (Investigation $investigation) use ($payloads, $revisions, $entities, $questions, $linkCount): InvestigationData {
+            $current = $revisions[$investigation->id];
             $payload = $payloads[$investigation->id];
 
             return new InvestigationData(
