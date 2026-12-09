@@ -84,7 +84,8 @@ def _render_assertion(a: dict[str, Any]) -> str:
     for affect in a.get("affected_by", []):
         via = f" (beneath {affect['via']})" if affect["via"] else ""
         lines.append(
-            f"AFFECTED: {affect['observation_reference']} {affect['cause']}{via}: {affect['detail']}"
+            f"AFFECTED: {affect['observation_reference']} {affect['cause']}{via}: "
+            f"{affect['detail']}"
         )
     if a["assessment"]:
         s = a["assessment"]
