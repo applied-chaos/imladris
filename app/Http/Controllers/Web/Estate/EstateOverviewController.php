@@ -32,6 +32,7 @@ final class EstateOverviewController extends Controller
                 'kind' => $filter->kind,
                 'q' => $filter->text ?? '',
                 'pending' => $filter->pending,
+                'vulnerable' => $filter->vulnerable,
                 'values' => $this->values($filter),
             ],
         ]);

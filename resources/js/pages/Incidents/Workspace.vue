@@ -14,6 +14,7 @@ import PageHeader from '@/components/ui/PageHeader.vue';
 import Panel from '@/components/ui/Panel.vue';
 import Time from '@/components/ui/Time.vue';
 import { toast } from '@/components/ui/toast';
+import VulnerabilityInstanceList from '@/components/vulnerabilities/VulnerabilityInstanceList.vue';
 import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api, isStale } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
@@ -24,7 +25,7 @@ defineOptions({ layout: GlobalLayout });
 type Grant = App.Data.RoleGrantData;
 type Role = App.Incidents.Role;
 
-const props = defineProps<{ workspace: App.Data.IncidentWorkspaceData; actions: App.Data.ActionPage | null }>();
+const props = defineProps<{ workspace: App.Data.IncidentWorkspaceData; actions: App.Data.ActionPage | null; vulnerabilities: App.Data.VulnerabilityInstancePage | null }>();
 
 const crumbs = computed(() => (selected.value ? [{ label: 'Incidents', href: '/incidents' }, { label: selected.value.reference }] : []));
 const rows = computed(() => flattenTree(props.workspace.incidents));
@@ -176,6 +177,7 @@ function revoke(): Promise<void> {
                 </Panel>
 
                 <ActionList v-if="actions" :page="actions" />
+                <VulnerabilityInstanceList v-if="vulnerabilities" :page="vulnerabilities" />
 
                 <Panel title="Role Grants" :count="workspace.grants.length" bare>
                     <DataTable v-if="workspace.grants.length > 0" caption="Role Grants in force on this Incident">

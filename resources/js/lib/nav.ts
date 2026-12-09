@@ -13,6 +13,7 @@ export const topNav: TopNavItem[] = [
     { id: 'incidents', label: 'Incidents', href: '/incidents' },
     { id: 'entities', label: 'Entities', href: '/entities' },
     { id: 'estate', label: 'Estate', href: '/estate' },
+    { id: 'vulnerabilities', label: 'Vulnerabilities', href: '/vulnerabilities' },
     { id: 'admin', label: 'System settings', href: '/settings', adminOnly: true },
 ];
 

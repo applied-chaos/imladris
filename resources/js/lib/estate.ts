@@ -27,6 +27,9 @@ export const valueLabels: Record<Value, string> = {
     remediated: 'Remediated',
     not_investigated: 'Not investigated',
     investigated_with_findings: 'Investigated, findings',
+    exposed: 'Exposed',
+    not_exposed: 'Not exposed',
+    verified: 'Remediation verified',
 };
 
 /** No evidence found is information, never the green of a confirmed clean. */
@@ -44,6 +47,9 @@ export const valueTones: Record<Value, Tone> = {
     remediated: 'ok',
     not_investigated: 'warn',
     investigated_with_findings: 'accent',
+    exposed: 'bad',
+    not_exposed: 'ok',
+    verified: 'ok',
 };
 
 /** The values a filter on the dimension can ask for: its own, and unknown. Mirrors the server's `StateDimension::values()`. */
@@ -78,6 +84,7 @@ export interface EstateFilters {
     kind: string;
     q: string;
     pending: boolean;
+    vulnerable: boolean;
     values: Partial<Record<Dimension, string>>;
 }
 
@@ -93,6 +100,9 @@ export function estateQuery(filters: EstateFilters, cursor?: string): Record<str
     if (filters.pending) {
         params.pending = '1';
     }
+    if (filters.vulnerable) {
+        params.vulnerable = '1';
+    }
     for (const dimension of dimensions) {
         const value = filters.values[dimension];
         if (value !== undefined && value !== '') {
@@ -105,21 +115,26 @@ export function estateQuery(filters: EstateFilters, cursor?: string): Record<str
     return params;
 }
 
-/** The dimension and value an `entity_state` Assertion's details give, or null for details that name neither. */
+const vulnerabilityDimensions: readonly string[] = ['exposure', 'exploitation', 'remediation'];
+
+/** The dimension and value an `entity_state` or `vulnerability_state` Assertion's details give, or null for details that name neither. */
 export function stateOfDetails(
     details: Record<string, unknown> | null,
-): { dimension: Dimension; value: Value } | null {
+): { dimension: Dimension | App.Vulnerabilities.VulnerabilityDimension; value: Value } | null {
     const dimension = details?.dimension;
     const value = details?.value;
     if (
         typeof dimension !== 'string' ||
         typeof value !== 'string' ||
-        !(dimension in dimensionLabels) ||
+        !(dimension in dimensionLabels || vulnerabilityDimensions.includes(dimension)) ||
         !(value in valueLabels)
     ) {
         return null;
     }
-    return { dimension: dimension as Dimension, value: value as Value };
+    return {
+        dimension: dimension as Dimension | App.Vulnerabilities.VulnerabilityDimension,
+        value: value as Value,
+    };
 }
 
 /** The badge for a State Assertion's value, or null for details that are not a State Assertion's. */
