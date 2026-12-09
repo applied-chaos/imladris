@@ -486,6 +486,7 @@ parent_reference: string | null,
 title: string,
 summary: string | null,
 version: number,
+purged: boolean,
 created_at: string,
 roles: App.Incidents.Role[],
 capabilities: App.Incidents.Capability[],
@@ -600,6 +601,7 @@ class_deprecated: boolean,
 ocsf_version: string | null,
 summary: string | null,
 content_withheld: boolean,
+purged: boolean,
 event: Record<string, any> | null,
 source_fields: Record<string, any> | null,
 time: App.Data.ObservationTimeData,
@@ -695,6 +697,23 @@ published_at: string,
 digest: string,
 conclusions: number,
 limitations: number,
+};
+export type PurgeData = {
+id: string,
+subject: App.Purges.PurgeSubject,
+reference: string,
+incident_reference: string,
+reason: string,
+requested_by: string,
+requested_at: string,
+complete: boolean,
+completed_at: string | null,
+last_error: string | null,
+purged_records: number,
+};
+export type PurgePage = {
+data: App.Data.PurgeData[],
+next_cursor: string | null,
 };
 export type ReportConclusionData = {
 reference: string,
@@ -1063,7 +1082,7 @@ export type StateDimension = 'compromise' | 'containment' | 'remediation' | 'cov
 export type StateValue = 'unknown' | 'suspected' | 'confirmed' | 'investigated_no_evidence' | 'not_compromised' | 'not_contained' | 'partially_contained' | 'contained' | 'not_started' | 'in_progress' | 'remediated' | 'not_investigated' | 'investigated_with_findings' | 'exposed' | 'not_exposed' | 'verified';
 }
 namespace Evidence {
-export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed';
+export type EvidenceState = 'registered' | 'uploading' | 'verifying' | 'stored' | 'failed' | 'purged';
 export type ReferenceKind = 'bytes' | 'lines' | 'record';
 export type Sensitivity = 'standard' | 'restricted';
 }
@@ -1087,6 +1106,9 @@ export type ExtractionMethod = 'parser' | 'manual' | 'model';
 export type ObservationKind = 'ocsf' | 'other';
 export type SubmitStatus = 'created' | 'duplicate' | 'error';
 }
+namespace Purges {
+export type PurgeSubject = 'incident' | 'evidence_item' | 'observation';
+}
 namespace References {
 export type ReferenceType = 'INC' | 'EVD' | 'OBS' | 'AST' | 'ENT' | 'ACT' | 'INV' | 'RPT' | 'VUL' | 'VIN';
 }
@@ -1097,7 +1119,7 @@ namespace Reviews {
 export type Disposition = 'proposed' | 'accepted' | 'disputed' | 'refuted' | 'superseded' | 'withdrawn';
 export type ReviewDecision = 'accept' | 'dispute' | 'refute' | 'supersede';
 export type ReviewStatus = 'unreviewed' | 'reviewed' | 'stale';
-export type SupportChangeKind = 'retraction' | 'clock_skew' | 'refutation';
+export type SupportChangeKind = 'retraction' | 'clock_skew' | 'refutation' | 'purge';
 }
 namespace Search {
 export type SearchKind = 'incident' | 'evidence' | 'observation' | 'assertion' | 'action' | 'entity' | 'investigation' | 'vulnerability';

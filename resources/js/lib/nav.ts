@@ -22,4 +22,5 @@ export const topNav: TopNavItem[] = [
 export const settingsTabs: { id: string; label: string; href: string }[] = [
     { id: 'allowlist', label: 'Sign-in allowlist', href: '/settings/allowlist' },
     { id: 'agents', label: 'Agents', href: '/settings/agents' },
+    { id: 'purges', label: 'Purge', href: '/settings/purges' },
 ];

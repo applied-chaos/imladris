@@ -8,6 +8,6 @@ describe('topNav', () => {
     });
 
     it('links every settings page once', () => {
-        expect(settingsTabs.map((tab) => tab.id)).toEqual(['allowlist', 'agents']);
+        expect(settingsTabs.map((tab) => tab.id)).toEqual(['allowlist', 'agents', 'purges']);
     });
 });

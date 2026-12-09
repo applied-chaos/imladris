@@ -135,6 +135,7 @@ onMounted(() => {
                 <input id="cited-range" v-model="cited" class="input mono" placeholder="lines:10-20 or bytes:0-255" autocomplete="off" spellcheck="false">
                 <Btn type="submit" :disabled="opening">Open</Btn>
             </form>
+            <p v-else-if="item.state === 'purged'" class="muted">An Administrator purged this Item: the bytes and description are gone; the reference and digest remain.</p>
             <p v-else-if="item.state === 'stored'" class="muted">You may see this Item's description but not read its bytes.</p>
             <p v-else class="muted">The bytes can be read once the Item is stored.</p>
             <Alert v-if="opened && 'error' in opened" tone="bad" role="alert">{{ opened.error }}</Alert>

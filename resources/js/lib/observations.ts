@@ -15,6 +15,9 @@ export const methodTones: Record<App.Observations.ExtractionMethod, Tone> = {
 
 /** What to call an Observation in a list: the summary, else its OCSF class, else its kind. */
 export function observationTitle(observation: App.Data.ObservationData): string {
+    if (observation.purged) {
+        return 'Content purged by an Administrator';
+    }
     if (observation.content_withheld) {
         return 'Content withheld: it cites Restricted Evidence you may not read';
     }

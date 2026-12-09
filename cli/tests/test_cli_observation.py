@@ -45,6 +45,7 @@ OBSERVATION: dict[str, Any] = {
     "agent_run_id": None,
     "submitted_by": "priya",
     "entities": [{"id": "n1", "reference": "ENT-3", "name": "WEB-03", "role": "target"}],
+    "purged": False,
     "retraction": None,
 }
 
@@ -282,3 +283,10 @@ def test_batches_stop_at_the_item_count_and_the_byte_budget() -> None:
     big = [{"source_fields": {"raw": "x" * (BATCH_BYTES // 3)}} for _ in range(7)]
     assert [len(b) for b in _batches(big)] == [2, 2, 2, 1]
     assert _batches([]) == []
+
+
+def test_show_marks_a_purged_observation_and_hides_its_text() -> None:
+    server = ObservationServer((200, {**OBSERVATION, "purged": True, "summary": None}))
+    out = server.ok("show", "INC-1", "OBS-1")
+    assert "PURGED" in out
+    assert "(content purged by an Administrator)" in out

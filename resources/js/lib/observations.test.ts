@@ -14,6 +14,7 @@ describe('observation helpers', () => {
             class_name: 'Authentication',
             kind: 'ocsf',
             content_withheld: false,
+            purged: false,
         };
         expect(observationTitle({ ...base, summary: 'Door log' } as App.Data.ObservationData)).toBe(
             'Door log',
@@ -33,6 +34,9 @@ describe('observation helpers', () => {
                 content_withheld: true,
             } as App.Data.ObservationData),
         ).not.toContain('secret');
+        expect(
+            observationTitle({ ...base, summary: null, purged: true } as App.Data.ObservationData),
+        ).toBe('Content purged by an Administrator');
     });
 
     it('shows an exact time, an interval, a half-open interval and an unknown time', () => {

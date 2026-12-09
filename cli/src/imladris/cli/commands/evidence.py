@@ -39,7 +39,7 @@ DERIVED_FROM = Annotated[
 NO_WAIT = Annotated[bool, typer.Option("--no-wait", help="Return once registered or uploaded")]
 TIMEOUT = Annotated[int, typer.Option("--timeout", help="Seconds to wait for verification")]
 
-FINAL = ("stored", "failed")
+FINAL = ("stored", "failed", "purged")
 POLL_SECONDS = 2
 CHUNK = 8 * 1024 * 1024
 

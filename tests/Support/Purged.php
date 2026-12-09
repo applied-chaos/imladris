@@ -59,6 +59,7 @@ final class Purged
         $investigation = $api->post(Investigated::path($incident), Investigated::body($host))->assertCreated();
         $api->post(Investigated::of($incident, $investigation, '/links'), ['kind' => 'assertion', 'assertion' => $assertion])->assertCreated();
         $api->post(Investigated::of($incident, $investigation, '/questions'), ['question' => 'Whose laptop was it?'])->assertCreated();
+        Reported::reviewer($incident)->post(Reported::publishPath($incident), [])->assertCreated();
         $vulnerability = Vulnerable::register(Api::as(Estate::person()));
         Vulnerable::instance($incident, $api, $vulnerability, $host);
 

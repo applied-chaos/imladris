@@ -51,6 +51,8 @@ def _stored(time: dict[str, Any]) -> str:
 
 
 def _title(o: dict[str, Any]) -> str:
+    if o["purged"]:
+        return "(content purged by an Administrator)"
     if o["content_withheld"]:
         return "(content withheld: Restricted Evidence)"
     return str(o["summary"] or o["class_name"] or o["kind"])
@@ -64,7 +66,9 @@ def _render_observation(o: dict[str, Any]) -> str:
         else "other"
     )
     lines = [
-        f"{o['reference']}  {kind}" + ("  RETRACTED" if o["retraction"] else ""),
+        f"{o['reference']}  {kind}"
+        + ("  RETRACTED" if o["retraction"] else "")
+        + ("  PURGED" if o["purged"] else ""),
         f"Summary: {_title(o)}",
         f"Time: {_when(o['time'])}",
     ]

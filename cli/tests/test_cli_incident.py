@@ -12,6 +12,7 @@ INCIDENT: dict[str, Any] = {
     "title": "Phishing wave",
     "summary": "Started Monday",
     "version": 1,
+    "purged": False,
     "created_at": "2026-12-09T10:00:00+00:00",
     "roles": ["investigator"],
     "capabilities": ["incident.view", "incident.create"],
@@ -60,6 +61,13 @@ def test_show_names_roles_and_capabilities() -> None:
     assert server.requests[0].url.path == "/api/v1/incidents/INC-1"
     assert "investigator" in out
     assert "incident.create" in out
+
+
+def test_show_marks_a_purged_incident() -> None:
+    out = IncidentServer((200, {**INCIDENT, "purged": True, "title": "[purged]"})).ok(
+        "show", "INC-1"
+    )
+    assert "INC-1  [purged]  PURGED" in out
 
 
 def test_create_makes_top_level_or_sub_incidents() -> None:

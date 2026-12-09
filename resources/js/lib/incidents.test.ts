@@ -10,6 +10,7 @@ function incident(reference: string, parent: string | null): App.Data.IncidentDa
         title: reference,
         summary: null,
         version: 1,
+        purged: false,
         created_at: '2026-12-09T10:00:00Z',
         roles: [],
         capabilities: [],

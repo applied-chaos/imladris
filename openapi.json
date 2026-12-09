@@ -4441,6 +4441,204 @@
                 }
             }
         },
+        "/v1/purges": {
+            "get": {
+                "operationId": "purges.index",
+                "summary": "Every Purge, newest first, finished or not (Administrator only)",
+                "tags": [
+                    "Purge"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "A page of Purges",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurgePage"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "operationId": "purges.store",
+                "summary": "Purge an Incident, Evidence Item or Observation: `{subject, reason, confirm}`, where `subject` is its reference (`INC-3`,\n`EVD-90`, `OBS-900`) and `confirm` types it again. Removes the content (Evidence bytes in every S3 version unless another\nEvidence Item shares them; Observation content; for an Incident everything it owns) and leaves tombstones; Assertions that\nrested on it show \"support purged\". The work runs in the background: 202 while it is unfinished, 200 once complete. Asking\nagain for a record whose Purge stopped part way resumes it; a different reason is 409. Earlier audit content about the\nrecord is cleared and the Purge is audited",
+                "tags": [
+                    "Purge"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/PurgeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Already purged",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurgeData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Incident, Evidence Item or Observation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "No reason, a confirmation that does not match, an unsupported reference, or an Incident with sub-incidents that are not purged",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Errors overview."
+                                        },
+                                        "errors": {
+                                            "type": "object",
+                                            "description": "A detailed description of each field that failed validation.",
+                                            "additionalProperties": {
+                                                "type": "array",
+                                                "items": {
+                                                    "type": "string"
+                                                }
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "message",
+                                        "errors"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "Purge accepted and running",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurgeData"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Purged before with another reason, or an Evidence Item is still being verified",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/v1/purges/{purge}": {
+            "get": {
+                "operationId": "purges.show",
+                "tags": [
+                    "Purge"
+                ],
+                "parameters": [
+                    {
+                        "name": "purge",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The Purge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/PurgeData"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "No such Purge",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Requires an Administrator",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "string"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/v1/incidents/{incident}/report": {
             "get": {
                 "operationId": "report",
@@ -8458,13 +8656,14 @@
             },
             "EvidenceState": {
                 "type": "string",
-                "description": "Where an Evidence Item is between registration and verified bytes; `stored` and `failed` are final.\n",
+                "description": "Where an Evidence Item is between registration and verified bytes; `stored`, `failed` and `purged` are final; a purged Item keeps its digest and nothing else.\n",
                 "enum": [
                     "registered",
                     "uploading",
                     "verifying",
                     "stored",
-                    "failed"
+                    "failed",
+                    "purged"
                 ],
                 "title": "EvidenceState"
             },
@@ -8604,6 +8803,9 @@
                     "version": {
                         "type": "integer"
                     },
+                    "purged": {
+                        "type": "boolean"
+                    },
                     "created_at": {
                         "type": "string"
                     },
@@ -8628,6 +8830,7 @@
                     "title",
                     "summary",
                     "version",
+                    "purged",
                     "created_at",
                     "roles",
                     "capabilities"
@@ -9191,6 +9394,9 @@
                     "content_withheld": {
                         "type": "boolean"
                     },
+                    "purged": {
+                        "type": "boolean"
+                    },
                     "event": {
                         "type": [
                             "object",
@@ -9263,6 +9469,7 @@
                     "ocsf_version",
                     "summary",
                     "content_withheld",
+                    "purged",
                     "event",
                     "source_fields",
                     "time",
@@ -9779,6 +9986,119 @@
                     "limitations"
                 ],
                 "title": "PublishedReportSummaryData"
+            },
+            "PurgeData": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "subject": {
+                        "$ref": "#/components/schemas/PurgeSubject"
+                    },
+                    "reference": {
+                        "type": "string"
+                    },
+                    "incident_reference": {
+                        "type": "string"
+                    },
+                    "reason": {
+                        "type": "string"
+                    },
+                    "requested_by": {
+                        "type": "string"
+                    },
+                    "requested_at": {
+                        "type": "string"
+                    },
+                    "complete": {
+                        "type": "boolean"
+                    },
+                    "completed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "last_error": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "purged_records": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "id",
+                    "subject",
+                    "reference",
+                    "incident_reference",
+                    "reason",
+                    "requested_by",
+                    "requested_at",
+                    "complete",
+                    "completed_at",
+                    "last_error",
+                    "purged_records"
+                ],
+                "title": "PurgeData"
+            },
+            "PurgePage": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/PurgeData"
+                        }
+                    },
+                    "next_cursor": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "next_cursor"
+                ],
+                "title": "PurgePage"
+            },
+            "PurgeRequest": {
+                "type": "object",
+                "properties": {
+                    "subject": {
+                        "type": "string",
+                        "maxLength": 40
+                    },
+                    "reason": {
+                        "type": "string",
+                        "maxLength": 2000
+                    },
+                    "confirm": {
+                        "type": "string",
+                        "maxLength": 40
+                    }
+                },
+                "required": [
+                    "subject",
+                    "reason",
+                    "confirm"
+                ],
+                "title": "PurgeRequest"
+            },
+            "PurgeSubject": {
+                "type": "string",
+                "description": "What an Administrator may Purge (ADR 0048).\n",
+                "enum": [
+                    "incident",
+                    "evidence_item",
+                    "observation"
+                ],
+                "title": "PurgeSubject"
             },
             "RaiseQuestionRequest": {
                 "type": "object",
@@ -11528,7 +11848,8 @@
                 "enum": [
                     "retraction",
                     "clock_skew",
-                    "refutation"
+                    "refutation",
+                    "purge"
                 ],
                 "title": "SupportChangeKind"
             },

@@ -19,8 +19,9 @@ REF = typer.Argument(metavar="INCIDENT", help="Incident reference (INC-1) or id"
 def _render_incident(incident: dict[str, Any]) -> str:
     parent = incident["parent_reference"] or "-"
     roles = ", ".join(incident["roles"]) or "-"
+    purged = "  PURGED" if incident["purged"] else ""
     return (
-        f"{incident['reference']}  {incident['title']}\n"
+        f"{incident['reference']}  {incident['title']}{purged}\n"
         f"Under: {parent}\nYour roles: {roles}\n"
         f"Capabilities: {', '.join(incident['capabilities']) or '-'}\n"
         f"Created: {utc(incident['created_at'])}\n"
