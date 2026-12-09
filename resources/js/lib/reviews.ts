@@ -55,6 +55,7 @@ export const changeLabels: Record<App.Reviews.SupportChangeKind, string> = {
     retraction: 'Observation retracted',
     clock_skew: 'Clock-skew correction',
     refutation: 'Assertion refuted',
+    purge: 'Support purged',
 };
 
 /** Why an Assertion is stale: the changes that came after its latest Review. */

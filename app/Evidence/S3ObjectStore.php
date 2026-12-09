@@ -128,4 +128,37 @@ final readonly class S3ObjectStore implements ObjectStore
     {
         $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
     }
+
+    public function deleteAllVersions(string $key): void
+    {
+        $keyMarker = null;
+        $versionMarker = null;
+        do {
+            $page = $this->client->listObjectVersions(array_filter(['Bucket' => $this->bucket, 'Prefix' => $key, 'KeyMarker' => $keyMarker, 'VersionIdMarker' => $versionMarker]));
+            /** @var list<array<string, mixed>> $entries */
+            $entries = [...($page['Versions'] ?? []), ...($page['DeleteMarkers'] ?? [])];
+            foreach ($entries as $entry) {
+                // `Prefix` also matches longer keys; only this exact key may go.
+                if (($entry['Key'] ?? null) === $key) {
+                    $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key, 'VersionId' => Scalar::string($entry['VersionId'] ?? 'null')]);
+                }
+            }
+            $truncated = (bool) ($page['IsTruncated'] ?? false);
+            $keyMarker = $truncated ? Scalar::string($page['NextKeyMarker'] ?? '') : null;
+            $versionMarker = $truncated ? Scalar::string($page['NextVersionIdMarker'] ?? '') : null;
+        } while ($truncated);
+        // A bucket that is not versioned lists no versions on some servers; the plain delete covers it.
+        $this->client->deleteObject(['Bucket' => $this->bucket, 'Key' => $key]);
+    }
+
+    public function abortMultipart(string $key, string $uploadId): void
+    {
+        try {
+            $this->client->abortMultipartUpload(['Bucket' => $this->bucket, 'Key' => $key, 'UploadId' => $uploadId]);
+        } catch (AwsException $e) {
+            if ($e->getAwsErrorCode() !== 'NoSuchUpload') {
+                throw $e;
+            }
+        }
+    }
 }

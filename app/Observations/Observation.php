@@ -43,6 +43,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string|null $agent_run_id
  * @property string $submitted_by
  * @property string $fingerprint
+ * @property CarbonImmutable|null $purged_at
  * @property-read Incident $incident
  * @property-read Principal $submitter
  * @property-read AgentRun|null $agentRun
@@ -83,6 +84,7 @@ final class Observation extends Model
             'recorded_at' => 'immutable_datetime',
             'discovered_at' => 'immutable_datetime',
             'imported_at' => 'immutable_datetime',
+            'purged_at' => 'immutable_datetime',
         ];
     }
 

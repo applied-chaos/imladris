@@ -6,7 +6,7 @@ namespace App\Reviews;
 
 use Carbon\CarbonImmutable;
 
-/** One Retraction, Clock-skew Correction or refutation somewhere behind an Assertion, with when it happened. */
+/** One Retraction, Clock-skew Correction, refutation or Purge somewhere behind an Assertion, with when it happened. */
 final readonly class SupportChange
 {
     /**

@@ -15,7 +15,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
  * An Incident as the caller sees it: `roles` and `capabilities` are what they hold on it, direct or inherited, so a client
- * can show or hide actions. `parent_id` may name an Incident the caller cannot see; treat it as a root then.
+ * can show or hide actions. `purged` is true once an Administrator Purged it: only the reference and tombstone remain. `parent_id` may name an Incident the caller cannot see; treat it as a root then.
  */
 #[TypeScript]
 final class IncidentData extends Data
@@ -32,6 +32,7 @@ final class IncidentData extends Data
         public string $title,
         public ?string $summary,
         public int $version,
+        public bool $purged,
         public string $created_at,
         #[EnumList(Role::class), LiteralTypeScriptType('App.Incidents.Role[]')]
         public array $roles,
@@ -49,6 +50,7 @@ final class IncidentData extends Data
             $incident->title,
             $incident->summary,
             $incident->version,
+            $incident->purged_at !== null,
             $incident->created_at->toIso8601String(),
             $standing->roles($incident),
             $standing->capabilities($incident),

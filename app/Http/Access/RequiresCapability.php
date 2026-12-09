@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Access;
 
+use App\Http\Api\ApiException;
 use App\Incidents\Capability;
 use App\Incidents\Incident;
 use App\Incidents\Standing;
@@ -34,6 +35,10 @@ final readonly class RequiresCapability implements AccessRequirement
         };
         if ($incident === null || ! Standing::of($principal)->can($this->capability, $incident)) {
             throw new AccessDeniedHttpException("Requires {$this->capability->value} on this Incident");
+        }
+
+        if ($incident->purged_at !== null && ! $request->isMethodSafe()) {
+            throw new ApiException(409, 'incident.purged', "{$incident->reference} was purged by an Administrator and takes no more changes.");
         }
 
         $request->attributes->set(self::REQUEST_KEY, $incident);

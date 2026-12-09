@@ -1,0 +1,363 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Purges;
+
+use App\Evidence\EvidenceItem;
+use App\Evidence\EvidenceObject;
+use App\Evidence\EvidenceState;
+use App\Evidence\Keys;
+use App\Evidence\ObjectStore;
+use App\Incidents\Incident;
+use App\Incidents\IncidentOwnership;
+use App\Incidents\OwnedTable;
+use App\Models\Principal;
+use App\Observations\Observation;
+use App\Records\AuditTrail;
+use App\Support\Scalar;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\Date;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use LogicException;
+use Throwable;
+
+/**
+ * Administrator Purge (ADR 0048). `request` records the decision; `run` carries it out and is safe to run again after any
+ * crash, because every step is guarded by what is already done: bytes are removed before the row that names them, each
+ * row's audit clearing, blanking and tombstone share one transaction, and tombstones are written once.
+ *
+ * What goes: an Evidence Item's bytes (when no other Item shares them) and descriptive text, and the same for Items derived
+ * from it; the content of every Observation whose cited Evidence is all purged; for an Incident, every row it owns
+ * (`IncidentOwnership::tables()`) except the Incident, Evidence Item and Observation rows, which stay as tombstones.
+ * Estate-wide Entities and Vulnerabilities, other Incidents and Agent Runs are never touched.
+ */
+final class Purges
+{
+    /** Owned tables whose rows stay as tombstones; every other owned table's rows are deleted. */
+    private const array TOMBSTONED = ['incidents', 'evidence_items', 'observations'];
+
+    public function __construct(private readonly ObjectStore $store) {}
+
+    /**
+     * @return array{bool, Purge} whether this call created the Purge, and the Purge now covering the record (an earlier one, or the
+     *                            one that took its parent Incident, when it was purged before)
+     */
+    public function request(Principal $by, PurgeTarget $target, string $reason): array
+    {
+        $existing = $this->covering($target);
+        if ($existing !== null) {
+            return [false, $existing];
+        }
+
+        try {
+            $purge = DB::transaction(function () use ($by, $target, $reason): Purge {
+                $purge = Purge::query()->create([
+                    'subject_type' => $target->subject,
+                    'subject_id' => $target->id,
+                    'subject_reference' => $target->reference,
+                    'incident_reference' => $target->incidentReference,
+                    'reason' => $reason,
+                    'requested_by' => $by->id,
+                    'requested_at' => Date::now(),
+                ]);
+                AuditTrail::append(self::auditType($target->subject), $target->id, 'purge_requested', $by->id, null, ['purge_id' => $purge->id, 'reason' => $reason]);
+
+                return $purge;
+            });
+        } catch (UniqueConstraintViolationException) {
+            return [false, $this->covering($target) ?? throw new LogicException('A Purge for this record vanished.')];
+        }
+
+        return [true, $purge];
+    }
+
+    public function run(string $purgeId): void
+    {
+        $purge = Purge::query()->findOrFail($purgeId);
+        if ($purge->completed_at !== null) {
+            return;
+        }
+
+        try {
+            match ($purge->subject_type) {
+                PurgeSubject::EvidenceItem => $this->purgeEvidenceItem($purge),
+                PurgeSubject::Observation => $this->purgeObservations($purge, [$purge->subject_id]),
+                PurgeSubject::Incident => $this->purgeIncident($purge),
+            };
+            $this->forgetStoredResponses($purge);
+            DB::transaction(function () use ($purge): void {
+                DB::table('purges')->where('id', $purge->id)->update(['completed_at' => Date::now(), 'last_error' => null]);
+                AuditTrail::append('purges', $purge->id, 'completed', null, null, ['subject' => $purge->subject_reference]);
+            });
+        } catch (Throwable $e) {
+            DB::table('purges')->where('id', $purge->id)->update(['last_error' => mb_substr($e->getMessage(), 0, 2000)]);
+            throw $e;
+        }
+    }
+
+    private function covering(PurgeTarget $target): ?Purge
+    {
+        $own = Purge::query()->where('subject_type', $target->subject->value)->where('subject_id', $target->id)->first();
+        if ($own !== null) {
+            return $own;
+        }
+        $tombstone = Tombstone::query()->where('record_type', $target->subject->value)->where('record_id', $target->id)->first();
+
+        return $tombstone === null ? null : Purge::query()->findOrFail($tombstone->purge_id);
+    }
+
+    private function purgeEvidenceItem(Purge $purge): void
+    {
+        $closure = $this->derivedClosure([$purge->subject_id]);
+        $this->purgeEvidence($purge, $closure);
+        $this->purgeObservations($purge, $this->observationsLeftWithoutEvidence($closure));
+    }
+
+    private function purgeIncident(Purge $purge): void
+    {
+        if (Incident::query()->where('parent_id', $purge->subject_id)->whereNull('purged_at')->exists()) {
+            throw new LogicException("{$purge->subject_reference} still has sub-incidents; Purge them first.");
+        }
+
+        $this->purgeEvidence($purge, EvidenceItem::query()->where('incident_id', $purge->subject_id)->pluck('id')->all());
+        $this->purgeObservations($purge, Observation::query()->where('incident_id', $purge->subject_id)->pluck('id')->all());
+
+        // A head and its Revisions point at each other, so the head lets go of its Revision before either is deleted.
+        $tables = IncidentOwnership::tables();
+        foreach ($tables as $owned) {
+            if (Schema::hasColumn($owned->table, 'current_revision_id')) {
+                DB::table($owned->table)->whereIn('id', $owned->idsFor([$purge->subject_id]))->update(['current_revision_id' => null]);
+            }
+        }
+        foreach (array_reverse($tables) as $owned) {
+            if (! in_array($owned->table, self::TOMBSTONED, true)) {
+                $this->deleteOwned($owned, $purge->subject_id);
+            }
+        }
+
+        $this->blankIncident($purge);
+    }
+
+    /**
+     * Remove the bytes of these Evidence Items and blank them; Items already purged are skipped.
+     *
+     * @param  list<string>  $itemIds
+     */
+    private function purgeEvidence(Purge $purge, array $itemIds): void
+    {
+        $items = EvidenceItem::query()->whereIn('id', $itemIds)->get();
+        if ($items->contains(static fn (EvidenceItem $item): bool => $item->state === EvidenceState::Verifying)) {
+            throw new LogicException('An Evidence Item is still being verified; its Purge resumes when verification ends.');
+        }
+
+        foreach ($items as $item) {
+            if ($item->state === EvidenceState::Purged) {
+                continue;
+            }
+            if ($item->upload_id !== null) {
+                $this->store->abortMultipart(Keys::staging($item), $item->upload_id);
+            }
+            $this->store->deleteAllVersions(Keys::staging($item));
+        }
+
+        $live = $items->reject(static fn (EvidenceItem $item): bool => $item->state === EvidenceState::Purged);
+        foreach ($live->whereNotNull('evidence_object_id')->groupBy('evidence_object_id') as $objectId => $group) {
+            $this->purgeObject(Scalar::string($objectId), array_values($group->pluck('id')->all()), $itemIds, $purge);
+        }
+        $this->blankItems($purge, array_values($live->whereNull('evidence_object_id')->pluck('id')->all()), null);
+    }
+
+    /**
+     * Remove the stored bytes unless an Evidence Item outside this Purge shares them, then blank the Items that named them. The
+     * digest lock is the one verification takes, so a new Item with the same bytes cannot be told "already stored" mid-removal.
+     *
+     * @param  list<string>  $itemIds  the Items of this Purge that hold the object
+     * @param  list<string>  $purgedIds  every Item this Purge covers
+     */
+    private function purgeObject(string $objectId, array $itemIds, array $purgedIds, Purge $purge): void
+    {
+        $object = EvidenceObject::query()->find($objectId);
+        if ($object === null) {
+            $this->blankItems($purge, $itemIds, null);
+
+            return;
+        }
+
+        $lock = crc32($object->sha256);
+        DB::select('select pg_advisory_lock(?::bigint)', [$lock]);
+        try {
+            $shared = EvidenceItem::query()->where('evidence_object_id', $objectId)->whereNotIn('id', $purgedIds)->exists();
+            if (! $shared) {
+                $this->store->deleteAllVersions($object->key);
+            }
+            $this->blankItems($purge, $itemIds, $shared ? null : $object);
+        } finally {
+            DB::select('select pg_advisory_unlock(?::bigint)', [$lock]);
+        }
+    }
+
+    /** @param list<string> $itemIds */
+    private function blankItems(Purge $purge, array $itemIds, ?EvidenceObject $removing): void
+    {
+        if ($itemIds === [] && $removing === null) {
+            return;
+        }
+
+        Purging::within(function () use ($purge, $itemIds, $removing): void {
+            $items = EvidenceItem::query()->whereIn('id', $itemIds)->where('state', '<>', EvidenceState::Purged->value)->lockForUpdate()->get();
+            $cleared = 0;
+            foreach ($items as $item) {
+                $this->tombstone($purge, PurgeSubject::EvidenceItem, $item->id, $item->reference, $this->incidentReferenceOf($purge, $item->incident_id), $item->actual_sha256 ?? $item->claimed_sha256);
+                $cleared = Purging::clearAuditContent('evidence_items', [$item->id]);
+                DB::table('evidence_items')->where('id', $item->id)->update([
+                    'state' => EvidenceState::Purged->value,
+                    'source' => '',
+                    'original_path' => '',
+                    'collector' => '',
+                    'source_uri' => null,
+                    'upload_id' => null,
+                    'part_size' => null,
+                    'evidence_object_id' => null,
+                    'failure' => null,
+                    'updated_at' => Date::now(),
+                ]);
+                AuditTrail::append('evidence_items', $item->id, 'purged', $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
+            }
+            if ($removing !== null && ! EvidenceItem::query()->where('evidence_object_id', $removing->id)->exists()) {
+                Purging::clearAuditContent('evidence_objects', [$removing->id]);
+                DB::table('evidence_objects')->where('id', $removing->id)->delete();
+            }
+        });
+    }
+
+    /**
+     * Blank the content of these Observations; those already purged are skipped.
+     *
+     * @param  list<string>  $observationIds
+     */
+    private function purgeObservations(Purge $purge, array $observationIds): void
+    {
+        foreach (array_chunk($observationIds, 500) as $chunk) {
+            Purging::within(function () use ($purge, $chunk): void {
+                $observations = Observation::query()->whereIn('id', $chunk)->whereNull('purged_at')->lockForUpdate()->get();
+                foreach ($observations as $observation) {
+                    $this->tombstone($purge, PurgeSubject::Observation, $observation->id, $observation->reference, $this->incidentReferenceOf($purge, $observation->incident_id), $observation->fingerprint);
+                    $cleared = Purging::clearAuditContent('observations', [$observation->id]);
+                    DB::table('observation_entities')->where('observation_id', $observation->id)->delete();
+                    DB::table('observations')->where('id', $observation->id)->update(['summary' => null, 'event' => null, 'source_fields' => '{}', 'purged_at' => Date::now()]);
+                    AuditTrail::append('observations', $observation->id, 'purged', $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
+                }
+            });
+        }
+    }
+
+    private function blankIncident(Purge $purge): void
+    {
+        Purging::within(function () use ($purge): void {
+            $incident = Incident::query()->whereKey($purge->subject_id)->whereNull('purged_at')->lockForUpdate()->first();
+            if ($incident === null) {
+                return;
+            }
+            $this->tombstone($purge, PurgeSubject::Incident, $incident->id, $incident->reference, $incident->reference, null);
+            $cleared = Purging::clearAuditContent('incidents', [$incident->id]);
+            DB::table('incidents')->where('id', $incident->id)->update(['title' => '[purged]', 'summary' => null, 'purged_at' => Date::now()]);
+            AuditTrail::append('incidents', $incident->id, 'purged', $purge->requested_by, null, ['purge_id' => $purge->id, 'reason' => $purge->reason, 'audit_rows_cleared' => $cleared]);
+        });
+    }
+
+    private function deleteOwned(OwnedTable $owned, string $incidentId): void
+    {
+        while (true) {
+            /** @var list<string> $ids */
+            $ids = $owned->idsFor([$incidentId])->limit(1000)->pluck('id')->all();
+            if ($ids === []) {
+                return;
+            }
+            Purging::within(static function () use ($owned, $ids): void {
+                Purging::clearAuditContent($owned->table, $ids);
+                DB::table($owned->table)->whereIn('id', $ids)->delete();
+            });
+        }
+    }
+
+    private function tombstone(Purge $purge, PurgeSubject $type, string $id, string $reference, string $incidentReference, ?string $digest): void
+    {
+        Tombstone::query()->firstOrCreate(['record_type' => $type, 'record_id' => $id], [
+            'purge_id' => $purge->id,
+            'reference' => $reference,
+            'incident_reference' => $incidentReference,
+            'digest' => $digest,
+            'purged_by' => $purge->requested_by,
+            'purged_at' => Date::now(),
+            'reason' => $purge->reason,
+        ]);
+    }
+
+    private function incidentReferenceOf(Purge $purge, string $incidentId): string
+    {
+        return $purge->subject_type === PurgeSubject::Incident ? $purge->incident_reference : Scalar::string(Incident::query()->findOrFail($incidentId)->reference);
+    }
+
+    /**
+     * The Items and everything derived from them, at any depth.
+     *
+     * @param  list<string>  $rootIds
+     * @return list<string>
+     */
+    private function derivedClosure(array $rootIds): array
+    {
+        $rows = DB::select(<<<'SQL'
+            with recursive tree(id) as (
+                select id from evidence_items where id = any (?::uuid[])
+                union
+                select e.id from evidence_items e join tree t on e.derived_from_evidence_item_id = t.id
+            )
+            select id from tree
+            SQL, ['{'.implode(',', $rootIds).'}']);
+
+        return array_map(static fn (object $row): string => Scalar::string($row->id), $rows);
+    }
+
+    /**
+     * Observations that cite one of these Items and no Evidence Item that survives, so nothing of theirs is left to rest on.
+     *
+     * @param  list<string>  $itemIds
+     * @return list<string>
+     */
+    private function observationsLeftWithoutEvidence(array $itemIds): array
+    {
+        $rows = DB::select(<<<'SQL'
+            select distinct oe.observation_id from observation_evidence oe
+            where oe.evidence_item_id = any (?::uuid[])
+            and not exists (
+                select 1 from observation_evidence other join evidence_items i on i.id = other.evidence_item_id
+                where other.observation_id = oe.observation_id and i.state <> 'purged' and not (i.id = any (?::uuid[]))
+            )
+            SQL, ['{'.implode(',', $itemIds).'}', '{'.implode(',', $itemIds).'}']);
+
+        return array_map(static fn (object $row): string => Scalar::string($row->observation_id), $rows);
+    }
+
+    /** Stored API responses can repeat purged content, so any that name a record this Purge took are dropped. */
+    private function forgetStoredResponses(Purge $purge): void
+    {
+        $names = Tombstone::query()->where('purge_id', $purge->id)->get()->flatMap(static fn (Tombstone $t): array => [$t->record_id, $t->reference])->all();
+        if ($purge->subject_type === PurgeSubject::Incident) {
+            array_push($names, $purge->subject_id, $purge->subject_reference);
+        }
+        foreach (array_chunk(array_values(array_unique($names)), 100) as $chunk) {
+            DB::table('idempotency_keys')->whereRaw('response_body ~ ?', ['\y('.implode('|', array_map(preg_quote(...), $chunk)).')\y'])->delete();
+        }
+    }
+
+    private static function auditType(PurgeSubject $subject): string
+    {
+        return match ($subject) {
+            PurgeSubject::Incident => 'incidents',
+            PurgeSubject::EvidenceItem => 'evidence_items',
+            PurgeSubject::Observation => 'observations',
+        };
+    }
+}

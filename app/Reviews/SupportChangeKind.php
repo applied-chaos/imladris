@@ -13,4 +13,5 @@ enum SupportChangeKind: string
     case Retraction = 'retraction';
     case ClockSkew = 'clock_skew';
     case Refutation = 'refutation';
+    case Purge = 'purge';
 }

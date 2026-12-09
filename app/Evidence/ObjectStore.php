@@ -34,4 +34,10 @@ interface ObjectStore
     public function copyFrom(string $bucket, string $sourceKey, string $key): void;
 
     public function delete(string $key): void;
+
+    /** Remove the object for good: every version and delete marker, not just a new delete marker (ADR 0048). Absent is fine. */
+    public function deleteAllVersions(string $key): void;
+
+    /** Abandon an unfinished multipart upload, so its parts are freed. Already gone is fine. */
+    public function abortMultipart(string $key, string $uploadId): void;
 }

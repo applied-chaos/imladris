@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Purges;
+
+use App\Models\Principal;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * An Administrator's request to Purge one record, kept for good. Only `completed_at` and `last_error` ever change; a run that
+ * stops part way leaves `completed_at` null and the next run finishes the job.
+ *
+ * @property string $id
+ * @property PurgeSubject $subject_type
+ * @property string $subject_id
+ * @property string $subject_reference
+ * @property string $incident_reference
+ * @property string $reason
+ * @property string $requested_by
+ * @property CarbonImmutable $requested_at
+ * @property CarbonImmutable|null $completed_at
+ * @property string|null $last_error
+ * @property-read Principal $requester
+ */
+final class Purge extends Model
+{
+    use HasUuids;
+
+    public $timestamps = false;
+
+    protected $table = 'purges';
+
+    protected $guarded = [];
+
+    /** @return BelongsTo<Principal, $this> */
+    public function requester(): BelongsTo
+    {
+        return $this->belongsTo(Principal::class, 'requested_by');
+    }
+
+    protected function casts(): array
+    {
+        return ['subject_type' => PurgeSubject::class, 'requested_at' => 'immutable_datetime', 'completed_at' => 'immutable_datetime'];
+    }
+}

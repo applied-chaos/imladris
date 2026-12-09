@@ -6,3 +6,4 @@ use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('agent-runs:close-idle')->everyFifteenMinutes()->withoutOverlapping();
 Schedule::command('evidence:requeue-stalled')->everyFifteenMinutes()->withoutOverlapping();
+Schedule::command('purges:resume')->hourly()->withoutOverlapping();

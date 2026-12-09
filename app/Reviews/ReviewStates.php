@@ -12,12 +12,15 @@ use App\Incidents\Incident;
 use App\Observations\ClockSkew\SkewLookup;
 use App\Observations\Observation;
 use App\Observations\Retraction;
+use App\Purges\PurgedSupport;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Derives Disposition, review status, support changes and Independent Support (ADR 0041: nothing is stored). The one place that
  * does, so lists, pages, the API, the review queue and later filters (state overview, timeline, search, reports) agree.
+ *
+ * A Purge behind an Assertion counts as a change like a Retraction, so a Review that predates it is stale.
  *
  * Disposition is the decision of the Assertion's latest Review, whichever Revision it judged; withdrawn overrides. Status is
  * unreviewed with no Review, stale when the latest Review judged an earlier Revision or a Retraction, Clock-skew Correction
@@ -68,9 +71,15 @@ final class ReviewStates
         $confidence = $this->confidence($evaluated, $asOf);
         $references = Assertion::query()->whereIn('id', $assertionIds)->get()->mapWithKeys(static fn (Assertion $a): array => [$a->id => $a->reference])->all();
 
+        $purged = PurgedSupport::among($observationIds, $asOf);
         $retracted = [];
         foreach ($retractions as $observationId => $retraction) {
             $retracted[(string) $observationId] = true;
+        }
+        foreach ($purged as $observationId => $points) {
+            if (array_any($points, static fn ($point): bool => $point->contentGone)) {
+                $retracted[$observationId] = true;
+            }
         }
 
         $states = [];
@@ -82,6 +91,9 @@ final class ReviewStates
                 $retraction = $retractions->get($observationId);
                 if ($retraction !== null) {
                     $changes[] = new SupportChange(SupportChangeKind::Retraction, $retraction->retracted_at, $retraction->observation->reference, $via, $retraction->reason);
+                }
+                foreach ($purged[$observationId] ?? [] as $point) {
+                    $changes[] = new SupportChange(SupportChangeKind::Purge, $point->at, $point->reference, $via, "Support purged: {$point->reason}");
                 }
                 $observation = $observations->get($observationId);
                 $correction = $observation === null ? null : $this->skew->for($observation)->correction;
@@ -141,7 +153,7 @@ final class ReviewStates
 
     /**
      * @param  list<SupportChange>  $changes
-     * @param  array<string, true>  $retractions  keyed by retracted Observation id
+     * @param  array<string, true>  $retractions  keyed by the id of each retracted or content-purged Observation
      * @param  array<string, list<string>>  $objects
      */
     private function state(AssertionRevision $revision, ?Review $latest, array $changes, SupportChain $chain, array $retractions, array $objects, ?Confidence $confidence): ReviewState

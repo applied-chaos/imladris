@@ -17,6 +17,7 @@ use App\Http\Controllers\IncidentController;
 use App\Http\Controllers\InvestigationController;
 use App\Http\Controllers\ObservationController;
 use App\Http\Controllers\ObservationRetractionController;
+use App\Http\Controllers\PurgeController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
@@ -96,6 +97,10 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
     Route::get('/agents/{agent}/tokens', [AgentController::class, 'tokens'])->whereUuid('agent')->name('api.agents.tokens.index');
     Route::post('/agents/{agent}/tokens', [AgentController::class, 'issue'])->whereUuid('agent')->name('api.agents.tokens.issue');
     Route::delete('/agents/{agent}/tokens/{token}', [AgentController::class, 'revoke'])->whereUuid('agent')->name('api.agents.tokens.revoke');
+
+    Route::get('/purges', [PurgeController::class, 'index'])->name('api.purges.index');
+    Route::post('/purges', [PurgeController::class, 'store'])->name('api.purges.store');
+    Route::get('/purges/{purge}', [PurgeController::class, 'show'])->whereUuid('purge')->name('api.purges.show');
 
     Route::get('/incidents', [IncidentController::class, 'index'])->name('api.incidents.index');
     Route::post('/incidents', [IncidentController::class, 'store'])->name('api.incidents.store');

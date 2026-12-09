@@ -185,7 +185,7 @@ function showAsOf(): void {
             </Panel>
 
             <Panel title="Changes behind this Assertion" :count="assertion.support_changes.length">
-                <p v-if="assertion.support_changes.length === 0" class="muted">No Retraction, Clock-skew Correction or refutation behind it.</p>
+                <p v-if="assertion.support_changes.length === 0" class="muted">No Retraction, Clock-skew Correction, refutation or Purge behind it.</p>
                 <ul v-else class="stack">
                     <li v-for="change in assertion.support_changes" :key="`${change.kind}|${change.reference}|${change.at}`">
                         <Badge :tone="change.after_review ? 'warn' : 'plain'">{{ changeLabels[change.kind] }}</Badge>

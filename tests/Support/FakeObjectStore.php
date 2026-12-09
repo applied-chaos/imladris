@@ -26,6 +26,13 @@ final class FakeObjectStore implements ObjectStore
     /** @var list<string> */
     public array $writes = [];
 
+    /** The next removal of a key under this prefix fails once, as when S3 drops out part way through a Purge. */
+    public ?string $failNextWipeUnder = null;
+
+    /** Keys removed with every version, in order. */
+    /** @var list<string> */
+    public array $wiped = [];
+
     public static function install(): self
     {
         $store = new self;
@@ -108,6 +115,21 @@ final class FakeObjectStore implements ObjectStore
     public function delete(string $key): void
     {
         unset($this->buckets['imladris'][$key]);
+    }
+
+    public function deleteAllVersions(string $key): void
+    {
+        if ($this->failNextWipeUnder !== null && str_starts_with($key, $this->failNextWipeUnder)) {
+            $this->failNextWipeUnder = null;
+            throw new RuntimeException('S3 went away');
+        }
+        unset($this->buckets['imladris'][$key]);
+        $this->wiped[] = $key;
+    }
+
+    public function abortMultipart(string $key, string $uploadId): void
+    {
+        unset($this->uploads[$uploadId]);
     }
 
     public function put(string $key, string $bytes, string $bucket = 'imladris'): void

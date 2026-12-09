@@ -21,7 +21,7 @@ const crumbs = computed(() => [{ label: 'Incidents', href: '/incidents' }, { lab
 <template>
     <PageHeader :crumbs="crumbs" :title="`Review queue for ${incident.reference}`" />
     <div class="stack">
-        <Explainer id="review-queue">These Assertions have never been reviewed, or are stale: revised since their latest Review, or with a Retraction, Clock-skew Correction or refutation behind them since. Stale ones come first. Withdrawn Assertions are left out.</Explainer>
+        <Explainer id="review-queue">These Assertions have never been reviewed, or are stale: revised since their latest Review, or with a Retraction, Clock-skew Correction, refutation or Purge behind them since. Stale ones come first. Withdrawn Assertions are left out.</Explainer>
 
         <DataTable v-if="queue.items.length > 0" caption="Assertions that need review, stale first">
             <template #head>

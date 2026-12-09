@@ -6,6 +6,7 @@ namespace App\Incidents;
 
 use App\Models\Principal;
 use App\Records\Record;
+use Carbon\CarbonImmutable;
 use App\References\HasDisplayReference;
 use App\References\ReferenceType;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $parent_id
  * @property string $title
  * @property string|null $summary
+ * @property CarbonImmutable|null $purged_at
  * @property-read Incident|null $parent
  */
 final class Incident extends Record
@@ -30,6 +32,11 @@ final class Incident extends Record
     public static function referenceType(): ReferenceType
     {
         return ReferenceType::Incident;
+    }
+
+    protected function casts(): array
+    {
+        return [...parent::casts(), 'purged_at' => 'immutable_datetime'];
     }
 
     /** @return BelongsTo<Incident, $this> */

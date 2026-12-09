@@ -8,6 +8,7 @@ export const stateLabels: Record<State, string> = {
     verifying: 'Verifying',
     stored: 'Stored',
     failed: 'Failed',
+    purged: 'Purged',
 };
 
 export const stateTones: Record<State, Tone> = {
@@ -16,10 +17,11 @@ export const stateTones: Record<State, Tone> = {
     verifying: 'info',
     stored: 'ok',
     failed: 'bad',
+    purged: 'plain',
 };
 
 export function isFinal(state: State): boolean {
-    return state === 'stored' || state === 'failed';
+    return state === 'stored' || state === 'failed' || state === 'purged';
 }
 
 export function shortDigest(digest: string | null): string {
