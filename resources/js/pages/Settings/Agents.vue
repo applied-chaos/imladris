@@ -20,6 +20,7 @@ import GlobalLayout from '@/layouts/GlobalLayout.vue';
 import { ApiError, api } from '@/lib/api';
 import { errorMessage } from '@/lib/format';
 import { settingsTabs } from '@/lib/nav';
+import { trackLabels, trackOrder } from '@/lib/timeline';
 
 defineOptions({ layout: GlobalLayout });
 
@@ -90,6 +91,20 @@ async function createAgent(): Promise<void> {
     }
 }
 
+async function setTrack(agent: Agent, value: string): Promise<void> {
+    reset();
+    busy.value = true;
+    try {
+        await api.patch<App.Data.AgentData>(`/api/v1/agents/${agent.id}`, { default_track: value === '' ? null : value });
+        toast(`${agent.username} default track: ${value === '' ? 'none' : trackLabels[value as App.Timeline.Track]}.`);
+        router.reload();
+    } catch (error) {
+        fail(error, 'The default track was not changed');
+    } finally {
+        busy.value = false;
+    }
+}
+
 async function issueToken(): Promise<void> {
     const agent = selected.value;
     if (agent === null) {
@@ -136,13 +151,13 @@ async function revoke(): Promise<void> {
     <PageHeader :crumbs="[{ label: 'System settings', href: '/settings' }, { label: 'Agents' }]" title="Agents" />
     <div class="stack">
         <Tabs model-value="agents" :tabs="settingsTabs" label="System settings" />
-        <Explainer id="agents">Agents are accounts for automation: they use tokens, never sign in, and see only Incidents where someone grants them a Role.</Explainer>
+        <Explainer id="agents">Agents are accounts for automation: they use tokens, never sign in, and see only Incidents where someone grants them a Role. The default track is where their new Observations sit on the timeline unless the Observation or its source says otherwise.</Explainer>
         <Alert v-if="failure" tone="bad" role="alert"><p>{{ failure }}</p></Alert>
 
         <DataTable v-if="agents.length > 0" caption="Agents">
             <template #head>
                 <tr>
-                    <th scope="col">Agent</th><th scope="col">Name</th><th scope="col" class="num">Active tokens</th><th scope="col" class="num">Open runs</th>
+                    <th scope="col">Agent</th><th scope="col">Name</th><th scope="col" class="num">Active tokens</th><th scope="col" class="num">Open runs</th><th scope="col">Default track</th>
                     <th scope="col">Created (UTC)</th><th scope="col" class="num">Actions</th>
                 </tr>
             </template>
@@ -151,6 +166,12 @@ async function revoke(): Promise<void> {
                 <td>{{ agent.display_name }}</td>
                 <td class="num">{{ agent.active_tokens }}</td>
                 <td class="num">{{ agent.open_runs }}</td>
+                <td>
+                    <select class="input" :aria-label="`Default track for ${agent.username}`" :value="agent.default_track ?? ''" :disabled="busy" @change="setTrack(agent, ($event.target as HTMLSelectElement).value)">
+                        <option value="">Set by the Observation</option>
+                        <option v-for="track in trackOrder" :key="track" :value="track">{{ trackLabels[track] }}</option>
+                    </select>
+                </td>
                 <td class="nowrap"><Time :at="agent.created_at" /></td>
                 <td class="num">
                     <div class="row justify-end">
