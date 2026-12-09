@@ -722,6 +722,47 @@ export type RoleGrantPage = {
 data: App.Data.RoleGrantData[],
 next_cursor: string | null,
 };
+export type SearchHitData = {
+kind: App.Search.SearchKind,
+id: string,
+reference: string,
+incident_reference: string | null,
+title: string | null,
+content_withheld: boolean,
+matched: App.Search.SearchMatch,
+type: string | null,
+type_label: string | null,
+time: App.Data.TimelineTimeData | null,
+confidence: App.Assertions.Confidence | null,
+disposition: App.Reviews.Disposition | null,
+review_status: App.Reviews.ReviewStatus | null,
+status: App.Actions.ActionStatus | null,
+retracted: boolean,
+};
+export type SearchPage = {
+data: App.Data.SearchHitData[],
+truncated: boolean,
+next_cursor: string | null,
+};
+export type SearchPageData = {
+query: App.Data.SearchQueryData,
+results: App.Data.SearchPage | null,
+};
+export type SearchQueryData = {
+q: string,
+namespace: string,
+identifier: string,
+at: string,
+incident: string,
+entity: string,
+kind: string,
+type: string,
+from: string,
+to: string,
+confidence: string,
+disposition: string,
+review_status: string,
+};
 export type SkewMarkerData = {
 correction_id: string,
 source: string,
@@ -957,6 +998,10 @@ export type Disposition = 'proposed' | 'accepted' | 'disputed' | 'refuted' | 'su
 export type ReviewDecision = 'accept' | 'dispute' | 'refute' | 'supersede';
 export type ReviewStatus = 'unreviewed' | 'reviewed' | 'stale';
 export type SupportChangeKind = 'retraction' | 'clock_skew' | 'refutation';
+}
+namespace Search {
+export type SearchKind = 'incident' | 'evidence' | 'observation' | 'assertion' | 'action' | 'entity' | 'investigation';
+export type SearchMatch = 'reference' | 'identifier' | 'text' | 'filter';
 }
 namespace Timeline {
 export type ItemKind = 'observation' | 'assertion' | 'action';

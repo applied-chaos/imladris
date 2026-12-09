@@ -20,6 +20,7 @@ use App\Http\Controllers\ObservationRetractionController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RevokeTokenController;
 use App\Http\Controllers\RoleGrantController;
+use App\Http\Controllers\SearchController;
 use App\Http\Controllers\TimelineController;
 use App\Http\Controllers\VulnerabilityController;
 use App\Http\Controllers\VulnerabilityInstanceController;
@@ -62,6 +63,11 @@ Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempot
 // The Estate overview reads State Assertions of every Incident the caller may read (ADR 0045).
 Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempotent', 'schema'])->group(function (): void {
     Route::get('/estate', EstateController::class)->name('api.estate');
+});
+
+// Search reads every Incident the caller may read; each kind of result is filtered by that kind's own rule.
+Route::middleware(['principal', 'authorise', 'agent.scope', 'run.open', 'idempotent', 'schema'])->group(function (): void {
+    Route::get('/search', SearchController::class)->name('api.search');
 });
 
 // Agent Runs are written by Agents only, so the key is always required; opening and closing a Run need no open Run.
